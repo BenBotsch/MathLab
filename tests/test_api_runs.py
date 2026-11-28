@@ -174,6 +174,75 @@ def test_started_run_streams_live_and_obeys_pause_and_stop(tmp_path: Path) -> No
     assert seen.index("run.paused") < seen.index("run.completed")
 
 
+class SecondCallWaits:
+    """Model whose second call waits for ``gate``; it records every prompt it gets."""
+
+    def __init__(self, replies: list[str], gate: asyncio.Event) -> None:
+        self._inner, self._gate = FakeModelAdapter(replies), gate
+        self.prompts: list[str] = []
+
+    @property
+    def info(self) -> EngineInfo:
+        return self._inner.info
+
+    async def complete(self, request: ModelRequest, ctx: RequestContext) -> ModelCall:
+        self.prompts.append(request.prompt)
+        if len(self.prompts) == 2:
+            await self._gate.wait()
+        return await self._inner.complete(request, ctx)
+
+
+def test_resume_continues_the_search_from_its_checkpoint(tmp_path: Path) -> None:
+    """A pause cancels the generator during its model call; resume keeps its progress.
+
+    The pause misses ``control_timeout`` because the model call is blocked, so the orchestrator
+    cancels and requeues the task. After resume the search goes on with the checker feedback
+    of the first proposal and does not propose it again.
+    """
+    gate = asyncio.Event()
+    model = SecondCallWaits(["sorry", "by simp"], gate)
+
+    async def scenario() -> tuple[StoreWithRunIds, Any, Any]:
+        store, _, runs, commands, _ = system(
+            tmp_path, model=lambda task: model, control_timeout=0.05
+        )
+        started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM, model_calls=2))
+        run_id = started.run_id
+        while len(model.prompts) < 2:
+            await asyncio.sleep(0.01)
+
+        def command(cid: str, type_: str, version: int) -> CommandRequest:
+            return CommandRequest(
+                command_id=cid,
+                type=type_,
+                run_id=run_id,
+                requested_by="user",
+                expected_state_version=version,
+            )
+
+        trace = UUID(int=9)
+        paused = await commands.submit(run_id, command("p", "run.pause", 0), trace)
+        resumed = await commands.submit(
+            run_id, command("r", "run.resume", paused.state_version), trace
+        )
+        gate.set()
+        await asyncio.wait_for(runs.wait(run_id), 2)
+        return store, paused, resumed
+
+    store, paused, resumed = asyncio.run(scenario())
+    assert paused.run_status.value == "PAUSED" and resumed.run_status.value == "RUNNING"
+    types = store.types()
+    assert types.index("run.paused") < types.index("run.resumed") < types.index("run.completed")
+    assert [e.type for e in store.audits()] == ["command.accepted", "command.accepted"]
+    proposed = [e.payload["tactic"] for e in store.events if e.type == "proof.step.proposed"]
+    assert proposed == ["sorry", "by simp"]
+    assert "proof.step.verified" in types
+    assert store.events[-1].payload["final_status"] == "COMPLETED"
+    # The cancelled call and its rerun both carry the feedback of the rejected first proof.
+    assert len(model.prompts) == 3
+    assert all("unknown identifier 'sorry'" in p for p in model.prompts[1:])
+
+
 def test_unknown_task_and_missing_launcher(tmp_path: Path) -> None:
     _, bus, runs, commands, backend = system(tmp_path)
     client = TestClient(create_app(backend, bus, commands, runs), raise_server_exceptions=False)

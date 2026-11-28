@@ -16,6 +16,7 @@ Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_s
 
 import hashlib
 import re
+from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -70,6 +71,16 @@ def accepted(response: VerifyResponse) -> bool:
     )
 
 
+@dataclass
+class _Progress:
+    """Search state of one task, kept across a cancel-and-requeue by a pause."""
+
+    proposals: int = 0
+    feedback: str | None = None
+    pending: tuple[UUID, str] | None = None
+    """A proposal already written as ``proof.step.proposed`` but not yet judged."""
+
+
 class TacticGenerator:
     """Proposes complete Lean proofs and lets the verification engine judge them."""
 
@@ -91,6 +102,7 @@ class TacticGenerator:
         )
         self.max_proposals = max_proposals
         self.timeout_seconds = timeout_seconds
+        self._progress: dict[str, _Progress] = {}
 
     @property
     def version(self) -> str:
@@ -99,30 +111,38 @@ class TacticGenerator:
     async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
         data = TacticInput.model_validate(task.input)
         goal = data.goal or data.lean_statement
-        feedback: str | None = None
-        for _ in range(self.max_proposals):
-            await ctx.checkpoint()
-            call = await self._model.complete(
-                ModelRequest(
-                    prompt=self._prompt(data.lean_statement, goal, feedback), config=self._config
-                ),
-                self._ctx(ctx, task),
-            )
-            ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
-            proof = extract_proof(call.text)
-            step_id = uuid4()
-            ctx.emit(
-                "proof.step.proposed",
-                ProofStepProposed(
-                    step_id=step_id,
-                    attempt_id=data.attempt_id,
-                    tactic=proof or "<empty>",
-                    state_before_fingerprint=fingerprint(goal),
-                    raw_response=call.text,
-                    sources=(),
-                    library_references=(),
-                ),
-            )
+        # A pause can cancel this coroutine and requeue the task (F-07.03). The progress kept
+        # here lets the rerun continue at its checkpoint: same count, same feedback, and a
+        # proposal already written is verified instead of asked for again (F-20.01).
+        progress = self._progress.setdefault(task.task_id, _Progress())
+        while progress.proposals < self.max_proposals or progress.pending is not None:
+            if progress.pending is None:
+                await ctx.checkpoint()
+                call = await self._model.complete(
+                    ModelRequest(
+                        prompt=self._prompt(data.lean_statement, goal, progress.feedback),
+                        config=self._config,
+                    ),
+                    self._ctx(ctx, task),
+                )
+                ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
+                proof = extract_proof(call.text)
+                step_id = uuid4()
+                ctx.emit(
+                    "proof.step.proposed",
+                    ProofStepProposed(
+                        step_id=step_id,
+                        attempt_id=data.attempt_id,
+                        tactic=proof or "<empty>",
+                        state_before_fingerprint=fingerprint(goal),
+                        raw_response=call.text,
+                        sources=(),
+                        library_references=(),
+                    ),
+                )
+                progress.proposals += 1
+                progress.pending = (step_id, proof)
+            step_id, proof = progress.pending
             await ctx.checkpoint()
             response = await self._verifier.verify(
                 VerifyRequest(
@@ -133,7 +153,9 @@ class TacticGenerator:
                 ),
                 self._ctx(ctx, task),
             )
+            progress.pending = None
             if accepted(response):
+                del self._progress[task.task_id]
                 ctx.hand_back(
                     AgentTask(
                         task_id=f"{task.task_id}-verify-{step_id}",
@@ -145,16 +167,17 @@ class TacticGenerator:
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
-            feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            progress.feedback = "\n".join(response.messages) or "the checker rejected the proof"
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
                     step_id=step_id,
-                    failure_code=classify(feedback).failure_class.failure_code,
-                    message=feedback,
+                    failure_code=classify(progress.feedback).failure_class.failure_code,
+                    message=progress.feedback,
                     state_after_fingerprint=None,
                 ),
             )
+        del self._progress[task.task_id]
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
 
     def _prompt(self, statement: str, goal: str, feedback: str | None) -> str:

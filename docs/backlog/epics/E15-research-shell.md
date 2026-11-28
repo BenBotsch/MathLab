@@ -23,7 +23,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.01 | Client-Grundgerüst | `done` | P0 | M1 |
 | F-15.02 | Globale Navigation | `done` | P0 | M1 |
 | F-15.03 | Workspace-Layout und Panelverwaltung | `done` | P0 | M1 |
-| F-15.04 | Run-Auswahl und Run-Header | `todo` | P0 | M1 |
+| F-15.04 | Run-Auswahl und Run-Header | `ready` | P0 | M1 |
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `todo` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `review` | P0 | M1 |
 | F-15.07 | Responsives Layout | `ready` | P1 | M1 |
@@ -80,7 +80,7 @@ Annahmen: „Pro Benutzer“ bedeutet vorerst pro Browserprofil (`localStorage`)
 
 ### F-15.04 Run-Auswahl und Run-Header
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.03, F-14.02, F-14.18, F-20.01
 - Quelle: UI §3.2, §21 (Epic UI-02). Am 2026-11-28 um F-14.18 und F-20.01 ergänzt: Die Header-Daten fehlten in der API, und Pause, Resume und Stop brauchen die Kommandos aus F-20.01. Export und Run vergleichen bleiben deaktiviert sichtbar, bis ihre Features (F-13.05, F-11.14) umgesetzt sind.
 - Bearbeiter: offen · Nachweise: offen

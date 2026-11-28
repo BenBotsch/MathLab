@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-282 Features in 26 Epics. Erledigt sind 68 von 282.
+282 Features in 26 Epics. Erledigt sind 69 von 282.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 147 |
-| `ready` | 66 |
+| `todo` | 144 |
+| `ready` | 68 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 68 |
+| `done` | 69 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -42,7 +42,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `todo` | 0/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `todo` | 0/10 |
-| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `todo` | 0/11 |
+| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 1/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `todo` | 0/5 |
@@ -58,11 +58,12 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.09](epics/E14-backend-api.md#f-1409-cli-app) | CLI-App | P0 | M1 |
 | [F-14.13](epics/E14-backend-api.md#f-1413-runs-nach-einem-backend-neustart) | Runs nach einem Backend-Neustart | P0 | M1 |
 | [F-14.14](epics/E14-backend-api.md#f-1414-server-einstiegspunkt) | Server-Einstiegspunkt | P0 | M1 |
+| [F-15.04](epics/E15-research-shell.md#f-1504-run-auswahl-und-run-header) | Run-Auswahl und Run-Header | P0 | M1 |
 | [F-15.09](epics/E15-research-shell.md#f-1509-getrennte-frontend-zustände) | Getrennte Frontend-Zustände | P0 | M1 |
 | [F-16.01](epics/E16-proof-graph-ui.md#f-1601-viewmodell-für-and--und-or-ziele) | Viewmodell für AND- und OR-Ziele | P0 | M1 |
 | [F-18.01](epics/E18-agent-explorer.md#f-1801-agentenliste-mit-hierarchie-und-status) | Agentenliste mit Hierarchie und Status | P0 | M1 |
 | [F-19.01](epics/E19-timeline-replay.md#f-1901-live-timeline) | Live-Timeline | P0 | M1 |
-| [F-20.01](epics/E20-human-in-the-loop.md#f-2001-pause-resume-und-stop) | Pause, Resume und Stop | P0 | M1 |
+| [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
 | [F-23.01](epics/E23-observability.md#f-2301-trace-id-propagation) | Trace-ID-Propagation | P0 | M1 |
 | [F-24.02](epics/E24-sicherheit-sandbox.md#f-2402-toolrechte-pro-agentenrolle) | Toolrechte pro Agentenrolle | P0 | M1 |
 | [F-24.03](epics/E24-sicherheit-sandbox.md#f-2403-rollen-und-berechtigungen) | Rollen und Berechtigungen | P0 | M1 |
@@ -78,6 +79,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.10](epics/E12-metriken-lernen.md#f-1210-benchmark-für-lokale-modelle-quantisierung-und-kontext) | Benchmark für lokale Modelle, Quantisierung und Kontext | P1 | M1 |
 | [F-15.07](epics/E15-research-shell.md#f-1507-responsives-layout) | Responsives Layout | P1 | M1 |
 | [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
+| [F-20.02](epics/E20-human-in-the-loop.md#f-2002-budgetänderungen) | Budgetänderungen | P1 | M1 |
 | [F-06.01](epics/E06-strategy-engine.md#f-0601-schema-für-methodendefinitionen) | Schema für Methodendefinitionen | P0 | M2 |
 | [F-10.01](epics/E10-wissensgraph.md#f-1001-objektklassen-und-speicherschema) | Objektklassen und Speicherschema | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
@@ -134,7 +136,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 33 | 22 | 11 | 0 |
+| [M1](ROADMAP.md#m1) | 30 | 20 | 10 | 0 |
 | [M2](ROADMAP.md#m2) | 49 | 7 | 40 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |

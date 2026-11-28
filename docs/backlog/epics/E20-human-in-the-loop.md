@@ -1,6 +1,6 @@
 # E20 Human-in-the-Loop
 
-- Status: `todo` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §3.1, §21; UI §5.3, §10, §18.3, §20 (Stufe 1 und 2), §21 (Epic UI-07)
 - Abhängige Epics: E07, E14, E15, E24
 
@@ -20,15 +20,15 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-20.01 | Pause, Resume und Stop | `ready` | P0 | M1 |
-| F-20.02 | Budgetänderungen | `todo` | P1 | M1 |
+| F-20.01 | Pause, Resume und Stop | `done` | P0 | M1 |
+| F-20.02 | Budgetänderungen | `ready` | P1 | M1 |
 | F-20.03 | Suchzweig priorisieren | `todo` | P1 | M2 |
 | F-20.04 | Neuer verknüpfter Versuch | `todo` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
-| F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `todo` | P0 | M1 |
+| F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `ready` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `todo` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `todo` | P1 | M2 |
 
@@ -36,19 +36,19 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 
 ### F-20.01 Pause, Resume und Stop
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.04, F-07.03, F-08.05
 - Quelle: UI §10.1 (Run), §20 (Stufe 1, Kriterium 6), §21 (Epic UI-07)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Pause, Resume und Stop gab es schon. Sie stammen aus F-07.03 (Orchestrator) und F-14.04 (Control API: `run.pause`, `run.resume`, `run.stop` mit `confirm`). Jedes Kommando wird mit `CommandAck` bestätigt und erhält genau ein Audit-Event `command.accepted` oder `command.rejected`. Dazu kommen `run.paused`, `run.resumed` und `run.completed`; der Beleg ist `test_pause_resume_and_stop_drive_a_real_orchestrator`. Lücke, am 2026-11-28 geschlossen: Ein Agent, der die Pausenfrist verpasst, wird abgebrochen und neu eingereiht. Der `TacticGenerator` begann danach von vorn und verlor Vorschlagszahl und Prüfer-Feedback. Er hält jetzt pro Task einen Checkpoint (`_Progress`: Anzahl der Vorschläge, letztes Feedback und ein geschriebener, noch nicht geprüfter Vorschlag). Ein Neustart setzt dort fort, und ein schon geschriebener Vorschlag wird geprüft statt neu angefragt. Neuer Test `test_resume_continues_the_search_from_its_checkpoint`: Ein über `POST /runs` gestarteter Run wird während eines blockierten Modellaufrufs pausiert und fortgesetzt. Danach endet er `COMPLETED` mit genau den Vorschlägen `sorry` und `by simp`, und der fortgesetzte Aufruf trägt das Feedback. Ohne die Änderung schlägt der Test fehl. Es liefen `ruff format --check`, `ruff check`, `mypy` (strict) und `openapi --check`, alle ohne Befund. `pytest` mit PostgreSQL 17.6 ergab 1007 passed und 34 skipped (Lean-Tests ohne Image). Grenze: Der abgebrochene Modellaufruf wird nicht als verbraucht gezählt, weil seine Antwort nie ankommt.
 
 Kommandos `run.pause`, `run.resume` und `run.stop` als Zustandswechsel durch den Orchestrator. Pause sichert den Suchzustand über einen Checkpoint. Die Kommandonamen sind Vorschläge des Backlogs.
 
-- [ ] Pausieren und Fortsetzen werden serverseitig bestätigt und vollständig protokolliert.
-- [ ] Nach Resume läuft die Suche ab dem Checkpoint ohne Verlust weiter.
+- [x] Pausieren und Fortsetzen werden serverseitig bestätigt und vollständig protokolliert.
+- [x] Nach Resume läuft die Suche ab dem Checkpoint ohne Verlust weiter.
 
 ### F-20.02 Budgetänderungen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-20.01, F-08.04
 - Quelle: UI §18.3 (Budgetänderung), §21 (Epic UI-07)
 - Bearbeiter: offen · Nachweise: offen
@@ -126,7 +126,7 @@ Parameteränderungen an einem Experiment erzeugen eine neue Experimentversion.
 
 ### F-20.09 Bestätigung kostspieliger und destruktiver Aktionen
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-20.01
 - Quelle: UI §10.2 (letzter Absatz), §14.4, §18.3
 - Bearbeiter: offen · Nachweise: offen
