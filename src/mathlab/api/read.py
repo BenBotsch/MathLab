@@ -102,6 +102,10 @@ class RunDetail(RunSummary):
     )
     remaining: RemainingBudget | None = None
     counters: RunCounters
+    state_version: int = Field(
+        description="Sequence of the last accepted command; ``expected_state_version`` of the "
+        "next command (F-14.05)."
+    )
 
 
 class AgentGraph(_Body):
@@ -144,7 +148,7 @@ def _replay(read: ReadBackend, run_id: UUID, until: int = LATEST) -> ReplayedSta
 
 def _summary(run_id: UUID, replayed: ReplayedState) -> RunSummary:
     view = replayed.state.runs[run_id]
-    return RunSummary(run_id=run_id, **view.model_dump(exclude={"created"}))
+    return RunSummary(run_id=run_id, **view.model_dump(exclude={"created", "state_version"}))
 
 
 router = APIRouter(tags=["read"])
@@ -168,6 +172,7 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
         **_summary(run_id, replayed).model_dump(),
         metrics=metrics,
         created=created,
+        state_version=state.runs[run_id].state_version,
         remaining=None if created is None else _remaining(created, metrics),
         counters=RunCounters(
             active_agents=sum(a.status is AgentStatus.RUNNING for a in agents.values()),

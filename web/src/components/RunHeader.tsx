@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  ApiRequestError,
+  getRun,
+  sendCommand,
+  type CommandType,
+  type OperatingMode,
+  type RunDetail,
+  type RunStatus,
+} from "../api";
+
+export const MODE_LABELS: Record<OperatingMode, string> = {
+  BLIND_REDISCOVERY: "Blind Rediscovery",
+  ASSISTED_REDISCOVERY: "Assisted Rediscovery",
+  ALTERNATIVE_PROOF: "Alternative Proof",
+  CONJECTURE_RESEARCH: "Conjecture Research",
+  MATHEMATICAL_EXPLORATION: "Mathematical Exploration",
+};
+
+export const STATUS_LABELS: Record<RunStatus, string> = {
+  RUNNING: "Running",
+  PAUSED: "Paused",
+  COMPLETED: "Completed",
+  FAILED: "Failed",
+  CANCELLED: "Cancelled",
+};
+
+/** Seconds as "1 h 2 min 3 s", leaving out leading zero units. */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const parts = [h && `${h} h`, (h || m) && `${m} min`, `${s} s`];
+  return parts.filter(Boolean).join(" ");
+}
+
+export function errorText(err: unknown): string {
+  return err instanceof ApiRequestError
+    ? `${err.error}: ${err.message}`
+    : "Backend nicht erreichbar";
+}
+
+type Load =
+  | { kind: "loading" }
+  | { kind: "loaded"; run: RunDetail }
+  | { kind: "failed"; message: string };
+
+/**
+ * Header of a research run (UI §3.2; F-15.04). Every value comes from `GET /runs/{run_id}`.
+ * Pause, Resume and Stop send commands (F-20.01); the status shown changes only with the
+ * server's acknowledgement (UI §10.2). Stop needs a confirmation first, `confirmFn` until the
+ * dialog of F-20.09 exists. Export and run comparison are visible but disabled until F-13.05
+ * and F-11.14. There is no replay yet, so the header always reads as the live view.
+ */
+export function RunHeader({
+  runId,
+  fetchFn = fetch,
+  confirmFn = (text) => window.confirm(text),
+}: {
+  runId: string;
+  fetchFn?: typeof fetch;
+  confirmFn?: (text: string) => boolean;
+}) {
+  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [sending, setSending] = useState(false);
+  const [commandError, setCommandError] = useState<string | null>(null);
+
+  const reload = useCallback(
+    () =>
+      getRun(runId, fetchFn).then(
+        (run) => setLoad({ kind: "loaded", run }),
+        (err: unknown) => setLoad({ kind: "failed", message: errorText(err) }),
+      ),
+    [runId, fetchFn],
+  );
+
+  useEffect(() => {
+    setLoad({ kind: "loading" });
+    setCommandError(null);
+    void reload();
+  }, [reload]);
+
+  if (load.kind === "loading") return <p>Lade Run …</p>;
+  if (load.kind === "failed") return <p role="alert">{load.message}</p>;
+  const { run } = load;
+  const created = run.created ?? null;
+  const remaining = run.remaining ?? null;
+
+  async function command(type: CommandType) {
+    if (
+      type === "run.stop" &&
+      !confirmFn("Run wirklich stoppen? Der Run endet als Cancelled.")
+    ) {
+      return;
+    }
+    setSending(true);
+    setCommandError(null);
+    try {
+      const ack = await sendCommand(
+        run.run_id,
+        type,
+        run.state_version,
+        type === "run.stop" ? { confirm: true } : {},
+        fetchFn,
+      );
+      setLoad({
+        kind: "loaded",
+        run: {
+          ...run,
+          status: ack.run_status,
+          state_version: ack.state_version,
+        },
+      });
+    } catch (err) {
+      setCommandError(errorText(err));
+    } finally {
+      setSending(false);
+    }
+    await reload();
+  }
+
+  const active = run.status === "RUNNING" || run.status === "PAUSED";
+  return (
+    <header className="run-header" aria-label="Run-Header">
+      <div className="run-title">
+        <h2>{created?.title ?? "Unbekanntes Problem"}</h2>
+        <span className="run-view-mode">Live-Ansicht</span>
+      </div>
+      <dl className="run-facts">
+        <div>
+          <dt>Run-ID</dt>
+          <dd>
+            <code>{run.run_id}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Modus</dt>
+          <dd>{created ? MODE_LABELS[created.mode] : "unbekannt"}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd data-status={run.status}>{STATUS_LABELS[run.status]}</dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd>
+            {created
+              ? `${created.max_model_calls} Modellaufrufe, ${formatDuration(created.max_runtime_seconds)}`
+              : "unbekannt"}
+          </dd>
+        </div>
+        <div>
+          <dt>Verbleibend</dt>
+          <dd>
+            {remaining
+              ? `${remaining.model_calls} Modellaufrufe, ${formatDuration(remaining.runtime_seconds)}`
+              : "unbekannt"}
+          </dd>
+        </div>
+        <div>
+          <dt>Aktive Agenten</dt>
+          <dd>{run.counters.active_agents}</dd>
+        </div>
+        <div>
+          <dt>Suchversuche</dt>
+          <dd>{run.counters.attempts}</dd>
+        </div>
+        <div>
+          <dt>Verifizierte Lemmata</dt>
+          <dd>{run.counters.verified_lemmas}</dd>
+        </div>
+        <div>
+          <dt>Offene Ziele</dt>
+          <dd>{run.counters.open_goals}</dd>
+        </div>
+      </dl>
+      <p className="run-statement">
+        {created?.natural_statement ?? "Keine natürliche Zielaussage."}
+      </p>
+      {created && (
+        <details className="run-formal">
+          <summary>Formalisierung</summary>
+          <pre>
+            <code>{created.lean_code}</code>
+          </pre>
+          <p>
+            Hash: <code>{created.statement_hash}</code>
+          </p>
+        </details>
+      )}
+      <div className="run-controls" role="toolbar" aria-label="Run-Steuerung">
+        <button
+          type="button"
+          disabled={sending || run.status !== "RUNNING"}
+          onClick={() => void command("run.pause")}
+        >
+          Pause
+        </button>
+        <button
+          type="button"
+          disabled={sending || run.status !== "PAUSED"}
+          onClick={() => void command("run.resume")}
+        >
+          Resume
+        </button>
+        <button
+          type="button"
+          disabled={sending || !active}
+          onClick={() => void command("run.stop")}
+        >
+          Stop
+        </button>
+        <button type="button" disabled title="Geplant mit F-13.05">
+          Export
+        </button>
+        <button type="button" disabled title="Geplant mit F-11.14">
+          Run vergleichen
+        </button>
+        {sending && <span>Warte auf Bestätigung …</span>}
+      </div>
+      {commandError && <p role="alert">{commandError}</p>}
+    </header>
+  );
+}

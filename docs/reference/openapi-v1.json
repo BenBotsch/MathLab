@@ -1316,6 +1316,11 @@
             "title": "Run Id",
             "type": "string"
           },
+          "state_version": {
+            "description": "Sequence of the last accepted command; ``expected_state_version`` of the next command (F-14.05).",
+            "title": "State Version",
+            "type": "integer"
+          },
           "status": {
             "$ref": "#/components/schemas/RunStatus"
           }
@@ -1325,7 +1330,8 @@
           "status",
           "last_sequence",
           "metrics",
-          "counters"
+          "counters",
+          "state_version"
         ],
         "title": "RunDetail",
         "type": "object"
@@ -1421,6 +1427,11 @@
               }
             ],
             "title": "Pause Reason"
+          },
+          "state_version": {
+            "default": 0,
+            "title": "State Version",
+            "type": "integer"
           },
           "status": {
             "$ref": "#/components/schemas/RunStatus"

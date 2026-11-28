@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.control import CommandRequest, CommandService
-from mathlab.api.read import ReadBackend
+from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
@@ -203,7 +203,7 @@ def test_resume_continues_the_search_from_its_checkpoint(tmp_path: Path) -> None
     model = SecondCallWaits(["sorry", "by simp"], gate)
 
     async def scenario() -> tuple[StoreWithRunIds, Any, Any]:
-        store, _, runs, commands, _ = system(
+        store, _, runs, commands, backend = system(
             tmp_path, model=lambda task: model, control_timeout=0.05
         )
         started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM, model_calls=2))
@@ -222,9 +222,12 @@ def test_resume_continues_the_search_from_its_checkpoint(tmp_path: Path) -> None
 
         trace = UUID(int=9)
         paused = await commands.submit(run_id, command("p", "run.pause", 0), trace)
+        # The read side names the version the next command must expect (F-15.04).
+        assert get_run(backend, run_id).state_version == paused.state_version
         resumed = await commands.submit(
             run_id, command("r", "run.resume", paused.state_version), trace
         )
+        assert get_run(backend, run_id).state_version == resumed.state_version
         gate.set()
         await asyncio.wait_for(runs.wait(run_id), 2)
         return store, paused, resumed

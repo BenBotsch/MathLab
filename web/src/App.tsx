@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { GlobalNav } from "./components/GlobalNav";
+import { RunHeader } from "./components/RunHeader";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
@@ -57,9 +58,10 @@ function Pending({ zone }: { zone: string }) {
   );
 }
 
-/** Active Runs: the run list from GET /runs (F-15.01). */
+/** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04). */
 function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -80,6 +82,7 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
 
   return (
     <>
+      {selected && <RunHeader runId={selected} fetchFn={fetchFn} />}
       <h2>Runs</h2>
       {state.kind === "loading" && <p>Lade Runs …</p>}
       {state.kind === "failed" && <p role="alert">{state.message}</p>}
@@ -99,7 +102,14 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
             {state.runs.map((run) => (
               <tr key={run.run_id}>
                 <td>
-                  <code>{run.run_id}</code>
+                  <button
+                    type="button"
+                    className="run-select"
+                    aria-pressed={run.run_id === selected}
+                    onClick={() => setSelected(run.run_id)}
+                  >
+                    <code>{run.run_id}</code>
+                  </button>
                 </td>
                 <td>{run.status}</td>
                 <td>{run.last_sequence}</td>

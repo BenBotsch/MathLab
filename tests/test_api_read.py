@@ -102,6 +102,7 @@ def test_run_without_run_created_has_no_header(setup: Setup) -> None:
     client, done, _, _, _ = setup
     body = client.get(f"{API_PREFIX}/runs/{done.run_id}").json()
     assert body["created"] is None and body["remaining"] is None
+    assert body["state_version"] == 0  # no accepted command yet
     assert body["counters"] == {
         "active_agents": 0,  # run.completed ends the prover
         "attempts": 1,

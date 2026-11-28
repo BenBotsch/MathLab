@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 
@@ -24,6 +24,33 @@ describe("App", () => {
     expect(await screen.findByText("a1")).toBeTruthy();
     expect(screen.getByText("COMPLETED")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
+  });
+
+  it("opens the run header when a run is selected", async () => {
+    const fetchFn: typeof fetch = async (input) =>
+      new Response(
+        JSON.stringify(
+          String(input).endsWith("/runs")
+            ? { runs: [run("a1", "RUNNING", 7)] }
+            : {
+                ...run("a1", "RUNNING", 7),
+                state_version: 0,
+                created: null,
+                remaining: null,
+                counters: {
+                  active_agents: 1,
+                  attempts: 0,
+                  verified_lemmas: 0,
+                  open_goals: 1,
+                },
+              },
+        ),
+      );
+    render(<App fetchFn={fetchFn} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    expect(
+      await screen.findByRole("banner", { name: "Run-Header" }),
+    ).toBeTruthy();
   });
 
   it("says when there are no runs", async () => {

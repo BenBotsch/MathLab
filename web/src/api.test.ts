@@ -2,7 +2,14 @@
 // Reads the committed OpenAPI document from disk, so it runs in Node instead of jsdom.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { API_PREFIX, ApiRequestError, listRuns, type RunStatus } from "./api";
+import {
+  API_PREFIX,
+  ApiRequestError,
+  getRun,
+  listRuns,
+  sendCommand,
+  type RunStatus,
+} from "./api";
 
 const openapi = JSON.parse(
   readFileSync(
@@ -47,6 +54,80 @@ describe("contract with openapi-v1.json", () => {
     expect(openapi.components.schemas["RunStatus"]?.enum?.sort()).toEqual(
       statuses.sort(),
     );
+  });
+});
+
+describe("run detail and command contract", () => {
+  const fields = (name: string) =>
+    Object.keys(openapi.components.schemas[name]?.properties ?? {}).sort();
+
+  it("knows the run detail and command paths", () => {
+    expect(Object.keys(openapi.paths)).toContain(`${API_PREFIX}/runs/{run_id}`);
+    expect(Object.keys(openapi.paths)).toContain(
+      `${API_PREFIX}/runs/{run_id}/commands`,
+    );
+  });
+
+  it("matches the RunDetail, counter, budget and ack fields", () => {
+    expect(fields("RunDetail")).toEqual(
+      expect.arrayContaining([
+        "counters",
+        "created",
+        "remaining",
+        "state_version",
+        "status",
+        "run_id",
+      ]),
+    );
+    expect(fields("RunCounters")).toEqual(
+      ["active_agents", "attempts", "open_goals", "verified_lemmas"].sort(),
+    );
+    expect(fields("RemainingBudget")).toEqual(
+      expect.arrayContaining(["model_calls", "runtime_seconds"]),
+    );
+    expect(fields("CommandAck")).toEqual(
+      expect.arrayContaining(["run_status", "state_version", "command_id"]),
+    );
+  });
+});
+
+describe("getRun and sendCommand", () => {
+  const fields = (name: string) =>
+    Object.keys(openapi.components.schemas[name]?.properties ?? {});
+
+  it("requests GET /api/v1/runs/{run_id}", async () => {
+    let url = "";
+    const fetchFn: typeof fetch = async (input) => {
+      url = String(input);
+      return response({ run_id: "r1" });
+    };
+    await getRun("r1", fetchFn);
+    expect(url).toBe("/api/v1/runs/r1");
+  });
+
+  it("posts the command with the expected state version", async () => {
+    let url = "";
+    let init: RequestInit | undefined;
+    const fetchFn: typeof fetch = async (input, i) => {
+      url = String(input);
+      init = i;
+      return response({ run_status: "PAUSED" });
+    };
+    await sendCommand("r1", "run.stop", 4, { confirm: true }, fetchFn, "c1");
+    expect(url).toBe("/api/v1/runs/r1/commands");
+    expect(init?.method).toBe("POST");
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(
+      Object.keys(body).every((k) => fields("CommandRequest").includes(k)),
+    ).toBe(true);
+    expect(body).toEqual({
+      command_id: "c1",
+      run_id: "r1",
+      type: "run.stop",
+      expected_state_version: 4,
+      parameters: { confirm: true },
+      requested_by: "user",
+    });
   });
 });
 

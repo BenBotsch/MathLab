@@ -30,6 +30,7 @@ from mathlab.core.event_types import (
     AgentStarted,
     AgentStatusChanged,
     BudgetUpdated,
+    CommandAccepted,
     ProofCompleted,
     ProofGoalCreated,
     ProofStepAccepted,
@@ -57,6 +58,8 @@ class RunView(_State):
     pause_reason: str | None = None
     created: RunCreated | None = None
     """Payload of ``run.created``; ``None`` for runs from before F-14.18."""
+    state_version: int = 0
+    """Sequence of the last ``command.accepted``, as the Control API counts it (F-15.04)."""
 
 
 class StepView(_State):
@@ -156,8 +159,15 @@ class RunStateProjection:
         created = payload if isinstance(payload, RunCreated) else None
         if created is None and current is not None:
             created = current.created
+        version = current.state_version if current is not None else 0
+        if isinstance(payload, CommandAccepted):
+            version = event.sequence
         self._runs[event.run_id] = RunView(
-            status=status, last_sequence=event.sequence, pause_reason=reason, created=created
+            status=status,
+            last_sequence=event.sequence,
+            pause_reason=reason,
+            created=created,
+            state_version=version,
         )
 
     def state(self) -> dict[UUID, RunView]:

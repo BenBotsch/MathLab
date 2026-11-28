@@ -32,26 +32,127 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function listRuns(
-  fetchFn: typeof fetch = fetch,
-): Promise<RunList> {
-  const response = await fetchFn(`${API_PREFIX}/runs`, {
-    headers: { Accept: "application/json" },
-  });
+export type OperatingMode =
+  | "BLIND_REDISCOVERY"
+  | "ASSISTED_REDISCOVERY"
+  | "ALTERNATIVE_PROOF"
+  | "CONJECTURE_RESEARCH"
+  | "MATHEMATICAL_EXPLORATION";
+
+/** Payload of `run.created` (F-14.18): problem, mode, limits and formal target of a run. */
+export interface RunCreated {
+  problem_id: string;
+  title: string;
+  mode: OperatingMode;
+  max_model_calls: number;
+  max_tokens?: number | null;
+  max_runtime_seconds: number;
+  natural_statement?: string | null;
+  statement_id: string;
+  statement_hash: string;
+  lean_code: string;
+}
+
+export interface RemainingBudget {
+  model_calls: number;
+  tokens?: number | null;
+  runtime_seconds: number;
+}
+
+export interface RunCounters {
+  active_agents: number;
+  attempts: number;
+  verified_lemmas: number;
+  open_goals: number;
+}
+
+/** `GET /runs/{run_id}`; `created` and `remaining` are null for runs older than F-14.18. */
+export interface RunDetail extends RunSummary {
+  created?: RunCreated | null;
+  remaining?: RemainingBudget | null;
+  counters: RunCounters;
+  state_version: number;
+}
+
+export type CommandType = "run.pause" | "run.resume" | "run.stop";
+
+/** Acknowledgement of `POST /runs/{run_id}/commands` (F-14.04). */
+export interface CommandAck {
+  command_id: string;
+  run_id: string;
+  status: string;
+  run_status: RunStatus;
+  state_version: number;
+  audit_event_id: string;
+  duplicate: boolean;
+}
+
+async function call<T>(
+  fetchFn: typeof fetch,
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const init: RequestInit =
+    body === undefined
+      ? { method, headers: { Accept: "application/json" } }
+      : {
+          method,
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        };
+  const response = await fetchFn(`${API_PREFIX}${path}`, init);
   if (!response.ok) {
     let error = "HTTP_ERROR";
-    let message = `GET /runs failed with ${response.status}`;
+    let message = `${method} ${path} failed with ${response.status}`;
     try {
-      const body = (await response.json()) as {
+      const data = (await response.json()) as {
         error?: string;
         message?: string;
       };
-      error = body.error ?? error;
-      message = body.message ?? message;
+      error = data.error ?? error;
+      message = data.message ?? message;
     } catch {
       // The body is not JSON, e.g. a proxy error page; keep the generic message.
     }
     throw new ApiRequestError(response.status, error, message);
   }
-  return (await response.json()) as RunList;
+  return (await response.json()) as T;
+}
+
+export function listRuns(fetchFn: typeof fetch = fetch): Promise<RunList> {
+  return call(fetchFn, "GET", "/runs");
+}
+
+export function getRun(
+  runId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<RunDetail> {
+  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}`);
+}
+
+/**
+ * Send one run command. `expectedVersion` is the `state_version` the client last saw; the server
+ * answers `CONFLICT` if another command came first (F-14.05). `requested_by` stays "user" until
+ * the client knows its user (F-24.03).
+ */
+export function sendCommand(
+  runId: string,
+  type: CommandType,
+  expectedVersion: number,
+  parameters: Record<string, unknown> = {},
+  fetchFn: typeof fetch = fetch,
+  commandId: string = crypto.randomUUID(),
+): Promise<CommandAck> {
+  return call(fetchFn, "POST", `/runs/${encodeURIComponent(runId)}/commands`, {
+    command_id: commandId,
+    type,
+    run_id: runId,
+    requested_by: "user",
+    expected_state_version: expectedVersion,
+    parameters,
+  });
 }

@@ -23,8 +23,8 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.01 | Client-Grundgerüst | `done` | P0 | M1 |
 | F-15.02 | Globale Navigation | `done` | P0 | M1 |
 | F-15.03 | Workspace-Layout und Panelverwaltung | `done` | P0 | M1 |
-| F-15.04 | Run-Auswahl und Run-Header | `ready` | P0 | M1 |
-| F-15.05 | Statuskarten, Laufzeit und Budgets | `todo` | P0 | M1 |
+| F-15.04 | Run-Auswahl und Run-Header | `done` | P0 | M1 |
+| F-15.05 | Statuskarten, Laufzeit und Budgets | `ready` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `review` | P0 | M1 |
 | F-15.07 | Responsives Layout | `ready` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
@@ -80,19 +80,19 @@ Annahmen: „Pro Benutzer“ bedeutet vorerst pro Browserprofil (`localStorage`)
 
 ### F-15.04 Run-Auswahl und Run-Header
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.03, F-14.02, F-14.18, F-20.01
 - Quelle: UI §3.2, §21 (Epic UI-02). Am 2026-11-28 um F-14.18 und F-20.01 ergänzt: Die Header-Daten fehlten in der API, und Pause, Resume und Stop brauchen die Kommandos aus F-20.01. Export und Run vergleichen bleiben deaktiviert sichtbar, bis ihre Features (F-13.05, F-11.14) umgesetzt sind.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-11-28 umgesetzt. Ergänzung nach Entscheidung des Benutzers beim Beginn: `GET /runs/{run_id}` liefert zusätzlich `state_version`, die Sequenz des letzten angenommenen Kommandos, damit Pause, Resume und Stop die erwartete Version mitsenden können (`RunView.state_version`, Snapshot-Format 4, `openapi-v1.json` neu erzeugt). `web/src/components/RunHeader.tsx` zeigt Problemname, Run-ID, Arbeitsmodus, Status, Gesamtbudget, Restbudget, die vier Zähler, die natürliche Zielaussage, die aufklappbare Formalisierung mit Hash und die Anzeige „Live-Ansicht“; Replay gibt es noch nicht. Export und Run vergleichen sind deaktiviert sichtbar. Der angezeigte Status übernimmt erst `run_status` der Bestätigung und lädt danach neu; ein abgelehntes Kommando erscheint als Alarm, der Status bleibt. Stop verlangt vorher eine Bestätigung, bis F-20.09 den Dialog liefert. Die Runs in Active Runs sind auswählbar. Prüfungen: `pnpm format`, `pnpm typecheck`, `pnpm test` (83 passed, darunter `RunHeader.test.tsx` mit Statuswechsel erst nach Bestätigung und Stop ohne Bestätigung, Vertragsprüfungen in `api.test.ts`), `pnpm build`; `ruff format --check`, `ruff check`, `mypy`, `openapi --check`, `pytest` mit Postgres 1007 passed, 34 skipped. Der Header aktualisiert sich nicht live, das folgt mit F-15.05.
 
 Header mit Problemname, Run-ID, Arbeitsmodus, natürlicher Zielaussage und aufklappbarer Formalisierung, Run-Status (Running, Paused, Completed, Failed, Cancelled), Budget und Restzeit, Zählern für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele, den Steuerungen Pause, Resume, Stop, Export und Run vergleichen sowie der Anzeige Live oder Replay. Die Steuerungen lösen Kommandos aus E20 aus.
 
-- [ ] Der Header zeigt alle Elemente aus UI §3.2.
-- [ ] Der Status ändert sich erst nach Backendbestätigung.
+- [x] Der Header zeigt alle Elemente aus UI §3.2.
+- [x] Der Status ändert sich erst nach Backendbestätigung.
 
 ### F-15.05 Statuskarten, Laufzeit und Budgets
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.04, F-09.05
 - Quelle: UI §3.3, §12.1, §21 (Epic UI-02); ARCH §14.1 (Research Dashboard)
 - Bearbeiter: offen · Nachweise: offen
