@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
+import { GlobalNav } from "./components/GlobalNav";
 import { ThemeSelect } from "./components/ThemeSelect";
+import { DEFAULT_PAGE, findEntry } from "./navigation";
 
 type State =
   | { kind: "loading" }
@@ -8,10 +10,39 @@ type State =
   | { kind: "failed"; message: string };
 
 /**
- * Research shell: a thin header and the workspace (F-15.01, F-15.06). The workspace loads the run
- * list from the server and shows it unchanged.
+ * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
+ * F-15.06). Only "Active Runs" is implemented; it loads the run list and shows it unchanged.
  */
 export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
+  const [page, setPage] = useState(DEFAULT_PAGE);
+  const entry = findEntry(page);
+  return (
+    <div className="shell">
+      <header className="shell-header">
+        <h1>MathLab</h1>
+        <ThemeSelect />
+      </header>
+      <div className="shell-body">
+        <GlobalNav current={page} onSelect={setPage} />
+        <main className="workspace">
+          {entry?.implemented ? (
+            <RunsPage fetchFn={fetchFn} />
+          ) : (
+            <>
+              <h2>{entry?.label}</h2>
+              <p className="placeholder">
+                Diese Ansicht ist noch nicht umgesetzt.
+              </p>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/** Active Runs: the run list from GET /runs (F-15.01). */
+function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -32,41 +63,35 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
   }, [fetchFn]);
 
   return (
-    <div className="shell">
-      <header className="shell-header">
-        <h1>MathLab</h1>
-        <ThemeSelect />
-      </header>
-      <main className="workspace">
-        <h2>Runs</h2>
-        {state.kind === "loading" && <p>Lade Runs …</p>}
-        {state.kind === "failed" && <p role="alert">{state.message}</p>}
-        {state.kind === "loaded" && state.runs.length === 0 && (
-          <p>Keine Runs vorhanden.</p>
-        )}
-        {state.kind === "loaded" && state.runs.length > 0 && (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Run</th>
-                <th scope="col">Status</th>
-                <th scope="col">Letzte Sequenz</th>
+    <>
+      <h2>Runs</h2>
+      {state.kind === "loading" && <p>Lade Runs …</p>}
+      {state.kind === "failed" && <p role="alert">{state.message}</p>}
+      {state.kind === "loaded" && state.runs.length === 0 && (
+        <p>Keine Runs vorhanden.</p>
+      )}
+      {state.kind === "loaded" && state.runs.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Run</th>
+              <th scope="col">Status</th>
+              <th scope="col">Letzte Sequenz</th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.runs.map((run) => (
+              <tr key={run.run_id}>
+                <td>
+                  <code>{run.run_id}</code>
+                </td>
+                <td>{run.status}</td>
+                <td>{run.last_sequence}</td>
               </tr>
-            </thead>
-            <tbody>
-              {state.runs.map((run) => (
-                <tr key={run.run_id}>
-                  <td>
-                    <code>{run.run_id}</code>
-                  </td>
-                  <td>{run.status}</td>
-                  <td>{run.last_sequence}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </main>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }

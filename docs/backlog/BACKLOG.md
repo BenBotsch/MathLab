@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-280 Features in 26 Epics. Erledigt sind 65 von 280.
+280 Features in 26 Epics. Erledigt sind 66 von 280.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 153 |
+| `todo` | 152 |
 | `ready` | 61 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 65 |
+| `done` | 66 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `todo` | 0/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 12 | 3 | 2 | `in-progress` | 9/17 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 4 | 2 | `in-progress` | 1/14 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 4 | 2 | `in-progress` | 2/14 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 4 | 0 | `todo` | 0/9 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `todo` | 0/8 |
@@ -58,7 +58,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.09](epics/E14-backend-api.md#f-1409-cli-app) | CLI-App | P0 | M1 |
 | [F-14.13](epics/E14-backend-api.md#f-1413-runs-nach-einem-backend-neustart) | Runs nach einem Backend-Neustart | P0 | M1 |
 | [F-14.14](epics/E14-backend-api.md#f-1414-server-einstiegspunkt) | Server-Einstiegspunkt | P0 | M1 |
-| [F-15.02](epics/E15-research-shell.md#f-1502-globale-navigation) | Globale Navigation | P0 | M1 |
 | [F-15.03](epics/E15-research-shell.md#f-1503-workspace-layout-und-panelverwaltung) | Workspace-Layout und Panelverwaltung | P0 | M1 |
 | [F-15.09](epics/E15-research-shell.md#f-1509-getrennte-frontend-zustände) | Getrennte Frontend-Zustände | P0 | M1 |
 | [F-16.01](epics/E16-proof-graph-ui.md#f-1601-viewmodell-für-and--und-or-ziele) | Viewmodell für AND- und OR-Ziele | P0 | M1 |
@@ -79,6 +78,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-06.01](epics/E06-strategy-engine.md#f-0601-schema-für-methodendefinitionen) | Schema für Methodendefinitionen | P0 | M2 |
 | [F-10.01](epics/E10-wissensgraph.md#f-1001-objektklassen-und-speicherschema) | Objektklassen und Speicherschema | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
+| [F-15.11](epics/E15-research-shell.md#f-1511-research-overview) | Research Overview | P0 | M2 |
 | [F-00.06](epics/E00-projektfundament.md#f-0006-fachliche-ci-gates) | Fachliche CI-Gates | P1 | M2 |
 | [F-02.09](epics/E02-event-sourcing-persistenz.md#f-0209-schema-versionierung-und-migration) | Schema-Versionierung und Migration | P1 | M2 |
 | [F-02.10](epics/E02-event-sourcing-persistenz.md#f-0210-ereignisse-für-fortsetzen-und-agentenende) | Ereignisse für Fortsetzen und Agentenende | P1 | M2 |

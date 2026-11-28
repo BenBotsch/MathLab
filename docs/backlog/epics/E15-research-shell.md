@@ -21,7 +21,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-15.01 | Client-Grundgerüst | `done` | P0 | M1 |
-| F-15.02 | Globale Navigation | `ready` | P0 | M1 |
+| F-15.02 | Globale Navigation | `done` | P0 | M1 |
 | F-15.03 | Workspace-Layout und Panelverwaltung | `ready` | P0 | M1 |
 | F-15.04 | Run-Auswahl und Run-Header | `todo` | P0 | M1 |
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `todo` | P0 | M1 |
@@ -30,7 +30,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.08 | Adaptive Detailtiefe | `todo` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `ready` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `todo` | P1 | M1 |
-| F-15.11 | Research Overview | `todo` | P0 | M2 |
+| F-15.11 | Research Overview | `ready` | P0 | M2 |
 | F-15.12 | System Configuration | `todo` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `todo` | P2 | M5 |
@@ -52,14 +52,16 @@ Lauffähiger Client mit Build, Tests, gepinnten Bibliotheksversionen und Anbindu
 
 ### F-15.02 Globale Navigation
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.01
 - Quelle: UI §2.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: siehe unten
 
 Stabile linke Navigation mit den Gruppen Research (Overview, Active Runs, Problems, Proof Explorer), Knowledge (Theorems & Lemmas, Knowledge Graph, Methods), Laboratory (Experiments, Simulation, Models & Benchmarks) und System (Agents, Workflows, Settings). Innerhalb eines Runs wechseln Tabs oder Segmented Controls zwischen den Teilansichten. Noch nicht umgesetzte Seiten sind als solche erkennbar.
 
-- [ ] Alle Einträge aus UI §2.2 sind vorhanden.
+- [x] Alle Einträge aus UI §2.2 sind vorhanden.
+
+Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck` und `pnpm build` ohne Befund, `pnpm test` mit 57 von 57 Tests grün. `src/components/GlobalNav.test.tsx` vergleicht Gruppen und Einträge in ihrer Reihenfolge wörtlich mit UI §2.2. Der Test prüft außerdem, dass jeder Eintrag gerendert wird, dass „Active Runs“ die Startseite ist und dass noch nicht umgesetzte Seiten in der Navigation mit „(geplant)“ und in der Arbeitsfläche mit einem Hinweis markiert sind. Er belegt auch, dass die Navigation beim Seitenwechsel unverändert bleibt. Tabs innerhalb eines Runs entstehen erst mit einer Run-Ansicht und sind hier nicht umgesetzt.
 
 ### F-15.03 Workspace-Layout und Panelverwaltung
 
@@ -166,7 +168,7 @@ Die acht UX-Regeln aus UI §14.4: lesbare Notation über KaTeX, Suche und Filter
 
 ### F-15.11 Research Overview
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-14.02
 - Quelle: UI §2.1 (Research Overview, P0), §13.1
 - Bearbeiter: offen · Nachweise: offen

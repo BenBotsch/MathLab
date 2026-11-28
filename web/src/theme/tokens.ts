@@ -113,6 +113,7 @@ export const SPACE = {
 /** Sizes of the standard layout: a thin header leaves the window to the workspace (UI §14.1). */
 export const SIZES = {
   header: "3rem",
+  nav: "14rem",
   icon: "1rem",
   border: "1px",
   radius: "0.25rem",
