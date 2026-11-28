@@ -1184,36 +1184,6 @@
         "title": "ResearchState",
         "type": "object"
       },
-      "RunCounters": {
-        "additionalProperties": false,
-        "description": "Header counters (UI §3.2). Open goals are nodes not ``VERIFIED``, ``REFUTED`` or\n``ABANDONED``; attempts count ``proof.attempt.started``.",
-        "properties": {
-          "active_agents": {
-            "title": "Active Agents",
-            "type": "integer"
-          },
-          "attempts": {
-            "title": "Attempts",
-            "type": "integer"
-          },
-          "open_goals": {
-            "title": "Open Goals",
-            "type": "integer"
-          },
-          "verified_lemmas": {
-            "title": "Verified Lemmas",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "active_agents",
-          "attempts",
-          "verified_lemmas",
-          "open_goals"
-        ],
-        "title": "RunCounters",
-        "type": "object"
-      },
       "RunCreated": {
         "additionalProperties": false,
         "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
@@ -1296,9 +1266,6 @@
       "RunDetail": {
         "additionalProperties": false,
         "properties": {
-          "counters": {
-            "$ref": "#/components/schemas/RunCounters"
-          },
           "created": {
             "anyOf": [
               {
@@ -1361,7 +1328,6 @@
           "status",
           "last_sequence",
           "metrics",
-          "counters",
           "state_version",
           "run_metrics"
         ],

@@ -104,12 +104,9 @@ def test_run_without_run_created_has_no_header(setup: Setup) -> None:
     body = client.get(f"{API_PREFIX}/runs/{done.run_id}").json()
     assert body["created"] is None and body["remaining"] is None
     assert body["state_version"] == 0  # no accepted command yet
-    assert body["counters"] == {
-        "active_agents": 0,  # run.completed ends the prover
-        "attempts": 1,
-        "verified_lemmas": 0,
-        "open_goals": 0,
-    }
+    m = body["run_metrics"]
+    assert (m["agents_active"], m["proof_attempts"], m["verified_lemmas"]) == (0, 1, 0)
+    assert m["open_obligations"] == 0  # run.completed ends the prover, the goal is verified
 
 
 def test_run_metrics_match_the_projection(setup: Setup) -> None:

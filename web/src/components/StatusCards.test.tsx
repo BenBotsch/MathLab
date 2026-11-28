@@ -1,6 +1,13 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail, RunMetrics } from "../api";
+import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
 
 const runMetrics = (over: Partial<RunMetrics> = {}): RunMetrics => ({
@@ -36,12 +43,6 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
     lean_code: "theorem t : True",
   },
   remaining: null,
-  counters: {
-    active_agents: 0,
-    attempts: 0,
-    verified_lemmas: 0,
-    open_goals: 0,
-  },
   ...over,
 });
 
@@ -89,6 +90,34 @@ describe("StatusCards", () => {
     expect(value("Laufzeit")).toBe("1 min 5 s von 1 h 0 min 0 s");
     expect(value("Modellaufrufe")).toBe("6 von 40");
     expect(value("Tokens")).toBe("900 von 5000");
+  });
+
+  it("shows the same counts as the run header (F-14.19)", async () => {
+    const { fetchFn } = backend([detail()]);
+    render(
+      <>
+        <RunHeader runId="r1" fetchFn={fetchFn} />
+        <StatusCards runId="r1" fetchFn={fetchFn} />
+      </>,
+    );
+    await screen.findByText("Formal verifizierte Lemmata");
+    await screen.findByText("Verifizierte Lemmata");
+    for (const [header, card] of [
+      ["Aktive Agenten", "Aktive Agenten"],
+      ["Suchversuche", "Suchversuche"],
+      ["Verifizierte Lemmata", "Formal verifizierte Lemmata"],
+      ["Offene Ziele", "Offene Teilziele"],
+    ] as const) {
+      const inHeader = within(
+        screen.getByRole("banner", { name: "Run-Header" }),
+      );
+      const inCards = within(
+        screen.getByRole("region", { name: "Statuskarten" }),
+      );
+      expect(inHeader.getByText(header).nextSibling?.textContent).toBe(
+        inCards.getByText(card).nextSibling?.textContent,
+      );
+    }
   });
 
   it("shows no percentage for proof progress", async () => {

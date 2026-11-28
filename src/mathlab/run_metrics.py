@@ -49,6 +49,12 @@ from mathlab.failures import FailureClass
 from mathlab.projections import AgentStateProjection, ProofGraphProjection
 
 _ACTIVE = {AgentStatus.RUNNING, AgentStatus.PAUSED}
+_CLOSED = frozenset({ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED})
+
+
+def is_open_goal(status: ProofNodeStatus) -> bool:
+    """A goal is open unless it is verified, refuted or abandoned (F-14.19)."""
+    return status not in _CLOSED
 
 
 class _View(BaseModel):
@@ -175,7 +181,7 @@ class RunMetricsProjection:
             search_branches=len(c.branches),
             verified_lemmas=len(c.lemmas),
             verified_proofs=len(c.proofs),
-            open_obligations=sum(n.status is not ProofNodeStatus.VERIFIED for n in nodes),
+            open_obligations=sum(is_open_goal(n.status) for n in nodes),
             tokens_used=c.tokens,
             attempts_without_token_count=c.unmeasured,
             peak_memory_bytes=c.peak_memory,
@@ -200,4 +206,10 @@ def rebuild_run_metrics(events: Iterable[EventEnvelope]) -> RunMetricsProjection
     return projection
 
 
-__all__ = ["Estimate", "RunMetrics", "RunMetricsProjection", "rebuild_run_metrics"]
+__all__ = [
+    "Estimate",
+    "RunMetrics",
+    "RunMetricsProjection",
+    "is_open_goal",
+    "rebuild_run_metrics",
+]

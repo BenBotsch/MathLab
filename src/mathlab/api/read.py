@@ -4,9 +4,10 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
 
 * ``GET /runs`` lists runs, optionally filtered by ``status``.
 * ``GET /runs/{run_id}`` returns run state, metrics, the ``run.created`` header, the remaining
-  budget and the header counters (F-14.18), plus the UI §12.1 run metrics of F-09.05 as
-  ``run_metrics`` (F-15.05). Those are recomputed from the log up to the replayed sequence on
-  each request, because snapshots do not hold them.
+  budget (F-14.18) and the UI §12.1 run metrics of F-09.05 as ``run_metrics`` (F-15.05). The
+  header and the status cards both count from ``run_metrics`` (F-14.19). The run metrics are
+  recomputed from the log up to the replayed sequence on each request, because snapshots do not
+  hold them.
 * ``GET /runs/{run_id}/snapshot?at=n`` returns the full state after event ``n`` (default: the
   latest event). The body names ``sequence``, so the snapshot is consistent with exactly the
   events ``1..sequence`` (F-02.06).
@@ -32,7 +33,6 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import RunCreated
 from mathlab.core.run import RunStatus
-from mathlab.core.status import AgentStatus, ProofNodeStatus
 from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
@@ -88,23 +88,12 @@ class RemainingBudget(_Body):
     runtime_seconds: float = Field(ge=0)
 
 
-class RunCounters(_Body):
-    """Header counters (UI §3.2). Open goals are nodes not ``VERIFIED``, ``REFUTED`` or
-    ``ABANDONED``; attempts count ``proof.attempt.started``."""
-
-    active_agents: int
-    attempts: int
-    verified_lemmas: int
-    open_goals: int
-
-
 class RunDetail(RunSummary):
     metrics: MetricsView
     created: RunCreated | None = Field(
         default=None, description="Problem, mode, limits and target; null for older runs."
     )
     remaining: RemainingBudget | None = None
-    counters: RunCounters
     state_version: int = Field(
         description="Sequence of the last accepted command; ``expected_state_version`` of the "
         "next command (F-14.05)."
@@ -170,8 +159,6 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
     state = replayed.state
     metrics = state.metrics.get(run_id, MetricsView())
     created = state.runs[run_id].created
-    graph = state.proof_graphs.get(run_id, ProofGraphView())
-    agents = state.agents.get(run_id, {})
     return RunDetail(
         **_summary(run_id, replayed).model_dump(),
         metrics=metrics,
@@ -179,21 +166,12 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
         state_version=state.runs[run_id].state_version,
         run_metrics=_run_metrics(read, run_id, state.runs[run_id].last_sequence),
         remaining=None if created is None else _remaining(created, metrics),
-        counters=RunCounters(
-            active_agents=sum(a.status is AgentStatus.RUNNING for a in agents.values()),
-            attempts=metrics.events_by_type.get("proof.attempt.started", 0),
-            verified_lemmas=metrics.events_by_type.get("lemma.verified", 0),
-            open_goals=sum(n.status not in _CLOSED for n in graph.nodes.values()),
-        ),
     )
 
 
 def _run_metrics(read: ReadBackend, run_id: UUID, until: int) -> RunMetrics:
     events = [e for e in read.events.read(run_id) if e.sequence <= until]
     return rebuild_run_metrics(events).get(run_id) or RunMetrics()
-
-
-_CLOSED = frozenset({ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED})
 
 
 def _remaining(created: RunCreated, metrics: MetricsView) -> RemainingBudget:

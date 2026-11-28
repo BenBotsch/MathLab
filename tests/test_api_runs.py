@@ -121,12 +121,13 @@ def test_odd_sum_run_ends_verified_and_is_readable(tmp_path: Path) -> None:
         assert (
             0 <= detail["remaining"]["runtime_seconds"] <= detail["created"]["max_runtime_seconds"]
         )
-        assert detail["counters"] == {
-            "active_agents": 0,
-            "attempts": types.count("proof.attempt.started"),
-            "verified_lemmas": types.count("lemma.verified"),
-            "open_goals": 0,
+        m = detail["run_metrics"]
+        attempts = {
+            e["payload"]["attempt_id"] for e in events if e["type"] == "proof.attempt.started"
         }
+        assert m["agents_active"] == 0 and m["open_obligations"] == 0
+        assert m["proof_attempts"] == len(attempts)
+        assert m["verified_lemmas"] == types.count("lemma.verified")
         assert "proof.step.verified" in types and types[-1] == "run.completed"
         [verified] = [e for e in events if e["type"] == "proof.step.verified"]
         ref = verified["payload"]["artifact"]

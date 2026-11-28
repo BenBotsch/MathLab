@@ -47,7 +47,8 @@ type Load =
   | { kind: "failed"; message: string };
 
 /**
- * Header of a research run (UI §3.2; F-15.04). Every value comes from `GET /runs/{run_id}`.
+ * Header of a research run (UI §3.2; F-15.04). Every value comes from `GET /runs/{run_id}`; the
+ * counters are the F-09.05 run metrics, like the status cards (F-14.19).
  * Pause, Resume and Stop send commands (F-20.01); the status shown changes only with the
  * server's acknowledgement (UI §10.2). Stop needs a confirmation first, `confirmFn` until the
  * dialog of F-20.09 exists. Export and run comparison are visible but disabled until F-13.05
@@ -160,19 +161,19 @@ export function RunHeader({
         </div>
         <div>
           <dt>Aktive Agenten</dt>
-          <dd>{run.counters.active_agents}</dd>
+          <dd>{run.run_metrics.agents_active}</dd>
         </div>
         <div>
           <dt>Suchversuche</dt>
-          <dd>{run.counters.attempts}</dd>
+          <dd>{run.run_metrics.proof_attempts}</dd>
         </div>
         <div>
           <dt>Verifizierte Lemmata</dt>
-          <dd>{run.counters.verified_lemmas}</dd>
+          <dd>{run.run_metrics.verified_lemmas}</dd>
         </div>
         <div>
           <dt>Offene Ziele</dt>
-          <dd>{run.counters.open_goals}</dd>
+          <dd>{run.run_metrics.open_obligations}</dd>
         </div>
       </dl>
       <p className="run-statement">

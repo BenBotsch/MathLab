@@ -51,12 +51,6 @@ describe("App", () => {
                 run_metrics: metrics,
                 created: null,
                 remaining: null,
-                counters: {
-                  active_agents: 1,
-                  attempts: 0,
-                  verified_lemmas: 0,
-                  open_goals: 1,
-                },
               },
         ),
       );

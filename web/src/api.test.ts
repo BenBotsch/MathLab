@@ -98,7 +98,6 @@ describe("run detail and command contract", () => {
   it("matches the RunDetail, counter, budget and ack fields", () => {
     expect(fields("RunDetail")).toEqual(
       expect.arrayContaining([
-        "counters",
         "created",
         "remaining",
         "state_version",
@@ -106,9 +105,7 @@ describe("run detail and command contract", () => {
         "run_id",
       ]),
     );
-    expect(fields("RunCounters")).toEqual(
-      ["active_agents", "attempts", "open_goals", "verified_lemmas"].sort(),
-    );
+    expect(fields("RunDetail")).not.toContain("counters");
     expect(fields("RemainingBudget")).toEqual(
       expect.arrayContaining(["model_calls", "runtime_seconds"]),
     );

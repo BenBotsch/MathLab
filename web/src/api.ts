@@ -59,13 +59,6 @@ export interface RemainingBudget {
   runtime_seconds: number;
 }
 
-export interface RunCounters {
-  active_agents: number;
-  attempts: number;
-  verified_lemmas: number;
-  open_goals: number;
-}
-
 /** Event counts and budget usage of a run (`MetricsView`). */
 export interface MetricsView {
   model_calls_used: number;
@@ -92,7 +85,6 @@ export interface RunDetail extends RunSummary {
   run_metrics: RunMetrics;
   created?: RunCreated | null;
   remaining?: RemainingBudget | null;
-  counters: RunCounters;
   state_version: number;
 }
 

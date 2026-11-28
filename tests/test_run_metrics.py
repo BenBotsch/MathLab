@@ -6,8 +6,15 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.core.status import ProofNodeStatus
 from mathlab.failures import FailureClass
-from mathlab.run_metrics import Estimate, RunMetrics, RunMetricsProjection, rebuild_run_metrics
+from mathlab.run_metrics import (
+    Estimate,
+    RunMetrics,
+    RunMetricsProjection,
+    is_open_goal,
+    rebuild_run_metrics,
+)
 from mathlab.storage.projection import ProjectionRunner
 from mathlab.testing.events import (
     T0,
@@ -143,3 +150,10 @@ def test_metrics_from_store_equal_live_metrics() -> None:
         draft = EventDraft.model_validate(event.model_dump(exclude={"sequence"}))
         runner.process(store.append(draft))
     assert live.state() == rebuild_run_metrics(store.read(source.run_id)).state()
+
+
+@pytest.mark.parametrize("status", list(ProofNodeStatus))
+def test_only_verified_refuted_and_abandoned_goals_are_closed(status: ProofNodeStatus) -> None:
+    """One definition of an open goal for header and status cards (F-14.19)."""
+    closed = {ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED}
+    assert is_open_goal(status) is (status not in closed)

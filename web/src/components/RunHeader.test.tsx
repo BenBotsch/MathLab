@@ -40,12 +40,6 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
     lean_code: "theorem t : True",
   },
   remaining: { model_calls: 12, tokens: null, runtime_seconds: 125 },
-  counters: {
-    active_agents: 2,
-    attempts: 5,
-    verified_lemmas: 1,
-    open_goals: 4,
-  },
   ...over,
 });
 
