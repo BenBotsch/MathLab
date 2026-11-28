@@ -20,7 +20,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-19.01 | Live-Timeline | `todo` | P0 | M1 |
+| F-19.01 | Live-Timeline | `ready` | P0 | M1 |
 | F-19.02 | Timeline-Filter und Suche | `todo` | P0 | M1 |
 | F-19.03 | Timeline-Ansichten und Swimlanes | `todo` | P1 | M2 |
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `todo` | P1 | M1 |
@@ -35,7 +35,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 
 ### F-19.01 Live-Timeline
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.03, F-15.03
 - Quelle: UI §3.1 (Timeline unten), §8.1, §20 (Stufe 1, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen

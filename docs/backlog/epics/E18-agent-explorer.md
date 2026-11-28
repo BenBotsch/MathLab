@@ -20,7 +20,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-18.01 | Agentenliste mit Hierarchie und Status | `todo` | P0 | M1 |
+| F-18.01 | Agentenliste mit Hierarchie und Status | `ready` | P0 | M1 |
 | F-18.02 | Agentenkarte | `todo` | P0 | M1 |
 | F-18.03 | Agent Execution Graph | `todo` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `todo` | P1 | M1 |
@@ -33,7 +33,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 
 ### F-18.01 Agentenliste mit Hierarchie und Status
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.03, F-14.03, F-07.03
 - Quelle: UI §3.1 (Agent Explorer links), §20 (Stufe 1, Agentenliste), §21 (Epic UI-05, Hierarchie und Agentenstatus)
 - Bearbeiter: offen · Nachweise: offen

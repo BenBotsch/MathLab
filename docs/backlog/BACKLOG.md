@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-280 Features in 26 Epics. Erledigt sind 66 von 280.
+280 Features in 26 Epics. Erledigt sind 67 von 280.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 152 |
-| `ready` | 61 |
+| `todo` | 145 |
+| `ready` | 67 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 66 |
+| `done` | 67 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `todo` | 0/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 12 | 3 | 2 | `in-progress` | 9/17 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 4 | 2 | `in-progress` | 2/14 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 4 | 2 | `in-progress` | 3/14 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 4 | 0 | `todo` | 0/9 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `todo` | 0/8 |
@@ -58,9 +58,11 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.09](epics/E14-backend-api.md#f-1409-cli-app) | CLI-App | P0 | M1 |
 | [F-14.13](epics/E14-backend-api.md#f-1413-runs-nach-einem-backend-neustart) | Runs nach einem Backend-Neustart | P0 | M1 |
 | [F-14.14](epics/E14-backend-api.md#f-1414-server-einstiegspunkt) | Server-Einstiegspunkt | P0 | M1 |
-| [F-15.03](epics/E15-research-shell.md#f-1503-workspace-layout-und-panelverwaltung) | Workspace-Layout und Panelverwaltung | P0 | M1 |
+| [F-15.04](epics/E15-research-shell.md#f-1504-run-auswahl-und-run-header) | Run-Auswahl und Run-Header | P0 | M1 |
 | [F-15.09](epics/E15-research-shell.md#f-1509-getrennte-frontend-zustände) | Getrennte Frontend-Zustände | P0 | M1 |
 | [F-16.01](epics/E16-proof-graph-ui.md#f-1601-viewmodell-für-and--und-or-ziele) | Viewmodell für AND- und OR-Ziele | P0 | M1 |
+| [F-18.01](epics/E18-agent-explorer.md#f-1801-agentenliste-mit-hierarchie-und-status) | Agentenliste mit Hierarchie und Status | P0 | M1 |
+| [F-19.01](epics/E19-timeline-replay.md#f-1901-live-timeline) | Live-Timeline | P0 | M1 |
 | [F-20.01](epics/E20-human-in-the-loop.md#f-2001-pause-resume-und-stop) | Pause, Resume und Stop | P0 | M1 |
 | [F-23.01](epics/E23-observability.md#f-2301-trace-id-propagation) | Trace-ID-Propagation | P0 | M1 |
 | [F-24.02](epics/E24-sicherheit-sandbox.md#f-2402-toolrechte-pro-agentenrolle) | Toolrechte pro Agentenrolle | P0 | M1 |
@@ -75,6 +77,8 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-03.12](epics/E03-problem-engine.md#f-0312-ereignis-für-die-fidelity-prüfung) | Ereignis für die Fidelity-Prüfung | P1 | M1 |
 | [F-07.16](epics/E07-agent-orchestrator.md#f-0716-bedienung-aus-claude-code-über-mcp-und-cli) | Bedienung aus Claude Code über MCP und CLI | P1 | M1 |
 | [F-12.10](epics/E12-metriken-lernen.md#f-1210-benchmark-für-lokale-modelle-quantisierung-und-kontext) | Benchmark für lokale Modelle, Quantisierung und Kontext | P1 | M1 |
+| [F-15.07](epics/E15-research-shell.md#f-1507-responsives-layout) | Responsives Layout | P1 | M1 |
+| [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
 | [F-06.01](epics/E06-strategy-engine.md#f-0601-schema-für-methodendefinitionen) | Schema für Methodendefinitionen | P0 | M2 |
 | [F-10.01](epics/E10-wissensgraph.md#f-1001-objektklassen-und-speicherschema) | Objektklassen und Speicherschema | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
@@ -107,6 +111,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
 | [F-14.15](epics/E14-backend-api.md#f-1415-nicht-blockierendes-schreiben-des-orchestrators) | Nicht blockierendes Schreiben des Orchestrators | P1 | M2 |
 | [F-14.17](epics/E14-backend-api.md#f-1417-abstürze-von-hintergrund-runs-protokollieren) | Abstürze von Hintergrund-Runs protokollieren | P1 | M2 |
+| [F-15.08](epics/E15-research-shell.md#f-1508-adaptive-detailtiefe) | Adaptive Detailtiefe | P1 | M2 |
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
@@ -114,6 +119,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
+| [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
 
@@ -129,9 +135,9 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 36 | 24 | 12 | 0 |
-| [M2](ROADMAP.md#m2) | 50 | 7 | 41 | 2 |
+| [M1](ROADMAP.md#m1) | 31 | 21 | 10 | 0 |
+| [M2](ROADMAP.md#m2) | 49 | 7 | 40 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
-| [M5](ROADMAP.md#m5) | 16 | 1 | 7 | 8 |
+| [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |
 | [M6](ROADMAP.md#m6) | 23 | 0 | 11 | 12 |

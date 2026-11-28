@@ -114,6 +114,7 @@ export const SPACE = {
 export const SIZES = {
   header: "3rem",
   nav: "14rem",
+  handle: "0.375rem",
   icon: "1rem",
   border: "1px",
   radius: "0.25rem",

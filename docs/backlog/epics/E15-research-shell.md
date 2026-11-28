@@ -22,18 +22,18 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | --- | --- | --- | --- | --- |
 | F-15.01 | Client-Grundgerüst | `done` | P0 | M1 |
 | F-15.02 | Globale Navigation | `done` | P0 | M1 |
-| F-15.03 | Workspace-Layout und Panelverwaltung | `ready` | P0 | M1 |
-| F-15.04 | Run-Auswahl und Run-Header | `todo` | P0 | M1 |
+| F-15.03 | Workspace-Layout und Panelverwaltung | `done` | P0 | M1 |
+| F-15.04 | Run-Auswahl und Run-Header | `ready` | P0 | M1 |
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `todo` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `review` | P0 | M1 |
-| F-15.07 | Responsives Layout | `todo` | P1 | M1 |
-| F-15.08 | Adaptive Detailtiefe | `todo` | P1 | M2 |
+| F-15.07 | Responsives Layout | `ready` | P1 | M1 |
+| F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `ready` | P0 | M1 |
-| F-15.10 | UX-Regeln, Suche und mathematische Notation | `todo` | P1 | M1 |
+| F-15.10 | UX-Regeln, Suche und mathematische Notation | `ready` | P1 | M1 |
 | F-15.11 | Research Overview | `ready` | P0 | M2 |
 | F-15.12 | System Configuration | `todo` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
-| F-15.14 | Exportierbare Ansichten | `todo` | P2 | M5 |
+| F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 
 ## Features
 
@@ -65,18 +65,22 @@ Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck` und `pnpm 
 
 ### F-15.03 Workspace-Layout und Panelverwaltung
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.01
 - Quelle: UI §3.1, §21 (Epic UI-02)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: siehe unten
 
 Fünf Zonen: globale Navigation, Agent Explorer links, Research Canvas in der Mitte mit etwa 50 bis 60 Prozent der Breite, Detail Inspector rechts sowie Timeline und Console unten. Seitenpanels sind einklappbar, die Timeline ist in der Höhe veränderbar. Panelbreiten bleiben pro Benutzer erhalten.
 
-- [ ] Alle fünf Zonen sind vorhanden und einklappbar oder größenveränderbar wie beschrieben.
+- [x] Alle fünf Zonen sind vorhanden und einklappbar oder größenveränderbar wie beschrieben.
+
+Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck`, `pnpm build` und `pnpm check-pins` ohne Befund, `pnpm test` mit 70 von 70 Tests grün. `src/components/Workspace.test.tsx` belegt die vier Zonen des Run-Workspace neben der globalen Navigation aus F-15.02. Der Test zeigt, dass sich Agent Explorer, Detail Inspector sowie Timeline und Console ein- und ausklappen lassen. Er prüft außerdem die Größenänderung mit Pfeiltasten und mit dem Zeiger innerhalb der Grenzen und dass Größen und eingeklappte Panels nach einem erneuten Laden erhalten bleiben. Kaputte, fehlende oder blockierte Speicherwerte fallen auf die Standardwerte zurück. Im Standardlayout erhält der Research Canvas 55 % der Breite und bleibt auch an den Grenzen die größte Zone.
+
+Annahmen: „Pro Benutzer“ bedeutet vorerst pro Browserprofil (`localStorage`), weil der Client noch keinen angemeldeten Benutzer kennt. Die Darstellung im echten Browser ist nicht gemessen, jsdom berechnet kein Grid-Layout.
 
 ### F-15.04 Run-Auswahl und Run-Header
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.03, F-14.02
 - Quelle: UI §3.2, §21 (Epic UI-02)
 - Bearbeiter: offen · Nachweise: offen
@@ -123,7 +127,7 @@ Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck`, `pnpm bui
 
 ### F-15.07 Responsives Layout
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-15.03
 - Quelle: UI §21 (Epic UI-02), §3.1
 - Bearbeiter: offen · Nachweise: offen
@@ -134,7 +138,7 @@ Panels klappen bei kleineren Fenstern automatisch ein, der Canvas bleibt nutzbar
 
 ### F-15.08 Adaptive Detailtiefe
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14.3, §1.2
 - Bearbeiter: offen · Nachweise: offen
@@ -157,7 +161,7 @@ Fünf getrennte Zustandsarten: Server State, Event Projection, View State, Inter
 
 ### F-15.10 UX-Regeln, Suche und mathematische Notation
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14.4, §19 (KaTeX oder MathJax)
 - Bearbeiter: offen · Nachweise: offen
@@ -201,7 +205,7 @@ Paketierung für Windows und Linux über einen Desktop-Wrapper oder eine Flutter
 
 ### F-15.14 Exportierbare Ansichten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14.4 (letzte Regel)
 - Bearbeiter: offen · Nachweise: offen

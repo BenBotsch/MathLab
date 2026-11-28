@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { GlobalNav } from "./components/GlobalNav";
 import { ThemeSelect } from "./components/ThemeSelect";
+import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
 
 type State =
@@ -11,7 +12,7 @@ type State =
 
 /**
  * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
- * F-15.06). Only "Active Runs" is implemented; it loads the run list and shows it unchanged.
+ * F-15.03, F-15.06). Only "Active Runs" is implemented; it loads the run list and shows it unchanged.
  */
 export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
   const [page, setPage] = useState(DEFAULT_PAGE);
@@ -26,7 +27,12 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
         <GlobalNav current={page} onSelect={setPage} />
         <main className="workspace">
           {entry?.implemented ? (
-            <RunsPage fetchFn={fetchFn} />
+            <Workspace
+              agents={<Pending zone="Agent Explorer" />}
+              canvas={<RunsPage fetchFn={fetchFn} />}
+              inspector={<Pending zone="Detail Inspector" />}
+              timeline={<Pending zone="Timeline & Console" />}
+            />
           ) : (
             <>
               <h2>{entry?.label}</h2>
@@ -38,6 +44,16 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
         </main>
       </div>
     </div>
+  );
+}
+
+/** Placeholder of a workspace zone whose content comes with a later feature. */
+function Pending({ zone }: { zone: string }) {
+  return (
+    <>
+      <h3>{zone}</h3>
+      <p className="placeholder">Noch nicht umgesetzt.</p>
+    </>
   );
 }
 

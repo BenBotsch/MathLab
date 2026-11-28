@@ -1,0 +1,240 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import {
+  clamp,
+  gridTemplate,
+  LIMITS,
+  loadLayout,
+  saveLayout,
+  type Layout,
+} from "../layout";
+
+type SizeKey = "agentWidth" | "inspectorWidth" | "timelineHeight";
+type OpenKey = "agentOpen" | "inspectorOpen" | "timelineOpen";
+
+/** Keyboard step of a resize handle, in percent. */
+const STEP = 2;
+
+/**
+ * Run workspace with the zones of UI §3.1 (F-15.03): agent explorer left, research canvas in the
+ * middle, detail inspector right, timeline and console at the bottom. The global navigation is
+ * the shell's fifth zone. Side panels collapse and resize, the timeline collapses and changes its
+ * height; every change is kept through `saveLayout`.
+ */
+export function Workspace({
+  agents,
+  canvas,
+  inspector,
+  timeline,
+}: {
+  agents: ReactNode;
+  canvas: ReactNode;
+  inspector: ReactNode;
+  timeline: ReactNode;
+}) {
+  const [layout, setLayout] = useState<Layout>(() => loadLayout());
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const { columns, rows } = gridTemplate(layout);
+    ref.current?.style.setProperty("--workspace-columns", columns);
+    ref.current?.style.setProperty("--workspace-rows", rows);
+    saveLayout(layout);
+  }, [layout]);
+
+  const update = (patch: Partial<Layout>) =>
+    setLayout((current) => ({ ...current, ...patch }));
+
+  const resize = (key: SizeKey, delta: number) =>
+    setLayout((current) => ({
+      ...current,
+      [key]: clamp(
+        current[key] + delta,
+        key === "timelineHeight" ? LIMITS.timeline : LIMITS.side,
+      ),
+    }));
+
+  const toggle = (key: OpenKey) => update({ [key]: !layout[key] });
+
+  return (
+    <div className="run-workspace" ref={ref}>
+      <div className="workspace-toolbar" role="toolbar" aria-label="Panels">
+        <PanelToggle
+          label="Agent Explorer"
+          open={layout.agentOpen}
+          onToggle={() => toggle("agentOpen")}
+        />
+        <PanelToggle
+          label="Detail Inspector"
+          open={layout.inspectorOpen}
+          onToggle={() => toggle("inspectorOpen")}
+        />
+        <PanelToggle
+          label="Timeline & Console"
+          open={layout.timelineOpen}
+          onToggle={() => toggle("timelineOpen")}
+        />
+      </div>
+      {layout.agentOpen && (
+        <>
+          <section className="zone zone-agents" aria-label="Agent Explorer">
+            {agents}
+          </section>
+          <ResizeHandle
+            className="handle-agents"
+            label="Breite Agent Explorer"
+            orientation="vertical"
+            value={layout.agentWidth}
+            limits={LIMITS.side}
+            container={ref}
+            onResize={(delta) => resize("agentWidth", delta)}
+          />
+        </>
+      )}
+      <section className="zone zone-canvas" aria-label="Research Canvas">
+        {canvas}
+      </section>
+      {layout.inspectorOpen && (
+        <>
+          <ResizeHandle
+            className="handle-inspector"
+            label="Breite Detail Inspector"
+            orientation="vertical"
+            value={layout.inspectorWidth}
+            limits={LIMITS.side}
+            container={ref}
+            invert
+            onResize={(delta) => resize("inspectorWidth", delta)}
+          />
+          <section
+            className="zone zone-inspector"
+            aria-label="Detail Inspector"
+          >
+            {inspector}
+          </section>
+        </>
+      )}
+      {layout.timelineOpen && (
+        <>
+          <ResizeHandle
+            className="handle-timeline"
+            label="Höhe Timeline & Console"
+            orientation="horizontal"
+            value={layout.timelineHeight}
+            limits={LIMITS.timeline}
+            container={ref}
+            invert
+            onResize={(delta) => resize("timelineHeight", delta)}
+          />
+          <section
+            className="zone zone-timeline"
+            aria-label="Timeline & Console"
+          >
+            {timeline}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PanelToggle({
+  label,
+  open,
+  onToggle,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="panel-toggle"
+      aria-pressed={open}
+      onClick={onToggle}
+    >
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Splitter between two zones (WAI-ARIA separator). Arrow keys move it by `STEP`; dragging moves it
+ * by the pointer distance relative to the workspace size. `invert` is for panels that grow
+ * towards the start: the inspector grows to the left, the timeline upwards.
+ */
+function ResizeHandle({
+  className,
+  label,
+  orientation,
+  value,
+  limits,
+  container,
+  invert = false,
+  onResize,
+}: {
+  className: string;
+  label: string;
+  orientation: "vertical" | "horizontal";
+  value: number;
+  limits: { min: number; max: number };
+  container: RefObject<HTMLDivElement | null>;
+  invert?: boolean;
+  onResize: (delta: number) => void;
+}) {
+  const sign = invert ? -1 : 1;
+  const vertical = orientation === "vertical";
+
+  function onKeyDown(event: KeyboardEvent) {
+    const forward = vertical ? "ArrowRight" : "ArrowDown";
+    const backward = vertical ? "ArrowLeft" : "ArrowUp";
+    if (event.key === forward) onResize(sign * STEP);
+    else if (event.key === backward) onResize(-sign * STEP);
+    else return;
+    event.preventDefault();
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    const rect = container.current?.getBoundingClientRect();
+    const size = vertical ? rect?.width : rect?.height;
+    if (!size) return;
+    let last = vertical ? event.clientX : event.clientY;
+    const target = event.currentTarget;
+    target.setPointerCapture?.(event.pointerId);
+    const move = (e: globalThis.PointerEvent) => {
+      const now = vertical ? e.clientX : e.clientY;
+      if (!Number.isFinite(now)) return;
+      onResize((sign * (now - last) * 100) / size);
+      last = now;
+    };
+    const up = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
+  }
+
+  return (
+    <div
+      className={`resize-handle ${className}`}
+      role="separator"
+      tabIndex={0}
+      aria-label={label}
+      aria-orientation={orientation}
+      aria-valuenow={Math.round(value)}
+      aria-valuemin={limits.min}
+      aria-valuemax={limits.max}
+      onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+    />
+  );
+}

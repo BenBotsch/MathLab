@@ -1,0 +1,190 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  canvasShare,
+  DEFAULT_LAYOUT,
+  gridTemplate,
+  LIMITS,
+  loadLayout,
+  saveLayout,
+} from "../layout";
+import { Workspace } from "./Workspace";
+
+// jsdom has no PointerEvent; a MouseEvent carries the coordinates the handle reads.
+if (typeof globalThis.PointerEvent === "undefined") {
+  globalThis.PointerEvent = class extends MouseEvent {
+    readonly pointerId: number;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+    }
+  } as unknown as typeof PointerEvent;
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const ZONES = [
+  "Agent Explorer",
+  "Research Canvas",
+  "Detail Inspector",
+  "Timeline & Console",
+];
+
+function renderWorkspace() {
+  return render(
+    <Workspace
+      agents={<p>agents</p>}
+      canvas={<p>canvas</p>}
+      inspector={<p>inspector</p>}
+      timeline={<p>timeline</p>}
+    />,
+  );
+}
+
+const zone = (name: string) => screen.queryByRole("region", { name });
+const handle = (name: string) => screen.getByRole("separator", { name });
+
+describe("layout model", () => {
+  it("gives the canvas 50 to 60 percent of the width by default", () => {
+    expect(canvasShare(DEFAULT_LAYOUT)).toBeGreaterThanOrEqual(50);
+    expect(canvasShare(DEFAULT_LAYOUT)).toBeLessThanOrEqual(60);
+  });
+
+  it("keeps the canvas the largest zone at the side limits", () => {
+    const widest = {
+      ...DEFAULT_LAYOUT,
+      agentWidth: LIMITS.side.max,
+      inspectorWidth: LIMITS.side.max,
+    };
+    expect(canvasShare(widest)).toBeGreaterThan(LIMITS.side.max);
+  });
+
+  it("drops collapsed panels and their handles from the grid", () => {
+    const closed = {
+      ...DEFAULT_LAYOUT,
+      agentOpen: false,
+      inspectorOpen: false,
+      timelineOpen: false,
+    };
+    expect(gridTemplate(closed)).toEqual({
+      columns: "0 0 1fr 0 0",
+      rows: "auto 1fr 0 0",
+    });
+    expect(gridTemplate(DEFAULT_LAYOUT).columns).toBe(
+      "20% var(--size-handle) 1fr var(--size-handle) 25%",
+    );
+  });
+
+  it("repairs stored values that are broken or out of range", () => {
+    localStorage.setItem("mathlab.layout", "{not json");
+    expect(loadLayout()).toEqual(DEFAULT_LAYOUT);
+    localStorage.setItem(
+      "mathlab.layout",
+      JSON.stringify({
+        agentWidth: 99,
+        timelineHeight: "x",
+        inspectorOpen: false,
+      }),
+    );
+    expect(loadLayout()).toEqual({
+      ...DEFAULT_LAYOUT,
+      agentWidth: LIMITS.side.max,
+      inspectorOpen: false,
+    });
+  });
+
+  it("survives blocked storage", () => {
+    const blocked = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    } as unknown as Storage;
+    expect(loadLayout(blocked)).toEqual(DEFAULT_LAYOUT);
+    expect(() => saveLayout(DEFAULT_LAYOUT, blocked)).not.toThrow();
+  });
+});
+
+describe("Workspace", () => {
+  it("shows all zones of UI §3.1 with their resize handles", () => {
+    renderWorkspace();
+    for (const name of ZONES) expect(zone(name)).not.toBeNull();
+    expect(screen.getAllByRole("separator")).toHaveLength(3);
+  });
+
+  it("collapses and reopens the side panels and the timeline", () => {
+    renderWorkspace();
+    for (const name of [
+      "Agent Explorer",
+      "Detail Inspector",
+      "Timeline & Console",
+    ]) {
+      const toggle = screen.getByRole("button", { name });
+      fireEvent.click(toggle);
+      expect(zone(name)).toBeNull();
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      fireEvent.click(toggle);
+      expect(zone(name)).not.toBeNull();
+    }
+    expect(zone("Research Canvas")).not.toBeNull();
+  });
+
+  it("resizes with the keyboard within the limits", () => {
+    renderWorkspace();
+    const agents = handle("Breite Agent Explorer");
+    fireEvent.keyDown(agents, { key: "ArrowRight" });
+    expect(agents.getAttribute("aria-valuenow")).toBe("22");
+    for (let i = 0; i < 20; i++)
+      fireEvent.keyDown(agents, { key: "ArrowRight" });
+    expect(agents.getAttribute("aria-valuenow")).toBe(String(LIMITS.side.max));
+
+    // The inspector grows to the left, the timeline upwards.
+    const inspector = handle("Breite Detail Inspector");
+    fireEvent.keyDown(inspector, { key: "ArrowLeft" });
+    expect(inspector.getAttribute("aria-valuenow")).toBe("27");
+    const timeline = handle("Höhe Timeline & Console");
+    fireEvent.keyDown(timeline, { key: "ArrowUp" });
+    expect(timeline.getAttribute("aria-valuenow")).toBe("27");
+  });
+
+  it("writes the grid template the stylesheet reads", () => {
+    const { container } = renderWorkspace();
+    const root = container.querySelector<HTMLElement>(".run-workspace");
+    fireEvent.click(screen.getByRole("button", { name: "Agent Explorer" }));
+    expect(root?.style.getPropertyValue("--workspace-columns")).toBe(
+      "0 0 1fr var(--size-handle) 25%",
+    );
+  });
+
+  it("keeps sizes and collapsed panels for the next visit", () => {
+    const first = renderWorkspace();
+    fireEvent.keyDown(handle("Breite Detail Inspector"), { key: "ArrowLeft" });
+    fireEvent.click(screen.getByRole("button", { name: "Timeline & Console" }));
+    first.unmount();
+
+    renderWorkspace();
+    expect(
+      handle("Breite Detail Inspector").getAttribute("aria-valuenow"),
+    ).toBe("27");
+    expect(zone("Timeline & Console")).toBeNull();
+  });
+  it("resizes by dragging relative to the workspace size", () => {
+    const { container } = renderWorkspace();
+    const root = container.querySelector<HTMLElement>(".run-workspace");
+    if (root === null) throw new Error("no workspace");
+    root.getBoundingClientRect = () =>
+      ({ width: 1000, height: 800 }) as DOMRect;
+    const agents = handle("Breite Agent Explorer");
+    fireEvent.pointerDown(agents, { clientX: 200, pointerId: 1 });
+    fireEvent.pointerMove(agents, { clientX: 250, pointerId: 1 });
+    expect(agents.getAttribute("aria-valuenow")).toBe("25");
+    fireEvent.pointerUp(agents, { pointerId: 1 });
+    fireEvent.pointerMove(agents, { clientX: 400, pointerId: 1 });
+    expect(agents.getAttribute("aria-valuenow")).toBe("25");
+  });
+});
