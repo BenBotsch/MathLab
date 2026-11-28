@@ -39,6 +39,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
+| F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `todo` | P1 | M1 |
 
 ## Features
 
@@ -271,6 +272,19 @@ Der Run-Header und die Statuskarten zeigen für dieselbe Größe denselben Wert.
 
 - [x] Für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele gibt es je eine dokumentierte Definition.
 - [x] Ein Test zeigt, dass Header-Zähler und Run-Metriken für denselben Run übereinstimmen.
+
+### F-14.20 Brüche in Antwortschemas im OpenAPI-Abgleich
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-14.01
+- Quelle: Angelegt am 2026-11-29 nach F-14.19: `python -m mathlab.api.openapi --against` meldet nur entfernte Pfade, entfernte Operationen und neue Pflichtparameter. Das Entfernen von `counters` aus `RunDetail` blieb deshalb unbemerkt, obwohl es die Antwort von `GET /runs/{run_id}` inkompatibel ändert.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Abgleich erkennt auch Brüche in Schemas: ein entferntes Antwortfeld, ein Antwortfeld, das nicht mehr Pflicht ist, ein geänderter Feldtyp, ein entfernter Enum-Wert in einer Antwort und ein neues Pflichtfeld in einem Anfragekörper. Verweise über `$ref` werden aufgelöst. Ergänzungen wie neue optionale Anfragefelder oder neue Antwortfelder bleiben erlaubt.
+
+- [ ] Für jede genannte Bruchart gibt es einen Test, in dem `breaking_changes` den Bruch mit Pfad und Feld meldet.
+- [ ] Ein Test zeigt, dass ein neues Antwortfeld und ein neues optionales Anfragefeld nicht gemeldet werden.
+- [ ] Der Abgleich des Dokuments vor F-14.19 mit dem aktuellen meldet das entfernte Feld `counters`.
 
 ### F-14.11 Interner Research Event Bus
 
