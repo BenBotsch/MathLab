@@ -37,6 +37,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `ready` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
+| F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `ready` | P0 | M1 |
 
 ## Features
 
@@ -244,6 +245,19 @@ Bus und Run-Starter halten nur so viel Zustand, wie für Deduplizierung und lauf
 Eine Exception eines Hintergrund-Runs wird strukturiert protokolliert, und der Run endet mit einem eigenen Ereignis und begründetem Status, statt im Lesezugriff `RUNNING` zu bleiben.
 
 - [ ] Ein Run, dessen Agent eine Exception wirft, erscheint mit Fehlerstatus und protokollierter Ursache.
+
+### F-14.18 Run-Detail mit Problem, Modus, Zielaussage und Budget
+
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Abhängigkeiten: F-14.02
+- Quelle: UI §3.2. Angelegt am 2026-11-28 beim Beginn von F-15.04: `GET /runs/{run_id}` liefert nur Status, letzte Sequenz und Metriken. Problemname, Arbeitsmodus, natürliche Zielaussage, Formalisierung, Gesamtbudget und Restzeit fehlen, obwohl die Ereignisse des Runs sie enthalten.
+- Bearbeiter: offen · Nachweise: offen
+
+`GET /runs/{run_id}` liefert zusätzlich Problemname, Arbeitsmodus, natürliche Zielaussage, formale Zielaussage mit Hash, Gesamtbudget und verbleibendes Budget sowie die Zähler für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele. Alle Werte stammen aus dem Event Store, die OpenAPI-Referenz wird nachgezogen.
+
+- [ ] Ein über `POST /runs` gestarteter Run liefert alle genannten Felder mit den Werten seiner Ereignisse.
+- [ ] Das verbleibende Budget sinkt mit verbrauchten Modellaufrufen und Laufzeit und wird nie negativ.
+- [ ] `docs/reference/openapi-v1.json` enthält die neuen Felder, und der Schemaabgleich des Clients bleibt grün.
 
 ### F-14.11 Interner Research Event Bus
 
