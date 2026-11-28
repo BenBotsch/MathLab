@@ -97,6 +97,66 @@ def test_get_run(setup: Setup) -> None:
     assert missing.status_code == 404 and missing.json()["error"] == "NOT_FOUND"
 
 
+def test_run_without_run_created_has_no_header(setup: Setup) -> None:
+    """Runs from before F-14.18 have no ``run.created``; the header stays null."""
+    client, done, _, _, _ = setup
+    body = client.get(f"{API_PREFIX}/runs/{done.run_id}").json()
+    assert body["created"] is None and body["remaining"] is None
+    assert body["counters"] == {
+        "active_agents": 0,  # run.completed ends the prover
+        "attempts": 1,
+        "verified_lemmas": 0,
+        "open_goals": 0,
+    }
+
+
+def created(**limits: object) -> dict[str, object]:
+    return {
+        "problem_id": str(uuid4()),
+        "title": "g08",
+        "mode": "BLIND_REDISCOVERY",
+        "max_model_calls": 3,
+        "max_tokens": 100,
+        "max_runtime_seconds": 10,
+        "statement_id": str(uuid4()),
+        "statement_hash": "sha256:" + "0" * 64,
+        "lean_code": "theorem t : True",
+        **limits,
+    }
+
+
+def usage(calls: int, tokens: int, seconds: float) -> dict[str, object]:
+    return {"model_calls_used": calls, "tokens_used": tokens, "runtime_seconds_used": seconds}
+
+
+def test_remaining_budget_falls_and_never_goes_negative(tmp_path: Path) -> None:
+    log = Log()
+    log.add("run.created", created())
+    backend = ReadBackend(
+        MemoryEventLog([log]), InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path)
+    )
+    client = TestClient(create_app(backend))
+
+    def remaining() -> object:
+        return client.get(f"{API_PREFIX}/runs/{log.run_id}").json()["remaining"]
+
+    assert remaining() == {"model_calls": 3, "tokens": 100, "runtime_seconds": 10.0}
+    log.add("budget.updated", usage(1, 40, 2.5))
+    assert remaining() == {"model_calls": 2, "tokens": 60, "runtime_seconds": 7.5}
+    log.add("budget.updated", usage(5, 400, 30.0))
+    assert remaining() == {"model_calls": 0, "tokens": 0, "runtime_seconds": 0.0}
+
+
+def test_remaining_tokens_are_null_without_a_token_limit(tmp_path: Path) -> None:
+    log = Log()
+    log.add("run.created", created(max_tokens=None))
+    backend = ReadBackend(
+        MemoryEventLog([log]), InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path)
+    )
+    body = TestClient(create_app(backend)).get(f"{API_PREFIX}/runs/{log.run_id}").json()
+    assert body["remaining"]["tokens"] is None and body["created"]["title"] == "g08"
+
+
 @pytest.mark.parametrize("at", [1, 2, 3, 4, 5, 6, 7, 8, 99])
 def test_snapshot_is_consistent_with_named_sequence(setup: Setup, at: int) -> None:
     client, done, _, _, _ = setup

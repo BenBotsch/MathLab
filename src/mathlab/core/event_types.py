@@ -37,7 +37,7 @@ from mathlab.core.contracts import FailureCode
 from mathlab.core.event import EventEnvelope
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import LibraryReference, SourceRef
-from mathlab.core.run import RunStatus, StopReason, WorkflowStep
+from mathlab.core.run import OperatingMode, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 
 
@@ -390,6 +390,25 @@ class BudgetUpdated(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class RunCreated(Payload):
+    """First event of a run: what it works on and under which limits (F-14.18).
+
+    ``title`` names the problem for people, e.g. the golden task id. The statement fields are
+    those of the confirmed formal target, so the run header needs no other source.
+    """
+
+    problem_id: UUID
+    title: str = Field(min_length=1)
+    mode: OperatingMode
+    max_model_calls: int = Field(ge=0)
+    max_tokens: int | None = Field(default=None, ge=0)
+    max_runtime_seconds: int = Field(ge=1)
+    natural_statement: str | None = None
+    statement_id: UUID
+    statement_hash: str = Field(min_length=1)
+    lean_code: str = Field(min_length=1)
+
+
 class RunPaused(Payload):
     """The run was paused."""
 
@@ -479,6 +498,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.result.reported": AgentResultReported,
     "agent.status.changed": AgentStatusChanged,
     "budget.updated": BudgetUpdated,
+    "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,
     "run.completed": RunCompleted,

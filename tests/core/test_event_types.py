@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
@@ -137,6 +137,17 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "execution_id": U + "14",
     },
     "budget.updated": {"model_calls_used": 3, "tokens_used": 1200, "runtime_seconds_used": 4.5},
+    "run.created": {
+        "problem_id": str(uuid4()),
+        "title": "g08",
+        "mode": "BLIND_REDISCOVERY",
+        "max_model_calls": 4,
+        "max_runtime_seconds": 60,
+        "natural_statement": "The sum of the first n odd numbers is n^2.",
+        "statement_id": str(uuid4()),
+        "statement_hash": "sha256:" + "a" * 64,
+        "lean_code": "theorem odd_sum (n : Nat) : True",
+    },
     "run.paused": {"reason": "user request"},
     "run.resumed": {},
     "command.accepted": {
@@ -194,6 +205,7 @@ EXTENSIONS = [
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
     "command.rejected",  # F-14.04, audit event of the Control API
+    "run.created",  # F-14.18, header data of a run
 ]
 
 

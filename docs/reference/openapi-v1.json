@@ -888,6 +888,18 @@
         "title": "NodeView",
         "type": "object"
       },
+      "OperatingMode": {
+        "description": "The five operating modes of a run (ARCH §3.3).",
+        "enum": [
+          "BLIND_REDISCOVERY",
+          "ASSISTED_REDISCOVERY",
+          "ALTERNATIVE_PROOF",
+          "CONJECTURE_RESEARCH",
+          "MATHEMATICAL_EXPLORATION"
+        ],
+        "title": "OperatingMode",
+        "type": "string"
+      },
       "ProofGraph": {
         "additionalProperties": false,
         "properties": {
@@ -1008,6 +1020,40 @@
         "title": "ProofNodeStatus",
         "type": "string"
       },
+      "RemainingBudget": {
+        "additionalProperties": false,
+        "description": "Budget left after the usage in ``metrics``; never below zero (F-14.18).",
+        "properties": {
+          "model_calls": {
+            "minimum": 0.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "minimum": 0.0,
+            "title": "Runtime Seconds",
+            "type": "number"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "model_calls",
+          "runtime_seconds"
+        ],
+        "title": "RemainingBudget",
+        "type": "object"
+      },
       "ReplayedState": {
         "additionalProperties": false,
         "description": "Replay result with its origin.",
@@ -1111,9 +1157,132 @@
         "title": "ResearchState",
         "type": "object"
       },
+      "RunCounters": {
+        "additionalProperties": false,
+        "description": "Header counters (UI §3.2). Open goals are nodes not ``VERIFIED``, ``REFUTED`` or\n``ABANDONED``; attempts count ``proof.attempt.started``.",
+        "properties": {
+          "active_agents": {
+            "title": "Active Agents",
+            "type": "integer"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "open_goals": {
+            "title": "Open Goals",
+            "type": "integer"
+          },
+          "verified_lemmas": {
+            "title": "Verified Lemmas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "active_agents",
+          "attempts",
+          "verified_lemmas",
+          "open_goals"
+        ],
+        "title": "RunCounters",
+        "type": "object"
+      },
+      "RunCreated": {
+        "additionalProperties": false,
+        "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+        "properties": {
+          "lean_code": {
+            "minLength": 1,
+            "title": "Lean Code",
+            "type": "string"
+          },
+          "max_model_calls": {
+            "minimum": 0.0,
+            "title": "Max Model Calls",
+            "type": "integer"
+          },
+          "max_runtime_seconds": {
+            "minimum": 1.0,
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/OperatingMode"
+          },
+          "natural_statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natural Statement"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "statement_hash": {
+            "minLength": 1,
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "mode",
+          "max_model_calls",
+          "max_runtime_seconds",
+          "statement_id",
+          "statement_hash",
+          "lean_code"
+        ],
+        "title": "RunCreated",
+        "type": "object"
+      },
       "RunDetail": {
         "additionalProperties": false,
         "properties": {
+          "counters": {
+            "$ref": "#/components/schemas/RunCounters"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCreated"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Problem, mode, limits and target; null for older runs."
+          },
           "last_sequence": {
             "title": "Last Sequence",
             "type": "integer"
@@ -1132,6 +1301,16 @@
             ],
             "title": "Pause Reason"
           },
+          "remaining": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemainingBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run_id": {
             "format": "uuid",
             "title": "Run Id",
@@ -1145,7 +1324,8 @@
           "run_id",
           "status",
           "last_sequence",
-          "metrics"
+          "metrics",
+          "counters"
         ],
         "title": "RunDetail",
         "type": "object"
@@ -1217,6 +1397,16 @@
       "RunView": {
         "additionalProperties": false,
         "properties": {
+          "created": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCreated"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_sequence": {
             "title": "Last Sequence",
             "type": "integer"

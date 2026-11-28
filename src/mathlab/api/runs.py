@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.bus import ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
+from mathlab.core.event_types import RunCreated
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.golden import GoldenList, GoldenTask, load_golden
@@ -132,8 +133,25 @@ class RunLauncher:
             uuid4(),
             self._clock,
         )
+        created = RunCreated(
+            problem_id=target.problem_id,
+            title=task.id,
+            mode=run.mode,
+            max_model_calls=run.budget.max_model_calls,
+            max_tokens=run.budget.max_tokens,
+            max_runtime_seconds=run.budget.max_runtime_seconds,
+            natural_statement=task.natural_statement,
+            statement_id=target.id,
+            statement_hash=target.statement_hash,
+            lean_code=target.lean_code,
+        )
         orchestrator = Orchestrator(
-            run, self._bus, agents, clock=self._clock, control_timeout=self._control_timeout
+            run,
+            self._bus,
+            agents,
+            clock=self._clock,
+            control_timeout=self._control_timeout,
+            created=created,
         )
         self.controllers[run.id] = orchestrator
         running: asyncio.Task[object] = asyncio.create_task(orchestrator.execute([start]))

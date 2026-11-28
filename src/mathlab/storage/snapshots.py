@@ -23,8 +23,9 @@ from mathlab.core.event import EventEnvelope
 from mathlab.projections import ResearchProjection, ResearchState
 from mathlab.storage.projection import ProjectionRunner
 
-SNAPSHOT_FORMAT_VERSION = 2
-"""2 since F-14.07: agent views carry reason and last activity."""
+SNAPSHOT_FORMAT_VERSION = 3
+"""2 since F-14.07: agent views carry reason and last activity. 3 since F-14.18: run views carry
+the ``run.created`` payload."""
 
 EventReader = Callable[[UUID, int], list[EventEnvelope]]
 """``(run_id, after_sequence)`` to the later events in order, like ``PostgresEventStore.read``."""

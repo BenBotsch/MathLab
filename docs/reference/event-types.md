@@ -36,6 +36,7 @@ Felder mit `?` sind optional.
 | `agent.result.reported` | `AgentResultReported` | `message`, `downgraded_parts`? | An agent reported a result (ARCH §6.3; F-07.02). |
 | `agent.status.changed` | `AgentStatusChanged` | `agent_id`, `execution_id`, `status`, `reason`? | An agent execution changed its technical status (F-07.03). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
+| `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code` | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | `RunResumed` |  | A paused run continues (F-07.03). |
 | `run.completed` | `RunCompleted` | `final_status`, `stop_reason`? | The run ended in a terminal status; ``stop_reason`` says why (F-08.04). |

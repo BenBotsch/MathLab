@@ -37,7 +37,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `ready` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
-| F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `ready` | P0 | M1 |
+| F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 
 ## Features
 
@@ -248,16 +248,16 @@ Eine Exception eines Hintergrund-Runs wird strukturiert protokolliert, und der R
 
 ### F-14.18 Run-Detail mit Problem, Modus, Zielaussage und Budget
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.02
-- Quelle: UI §3.2. Angelegt am 2026-11-28 beim Beginn von F-15.04: `GET /runs/{run_id}` liefert nur Status, letzte Sequenz und Metriken. Problemname, Arbeitsmodus, natürliche Zielaussage, Formalisierung, Gesamtbudget und Restzeit fehlen, obwohl die Ereignisse des Runs sie enthalten.
-- Bearbeiter: offen · Nachweise: offen
+- Quelle: UI §3.2. Angelegt am 2026-11-28 beim Beginn von F-15.04: `GET /runs/{run_id}` liefert nur Status, letzte Sequenz und Metriken. Problemname, Arbeitsmodus, natürliche Zielaussage, Formalisierung, Gesamtbudget und Restzeit fehlen. Korrektur am 2026-11-28 beim Beginn: Die Ereignisse eines Runs enthielten diese Angaben nicht. Der Benutzer hat entschieden, dass der Orchestrator sie als neues erstes Ereignis `run.created` schreibt.
+- Bearbeiter: Claude · Nachweise: Neues Ereignis `run.created` (`RunCreated` in `src/mathlab/core/event_types.py`). Es enthält Problem, Titel, Modus, Limits, natürliche und formale Zielaussage, Statement-ID und Hash. `Orchestrator(created=...)` schreibt es als Ereignis 1, und `RunLauncher.start` übergibt es. `RunView.created` hält die Angaben, deshalb steigt `SNAPSHOT_FORMAT_VERSION` auf 3. `GET /runs/{run_id}` liefert zusätzlich `created`, `remaining` (je Limit nach unten bei 0 begrenzt; `tokens` ist `null` ohne Tokenlimit) und `counters`. Die Zähler sind: aktive Agenten mit Status `RUNNING`, Suchversuche als Anzahl `proof.attempt.started`, verifizierte Lemmata als Anzahl `lemma.verified`, offene Ziele als Knoten außer `VERIFIED`, `REFUTED` und `ABANDONED`. Diese Festlegung ist eine Annahme. Tests: `test_odd_sum_run_ends_verified_and_is_readable` (alle Felder gleich den Ereignissen), `test_remaining_budget_falls_and_never_goes_negative`, `test_remaining_tokens_are_null_without_a_token_limit` und `test_run_without_run_created_has_no_header`. `docs/reference/openapi-v1.json` und `event-types.md` sind neu erzeugt. Am 2026-11-28 liefen `ruff format --check`, `ruff check`, `mypy` (strict), `openapi --check` und `--against` gegen HEAD (keine brechende Änderung), alle ohne Befund. `pytest` mit PostgreSQL 17.6 ergab 1006 passed und 34 skipped (Lean-Tests ohne Image). Web: `pnpm test` 70 passed, `typecheck` ohne Befund. Hinweis: Der Taktikgenerator schreibt kein `proof.attempt.started`, deshalb zeigen über `POST /runs` gestartete Runs 0 Suchversuche.
 
-`GET /runs/{run_id}` liefert zusätzlich Problemname, Arbeitsmodus, natürliche Zielaussage, formale Zielaussage mit Hash, Gesamtbudget und verbleibendes Budget sowie die Zähler für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele. Alle Werte stammen aus dem Event Store, die OpenAPI-Referenz wird nachgezogen.
+`GET /runs/{run_id}` liefert zusätzlich Problemname, Arbeitsmodus, natürliche Zielaussage, formale Zielaussage mit Hash, Gesamtbudget und verbleibendes Budget sowie die Zähler für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele. Alle Werte stammen aus dem Event Store, die OpenAPI-Referenz wird nachgezogen. Runs ohne `run.created` liefern für die neuen Angaben `null`.
 
-- [ ] Ein über `POST /runs` gestarteter Run liefert alle genannten Felder mit den Werten seiner Ereignisse.
-- [ ] Das verbleibende Budget sinkt mit verbrauchten Modellaufrufen und Laufzeit und wird nie negativ.
-- [ ] `docs/reference/openapi-v1.json` enthält die neuen Felder, und der Schemaabgleich des Clients bleibt grün.
+- [x] Ein über `POST /runs` gestarteter Run liefert alle genannten Felder mit den Werten seiner Ereignisse.
+- [x] Das verbleibende Budget sinkt mit verbrauchten Modellaufrufen und Laufzeit und wird nie negativ.
+- [x] `docs/reference/openapi-v1.json` enthält die neuen Felder, und der Schemaabgleich des Clients bleibt grün.
 
 ### F-14.11 Interner Research Event Bus
 

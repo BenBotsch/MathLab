@@ -38,6 +38,7 @@ from mathlab.core.event_types import (
     ProofStepVerified,
     ProofVerificationFailed,
     RunCompleted,
+    RunCreated,
     RunPaused,
     validate_payload,
 )
@@ -54,6 +55,8 @@ class RunView(_State):
     status: RunStatus
     last_sequence: int
     pause_reason: str | None = None
+    created: RunCreated | None = None
+    """Payload of ``run.created``; ``None`` for runs from before F-14.18."""
 
 
 class StepView(_State):
@@ -150,8 +153,11 @@ class RunStateProjection:
             status = payload.final_status
         elif current is not None and current.status not in (RunStatus.RUNNING, RunStatus.PAUSED):
             status = current.status  # terminal stays terminal
+        created = payload if isinstance(payload, RunCreated) else None
+        if created is None and current is not None:
+            created = current.created
         self._runs[event.run_id] = RunView(
-            status=status, last_sequence=event.sequence, pause_reason=reason
+            status=status, last_sequence=event.sequence, pause_reason=reason, created=created
         )
 
     def state(self) -> dict[UUID, RunView]:

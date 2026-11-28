@@ -43,6 +43,7 @@ from mathlab.core.event_types import (
     BudgetUpdated,
     Payload,
     RunCompleted,
+    RunCreated,
     RunPaused,
     RunResumed,
 )
@@ -58,6 +59,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.status.changed",
         "agent.result.reported",
         "budget.updated",
+        "run.created",
         "run.paused",
         "run.resumed",
         "run.completed",
@@ -160,6 +162,7 @@ class Orchestrator:
         trace_id: UUID | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         monotonic: Callable[[], float] = time.monotonic,
+        created: RunCreated | None = None,
     ) -> None:
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
@@ -184,11 +187,17 @@ class Orchestrator:
         self._model_calls = 0
         self._tokens: int | None = None
         self._started = 0.0
+        self._created = created
 
     # -- public control ---------------------------------------------------------------------
 
     async def execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
-        """Assign ``tasks`` and every handed-back task until a stop criterion holds."""
+        """Assign ``tasks`` and every handed-back task until a stop criterion holds.
+
+        ``created``, if given, is written first, so it is event 1 of the run (F-14.18).
+        """
+        if self._created is not None:
+            self._emit("run.created", self._created)
         for task in tasks:
             self._enqueue(task)
         self._started = self._monotonic()

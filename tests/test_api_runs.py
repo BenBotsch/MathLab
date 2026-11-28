@@ -20,6 +20,7 @@ from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.engines.lean_check import LeanChecker
+from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -102,6 +103,30 @@ def test_odd_sum_run_ends_verified_and_is_readable(tmp_path: Path) -> None:
         assert detail["status"] == "COMPLETED"
         events = client.get(f"{API_PREFIX}/runs/{run_id}/events").json()
         types = [e["type"] for e in events]
+        assert types[0] == "run.created"
+        # The header comes from the run's events: run.created and the metrics.
+        assert detail["created"] == events[0]["payload"]
+        task = next(t for t in load_golden().tasks if t.id == ODD_SUM)
+        assert detail["created"]["title"] == ODD_SUM
+        assert detail["created"]["mode"] == "BLIND_REDISCOVERY"
+        assert detail["created"]["natural_statement"] == task.natural_statement
+        assert detail["created"]["lean_code"] == task.lean_statement
+        assert detail["created"]["statement_hash"] == task.statement_hash
+        assert detail["created"]["problem_id"] == r.json()["problem_id"]
+        assert detail["created"]["statement_id"] == r.json()["statement_id"]
+        used = detail["metrics"]
+        assert detail["remaining"]["model_calls"] == (
+            detail["created"]["max_model_calls"] - used["model_calls_used"]
+        )
+        assert (
+            0 <= detail["remaining"]["runtime_seconds"] <= detail["created"]["max_runtime_seconds"]
+        )
+        assert detail["counters"] == {
+            "active_agents": 0,
+            "attempts": types.count("proof.attempt.started"),
+            "verified_lemmas": types.count("lemma.verified"),
+            "open_goals": 0,
+        }
         assert "proof.step.verified" in types and types[-1] == "run.completed"
         [verified] = [e for e in events if e["type"] == "proof.step.verified"]
         ref = verified["payload"]["artifact"]
