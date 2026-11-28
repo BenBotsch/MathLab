@@ -4,7 +4,9 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
 
 * ``GET /runs`` lists runs, optionally filtered by ``status``.
 * ``GET /runs/{run_id}`` returns run state, metrics, the ``run.created`` header, the remaining
-  budget and the header counters (F-14.18).
+  budget and the header counters (F-14.18), plus the UI §12.1 run metrics of F-09.05 as
+  ``run_metrics`` (F-15.05). Those are recomputed from the log up to the replayed sequence on
+  each request, because snapshots do not hold them.
 * ``GET /runs/{run_id}/snapshot?at=n`` returns the full state after event ``n`` (default: the
   latest event). The body names ``sequence``, so the snapshot is consistent with exactly the
   events ``1..sequence`` (F-02.06).
@@ -32,6 +34,7 @@ from mathlab.core.event_types import RunCreated
 from mathlab.core.run import RunStatus
 from mathlab.core.status import AgentStatus, ProofNodeStatus
 from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
+from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
     REF_PATTERN,
     ArtifactIntegrityError,
@@ -106,6 +109,7 @@ class RunDetail(RunSummary):
         description="Sequence of the last accepted command; ``expected_state_version`` of the "
         "next command (F-14.05)."
     )
+    run_metrics: RunMetrics = Field(description="UI §12.1 run metrics (F-09.05).")
 
 
 class AgentGraph(_Body):
@@ -173,6 +177,7 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
         metrics=metrics,
         created=created,
         state_version=state.runs[run_id].state_version,
+        run_metrics=_run_metrics(read, run_id, state.runs[run_id].last_sequence),
         remaining=None if created is None else _remaining(created, metrics),
         counters=RunCounters(
             active_agents=sum(a.status is AgentStatus.RUNNING for a in agents.values()),
@@ -181,6 +186,11 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
             open_goals=sum(n.status not in _CLOSED for n in graph.nodes.values()),
         ),
     )
+
+
+def _run_metrics(read: ReadBackend, run_id: UUID, until: int) -> RunMetrics:
+    events = [e for e in read.events.read(run_id) if e.sequence <= until]
+    return rebuild_run_metrics(events).get(run_id) or RunMetrics()
 
 
 _CLOSED = frozenset({ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED})

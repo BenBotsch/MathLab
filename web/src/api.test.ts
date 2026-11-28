@@ -8,6 +8,9 @@ import {
   getRun,
   listRuns,
   sendCommand,
+  watchRun,
+  type MetricsView,
+  type RunMetrics,
   type RunStatus,
 } from "./api";
 
@@ -66,6 +69,30 @@ describe("run detail and command contract", () => {
     expect(Object.keys(openapi.paths)).toContain(
       `${API_PREFIX}/runs/{run_id}/commands`,
     );
+  });
+
+  it("matches the run metrics fields the cards use", () => {
+    expect(fields("RunDetail")).toEqual(
+      expect.arrayContaining(["metrics", "run_metrics"]),
+    );
+    const metrics: (keyof RunMetrics)[] = [
+      "agents_active",
+      "agents_completed",
+      "proof_attempts",
+      "search_branches",
+      "verified_lemmas",
+      "verified_proofs",
+      "open_obligations",
+      "tokens_used",
+      "attempts_without_token_count",
+    ];
+    expect(fields("RunMetrics")).toEqual(expect.arrayContaining(metrics));
+    const view: (keyof MetricsView)[] = [
+      "model_calls_used",
+      "tokens_used",
+      "runtime_seconds_used",
+    ];
+    expect(fields("MetricsView")).toEqual(expect.arrayContaining(view));
   });
 
   it("matches the RunDetail, counter, budget and ack fields", () => {
@@ -160,5 +187,27 @@ describe("listRuns", () => {
       status: 502,
       error: "HTTP_ERROR",
     });
+  });
+});
+
+describe("watchRun", () => {
+  it("reports each event sequence and resumes after the last one", async () => {
+    const urls: string[] = [];
+    const seen: number[] = [];
+    const controller = new AbortController();
+    const fetchFn: typeof fetch = async (input) => {
+      urls.push(String(input));
+      if (urls.length > 1) controller.abort();
+      return new Response(
+        "id: 3\nevent: run.paused\ndata: {}\n\n: keep-alive\n\nid: 4\nevent: x\ndata: {}\n\n",
+      );
+    };
+    await watchRun("r1", (s) => seen.push(s), controller.signal, fetchFn, 0);
+    expect(seen.slice(0, 2)).toEqual([3, 4]);
+    expect(urls[0]).toBe("/api/v1/runs/r1/stream?after=0");
+    expect(urls[1]).toBe("/api/v1/runs/r1/stream?after=4");
+    expect(Object.keys(openapi.paths)).toContain(
+      `${API_PREFIX}/runs/{run_id}/stream`,
+    );
   });
 });

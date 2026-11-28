@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { GlobalNav } from "./components/GlobalNav";
 import { RunHeader } from "./components/RunHeader";
+import { StatusCards } from "./components/StatusCards";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
@@ -58,7 +59,8 @@ function Pending({ zone }: { zone: string }) {
   );
 }
 
-/** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04). */
+/** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04)
+ * and status cards (F-15.05). */
 function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -82,7 +84,12 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
 
   return (
     <>
-      {selected && <RunHeader runId={selected} fetchFn={fetchFn} />}
+      {selected && (
+        <>
+          <RunHeader runId={selected} fetchFn={fetchFn} />
+          <StatusCards runId={selected} fetchFn={fetchFn} />
+        </>
+      )}
       <h2>Runs</h2>
       {state.kind === "loading" && <p>Lade Runs …</p>}
       {state.kind === "failed" && <p role="alert">{state.message}</p>}

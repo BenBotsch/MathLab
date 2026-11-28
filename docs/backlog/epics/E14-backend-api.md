@@ -38,6 +38,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
+| F-14.19 | Einheitliche Zähler im Run-Detail | `todo` | P1 | M1 |
 
 ## Features
 
@@ -258,6 +259,18 @@ Eine Exception eines Hintergrund-Runs wird strukturiert protokolliert, und der R
 - [x] Ein über `POST /runs` gestarteter Run liefert alle genannten Felder mit den Werten seiner Ereignisse.
 - [x] Das verbleibende Budget sinkt mit verbrauchten Modellaufrufen und Laufzeit und wird nie negativ.
 - [x] `docs/reference/openapi-v1.json` enthält die neuen Felder, und der Schemaabgleich des Clients bleibt grün.
+
+### F-14.19 Einheitliche Zähler im Run-Detail
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-14.18, F-09.05
+- Quelle: UI §3.2, §12.1. Angelegt am 2026-11-28 beim Beginn von F-15.05: Die Zähler `counters` aus F-14.18 und die Run-Metriken aus F-09.05 definieren dieselben Größen verschieden. Aktive Agenten zählt `counters` nur mit Status `RUNNING`, `RunMetrics` mit `RUNNING` und `PAUSED`. Offene Ziele schließen in `counters` die Knoten `REFUTED` und `ABANDONED` aus, `open_obligations` zählt jeden Knoten außer `VERIFIED`. Suchversuche zählt `counters` als Ereignisse `proof.attempt.started`, `RunMetrics` als verschiedene `attempt_id`.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Run-Header und die Statuskarten zeigen für dieselbe Größe denselben Wert. Eine Definition je Größe wird festgelegt, und beide Ausgaben folgen ihr oder `counters` entfällt zugunsten der Run-Metriken.
+
+- [ ] Für aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele gibt es je eine dokumentierte Definition.
+- [ ] Ein Test zeigt, dass Header-Zähler und Run-Metriken für denselben Run übereinstimmen.
 
 ### F-14.11 Interner Research Event Bus
 

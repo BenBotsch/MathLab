@@ -492,6 +492,33 @@
         "title": "ErrorType",
         "type": "string"
       },
+      "Estimate": {
+        "additionalProperties": false,
+        "description": "A model estimate, labelled as such; ``source_attempt_id`` reported it.",
+        "properties": {
+          "kind": {
+            "const": "ESTIMATE",
+            "default": "ESTIMATE",
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_attempt_id": {
+            "format": "uuid",
+            "title": "Source Attempt Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "source_attempt_id"
+        ],
+        "title": "Estimate",
+        "type": "object"
+      },
       "EvaluationRun": {
         "additionalProperties": false,
         "description": "A benchmark evaluation over a fixed benchmark version.",
@@ -1316,6 +1343,10 @@
             "title": "Run Id",
             "type": "string"
           },
+          "run_metrics": {
+            "$ref": "#/components/schemas/RunMetrics",
+            "description": "UI §12.1 run metrics (F-09.05)."
+          },
           "state_version": {
             "description": "Sequence of the last accepted command; ``expected_state_version`` of the next command (F-14.05).",
             "title": "State Version",
@@ -1331,7 +1362,8 @@
           "last_sequence",
           "metrics",
           "counters",
-          "state_version"
+          "state_version",
+          "run_metrics"
         ],
         "title": "RunDetail",
         "type": "object"
@@ -1351,6 +1383,150 @@
           "runs"
         ],
         "title": "RunList",
+        "type": "object"
+      },
+      "RunMetrics": {
+        "additionalProperties": false,
+        "description": "UI §12.1 metrics of one run.",
+        "properties": {
+          "agents_active": {
+            "default": 0,
+            "title": "Agents Active",
+            "type": "integer"
+          },
+          "agents_completed": {
+            "default": 0,
+            "title": "Agents Completed",
+            "type": "integer"
+          },
+          "attempts_without_token_count": {
+            "default": 0,
+            "title": "Attempts Without Token Count",
+            "type": "integer"
+          },
+          "checks": {
+            "default": 0,
+            "title": "Checks",
+            "type": "integer"
+          },
+          "cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Seconds"
+          },
+          "estimated_solvability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed_checks": {
+            "default": 0,
+            "title": "Failed Checks",
+            "type": "integer"
+          },
+          "failures_by_class": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "propertyNames": {
+              "$ref": "#/components/schemas/FailureClass"
+            },
+            "title": "Failures By Class",
+            "type": "object"
+          },
+          "gpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Seconds"
+          },
+          "open_obligations": {
+            "default": 0,
+            "title": "Open Obligations",
+            "type": "integer"
+          },
+          "peak_memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Memory Bytes"
+          },
+          "proof_attempts": {
+            "default": 0,
+            "title": "Proof Attempts",
+            "type": "integer"
+          },
+          "retries": {
+            "default": 0,
+            "title": "Retries",
+            "type": "integer"
+          },
+          "search_branches": {
+            "default": 0,
+            "title": "Search Branches",
+            "type": "integer"
+          },
+          "time_to_first_valid_lemma_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To First Valid Lemma Seconds"
+          },
+          "time_to_proof_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To Proof Seconds"
+          },
+          "tokens_used": {
+            "default": 0,
+            "title": "Tokens Used",
+            "type": "integer"
+          },
+          "verified_lemmas": {
+            "default": 0,
+            "title": "Verified Lemmas",
+            "type": "integer"
+          },
+          "verified_proofs": {
+            "default": 0,
+            "title": "Verified Proofs",
+            "type": "integer"
+          }
+        },
+        "title": "RunMetrics",
         "type": "object"
       },
       "RunStatus": {

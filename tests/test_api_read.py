@@ -17,6 +17,7 @@ from mathlab.api.read import (
 )
 from mathlab.core.event import EventEnvelope
 from mathlab.projections import rebuild
+from mathlab.run_metrics import rebuild_run_metrics
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.snapshots import (
     SNAPSHOT_FORMAT_VERSION,
@@ -109,6 +110,19 @@ def test_run_without_run_created_has_no_header(setup: Setup) -> None:
         "verified_lemmas": 0,
         "open_goals": 0,
     }
+
+
+def test_run_metrics_match_the_projection(setup: Setup) -> None:
+    """``run_metrics`` equals the F-09.05 projection rebuilt from the event log (F-15.05)."""
+    client, done, paused, _, _ = setup
+    for log in (done, paused):
+        body = client.get(f"{API_PREFIX}/runs/{log.run_id}").json()
+        expected = rebuild_run_metrics(log.events).get(log.run_id)
+        assert expected is not None
+        assert body["run_metrics"] == expected.model_dump(mode="json")
+    assert (
+        client.get(f"{API_PREFIX}/runs/{done.run_id}").json()["run_metrics"]["proof_attempts"] == 1
+    )
 
 
 def created(**limits: object) -> dict[str, object]:

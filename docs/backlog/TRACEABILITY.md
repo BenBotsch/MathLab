@@ -126,7 +126,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §2.2 | Linke globale Navigation | F-15.02, F-18.07, F-21.09, F-21.11 |  |
 | §3 | Live Research Workspace und Layout | keine | Oberabschnitt, siehe Unterabschnitte |
 | §3.1 | Bildschirmkomposition | F-15.03, F-15.07, F-18.01, F-19.01, F-19.05 |  |
-| §3.2 | Kopfbereich eines Forschungsruns | F-01.06, F-15.04 |  |
+| §3.2 | Kopfbereich eines Forschungsruns | F-01.06, F-14.18, F-14.19, F-15.04 |  |
 | §3.3 | Beispiel für die aktuelle Forschungsansicht | F-11.04, F-15.05 |  |
 | §4 | Proof Search Graph | keine | Oberabschnitt, siehe Unterabschnitte |
 | §4.1 | Struktur des Beweisgraphen | F-08.02, F-16.01 |  |
@@ -162,7 +162,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §11.2 | Simulation Workspace | F-05.04, F-21.04, F-21.10 |  |
 | §11.3 | Beispiel | F-05.05, F-21.04 |  |
 | §12 | Metriken und Dashboards | keine | Oberabschnitt, siehe Unterabschnitte |
-| §12.1 | Run-Kennzahlen | F-09.05, F-15.05, F-18.04, F-21.07, F-23.05 |  |
+| §12.1 | Run-Kennzahlen | F-09.05, F-14.19, F-15.05, F-18.04, F-21.07, F-23.05 |  |
 | §12.2 | Wissenschaftliche Qualitätsmetriken | F-10.09, F-11.09, F-21.07 |  |
 | §13 | Weitere Seiten und Funktionen | keine | Oberabschnitt, siehe Unterabschnitte |
 | §13.1 | Research Overview | F-15.11 |  |

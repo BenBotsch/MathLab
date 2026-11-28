@@ -24,7 +24,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.02 | Globale Navigation | `done` | P0 | M1 |
 | F-15.03 | Workspace-Layout und Panelverwaltung | `done` | P0 | M1 |
 | F-15.04 | Run-Auswahl und Run-Header | `done` | P0 | M1 |
-| F-15.05 | Statuskarten, Laufzeit und Budgets | `ready` | P0 | M1 |
+| F-15.05 | Statuskarten, Laufzeit und Budgets | `done` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `review` | P0 | M1 |
 | F-15.07 | Responsives Layout | `ready` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
@@ -92,15 +92,15 @@ Header mit Problemname, Run-ID, Arbeitsmodus, natürlicher Zielaussage und aufkl
 
 ### F-15.05 Statuskarten, Laufzeit und Budgets
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.04, F-09.05
-- Quelle: UI §3.3, §12.1, §21 (Epic UI-02); ARCH §14.1 (Research Dashboard)
-- Bearbeiter: offen · Nachweise: offen
+- Quelle: UI §3.3, §12.1, §21 (Epic UI-02); ARCH §14.1 (Research Dashboard). Am 2026-11-28 ergänzt: Die API gab die Run-Metriken aus F-09.05 nicht aus. Nach Entscheidung des Benutzers liefert `GET /runs/{run_id}` sie in diesem Feature zusätzlich als `run_metrics`.
+- Bearbeiter: Claude · Nachweise: Am 2026-11-28 umgesetzt. `GET /runs/{run_id}` liefert zusätzlich `run_metrics`, die Run-Metriken aus F-09.05. Sie werden bei jeder Anfrage aus dem Event-Log bis zur gelesenen Sequenz neu berechnet, weil Snapshots sie nicht enthalten. `test_run_metrics_match_the_projection` vergleicht sie mit `rebuild_run_metrics`. `web/src/components/StatusCards.tsx` zeigt Karten für aktive Agenten, Suchversuche, formal verifizierte Lemmata, offene Teilziele und Run-Zustand aus `run_metrics` sowie Laufzeit und Modellaufrufe als „verbraucht von Limit“ aus `metrics`. Tokens kommen aus `run_metrics`, zusammen mit der Zahl der Versuche ohne Tokenzählung. Es gibt keine Prozentangabe. `watchRun` in `api.ts` liest `GET /runs/{run_id}/stream` über `fetch`, weil `EventSource.onmessage` benannte Ereignisse nicht liefert. Nach einem Abbruch verbindet es sich ab der letzten Sequenz neu. Jedes Ereignis löst ein Neuladen aus, gleichzeitige Ereignisse werden zu einem weiteren Neuladen zusammengefasst. Prüfungen: `pnpm format`, `typecheck`, `test` (91 passed, darunter die Live-Aktualisierung über einen simulierten Stream, keine Prozentangabe und der Schemaabgleich für `RunMetrics` und `MetricsView`), `build`; `ruff format --check`, `ruff check`, `mypy`, `openapi --check` und `--against` gegen HEAD ohne Befund, `pytest` mit Postgres 1008 passed, 34 skipped. Nicht geprüft: Live-Aktualisierung gegen ein laufendes Backend im Browser. Die abweichenden Zählerdefinitionen zwischen Header und Karten sind als F-14.19 erfasst.
 
 Statuskarten für aktive Agenten, Suchversuche, verifizierte Lemmata, offene Teilziele und Run-Zustand sowie Laufzeit und Budgetverbrauch, live über den Stream aktualisiert.
 
-- [ ] Die Werte stimmen mit der Projektion aus F-09.05 überein.
-- [ ] Es gibt keine Prozentanzeige für den Beweisfortschritt (UI §12.2).
+- [x] Die Werte stimmen mit der Projektion aus F-09.05 überein.
+- [x] Es gibt keine Prozentanzeige für den Beweisfortschritt (UI §12.2).
 
 ### F-15.06 Design Tokens, Hell- und Dunkelmodus
 

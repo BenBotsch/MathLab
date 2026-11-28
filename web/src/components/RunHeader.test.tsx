@@ -15,6 +15,18 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
   last_sequence: 9,
   pause_reason: null,
   state_version: 3,
+  metrics: { model_calls_used: 28, runtime_seconds_used: 3475 },
+  run_metrics: {
+    agents_active: 2,
+    agents_completed: 0,
+    proof_attempts: 5,
+    search_branches: 0,
+    verified_lemmas: 1,
+    verified_proofs: 0,
+    open_obligations: 4,
+    tokens_used: 0,
+    attempts_without_token_count: 0,
+  },
   created: {
     problem_id: "p1",
     title: "Infinitude of primes",

@@ -9,6 +9,18 @@ const run = (id: string, status: string, last: number) => ({
   pause_reason: null,
 });
 
+const metrics = {
+  agents_active: 1,
+  agents_completed: 0,
+  proof_attempts: 0,
+  search_branches: 0,
+  verified_lemmas: 0,
+  verified_proofs: 0,
+  open_obligations: 1,
+  tokens_used: 0,
+  attempts_without_token_count: 0,
+};
+
 function respond(body: unknown, status = 200): typeof fetch {
   return async () => new Response(JSON.stringify(body), { status });
 }
@@ -35,6 +47,8 @@ describe("App", () => {
             : {
                 ...run("a1", "RUNNING", 7),
                 state_version: 0,
+                metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
+                run_metrics: metrics,
                 created: null,
                 remaining: null,
                 counters: {
@@ -50,6 +64,9 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
     expect(
       await screen.findByRole("banner", { name: "Run-Header" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Statuskarten" }),
     ).toBeTruthy();
   });
 

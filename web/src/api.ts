@@ -66,8 +66,30 @@ export interface RunCounters {
   open_goals: number;
 }
 
+/** Event counts and budget usage of a run (`MetricsView`). */
+export interface MetricsView {
+  model_calls_used: number;
+  tokens_used?: number | null;
+  runtime_seconds_used: number;
+}
+
+/** UI §12.1 run metrics of F-09.05 (`RunMetrics`); only the fields the client shows. */
+export interface RunMetrics {
+  agents_active: number;
+  agents_completed: number;
+  proof_attempts: number;
+  search_branches: number;
+  verified_lemmas: number;
+  verified_proofs: number;
+  open_obligations: number;
+  tokens_used: number;
+  attempts_without_token_count: number;
+}
+
 /** `GET /runs/{run_id}`; `created` and `remaining` are null for runs older than F-14.18. */
 export interface RunDetail extends RunSummary {
+  metrics: MetricsView;
+  run_metrics: RunMetrics;
   created?: RunCreated | null;
   remaining?: RemainingBudget | null;
   counters: RunCounters;
@@ -155,4 +177,51 @@ export function sendCommand(
     expected_state_version: expectedVersion,
     parameters,
   });
+}
+
+/**
+ * Follow `GET /runs/{run_id}/stream` (F-14.03) and call `onEvent` with the sequence of each
+ * event. The stream uses named SSE events, which `EventSource.onmessage` does not deliver, so it
+ * is read with `fetch`. When the stream ends or fails, it reconnects after `retryMs` from the
+ * last sequence seen. `signal` stops it.
+ */
+export async function watchRun(
+  runId: string,
+  onEvent: (sequence: number) => void,
+  signal: AbortSignal,
+  fetchFn: typeof fetch = fetch,
+  retryMs = 1000,
+): Promise<void> {
+  let after = 0;
+  while (!signal.aborted) {
+    try {
+      const response = await fetchFn(
+        `${API_PREFIX}/runs/${encodeURIComponent(runId)}/stream?after=${after}`,
+        { headers: { Accept: "text/event-stream" }, signal },
+      );
+      if (!response.ok || !response.body) throw new Error("stream unavailable");
+      const reader = response.body
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() ?? "";
+        for (const block of blocks) {
+          const id = /^id: (\d+)$/m.exec(block)?.[1];
+          if (id !== undefined) {
+            after = Number(id);
+            onEvent(after);
+          }
+        }
+      }
+    } catch {
+      // Network error or abort; the loop condition decides whether to retry.
+    }
+    if (signal.aborted) return;
+    await new Promise((resolve) => setTimeout(resolve, retryMs));
+  }
 }
