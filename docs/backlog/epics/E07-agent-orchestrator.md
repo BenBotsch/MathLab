@@ -48,6 +48,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.14 | Geometry Agent | `todo` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `ready` | P1 | M1 |
+| F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `todo` | P1 | M1 |
 
 ## Features
 
@@ -301,3 +302,16 @@ MathLab stellt Runs, Problemimport, Taktikvorschlag und Ergebnisabfrage als MCP-
 - [ ] Claude Code startet über MCP einen Run und liest dessen Events.
 - [ ] Ein Vorschlag aus Claude Code erzeugt ein Event mit Provenienz `claude-code` und geht an das Verifikations-Backend.
 - [ ] Ein Test belegt, dass über MCP weder `VERIFIED` gesetzt noch die Zielaussage geändert werden kann.
+
+### F-07.17 Suchversuche des Taktikgenerators als Ereignisse
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-07.03, F-14.18
+- Quelle: UI §3.2 (Zähler Suchversuche). Angelegt am 2026-11-28 bei F-14.18: Der `TacticGenerator` erhält eine `attempt_id`, schreibt aber weder `proof.attempt.started` noch `proof.attempt.finished`. Der Zähler „Suchversuche“ in `GET /runs/{run_id}` bleibt für Runs aus `POST /runs` deshalb 0.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Taktikgenerator schreibt zu Beginn seines Versuchs `proof.attempt.started` mit der übergebenen `attempt_id` und am Ende `proof.attempt.finished`.
+
+- [ ] Ein über `POST /runs` gestarteter Run enthält je Versuch genau ein `proof.attempt.started` und ein `proof.attempt.finished` mit derselben `attempt_id`.
+- [ ] `GET /runs/{run_id}` zählt diese Versuche unter `counters.attempts`.
+- [ ] Die Ergebnisse der Golden Suite bleiben unverändert.

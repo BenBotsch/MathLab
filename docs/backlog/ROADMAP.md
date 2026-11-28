@@ -51,7 +51,7 @@ Exit-Kriterien aus UI §20, Stufe 1:
 | [E03](epics/E03-problem-engine.md) | F-03.01, F-03.02, F-03.05 | F-03.03, F-03.10, F-03.12 | keine |
 | [E04](epics/E04-formal-verification.md) | F-04.01, F-04.02, F-04.03, F-04.04, F-04.05, F-04.07, F-04.08, F-04.11 | F-04.06 | keine |
 | [E05](epics/E05-symbolik-smt-numerik.md) | F-05.01, F-05.02, F-05.07 | keine | keine |
-| [E07](epics/E07-agent-orchestrator.md) | F-07.01, F-07.02, F-07.03, F-07.04, F-07.05, F-07.09 | F-07.16 | keine |
+| [E07](epics/E07-agent-orchestrator.md) | F-07.01, F-07.02, F-07.03, F-07.04, F-07.05, F-07.09 | F-07.16, F-07.17 | keine |
 | [E08](epics/E08-proof-search.md) | F-08.01, F-08.02, F-08.03, F-08.04, F-08.05 | keine | keine |
 | [E09](epics/E09-trial-and-error-tracking.md) | F-09.01, F-09.02, F-09.03, F-09.05 | keine | keine |
 | [E11](epics/E11-benchmarks-evaluation.md) | F-11.01, F-11.02, F-11.03, F-11.04, F-11.09 | keine | keine |
@@ -81,7 +81,7 @@ Die Stufen ergeben sich aus den Feature-Abhängigkeiten. Ein Feature einer Stufe
 | 6 | F-02.06, F-04.03, F-05.02, F-07.03, F-08.01, F-09.02, F-09.03, F-09.05, F-14.06, F-15.09, F-19.01 |
 | 7 | F-02.08, F-04.04, F-04.05, F-07.04, F-07.05, F-08.02, F-11.09, F-14.02, F-14.04, F-18.01, F-19.02, F-19.05, F-19.06 |
 | 8 | F-04.06, F-04.07, F-04.08, F-07.09, F-08.03, F-08.04, F-08.05, F-11.02, F-11.03, F-11.04, F-14.05, F-14.07, F-14.18, F-16.01, F-18.02, F-18.03, F-19.07, F-19.09, F-20.10, F-24.07 |
-| 9 | F-14.12, F-16.02, F-16.05, F-17.09, F-18.04, F-20.01, F-24.06 |
+| 9 | F-07.17, F-14.12, F-16.02, F-16.05, F-17.09, F-18.04, F-20.01, F-24.06 |
 | 10 | F-14.09, F-14.13, F-14.14, F-15.04, F-16.03, F-16.04, F-16.06, F-16.09, F-20.02, F-20.09 |
 | 11 | F-15.05, F-17.01, F-19.04 |
 | 12 | F-17.02, F-17.03, F-17.04, F-17.05, F-17.06 |
