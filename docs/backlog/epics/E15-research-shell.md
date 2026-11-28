@@ -25,7 +25,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.03 | Workspace-Layout und Panelverwaltung | `ready` | P0 | M1 |
 | F-15.04 | Run-Auswahl und Run-Header | `todo` | P0 | M1 |
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `todo` | P0 | M1 |
-| F-15.06 | Design Tokens, Hell- und Dunkelmodus | `ready` | P0 | M1 |
+| F-15.06 | Design Tokens, Hell- und Dunkelmodus | `review` | P0 | M1 |
 | F-15.07 | Responsives Layout | `todo` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `todo` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `ready` | P0 | M1 |
@@ -98,19 +98,26 @@ Statuskarten für aktive Agenten, Suchversuche, verifizierte Lemmata, offene Tei
 
 ### F-15.06 Design Tokens, Hell- und Dunkelmodus
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `review` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.01
 - Quelle: UI §14.1, §14.2, §4.3, §21 (Epic UI-02)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: siehe unten
 
 Tokens Primary (Blau, aktiv und ausgewählt), Success (Grün, formal verifiziert), Warning (Gelb oder Orange, wartend), Danger (Rot, Fehlschlag und Widerlegung), Discovery (Violett, Vermutung) und Neutral (Grau, Archiv). Dazu Statuskomponenten mit Label und Icon für die Knotenstatus aus UI §4.3.
 
 Die visuelle Richtung folgt UI §14.1. Die Oberfläche ist ein wissenschaftliches Desktop-Werkzeug mit reduziertem, professionellem Interface. Sie bietet Hell- und Dunkelmodus, eine große zentrale Arbeitsfläche, wenig dekorative Animation und eine konsistente Typografie.
 
-- [ ] Beide Modi erfüllen WCAG-AA-Kontrast für Text und Statuselemente. Die Wahl von WCAG AA ist eine Ergänzung des Backlogs.
-- [ ] Jeder Status ist ohne Farbe allein über Label und Icon unterscheidbar.
-- [ ] Schriften, Schriftgrößen und Abstände kommen ausschließlich aus Tokens.
-- [ ] Die zentrale Arbeitsfläche nimmt im Standardlayout den größten Teil des Fensters ein.
+- [x] Beide Modi erfüllen WCAG-AA-Kontrast für Text und Statuselemente. Die Wahl von WCAG AA ist eine Ergänzung des Backlogs.
+- [x] Jeder Status ist ohne Farbe allein über Label und Icon unterscheidbar.
+- [x] Schriften, Schriftgrößen und Abstände kommen ausschließlich aus Tokens.
+- [x] Die zentrale Arbeitsfläche nimmt im Standardlayout den größten Teil des Fensters ein.
+
+Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck`, `pnpm build` und `pnpm check-pins` ohne Befund, `pnpm test` mit 51 von 51 Tests grün.
+
+- Kontrast: `src/theme/tokens.test.ts` prüft in beiden Modi Text, gedämpften Text und alle sieben Statusrollen gegen Hintergrund und Fläche auf mindestens 4,5:1 sowie Rahmen auf mindestens 3:1. Der helle Rahmen wurde dafür von `#8c959f` (2,83:1) auf `#7d8590` angehoben.
+- Label und Icon: `src/components/NodeStatusBadge.test.tsx` belegt für alle sieben Knotenstatus ein eigenes Label und eine eigene Iconform.
+- Tokens: Ein Quelltextscan in `tokens.test.ts` weist Schrift-, Schriftgrößen-, Padding-, Margin- und Gap-Werte außerhalb von `var(--…)` sowie Inline-Styles zurück. `theme.test.tsx` prüft Moduswahl, Speicherfehler und das einmalige Einfügen der Tokens.
+- Layout: Das Standardlayout ist ein Grid aus Kopfzeile `--size-header` (3rem, 48 px) und Arbeitsfläche `1fr`. Bei 768 px Fensterhöhe belegt die Arbeitsfläche rechnerisch 94 % der Höhe. Eine Messung im echten Browser steht aus, deshalb `review`.
 
 ### F-15.07 Responsives Layout
 

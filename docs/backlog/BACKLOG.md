@@ -9,9 +9,9 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 153 |
-| `ready` | 62 |
+| `ready` | 61 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 65 |
 | `blocked` | 0 |
 | `dropped` | 0 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.14](epics/E14-backend-api.md#f-1414-server-einstiegspunkt) | Server-Einstiegspunkt | P0 | M1 |
 | [F-15.02](epics/E15-research-shell.md#f-1502-globale-navigation) | Globale Navigation | P0 | M1 |
 | [F-15.03](epics/E15-research-shell.md#f-1503-workspace-layout-und-panelverwaltung) | Workspace-Layout und Panelverwaltung | P0 | M1 |
-| [F-15.06](epics/E15-research-shell.md#f-1506-design-tokens-hell--und-dunkelmodus) | Design Tokens, Hell- und Dunkelmodus | P0 | M1 |
 | [F-15.09](epics/E15-research-shell.md#f-1509-getrennte-frontend-zustände) | Getrennte Frontend-Zustände | P0 | M1 |
 | [F-16.01](epics/E16-proof-graph-ui.md#f-1601-viewmodell-für-and--und-or-ziele) | Viewmodell für AND- und OR-Ziele | P0 | M1 |
 | [F-20.01](epics/E20-human-in-the-loop.md#f-2001-pause-resume-und-stop) | Pause, Resume und Stop | P0 | M1 |

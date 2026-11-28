@@ -1,0 +1,155 @@
+/*
+ * Base styles of the research shell (F-15.06). Every colour, font, size and spacing value comes
+ * from the custom properties of src/theme/tokens.ts; the token test rejects literal values here.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+h1 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-xl);
+  margin: 0 0 var(--space-4);
+}
+
+/* Standard layout: a thin header, the workspace takes the rest of the window (UI §14.1). */
+.shell {
+  display: grid;
+  grid-template-rows: var(--size-header) 1fr;
+  height: 100%;
+}
+
+.shell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--size-border) solid var(--color-border);
+}
+
+.workspace {
+  overflow: auto;
+  padding: var(--space-6);
+}
+
+.theme-select {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+select {
+  background: var(--color-background);
+  color: var(--color-text);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--size-radius);
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--size-border) solid var(--color-border);
+}
+
+th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border) solid currentColor;
+  border-radius: var(--size-radius);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+}
+
+.status-icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status-badge[data-role="primary"] {
+  color: var(--color-primary);
+}
+.status-badge[data-role="success"] {
+  color: var(--color-success);
+}
+.status-badge[data-role="warning"] {
+  color: var(--color-warning);
+}
+.status-badge[data-role="danger"] {
+  color: var(--color-danger);
+}
+.status-badge[data-role="danger-strong"] {
+  color: var(--color-danger-strong);
+}
+.status-badge[data-role="discovery"] {
+  color: var(--color-discovery);
+}
+.status-badge[data-role="neutral"] {
+  color: var(--color-neutral);
+}
+
+/* Little decorative motion (UI §14.1): the spinner turns slowly and stops on request. */
+.spin {
+  transform-origin: center;
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
