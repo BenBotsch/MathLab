@@ -40,6 +40,7 @@ from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
+from mathlab.tracing import TraceIdFilter
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -48,6 +49,8 @@ CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
 
 log = logging.getLogger(__name__)
+# Every record names its trace id, so one id finds all logs of a run (F-23.01).
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s trace_id=%(trace_id)s %(message)s"
 
 
 class ServerConfig(BaseModel):
@@ -126,7 +129,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> None:
     args = parse_args(argv)
-    logging.basicConfig(level=logging.INFO)
+    handler = logging.StreamHandler()
+    handler.addFilter(TraceIdFilter())
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
     config = ServerConfig.from_env(os.environ if env is None else env)
     if args.host != DEFAULT_HOST:
         log.warning("binding to %s; the API has no authentication yet", args.host)

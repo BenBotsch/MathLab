@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 83 von 289.
+289 Features in 26 Epics. Erledigt sind 84 von 289.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 137 |
-| `ready` | 69 |
+| `todo` | 135 |
+| `ready` | 70 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 83 |
+| `done` | 84 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -45,7 +45,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 1/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
-| E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `todo` | 0/5 |
+| E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 1/5 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 2 | 0 | `in-progress` | 1/9 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
@@ -59,7 +59,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-18.01](epics/E18-agent-explorer.md#f-1801-agentenliste-mit-hierarchie-und-status) | Agentenliste mit Hierarchie und Status | P0 | M1 |
 | [F-19.01](epics/E19-timeline-replay.md#f-1901-live-timeline) | Live-Timeline | P0 | M1 |
 | [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
-| [F-23.01](epics/E23-observability.md#f-2301-trace-id-propagation) | Trace-ID-Propagation | P0 | M1 |
+| [F-23.05](epics/E23-observability.md#f-2305-strukturiertes-logging-ressourcen--und-kostenerfassung) | Strukturiertes Logging, Ressourcen- und Kostenerfassung | P0 | M1 |
 | [F-24.02](epics/E24-sicherheit-sandbox.md#f-2402-toolrechte-pro-agentenrolle) | Toolrechte pro Agentenrolle | P0 | M1 |
 | [F-24.03](epics/E24-sicherheit-sandbox.md#f-2403-rollen-und-berechtigungen) | Rollen und Berechtigungen | P0 | M1 |
 | [F-24.04](epics/E24-sicherheit-sandbox.md#f-2404-secrets-und-privacy_classification) | Secrets und `privacy_classification` | P0 | M1 |
@@ -118,6 +118,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |
+| [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
@@ -137,8 +138,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 20 | 11 | 9 | 0 |
-| [M2](ROADMAP.md#m2) | 52 | 7 | 43 | 2 |
+| [M1](ROADMAP.md#m1) | 19 | 10 | 9 | 0 |
+| [M2](ROADMAP.md#m2) | 51 | 7 | 42 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

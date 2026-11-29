@@ -52,6 +52,7 @@ from mathlab.core.run import Run, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
 from mathlab.storage.events import EventDraft
+from mathlab.tracing import bound_trace, current_trace_id
 
 ORCHESTRATOR_EVENTS = frozenset(
     {
@@ -111,6 +112,11 @@ class AgentContext:
         self._orchestrator = orchestrator
         self.task = task
         self.execution_id = execution_id
+
+    @property
+    def trace_id(self) -> UUID:
+        """Trace id of the run; agents hand it to every tool request (F-23.01)."""
+        return self._orchestrator.trace_id
 
     async def checkpoint(self) -> None:
         """Block while the run is paused.
@@ -172,7 +178,7 @@ class Orchestrator:
         self._sink = sink
         self._agents = dict(agents)
         self._results = results or VerificationResults()
-        self._trace_id = trace_id or uuid4()
+        self._trace_id = trace_id or current_trace_id() or uuid4()
         self._clock = clock
         self._monotonic = monotonic
         self._queue: deque[AgentTask] = deque()
@@ -191,11 +197,21 @@ class Orchestrator:
 
     # -- public control ---------------------------------------------------------------------
 
+    @property
+    def trace_id(self) -> UUID:
+        """Trace id of every event of this run (F-23.01)."""
+        return self._trace_id
+
     async def execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
         """Assign ``tasks`` and every handed-back task until a stop criterion holds.
 
-        ``created``, if given, is written first, so it is event 1 of the run (F-14.18).
+        ``created``, if given, is written first, so it is event 1 of the run (F-14.18). The
+        run's trace id is bound for the whole execution, so agent tasks and logs inherit it.
         """
+        with bound_trace(self._trace_id):
+            return await self._execute(tasks)
+
+    async def _execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
         if self._created is not None:
             self._emit("run.created", self._created)
         for task in tasks:

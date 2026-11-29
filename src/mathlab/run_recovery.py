@@ -23,6 +23,7 @@ from mathlab.core.event_types import RunCompleted
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.orchestrator import EventSink
 from mathlab.storage.events import EventDraft
+from mathlab.tracing import bound_trace
 
 ACTIVE = (RunStatus.RUNNING, RunStatus.PAUSED)
 
@@ -45,22 +46,26 @@ def close_orphaned_runs(
         if summary.status not in ACTIVE:
             continue
         first = read.events.read(summary.run_id)[0]
-        sink.append(
-            EventDraft(
-                event_id=uuid4(),
-                timestamp=clock(),
-                type="run.completed",
-                schema_version=1,
-                run_id=summary.run_id,
-                trace_id=uuid4(),
-                payload=RunCompleted(
-                    final_status=RunStatus.FAILED, stop_reason=StopReason.BACKEND_RESTART
-                ).model_dump(mode="json"),
-                problem_id=first.problem_id,
+        trace = uuid4()  # closing is an operation of its own; its event and log share the id
+        with bound_trace(trace):
+            sink.append(
+                EventDraft(
+                    event_id=uuid4(),
+                    timestamp=clock(),
+                    type="run.completed",
+                    schema_version=1,
+                    run_id=summary.run_id,
+                    trace_id=trace,
+                    payload=RunCompleted(
+                        final_status=RunStatus.FAILED, stop_reason=StopReason.BACKEND_RESTART
+                    ).model_dump(mode="json"),
+                    problem_id=first.problem_id,
+                )
             )
-        )
-        log.warning(
-            "closed run %s, it was %s when the server stopped", summary.run_id, summary.status.name
-        )
+            log.warning(
+                "closed run %s, it was %s when the server stopped",
+                summary.run_id,
+                summary.status.name,
+            )
         closed.append(summary.run_id)
     return closed

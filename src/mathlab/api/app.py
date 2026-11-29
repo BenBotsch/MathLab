@@ -44,6 +44,7 @@ from mathlab.api.stream import DEFAULT_KEEPALIVE_SECONDS
 from mathlab.api.stream import router as stream_router
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineError, FailureCode
+from mathlab.tracing import bound_trace
 
 API_VERSION = "1"
 API_PREFIX = f"/api/v{API_VERSION}"
@@ -126,7 +127,9 @@ def create_app(
     ) -> Response:
         request.state.trace_id = _incoming_trace_id(request)
         try:
-            response = await call_next(request)
+            # Bound for the request, so a run started here inherits the id (F-23.01).
+            with bound_trace(request.state.trace_id):
+                response = await call_next(request)
         except Exception:  # unexpected errors still answer with a typed body
             log.exception("unhandled error, trace_id=%s", request.state.trace_id)
             response = _error(request, ErrorType.INTERNAL_ERROR, "internal error")

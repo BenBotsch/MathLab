@@ -190,7 +190,7 @@ class TacticGenerator:
 
     def _ctx(self, ctx: AgentContext, task: AgentTask) -> RequestContext:
         return RequestContext(
-            trace_id=uuid4(),
+            trace_id=ctx.trace_id,
             idempotency_key=f"{task.task_id}:{ctx.execution_id}:{uuid4()}",
             timeout_seconds=self.timeout_seconds,
         )
