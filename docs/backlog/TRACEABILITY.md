@@ -178,7 +178,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §15 | Frontend- und Echtzeitarchitektur | keine | Oberabschnitt, siehe Unterabschnitte |
 | §15.1 | Architekturdiagramm | F-14.11 |  |
 | §15.2 | Datenkanäle | F-14.03, F-14.10, F-14.11 |  |
-| §15.3 | Frontend-State-Management | F-02.05, F-15.09 |  |
+| §15.3 | Frontend-State-Management | F-02.05, F-15.09, F-15.15 |  |
 | §16 | Event-Schemas und API-Kontrakte | keine | Oberabschnitt, siehe Unterabschnitte |
 | §16.1 | Beispielevent | F-02.01 |  |
 | §16.2 | Technische Pflichtfelder | F-02.01, F-02.09, F-23.01, F-24.04 |  |

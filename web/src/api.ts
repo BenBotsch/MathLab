@@ -88,6 +88,30 @@ export interface RunDetail extends RunSummary {
   state_version: number;
 }
 
+/** Outcome of the trusted proof checker (`VerificationStatus`); only the server sets it. */
+export type VerificationStatus = "VERIFIED" | "OPEN" | "REJECTED";
+
+/** One stored domain event (`EventEnvelope`, ARCH §6.3, UI §16.2). */
+export interface EventEnvelope {
+  event_id: string;
+  sequence: number;
+  timestamp: string;
+  type: string;
+  schema_version: number;
+  run_id: string;
+  trace_id: string;
+  payload: Record<string, unknown>;
+  problem_id?: string | null;
+  agent_id?: string | null;
+  proof_node_id?: string | null;
+  parent_event_id?: string | null;
+  verification_artifact_id?: string | null;
+  privacy_classification?: string | null;
+}
+
+/** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */
+export const EVENTS_PAGE = 1000;
+
 export type CommandType = "run.pause" | "run.resume" | "run.stop";
 
 /** Acknowledgement of `POST /runs/{run_id}/commands` (F-14.04). */
@@ -148,6 +172,20 @@ export function getRun(
   return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}`);
 }
 
+/** One page of stored events with `sequence > after` (F-14.03). */
+export function listEvents(
+  runId: string,
+  after = 0,
+  fetchFn: typeof fetch = fetch,
+  limit = EVENTS_PAGE,
+): Promise<EventEnvelope[]> {
+  return call(
+    fetchFn,
+    "GET",
+    `/runs/${encodeURIComponent(runId)}/events?after=${after}&limit=${limit}`,
+  );
+}
+
 /**
  * Send one run command. `expectedVersion` is the `state_version` the client last saw; the server
  * answers `CONFLICT` if another command came first (F-14.05). `requested_by` stays "user" until
@@ -173,18 +211,20 @@ export function sendCommand(
 
 /**
  * Follow `GET /runs/{run_id}/stream` (F-14.03) and call `onEvent` with the sequence of each
- * event. The stream uses named SSE events, which `EventSource.onmessage` does not deliver, so it
+ * event and, if the message carries one, its envelope. The stream uses named SSE events,
+ * which `EventSource.onmessage` does not deliver, so it
  * is read with `fetch`. When the stream ends or fails, it reconnects after `retryMs` from the
- * last sequence seen. `signal` stops it.
+ * last sequence seen; `from` is the first `after`. `signal` stops it.
  */
 export async function watchRun(
   runId: string,
-  onEvent: (sequence: number) => void,
+  onEvent: (sequence: number, event?: EventEnvelope) => void,
   signal: AbortSignal,
   fetchFn: typeof fetch = fetch,
   retryMs = 1000,
+  from = 0,
 ): Promise<void> {
-  let after = 0;
+  let after = from;
   while (!signal.aborted) {
     try {
       const response = await fetchFn(
@@ -206,7 +246,7 @@ export async function watchRun(
           const id = /^id: (\d+)$/m.exec(block)?.[1];
           if (id !== undefined) {
             after = Number(id);
-            onEvent(after);
+            onEvent(after, parseData(block));
           }
         }
       }
@@ -215,5 +255,22 @@ export async function watchRun(
     }
     if (signal.aborted) return;
     await new Promise((resolve) => setTimeout(resolve, retryMs));
+  }
+}
+
+/** The `data:` lines of one SSE message as an envelope; `undefined` if absent or not JSON. */
+function parseData(block: string): EventEnvelope | undefined {
+  const lines = block
+    .split("\n")
+    .filter((line) => line.startsWith("data:"))
+    .map((line) => line.slice(5).trimStart());
+  if (lines.length === 0) return undefined;
+  try {
+    const value = JSON.parse(lines.join("\n")) as unknown;
+    return typeof value === "object" && value !== null && "sequence" in value
+      ? (value as EventEnvelope)
+      : undefined;
+  } catch {
+    return undefined;
   }
 }

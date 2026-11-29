@@ -28,12 +28,13 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `done` | P0 | M1 |
 | F-15.07 | Responsives Layout | `ready` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
-| F-15.09 | Getrennte Frontend-Zustände | `ready` | P0 | M1 |
+| F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `ready` | P1 | M1 |
 | F-15.11 | Research Overview | `ready` | P0 | M2 |
 | F-15.12 | System Configuration | `todo` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
+| F-15.15 | Komponenten auf die Zustandsschicht umstellen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -149,15 +150,15 @@ Drei Stufen Overview, Explore und Inspect. Zoom und Kontextwechsel ändern den D
 
 ### F-15.09 Getrennte Frontend-Zustände
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.01, F-14.03
 - Quelle: UI §15.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/state.ts` mit den Slices `server`, `projection`, `view`, `interaction` und `replay`, dem Reducer `reduce`, der Projektion `project` und `loadProjection`. In `web/src/api.ts` sind neu `EventEnvelope`, `VerificationStatus` und `listEvents` (`GET /runs/{id}/events` seitenweise). `watchRun` übergibt jetzt zusätzlich den Envelope und kann nach einer gegebenen Sequenz beginnen. Tests in `web/src/state.test.ts` und `web/src/api.test.ts`. Am 2026-11-29 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (10 Dateien, 103 Tests), `pnpm build` und `pnpm check-pins`, alle ohne Befund. Belege für Kriterium 1: Jede View-, Interaction- und Replay-Aktion lässt `server` und `projection` unverändert, also dasselbe Objekt. Eine Aktion mit Statusfeld und eine erfundene Aktion `view/verify` scheitern an `@ts-expect-error` und ändern zur Laufzeit nichts. Ein Verifikationsstatus entsteht nur in der Projektion aus `proof.step.proposed`, `proof.step.verified` und `proof.step.rejected` des Servers. Ein späterer Vorschlag stuft einen entschiedenen Schritt nicht zurück. Belege für Kriterium 2: Ein neu gestarteter Client baut aus `GET /runs/{id}/events` bei Seitengröße 2 genau die Projektion des Live-Clients auf und setzt den Stream nach der letzten Sequenz fort. Wiederholte Events und Events anderer Runs ändern nichts. Bei einer Lücke bleibt die Projektion stehen, bis die fehlenden Events eintreffen. Grenze: Die bestehenden Komponenten halten ihre Daten noch lokal. Ihre Umstellung ist als F-15.15 erfasst.
 
 Fünf getrennte Zustandsarten: Server State, Event Projection, View State, Interaction State und Replay State.
 
-- [ ] Ein Test zeigt, dass kein Client-Zustand einen Verifikationsstatus setzen kann.
-- [ ] Ein Neustart des Clients verliert keine abgeschlossenen Events (UI §20, Kriterium 4).
+- [x] Ein Test zeigt, dass kein Client-Zustand einen Verifikationsstatus setzen kann.
+- [x] Ein Neustart des Clients verliert keine abgeschlossenen Events (UI §20, Kriterium 4).
 
 ### F-15.10 UX-Regeln, Suche und mathematische Notation
 
@@ -213,3 +214,14 @@ Paketierung für Windows und Linux über einen Desktop-Wrapper oder eine Flutter
 Graphen, Plots und Tabellen lassen sich für Dokumentation und Publikationen als SVG, PNG oder CSV exportieren.
 
 - [ ] Ein exportierter Proof Graph enthält Statuslabels und nicht nur Farben.
+
+### F-15.15 Komponenten auf die Zustandsschicht umstellen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.09
+- Quelle: UI §15.3. Angelegt am 2026-11-29 bei der Arbeit an F-15.09, weil Run-Liste, Auswahl, Run-Header und Statuskarten ihre Daten noch in lokalem Komponentenzustand halten.
+- Bearbeiter: offen · Nachweise: offen
+
+Die bestehenden Komponenten lesen Server State, Event Projection und View State aus der Zustandsschicht aus `web/src/state.ts`, statt eigene Kopien zu halten.
+
+- [ ] Run-Liste, Run-Auswahl, Run-Header und Statuskarten haben keinen eigenen Zustand für Serverdaten mehr; ein Test belegt es.

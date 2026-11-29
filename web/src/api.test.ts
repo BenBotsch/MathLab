@@ -9,6 +9,8 @@ import {
   listRuns,
   sendCommand,
   watchRun,
+  listEvents,
+  type EventEnvelope,
   type MetricsView,
   type RunMetrics,
   type RunStatus,
@@ -206,5 +208,60 @@ describe("watchRun", () => {
     expect(Object.keys(openapi.paths)).toContain(
       `${API_PREFIX}/runs/{run_id}/stream`,
     );
+  });
+});
+
+describe("events", () => {
+  it("reads a page after a sequence and keeps the envelope fields", async () => {
+    const urls: string[] = [];
+    const fetchFn: typeof fetch = async (input) => {
+      urls.push(String(input));
+      return response([]);
+    };
+    expect(await listEvents("r1", 4, fetchFn, 10)).toEqual([]);
+    expect(urls).toEqual(["/api/v1/runs/r1/events?after=4&limit=10"]);
+    const schema = openapi.components.schemas["EventEnvelope"]!;
+    const fields: (keyof EventEnvelope)[] = [
+      "event_id",
+      "sequence",
+      "timestamp",
+      "type",
+      "schema_version",
+      "run_id",
+      "trace_id",
+      "payload",
+      "problem_id",
+      "agent_id",
+      "proof_node_id",
+      "parent_event_id",
+      "verification_artifact_id",
+      "privacy_classification",
+    ];
+    expect(Object.keys(schema.properties ?? {}).sort()).toEqual(
+      [...fields].sort(),
+    );
+  });
+
+  it("passes the stream envelope and starts after a given sequence", async () => {
+    const urls: string[] = [];
+    const seen: (EventEnvelope | undefined)[] = [];
+    const controller = new AbortController();
+    const fetchFn: typeof fetch = async (input) => {
+      urls.push(String(input));
+      controller.abort();
+      return new Response(
+        'id: 5\nevent: run.paused\ndata: {"sequence": 5, "type": "run.paused"}\n\nid: 6\nevent: x\ndata: not json\n\n',
+      );
+    };
+    await watchRun(
+      "r1",
+      (_, e) => seen.push(e),
+      controller.signal,
+      fetchFn,
+      0,
+      4,
+    );
+    expect(urls[0]).toBe("/api/v1/runs/r1/stream?after=4");
+    expect(seen).toEqual([{ sequence: 5, type: "run.paused" }, undefined]);
   });
 });
