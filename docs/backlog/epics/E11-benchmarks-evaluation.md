@@ -21,7 +21,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-11.01 | Golden-Problemliste für M1 ausarbeiten | `done` | P0 | M1 |
-| F-11.02 | Betriebsmodi durchsetzen | `todo` | P0 | M1 |
+| F-11.02 | Betriebsmodi durchsetzen | `ready` | P0 | M1 |
 | F-11.03 | Golden-Suite-Runner und Regressionsgate | `done` | P0 | M1 |
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
 | F-11.05 | Spezialtests | `ready` | P1 | M2 |
@@ -54,7 +54,7 @@ Ausarbeitung für OD-07. Eine fixierte Liste von 20 bis 50 Aufgaben der Level 1 
 
 ### F-11.02 Betriebsmodi durchsetzen
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1, alle Modi bis M6
+- Status: `ready` · Priorität: P0 · Meilenstein: M1, alle Modi bis M6
 - Abhängigkeiten: F-01.06, F-07.05
 - Quelle: ARCH §3.3, §6.4, §16.4
 - Bearbeiter: offen · Nachweise: offen

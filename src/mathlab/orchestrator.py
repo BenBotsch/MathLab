@@ -25,6 +25,7 @@ Stop criteria and final status:
 """
 
 import asyncio
+import logging
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
@@ -54,6 +55,8 @@ from mathlab.messaging import VerificationResults, adopt
 from mathlab.permissions import AgentRole, Tool, check_emit, check_tool
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace, current_trace_id
+
+log = logging.getLogger(__name__)
 
 ORCHESTRATOR_EVENTS = frozenset(
     {
@@ -106,6 +109,10 @@ class Agent(Protocol):
     async def run(self, task: AgentTask, ctx: "AgentContext") -> AgentResultMessage: ...
 
 
+class ReferenceSolutionHiddenError(PermissionError):
+    """An agent asked for the reference solution in a mode that hides it (ARCH §6.4 rule 5)."""
+
+
 class UnknownAgentError(KeyError):
     """A task names an agent the orchestrator does not know."""
 
@@ -145,6 +152,15 @@ class AgentContext:
             AgentStoppedError: If the run is stopping.
         """
         await self._orchestrator._checkpoint(self.execution_id)
+
+    def reference_solution(self) -> str:
+        """The known reference solution of the run's problem, where the mode allows it.
+
+        Raises:
+            ReferenceSolutionHiddenError: In ``BLIND_REDISCOVERY`` and every other mode whose
+                rules hide the reference, and when the run has none. The refusal is logged.
+        """
+        return self._orchestrator._reference_solution(self.task.agent_id)
 
     def hand_back(self, task: AgentTask) -> None:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
@@ -190,6 +206,7 @@ class Orchestrator:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         monotonic: Callable[[], float] = time.monotonic,
         created: RunCreated | None = None,
+        reference_solution: str | None = None,
     ) -> None:
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
@@ -215,6 +232,7 @@ class Orchestrator:
         self._tokens: int | None = None
         self._started = 0.0
         self._created = created
+        self._reference = reference_solution
 
     # -- public control ---------------------------------------------------------------------
 
@@ -300,6 +318,16 @@ class Orchestrator:
                 return
             self._wakeup.clear()
             await self._wakeup.wait()
+
+    def _reference_solution(self, agent_id: str) -> str:
+        if not self.run.rules.reference_solution_access or self._reference is None:
+            log.warning(
+                "reference solution denied: agent %s in mode %s", agent_id, self.run.mode.value
+            )
+            raise ReferenceSolutionHiddenError(
+                f"reference solution is not available in mode {self.run.mode.value}"
+            )
+        return self._reference
 
     def _enqueue(self, task: AgentTask) -> None:
         if task.agent_id not in self._agents:
@@ -448,5 +476,6 @@ __all__ = [
     "AgentTask",
     "EventSink",
     "Orchestrator",
+    "ReferenceSolutionHiddenError",
     "UnknownAgentError",
 ]

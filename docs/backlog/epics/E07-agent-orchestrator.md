@@ -36,7 +36,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.02 | Typisierte Agentennachrichten | `done` | P0 | M1 |
 | F-07.03 | Orchestrator-Kern | `done` | P0 | M1 |
 | F-07.04 | Tactic Generator | `done` | P0 | M1 |
-| F-07.05 | Koordination und Isolation | `ready` | P0 | M1 |
+| F-07.05 | Koordination und Isolation | `done` | P0 | M1 |
 | F-07.06 | Proof Planner | `ready` | P1 | M2 |
 | F-07.07 | Strategy Agents | `todo` | P1 | M2 |
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
@@ -159,10 +159,10 @@ Proof-LLM, das Lean-Taktiken und vollständige Beweise für den aktuellen Proof 
 
 ### F-07.05 Koordination und Isolation
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-07.03, F-24.02
 - Quelle: ARCH §6.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `tests/test_coordination.py` (4 Tests): Toolaufruf außerhalb der Rolle wird abgelehnt und geloggt; `AgentContext.reference_solution()` schlägt in `BLIND_REDISCOVERY` mit `ReferenceSolutionHiddenError` fehl und wird geloggt, in `ALTERNATIVE_PROOF` liefert es die Lösung; `AgentContext` hat keine Startmethode, Folgeaufgaben laufen nur über `hand_back` und den Orchestrator. Regeln 1, 2, 4 und 6 setzen `AgentTask`, `permissions.py` (F-24.02) und `sandbox.py` durch, Regel 3 folgt mit F-07.10. ruff format/check, mypy grün; pytest 1044 passed, 62 skipped.
 
 Die sechs Regeln aus ARCH §6.4 werden technisch durchgesetzt.
 
@@ -173,9 +173,9 @@ Die sechs Regeln aus ARCH §6.4 werden technisch durchgesetzt.
 5. In Blind-Rediscovery-Läufen ist keine Referenzlösung abrufbar.
 6. Agenten geben Aufgaben an den Orchestrator zurück, statt selbst Agenten zu starten.
 
-- [ ] Ein Toolaufruf außerhalb der Rolle wird abgelehnt und protokolliert.
-- [ ] Ein Abruf der Referenzlösung im Modus `BLIND_REDISCOVERY` schlägt fehl (Test).
-- [ ] Ein Agent kann keinen weiteren Agenten starten (Test).
+- [x] Ein Toolaufruf außerhalb der Rolle wird abgelehnt und protokolliert.
+- [x] Ein Abruf der Referenzlösung im Modus `BLIND_REDISCOVERY` schlägt fehl (Test).
+- [x] Ein Agent kann keinen weiteren Agenten starten (Test).
 
 ### F-07.06 Proof Planner
 
