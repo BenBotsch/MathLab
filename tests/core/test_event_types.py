@@ -65,6 +65,21 @@ UI_8_1 = [
 ]
 
 EXAMPLES: dict[str, dict[str, Any]] = {
+    "agent.tool.called": {
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+        "call_id": U + "02",
+        "tool": "lean.verify",
+        "parameters": {"kind": "STEP"},
+    },
+    "agent.tool.finished": {
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+        "call_id": U + "02",
+        "tool": "lean.verify",
+        "ok": True,
+        "tokens_used": 420,
+    },
     "agent.result.reported": {
         "message": {
             "task_id": "TASK-1042",
@@ -206,6 +221,8 @@ EXTENSIONS = [
     "command.accepted",  # F-14.04, audit event of the Control API
     "command.rejected",  # F-14.04, audit event of the Control API
     "run.created",  # F-14.18, header data of a run
+    "agent.tool.called",  # F-18.02, last tool call of the agent card
+    "agent.tool.finished",  # F-18.02, open tool results of the agent card
 ]
 
 

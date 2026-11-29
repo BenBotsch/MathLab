@@ -105,7 +105,10 @@ def test_unavailable_verifier_never_yields_a_valid_check(tmp_path: Path) -> None
     steps = snapshot["state"]["proof_graphs"][str(run_id)]["steps"]
     assert [step["verification"] for step in steps.values()] == ["OPEN"]
     [agent] = agents.values()
-    assert agent["last_activity"]["type"] == "proof.step.proposed"
+    # The last activity is the Lean call that failed (F-18.02), not a later success.
+    assert agent["last_activity"]["type"] == "agent.tool.finished"
+    finished = [e["payload"] for e in events if e["type"] == "agent.tool.finished"]
+    assert (finished[-1]["tool"], finished[-1]["ok"]) == ("lean.verify", False)
 
 
 def test_restart_loads_the_snapshot_and_continues_the_sequence(tmp_path: Path) -> None:

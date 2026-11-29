@@ -107,9 +107,13 @@ const CASES: readonly [string, Record<string, unknown>, string, string][] = [
 afterEach(cleanup);
 
 describe("timeline display", () => {
-  it("covers exactly the fifteen event types of UI §8.1", () => {
+  it("covers the fifteen event types of UI §8.1 and the tool events", () => {
     expect(Object.keys(EVENT_DISPLAY).sort()).toEqual(
-      CASES.map(([type]) => type).sort(),
+      [
+        ...CASES.map(([type]) => type),
+        "agent.tool.called",
+        "agent.tool.finished",
+      ].sort(),
     );
   });
 

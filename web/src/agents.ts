@@ -9,22 +9,58 @@ export type AgentStatus =
   | "PAUSED"
   | "CANCELLED";
 
+export const AGENT_STATUS_LABEL: Readonly<Record<AgentStatus, string>> = {
+  RUNNING: "Aktiv",
+  FINISHED: "Beendet",
+  FAILED: "Fehler",
+  PAUSED: "Pausiert",
+  CANCELLED: "Abgebrochen",
+};
+
 export interface AgentActivity {
   readonly type: string;
   readonly text: string;
   readonly timestamp: string;
 }
 
-/** One agent execution of a run, folded from its events (F-18.01). */
+/** A tool call of `agent.tool.called`; `ok` is `null` while the call is open. */
+export interface ToolCall {
+  readonly callId: string;
+  readonly tool: string;
+  readonly timestamp: string;
+  readonly ok: boolean | null;
+}
+
+/** One agent execution of a run, folded from its events (F-18.01, F-18.02). */
 export interface AgentExecution {
   readonly executionId: string;
   readonly agentId: string;
   readonly agentVersion: string;
+  readonly role: string | null;
   readonly taskId: string | null;
   readonly parentTaskId: string | null;
+  /** Mathematical goal of the task, if its input names one. */
+  readonly goal: string | null;
+  /** Step of workflow B the task belongs to: the work phase of UI §5.2. */
+  readonly workflowStep: string | null;
+  readonly model: string | null;
+  readonly inference: Readonly<Record<string, unknown>> | null;
   readonly status: AgentStatus;
   /** Reason of the last status change, e.g. the error of a crash. */
   readonly reason: string | null;
+  readonly startedAt: string;
+  /** Time of the last status change away from `RUNNING`; `null` while it runs. */
+  readonly endedAt: string | null;
+  /** Model tokens reported so far; `null` if none were reported. */
+  readonly tokensUsed: number | null;
+  readonly toolCalls: number;
+  readonly lastToolCall: ToolCall | null;
+  /** Tools called and not yet returned. */
+  readonly openToolCalls: readonly ToolCall[];
+  /** Proof nodes this execution created (`proof.goal.created`). */
+  readonly goalsCreated: readonly string[];
+  /** Of those, the nodes with a step the checker verified, with a verification result. */
+  readonly goalsVerified: readonly string[];
   /** Last event of this agent; kept after a crash (UI §18.2). */
   readonly lastActivity: AgentActivity | null;
 }
@@ -46,16 +82,32 @@ const STATUSES: readonly AgentStatus[] = [
 const text = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null;
 
+const count = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
 /**
- * Agent executions of a run from `agent.started` and `agent.status.changed`. Every other event
- * with an `agent_id` becomes the last activity of that agent's latest execution.
+ * Agent executions of a run from `agent.started` and `agent.status.changed`. Tool events update
+ * the calls of their execution; `proof.goal.created` of an agent adds a goal to its latest
+ * execution, and a `proof.step.verified` with a verification result marks the step's goal as
+ * verified. Every other event with an `agent_id` becomes the last activity of that agent.
  */
 export function foldAgents(events: readonly EventEnvelope[]): AgentExecution[] {
   const byExecution = new Map<string, AgentExecution>();
   const latestOfAgent = new Map<string, string>();
-  const update = (id: string, patch: Partial<AgentExecution>) => {
-    const old = byExecution.get(id);
-    if (old) byExecution.set(id, { ...old, ...patch });
+  const nodeOfStep = new Map<string, string>();
+  const update = (
+    id: string | undefined | null,
+    patch: (old: AgentExecution) => Partial<AgentExecution>,
+  ) => {
+    const old = id ? byExecution.get(id) : undefined;
+    if (old && id) byExecution.set(id, { ...old, ...patch(old) });
   };
   for (const event of events) {
     const p = event.payload;
@@ -64,6 +116,9 @@ export function foldAgents(events: readonly EventEnvelope[]): AgentExecution[] {
       text: describeEvent(event).text,
       timestamp: event.timestamp,
     };
+    const latest = event.agent_id
+      ? latestOfAgent.get(event.agent_id)
+      : undefined;
     if (event.type === "agent.started") {
       const executionId = text(p.execution_id);
       const agentId = text(p.agent_id);
@@ -72,23 +127,91 @@ export function foldAgents(events: readonly EventEnvelope[]): AgentExecution[] {
         executionId,
         agentId,
         agentVersion: text(p.agent_version) ?? "",
+        role: text(p.role),
         taskId: text(p.task_id),
         parentTaskId: text(p.parent_task_id),
+        goal: text(p.goal),
+        workflowStep: text(p.workflow_step),
+        model: text(p.model),
+        inference: record(p.inference),
         status: "RUNNING",
         reason: null,
+        startedAt: event.timestamp,
+        endedAt: null,
+        tokensUsed: null,
+        toolCalls: 0,
+        lastToolCall: null,
+        openToolCalls: [],
+        goalsCreated: [],
+        goalsVerified: [],
         lastActivity: activity,
       });
       latestOfAgent.set(agentId, executionId);
     } else if (event.type === "agent.status.changed") {
-      const executionId = text(p.execution_id);
       const status = STATUSES.find((s) => s === p.status);
-      if (executionId === null || status === undefined) continue;
+      if (status === undefined) continue;
       // The status change keeps the last activity before it, so a crash shows what ran last.
-      update(executionId, { status, reason: text(p.reason) });
-    } else if (event.agent_id) {
-      const executionId = latestOfAgent.get(event.agent_id);
-      if (executionId !== undefined)
-        update(executionId, { lastActivity: activity });
+      update(text(p.execution_id), () => ({
+        status,
+        reason: text(p.reason),
+        endedAt: status === "RUNNING" ? null : event.timestamp,
+      }));
+    } else if (event.type === "agent.tool.called") {
+      const callId = text(p.call_id);
+      const tool = text(p.tool);
+      if (callId === null || tool === null) continue;
+      const call: ToolCall = {
+        callId,
+        tool,
+        timestamp: event.timestamp,
+        ok: null,
+      };
+      update(text(p.execution_id), (old) => ({
+        toolCalls: old.toolCalls + 1,
+        lastToolCall: call,
+        openToolCalls: [...old.openToolCalls, call],
+        lastActivity: activity,
+      }));
+    } else if (event.type === "agent.tool.finished") {
+      const callId = text(p.call_id);
+      if (callId === null) continue;
+      const ok = p.ok === true;
+      update(text(p.execution_id), (old) => ({
+        openToolCalls: old.openToolCalls.filter((c) => c.callId !== callId),
+        lastToolCall:
+          old.lastToolCall?.callId === callId
+            ? { ...old.lastToolCall, ok }
+            : old.lastToolCall,
+        tokensUsed: count(p.tokens_used) ?? old.tokensUsed,
+        lastActivity: activity,
+      }));
+    } else {
+      const node = event.proof_node_id ?? null;
+      if (event.type === "proof.goal.created") {
+        const created = text(p.proof_node_id);
+        if (created !== null)
+          update(latest, (old) => ({
+            goalsCreated: [...old.goalsCreated, created],
+          }));
+      } else if (event.type === "proof.step.proposed") {
+        const step = text(p.step_id);
+        if (step !== null && node !== null) nodeOfStep.set(step, node);
+      } else if (event.type === "proof.step.verified") {
+        // Verified only with the checker's result (invariant "Kein VERIFIED ohne Prüfnachweis").
+        const step = text(p.step_id);
+        const verified = step === null ? undefined : nodeOfStep.get(step);
+        if (verified !== undefined && text(p.verification_result_id) !== null)
+          for (const [id, e] of byExecution)
+            if (
+              e.goalsCreated.includes(verified) &&
+              !e.goalsVerified.includes(verified)
+            )
+              byExecution.set(id, {
+                ...e,
+                goalsVerified: [...e.goalsVerified, verified],
+              });
+      }
+      if (event.agent_id) update(latest, () => ({ lastActivity: activity }));
     }
   }
   return [...byExecution.values()];
@@ -120,4 +243,15 @@ export function agentTree(executions: readonly AgentExecution[]): AgentRow[] {
   };
   visit(null, 0);
   return rows;
+}
+
+/** Run time of `execution` in seconds, up to `now` while it runs; `null` for bad timestamps. */
+export function durationSeconds(
+  execution: AgentExecution,
+  now: number,
+): number | null {
+  const start = Date.parse(execution.startedAt);
+  const end = execution.endedAt === null ? now : Date.parse(execution.endedAt);
+  if (Number.isNaN(start) || Number.isNaN(end)) return null;
+  return Math.max(0, Math.round((end - start) / 1000));
 }

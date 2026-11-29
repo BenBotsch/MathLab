@@ -93,21 +93,21 @@ class VerificationAgent:
             state_after_fingerprint=data.state_after_fingerprint,
         )
         await ctx.checkpoint()
-        ctx.authorize(Tool.LEAN_VERIFY, kind=data.kind.value)
-        outcome = await check_obligation(
-            self._checker,
-            self._store,
-            obligation,
-            RequestContext(
-                trace_id=ctx.trace_id,
-                idempotency_key=f"{task.task_id}:{data.step_id}",
-                timeout_seconds=self.timeout_seconds,
-            ),
-            result_id=uuid4(),
-            created_at=self._clock(),
-            attempt_id=data.attempt_id,
-            environment_fingerprint=self._environment_fingerprint,
-        )
+        with ctx.tool(Tool.LEAN_VERIFY, kind=data.kind.value):
+            outcome = await check_obligation(
+                self._checker,
+                self._store,
+                obligation,
+                RequestContext(
+                    trace_id=ctx.trace_id,
+                    idempotency_key=f"{task.task_id}:{data.step_id}",
+                    timeout_seconds=self.timeout_seconds,
+                ),
+                result_id=uuid4(),
+                created_at=self._clock(),
+                attempt_id=data.attempt_id,
+                environment_fingerprint=self._environment_fingerprint,
+            )
         ctx.emit(outcome.event_type, outcome.payload)
         evidence = () if outcome.result is None else (str(outcome.result.id),)
         if outcome.status is VerificationStatus.VERIFIED:

@@ -1,24 +1,18 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { EventEnvelope } from "../api";
 import {
+  AGENT_STATUS_LABEL,
   agentTree,
   foldAgents,
   type AgentExecution,
   type AgentStatus,
 } from "../agents";
 import { useRunEvents } from "../useRunEvents";
+import { AgentCard } from "./AgentCard";
 import { VirtualList } from "./VirtualList";
 
 /** Row height of the agent list in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 56;
-
-export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {
-  RUNNING: "Aktiv",
-  FINISHED: "Beendet",
-  FAILED: "Fehler",
-  PAUSED: "Pausiert",
-  CANCELLED: "Abgebrochen",
-};
 
 const AGENT_STATUS_ROLE: Record<AgentStatus, string> = {
   RUNNING: "primary",
@@ -31,9 +25,13 @@ const AGENT_STATUS_ROLE: Record<AgentStatus, string> = {
 function AgentRow({
   execution,
   depth,
+  selected,
+  onSelect,
 }: {
   execution: AgentExecution;
   depth: number;
+  selected: boolean;
+  onSelect: (executionId: string) => void;
 }) {
   const failed = execution.status === "FAILED";
   return (
@@ -47,7 +45,14 @@ function AgentRow({
       ))}
       <div className="agent-body">
         <div className="agent-head">
-          <strong>{execution.agentId}</strong>
+          <button
+            type="button"
+            className="agent-select"
+            aria-pressed={selected}
+            onClick={() => onSelect(execution.executionId)}
+          >
+            {execution.agentId}
+          </button>
           <span
             className="status-badge"
             data-role={AGENT_STATUS_ROLE[execution.status]}
@@ -88,18 +93,28 @@ export function AgentExplorerView({
   events: readonly EventEnvelope[];
 }) {
   const rows = useMemo(() => agentTree(foldAgents(events)), [events]);
+  const [selected, setSelected] = useState<string | null>(null);
   if (rows.length === 0)
     return <p className="placeholder">Noch keine Agenten gestartet.</p>;
+  const card = rows.find((r) => r.execution.executionId === selected);
   return (
-    <VirtualList
-      items={rows}
-      rowHeight={ROW_HEIGHT}
-      label="Agenten"
-      itemKey={(row) => row.execution.executionId}
-      renderRow={(row) => (
-        <AgentRow execution={row.execution} depth={row.depth} />
-      )}
-    />
+    <>
+      <VirtualList
+        items={rows}
+        rowHeight={ROW_HEIGHT}
+        label="Agenten"
+        itemKey={(row) => row.execution.executionId}
+        renderRow={(row) => (
+          <AgentRow
+            execution={row.execution}
+            depth={row.depth}
+            selected={row.execution.executionId === selected}
+            onSelect={(id) => setSelected(id === selected ? null : id)}
+          />
+        )}
+      />
+      {card && <AgentCard execution={card.execution} />}
+    </>
   );
 }
 

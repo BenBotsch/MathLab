@@ -24,8 +24,8 @@ function paren(value: unknown): string {
 }
 
 /**
- * Display of the fifteen event types of UI §8.1 (F-19.01). Each entry names the effect the
- * table describes. Other event types fall back to their type name with severity `info`.
+ * Display of the fifteen event types of UI §8.1 (F-19.01) and of the tool events of F-18.02.
+ * Each §8.1 entry names the effect the table describes. Other event types fall back to their type name with severity `info`.
  */
 export const EVENT_DISPLAY: Readonly<
   Record<string, (p: Payload) => TimelineEntry>
@@ -89,6 +89,15 @@ export const EVENT_DISPLAY: Readonly<
   "run.completed": (p) => ({
     severity: p.final_status === "COMPLETED" ? "success" : "error",
     text: `Run beendet: ${str(p.final_status)}${paren(p.stop_reason)}`,
+  }),
+  // Tool calls of the agent card (F-18.02), beyond the fifteen types of UI §8.1.
+  "agent.tool.called": (p) => ({
+    severity: "info",
+    text: `Toolaufruf ${str(p.tool)}`,
+  }),
+  "agent.tool.finished": (p) => ({
+    severity: p.ok === true ? "info" : "error",
+    text: `Tool ${str(p.tool)} ${p.ok === true ? "fertig" : "fehlgeschlagen"}`,
   }),
 };
 

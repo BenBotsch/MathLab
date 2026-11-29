@@ -28,7 +28,8 @@ import asyncio
 import logging
 import time
 from collections import deque
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
@@ -41,6 +42,8 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     AgentStarted,
     AgentStatusChanged,
+    AgentToolCalled,
+    AgentToolFinished,
     BudgetUpdated,
     Payload,
     RunCompleted,
@@ -52,6 +55,7 @@ from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
+from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import AgentRole, Tool, check_emit, check_tool
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace, current_trace_id
@@ -63,6 +67,8 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.started",
         "agent.status.changed",
         "agent.result.reported",
+        "agent.tool.called",
+        "agent.tool.finished",
         "budget.updated",
         "run.created",
         "run.paused",
@@ -131,6 +137,7 @@ class AgentContext:
         self.task = task
         self.execution_id = execution_id
         self.role = role
+        self._tokens: int | None = None
 
     def authorize(self, tool: Tool, **parameters: str) -> None:
         """Check the call of ``tool`` against the agent's role before the agent makes it.
@@ -139,6 +146,48 @@ class AgentContext:
             PermissionDeniedError: If the role may not call ``tool`` with these parameters.
         """
         check_tool(self.role, self.task.agent_id, tool, parameters)
+
+    @contextmanager
+    def tool(self, tool: Tool, **parameters: str) -> Iterator[None]:
+        """Authorize ``tool`` and record the call around the ``with`` block (F-18.02).
+
+        Writes ``agent.tool.called`` before and ``agent.tool.finished`` after the block, with
+        ``ok=False`` if the block raised. The agent card shows the last call and the open ones.
+
+        Raises:
+            PermissionDeniedError: If the role may not call ``tool``; nothing is recorded then.
+        """
+        self.authorize(tool, **parameters)
+        call_id = uuid4()
+        agent_id = self.task.agent_id
+        self._orchestrator._emit(
+            "agent.tool.called",
+            AgentToolCalled(
+                agent_id=agent_id,
+                execution_id=self.execution_id,
+                call_id=call_id,
+                tool=tool.value,
+                parameters=parameters,
+            ),
+            agent_id=agent_id,
+        )
+        ok = False
+        try:
+            yield
+            ok = True
+        finally:
+            self._orchestrator._emit(
+                "agent.tool.finished",
+                AgentToolFinished(
+                    agent_id=agent_id,
+                    execution_id=self.execution_id,
+                    call_id=call_id,
+                    tool=tool.value,
+                    ok=ok,
+                    tokens_used=self._tokens,
+                ),
+                agent_id=agent_id,
+            )
 
     @property
     def trace_id(self) -> UUID:
@@ -179,6 +228,8 @@ class AgentContext:
 
     def record_model_call(self, tokens: int | None) -> None:
         """Count one model call against the run budget; ``None`` means tokens not reported."""
+        if tokens is not None:
+            self._tokens = (self._tokens or 0) + tokens
         self._orchestrator._record_model_call(tokens)
 
 
@@ -338,6 +389,9 @@ class Orchestrator:
     def _launch(self, task: AgentTask) -> None:
         agent = self._agents[task.agent_id]
         execution_id = uuid4()
+        inference = getattr(agent, "inference", None)
+        if not isinstance(inference, InferenceConfig):
+            inference = None
         self._emit(
             "agent.started",
             AgentStarted(
@@ -347,6 +401,10 @@ class Orchestrator:
                 task_id=task.task_id,
                 workflow_step=task.workflow_step,
                 parent_task_id=task.parent_task_id,
+                role=getattr(agent, "role", AgentRole.GENERAL).value,
+                goal=_goal(task),
+                model=inference.model if inference else None,
+                inference=_inference(inference),
             ),
             agent_id=task.agent_id,
         )
@@ -466,6 +524,22 @@ class Orchestrator:
             )
         )
         self._results.apply(event)
+
+
+def _goal(task: AgentTask) -> str | None:
+    """Mathematical goal of the task: ``goal``, else ``lean_statement`` of its input."""
+    for key in ("goal", "lean_statement"):
+        value = task.input.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def _inference(config: InferenceConfig | None) -> JsonObject | None:
+    """Inference settings for the agent card; the long system prompt stays out."""
+    if config is None:
+        return None
+    return {"prompt_version": config.prompt_version, **config.parameters}
 
 
 __all__ = [

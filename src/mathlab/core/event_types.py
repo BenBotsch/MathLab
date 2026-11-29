@@ -5,8 +5,10 @@ The catalogue is the union of the event types named in both sources plus
 events, ``agent.result.reported``, which F-07.02 adds so every ARCH §6.3 agent message is
 logged, ``agent.status.changed`` and ``run.resumed``, which F-07.03 adds for the orchestrator's
 state changes, ``command.accepted`` and ``command.rejected``, which F-14.04 adds as audit events
-of the Control API, and ``counterexample.checked``, which F-05.07 adds for the exact re-check
-of ARCH §7.5. Neither source defines payloads, so the schemas below are minimal: they carry the IDs
+of the Control API, ``counterexample.checked``, which F-05.07 adds for the exact re-check
+of ARCH §7.5, and ``agent.tool.called`` and ``agent.tool.finished``, which F-18.02 adds for the
+last tool call and the open tool results of the agent card (UI §5.2). Neither source
+defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
 
@@ -360,6 +362,41 @@ class AgentStarted(Payload):
     """Step of workflow B (ARCH §7.2) the task belongs to, if any."""
     parent_task_id: str | None = Field(default=None, min_length=1)
     """Task whose agent handed this task back to the orchestrator (ARCH §6.4)."""
+    role: str | None = Field(default=None, min_length=1)
+    """Permission role of the agent (F-24.02); ``None`` in payloads before F-18.02."""
+    goal: str | None = Field(default=None, min_length=1)
+    """Mathematical goal of the task, if its input names one (F-18.02)."""
+    model: str | None = Field(default=None, min_length=1)
+    """Model the agent asks, if it uses one (F-18.02)."""
+    inference: JsonObject | None = None
+    """Inference configuration besides the model, e.g. prompt version and temperature."""
+
+
+class AgentToolCalled(Payload):
+    """An agent passed the permission check for a tool and called it (F-18.02).
+
+    Written by the orchestrator; the call stays open until ``agent.tool.finished``.
+    """
+
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    call_id: UUID
+    tool: str = Field(min_length=1)
+    parameters: dict[str, str] = Field(default_factory=dict)
+
+
+class AgentToolFinished(Payload):
+    """A tool call of ``agent.tool.called`` returned; ``ok`` is false if it raised (F-18.02).
+
+    ``tokens_used`` is the execution's model tokens so far, ``None`` if none were reported.
+    """
+
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    call_id: UUID
+    tool: str = Field(min_length=1)
+    ok: bool
+    tokens_used: int | None = Field(default=None, ge=0)
 
 
 class AgentStatusChanged(Payload):
@@ -497,6 +534,8 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.started": AgentStarted,
     "agent.result.reported": AgentResultReported,
     "agent.status.changed": AgentStatusChanged,
+    "agent.tool.called": AgentToolCalled,
+    "agent.tool.finished": AgentToolFinished,
     "budget.updated": BudgetUpdated,
     "run.created": RunCreated,
     "run.paused": RunPaused,

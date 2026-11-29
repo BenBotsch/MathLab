@@ -32,9 +32,11 @@ Felder mit `?` sind optional.
 | `experiment.completed` | `ExperimentCompleted` | `experiment_id`, `summary` | An experiment or evaluation run finished. |
 | `knowledge.updated` | `KnowledgeUpdated` | `entity_id`, `entity_type`, `entity_version` | An entity of the knowledge base was added or changed (as a new version). |
 | `model.trained` | `ModelTrained` | `model_version_id` | A new model version was trained. |
-| `agent.started` | `AgentStarted` | `agent_id`, `agent_version`, `execution_id`, `task_id`?, `workflow_step`?, `parent_task_id`? | An agent execution started. |
+| `agent.started` | `AgentStarted` | `agent_id`, `agent_version`, `execution_id`, `task_id`?, `workflow_step`?, `parent_task_id`?, `role`?, `goal`?, `model`?, `inference`? | An agent execution started. |
 | `agent.result.reported` | `AgentResultReported` | `message`, `downgraded_parts`? | An agent reported a result (ARCH §6.3; F-07.02). |
 | `agent.status.changed` | `AgentStatusChanged` | `agent_id`, `execution_id`, `status`, `reason`? | An agent execution changed its technical status (F-07.03). |
+| `agent.tool.called` | `AgentToolCalled` | `agent_id`, `execution_id`, `call_id`, `tool`, `parameters`? | An agent passed the permission check for a tool and called it (F-18.02). |
+| `agent.tool.finished` | `AgentToolFinished` | `agent_id`, `execution_id`, `call_id`, `tool`, `ok`, `tokens_used`? | A tool call of ``agent.tool.called`` returned; ``ok`` is false if it raised (F-18.02). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
 | `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code` | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |

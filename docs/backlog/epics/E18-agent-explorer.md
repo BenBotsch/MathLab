@@ -21,7 +21,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-18.01 | Agentenliste mit Hierarchie und Status | `done` | P0 | M1 |
-| F-18.02 | Agentenkarte | `ready` | P0 | M1 |
+| F-18.02 | Agentenkarte | `done` | P0 | M1 |
 | F-18.03 | Agent Execution Graph | `ready` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `todo` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
@@ -45,15 +45,15 @@ Linkes Panel mit allen Agenten eines Runs in ihrer Auftragshierarchie, Laufstatu
 
 ### F-18.02 Agentenkarte
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-18.01, F-07.01
 - Quelle: UI §5.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/components/AgentCard.tsx` zeigt die acht Angaben aus UI §5.2 für den in der Agentenliste gewählten Agenten. `agent.started` trägt neu Rolle, Ziel, Modell und Inferenzkonfiguration; die neuen Orchestrator-Events `agent.tool.called` und `agent.tool.finished` (über `AgentContext.tool`) liefern letzten Toolaufruf, offene Toolergebnisse und Tokens pro Ausführung. Erzeugte Teilziele zählen `proof.goal.created` des Agenten, verifizierte nur solche mit `proof.step.verified` samt `verification_result_id`. Tests: `web/src/agents.test.tsx` („agent card“, 5 Tests), `tests/test_agent_card_events.py` (6 Tests), Katalog in `tests/core/test_event_types.py`. Annahme: „Ressourcen“ wird als Zahl der Toolaufrufe angezeigt.
 
 Karte mit Agenten-ID und Rolle, Task-ID und mathematischem Ziel, Modellname, Version und Inferenzkonfiguration, Laufstatus und Startzeit, Tokenverbrauch, Dauer und Ressourcen, letztem Toolaufruf, Zahl erzeugter und formal verifizierter Teilziele sowie Arbeitsphase und offenen Toolergebnissen.
 
-- [ ] Alle acht Angaben aus UI §5.2 sind vorhanden.
-- [ ] Erzeugte und verifizierte Teilziele werden getrennt gezählt.
+- [x] Alle acht Angaben aus UI §5.2 sind vorhanden.
+- [x] Erzeugte und verifizierte Teilziele werden getrennt gezählt.
 
 ### F-18.03 Agent Execution Graph
 

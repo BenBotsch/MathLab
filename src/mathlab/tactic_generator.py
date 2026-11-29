@@ -105,6 +105,11 @@ class TacticGenerator:
         self.timeout_seconds = timeout_seconds
         self._progress: dict[str, _Progress] = {}
 
+    @property
+    def inference(self) -> InferenceConfig:
+        """Model and inference settings, shown on the agent card (F-18.02)."""
+        return self._config
+
     role = AgentRole.TACTIC_GENERATOR
     """Proposes and pre-checks proofs; it may not write verification results (F-24.02)."""
 
@@ -122,15 +127,15 @@ class TacticGenerator:
         while progress.proposals < self.max_proposals or progress.pending is not None:
             if progress.pending is None:
                 await ctx.checkpoint()
-                ctx.authorize(Tool.MODEL_COMPLETE)
-                call = await self._model.complete(
-                    ModelRequest(
-                        prompt=self._prompt(data.lean_statement, goal, progress.feedback),
-                        config=self._config,
-                    ),
-                    self._ctx(ctx, task),
-                )
-                ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
+                with ctx.tool(Tool.MODEL_COMPLETE):
+                    call = await self._model.complete(
+                        ModelRequest(
+                            prompt=self._prompt(data.lean_statement, goal, progress.feedback),
+                            config=self._config,
+                        ),
+                        self._ctx(ctx, task),
+                    )
+                    ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
                 proof = extract_proof(call.text)
                 step_id = uuid4()
                 ctx.emit(
@@ -149,16 +154,16 @@ class TacticGenerator:
                 progress.pending = (step_id, proof)
             step_id, proof = progress.pending
             await ctx.checkpoint()
-            ctx.authorize(Tool.LEAN_VERIFY)
-            response = await self._verifier.verify(
-                VerifyRequest(
-                    statement_id=data.statement_id,
-                    statement_hash=data.statement_hash,
-                    lean_code=data.lean_statement,
-                    proof_code=proof,
-                ),
-                self._ctx(ctx, task),
-            )
+            with ctx.tool(Tool.LEAN_VERIFY):
+                response = await self._verifier.verify(
+                    VerifyRequest(
+                        statement_id=data.statement_id,
+                        statement_hash=data.statement_hash,
+                        lean_code=data.lean_statement,
+                        proof_code=proof,
+                    ),
+                    self._ctx(ctx, task),
+                )
             progress.pending = None
             if accepted(response):
                 del self._progress[task.task_id]

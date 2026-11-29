@@ -28,7 +28,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.06 | Versionen, Ressourcen und Retries | `todo` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `todo` | P1 | M2 |
-| F-17.09 | Agenten-Inspector | `todo` | P1 | M1 |
+| F-17.09 | Agenten-Inspector | `ready` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 
 ## Features
@@ -123,7 +123,7 @@ Ursprünglicher Wortlaut und formale Version, Definitionsbereiche und Voraussetz
 
 ### F-17.09 Agenten-Inspector
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.02
 - Quelle: UI §7.3
 - Bearbeiter: offen · Nachweise: offen
