@@ -3,17 +3,19 @@ import { Background, Controls, ReactFlow } from "@xyflow/react";
 import { useEffect, useMemo, useState } from "react";
 import {
   getProofGraph,
+  watchRun,
   type EventEnvelope,
   type ProofGraphResponse,
 } from "../api";
 import {
+  applyGraphDelta,
   buildProofGraph,
   EDGE_KINDS,
   EDGE_STYLE,
   goalStatus,
   toFlow,
 } from "../proofGraph";
-import { loadProjection } from "../state";
+import { loadProjection, project, type EventProjection } from "../state";
 import { ProofNode } from "./ProofNode";
 
 const NODE_TYPES = { proof: ProofNode };
@@ -82,36 +84,96 @@ export function ProofGraphView({
   );
 }
 
-/** Loads the run's events and proof-graph status from the server and shows the graph. */
+interface Loaded {
+  readonly projection: EventProjection;
+  readonly server: ProofGraphResponse;
+}
+
+/**
+ * Read the server graph first and the events after it, then fold the newer events into the
+ * graph, so both stand at the same sequence.
+ */
+async function loadGraph(
+  runId: string,
+  fetchFn: typeof fetch,
+): Promise<Loaded> {
+  const server = await getProofGraph(runId, fetchFn);
+  const projection = await loadProjection(runId, fetchFn);
+  return {
+    projection,
+    server: projection.events.reduce(applyGraphDelta, server),
+  };
+}
+
+/**
+ * Loads the run's events and proof-graph status, then follows the event stream and applies
+ * each event as a delta (F-16.05), so a verified step updates its node without a reload. A
+ * message without envelope or a skipped sequence reloads both from the server.
+ */
 export function ProofGraph({
   runId,
   fetchFn = fetch,
+  retryMs,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
+  retryMs?: number;
 }) {
-  const [data, setData] = useState<{
-    events: readonly EventEnvelope[];
-    server: ProofGraphResponse;
-  } | null>(null);
+  const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // The effect owns the current state; React state only mirrors it for rendering.
+    let current: Loaded | null = null;
+    let reloading = false;
+    const show = (next: Loaded) => {
+      current = next;
+      if (!signal.aborted) setData(next);
+    };
+    const reload = async (): Promise<Loaded | null> => {
+      if (reloading) return null;
+      reloading = true;
+      try {
+        const loaded = await loadGraph(runId, fetchFn);
+        show(loaded);
+        return loaded;
+      } catch {
+        if (!signal.aborted) setFailed(true);
+        return null;
+      } finally {
+        reloading = false;
+      }
+    };
+    const onEvent = (_: number, event?: EventEnvelope) => {
+      if (current === null || reloading) return;
+      if (event === undefined) {
+        void reload();
+        return;
+      }
+      const projection = project(current.projection, [event]);
+      if (projection.gapAfter !== null) void reload();
+      else if (projection !== current.projection)
+        show({ projection, server: applyGraphDelta(current.server, event) });
+    };
     setData(null);
     setFailed(false);
-    Promise.all([
-      loadProjection(runId, fetchFn),
-      getProofGraph(runId, fetchFn),
-    ]).then(
-      ([projection, server]) =>
-        active && setData({ events: projection.events, server }),
-      () => active && setFailed(true),
-    );
-    return () => {
-      active = false;
-    };
-  }, [runId, fetchFn]);
+    void reload().then((loaded) => {
+      if (loaded === null || signal.aborted) return;
+      void watchRun(
+        runId,
+        onEvent,
+        signal,
+        fetchFn,
+        retryMs,
+        loaded.projection.lastSequence,
+      );
+    });
+    return () => controller.abort();
+  }, [runId, fetchFn, retryMs]);
   if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;
   if (data === null) return <p>Lade Beweisgraph …</p>;
-  return <ProofGraphView events={data.events} server={data.server} />;
+  return (
+    <ProofGraphView events={data.projection.events} server={data.server} />
+  );
 }

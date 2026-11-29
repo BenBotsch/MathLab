@@ -7,7 +7,9 @@ import {
   ProofGraphView,
 } from "./components/ProofGraph";
 import { ProofNodeCard } from "./components/ProofNode";
+import fixture from "./fixtures/proof-graph-deltas.json";
 import {
+  applyGraphDelta,
   buildProofGraph,
   EDGE_KINDS,
   EDGE_STYLE,
@@ -181,7 +183,7 @@ function server(
 ): ProofGraphResponse {
   return {
     run_id: RUN,
-    sequence: 1,
+    sequence: 100,
     graph: {
       nodes: Object.fromEntries(
         Object.entries(nodes).map(([id, status]) => [
@@ -359,5 +361,89 @@ describe("ProofGraph", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Beweisgraph nicht ladbar",
     );
+  });
+});
+
+describe("graph deltas", () => {
+  const events = fixture.events as EventEnvelope[];
+  const runId = events[0]!.run_id;
+  const empty = (): ProofGraphResponse => ({
+    run_id: runId,
+    sequence: 0,
+    graph: { nodes: {}, steps: {} },
+  });
+
+  it("reach the graph of GET /runs/{id}/proof-graph", () => {
+    // The fixture graph is what the server projection builds (tests/test_proof_graph_fixture.py).
+    const graph = events.reduce(applyGraphDelta, empty());
+    expect(graph.graph).toEqual(fixture.graph);
+    expect(graph.sequence).toBe(events.length);
+  });
+
+  it("ignore repeated events and events of other runs", () => {
+    const graph = events.reduce(applyGraphDelta, empty());
+    expect(applyGraphDelta(graph, events[3]!)).toBe(graph);
+    expect(
+      applyGraphDelta(graph, { ...events[3]!, run_id: "other", sequence: 99 }),
+    ).toBe(graph);
+  });
+
+  function stream(...messages: EventEnvelope[]): Response {
+    return new Response(
+      messages
+        .map(
+          (e) =>
+            `id: ${e.sequence}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`,
+        )
+        .join(""),
+    );
+  }
+
+  function server(upTo: number, live: EventEnvelope[]) {
+    const calls = { graph: 0, events: 0 };
+    let streamed = false;
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input), "http://x");
+      if (url.pathname.endsWith("/proof-graph")) {
+        calls.graph += 1;
+        const known = calls.graph === 1 ? upTo : events.length;
+        return new Response(
+          JSON.stringify(
+            events.slice(0, known).reduce(applyGraphDelta, empty()),
+          ),
+        );
+      }
+      if (url.pathname.endsWith("/stream")) {
+        if (streamed) return new Promise<Response>(() => {});
+        streamed = true;
+        return stream(...live);
+      }
+      calls.events += 1;
+      const after = Number(url.searchParams.get("after"));
+      const known = calls.events === 1 ? upTo : events.length;
+      return new Response(
+        JSON.stringify(
+          events.slice(0, known).filter((e) => e.sequence > after),
+        ),
+      );
+    };
+    return { fetchFn, calls };
+  }
+
+  it("update the node of a verified step without reloading", async () => {
+    const verified = events.findIndex((e) => e.type === "proof.step.verified");
+    const { fetchFn, calls } = server(verified, [events[verified]!]);
+    render(<ProofGraph runId={runId} fetchFn={fetchFn} retryMs={60_000} />);
+    expect(await screen.findByText("Verifiziert")).toBeDefined();
+    expect(screen.getByText("Induktionsanfang")).toBeDefined();
+    expect(calls.graph).toBe(1);
+  });
+
+  it("reload after a skipped sequence", async () => {
+    const verified = events.findIndex((e) => e.type === "proof.step.verified");
+    const { fetchFn, calls } = server(verified - 1, [events[verified]!]);
+    render(<ProofGraph runId={runId} fetchFn={fetchFn} retryMs={60_000} />);
+    expect(await screen.findByText("Verifiziert")).toBeDefined();
+    expect(calls.graph).toBe(2);
   });
 });

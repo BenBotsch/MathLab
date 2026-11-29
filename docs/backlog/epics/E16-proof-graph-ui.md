@@ -24,11 +24,11 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.02 | Custom Nodes mit Status | `done` | P0 | M1 |
 | F-16.03 | Zoom, Pan, Collapse und Layouts | `ready` | P0 | M1 |
 | F-16.04 | Graphfilter | `ready` | P1 | M1 |
-| F-16.05 | Graph-Deltas aus dem Eventstrom | `ready` | P0 | M1 |
+| F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `ready` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
-| F-16.09 | Performance bei großen Graphen | `todo` | P1 | M1 |
+| F-16.09 | Performance bei großen Graphen | `ready` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
 
 ## Features
@@ -102,15 +102,15 @@ Filter nach Methode, Agent, Status, Verifikationsgrad und Zeitfenster.
 
 ### F-16.05 Graph-Deltas aus dem Eventstrom
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.01, F-14.03
 - Quelle: UI §8.1, §18.1, §20 (Kriterium 2), §21 (Epic UI-03)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `applyGraphDelta` in `web/src/proofGraph.ts` wendet Events als Deltas auf den Graphen von `GET /runs/{id}/proof-graph` an, wie es `ProofGraphProjection` auf dem Server tut. `VERIFIED` entsteht nur aus `proof.step.verified` mit `verification_result_id`. `ProofGraph` lädt erst den Servergraphen, dann die Events danach, und folgt anschließend dem SSE-Strom ab der letzten Sequenz. Wiederholte Events ändern nichts. Bei einer Lücke in der Sequenz oder einer Nachricht ohne Envelope lädt er beides neu. Die Struktur des Graphen entsteht weiter aus `buildProofGraph`. `proof.branch.created`, `lemma.verified`, `hypothesis.created` und `counterexample.found` ändern die Serverprojektion bisher nicht und deshalb auch den Graphen nicht. Die gemeinsame Vorlage `web/src/fixtures/proof-graph-deltas.json` enthält 13 Events und den Graphen, den der Server daraus baut. `tests/test_proof_graph_fixture.py` prüft die Serverseite, `web/src/proofGraph.test.tsx` die Clientseite, die nach allen Deltas denselben Graphen erreicht. Komponententests zeigen, dass `proof.step.verified` aus dem Strom den Knoten ohne zweiten Abruf von `proof-graph` auf Verifiziert setzt und dass eine Lücke ein Neuladen auslöst. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (11 Dateien, 127 Tests), `pnpm build` und `pnpm check-pins` grün. `uv run ruff format --check .`, `uv run ruff check .` und `uv run mypy` grün. `uv run pytest` 1007 bestanden, 62 übersprungen, darunter die Postgres-Tests ohne `MATHLAB_TEST_DATABASE_URL`.
 
 Events wie `proof.branch.created`, `proof.goal.created`, `proof.step.proposed`, `proof.step.verified`, `proof.step.rejected`, `lemma.verified`, `hypothesis.created` und `counterexample.found` werden als Deltas angewendet.
 
-- [ ] `proof.step.verified` aktualisiert den verknüpften Knoten ohne Neuladen.
-- [ ] Der Graph nach allen Deltas entspricht `GET /runs/{id}/proof-graph`.
+- [x] `proof.step.verified` aktualisiert den verknüpften Knoten ohne Neuladen.
+- [x] Der Graph nach allen Deltas entspricht `GET /runs/{id}/proof-graph`.
 
 ### F-16.06 Auswahl-Synchronisierung
 
@@ -147,7 +147,7 @@ Alternative Beweise desselben Ziels nebeneinander.
 
 ### F-16.09 Performance bei großen Graphen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-16.05
 - Quelle: UI §18.1, §19.2, §21 (Epic UI-03, Tests mit großen Graphen)
 - Bearbeiter: offen · Nachweise: offen

@@ -1,0 +1,292 @@
+{
+  "description": "Events of one run and the proof graph the server projection builds from them (F-16.05). tests/test_proof_graph_fixture.py checks the server, proofGraph.test.tsx the client.",
+  "events": [
+    {
+      "event_id": "40836628-66b2-5a74-84a9-f5bc4f9cf4c0",
+      "sequence": 1,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.attempt.started",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "problem_id": "3d95bb12-e71b-44db-a2a8-f94c0e923f26",
+        "formal_statement_id": "aef06049-063a-54de-8b8e-6a5bca790222",
+        "parent_attempt_id": null,
+        "agent_id": "prover",
+        "agent_version": "1.2.0",
+        "strategy_id": "proof.induction.natural_numbers",
+        "strategy_parameters": {},
+        "setup": {
+          "environment": {
+            "python": "3.12.10",
+            "platform": "Linux-x86_64",
+            "lean": "v4.36.0",
+            "mathlib": "fc4f59e5",
+            "solvers": {
+              "z3": null,
+              "cvc5": null
+            },
+            "libraries": {
+              "pydantic": "2.11.0"
+            },
+            "git_commit": "0000000000000000000000000000000000000000",
+            "git_dirty": false
+          },
+          "environment_fingerprint": "sha256:18fe0f7cc71654f0344086c204ab178b381507c2c979f834f9a1aeb862ed45e0",
+          "model": {
+            "name": "local_prover",
+            "version": "0.4.2",
+            "weights": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "prompt_version": "induction-v3",
+            "quantization": "q4_k_m",
+            "parameters": {
+              "temperature": 0.2
+            }
+          },
+          "dataset_version": "golden-m1@1",
+          "benchmark_version": null,
+          "seed": 42,
+          "hardware": "cpu:8,gpu:8GB",
+          "budget": {
+            "model_calls": 20,
+            "tokens": null,
+            "runtime_seconds": 60.0
+          }
+        }
+      }
+    },
+    {
+      "event_id": "185a0efb-54f8-5ba3-94d5-b73e62e70d06",
+      "sequence": 2,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.goal.created",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "proof_node_id": "23dd2a39-08e7-549e-9e89-056a9d0464ee",
+        "goal": "Haupttheorem"
+      },
+      "agent_id": "planner"
+    },
+    {
+      "event_id": "525ee77e-4d18-5b91-9744-97450458cd83",
+      "sequence": 3,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.expansion.created",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "expansion_id": "4397a60c-f5c9-51a6-b680-684083e1823a",
+        "goal_node_id": "23dd2a39-08e7-549e-9e89-056a9d0464ee",
+        "action_kind": "strategy",
+        "action": "Induktionsbeweis"
+      },
+      "agent_id": "planner"
+    },
+    {
+      "event_id": "2aa67b51-8ca9-5c10-ab2f-a6f2b2963d10",
+      "sequence": 4,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.goal.created",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "proof_node_id": "2ce41c00-56c8-536e-87e1-e8a7b460bbd3",
+        "goal": "Induktionsanfang",
+        "parent_node_id": "4397a60c-f5c9-51a6-b680-684083e1823a"
+      },
+      "agent_id": "planner"
+    },
+    {
+      "event_id": "88e1d3ee-d2e9-5b17-a6f6-040c77855e63",
+      "sequence": 5,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.goal.created",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
+        "goal": "Induktionsschritt",
+        "parent_node_id": "4397a60c-f5c9-51a6-b680-684083e1823a"
+      },
+      "agent_id": "planner"
+    },
+    {
+      "event_id": "b252df8d-9970-5bd0-b455-0060e2cd04ec",
+      "sequence": 6,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.proposed",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "61cb03d0-3d38-5e2b-826b-4f7168b16f07",
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "simp",
+        "state_before_fingerprint": "state:before",
+        "raw_response": "simp",
+        "sources": [],
+        "library_references": []
+      },
+      "proof_node_id": "2ce41c00-56c8-536e-87e1-e8a7b460bbd3"
+    },
+    {
+      "event_id": "af4875ad-0f43-551a-b619-ad2ccbabb2a6",
+      "sequence": 7,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.proposed",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "de279907-af79-5103-a821-73b66b9f8c5c",
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "omega",
+        "state_before_fingerprint": "state:before",
+        "raw_response": "simp",
+        "sources": [],
+        "library_references": []
+      },
+      "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7"
+    },
+    {
+      "event_id": "40d4959c-c176-588c-b081-49db822989e1",
+      "sequence": 8,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.proposed",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "95499147-5a15-54e3-a5a2-ec7b0ef2feaa",
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "induction n",
+        "state_before_fingerprint": "state:before",
+        "raw_response": "simp",
+        "sources": [],
+        "library_references": []
+      },
+      "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7"
+    },
+    {
+      "event_id": "09df2540-14a3-54ad-b8b1-ae3f666c35d9",
+      "sequence": 9,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.accepted",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "61cb03d0-3d38-5e2b-826b-4f7168b16f07"
+      }
+    },
+    {
+      "event_id": "852caf4b-8d76-5bb4-a567-5596ea880aac",
+      "sequence": 10,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.verified",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "61cb03d0-3d38-5e2b-826b-4f7168b16f07",
+        "verification_result_id": "4fe0e358-3616-5cfd-b14a-f6af34d4ea3a",
+        "state_after_fingerprint": "state:after"
+      }
+    },
+    {
+      "event_id": "57b0cbca-3558-558a-9192-7b95adc8d444",
+      "sequence": 11,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.rejected",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "de279907-af79-5103-a821-73b66b9f8c5c",
+        "failure_code": "INVALID_INFERENCE",
+        "message": "no progress",
+        "state_after_fingerprint": null
+      }
+    },
+    {
+      "event_id": "0b499be8-312f-5be4-b829-f2224db3ad41",
+      "sequence": 12,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.step.verified",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "step_id": "e8f7a673-ac82-57cc-be3c-cb343aa9eade",
+        "verification_result_id": "bb7ffa14-6961-58b1-8fca-8989d5521a0e",
+        "state_after_fingerprint": "state:after"
+      }
+    },
+    {
+      "event_id": "294fb5dc-bcac-5eaa-b67e-103a0c427340",
+      "sequence": 13,
+      "timestamp": "2026-11-23T00:00:00Z",
+      "type": "proof.relation.added",
+      "schema_version": 1,
+      "run_id": "cbde1821-6121-575b-8595-30141f29ded7",
+      "trace_id": "513d9c50-4760-5968-ade3-1020410f7789",
+      "payload": {
+        "relation": "DEPENDS_ON",
+        "source_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
+        "target_node_id": "2ce41c00-56c8-536e-87e1-e8a7b460bbd3"
+      }
+    }
+  ],
+  "graph": {
+    "nodes": {
+      "23dd2a39-08e7-549e-9e89-056a9d0464ee": {
+        "goal": "Haupttheorem",
+        "parent_node_id": null,
+        "status": "WAITING"
+      },
+      "2ce41c00-56c8-536e-87e1-e8a7b460bbd3": {
+        "goal": "Induktionsanfang",
+        "parent_node_id": "4397a60c-f5c9-51a6-b680-684083e1823a",
+        "status": "VERIFIED"
+      },
+      "c72a0a32-a290-5298-9079-8fb5707944e7": {
+        "goal": "Induktionsschritt",
+        "parent_node_id": "4397a60c-f5c9-51a6-b680-684083e1823a",
+        "status": "WAITING"
+      }
+    },
+    "steps": {
+      "61cb03d0-3d38-5e2b-826b-4f7168b16f07": {
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "simp",
+        "proof_node_id": "2ce41c00-56c8-536e-87e1-e8a7b460bbd3",
+        "accepted": true,
+        "verification": "VERIFIED",
+        "verification_result_id": "4fe0e358-3616-5cfd-b14a-f6af34d4ea3a"
+      },
+      "de279907-af79-5103-a821-73b66b9f8c5c": {
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "omega",
+        "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
+        "accepted": false,
+        "verification": "REJECTED",
+        "verification_result_id": null
+      },
+      "95499147-5a15-54e3-a5a2-ec7b0ef2feaa": {
+        "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
+        "tactic": "induction n",
+        "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
+        "accepted": false,
+        "verification": "OPEN",
+        "verification_result_id": null
+      }
+    }
+  }
+}

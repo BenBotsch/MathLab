@@ -335,3 +335,58 @@ export function toFlow(
   });
   return { nodes, edges };
 }
+
+/**
+ * Apply one event to the server's proof graph as a delta, the way the server projection does
+ * (`ProofGraphProjection`, F-16.05). A node becomes `VERIFIED` only through `proof.step.verified`
+ * of one of its steps, which carries the checker's `verification_result_id`. Other events leave
+ * the graph unchanged; the structure comes from `buildProofGraph`.
+ */
+export function applyGraphDelta(
+  graph: ProofGraphResponse,
+  event: EventEnvelope,
+): ProofGraphResponse {
+  if (event.run_id !== graph.run_id || event.sequence <= graph.sequence)
+    return graph;
+  const nodes = { ...graph.graph.nodes };
+  const steps = { ...graph.graph.steps };
+  const { payload } = event;
+  const stepId = text(payload, "step_id");
+  const step = stepId === null ? undefined : steps[stepId];
+  if (event.type === "proof.goal.created") {
+    const id = text(payload, "proof_node_id");
+    const goal = text(payload, "goal");
+    if (id !== null && goal !== null)
+      nodes[id] = {
+        goal,
+        parent_node_id: text(payload, "parent_node_id"),
+        status: "WAITING",
+      };
+  } else if (event.type === "proof.step.proposed" && stepId !== null) {
+    steps[stepId] = {
+      attempt_id: text(payload, "attempt_id") ?? "",
+      tactic: text(payload, "tactic") ?? "",
+      proof_node_id: event.proof_node_id ?? null,
+      accepted: false,
+      verification: "OPEN",
+      verification_result_id: null,
+    };
+  } else if (event.type === "proof.step.accepted" && step && stepId) {
+    steps[stepId] = { ...step, accepted: true };
+  } else if (event.type === "proof.step.verified" && step && stepId) {
+    const result = text(payload, "verification_result_id");
+    if (result !== null) {
+      steps[stepId] = {
+        ...step,
+        verification: "VERIFIED",
+        verification_result_id: result,
+      };
+      const node = step.proof_node_id ? nodes[step.proof_node_id] : undefined;
+      if (node && step.proof_node_id)
+        nodes[step.proof_node_id] = { ...node, status: "VERIFIED" };
+    }
+  } else if (event.type === "proof.step.rejected" && step && stepId) {
+    steps[stepId] = { ...step, verification: "REJECTED" };
+  }
+  return { ...graph, sequence: event.sequence, graph: { nodes, steps } };
+}
