@@ -26,7 +26,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `todo` | P0 | M1 |
-| F-24.07 | Keine direkte Datenbankmutation durch die UI | `ready` | P0 | M1 |
+| F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
 | F-24.09 | Risikoregister | `ready` | P0 | M1 |
 
@@ -102,14 +102,14 @@ Quoten für Token, Kosten, Zeit und Rechenzeit pro Run, Agent und Benutzer mit E
 
 ### F-24.07 Keine direkte Datenbankmutation durch die UI
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.04
 - Quelle: UI §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `tests/test_client_config.py` läuft mit `pytest` im CI-Job und durchsucht Quellen und Konfiguration von `web/` (ohne `node_modules` und `dist`) nach Verbindungszeichenketten (`postgresql://` u. a.), `DATABASE_URL`/`MATHLAB_DATABASE_URL`, `PG*`-Variablen, Port 5432 sowie Datenbanktreiber-Paketen in `package.json`. Der Client hat keinen Fund; sein einziger Backend-Zugang ist der Vite-Proxy auf `/api`. Ein eingepflanzter Fund in `.env.local`, Quelltext, `vite.config.ts` oder `package.json` wird erkannt (4 Tests), Abhängigkeiten und Build-Ausgabe bleiben ausgenommen. `ruff format --check`, `ruff check`, `mypy` und `pytest` (1040 bestanden, 62 übersprungen) grün.
 
 Der Client hat keine Datenbankzugangsdaten. Schreibzugriffe laufen ausschließlich über die Control API.
 
-- [ ] Die Client-Konfiguration enthält keine Datenbankverbindung (CI-Prüfung).
+- [x] Die Client-Konfiguration enthält keine Datenbankverbindung (CI-Prüfung).
 
 ### F-24.08 CI-Gates für Provenienz und Sicherheit
 

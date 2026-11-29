@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 89 von 289.
+289 Features in 26 Epics. Erledigt sind 90 von 289.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 125 |
-| `ready` | 75 |
+| `ready` | 74 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 89 |
+| `done` | 90 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -46,7 +46,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 1/5 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 2 | 0 | `in-progress` | 4/9 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 2 | 0 | `in-progress` | 5/9 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
 ## Now
@@ -63,7 +63,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
 | [F-20.10](epics/E20-human-in-the-loop.md#f-2010-berechtigungs--und-auditregeln) | Berechtigungs- und Auditregeln | P0 | M1 |
 | [F-23.05](epics/E23-observability.md#f-2305-strukturiertes-logging-ressourcen--und-kostenerfassung) | Strukturiertes Logging, Ressourcen- und Kostenerfassung | P0 | M1 |
-| [F-24.07](epics/E24-sicherheit-sandbox.md#f-2407-keine-direkte-datenbankmutation-durch-die-ui) | Keine direkte Datenbankmutation durch die UI | P0 | M1 |
 | [F-24.09](epics/E24-sicherheit-sandbox.md#f-2409-risikoregister) | Risikoregister | P0 | M1 |
 | [F-00.08](epics/E00-projektfundament.md#f-0008-entwickler-setup-dokumentieren) | Entwickler-Setup dokumentieren | P1 | M1 |
 | [F-00.09](epics/E00-projektfundament.md#f-0009-sicherung-des-datenordners) | Sicherung des Datenordners | P1 | M1 |
