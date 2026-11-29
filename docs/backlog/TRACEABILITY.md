@@ -189,7 +189,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §17.2 | Persistenzprinzipien | F-02.03, F-02.04, F-02.06, F-02.07, F-14.03, F-14.06 |  |
 | §18 | Performance, Sicherheit und Zuverlässigkeit | keine | Oberabschnitt, siehe Unterabschnitte |
 | §18.1 | Große Graphen | F-16.05, F-16.09 |  |
-| §18.2 | Fehlerfälle | F-02.07, F-02.08, F-14.05, F-14.06, F-14.07, F-19.07 |  |
+| §18.2 | Fehlerfälle | F-02.07, F-02.08, F-14.05, F-14.06, F-14.07, F-14.13, F-14.22, F-19.07 |  |
 | §18.3 | Sicherheit | F-20.02, F-20.09, F-20.10, F-24.01, F-24.02, F-24.03, F-24.04, F-24.05, F-24.06, F-24.07 |  |
 | §19 | Technologieauswahl und Plattformstrategie | F-00.01, F-14.01, F-15.01, F-15.10, F-15.13, F-17.03, F-21.01, F-21.04, F-23.02, F-23.03 | Technikempfehlungen, Plattformwahl offen in OD-01 |
 | §19.1 | Empfehlung für die bestehenden Flutter-Projekte | F-15.01, F-15.13 | Widerspruch zu ARCH §17.1, offen in OD-01 |

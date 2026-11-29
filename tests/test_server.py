@@ -3,10 +3,12 @@
 The restart test needs PostgreSQL and runs when ``MATHLAB_TEST_DATABASE_URL`` is set.
 """
 
+import asyncio
 import os
 import time
 from pathlib import Path
 from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,6 +17,7 @@ from mathlab import server
 from mathlab.api import API_PREFIX
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
+from mathlab.storage.events import PostgresEventStore
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
 
@@ -121,3 +124,58 @@ def test_starting_a_run_without_a_model_is_refused_before_any_event(
         assert refused.status_code == 503, refused.text
         assert "MATHLAB_CLAUDE_CLI_VERSION" in refused.json()["message"]
         assert len(client.get(f"{API_PREFIX}/runs").json()["runs"]) == count
+
+
+class Hanging:
+    """Model whose call never returns, so the run is still active when the server stops."""
+
+    def __init__(self, task: Any) -> None:
+        self._inner = FakeModelAdapter(REPLIES[task.id])
+
+    @property
+    def info(self) -> Any:
+        return self._inner.info
+
+    async def complete(self, request: Any, ctx: Any) -> Any:
+        await asyncio.Event().wait()
+
+
+@needs_db
+def test_a_run_active_at_shutdown_is_closed_at_the_next_start(tmp_path: Path) -> None:
+    app = build_app(
+        config(tmp_path),
+        checker=lambda targets: SorryRejecting(),
+        model=Hanging,
+    )
+    with TestClient(app) as client:
+        started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        run_id = started.json()["run_id"]
+        deadline = time.monotonic() + 10
+        while client.get(f"{API_PREFIX}/runs/{run_id}").json()["last_sequence"] < 2:
+            assert time.monotonic() < deadline, "run did not start"
+            time.sleep(0.05)
+        assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "RUNNING"
+    store = PostgresEventStore(config(tmp_path).database_url)
+    before = store.read(UUID(run_id))
+    assert before[-1].type != "run.completed"
+
+    with TestClient(replaying(tmp_path)) as restarted:
+        detail = restarted.get(f"{API_PREFIX}/runs/{run_id}").json()
+        commanded = restarted.post(
+            f"{API_PREFIX}/runs/{run_id}/commands",
+            json={
+                "command_id": str(uuid4()),
+                "type": "run.pause",
+                "run_id": run_id,
+                "requested_by": "test",
+                "expected_state_version": detail["state_version"],
+            },
+        )
+    after = store.read(UUID(run_id))
+    assert detail["status"] == "FAILED"
+    assert after[: len(before)] == before
+    assert [e.sequence for e in after] == list(range(1, len(after) + 1))
+    closing = after[len(before)]
+    assert closing.type == "run.completed"
+    assert closing.payload == {"final_status": "FAILED", "stop_reason": "BACKEND_RESTART"}
+    assert commanded.status_code == 409, commanded.text

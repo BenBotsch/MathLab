@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-285 Features in 26 Epics. Erledigt sind 74 von 285.
+286 Features in 26 Epics. Erledigt sind 75 von 286.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 67 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 74 |
+| `done` | 75 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 4/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `todo` | 0/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 6 | 2 | `in-progress` | 12/21 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 13/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 4 | 2 | `in-progress` | 6/14 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 4 | 0 | `todo` | 0/9 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
 | [F-14.09](epics/E14-backend-api.md#f-1409-cli-app) | CLI-App | P0 | M1 |
-| [F-14.13](epics/E14-backend-api.md#f-1413-runs-nach-einem-backend-neustart) | Runs nach einem Backend-Neustart | P0 | M1 |
 | [F-15.09](epics/E15-research-shell.md#f-1509-getrennte-frontend-zustände) | Getrennte Frontend-Zustände | P0 | M1 |
 | [F-16.01](epics/E16-proof-graph-ui.md#f-1601-viewmodell-für-and--und-or-ziele) | Viewmodell für AND- und OR-Ziele | P0 | M1 |
 | [F-18.01](epics/E18-agent-explorer.md#f-1801-agentenliste-mit-hierarchie-und-status) | Agentenliste mit Hierarchie und Status | P0 | M1 |
@@ -111,6 +110,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.15](epics/E14-backend-api.md#f-1415-nicht-blockierendes-schreiben-des-orchestrators) | Nicht blockierendes Schreiben des Orchestrators | P1 | M2 |
 | [F-14.17](epics/E14-backend-api.md#f-1417-abstürze-von-hintergrund-runs-protokollieren) | Abstürze von Hintergrund-Runs protokollieren | P1 | M2 |
 | [F-14.21](epics/E14-backend-api.md#f-1421-api-server-im-compose-dienst-backend) | API-Server im Compose-Dienst `backend` | P1 | M2 |
+| [F-14.22](epics/E14-backend-api.md#f-1422-agentenstatus-nach-einem-backend-absturz) | Agentenstatus nach einem Backend-Absturz | P1 | M2 |
 | [F-15.08](epics/E15-research-shell.md#f-1508-adaptive-detailtiefe) | Adaptive Detailtiefe | P1 | M2 |
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
@@ -135,8 +135,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 28 | 17 | 11 | 0 |
-| [M2](ROADMAP.md#m2) | 50 | 7 | 41 | 2 |
+| [M1](ROADMAP.md#m1) | 27 | 16 | 11 | 0 |
+| [M2](ROADMAP.md#m2) | 51 | 7 | 42 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

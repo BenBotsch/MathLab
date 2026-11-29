@@ -107,6 +107,8 @@ class StopReason(Enum):
     STOPPED = "STOPPED"
     """``stop()`` by a person or a controller decision."""
     AGENT_FAILED = "AGENT_FAILED"
+    BACKEND_RESTART = "BACKEND_RESTART"
+    """The server stopped while the run was active; it was closed at the next start (F-14.13)."""
 
 
 ALLOWED_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {

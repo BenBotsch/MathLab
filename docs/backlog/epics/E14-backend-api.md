@@ -32,7 +32,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.10 | WebSockets bei nachgewiesenem Bedarf | `ready` | P2 | M6 |
 | F-14.11 | Interner Research Event Bus | `done` | P0 | M1 |
 | F-14.12 | Endpunkte zum Starten von Runs und der Golden Suite | `done` | P0 | M1 |
-| F-14.13 | Runs nach einem Backend-Neustart | `ready` | P0 | M1 |
+| F-14.13 | Runs nach einem Backend-Neustart | `done` | P0 | M1 |
 | F-14.14 | Server-Einstiegspunkt | `done` | P0 | M1 |
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `ready` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
@@ -41,6 +41,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `todo` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
+| F-14.22 | Agentenstatus nach einem Backend-Absturz | `ready` | P1 | M2 |
 
 ## Features
 
@@ -193,15 +194,15 @@ WebSockets werden erst eingeführt, wenn eine konkrete Interaktion wie Kollabora
 
 ### F-14.13 Runs nach einem Backend-Neustart
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.12, F-02.08
 - Quelle: UI §18.2 (Backend-Neustart). Angelegt am 2026-11-27 bei der Arbeit an F-14.07: Ein Run, der beim Neustart im Server lief, hat danach keinen Controller mehr und bleibt im Lesezugriff `RUNNING`, Kommandos antworten mit „run is not active“.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/run_recovery.py` (`close_orphaned_runs`), Aufruf beim Start in `build_app` (`src/mathlab/server.py`), neuer Wert `StopReason.BACKEND_RESTART` in `src/mathlab/core/run.py`, Tests in `tests/test_run_recovery.py` und `tests/test_server.py`, Abschnitt zum Server in `docs/README.md`. Am 2026-11-29 liefen `ruff format --check`, `ruff check`, `mypy` (strict) und `python -m mathlab.api.openapi --check` ohne Befund (`stop_reason` kommt im OpenAPI-Dokument nicht vor), `pytest` mit `MATHLAB_TEST_DATABASE_URL` gegen `postgres:17.6-bookworm` mit 1028 passed und 34 skipped. Belege: `test_a_run_active_at_shutdown_is_closed_at_the_next_start` startet einen Run, dessen Modellaufruf nie zurückkehrt, beendet den Server bei `RUNNING` und startet ihn auf derselben Datenbank neu. Danach steht der Run auf `FAILED`, die alten Events sind unverändert, das neue `run.completed` mit `stop_reason` `BACKEND_RESTART` hat die nächste Sequenznummer, und `run.pause` wird mit 409 abgelehnt. `test_active_runs_are_closed_with_their_own_event` deckt `RUNNING` und `PAUSED` ab und lässt `COMPLETED` und `CANCELLED` unberührt, `test_a_second_start_closes_nothing` zeigt, dass ein weiterer Start nichts schreibt. Festlegungen: Verwaiste Runs werden beendet statt fortgesetzt, Status `FAILED`, Grund `BACKEND_RESTART`. Für ein Fortsetzen fehlt in den Events der Zustand laufender Agenten (offene Aufgaben, ausstehende Modellaufrufe). Ein neuer Versuch ist ein neuer Run. Auch pausierte Runs werden beendet, weil ohne Controller kein `run.resume` mehr möglich ist. Agentenstatus nach einem harten Absturz ist als F-14.22 nachgetragen.
 
 Beim Start erkennt der Server Runs, deren letztes Event kein `run.completed` ist. Er setzt sie mit `resume` aus Snapshot und Events fort oder beendet sie mit einem eigenen Ereignis und begründetem Status. Die Historie bleibt unverändert.
 
-- [ ] Nach einem Neustart mitten in einem Run steht dieser nie dauerhaft auf `RUNNING` ohne Controller.
-- [ ] Der Übergang ist als neues Event protokolliert, die Sequenz läuft lückenlos weiter.
+- [x] Nach einem Neustart mitten in einem Run steht dieser nie dauerhaft auf `RUNNING` ohne Controller.
+- [x] Der Übergang ist als neues Event protokolliert, die Sequenz läuft lückenlos weiter.
 
 ### F-14.14 Server-Einstiegspunkt
 
@@ -298,6 +299,18 @@ Der Dienst `backend` startet `mathlab-server` mit `MATHLAB_DATABASE_URL` auf den
 
 - [ ] Nach `docker compose up -d --build` antwortet `GET /api/v1/runs` vom Host über `127.0.0.1`.
 - [ ] Runs bleiben über `docker compose restart backend` erhalten.
+
+### F-14.22 Agentenstatus nach einem Backend-Absturz
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.13
+- Quelle: UI §18.2 (Backend-Neustart). Angelegt am 2026-11-29 bei der Arbeit an F-14.13: Beim regulären Beenden setzt der Orchestrator laufende Agenten auf `CANCELLED`. Bricht der Prozess hart ab, fehlt dieses Event. Dann schließt `close_orphaned_runs` den Run mit `FAILED`, der Agent Execution Graph zeigt seine Agenten aber weiter als aktiv. Mit einem harten Abbruch ist das noch nicht nachgestellt.
+- Bearbeiter: offen · Nachweise: offen
+
+Beim Schließen eines verwaisten Runs erhält jeder Agent, dessen letzter Status nicht terminal ist, ein eigenes Statusereignis mit Status `CANCELLED` und Begründung. Die Historie bleibt unverändert.
+
+- [ ] Ein Test bricht einen Run ohne Abmeldung der Agenten ab und zeigt nach dem Neustart keinen aktiven Agenten im Agent Execution Graph.
+- [ ] Jeder Übergang ist als neues Event mit lückenloser Sequenz protokolliert.
 
 ### F-14.11 Interner Research Event Bus
 

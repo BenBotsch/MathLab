@@ -13,7 +13,7 @@ Configuration:
   the tactic generator (ADR-0003). Without them the server still serves reads; starting a run
   then answers with an ``EngineUnavailableError`` before any event is written.
 
-Runs that were running when the previous server stopped are not resumed here; that is F-14.13.
+Runs that were active when the previous server stopped are closed at start (F-14.13).
 """
 
 import argparse
@@ -36,6 +36,7 @@ from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import LeanChecker, TargetLookup
 from mathlab.golden import GoldenTask
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
@@ -111,7 +112,9 @@ def build_app(
         bus, checker or lean, model or claude, artifacts, model_name=config.model or "unconfigured"
     )
     commands = CommandService(events, runs.controllers, bus=bus)
-    return create_app(ReadBackend(events, snapshots, artifacts), bus, commands, runs)
+    read = ReadBackend(events, snapshots, artifacts)
+    close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
+    return create_app(read, bus, commands, runs)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
