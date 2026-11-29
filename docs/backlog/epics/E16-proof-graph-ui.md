@@ -23,7 +23,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.01 | Viewmodell für AND- und OR-Ziele | `done` | P0 | M1 |
 | F-16.02 | Custom Nodes mit Status | `done` | P0 | M1 |
 | F-16.03 | Zoom, Pan, Collapse und Layouts | `done` | P0 | M1 |
-| F-16.04 | Graphfilter | `ready` | P1 | M1 |
+| F-16.04 | Graphfilter | `done` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
@@ -92,14 +92,14 @@ Zoom, Pan, Ein- und Ausklappen von Teilzielen, Fokus auf Teilgraph per Doppelkli
 
 ### F-16.04 Graphfilter
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-16.02
 - Quelle: UI §4.4 (Filter), §20 (Stufe 2, Graphfilter)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Filterleiste `GraphFilterBar` (`web/src/components/ProofGraph.tsx`) filtert nach Methode, Agent, Status, Verifikationsgrad und Zeitfenster der letzten Änderung (`GraphFilter`, `passesFilter` in `web/src/proofGraph.ts`). Der Verifikationsgrad kommt aus den Schritten der Server-Projektion (`verificationGrades`): Formal geprüft nur mit `verification_result_id`, sonst Prüfung offen, Abgelehnt oder Kein Schritt; er bleibt vom Knotenstatus getrennt. Status und Verifikationsgrad gelten nur für Ziele, Expansionen und Gegenbeispiele haben beides nicht und bleiben stehen. Ausgeblendete Knoten verschwinden mit ihren Kanten; ein sichtbarer Knoten hängt dann unter seinem nächsten sichtbaren Vorfahren, verbunden durch eine gepunktete Kante „zusammengefasst (N)“ mit der Zahl übersprungener Knoten. Die Legende führt sie als eigene Linie. Querkanten zu ausgeblendeten Knoten entfallen. `web/src/proofGraph.test.tsx` deckt Zusammenfassung und Layout, jedes Filterfeld, unbelegtes `VERIFIED` und die Filterleiste ab. Sichtprüfung am 2026-11-29 in Headless Chrome, hell und dunkel: Agentfilter blendet eine Expansion aus, zwei Kanten „zusammengefasst (1)“. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (11 Dateien, 140 Tests), `pnpm build` und `pnpm check-pins` grün. Python unverändert.
 
 Filter nach Methode, Agent, Status, Verifikationsgrad und Zeitfenster.
 
-- [ ] Gefilterte Knoten sind ausgeblendet, ihre Kanten werden als zusammengefasst angezeigt.
+- [x] Gefilterte Knoten sind ausgeblendet, ihre Kanten werden als zusammengefasst angezeigt.
 
 ### F-16.05 Graph-Deltas aus dem Eventstrom
 

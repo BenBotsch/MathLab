@@ -13,8 +13,15 @@ import {
   EDGE_KINDS,
   EDGE_STYLE,
   goalStatus,
+  SUMMARY_STYLE,
   toFlow,
+  verificationGrades,
+  type GraphFilter,
+  type ProofGraphModel,
+  type VerificationGrade,
 } from "../proofGraph";
+import { NODE_STATUSES, type NodeStatus } from "../theme/tokens";
+import { STATUS_LABEL } from "./NodeStatusBadge";
 import { loadProjection, project, type EventProjection } from "../state";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
 
@@ -44,7 +51,119 @@ export function EdgeLegend() {
           </li>
         );
       })}
+      <li data-kind="SUMMARY">
+        <svg width="40" height="10" aria-hidden="true">
+          <line
+            x1="0"
+            y1="5"
+            x2="40"
+            y2="5"
+            stroke={SUMMARY_STYLE.color}
+            strokeWidth={SUMMARY_STYLE.width}
+            strokeDasharray={SUMMARY_STYLE.dash}
+          />
+        </svg>
+        <strong>{SUMMARY_STYLE.label}</strong>
+        <span className="placeholder"> {SUMMARY_STYLE.description}</span>
+      </li>
     </ul>
+  );
+}
+
+const GRADE_LABEL: Record<VerificationGrade, string> = {
+  VERIFIED: "Formal geprüft",
+  OPEN: "Prüfung offen",
+  REJECTED: "Abgelehnt",
+  NONE: "Kein Schritt",
+};
+
+/** `datetime-local` value as ISO timestamp in the browser's time zone; empty stays `null`. */
+function isoOf(local: string): string | null {
+  const date = new Date(local);
+  return local === "" || Number.isNaN(date.getTime())
+    ? null
+    : date.toISOString();
+}
+
+/** Filter bar of the graph: method, agent, status, verification grade and time window. */
+export function GraphFilterBar({
+  model,
+  filter,
+  onChange,
+}: {
+  model: ProofGraphModel;
+  filter: GraphFilter;
+  onChange: (filter: GraphFilter) => void;
+}) {
+  const distinct = (key: "method" | "agent") =>
+    [...new Set(model.nodes.map((n) => n[key]))]
+      .filter((v): v is string => v !== null)
+      .sort();
+  const choice = (
+    label: string,
+    value: string | null | undefined,
+    options: readonly (readonly [string, string])[],
+    set: (value: string | null) => GraphFilter,
+  ) => (
+    <label>
+      {label}{" "}
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(set(e.target.value || null))}
+      >
+        <option value="">Alle</option>
+        {options.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <fieldset className="graph-filter">
+      <legend>Filter</legend>
+      {choice(
+        "Methode",
+        filter.method,
+        distinct("method").map((m) => [m, m] as const),
+        (method) => ({ ...filter, method }),
+      )}
+      {choice(
+        "Agent",
+        filter.agent,
+        distinct("agent").map((a) => [a, a] as const),
+        (agent) => ({ ...filter, agent }),
+      )}
+      {choice(
+        "Status",
+        filter.status,
+        NODE_STATUSES.map((s) => [s, STATUS_LABEL[s]] as const),
+        (status) => ({ ...filter, status: status as NodeStatus | null }),
+      )}
+      {choice(
+        "Verifikationsgrad",
+        filter.grade,
+        (Object.keys(GRADE_LABEL) as VerificationGrade[]).map(
+          (g) => [g, GRADE_LABEL[g]] as const,
+        ),
+        (grade) => ({ ...filter, grade: grade as VerificationGrade | null }),
+      )}
+      <label>
+        Geändert ab{" "}
+        <input
+          type="datetime-local"
+          onChange={(e) => onChange({ ...filter, from: isoOf(e.target.value) })}
+        />
+      </label>
+      <label>
+        bis{" "}
+        <input
+          type="datetime-local"
+          onChange={(e) => onChange({ ...filter, to: isoOf(e.target.value) })}
+        />
+      </label>
+    </fieldset>
   );
 }
 
@@ -64,6 +183,8 @@ export function ProofGraphView({
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focus, setFocus] = useState<string | null>(null);
+  const [filter, setFilter] = useState<GraphFilter>({});
+  const model = useMemo(() => buildProofGraph(events), [events]);
   const toggle = useCallback(
     (id: string) =>
       setCollapsed((old) => {
@@ -75,18 +196,23 @@ export function ProofGraphView({
   );
   const flow = useMemo(
     () =>
-      toFlow(buildProofGraph(events), goalStatus(server), {
+      toFlow(model, goalStatus(server), {
         collapsed,
         focus,
         selected: selectedNodeId,
+        filter,
+        grades: verificationGrades(server),
       }),
-    [events, server, collapsed, focus, selectedNodeId],
+    [model, server, collapsed, focus, selectedNodeId, filter],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   return (
     <section className="proof-graph" aria-label="Proof Search Graph">
       <h3>Beweisgraph</h3>
       <EdgeLegend />
+      {model.nodes.length > 0 && (
+        <GraphFilterBar model={model} filter={filter} onChange={setFilter} />
+      )}
       {focused && (
         <p className="proof-graph-focus">
           Fokus auf Teilgraph{" "}
@@ -96,7 +222,11 @@ export function ProofGraphView({
         </p>
       )}
       {flow.nodes.length === 0 ? (
-        <p className="placeholder">Noch keine Knoten im Beweisgraphen.</p>
+        <p className="placeholder">
+          {model.nodes.length === 0
+            ? "Noch keine Knoten im Beweisgraphen."
+            : "Kein Knoten passt zum Filter."}
+        </p>
       ) : (
         <div className="proof-graph-canvas">
           <ToggleCollapse.Provider value={toggle}>

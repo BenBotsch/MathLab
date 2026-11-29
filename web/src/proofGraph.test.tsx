@@ -23,11 +23,17 @@ import {
   goalStatus,
   hierarchicalLayout,
   ROW,
+  passesFilter,
   toFlow,
+  verificationGrades,
   type FlowNodeData,
+  type GraphNode,
+  type ProofGraphModel,
 } from "./proofGraph";
 
 const RUN = "run-1";
+/** Status text inside a node badge, not the filter options of the same name. */
+const BADGE = { ignore: "option, script, style" };
 let sequence = 0;
 function event(type: string, payload: Record<string, unknown>): EventEnvelope {
   sequence += 1;
@@ -264,7 +270,7 @@ describe("node status", () => {
   it("shows every node field with label and status icon", () => {
     render(<ProofNodeCard data={data({ priority: 3 })} compact={false} />);
     expect(screen.getByText("Lemma: Summenformel")).toBeDefined();
-    expect(screen.getByText("Verifiziert")).toBeDefined();
+    expect(screen.getByText("Verifiziert", BADGE)).toBeDefined();
     expect(document.querySelector(".status-icon")).not.toBeNull();
     for (const term of ["Methode", "Offene Teilziele", "Priorität", "Agent"])
       expect(screen.getByText(term)).toBeDefined();
@@ -281,7 +287,7 @@ describe("node status", () => {
   it("shows only title, kind and status when zoomed out", () => {
     render(<ProofNodeCard data={data({ estimate: 0.4 })} compact />);
     expect(screen.getByText("Ziel")).toBeDefined();
-    expect(screen.getByText("Verifiziert")).toBeDefined();
+    expect(screen.getByText("Verifiziert", BADGE)).toBeDefined();
     expect(screen.queryByText("Methode")).toBeNull();
     expect(screen.queryByText(/Schätzung/)).toBeNull();
   });
@@ -323,7 +329,10 @@ describe("edge kinds", () => {
     const items = within(
       screen.getByRole("list", { name: "Kantenarten" }),
     ).getAllByRole("listitem");
-    expect(items.map((li) => li.dataset["kind"])).toEqual([...EDGE_KINDS]);
+    expect(items.map((li) => li.dataset["kind"])).toEqual([
+      ...EDGE_KINDS,
+      "SUMMARY",
+    ]);
     for (const kind of EDGE_KINDS) {
       expect(screen.getByText(EDGE_STYLE[kind].label)).toBeDefined();
       expect(screen.getByText(kind)).toBeDefined();
@@ -362,7 +371,7 @@ describe("ProofGraph", () => {
     };
     render(<ProofGraph runId={RUN} fetchFn={fetchFn} />);
     expect(await screen.findByText("Haupttheorem")).toBeDefined();
-    expect(screen.getByText("Verifiziert")).toBeDefined();
+    expect(screen.getByText("Verifiziert", BADGE)).toBeDefined();
   });
 
   it("reports a failed load", async () => {
@@ -445,7 +454,7 @@ describe("graph deltas", () => {
     const verified = events.findIndex((e) => e.type === "proof.step.verified");
     const { fetchFn, calls } = server(verified, [events[verified]!]);
     render(<ProofGraph runId={runId} fetchFn={fetchFn} retryMs={60_000} />);
-    expect(await screen.findByText("Verifiziert")).toBeDefined();
+    expect(await screen.findByText("Verifiziert", BADGE)).toBeDefined();
     expect(screen.getByText("Induktionsanfang")).toBeDefined();
     expect(calls.graph).toBe(1);
   });
@@ -454,7 +463,7 @@ describe("graph deltas", () => {
     const verified = events.findIndex((e) => e.type === "proof.step.verified");
     const { fetchFn, calls } = server(verified - 1, [events[verified]!]);
     render(<ProofGraph runId={runId} fetchFn={fetchFn} retryMs={60_000} />);
-    expect(await screen.findByText("Verifiziert")).toBeDefined();
+    expect(await screen.findByText("Verifiziert", BADGE)).toBeDefined();
     expect(calls.graph).toBe(2);
   });
 });
@@ -579,5 +588,134 @@ describe("selection", () => {
     ).toBe(true);
     fireEvent.click(document.querySelector(".react-flow__pane")!);
     expect(picked).toEqual(["F", null]);
+  });
+});
+
+describe("graph filter", () => {
+  const node = (
+    id: string,
+    kind: GraphNode["kind"],
+    parent: string | null,
+    over: Partial<GraphNode> = {},
+  ): GraphNode => ({
+    id,
+    kind,
+    label: id,
+    parent,
+    method: "induction",
+    agent: "prover",
+    updatedAt: "2026-11-29T12:00:00Z",
+    ...over,
+  });
+  /** Chain P -> A -> D -> G -> H with a cross edge H -> D. */
+  const chain: ProofGraphModel = {
+    nodes: [
+      node("P", "GOAL", null, { method: null, agent: "planner" }),
+      node("A", "EXPANSION", "P"),
+      node("D", "GOAL", "A", { agent: "other" }),
+      node("G", "EXPANSION", "D", { updatedAt: "2026-11-29T15:00:00Z" }),
+      node("H", "GOAL", "G"),
+    ],
+    edges: [
+      { id: "OR:P->A", kind: "OR", source: "P", target: "A" },
+      { id: "AND:A->D", kind: "AND", source: "A", target: "D" },
+      { id: "OR:D->G", kind: "OR", source: "D", target: "G" },
+      { id: "AND:G->H", kind: "AND", source: "G", target: "H" },
+      { id: "DEPENDS_ON:H->D", kind: "DEPENDS_ON", source: "H", target: "D" },
+    ],
+  };
+
+  it("hides filtered nodes and summarises the paths through them", () => {
+    const { nodes, edges } = toFlow(chain, new Map(), {
+      filter: { agent: "prover" },
+    });
+    expect(nodes.map((n) => n.id)).toEqual(["A", "G", "H"]);
+    expect(edges.map((e) => e.id).sort()).toEqual(["AND:G->H", "SUMMARY:A->G"]);
+    const summary = edges.find((e) => e.id === "SUMMARY:A->G")!;
+    expect(summary.label).toBe("zusammengefasst (1)");
+    expect(summary.style?.strokeDasharray).toBeDefined();
+    const y = new Map(nodes.map((n) => [n.id, n.position.y]));
+    expect(y.get("G")).toBeGreaterThan(y.get("A")!);
+  });
+
+  it("filters by method, status, verification grade and time window", () => {
+    const status = new Map([
+      ["P", { status: "RUNNING" as const, unproven: false }],
+      ["D", { status: "FAILED" as const, unproven: false }],
+    ]);
+    const grades = verificationGrades({
+      run_id: RUN,
+      sequence: 1,
+      graph: {
+        steps: {
+          s1: {
+            attempt_id: "a",
+            tactic: "t",
+            proof_node_id: "D",
+            verification: "REJECTED",
+          },
+          s2: {
+            attempt_id: "a",
+            tactic: "t",
+            proof_node_id: "H",
+            verification: "VERIFIED",
+            verification_result_id: "vr",
+          },
+          s3: {
+            attempt_id: "a",
+            tactic: "t",
+            proof_node_id: "H",
+            verification: "OPEN",
+          },
+        },
+      },
+    });
+    expect([...grades]).toEqual([
+      ["D", "REJECTED"],
+      ["H", "VERIFIED"],
+    ]);
+    const ids = (filter: Parameters<typeof passesFilter>[1]) =>
+      chain.nodes
+        .filter((n) => passesFilter(n, filter, status, grades))
+        .map((n) => n.id);
+    expect(ids({ method: "induction" })).toEqual(["A", "D", "G", "H"]);
+    expect(ids({ status: "FAILED" })).toEqual(["A", "D", "G"]);
+    expect(ids({ status: "WAITING" })).toEqual(["A", "G", "H"]);
+    expect(ids({ grade: "VERIFIED" })).toEqual(["A", "G", "H"]);
+    expect(ids({ grade: "NONE" })).toEqual(["P", "A", "G"]);
+    expect(ids({ from: "2026-11-29T14:00:00Z" })).toEqual(["G"]);
+    expect(ids({ to: "2026-11-29T14:00:00Z" })).toEqual(["P", "A", "D", "H"]);
+  });
+
+  it("counts an unproven VERIFIED step as open, not as verified", () => {
+    const grades = verificationGrades({
+      run_id: RUN,
+      sequence: 1,
+      graph: {
+        steps: {
+          s: {
+            attempt_id: "a",
+            tactic: "t",
+            proof_node_id: "D",
+            verification: "VERIFIED",
+          },
+        },
+      },
+    });
+    expect(grades.get("D")).toBe("OPEN");
+  });
+
+  it("applies the filter chosen in the bar", () => {
+    render(<ProofGraphView events={reference()} />);
+    expect(screen.getByText("Haupttheorem")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Methode"), {
+      target: { value: "strategy" },
+    });
+    expect(screen.queryByText("Haupttheorem")).toBeNull();
+    expect(screen.getByText("Induktionsbeweis")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Methode"), {
+      target: { value: "" },
+    });
+    expect(screen.getByText("Haupttheorem")).toBeDefined();
   });
 });

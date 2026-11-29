@@ -328,6 +328,82 @@ export function goalStatus(
   return shown;
 }
 
+/**
+ * Verification grade of a goal from its proof steps (UI §4.4): `VERIFIED` if a step was verified
+ * with a checker result, `REJECTED` if every step was rejected, `OPEN` if a step awaits the
+ * checker, `NONE` without steps. It is a verification status, kept apart from the node status.
+ */
+export type VerificationGrade = "VERIFIED" | "OPEN" | "REJECTED" | "NONE";
+
+export function verificationGrades(
+  server: ProofGraphResponse | null,
+): Map<string, VerificationGrade> {
+  const grades = new Map<string, VerificationGrade>();
+  for (const step of Object.values(server?.graph.steps ?? {})) {
+    const id = step.proof_node_id;
+    if (!id) continue;
+    const before = grades.get(id);
+    const grade: VerificationGrade =
+      step.verification === "VERIFIED" && step.verification_result_id
+        ? "VERIFIED"
+        : step.verification === "REJECTED"
+          ? "REJECTED"
+          : "OPEN";
+    if (
+      before === undefined ||
+      before === "REJECTED" ||
+      (before === "OPEN" && grade === "VERIFIED")
+    )
+      grades.set(id, grade);
+  }
+  return grades;
+}
+
+/**
+ * Filter of the graph (F-16.04). Empty fields do not filter. Status and verification grade
+ * apply to goals only; expansions and counterexamples have neither and pass them.
+ */
+export interface GraphFilter {
+  readonly method?: string | null;
+  readonly agent?: string | null;
+  readonly status?: ProofNodeStatus | null;
+  readonly grade?: VerificationGrade | null;
+  /** ISO timestamps; a node passes if its last change lies within. */
+  readonly from?: string | null;
+  readonly to?: string | null;
+}
+
+export function passesFilter(
+  node: GraphNode,
+  filter: GraphFilter,
+  status: ReadonlyMap<string, ShownStatus>,
+  grades: ReadonlyMap<string, VerificationGrade>,
+): boolean {
+  if (filter.method && node.method !== filter.method) return false;
+  if (filter.agent && node.agent !== filter.agent) return false;
+  const at = Date.parse(node.updatedAt);
+  if (filter.from && !(at >= Date.parse(filter.from))) return false;
+  if (filter.to && !(at <= Date.parse(filter.to))) return false;
+  if (node.kind !== "GOAL") return true;
+  if (
+    filter.status &&
+    (status.get(node.id)?.status ?? "WAITING") !== filter.status
+  )
+    return false;
+  if (filter.grade && (grades.get(node.id) ?? "NONE") !== filter.grade)
+    return false;
+  return true;
+}
+
+/** Style of an edge that stands for a path through filtered nodes. */
+export const SUMMARY_STYLE = {
+  label: "zusammengefasst",
+  description: "Pfad über ausgeblendete Knoten",
+  color: "var(--color-neutral)",
+  width: 1.5,
+  dash: "1 5",
+} as const;
+
 export interface FlowNodeData extends Record<string, unknown> {
   label: string;
   kind: GraphNodeKind;
@@ -357,13 +433,22 @@ export interface FlowOptions {
   readonly focus?: string | null;
   /** Node selected in any view; it is marked here as well (F-16.06). */
   readonly selected?: string | null;
+  /** Hide nodes that fail the filter and summarise the paths through them (F-16.04). */
+  readonly filter?: GraphFilter;
+  readonly grades?: ReadonlyMap<string, VerificationGrade>;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
 export function toFlow(
   model: ProofGraphModel,
   status: ReadonlyMap<string, ShownStatus> = new Map(),
-  { collapsed = new Set(), focus = null, selected = null }: FlowOptions = {},
+  {
+    collapsed = new Set(),
+    focus = null,
+    selected = null,
+    filter = {},
+    grades = new Map(),
+  }: FlowOptions = {},
 ): {
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
@@ -384,9 +469,42 @@ export function toFlow(
   // A collapsed node inside an already hidden subtree reports nothing.
   for (const id of [...hiddenBy.keys()])
     if (hidden.has(id)) hiddenBy.delete(id);
-  shown = shown.filter((n) => !hidden.has(n.id));
+  shown = shown.filter(
+    (n) => !hidden.has(n.id) && passesFilter(n, filter, status, grades),
+  );
   const visible = new Set(shown.map((n) => n.id));
-  const placed = hierarchicalLayout(shown);
+  const byIdAll = new Map(model.nodes.map((n) => [n.id, n]));
+  // A node whose parent is filtered out hangs below its nearest visible ancestor; the edge
+  // between them stands for the filtered path and counts the nodes it skips.
+  const summary: Edge[] = [];
+  const lifted = shown.map((node) => {
+    let parent = node.parent;
+    let skipped = 0;
+    while (parent !== null && !visible.has(parent)) {
+      skipped += 1;
+      parent = byIdAll.get(parent)?.parent ?? null;
+    }
+    if (skipped === 0) return node;
+    if (parent !== null)
+      summary.push({
+        id: `SUMMARY:${parent}->${node.id}`,
+        source: parent,
+        target: node.id,
+        label: `${SUMMARY_STYLE.label} (${skipped})`,
+        ariaLabel: `${SUMMARY_STYLE.label}, ${skipped} ausgeblendet: ${parent} → ${node.id}`,
+        className: "proof-edge proof-edge-summary",
+        data: { kind: "SUMMARY", skipped },
+        style: {
+          stroke: SUMMARY_STYLE.color,
+          strokeWidth: SUMMARY_STYLE.width,
+          strokeDasharray: SUMMARY_STYLE.dash,
+        },
+        labelStyle: { fill: SUMMARY_STYLE.color },
+        markerEnd: { type: MarkerType.ArrowClosed, color: SUMMARY_STYLE.color },
+      });
+    return { ...node, parent };
+  });
+  const placed = hierarchicalLayout(lifted);
   const childCount = new Map<string, number>();
   for (const node of model.nodes)
     if (node.parent !== null)
@@ -445,7 +563,7 @@ export function toFlow(
         markerEnd: { type: MarkerType.ArrowClosed, color: style.color },
       };
     });
-  return { nodes, edges };
+  return { nodes, edges: [...edges, ...summary] };
 }
 
 /**
