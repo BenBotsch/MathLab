@@ -45,7 +45,9 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.access import LOCAL_PROFILE, AccessDeniedError, Principal, authorize_command
 from mathlab.api.errors import ApiError, ErrorType
+from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandRejected
@@ -157,8 +159,14 @@ class CommandService:
         self._lock = asyncio.Lock()
         self._versions: dict[UUID, int] = {}
 
-    async def submit(self, run_id: UUID, request: CommandRequest, trace: UUID) -> CommandAck:
-        """Execute ``request`` once.
+    async def submit(
+        self,
+        run_id: UUID,
+        request: CommandRequest,
+        trace: UUID,
+        principal: Principal = LOCAL_PROFILE,
+    ) -> CommandAck:
+        """Execute ``request`` once if ``principal`` holds its right (F-24.03).
 
         Raises:
             ApiError: The command was rejected; the rejection is audited.
@@ -176,7 +184,7 @@ class CommandService:
                 await self._audit(uuid4(), run_id, "command.rejected", payload, trace)
                 raise ApiError(ErrorType.CONFLICT, reason)
             try:
-                status = await self._execute(run_id, request)
+                status = await self._execute(run_id, request, principal)
             except _RejectedError as rejection:
                 payload = CommandRejected(
                     command=request.record(), error=rejection.error.value, reason=rejection.reason
@@ -201,7 +209,9 @@ class CommandService:
             self._versions[run_id] = max(accepted, default=0)
         return self._versions[run_id]
 
-    async def _execute(self, run_id: UUID, request: CommandRequest) -> RunStatus:
+    async def _execute(
+        self, run_id: UUID, request: CommandRequest, principal: Principal
+    ) -> RunStatus:
         if request.run_id != run_id:
             raise _RejectedError(ErrorType.VALIDATION_ERROR, "run_id differs from the path")
         current_version = await self.state_version(run_id)
@@ -215,6 +225,10 @@ class CommandService:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"unknown command type {request.type!r}"
             )
+        try:
+            authorize_command(principal, request.type)
+        except AccessDeniedError as denied:
+            raise _RejectedError(ErrorType.FORBIDDEN, str(denied)) from None
         if request.branch_id or request.agent_id or request.proof_node_id:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"{request.type} applies to the whole run"
@@ -309,11 +323,12 @@ router = APIRouter(tags=["control"])
 async def post_command(
     request: Request,
     service: Annotated[CommandService, Depends(command_service)],
+    principal: Annotated[Principal, Depends(current_principal)],
     run_id: UUID,
     body: CommandRequest,
 ) -> CommandAck:
     trace: UUID = request.state.trace_id  # set by the trace middleware (F-14.01)
-    return await service.submit(run_id, body, trace)
+    return await service.submit(run_id, body, trace, principal)
 
 
 __all__ = [

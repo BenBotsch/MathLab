@@ -26,6 +26,8 @@ class ErrorType(StrEnum):
     VALIDATION_ERROR = "VALIDATION_ERROR"
     NOT_FOUND = "NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
+    FORBIDDEN = "FORBIDDEN"
+    """The principal lacks the right for the action (F-24.03)."""
     CONFLICT = "CONFLICT"
     """E.g. concurrent commands on an outdated version (UI §18.2)."""
     DOMAIN_FAILURE = "DOMAIN_FAILURE"
@@ -40,6 +42,7 @@ STATUS: dict[ErrorType, int] = {
     ErrorType.VALIDATION_ERROR: 422,
     ErrorType.NOT_FOUND: 404,
     ErrorType.METHOD_NOT_ALLOWED: 405,
+    ErrorType.FORBIDDEN: 403,
     ErrorType.CONFLICT: 409,
     ErrorType.DOMAIN_FAILURE: 422,
     ErrorType.TIMEOUT: 504,
@@ -49,6 +52,7 @@ STATUS: dict[ErrorType, int] = {
 }
 
 _BY_HTTP_STATUS = {
+    403: ErrorType.FORBIDDEN,
     404: ErrorType.NOT_FOUND,
     405: ErrorType.METHOD_NOT_ALLOWED,
     409: ErrorType.CONFLICT,

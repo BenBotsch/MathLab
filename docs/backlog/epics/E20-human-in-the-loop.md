@@ -29,7 +29,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `ready` | P0 | M1 |
-| F-20.10 | Berechtigungs- und Auditregeln | `todo` | P0 | M1 |
+| F-20.10 | Berechtigungs- und Auditregeln | `ready` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `todo` | P1 | M2 |
 
 ## Features
@@ -137,7 +137,7 @@ Run-Abbruch, große Budgeterhöhungen und Mehrfachaktionen verlangen eine ausdr�
 
 ### F-20.10 Berechtigungs- und Auditregeln
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.04, F-24.03
 - Quelle: UI §18.3, §21 (Epic UI-07)
 - Bearbeiter: offen · Nachweise: offen

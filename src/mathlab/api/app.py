@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException
 
+from mathlab.access import LOCAL_PROFILE, Principal
 from mathlab.api.control import CommandService
 from mathlab.api.control import router as control_router
 from mathlab.api.errors import (
@@ -111,6 +112,7 @@ def create_app(
     run_launcher: RunLauncher | None = None,
     *,
     keepalive_seconds: float = DEFAULT_KEEPALIVE_SECONDS,
+    principal: Principal = LOCAL_PROFILE,
 ) -> FastAPI:
     app = FastAPI(
         title="MathLab API",
@@ -167,6 +169,7 @@ def create_app(
     app.state.command_service = command_service
     app.state.run_launcher = run_launcher
     app.state.keepalive_seconds = keepalive_seconds
+    app.state.principal = principal
     app.include_router(read_router, prefix=API_PREFIX)
     app.include_router(stream_router, prefix=API_PREFIX)
     app.include_router(control_router, prefix=API_PREFIX)

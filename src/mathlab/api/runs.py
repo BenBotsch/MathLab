@@ -22,7 +22,9 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.access import AccessDeniedError, Principal, Right, authorize
 from mathlab.api.errors import ApiError, ErrorType
+from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event_types import RunCreated
@@ -225,13 +227,27 @@ Launcher = Annotated[RunLauncher, Depends(launcher)]
 router = APIRouter(tags=["runs"])
 
 
+Caller = Annotated[Principal, Depends(current_principal)]
+
+
+def _may_start(principal: Principal) -> None:
+    try:
+        authorize(principal, Right.RUN_START)
+    except AccessDeniedError as denied:
+        raise ApiError(ErrorType.FORBIDDEN, str(denied)) from None
+
+
 @router.post("/runs", status_code=202)
-async def start_run(runs: Launcher, body: StartRunRequest) -> StartedRun:
+async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) -> StartedRun:
+    _may_start(principal)
     return await runs.start(body)
 
 
 @router.post("/golden-suite/runs")
-async def start_golden_suite(runs: Launcher, body: GoldenSuiteRequest) -> SuiteResult:
+async def start_golden_suite(
+    runs: Launcher, principal: Caller, body: GoldenSuiteRequest
+) -> SuiteResult:
+    _may_start(principal)
     return await runs.golden_suite(body)
 
 

@@ -22,7 +22,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | --- | --- | --- | --- | --- |
 | F-24.01 | Container-Sandbox für generierten Code | `done` | P0 | M1 |
 | F-24.02 | Toolrechte pro Agentenrolle | `done` | P0 | M1 |
-| F-24.03 | Rollen und Berechtigungen | `ready` | P0 | M1 |
+| F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `ready` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `todo` | P0 | M1 |
@@ -57,14 +57,14 @@ Jede Agentenrolle hat eine explizite Liste erlaubter Werkzeuge und Parameter. Ni
 
 ### F-24.03 Rollen und Berechtigungen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.01
 - Quelle: UI §18.3 (Start, Stop, Budgetänderung, Toolrechte), §2.1 (System Configuration)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/access.py` definiert die Rechte `RUN_START`, `RUN_CONTROL` (Pause, Fortsetzen), `RUN_STOP`, `BUDGET_CHANGE`, `TOOL_RIGHTS` und `CONFIGURATION`, die Rollen `ADMIN`, `RESEARCHER` und `OBSERVER` und das Einbenutzer-Profil `LOCAL_PROFILE` (Rolle `ADMIN`). `COMMAND_RIGHTS` ordnet jedem Kommandotyp sein Recht zu, ein Kommando ohne Eintrag wird abgelehnt. `CommandService.submit` prüft jedes Kommando mit `authorize_command`, eine Ablehnung wird als `command.rejected` mit dem neuen Fehlertyp `FORBIDDEN` (HTTP 403, `openapi-v1.json` aktualisiert) auditiert. `POST /runs` und `POST /golden-suite/runs` prüfen `RUN_START`. Der Principal kommt aus `create_app(principal=…)`, Vorgabe ist das lokale Profil. `tests/test_access.py` (8 Tests): Pause, Fortsetzen und Stopp des lokalen Profils laufen nachweislich durch die Prüfung, ein Beobachter erhält 403 für Kommandos und Run-Starts, die Ablehnung ist auditiert, jeder Kommandotyp hat ein Recht. `ruff format --check`, `ruff check`, `mypy`, `python -m mathlab.api.openapi --check` und `pytest` (1030 bestanden, 62 übersprungen) grün.
 
 Rollenmodell für Menschen mit Rechten für Start, Stop, Budgetänderung, Toolrechte und Konfiguration. In M1 genügt ein lokales Einbenutzer-Profil mit derselben Prüfung im Code.
 
-- [ ] Jedes Kommando durchläuft die Rechteprüfung, auch im Einbenutzerbetrieb.
+- [x] Jedes Kommando durchläuft die Rechteprüfung, auch im Einbenutzerbetrieb.
 
 ### F-24.04 Secrets und `privacy_classification`
 
