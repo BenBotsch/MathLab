@@ -824,3 +824,32 @@ th {
 .diff-goal[data-change="CLOSED"] .inspector-lean {
   text-decoration: line-through;
 }
+
+/* Verification (F-17.03, F-17.04): text marks the status, colour only supports it. */
+.lean-code,
+.tool-log {
+  font-size: var(--font-size-sm);
+  overflow-x: auto;
+}
+.tool-log {
+  white-space: pre-wrap;
+}
+.lean-lineno {
+  display: inline-block;
+  min-width: var(--space-6);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+.lean-line[data-marked] {
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+.lean-keyword {
+  font-weight: 600;
+}
+.lean-comment {
+  color: var(--color-text-muted);
+}
+.axiom-list li[data-rejected] {
+  color: var(--color-danger);
+}

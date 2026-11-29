@@ -22,8 +22,8 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | --- | --- | --- | --- | --- |
 | F-17.01 | Aussage, Lean-Ziel und Methode | `done` | P0 | M1 |
 | F-17.02 | Proof State Diff | `done` | P0 | M1 |
-| F-17.03 | Lean-Code und Toollogs | `ready` | P0 | M1 |
-| F-17.04 | Verifikations- und Axiomreport | `ready` | P0 | M1 |
+| F-17.03 | Lean-Code und Toollogs | `done` | P0 | M1 |
+| F-17.04 | Verifikations- und Axiomreport | `done` | P0 | M1 |
 | F-17.05 | Lemma-Provenienz und Crosslinks | `ready` | P0 | M1 |
 | F-17.06 | Versionen, Ressourcen und Retries | `ready` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
@@ -59,25 +59,25 @@ Proof State vor und nach dem Schritt als Diff.
 
 ### F-17.03 Lean-Code und Toollogs
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-14.06
 - Quelle: UI §7.1 (Punkt 6), §19 (Monaco Editor), §21 (Epic UI-04)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/api.ts::getArtifactText` lädt Artefakte über `GET /artifacts/{ref}` (F-14.06). `web/src/components/NodeInspector.tsx::VerificationPanel` lädt Manifest, Lean-Quelle, Log und Axiomreport erst nach Klick auf „Lean-Code und Logs laden“ und zeigt den Code schreibgeschützt mit Zeilenankern und Syntaxhervorhebung (`web/src/verification.ts::highlightLean`). Lean-Meldungen `datei.lean:Zeile:Spalte` verlinken auf die Codezeile, die markiert wird. `web/src/verification.test.tsx` belegt mit einem zählenden Fetch-Mock, dass vor dem Klick kein Artefakt geladen wird, danach genau vier, und dass nicht ladbare Artefakte gemeldet werden. Annahme: statt Monaco Editor (UI §19) zeigt ein eigener `<pre>`-Block mit einfacher Hervorhebung den Code, weil der Code nur gelesen wird und Monaco das Bundle stark vergrößert. Prüfungen 2026-11-29: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 269 passed, vite build erfolgreich.
 
 Lean-Code und Toollogs schreibgeschützt in einem Editor mit Syntaxhervorhebung, nachgeladen über Artefakt-IDs. Fehlermeldungen sind mit der Codezeile verknüpft.
 
-- [ ] Große Logs werden erst bei Auswahl geladen.
+- [x] Große Logs werden erst bei Auswahl geladen.
 
 ### F-17.04 Verifikations- und Axiomreport
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-04.05
 - Quelle: UI §7.1 (Punkt 6), §21 (Epic UI-04)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/verification.ts::stepVerification` setzt `VERIFIED` nur bei `proof.step.verified` mit `verification_result_id` und Archivmanifest (`artifact`), sonst bleibt der Status offen. `VerificationPanel` zeigt den Haken nur dann, eine Ablehnung mit Fehlercode und den Axiomreport mit Hinweisen auf `sorry` und nicht erlaubte Axiome als Text. `web/src/verification.test.tsx` belegt, dass ein Schritt ohne Manifest, ein ungeprüfter Schritt und das Wurzelziel den Status offen ohne Haken und ohne Ladeknopf zeigen. Prüfungen 2026-11-29: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 269 passed, vite build erfolgreich.
 
 Formale Verifikationsausgabe, verwendete Axiome und Hinweise auf `sorry` oder unerlaubte Axiome.
 
-- [ ] Ein Schritt ohne Verifikationsartefakt zeigt den Status offen und keinen Haken.
+- [x] Ein Schritt ohne Verifikationsartefakt zeigt den Status offen und keinen Haken.
 
 ### F-17.05 Lemma-Provenienz und Crosslinks
 

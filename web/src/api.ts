@@ -200,6 +200,28 @@ async function call<T>(
   return (await response.json()) as T;
 }
 
+/**
+ * Bytes of a stored artifact as text (`GET /artifacts/{ref}`, F-14.06). The server serves every
+ * artifact as `application/octet-stream`; Lean sources and JSON reports are UTF-8.
+ */
+export async function getArtifactText(
+  ref: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<string> {
+  const path = `/artifacts/${encodeURIComponent(ref)}`;
+  const response = await fetchFn(`${API_PREFIX}${path}`, {
+    method: "GET",
+    headers: { Accept: "application/octet-stream" },
+  });
+  if (!response.ok)
+    throw new ApiRequestError(
+      response.status,
+      "HTTP_ERROR",
+      `GET ${path} failed with ${response.status}`,
+    );
+  return response.text();
+}
+
 export function listRuns(fetchFn: typeof fetch = fetch): Promise<RunList> {
   return call(fetchFn, "GET", "/runs");
 }

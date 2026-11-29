@@ -1,7 +1,7 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { useMemo } from "react";
-import type { EventEnvelope } from "../api";
+import { useMemo, useState } from "react";
+import { getArtifactText, type EventEnvelope } from "../api";
 import {
   nodeDetails,
   stateDiff,
@@ -10,6 +10,17 @@ import {
   type StepCheck,
 } from "../inspector";
 import { eventsUntil } from "../replay";
+import {
+  highlightLean,
+  leanMessages,
+  parseAxiomReport,
+  parseLog,
+  parseManifest,
+  stepVerification,
+  type AxiomReport,
+  type CheckLog,
+  type StepVerification,
+} from "../verification";
 import { useRunEvents } from "../useRunEvents";
 
 /**
@@ -96,13 +107,194 @@ export function StateDiffView({ diff }: { diff: StateDiff }) {
   );
 }
 
+type Loaded =
+  | { readonly kind: "idle" }
+  | { readonly kind: "loading" }
+  | { readonly kind: "failed" }
+  | {
+      readonly kind: "loaded";
+      readonly source: string;
+      readonly log: CheckLog;
+      readonly axioms: AxiomReport | null;
+    };
+
+/** Axiom report; `sorry` and disallowed axioms are marked with text, not colour alone. */
+export function AxiomReportView({ report }: { report: AxiomReport }) {
+  return (
+    <section aria-label="Axiomreport">
+      <h5>
+        Axiomreport
+        {report.theorem && (
+          <>
+            {" "}
+            für <code>{report.theorem}</code>
+          </>
+        )}
+      </h5>
+      {report.axioms.length === 0 ? (
+        <p>Keine Axiome.</p>
+      ) : (
+        <ul className="axiom-list">
+          {report.axioms.map((a) => {
+            const sorry = report.sorry.includes(a);
+            const rejected = report.rejected.includes(a);
+            return (
+              <li key={a} data-rejected={sorry || rejected || undefined}>
+                <code>{a}</code>
+                {sorry && <strong> sorry</strong>}
+                {rejected && <strong> nicht erlaubt</strong>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {report.sorry.length > 0 && <p role="alert">Der Beweis enthält sorry.</p>}
+      {report.rejected.length > 0 && (
+        <p role="alert">Nicht erlaubte Axiome: {report.rejected.join(", ")}</p>
+      )}
+      {report.extraTrust.length > 0 && (
+        <p>Zusätzliches Vertrauen: {report.extraTrust.join(", ")}</p>
+      )}
+    </section>
+  );
+}
+
+/** Read-only Lean code with line anchors; lines with a diagnostic are marked. */
+function LeanCode({ source, marked }: { source: string; marked: Set<number> }) {
+  return (
+    <pre className="lean-code" aria-label="Lean-Code">
+      {source.split("\n").map((line, i) => (
+        <span
+          key={i}
+          id={`lean-line-${i + 1}`}
+          className="lean-line"
+          data-marked={marked.has(i + 1) || undefined}
+        >
+          <span className="lean-lineno">{i + 1}</span>
+          {highlightLean(line).map((t, j) => (
+            <span key={j} className={`lean-${t.kind}`}>
+              {t.text}
+            </span>
+          ))}
+          {"\n"}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
+/**
+ * Verification of the node's step (UI §7.1 points 5 and 6; F-17.03, F-17.04). The check mark
+ * appears only for a verified step with an archive manifest. Code, log and axiom report are
+ * fetched only after the button is pressed.
+ */
+export function VerificationPanel({
+  verification,
+  fetchFn = fetch,
+}: {
+  verification: StepVerification;
+  fetchFn?: typeof fetch;
+}) {
+  const [loaded, setLoaded] = useState<Loaded>({ kind: "idle" });
+  const load = async (manifestRef: string) => {
+    setLoaded({ kind: "loading" });
+    try {
+      const manifest = parseManifest(
+        await getArtifactText(manifestRef, fetchFn),
+      );
+      const [source, log, axioms] = await Promise.all([
+        getArtifactText(manifest.source, fetchFn),
+        getArtifactText(manifest.log, fetchFn),
+        manifest.axiomReport === null
+          ? Promise.resolve(null)
+          : getArtifactText(manifest.axiomReport, fetchFn),
+      ]);
+      setLoaded({
+        kind: "loaded",
+        source,
+        log: parseLog(log),
+        axioms: axioms === null ? null : parseAxiomReport(axioms),
+      });
+    } catch {
+      setLoaded({ kind: "failed" });
+    }
+  };
+  const messages =
+    loaded.kind === "loaded" ? leanMessages(loaded.log.output) : [];
+  return (
+    <section aria-label="Verifikation">
+      <h4>Verifikation</h4>
+      {verification.status === "VERIFIED" && (
+        <p data-status="VERIFIED">
+          ✓ verifiziert, Prüfergebnis <code>{verification.resultId}</code>
+        </p>
+      )}
+      {verification.status === "REJECTED" && (
+        <p data-status="REJECTED">
+          ✗ abgelehnt
+          {verification.failureCode && (
+            <>
+              : <code>{verification.failureCode}</code>
+            </>
+          )}
+          {verification.message && <> {verification.message}</>}
+        </p>
+      )}
+      {verification.status === "OPEN" && (
+        <p data-status="OPEN">
+          Status offen: kein Prüfnachweis für diesen Schritt.
+        </p>
+      )}
+      {verification.status === "VERIFIED" && loaded.kind === "idle" && (
+        <button type="button" onClick={() => void load(verification.manifest)}>
+          Lean-Code und Logs laden
+        </button>
+      )}
+      {loaded.kind === "loading" && <p>Lade Prüfartefakte …</p>}
+      {loaded.kind === "failed" && (
+        <p role="alert">Prüfartefakte nicht ladbar</p>
+      )}
+      {loaded.kind === "loaded" && (
+        <>
+          {loaded.axioms && <AxiomReportView report={loaded.axioms} />}
+          <h5>Lean-Code</h5>
+          <LeanCode
+            source={loaded.source}
+            marked={new Set(messages.map((m) => m.line))}
+          />
+          <h5>Toollog</h5>
+          <p>
+            Exit-Code {loaded.log.exitCode ?? "nicht erfasst"}
+            {loaded.log.timedOut && ", Zeitlimit überschritten"}
+          </p>
+          {messages.length > 0 && (
+            <ul className="lean-messages" aria-label="Meldungen">
+              {messages.map((m, i) => (
+                <li key={i} data-severity={m.severity}>
+                  <a href={`#lean-line-${m.line}`}>
+                    Zeile {m.line}:{m.column}
+                  </a>{" "}
+                  {m.severity}: {m.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          <pre className="tool-log">{loaded.log.output}</pre>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Statement, Lean goal and method of one node (UI §7.1 points 1 to 3; F-17.01). */
 export function NodeInspectorView({
   events,
   nodeId,
+  fetchFn = fetch,
 }: {
   events: readonly EventEnvelope[];
   nodeId: string;
+  fetchFn?: typeof fetch;
 }) {
   const details = nodeDetails(events, nodeId);
   const diff = stateDiff(events, nodeId);
@@ -162,6 +354,11 @@ export function NodeInspectorView({
       ) : (
         <StateDiffView diff={diff} />
       )}
+      <VerificationPanel
+        key={nodeId}
+        verification={stepVerification(events, nodeId)}
+        fetchFn={fetchFn}
+      />
     </div>
   );
 }
@@ -182,6 +379,10 @@ export function NodeInspector({
   if (state.kind === "loading") return <p>Lade Knoten …</p>;
   if (state.kind === "failed") return <p role="alert">Knoten nicht ladbar</p>;
   return (
-    <NodeInspectorView events={eventsUntil(state.events, at)} nodeId={nodeId} />
+    <NodeInspectorView
+      events={eventsUntil(state.events, at)}
+      nodeId={nodeId}
+      fetchFn={fetchFn}
+    />
   );
 }
