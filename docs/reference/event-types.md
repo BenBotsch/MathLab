@@ -13,7 +13,7 @@ Felder mit `?` sind optional.
 | `proof.attempt.started` | `ProofAttemptStarted` | `attempt_id`, `problem_id`, `formal_statement_id`, `parent_attempt_id`, `agent_id`, `agent_version`, `strategy_id`, `strategy_parameters`, `setup` | An agent began a proof attempt (ARCH §9.1); ``setup`` holds the ARCH §9.2 fields. |
 | `proof.attempt.finished` | `ProofAttemptFinished` | `attempt_id`, `state_before_id`?, `state_after_id`?, `generated_lemma_ids`?, `unresolved_goals`?, `duration_ms`, `model_calls`, `input_tokens`, `output_tokens`, `peak_memory_bytes`, `retries`, `stop_reason`, `remaining_budget`, `recommended_next_experiment`, `verified_progress`?, `novelty`?, `estimated_solvability`?, `next_actions`? | An attempt ended; search, resources, stop reason and estimates (ARCH §9.1, §9.2). |
 | `proof.branch.created` | `ProofBranchCreated` | `branch_id`, `parent_branch_id`? | The search branched. |
-| `proof.goal.created` | `ProofGoalCreated` | `proof_node_id`, `goal`, `parent_node_id`? | A new (sub)goal appeared in the proof graph. |
+| `proof.goal.created` | `ProofGoalCreated` | `proof_node_id`, `goal`, `parent_node_id`?, `latex`? | A new (sub)goal appeared in the proof graph. |
 | `proof.expansion.created` | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
 | `proof.relation.added` | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |
 | `proof.step.proposed` | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references` | A tactic or tool call was proposed. Not yet checked. |
@@ -42,7 +42,7 @@ Felder mit `?` sind optional.
 | `usage.recorded` | `UsageRecorded` | `agent_id`, `execution_id`, `operation`, `model`?, `input_tokens`?, `output_tokens`?, `cost`?, `cpu_seconds`?, `gpu_seconds`?, `peak_memory_bytes`? | Resources and cost of one call of an agent, e.g. a model call (F-23.05; ARCH §9.2). |
 | `quota.exceeded` | `QuotaExceeded` | `scope`, `resource`, `limit`, `used`, `agent_id`?, `execution_id`? | A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
-| `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code` | First event of a run: what it works on and under which limits (F-14.18). |
+| `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code`, `latex`? | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | `RunResumed` |  | A paused run continues (F-07.03). |
 | `run.completed` | `RunCompleted` | `final_status`, `stop_reason`? | The run ended in a terminal status; ``stop_reason`` says why (F-08.04). |

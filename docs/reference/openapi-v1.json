@@ -1189,6 +1189,18 @@
         "additionalProperties": false,
         "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
         "properties": {
+          "latex": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          },
           "lean_code": {
             "minLength": 1,
             "title": "Lean Code",

@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
 import { GlobalNav } from "./components/GlobalNav";
+import { NodeInspector } from "./components/NodeInspector";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { StatusCards } from "./components/StatusCards";
@@ -63,7 +64,12 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                 />
               }
               inspector={
-                <SelectionInspector view={state.view} dispatch={dispatch} />
+                <SelectionInspector
+                  view={state.view}
+                  at={state.replay.atSequence}
+                  fetchFn={fetchFn}
+                  dispatch={dispatch}
+                />
               }
               timeline={
                 state.view.selectedRunId === null ? (
@@ -109,14 +115,18 @@ function Pending({ zone }: { zone: string }) {
 }
 
 /**
- * Detail inspector zone. It shows which node is selected; its details follow with the inspector
- * features of E17.
+ * Detail inspector zone: statement, Lean goal and method of the selected node (F-17.01). Further
+ * inspector sections follow with the features of E17.
  */
 function SelectionInspector({
   view,
+  at,
+  fetchFn,
   dispatch,
 }: {
   view: ViewState;
+  at: number | null;
+  fetchFn: typeof fetch;
   dispatch: Dispatch<ClientAction>;
 }) {
   return (
@@ -126,9 +136,14 @@ function SelectionInspector({
         <p className="placeholder">Kein Knoten ausgewählt.</p>
       ) : (
         <>
-          <p>
-            Ausgewählter Knoten: <code>{view.selectedNodeId}</code>
-          </p>
+          {view.selectedRunId !== null && (
+            <NodeInspector
+              runId={view.selectedRunId}
+              nodeId={view.selectedNodeId}
+              at={at}
+              fetchFn={fetchFn}
+            />
+          )}
           <button
             type="button"
             className="panel-toggle"

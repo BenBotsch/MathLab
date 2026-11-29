@@ -134,11 +134,16 @@ class ProofBranchCreated(Payload):
 
 
 class ProofGoalCreated(Payload):
-    """A new (sub)goal appeared in the proof graph."""
+    """A new (sub)goal appeared in the proof graph.
+
+    ``latex`` is an optional rendering of ``goal`` for people (ADR-0008). It belongs to this node
+    and this event, changes no hash and no epistemic level, and is ``None`` when nobody wrote one.
+    """
 
     proof_node_id: UUID
     goal: str = Field(min_length=1)
     parent_node_id: UUID | None = None
+    latex: str | None = Field(default=None, min_length=1)
 
 
 class ProofExpansionCreated(Payload):
@@ -508,6 +513,8 @@ class RunCreated(Payload):
     statement_id: UUID
     statement_hash: str = Field(min_length=1)
     lean_code: str = Field(min_length=1)
+    latex: str | None = Field(default=None, min_length=1)
+    """Optional LaTeX rendering of the target statement (ADR-0008); not part of the hash."""
 
 
 class RunPaused(Payload):

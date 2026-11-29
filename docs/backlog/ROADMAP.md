@@ -59,7 +59,7 @@ Exit-Kriterien aus UI §20, Stufe 1:
 | [E14](epics/E14-backend-api.md) | F-14.01, F-14.02, F-14.03, F-14.04, F-14.05, F-14.06, F-14.07, F-14.09, F-14.11, F-14.12, F-14.13, F-14.14, F-14.18, F-14.19, F-14.20 | keine | keine |
 | [E15](epics/E15-research-shell.md) | F-15.01, F-15.02, F-15.03, F-15.04, F-15.05, F-15.06, F-15.09 | F-15.07, F-15.10 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | F-16.01, F-16.02, F-16.03, F-16.05, F-16.06 | F-16.04, F-16.09 | keine |
-| [E17](epics/E17-inspector.md) | F-17.01, F-17.02, F-17.03, F-17.04, F-17.05 | F-17.06, F-17.09 | keine |
+| [E17](epics/E17-inspector.md) | F-17.01, F-17.02, F-17.03, F-17.04, F-17.05 | F-17.06, F-17.09, F-17.11 | keine |
 | [E18](epics/E18-agent-explorer.md) | F-18.01, F-18.02 | F-18.03, F-18.04 | keine |
 | [E19](epics/E19-timeline-replay.md) | F-19.01, F-19.02, F-19.06, F-19.07, F-19.09 | F-19.04, F-19.05 | keine |
 | [E20](epics/E20-human-in-the-loop.md) | F-20.01, F-20.09, F-20.10 | F-20.02 | keine |

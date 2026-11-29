@@ -337,3 +337,17 @@ def test_accepted_step_carries_no_verification_claim() -> None:
                 {**EXAMPLES["proof.step.accepted"], "verification_result_id": U + "07"},
             )
         )
+
+
+@pytest.mark.parametrize("event_type", ["proof.goal.created", "run.created"])
+def test_a_goal_statement_may_carry_an_optional_latex_rendering(event_type: str) -> None:
+    """ADR-0008: ``latex`` is optional, but never an empty string."""
+    with_latex = validate_payload(
+        envelope(event_type, EXAMPLES[event_type] | {"latex": r"n + 0 = n"})
+    )
+    assert with_latex.model_dump()["latex"] == "n + 0 = n"
+    assert (
+        validate_payload(envelope(event_type, EXAMPLES[event_type])).model_dump()["latex"] is None
+    )
+    with pytest.raises(ValidationError):
+        validate_payload(envelope(event_type, EXAMPLES[event_type] | {"latex": ""}))

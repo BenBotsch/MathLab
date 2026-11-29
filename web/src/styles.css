@@ -784,3 +784,23 @@ th {
   color: var(--color-warning);
   font-weight: 600;
 }
+
+/* Detail inspector of a proof node (F-17.01). */
+.node-inspector section + section {
+  margin-top: var(--space-3);
+}
+.inspector-latex {
+  overflow-x: auto;
+}
+.inspector-lean {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inspector-hypotheses {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.inspector-source {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

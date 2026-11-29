@@ -20,33 +20,34 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-17.01 | Aussage, Lean-Ziel und Methode | `ready` | P0 | M1 |
-| F-17.02 | Proof State Diff | `todo` | P0 | M1 |
-| F-17.03 | Lean-Code und Toollogs | `todo` | P0 | M1 |
-| F-17.04 | Verifikations- und Axiomreport | `todo` | P0 | M1 |
-| F-17.05 | Lemma-Provenienz und Crosslinks | `todo` | P0 | M1 |
-| F-17.06 | Versionen, Ressourcen und Retries | `todo` | P1 | M1 |
+| F-17.01 | Aussage, Lean-Ziel und Methode | `done` | P0 | M1 |
+| F-17.02 | Proof State Diff | `ready` | P0 | M1 |
+| F-17.03 | Lean-Code und Toollogs | `ready` | P0 | M1 |
+| F-17.04 | Verifikations- und Axiomreport | `ready` | P0 | M1 |
+| F-17.05 | Lemma-Provenienz und Crosslinks | `ready` | P0 | M1 |
+| F-17.06 | Versionen, Ressourcen und Retries | `ready` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
-| F-17.08 | Hypothesen-Inspector | `todo` | P1 | M2 |
+| F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `ready` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
+| F-17.11 | Parameter einer Expansion im Inspector | `todo` | P1 | M1 |
 
 ## Features
 
 ### F-17.01 Aussage, Lean-Ziel und Methode
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.06, F-14.02, [OD-08](../../decisions/OPEN_DECISIONS.md#od-08-herkunft-der-latex-zielaussage-pro-beweisknoten)
 - Quelle: UI §7.1 (Punkte 1 bis 3), §21 (Epic UI-04, LaTeX-Darstellung)
-- Bearbeiter: offen · Nachweise: offen. OD-08 ist durch ADR-0008 entschieden: optionales Feld `latex` an `proof.goal.created` und `run.created`.
+- Bearbeiter: Claude · Nachweise: `proof.goal.created` und `run.created` tragen das optionale Feld `latex` (ADR-0008, `tests/core/test_event_types.py::test_a_goal_statement_may_carry_an_optional_latex_rendering`). `web/src/inspector.ts` liest LaTeX, Lean-Goal mit Hypothesen, Methode und Taktik aus dem Ereignis, das den Knoten erzeugt. `web/src/components/NodeInspector.tsx` setzt LaTeX mit KaTeX 0.16.47 (`throwOnError: false`, `trust: false`) und zeigt Knoten und Ereignisnummer als Version. `web/src/inspector.test.tsx` belegt, dass beide Aussagen aus demselben Knoten und derselben Version stammen, dass kein LaTeX eines anderen Knotens oder aus `run.created` übernommen wird, dass ein wiederholt erzeugter Knoten die erste Version behält und dass ungültiges LaTeX keine Markup-Injektion zulässt. Annahme: Parameter einer Expansion tragen die Events nicht, der Inspector zeigt „nicht erfasst“ (F-17.11). Prüfungen 2026-11-29: ruff format und check sauber, mypy ohne Befund, pytest 1104 passed und 62 skipped; prettier sauber, tsc ohne Fehler, vitest 251 passed, vite build erfolgreich.. OD-08 ist durch ADR-0008 entschieden: optionales Feld `latex` an `proof.goal.created` und `run.created`.
 
 Zielaussage als LaTeX über KaTeX, formale Lean-Aussage mit Hypothesen sowie Methode, Taktik und Parameter.
 
-- [ ] LaTeX und Lean-Aussage stammen aus demselben Knoten und derselben Version.
+- [x] LaTeX und Lean-Aussage stammen aus demselben Knoten und derselben Version.
 
 ### F-17.02 Proof State Diff
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-09.02
 - Quelle: UI §7.1 (Punkt 4), §21 (Epic UI-04)
 - Bearbeiter: offen · Nachweise: offen
@@ -57,7 +58,7 @@ Proof State vor und nach dem Schritt als Diff.
 
 ### F-17.03 Lean-Code und Toollogs
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-14.06
 - Quelle: UI §7.1 (Punkt 6), §19 (Monaco Editor), §21 (Epic UI-04)
 - Bearbeiter: offen · Nachweise: offen
@@ -68,7 +69,7 @@ Lean-Code und Toollogs schreibgeschützt in einem Editor mit Syntaxhervorhebung,
 
 ### F-17.04 Verifikations- und Axiomreport
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-04.05
 - Quelle: UI §7.1 (Punkt 6), §21 (Epic UI-04)
 - Bearbeiter: offen · Nachweise: offen
@@ -79,7 +80,7 @@ Formale Verifikationsausgabe, verwendete Axiome und Hinweise auf `sorry` oder un
 
 ### F-17.05 Lemma-Provenienz und Crosslinks
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1, Wissensgraph-Links M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M1, Wissensgraph-Links M2
 - Abhängigkeiten: F-17.01, F-01.05
 - Quelle: UI §7.1 (Punkte 5 und 10), §20 (Kriterium 3), §21 (Epic UI-04)
 - Bearbeiter: offen · Nachweise: offen
@@ -90,7 +91,7 @@ Verwendete Lemmata mit Quelle, Version und Verifikationsstatus sowie Sprünge in
 
 ### F-17.06 Versionen, Ressourcen und Retries
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-09.02
 - Quelle: UI §7.1 (Punkte 7 und 8)
 - Bearbeiter: offen · Nachweise: offen
@@ -112,7 +113,7 @@ Bekannte alternative Fortsetzungen und alternative Beweise des Ziels.
 
 ### F-17.08 Hypothesen-Inspector
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.01, F-05.07
 - Quelle: UI §7.2
 - Bearbeiter: offen · Nachweise: offen
@@ -142,3 +143,15 @@ Rolle, Toolrechte, Modellversion, Auftrag, Verlauf von Subtasks und Toolaufrufen
 Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen.
 
 - [ ] Fehlende Belege werden als nicht verifiziert gezeigt.
+
+### F-17.11 Parameter einer Expansion im Inspector
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-17.01
+- Quelle: UI §7.1 (Punkt 3)
+- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.01: `proof.expansion.created` trägt keine Parameter der Taktik oder Strategie, der Inspector zeigt deshalb „nicht erfasst“.
+
+Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs oder Argumente der Taktik, werden dem Knoten zugeordnet und im Inspector gezeigt.
+
+- [ ] Der Inspector zeigt die Parameter aus demselben Ereignis oder Versuch wie Methode und Taktik.
+- [ ] Ohne erfasste Parameter bleibt die Anzeige „nicht erfasst“ und erfindet keine Werte.

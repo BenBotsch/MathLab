@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import type { EventEnvelope } from "./api";
@@ -143,7 +149,7 @@ describe("App", () => {
     )!;
     fireEvent.click(node);
     const inspector = screen.getByRole("region", { name: "Detail Inspector" });
-    expect(inspector.textContent).toContain("Q");
+    await waitFor(() => expect(inspector.textContent).toContain("Knoten Q"));
 
     fireEvent.click(screen.getByRole("button", { name: "Overview (geplant)" }));
     expect(screen.queryByText("Nebensatz")).toBeNull();
@@ -153,9 +159,11 @@ describe("App", () => {
       ".react-flow__node",
     )!;
     expect(again.classList.contains("selected")).toBe(true);
-    expect(
-      screen.getByRole("region", { name: "Detail Inspector" }).textContent,
-    ).toContain("Q");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Detail Inspector" }).textContent,
+      ).toContain("Knoten Q"),
+    );
     expect(
       screen.getByRole("button", { name: "a1" }).getAttribute("aria-pressed"),
     ).toBe("true");
