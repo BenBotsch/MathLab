@@ -9,6 +9,7 @@ import {
   type StateDiff,
   type StepCheck,
 } from "../inspector";
+import { nodeLemmas, type LemmaEntry } from "../provenance";
 import { eventsUntil } from "../replay";
 import {
   highlightLean,
@@ -286,15 +287,68 @@ export function VerificationPanel({
   );
 }
 
+const LEMMA_KIND: Record<LemmaEntry["kind"], string> = {
+  LIBRARY: "Bibliothek",
+  LEMMA: "Lemma",
+  SOURCE: "Quelle",
+};
+
+/** Lemmas of the node with source, version and status (UI §7.1 points 5 and 10; F-17.05). */
+export function LemmaProvenanceView({
+  entries,
+  onSeek,
+}: {
+  entries: readonly LemmaEntry[];
+  onSeek?: ((sequence: number) => void) | undefined;
+}) {
+  return (
+    <section aria-label="Lemmata und Provenienz">
+      <h4>Lemmata und Provenienz</h4>
+      {entries.length === 0 ? (
+        <p className="placeholder">Keine Lemmata oder Quellen erfasst.</p>
+      ) : (
+        <ul className="lemma-list">
+          {entries.map((entry, i) => (
+            <li key={i} data-status={entry.status}>
+              {LEMMA_KIND[entry.kind]} <code>{entry.name}</code>,{" "}
+              {entry.source === null ? (
+                <strong>ohne Quelle</strong>
+              ) : (
+                <>
+                  Quelle <code>{entry.source}</code>
+                </>
+              )}
+              ,{" "}
+              {entry.status === "VERIFIED"
+                ? "✓ verifiziert"
+                : "nicht verifiziert"}
+              {onSeek && (
+                <>
+                  {" "}
+                  <button type="button" onClick={() => onSeek(entry.sequence)}>
+                    In Timeline zeigen (#{entry.sequence})
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Statement, Lean goal and method of one node (UI §7.1 points 1 to 3; F-17.01). */
 export function NodeInspectorView({
   events,
   nodeId,
   fetchFn = fetch,
+  onSeek,
 }: {
   events: readonly EventEnvelope[];
   nodeId: string;
   fetchFn?: typeof fetch;
+  onSeek?: ((sequence: number) => void) | undefined;
 }) {
   const details = nodeDetails(events, nodeId);
   const diff = stateDiff(events, nodeId);
@@ -359,6 +413,10 @@ export function NodeInspectorView({
         verification={stepVerification(events, nodeId)}
         fetchFn={fetchFn}
       />
+      <LemmaProvenanceView
+        entries={nodeLemmas(events, nodeId)}
+        onSeek={onSeek}
+      />
     </div>
   );
 }
@@ -369,11 +427,13 @@ export function NodeInspector({
   nodeId,
   at,
   fetchFn = fetch,
+  onSeek,
 }: {
   runId: string;
   nodeId: string;
   at: number | null;
   fetchFn?: typeof fetch;
+  onSeek?: ((sequence: number) => void) | undefined;
 }) {
   const state = useRunEvents(runId, fetchFn);
   if (state.kind === "loading") return <p>Lade Knoten …</p>;
@@ -383,6 +443,7 @@ export function NodeInspector({
       events={eventsUntil(state.events, at)}
       nodeId={nodeId}
       fetchFn={fetchFn}
+      onSeek={onSeek}
     />
   );
 }

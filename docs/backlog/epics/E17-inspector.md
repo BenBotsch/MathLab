@@ -24,7 +24,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.02 | Proof State Diff | `done` | P0 | M1 |
 | F-17.03 | Lean-Code und Toollogs | `done` | P0 | M1 |
 | F-17.04 | Verifikations- und Axiomreport | `done` | P0 | M1 |
-| F-17.05 | Lemma-Provenienz und Crosslinks | `ready` | P0 | M1 |
+| F-17.05 | Lemma-Provenienz und Crosslinks | `done` | P0 | M1 |
 | F-17.06 | Versionen, Ressourcen und Retries | `ready` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
@@ -81,14 +81,14 @@ Formale Verifikationsausgabe, verwendete Axiome und Hinweise auf `sorry` oder un
 
 ### F-17.05 Lemma-Provenienz und Crosslinks
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1, Wissensgraph-Links M2
+- Status: `done` · Priorität: P0 · Meilenstein: M1, Wissensgraph-Links M2
 - Abhängigkeiten: F-17.01, F-01.05
 - Quelle: UI §7.1 (Punkte 5 und 10), §20 (Kriterium 3), §21 (Epic UI-04)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/provenance.ts::nodeLemmas` liest die Bibliothekstheoreme des Schritts (`library_references` von `proof.step.proposed`, als `Bibliothek@Version`), seine weiteren Quellen (`sources`) und die über `proof.relation.added` (`DEPENDS_ON`, `REUSES`) verknüpften Lemmata aus `lemma.discovered`. Ein Lemma gilt nur mit `lemma.verified` samt `verification_result_id` als verifiziert, Bibliothekseinträge tragen den Prüfstatus des Schritts. `LemmaProvenanceView` in `web/src/components/NodeInspector.tsx` markiert Einträge ohne Herkunft als „ohne Quelle“, und jeder Eintrag springt über „In Timeline zeigen“ per `replay/seek` zum Ereignis (`App.tsx`). `web/src/provenance.test.tsx` belegt, dass jedes angezeigte Lemma eine Quelle hat oder als ohne Quelle markiert ist und dass der Sprung die richtige Ereignisnummer meldet. Wissensgraph-Links folgen planmäßig in M2. Prüfungen 2026-11-29: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 273 passed, vite build erfolgreich.
 
 Verwendete Lemmata mit Quelle, Version und Verifikationsstatus sowie Sprünge in Timeline und, ab M2, Wissensgraph.
 
-- [ ] Jedes angezeigte Lemma hat eine Quelle oder ist als ohne Quelle markiert.
+- [x] Jedes angezeigte Lemma hat eine Quelle oder ist als ohne Quelle markiert.
 
 ### F-17.06 Versionen, Ressourcen und Retries
 

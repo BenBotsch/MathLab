@@ -142,6 +142,7 @@ function SelectionInspector({
               nodeId={view.selectedNodeId}
               at={at}
               fetchFn={fetchFn}
+              onSeek={(sequence) => dispatch({ kind: "replay/seek", sequence })}
             />
           )}
           <button
