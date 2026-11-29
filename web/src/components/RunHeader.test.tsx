@@ -211,3 +211,25 @@ describe("RunHeader", () => {
     expect(formatDuration(3725)).toBe("1 h 2 min 5 s");
   });
 });
+
+describe("RunHeader in replay", () => {
+  it("is marked as replay and sends no command to the Control API", async () => {
+    const posts: string[] = [];
+    const fetchFn: typeof fetch = async (input, init) => {
+      if (init?.method === "POST") posts.push(String(input));
+      return ok(detail({ status: "RUNNING" }));
+    };
+    render(<RunHeader runId="r1" fetchFn={fetchFn} replayAt={5} />);
+    expect(
+      await screen.findByText("Replay · Sequenz 5 · schreibgeschützt"),
+    ).toBeTruthy();
+    expect(screen.queryByText("Live-Ansicht")).toBeNull();
+    for (const name of ["Pause", "Resume", "Stop"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveProperty("disabled", true);
+      fireEvent.click(button);
+    }
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(posts).toEqual([]);
+  });
+});

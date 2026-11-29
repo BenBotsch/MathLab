@@ -769,3 +769,18 @@ th {
 .replay-state dd {
   margin: 0;
 }
+
+/* Read-only replay mark of every zone (F-19.07, UI §9.3). */
+.zone-replay {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border) solid var(--color-warning);
+  border-radius: var(--size-radius);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.run-view-mode[data-replay="true"] {
+  color: var(--color-warning);
+  font-weight: 600;
+}

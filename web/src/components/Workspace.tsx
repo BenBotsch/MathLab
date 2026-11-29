@@ -33,12 +33,21 @@ export function Workspace({
   canvas,
   inspector,
   timeline,
+  replayAt = null,
 }: {
   agents: ReactNode;
   canvas: ReactNode;
   inspector: ReactNode;
   timeline: ReactNode;
+  /** Replay sequence (F-19.07); every zone is then marked as a read-only replay. */
+  replayAt?: number | null;
 }) {
+  const mark =
+    replayAt === null ? null : (
+      <p className="zone-replay" role="status">
+        Replay · Sequenz {replayAt} · schreibgeschützt
+      </p>
+    );
   const [layout, setLayout] = useState<Layout>(() => loadLayout());
   const ref = useRef<HTMLDivElement>(null);
 
@@ -64,7 +73,7 @@ export function Workspace({
   const toggle = (key: OpenKey) => update({ [key]: !layout[key] });
 
   return (
-    <div className="run-workspace" ref={ref}>
+    <div className="run-workspace" ref={ref} data-replay={replayAt !== null}>
       <div className="workspace-toolbar" role="toolbar" aria-label="Panels">
         <PanelToggle
           label="Agent Explorer"
@@ -85,6 +94,7 @@ export function Workspace({
       {layout.agentOpen && (
         <>
           <section className="zone zone-agents" aria-label="Agent Explorer">
+            {mark}
             {agents}
           </section>
           <ResizeHandle
@@ -99,6 +109,7 @@ export function Workspace({
         </>
       )}
       <section className="zone zone-canvas" aria-label="Research Canvas">
+        {mark}
         {canvas}
       </section>
       {layout.inspectorOpen && (
@@ -117,6 +128,7 @@ export function Workspace({
             className="zone zone-inspector"
             aria-label="Detail Inspector"
           >
+            {mark}
             {inspector}
           </section>
         </>
@@ -137,6 +149,7 @@ export function Workspace({
             className="zone zone-timeline"
             aria-label="Timeline & Console"
           >
+            {mark}
             {timeline}
           </section>
         </>

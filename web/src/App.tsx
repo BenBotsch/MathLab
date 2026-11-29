@@ -42,6 +42,7 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
         <main className="workspace">
           {entry?.implemented ? (
             <Workspace
+              replayAt={state.replay.atSequence}
               agents={
                 state.view.selectedRunId === null ? (
                   <Pending zone="Agent Explorer" />
@@ -178,7 +179,7 @@ function RunsPage({
     <>
       {selected && (
         <>
-          <RunHeader runId={selected} fetchFn={fetchFn} />
+          <RunHeader runId={selected} fetchFn={fetchFn} replayAt={at} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
           <ProofGraph
             runId={selected}

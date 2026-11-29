@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 96 von 289.
+289 Features in 26 Epics. Erledigt sind 97 von 289.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 121 |
+| `todo` | 120 |
 | `ready` | 71 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 96 |
+| `done` | 97 |
 | `blocked` | 1 |
 | `dropped` | 0 |
 
@@ -41,7 +41,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 6 | 0 | `in-progress` | 6/11 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 2/8 |
-| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 3/10 |
+| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 4/10 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 2/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-19.07](epics/E19-timeline-replay.md#f-1907-schreibgeschützter-replay-modus) | Schreibgeschützter Replay-Modus | P0 | M1 |
 | [F-19.09](epics/E19-timeline-replay.md#f-1909-deterministische-replay-tests) | Deterministische Replay-Tests | P0 | M1 |
 | [F-20.10](epics/E20-human-in-the-loop.md#f-2010-berechtigungs--und-auditregeln) | Berechtigungs- und Auditregeln | P0 | M1 |
 | [F-23.05](epics/E23-observability.md#f-2305-strukturiertes-logging-ressourcen--und-kostenerfassung) | Strukturiertes Logging, Ressourcen- und Kostenerfassung | P0 | M1 |
@@ -115,6 +114,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |
 | [F-19.03](epics/E19-timeline-replay.md#f-1903-timeline-ansichten-und-swimlanes) | Timeline-Ansichten und Swimlanes | P1 | M2 |
+| [F-19.08](epics/E19-timeline-replay.md#f-1908-fork-from-here) | Fork from Here | P1 | M2 |
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
@@ -140,7 +140,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 8 | 3 | 5 | 0 |
-| [M2](ROADMAP.md#m2) | 49 | 7 | 40 | 2 |
+| [M2](ROADMAP.md#m2) | 48 | 7 | 39 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

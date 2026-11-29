@@ -188,3 +188,27 @@ describe("Workspace", () => {
     expect(agents.getAttribute("aria-valuenow")).toBe("25");
   });
 });
+
+describe("Workspace in replay", () => {
+  afterEach(cleanup);
+
+  it("marks every zone as a read-only replay", () => {
+    render(
+      <Workspace
+        agents="A"
+        canvas="C"
+        inspector="I"
+        timeline="T"
+        replayAt={7}
+      />,
+    );
+    expect(
+      screen.getAllByText("Replay · Sequenz 7 · schreibgeschützt"),
+    ).toHaveLength(4);
+  });
+
+  it("shows no replay mark live", () => {
+    render(<Workspace agents="A" canvas="C" inspector="I" timeline="T" />);
+    expect(screen.queryByText(/schreibgeschützt/)).toBeNull();
+  });
+});

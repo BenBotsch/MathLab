@@ -59,10 +59,14 @@ type Load =
 export function RunHeader({
   runId,
   fetchFn = fetch,
+  replayAt = null,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
+  /** Replay sequence (F-19.07): the header is read-only and sends no command. */
+  replayAt?: number | null;
 }) {
+  const replay = replayAt !== null;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [sending, setSending] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
@@ -91,12 +95,15 @@ export function RunHeader({
 
   /** Send `type` at once, or ask first if it needs a confirmation. */
   function request(type: CommandType) {
+    if (replay) return;
     if (confirmationText({ kind: "command", type }) === null) void send(type);
     else setConfirming(type);
   }
 
   async function send(type: CommandType) {
     setConfirming(null);
+    // A historical state is read-only (UI §9.3): no command leaves the client in replay.
+    if (replay) return;
     setSending(true);
     setCommandError(null);
     try {
@@ -128,7 +135,11 @@ export function RunHeader({
     <header className="run-header" aria-label="Run-Header">
       <div className="run-title">
         <h2>{created?.title ?? "Unbekanntes Problem"}</h2>
-        <span className="run-view-mode">Live-Ansicht</span>
+        <span className="run-view-mode" data-replay={replay}>
+          {replay
+            ? `Replay · Sequenz ${replayAt} · schreibgeschützt`
+            : "Live-Ansicht"}
+        </span>
       </div>
       <dl className="run-facts">
         <div>
@@ -195,21 +206,21 @@ export function RunHeader({
       <div className="run-controls" role="toolbar" aria-label="Run-Steuerung">
         <button
           type="button"
-          disabled={sending || run.status !== "RUNNING"}
+          disabled={replay || sending || run.status !== "RUNNING"}
           onClick={() => request("run.pause")}
         >
           Pause
         </button>
         <button
           type="button"
-          disabled={sending || run.status !== "PAUSED"}
+          disabled={replay || sending || run.status !== "PAUSED"}
           onClick={() => request("run.resume")}
         >
           Resume
         </button>
         <button
           type="button"
-          disabled={sending || !active}
+          disabled={replay || sending || !active}
           onClick={() => request("run.stop")}
         >
           Stop
@@ -222,7 +233,7 @@ export function RunHeader({
         </button>
         {sending && <span>Warte auf Bestätigung …</span>}
       </div>
-      {confirming !== null && (
+      {confirming !== null && !replay && (
         <ConfirmDialog
           text={confirmationText({ kind: "command", type: confirming }) ?? ""}
           confirmLabel="Run stoppen"

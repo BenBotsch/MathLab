@@ -26,8 +26,8 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `ready` | P1 | M1 |
 | F-19.05 | Console | `ready` | P1 | M1 |
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
-| F-19.07 | Schreibgeschützter Replay-Modus | `ready` | P0 | M1 |
-| F-19.08 | Fork from Here | `todo` | P1 | M2 |
+| F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
+| F-19.08 | Fork from Here | `ready` | P1 | M2 |
 | F-19.09 | Deterministische Replay-Tests | `ready` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `ready` | P1 | M2 |
 
@@ -103,18 +103,18 @@ Slider, der einen gespeicherten Run zeitpunktweise rekonstruiert. Synchron rekon
 
 ### F-19.07 Schreibgeschützter Replay-Modus
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.06, F-15.09
 - Quelle: UI §9.3, §14.4, §18.2 (Replay)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `RunHeader` erhält im Replay `replayAt`: Pause, Resume und Stop sind deaktiviert, `request` und `send` brechen vor jedem Aufruf der Control API ab, der Bestätigungsdialog erscheint nicht, und statt „Live-Ansicht“ steht „Replay · Sequenz n · schreibgeschützt“. `Workspace` markiert im Replay jede der vier Zonen mit demselben Hinweis. Die Shell gibt `state.replay.atSequence` an Header und Workspace. Tests: `RunHeader.test.tsx` („RunHeader in replay“: kein POST an `/commands`, kein Dialog), `Workspace.test.tsx` (Markierung in allen Zonen, keine Markierung live). prettier und tsc sauber, vitest 217 passed; pytest 1070 passed, 62 skipped. Annahme: Einzige mutierende Aktion der UI sind bisher die Run-Kommandos; spätere Aktionen (E20) müssen den Replay-Zustand ebenfalls prüfen.
 
 Im Replay sind alle mutierenden Aktionen deaktiviert. Der Modus ist im Run-Header und in jeder Zone deutlich als Replay erkennbar.
 
-- [ ] Im Replay kann kein Kommando an die Control API gesendet werden (Test).
+- [x] Im Replay kann kein Kommando an die Control API gesendet werden (Test).
 
 ### F-19.08 Fork from Here
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.07, F-08.05, F-14.04
 - Quelle: UI §9.3, §10.1 (Historischer Zustand), §21 (Epic UI-06)
 - Bearbeiter: offen · Nachweise: offen
