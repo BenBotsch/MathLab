@@ -128,3 +128,38 @@ def test_role_rights(
                 authorize(principal, right)
     denied = [r for r in caplog.records if r.name == access.__name__]
     assert len(denied) == len(Right) - len(allowed)
+
+
+def test_forbidden_command_is_audited_with_sender_and_without_secrets() -> None:
+    controller = FakeController()
+    run_id = controller.run.id
+    client, store = client_for(controller, OBSERVER)
+    params = {"reason": "look", "api_key": "sk-1", "nested": {"access_token": "t"}, "max_tokens": 5}
+    response = post(client, run_id, body(run_id, parameters=params))
+    assert response.status_code == 403
+    (event,) = store.audits()
+    assert event.type == "command.rejected"
+    payload = event.payload
+    assert payload["sender"] == "guest"
+    assert payload["sender_role"] == "OBSERVER"
+    assert payload["error"] == "FORBIDDEN"
+    command = payload["command"]
+    assert isinstance(command, dict)
+    assert command["command_type"] == "run.pause"
+    assert command["parameters"] == {
+        "reason": "look",
+        "api_key": "[REDACTED]",
+        "nested": {"access_token": "[REDACTED]"},
+        "max_tokens": 5,
+    }
+    assert event.timestamp is not None
+    assert "sk-1" not in event.model_dump_json()
+
+
+def test_accepted_command_records_the_checked_sender() -> None:
+    controller = FakeController()
+    client, store = client_for(controller)
+    assert post(client, controller.run.id, body(controller.run.id)).status_code == 200
+    (event,) = store.audits()
+    assert event.payload["sender"] == LOCAL_PROFILE.name
+    assert event.payload["sender_role"] == LOCAL_PROFILE.role.value

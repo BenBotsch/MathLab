@@ -516,10 +516,17 @@ class CommandRecord(Payload):
 
 
 class CommandAccepted(Payload):
-    """The server executed a command; audit event of the Control API (F-14.04)."""
+    """The server executed a command; audit event of the Control API (F-14.04).
+
+    ``sender`` and ``sender_role`` name the principal the rights check ran for (F-20.10);
+    ``requested_by`` in ``command`` is what the client claimed. Both are ``None`` in events
+    written before F-20.10.
+    """
 
     command: CommandRecord
     run_status: RunStatus
+    sender: str | None = Field(default=None, min_length=1)
+    sender_role: str | None = Field(default=None, min_length=1)
 
 
 class CommandRejected(Payload):
@@ -529,6 +536,9 @@ class CommandRejected(Payload):
     error: str = Field(min_length=1)
     """``ErrorType`` of the answer, e.g. ``VALIDATION_ERROR`` or ``CONFLICT``."""
     reason: str = Field(min_length=1)
+    sender: str | None = Field(default=None, min_length=1)
+    """Principal the rights check ran for (F-20.10), see ``CommandAccepted``."""
+    sender_role: str | None = Field(default=None, min_length=1)
 
 
 EVENT_PAYLOADS: dict[str, type[Payload]] = {

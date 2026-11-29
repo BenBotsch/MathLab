@@ -39,7 +39,7 @@ memory, so it survives a restart.
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from fastapi import APIRouter, Depends, Request
@@ -81,6 +81,35 @@ class RunController(Protocol):
     def stop(self) -> None: ...
 
 
+REDACTED = "[REDACTED]"
+"""Stand-in for a secret parameter value in an audit event (F-20.10)."""
+
+_SECRET_PARTS = frozenset(
+    {"secret", "secrets", "password", "passwd", "token", "credential", "credentials", "apikey"}
+)
+_SECRET_KEYS = frozenset({"api_key", "private_key", "authorization"})
+
+
+def _is_secret(key: str) -> bool:
+    """Whether a parameter name denotes a secret, e.g. ``api_key`` or ``access_token``.
+
+    Names are split at ``_``, ``-`` and ``.``; a part must match exactly, so ``max_tokens``
+    stays readable.
+    """
+    lowered = key.lower()
+    parts = lowered.replace("-", "_").replace(".", "_").split("_")
+    return lowered.replace("-", "_") in _SECRET_KEYS or not _SECRET_PARTS.isdisjoint(parts)
+
+
+def redact(value: Any) -> Any:
+    """``value`` with every secret-named entry replaced by ``REDACTED``, recursively."""
+    if isinstance(value, dict):
+        return {k: REDACTED if _is_secret(k) else redact(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
 class CommandRequest(BaseModel):
     """Body of ``POST /runs/{run_id}/commands`` (UI §16.3)."""
 
@@ -105,7 +134,8 @@ class CommandRequest(BaseModel):
             branch_id=self.branch_id,
             agent_id=self.agent_id,
             proof_node_id=self.proof_node_id,
-            parameters=self.parameters,
+            # Audit events carry no secrets (UI §18.3, F-20.10).
+            parameters=redact(self.parameters),
         )
 
 
@@ -179,7 +209,10 @@ class CommandService:
                     return _replay(earlier)
                 reason = "command_id was used for another command"
                 payload = CommandRejected(
-                    command=request.record(), error=ErrorType.CONFLICT.value, reason=reason
+                    command=request.record(),
+                    error=ErrorType.CONFLICT.value,
+                    reason=reason,
+                    **_sender(principal),
                 )
                 await self._audit(uuid4(), run_id, "command.rejected", payload, trace)
                 raise ApiError(ErrorType.CONFLICT, reason)
@@ -187,7 +220,10 @@ class CommandService:
                 status = await self._execute(run_id, request, principal)
             except _RejectedError as rejection:
                 payload = CommandRejected(
-                    command=request.record(), error=rejection.error.value, reason=rejection.reason
+                    command=request.record(),
+                    error=rejection.error.value,
+                    reason=rejection.reason,
+                    **_sender(principal),
                 )
                 await self._audit(event_id, run_id, "command.rejected", payload, trace)
                 raise ApiError(rejection.error, rejection.reason) from None
@@ -195,7 +231,7 @@ class CommandService:
                 event_id,
                 run_id,
                 "command.accepted",
-                CommandAccepted(command=request.record(), run_status=status),
+                CommandAccepted(command=request.record(), run_status=status, **_sender(principal)),
                 trace,
             )
             self._versions[run_id] = event.sequence
@@ -279,6 +315,11 @@ class CommandService:
         if self._bus is not None:
             return await self._bus.publish(draft)
         return await asyncio.to_thread(self._sink.append, draft)
+
+
+def _sender(principal: Principal) -> dict[str, str]:
+    """Audit fields of the principal the rights check ran for (F-20.10)."""
+    return {"sender": principal.name, "sender_role": principal.role.value}
 
 
 def _recorded(event: EventEnvelope) -> CommandRecord:

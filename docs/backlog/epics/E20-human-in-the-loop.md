@@ -29,7 +29,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
-| F-20.10 | Berechtigungs- und Auditregeln | `ready` | P0 | M1 |
+| F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `todo` | P1 | M2 |
 
 ## Features
@@ -137,14 +137,17 @@ Run-Abbruch, große Budgeterhöhungen und Mehrfachaktionen verlangen eine ausdr�
 
 ### F-20.10 Berechtigungs- und Auditregeln
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.04, F-24.03
 - Quelle: UI §18.3, §21 (Epic UI-07)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: - `CommandService.submit` prüft jedes Kommando gegen die Rolle des Absenders (`authorize_command`, F-24.03). `command.accepted` und `command.rejected` tragen jetzt `sender` und `sender_role` des geprüften Principals; `requested_by` bleibt die Angabe des Clients.
+- Parameter mit Secret-Namen (`api_key`, `*_token`, `password`, `secret`, `credential`, `private_key`, `authorization`, rekursiv) werden in `CommandRecord` als `[REDACTED]` gespeichert; `max_tokens` bleibt lesbar.
+- Test `test_forbidden_command_is_audited_with_sender_and_without_secrets`: Beobachter erhält 403, Audit-Event mit Absender, Kommando, Parametern, Ergebnis FORBIDDEN und Zeitpunkt, kein Secret im Event. `test_accepted_command_records_the_checked_sender`.
+- `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`: ohne Befund. `uv run pytest -q`: 1072 passed, 62 skipped. `python -m mathlab.api.openapi --check`: ok. Referenz `docs/reference/event-types.md` neu erzeugt.
 
 Jedes Kommando wird gegen die Rolle des Absenders geprüft. Audit-Events enthalten Absender, Kommando, Parameter, Ergebnis und Zeitpunkt, aber keine Secrets.
 
-- [ ] Ein Kommando ohne Berechtigung wird abgelehnt und als Audit-Event protokolliert.
+- [x] Ein Kommando ohne Berechtigung wird abgelehnt und als Audit-Event protokolliert.
 
 ### F-20.11 Eskalation an einen Menschen
 
