@@ -1,0 +1,134 @@
+"""Server entry point: the API with durable stores behind uvicorn (ARCH §18.3; F-14.14).
+
+``uv run mathlab-server`` builds the app from environment variables and serves it. By default it
+binds only to ``127.0.0.1``; another host has to be requested explicitly with ``--host``.
+
+Configuration:
+
+* ``MATHLAB_DATABASE_URL`` (required): PostgreSQL for events and snapshots. The schema is
+  migrated at start; the migration is idempotent.
+* ``MATHLAB_DATA_DIR``: data directory, artifacts live in ``<data dir>/artifacts`` (ADR-0006).
+* ``MATHLAB_LEAN_IMAGE``: image of the Lean checker, default ``mathlab-lean:latest``.
+* ``MATHLAB_CLAUDE_CLI_VERSION`` and ``MATHLAB_MODEL``: pinned Claude Code CLI and model id of
+  the tactic generator (ADR-0003). Without them the server still serves reads; starting a run
+  then answers with an ``EngineUnavailableError`` before any event is written.
+
+Runs that were running when the previous server stopped are not resumed here; that is F-14.13.
+"""
+
+import argparse
+import logging
+import os
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+
+from mathlab.api import create_app
+from mathlab.api.control import CommandService
+from mathlab.api.read import ReadBackend
+from mathlab.api.runs import RunLauncher
+from mathlab.bus import ResearchEventBus
+from mathlab.core.contracts import EngineUnavailableError
+from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
+from mathlab.engines.lean_check import LeanChecker, TargetLookup
+from mathlab.golden import GoldenTask
+from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
+from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
+from mathlab.storage.snapshots import PostgresSnapshotStore
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
+LEAN_IMAGE_ENV = "MATHLAB_LEAN_IMAGE"
+CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
+MODEL_ENV = "MATHLAB_MODEL"
+
+log = logging.getLogger(__name__)
+
+
+class ServerConfig(BaseModel):
+    """Everything the server reads from its environment."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    database_url: str = Field(min_length=1)
+    artifacts_dir: Path
+    lean_image: str = Field(min_length=1)
+    cli_version: str | None
+    model: str | None
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
+        """Raises:
+        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty.
+        """
+        url = env.get(DATABASE_URL_ENV, "")
+        if not url:
+            raise ValueError(f"{DATABASE_URL_ENV} is not set")
+        return cls(
+            database_url=url,
+            artifacts_dir=data_dir(env) / "artifacts",
+            lean_image=env.get(LEAN_IMAGE_ENV) or DEFAULT_LEAN_IMAGE,
+            cli_version=env.get(CLI_VERSION_ENV) or None,
+            model=env.get(MODEL_ENV) or None,
+        )
+
+
+def build_app(
+    config: ServerConfig,
+    *,
+    checker: Callable[[TargetLookup], LeanChecker] | None = None,
+    model: Callable[[GoldenTask], ModelAdapter] | None = None,
+) -> FastAPI:
+    """Wire the API to PostgreSQL and the file system artifact store.
+
+    Args:
+        config: Stores and engines from the environment.
+        checker: Replaces the Lean checker; tests use it to run without the Lean image.
+        model: Replaces the Claude CLI adapter; tests use it to replay fixed replies.
+    """
+    events = PostgresEventStore(config.database_url)
+    events.migrate()
+    snapshots = PostgresSnapshotStore(config.database_url)
+    snapshots.migrate()
+    artifacts = FileSystemArtifactStore(config.artifacts_dir)
+    bus = ResearchEventBus(events)
+
+    def lean(targets: TargetLookup) -> LeanChecker:
+        return LeanChecker(config.lean_image, targets=targets)
+
+    def claude(_: GoldenTask) -> ModelAdapter:
+        if config.cli_version is None or config.model is None:
+            raise EngineUnavailableError(
+                f"{CLI_VERSION_ENV} and {MODEL_ENV} must be set, no model available"
+            )
+        return ClaudeCliAdapter(config.cli_version)
+
+    runs = RunLauncher(
+        bus, checker or lean, model or claude, artifacts, model_name=config.model or "unconfigured"
+    )
+    commands = CommandService(events, runs.controllers, bus=bus)
+    return create_app(ReadBackend(events, snapshots, artifacts), bus, commands, runs)
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="mathlab-server", description="Serve the MathLab API.")
+    parser.add_argument("--host", default=DEFAULT_HOST, help="default: %(default)s")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="default: %(default)s")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> None:
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.INFO)
+    config = ServerConfig.from_env(os.environ if env is None else env)
+    if args.host != DEFAULT_HOST:
+        log.warning("binding to %s; the API has no authentication yet", args.host)
+    uvicorn.run(build_app(config), host=args.host, port=args.port)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

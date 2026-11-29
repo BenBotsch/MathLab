@@ -33,13 +33,14 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.11 | Interner Research Event Bus | `done` | P0 | M1 |
 | F-14.12 | Endpunkte zum Starten von Runs und der Golden Suite | `done` | P0 | M1 |
 | F-14.13 | Runs nach einem Backend-Neustart | `ready` | P0 | M1 |
-| F-14.14 | Server-Einstiegspunkt | `ready` | P0 | M1 |
+| F-14.14 | Server-Einstiegspunkt | `done` | P0 | M1 |
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `ready` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `todo` | P1 | M1 |
+| F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
 
 ## Features
 
@@ -204,15 +205,15 @@ Beim Start erkennt der Server Runs, deren letztes Event kein `run.completed` ist
 
 ### F-14.14 Server-Einstiegspunkt
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.12
 - Quelle: ARCH §18.3. Angelegt am 2026-11-28 bei der Arbeit an F-15.01: `create_app` wird nur in Tests verdrahtet, es gibt keinen ASGI-Server als Abhängigkeit und keinen Befehl, der die API mit dauerhaften Speichern startet.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/server.py` (`ServerConfig`, `build_app`, `main`), Skript `mathlab-server` und Abhängigkeit `uvicorn` (0.55.0 in `uv.lock`) in `pyproject.toml`, Tests in `tests/test_server.py`, Startbefehl in `docs/README.md`. Am 2026-11-29 liefen `ruff format --check`, `ruff check`, `mypy` (strict) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` lief mit `MATHLAB_TEST_DATABASE_URL` gegen `postgres:17.6-bookworm` mit 1024 passed und 34 skipped. Belege: `test_runs_survive_a_server_restart` startet über `POST /runs` einen Odd-Sum-Run mit wiedergegebenen Modellantworten, wartet auf `COMPLETED`, baut die App neu auf derselben Datenbank und erhält dasselbe Run-Detail. `test_binds_to_localhost_by_default` und `test_main_serves_the_configured_app` belegen `127.0.0.1:8000` als Vorgabe. Von außen: `uv run mathlab-server --port 8765` lauschte nur auf `127.0.0.1`, `GET /api/v1/runs` antwortete mit 200 und denselben zwei Runs vor und nach einem Neustart des Prozesses. Festlegungen: Ohne `MATHLAB_CLAUDE_CLI_VERSION` oder `MATHLAB_MODEL` startet der Server trotzdem, `POST /runs` antwortet dann mit 503, bevor ein Event geschrieben wird (`test_starting_a_run_without_a_model_is_refused_before_any_event`). Die Schemata werden beim Start idempotent migriert. Runs, die beim Beenden liefen, setzt F-14.13 fort. Der Compose-Dienst `backend` ist als F-14.21 nachgetragen.
 
 Ein Befehl startet die API mit gepinntem ASGI-Server, verdrahtet Event-, Snapshot- und Artefaktspeicher aus der Konfiguration und bindet standardmäßig nur an `127.0.0.1`.
 
-- [ ] Ein dokumentierter Befehl startet den Server, `GET /api/v1/runs` antwortet.
-- [ ] Runs bleiben über einen Neustart des Servers erhalten.
+- [x] Ein dokumentierter Befehl startet den Server, `GET /api/v1/runs` antwortet.
+- [x] Runs bleiben über einen Neustart des Servers erhalten.
 
 ### F-14.15 Nicht blockierendes Schreiben des Orchestrators
 
@@ -285,6 +286,18 @@ Der Abgleich erkennt auch Brüche in Schemas: ein entferntes Antwortfeld, ein An
 - [ ] Für jede genannte Bruchart gibt es einen Test, in dem `breaking_changes` den Bruch mit Pfad und Feld meldet.
 - [ ] Ein Test zeigt, dass ein neues Antwortfeld und ein neues optionales Anfragefeld nicht gemeldet werden.
 - [ ] Der Abgleich des Dokuments vor F-14.19 mit dem aktuellen meldet das entfernte Feld `counters`.
+
+### F-14.21 API-Server im Compose-Dienst `backend`
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.14
+- Quelle: ARCH §18.3. Angelegt am 2026-11-29 bei der Arbeit an F-14.14: `uv run mathlab-server` startet die API auf dem Host, der Compose-Dienst `backend` führt aber weiter `mathlab.placeholder_service` aus.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Dienst `backend` startet `mathlab-server` mit `MATHLAB_DATABASE_URL` auf den Dienst `db` und einem Volume für `MATHLAB_DATA_DIR`. Der Port wird nur an `127.0.0.1` des Hosts freigegeben. Wie der Container den Lean-Prüfer startet, der selbst einen Container braucht, wird dabei entschieden und begründet. Der Healthcheck fragt `GET /api/v1/health` ab.
+
+- [ ] Nach `docker compose up -d --build` antwortet `GET /api/v1/runs` vom Host über `127.0.0.1`.
+- [ ] Runs bleiben über `docker compose restart backend` erhalten.
 
 ### F-14.11 Interner Research Event Bus
 

@@ -41,6 +41,8 @@ Das Backend ist bis F-14.01 ein Platzhalter. Es prüft die Datenbankverbindung u
 
 Die Tests des Event Store brauchen PostgreSQL und laufen nur, wenn `MATHLAB_TEST_DATABASE_URL` gesetzt ist. Eine Wegwerf-Datenbank startet `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.6-bookworm`, die Adresse ist dann `postgresql://postgres@127.0.0.1:55432/postgres`. Die Anwendung liest ihre Datenbank aus `MATHLAB_DATABASE_URL`.
 
+Die API startet `uv run mathlab-server` mit uvicorn, dessen Version `uv.lock` festlegt. Der Server bindet standardmäßig nur an `127.0.0.1:8000`, andere Adressen setzen `--host` und `--port`. Er braucht `MATHLAB_DATABASE_URL` und legt Event- und Snapshot-Tabellen beim Start an. Artefakte liegen unter `MATHLAB_DATA_DIR/artifacts`. Die Runs bleiben über einen Neustart erhalten, weil Events, Snapshots und Artefakte dauerhaft gespeichert sind. Der Lean-Prüfer nutzt `MATHLAB_LEAN_IMAGE` (Standard `mathlab-lean:latest`). Der Tactic Generator braucht `MATHLAB_CLAUDE_CLI_VERSION` und `MATHLAB_MODEL`. Fehlen diese beiden Variablen, beantwortet der Server Lesezugriffe weiterhin, lehnt aber den Start eines Runs mit `503` ab, bevor ein Event geschrieben wird. Runs, die beim Beenden des Servers noch liefen, setzt er noch nicht fort (F-14.13). Der Compose-Dienst `backend` bleibt vorerst der Platzhalter.
+
 ## Leseweg
 
 Für einen Überblick genügen die Abschnitte 1, 4 und 19 von ARCH und die Abschnitte 1 und 20 von UI. Danach zeigen [ROADMAP.md](backlog/ROADMAP.md) und [BACKLOG.md](backlog/BACKLOG.md), was in welcher Reihenfolge entsteht.
