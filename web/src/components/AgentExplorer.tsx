@@ -11,6 +11,7 @@ import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 import { AgentCard } from "./AgentCard";
 import { AgentInspector } from "./AgentInspector";
+import { AgentUsageTable } from "./AgentUsageTable";
 import { VirtualList } from "./VirtualList";
 
 /** Row height of the agent list in pixels (geometry of the virtual list). */
@@ -124,6 +125,7 @@ export function AgentExplorerView({
           />
         </>
       )}
+      <AgentUsageTable events={events} />
     </>
   );
 }

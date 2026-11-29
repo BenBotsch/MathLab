@@ -23,7 +23,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.01 | Agentenliste mit Hierarchie und Status | `done` | P0 | M1 |
 | F-18.02 | Agentenkarte | `done` | P0 | M1 |
 | F-18.03 | Agent Execution Graph | `ready` | P1 | M1 |
-| F-18.04 | Toolaufrufe, Latenzen und Kosten | `ready` | P1 | M1 |
+| F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `todo` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
@@ -87,14 +87,14 @@ flowchart TD
 
 ### F-18.04 Toolaufrufe, Latenzen und Kosten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.02, F-23.05
 - Quelle: UI §12.1, §21 (Epic UI-05, Toolaufrufe, Modellnamen, Latenzen und Kosten)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/agentUsage.ts::agentUsage` summiert `usage.recorded` pro Agent mit derselben Regel wie `Usage.add` in `mathlab.run_metrics`: Aufrufe, Tokens, Aufrufe ohne Tokenangabe, Kosten, CPU- und GPU-Sekunden, Speicherhöchststand. Toolaufrufe werden über die `call_id` gepaart, mit Modell der Ausführung, Latenz zwischen `agent.tool.called` und `agent.tool.finished`, Ergebnisstatus, Tokens und Retry, wenn dasselbe Tool in derselben Ausführung nach einem Fehlschlag erneut aufgerufen wird. `web/src/components/AgentUsageTable.tsx` zeigt das unter der Agentenliste, fehlende Werte als „nicht erfasst“. Die gemeinsame Fixture `web/src/fixtures/agent-usage.json` prüfen `tests/test_agent_usage_fixture.py` gegen die Run-Kennzahlen des Servers (F-09.05) und `web/src/agentUsage.test.tsx` gegen den Client: Die Summen pro Agent stimmen überein. Annahme: Die Ereignisse tragen keine Kosten pro Toolaufruf, Kosten stehen deshalb pro Agent. Prüfungen 2026-11-29: ruff format und check sauber, mypy ohne Befund, pytest 1105 passed und 62 skipped; prettier sauber, tsc ohne Fehler, vitest 286 passed, vite build erfolgreich.
 
 Liste der Toolaufrufe pro Agent mit Modell, Latenz, Kosten, Ergebnisstatus und Retries.
 
-- [ ] Summen pro Agent stimmen mit den Run-Kennzahlen aus F-09.05 überein.
+- [x] Summen pro Agent stimmen mit den Run-Kennzahlen aus F-09.05 überein.
 
 ### F-18.05 Technischen Trace mit mathematischem Task verbinden
 

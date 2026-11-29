@@ -308,7 +308,9 @@ describe("live agent list", () => {
     };
     render(<AgentExplorer runId={RUN} fetchFn={fetchFn} retryMs={60_000} />);
     expect(await screen.findByText("Aktiv")).toBeDefined();
-    expect(screen.getByText("tactic")).toBeDefined();
+    expect(
+      within(screen.getByRole("list", { name: "Agenten" })).getByText("tactic"),
+    ).toBeDefined();
     expect(loads).toBe(1);
   });
 });

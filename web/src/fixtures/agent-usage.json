@@ -1,0 +1,195 @@
+{
+  "description": "Events of one run and the usage per agent the server run metrics (F-09.05) compute from them (F-18.04). tests/test_agent_usage_fixture.py checks the server, agentUsage.test.tsx the client.",
+  "events": [
+    {
+      "event_id": "598b0d69-51fd-523b-a7f2-c20b193ee580",
+      "sequence": 1,
+      "timestamp": "2026-11-29T12:00:00Z",
+      "type": "agent.started",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "planner",
+        "agent_version": "1.0.0",
+        "execution_id": "35c9cb07-a1a3-55b4-b7fd-cb7d9b4841d5",
+        "task_id": "t1",
+        "model": "local-llm-7b"
+      }
+    },
+    {
+      "event_id": "c73e6eb5-e3c3-50d2-95b8-e0980e1300f8",
+      "sequence": 2,
+      "timestamp": "2026-11-29T12:00:00.001000Z",
+      "type": "agent.started",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "agent_version": "2.1.0",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "task_id": "t2",
+        "parent_task_id": "t1",
+        "model": "local-llm-32b"
+      }
+    },
+    {
+      "event_id": "3dc40f44-9815-5d4c-b922-3bbda30ab4f2",
+      "sequence": 3,
+      "timestamp": "2026-11-29T12:00:02Z",
+      "type": "agent.tool.called",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "call_id": "843ca218-2a6a-55cf-9d3f-fc8a3e714b81",
+        "tool": "lean_check",
+        "parameters": {
+          "file": "a.lean"
+        }
+      }
+    },
+    {
+      "event_id": "71a5623c-566d-5bd8-8837-6ac9ba7b3945",
+      "sequence": 4,
+      "timestamp": "2026-11-29T12:00:02.500000Z",
+      "type": "usage.recorded",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "operation": "model.complete",
+        "model": "local-llm-32b",
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "cost": 0.5,
+        "cpu_seconds": 1.5
+      }
+    },
+    {
+      "event_id": "0114ab25-8bd6-5642-90b0-d7cf7c9b737f",
+      "sequence": 5,
+      "timestamp": "2026-11-29T12:00:04.250000Z",
+      "type": "agent.tool.finished",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "call_id": "843ca218-2a6a-55cf-9d3f-fc8a3e714b81",
+        "tool": "lean_check",
+        "ok": false
+      }
+    },
+    {
+      "event_id": "75bdeb0b-8e7d-57c0-b0d1-8bd20ff0c3d8",
+      "sequence": 6,
+      "timestamp": "2026-11-29T12:00:05Z",
+      "type": "agent.tool.called",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "call_id": "0017c1bc-769a-5645-9177-ebe4275766e7",
+        "tool": "lean_check",
+        "parameters": {
+          "file": "a.lean"
+        }
+      }
+    },
+    {
+      "event_id": "a6514106-17b1-5980-ab51-03eca22aa1f4",
+      "sequence": 7,
+      "timestamp": "2026-11-29T12:00:05.800000Z",
+      "type": "agent.tool.finished",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "call_id": "0017c1bc-769a-5645-9177-ebe4275766e7",
+        "tool": "lean_check",
+        "ok": true,
+        "tokens_used": 40
+      }
+    },
+    {
+      "event_id": "d62ef299-2a57-534a-9c9f-ec3945ab1edb",
+      "sequence": 8,
+      "timestamp": "2026-11-29T12:00:06Z",
+      "type": "usage.recorded",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "prover",
+        "execution_id": "61086e80-46b0-5b67-8cf3-94a45ce86feb",
+        "operation": "model.complete",
+        "model": "local-llm-32b",
+        "input_tokens": 300,
+        "output_tokens": null,
+        "cost": 0.25
+      }
+    },
+    {
+      "event_id": "72be515c-626d-5467-81fa-8d72a216c8f3",
+      "sequence": 9,
+      "timestamp": "2026-11-29T12:00:06.500000Z",
+      "type": "usage.recorded",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "planner",
+        "execution_id": "35c9cb07-a1a3-55b4-b7fd-cb7d9b4841d5",
+        "operation": "model.complete",
+        "model": "local-llm-7b"
+      }
+    },
+    {
+      "event_id": "cc8f9901-23e7-58e6-ae10-d0eabf0e2909",
+      "sequence": 10,
+      "timestamp": "2026-11-29T12:00:07Z",
+      "type": "agent.tool.called",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "planner",
+        "execution_id": "35c9cb07-a1a3-55b4-b7fd-cb7d9b4841d5",
+        "call_id": "809a1710-fa1c-5422-9455-7c6c8dac02d0",
+        "tool": "lemma_search",
+        "parameters": {}
+      }
+    }
+  ],
+  "usage_by_agent": {
+    "planner": {
+      "calls": 1,
+      "tokens": 0,
+      "calls_without_token_count": 1,
+      "cost": null,
+      "cpu_seconds": null,
+      "gpu_seconds": null,
+      "peak_memory_bytes": null
+    },
+    "prover": {
+      "calls": 2,
+      "tokens": 1320,
+      "calls_without_token_count": 0,
+      "cost": 0.75,
+      "cpu_seconds": 1.5,
+      "gpu_seconds": null,
+      "peak_memory_bytes": null
+    }
+  }
+}
