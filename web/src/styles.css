@@ -488,3 +488,32 @@ th {
   align-items: center;
   gap: var(--space-1);
 }
+
+/* Collapse and focus of the proof graph (F-16.03). */
+.proof-node-collapse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.proof-node-collapse button,
+.proof-graph-focus button {
+  background: var(--color-background);
+  color: var(--color-text);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--size-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.proof-node-hidden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proof-graph-focus {
+  margin: 0 0 var(--space-2);
+}

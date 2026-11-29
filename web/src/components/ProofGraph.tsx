@@ -1,6 +1,6 @@
 import "@xyflow/react/dist/style.css";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getProofGraph,
   watchRun,
@@ -16,7 +16,7 @@ import {
   toFlow,
 } from "../proofGraph";
 import { loadProjection, project, type EventProjection } from "../state";
-import { ProofNode } from "./ProofNode";
+import { ProofNode, ToggleCollapse } from "./ProofNode";
 
 const NODE_TYPES = { proof: ProofNode };
 
@@ -56,28 +56,55 @@ export function ProofGraphView({
   events: readonly EventEnvelope[];
   server?: ProofGraphResponse | null;
 }) {
-  const flow = useMemo(
-    () => toFlow(buildProofGraph(events), goalStatus(server)),
-    [events, server],
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [focus, setFocus] = useState<string | null>(null);
+  const toggle = useCallback(
+    (id: string) =>
+      setCollapsed((old) => {
+        const next = new Set(old);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    [],
   );
+  const flow = useMemo(
+    () =>
+      toFlow(buildProofGraph(events), goalStatus(server), { collapsed, focus }),
+    [events, server, collapsed, focus],
+  );
+  const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   return (
     <section className="proof-graph" aria-label="Proof Search Graph">
       <h3>Beweisgraph</h3>
       <EdgeLegend />
+      {focused && (
+        <p className="proof-graph-focus">
+          Fokus auf Teilgraph{" "}
+          <button type="button" onClick={() => setFocus(null)}>
+            Ganzen Graphen zeigen
+          </button>
+        </p>
+      )}
       {flow.nodes.length === 0 ? (
         <p className="placeholder">Noch keine Knoten im Beweisgraphen.</p>
       ) : (
         <div className="proof-graph-canvas">
-          <ReactFlow
-            nodes={flow.nodes}
-            edges={flow.edges}
-            nodeTypes={NODE_TYPES}
-            fitView
-            nodesConnectable={false}
-          >
-            <Background />
-            <Controls />
-          </ReactFlow>
+          <ToggleCollapse.Provider value={toggle}>
+            <ReactFlow
+              // A new focus mounts a new canvas, so fitView frames the shown subgraph.
+              key={focused ? focus : ""}
+              nodes={flow.nodes}
+              edges={flow.edges}
+              nodeTypes={NODE_TYPES}
+              fitView
+              nodesConnectable={false}
+              zoomOnDoubleClick={false}
+              onNodeDoubleClick={(_, node) => setFocus(node.id)}
+            >
+              <Background />
+              <Controls />
+            </ReactFlow>
+          </ToggleCollapse.Provider>
         </div>
       )}
     </section>

@@ -189,22 +189,32 @@ export function buildProofGraph(
   return { nodes: [...nodes.values()], edges };
 }
 
-const COLUMN = 260;
-const ROW = 190;
+export const COLUMN = 260;
+export const ROW = 190;
 
-/**
- * Place nodes in layers below their parent. A placeholder layout until F-16.03 brings real
- * layouts; it keeps siblings apart and is deterministic.
- */
-function positions(
-  model: ProofGraphModel,
-): Map<string, { x: number; y: number }> {
+/** Children of each node in the tree of `parent` links; roots are under `null`. */
+function childrenOf(
+  nodes: readonly GraphNode[],
+): Map<string | null, GraphNode[]> {
   const children = new Map<string | null, GraphNode[]>();
-  for (const node of model.nodes) {
+  for (const node of nodes) {
     const list = children.get(node.parent) ?? [];
     list.push(node);
     children.set(node.parent, list);
   }
+  return children;
+}
+
+/**
+ * Hierarchical layout (UI §4.4, F-16.03): each node sits one row below its parent, every leaf gets
+ * its own column and a parent is centred over its children, so subtrees never overlap. Only the
+ * given nodes are placed, so a collapsed subtree frees its space. Deterministic in event order.
+ */
+export function hierarchicalLayout(
+  nodes: readonly GraphNode[],
+): Map<string, { x: number; y: number }> {
+  const ids = new Set(nodes.map((n) => n.id));
+  const children = childrenOf(nodes);
   const placed = new Map<string, { x: number; y: number }>();
   let column = 0;
   const visit = (node: GraphNode, depth: number): number => {
@@ -219,8 +229,67 @@ function positions(
     placed.set(node.id, { x, y: depth * ROW });
     return x;
   };
-  for (const root of children.get(null) ?? []) visit(root, 0);
+  for (const node of nodes)
+    if (node.parent === null || !ids.has(node.parent)) visit(node, 0);
   return placed;
+}
+
+/** All nodes below `id` in the tree of `parent` links, without `id` itself. */
+export function descendants(model: ProofGraphModel, id: string): Set<string> {
+  const children = childrenOf(model.nodes);
+  const found = new Set<string>();
+  const stack = [id];
+  while (stack.length > 0)
+    for (const kid of children.get(stack.pop()!) ?? [])
+      if (!found.has(kid.id)) {
+        found.add(kid.id);
+        stack.push(kid.id);
+      }
+  return found;
+}
+
+/** Order in which a status dominates the aggregate of a collapsed subtree; most urgent first. */
+const AGGREGATE_ORDER: readonly ProofNodeStatus[] = [
+  "REFUTED",
+  "FAILED",
+  "RUNNING",
+  "WAITING",
+  "CONJECTURED",
+  "ABANDONED",
+  "VERIFIED",
+];
+
+/** What a collapsed node says about the subtree it hides. */
+export interface HiddenSummary {
+  /** Number of hidden nodes of any kind. */
+  readonly count: number;
+  /** Aggregated status of the hidden goals; `null` if no goal is hidden. */
+  readonly status: ProofNodeStatus | null;
+  /** Hidden goals per status. */
+  readonly byStatus: Partial<Record<ProofNodeStatus, number>>;
+}
+
+/**
+ * Aggregate the hidden goals: `VERIFIED` only if every hidden goal is verified, otherwise the most
+ * urgent status present. A goal without server status counts as `WAITING`, and so does an
+ * unproven `VERIFIED` (see `goalStatus`), so the aggregate never claims more than the parts.
+ */
+export function summarizeHidden(
+  model: ProofGraphModel,
+  hidden: ReadonlySet<string>,
+  status: ReadonlyMap<string, ShownStatus>,
+): HiddenSummary {
+  const byStatus: Partial<Record<ProofNodeStatus, number>> = {};
+  for (const node of model.nodes)
+    if (hidden.has(node.id) && node.kind === "GOAL") {
+      const s = status.get(node.id)?.status ?? "WAITING";
+      byStatus[s] = (byStatus[s] ?? 0) + 1;
+    }
+  return {
+    count: hidden.size,
+    status: AGGREGATE_ORDER.find((s) => byStatus[s] !== undefined) ?? null,
+    byStatus,
+  };
 }
 
 /** Status of a goal as shown; `unproven` marks a server `VERIFIED` without a checker result. */
@@ -275,17 +344,51 @@ export interface FlowNodeData extends Record<string, unknown> {
    */
   priority: number | null;
   estimate: number | null;
+  /** Number of direct children, so the node can offer to collapse them. */
+  childCount: number;
+  /** Set while the node is collapsed: what it hides. */
+  hidden: HiddenSummary | null;
+}
+
+export interface FlowOptions {
+  /** Nodes whose subtrees are hidden (F-16.03). */
+  readonly collapsed?: ReadonlySet<string>;
+  /** Show only this node and its subtree; `null` shows the whole graph. */
+  readonly focus?: string | null;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
 export function toFlow(
   model: ProofGraphModel,
   status: ReadonlyMap<string, ShownStatus> = new Map(),
+  { collapsed = new Set(), focus = null }: FlowOptions = {},
 ): {
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
 } {
-  const placed = positions(model);
+  let shown = model.nodes;
+  if (focus !== null && model.nodes.some((n) => n.id === focus)) {
+    const keep = descendants(model, focus).add(focus);
+    shown = shown.filter((n) => keep.has(n.id));
+  }
+  const hiddenBy = new Map<string, Set<string>>();
+  const hidden = new Set<string>();
+  for (const node of shown)
+    if (collapsed.has(node.id) && !hidden.has(node.id)) {
+      const below = descendants(model, node.id);
+      hiddenBy.set(node.id, below);
+      for (const id of below) hidden.add(id);
+    }
+  // A collapsed node inside an already hidden subtree reports nothing.
+  for (const id of [...hiddenBy.keys()])
+    if (hidden.has(id)) hiddenBy.delete(id);
+  shown = shown.filter((n) => !hidden.has(n.id));
+  const visible = new Set(shown.map((n) => n.id));
+  const placed = hierarchicalLayout(shown);
+  const childCount = new Map<string, number>();
+  for (const node of model.nodes)
+    if (node.parent !== null)
+      childCount.set(node.parent, (childCount.get(node.parent) ?? 0) + 1);
   const byId = new Map(model.nodes.map((n) => [n.id, n]));
   const open = (goal: string) =>
     model.nodes.filter(
@@ -295,7 +398,7 @@ export function toFlow(
         byId.get(n.parent)?.parent === goal &&
         status.get(n.id)?.status !== "VERIFIED",
     ).length;
-  const nodes = model.nodes.map(
+  const nodes = shown.map(
     (node): Node<FlowNodeData> => ({
       id: node.id,
       type: "proof",
@@ -310,29 +413,35 @@ export function toFlow(
         openSubgoals: node.kind === "GOAL" ? open(node.id) : null,
         priority: null,
         estimate: null,
+        childCount: childCount.get(node.id) ?? 0,
+        hidden: hiddenBy.has(node.id)
+          ? summarizeHidden(model, hiddenBy.get(node.id)!, status)
+          : null,
       },
       className: `proof-node proof-node-${node.kind.toLowerCase()}`,
     }),
   );
-  const edges = model.edges.map((edge): Edge => {
-    const style = EDGE_STYLE[edge.kind];
-    return {
-      id: edge.id,
-      source: edge.source,
-      target: edge.target,
-      label: style.label,
-      ariaLabel: `${style.label}: ${edge.source} → ${edge.target}`,
-      className: `proof-edge proof-edge-${edge.kind.toLowerCase()}`,
-      data: { kind: edge.kind },
-      style: {
-        stroke: style.color,
-        strokeWidth: style.width,
-        ...(style.dash ? { strokeDasharray: style.dash } : {}),
-      },
-      labelStyle: { fill: style.color },
-      markerEnd: { type: MarkerType.ArrowClosed, color: style.color },
-    };
-  });
+  const edges = model.edges
+    .filter((e) => visible.has(e.source) && visible.has(e.target))
+    .map((edge): Edge => {
+      const style = EDGE_STYLE[edge.kind];
+      return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        label: style.label,
+        ariaLabel: `${style.label}: ${edge.source} → ${edge.target}`,
+        className: `proof-edge proof-edge-${edge.kind.toLowerCase()}`,
+        data: { kind: edge.kind },
+        style: {
+          stroke: style.color,
+          strokeWidth: style.width,
+          ...(style.dash ? { strokeDasharray: style.dash } : {}),
+        },
+        labelStyle: { fill: style.color },
+        markerEnd: { type: MarkerType.ArrowClosed, color: style.color },
+      };
+    });
   return { nodes, edges };
 }
 

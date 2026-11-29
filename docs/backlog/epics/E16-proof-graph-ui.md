@@ -22,7 +22,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | --- | --- | --- | --- | --- |
 | F-16.01 | Viewmodell für AND- und OR-Ziele | `done` | P0 | M1 |
 | F-16.02 | Custom Nodes mit Status | `done` | P0 | M1 |
-| F-16.03 | Zoom, Pan, Collapse und Layouts | `ready` | P0 | M1 |
+| F-16.03 | Zoom, Pan, Collapse und Layouts | `done` | P0 | M1 |
 | F-16.04 | Graphfilter | `ready` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `ready` | P0 | M1 |
@@ -30,6 +30,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `ready` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
+| F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
 
 ## Features
 
@@ -80,14 +81,14 @@ Knoten zeigen Kurztitel oder Zielaussage, Methode, Verifikations- und Arbeitssta
 
 ### F-16.03 Zoom, Pan, Collapse und Layouts
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1, weitere Layouts M2
+- Status: `done` · Priorität: P0 · Meilenstein: M1, weitere Layouts M2
 - Abhängigkeiten: F-16.02
 - Quelle: UI §4.4, §21 (Epic UI-03)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Zoom und Pan liefert React Flow (Mausrad, Ziehen, `Controls`). `toFlow` in `web/src/proofGraph.ts` nimmt `collapsed` und `focus` entgegen. Ein eingeklappter Knoten verbirgt seinen Teilbaum samt Kanten und trägt `hidden` mit Zahl der verborgenen Knoten, Teilzielen je Status und aggregiertem Status (`summarizeHidden`): `VERIFIED` nur, wenn alle verborgenen Ziele verifiziert sind, sonst der dringlichste Status (Widerlegt, Fehlgeschlagen, Läuft, Wartet, Vermutung, Aufgegeben); ein unbelegtes `VERIFIED` zählt als Wartet. Der Knoten zeigt „N verborgen“ mit `NodeStatusBadge` und die Aufschlüsselung als Tooltip, der Knopf Ein-/Ausklappen schaltet um. Doppelklick fokussiert den Teilgraph des Knotens, „Ganzen Graphen zeigen“ hebt den Fokus auf. `hierarchicalLayout` ersetzt das Platzhalterlayout: eigene Spalte je Blatt, Eltern mittig, eine Zeile je Ebene, ohne Überlappung, und belegt nur sichtbare Knoten. Die Layouts nach Methode, Zeit und Abhängigkeit (M2) sind als F-16.11 erfasst. `web/src/proofGraph.test.tsx` deckt Layout, Einklappen mit Kanten, Aggregat, unbelegtes `VERIFIED`, Umschalten am Knoten und Fokus ab. Sichtprüfung am 2026-11-29 in Headless Chrome, hell und dunkel: eingeklappte Expansion zeigt „2 verborgen“ mit Wartet und „Verifiziert: 1, Wartet: 1“. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (11 Dateien, 132 Tests), `pnpm build` und `pnpm check-pins` grün. Python unverändert.
 
 Zoom, Pan, Ein- und Ausklappen von Teilzielen, Fokus auf Teilgraph per Doppelklick. Layout hierarchisch in M1, nach Methode, Zeit und Abhängigkeit in M2.
 
-- [ ] Ein eingeklappter Teilgraph zeigt die Zahl verborgener Knoten und ihren aggregierten Status.
+- [x] Ein eingeklappter Teilgraph zeigt die Zahl verborgener Knoten und ihren aggregierten Status.
 
 ### F-16.04 Graphfilter
 
@@ -166,3 +167,14 @@ Nur sichtbare Knoten rendern, Teilgraphen standardmäßig zusammenfassen, Level 
 Kein Event trägt bisher Priorität oder geschätzte Lösbarkeit eines Knotens. Der Knoten aus F-16.02 zeigt beide Felder, sobald sie geliefert werden. Benötigt wird ein Event oder ein Feld der Projektion, das beide Werte mit Herkunft liefert, und ihre Übernahme in das Viewmodell.
 
 - [ ] Priorität und Lösbarkeit eines Knotens erscheinen nach einem Event im Graphen, die Lösbarkeit als Schätzung gekennzeichnet.
+
+### F-16.11 Layouts nach Methode, Zeit und Abhängigkeit
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-16.03
+- Quelle: UI §4.4 (Layout)
+- Bearbeiter: offen · Nachweise: offen
+
+F-16.03 liefert das hierarchische Layout. Ergänzt werden die Layouts nach Methode, nach Zeit und nach Abhängigkeit mit einer Auswahl im Graphen; Einklappen und Fokus bleiben in jedem Layout wirksam.
+
+- [ ] Jedes der drei Layouts ordnet die Knoten ohne Überlappung nach seinem Kriterium und lässt sich im Graphen wählen.

@@ -132,7 +132,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §4.1 | Struktur des Beweisgraphen | F-08.02, F-16.01 |  |
 | §4.2 | Darstellung der Proof-Knoten | F-16.02, F-16.10 |  |
 | §4.3 | Knotenstatus | F-01.07, F-15.06, F-16.02 |  |
-| §4.4 | Interaktionen | F-16.03, F-16.04, F-16.06, F-16.07, F-16.08 |  |
+| §4.4 | Interaktionen | F-16.03, F-16.04, F-16.06, F-16.07, F-16.08, F-16.11 |  |
 | §5 | Agent Execution Graph und Agent Explorer | F-18.03 |  |
 | §5.1 | Beispiel | F-18.03 |  |
 | §5.2 | Agentenkarte | F-07.15, F-18.02 |  |

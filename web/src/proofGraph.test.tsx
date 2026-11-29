@@ -1,4 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
 import {
@@ -13,7 +19,10 @@ import {
   buildProofGraph,
   EDGE_KINDS,
   EDGE_STYLE,
+  COLUMN,
   goalStatus,
+  hierarchicalLayout,
+  ROW,
   toFlow,
   type FlowNodeData,
 } from "./proofGraph";
@@ -247,6 +256,8 @@ describe("node status", () => {
     openSubgoals: 2,
     priority: null,
     estimate: null,
+    childCount: 0,
+    hidden: null,
     ...over,
   });
 
@@ -445,5 +456,90 @@ describe("graph deltas", () => {
     render(<ProofGraph runId={runId} fetchFn={fetchFn} retryMs={60_000} />);
     expect(await screen.findByText("Verifiziert")).toBeDefined();
     expect(calls.graph).toBe(2);
+  });
+});
+
+describe("collapse, focus and layout", () => {
+  const nodeOf = (title: string) =>
+    screen.getByText(title).closest(".react-flow__node") as HTMLElement;
+
+  it("lays out the tree without overlap, each node one row below its parent", () => {
+    const model = buildProofGraph(reference());
+    const placed = hierarchicalLayout(model.nodes);
+    expect(placed.size).toBe(model.nodes.length);
+    const cells = new Set([...placed.values()].map((p) => `${p.x}/${p.y}`));
+    expect(cells.size).toBe(placed.size);
+    for (const node of model.nodes) {
+      if (node.parent === null) continue;
+      expect(placed.get(node.id)!.y).toBe(placed.get(node.parent)!.y + ROW);
+    }
+    const sameRow = [...placed.values()].map((p) => p);
+    for (const a of sameRow)
+      for (const b of sameRow)
+        if (a !== b && a.y === b.y)
+          expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(COLUMN / 2);
+  });
+
+  it("hides a collapsed subtree with its edges and reports count and aggregated status", () => {
+    const status = goalStatus(
+      server(
+        { P: "RUNNING", D: "VERIFIED", E: "VERIFIED", F: "FAILED" },
+        {
+          D: "vr",
+          E: "vr",
+        },
+      ),
+    );
+    const model = buildProofGraph(reference());
+    const { nodes, edges } = toFlow(model, status, {
+      collapsed: new Set(["B"]),
+    });
+    const ids = nodes.map((n) => n.id);
+    expect(ids).not.toContain("E");
+    expect(ids).not.toContain("F");
+    expect(edges.some((e) => [e.source, e.target].includes("F"))).toBe(false);
+    const b = nodes.find((n) => n.id === "B")!.data.hidden;
+    expect(b).toEqual({
+      count: 2,
+      status: "FAILED",
+      byStatus: { VERIFIED: 1, FAILED: 1 },
+    });
+    const a = toFlow(model, status, { collapsed: new Set(["A"]) }).nodes.find(
+      (n) => n.id === "A",
+    )!.data.hidden;
+    expect(a?.status).toBe("VERIFIED");
+  });
+
+  it("never aggregates an unproven VERIFIED as verified", () => {
+    const status = goalStatus(server({ D: "VERIFIED" }));
+    const { nodes } = toFlow(buildProofGraph(reference()), status, {
+      collapsed: new Set(["A"]),
+    });
+    expect(nodes.find((n) => n.id === "A")!.data.hidden?.status).toBe(
+      "WAITING",
+    );
+  });
+
+  it("collapses and expands from the node", () => {
+    render(<ProofGraphView events={reference()} />);
+    const node = nodeOf("Induktionsbeweis");
+    fireEvent.click(within(node).getByText("Einklappen"));
+    expect(screen.queryByText("Induktionsschritt")).toBeNull();
+    expect(
+      within(nodeOf("Induktionsbeweis")).getByText("2 verborgen"),
+    ).toBeDefined();
+    fireEvent.click(within(nodeOf("Induktionsbeweis")).getByText("Ausklappen"));
+    expect(screen.getByText("Induktionsschritt")).toBeDefined();
+  });
+
+  it("focuses the subgraph of a double-clicked node and returns to the whole graph", () => {
+    render(<ProofGraphView events={reference()} />);
+    fireEvent.doubleClick(nodeOf("Induktionsbeweis"));
+    expect(screen.queryByText("Haupttheorem")).toBeNull();
+    expect(screen.getByText("Induktionsanfang")).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ganzen Graphen zeigen" }),
+    );
+    expect(screen.getByText("Haupttheorem")).toBeDefined();
   });
 });
