@@ -10,6 +10,7 @@ import {
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 import { AgentCard } from "./AgentCard";
+import { AgentInspector } from "./AgentInspector";
 import { VirtualList } from "./VirtualList";
 
 /** Row height of the agent list in pixels (geometry of the virtual list). */
@@ -114,7 +115,15 @@ export function AgentExplorerView({
           />
         )}
       />
-      {card && <AgentCard execution={card.execution} />}
+      {card && (
+        <>
+          <AgentCard execution={card.execution} />
+          <AgentInspector
+            events={events}
+            executionId={card.execution.executionId}
+          />
+        </>
+      )}
     </>
   );
 }

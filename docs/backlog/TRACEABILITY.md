@@ -144,7 +144,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7 | Inspector und mathematische Detailansichten | keine | Oberabschnitt, siehe Unterabschnitte |
 | §7.1 | Inspector für Beweisschritte | F-13.06, F-17.01, F-17.02, F-17.03, F-17.04, F-17.05, F-17.06, F-17.07, F-17.11, F-17.12 |  |
 | §7.2 | Inspector für mathematische Hypothesen | F-17.08 |  |
-| §7.3 | Inspector für Agenten | F-17.09, F-24.02 |  |
+| §7.3 | Inspector für Agenten | F-17.09, F-17.13, F-24.02 |  |
 | §8 | Echtzeitereignisse und Timeline | keine | Oberabschnitt, siehe Unterabschnitte |
 | §8.1 | Event-Beispiele | F-02.02, F-16.05, F-19.01 |  |
 | §8.2 | Timeline-Ansichten | F-19.03 |  |

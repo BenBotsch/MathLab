@@ -28,10 +28,11 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.06 | Versionen, Ressourcen und Retries | `done` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
-| F-17.09 | Agenten-Inspector | `ready` | P1 | M1 |
+| F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `todo` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
+| F-17.13 | Toolrechte im Agenten-Inspector | `todo` | P1 | M1 |
 
 ## Features
 
@@ -125,14 +126,14 @@ Ursprünglicher Wortlaut und formale Version, Definitionsbereiche und Voraussetz
 
 ### F-17.09 Agenten-Inspector
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.02
 - Quelle: UI §7.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/agentInspector.ts::agentHistory` sammelt für eine Agentenausführung Subtasks (`agent.started` mit passender `parent_task_id`), Toolaufrufe mit Parametern und Ergebnis, Statuswechsel mit Grund, die genutzten Ressourcen aus `resource.used` (Kontext und abgerufene Lemmata) und die gemeldeten Ergebnisse aus `agent.result.reported` mit Methode, offenen Zielen, nächstem Schritt und herabgestuften Teilen. Retries sind Wechsel von `FAILED` zurück auf `RUNNING`. `web/src/components/AgentInspector.tsx` erscheint unter der Agentenkarte, ist mit „Strukturierte Ausgaben“ beschriftet und weist darauf hin, dass kein Mitschnitt interner Gedanken des Modells gezeigt wird (UI §7.3). Fehlgeschlagene Toolaufrufe und Statuswechsel auf `FAILED` sind als Fehler beschriftet. `web/src/agentInspector.test.tsx` belegt die Beschriftung, den Verlauf, die Retries, die Ressourcen und dass nur Ergebnisse derselben Aufgabe gezeigt werden. Annahme: Toolrechte tragen die Ereignisse nicht, die Ansicht zeigt „nicht erfasst“ (F-17.13). Prüfungen 2026-11-29: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 281 passed, vite build erfolgreich.
 
 Rolle, Toolrechte, Modellversion, Auftrag, Verlauf von Subtasks und Toolaufrufen, verwendeter Kontext und abgerufene Lemmata, explizite Planungsartefakte und Begründungszusammenfassungen, technische Fehler und Retry-Historie.
 
-- [ ] Die Ansicht ist mit „strukturierte Ausgaben“ beschriftet und nicht als Gedankenmitschnitt.
+- [x] Die Ansicht ist mit „strukturierte Ausgaben“ beschriftet und nicht als Gedankenmitschnitt.
 
 ### F-17.10 Anzeige „Warum ist dieser Schritt gültig?“
 
@@ -168,3 +169,15 @@ Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Tex
 
 - [ ] Der Diff zeigt auch die offenen Ziele, die der Schritt nicht berührt, als unverändert.
 - [ ] Zustandstext und Fingerprint stammen aus demselben Schritt.
+
+### F-17.13 Toolrechte im Agenten-Inspector
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-17.09
+- Quelle: UI §7.3
+- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.09: `agent.started` trägt die Toolrechte der Ausführung nicht, der Agenten-Inspector zeigt deshalb „nicht erfasst“.
+
+Die Toolrechte einer Agentenausführung (`ToolGrant` aus `mathlab.permissions`) werden beim Start als Ereignis festgehalten und im Agenten-Inspector gezeigt.
+
+- [ ] Der Inspector zeigt die Toolrechte aus dem Ereignis derselben Ausführung.
+- [ ] Ohne erfasste Toolrechte bleibt die Anzeige „nicht erfasst“.
