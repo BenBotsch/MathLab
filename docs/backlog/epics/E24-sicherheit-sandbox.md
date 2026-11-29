@@ -28,7 +28,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.06 | Ressourcenquoten und Early Stopping | `ready` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
-| F-24.09 | Risikoregister | `ready` | P0 | M1 |
+| F-24.09 | Risikoregister | `done` | P0 | M1 |
 
 ## Features
 
@@ -125,10 +125,12 @@ CI prüft Datensatz-, Modell- und Experiment-Provenienz sowie ausführbare Agent
 
 ### F-24.09 Risikoregister
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: keine
 - Quelle: ARCH §21
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: - `tests/test_risk_register.py` liest die Registertabelle aus F-24.09 und alle Epic-Dateien: genau 13 Risiken aus ARCH §21, jedes zugeordnete Feature existiert und hat mindestens ein Akzeptanzkriterium (15 Tests bestanden). Mit `-s` gibt der Test den Stand je Risiko aus (behandelt oder offene Features).
+- Erste Überprüfung am 2026-11-29 im Prüfprotokoll von F-24.09 eingetragen: 5 Risiken behandelt, 8 offen. Das Verfahren für den Meilenstein-Abschluss steht in F-24.09 und in ROADMAP „Pflege“.
+- `ruff format --check`, `ruff check`, `mypy`: ohne Befund. `pytest`: 1093 passed, 62 skipped.
 
 Die 13 Risiken aus ARCH §21 sind auf Features abgebildet. Ein Risiko gilt als behandelt, wenn alle zugeordneten Features `done` sind.
 
@@ -148,5 +150,11 @@ Die 13 Risiken aus ARCH §21 sind auf Features abgebildet. Ein Risiko gilt als b
 | Inkonsistente Ergebnisse verschiedener Toolversionen | Environment- und Artefakt-Fingerprints | F-00.03, F-04.09 |
 | Unterschiedliche Softwarelizenzen | Lizenzinventar und Redistribution-Review | F-00.07 |
 
-- [ ] Jedes Risiko hat mindestens ein Feature mit einem Akzeptanzkriterium, das die Gegenmaßnahme prüft.
-- [ ] Das Register wird bei jedem Meilenstein-Abschluss überprüft.
+Überprüfung: `tests/test_risk_register.py` prüft bei jedem Testlauf, dass die Tabelle 13 Risiken enthält und jedes zugeordnete Feature existiert und Akzeptanzkriterien hat. Bei jedem Meilenstein-Abschluss wird `uv run pytest -s tests/test_risk_register.py` ausgeführt und der ausgegebene Stand unten eingetragen.
+
+| Datum | Anlass | Behandelt | Offen |
+| --- | --- | --- | --- |
+| 2026-11-29 | Anlage des Registers (M1 laufend) | Trivial korrektes Ziel, versteckte `sorry`/Axiome, numerische Evidenz, gefährlicher Code, Toolversionen | Übersetzung (F-03.04, F-20.11), Quellen (F-13.03), Reward Hacking (F-12.04, F-12.05, F-09.07), Memory (F-10.04, F-10.08), Leakage (F-11.08, F-03.08), Rechenkosten (F-24.06), Modellregression (F-12.11, F-12.13), Lizenzen (F-00.07) |
+
+- [x] Jedes Risiko hat mindestens ein Feature mit einem Akzeptanzkriterium, das die Gegenmaßnahme prüft.
+- [x] Das Register wird bei jedem Meilenstein-Abschluss überprüft.

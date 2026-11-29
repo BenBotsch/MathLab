@@ -220,4 +220,4 @@ Exit-Kriterien aus UI §20, Stufe 3:
 
 ## Pflege
 
-Bei jedem Meilenstein-Abschluss wird das Risikoregister in F-24.09 überprüft. Ein Feature wechselt den Meilenstein nur mit einem Vermerk im Feature und einer Anpassung dieser Datei. Ändert sich ein Status, eine Priorität oder eine Abhängigkeit, werden die Tabellen dieser Datei nachgezogen.
+Bei jedem Meilenstein-Abschluss wird das Risikoregister in F-24.09 überprüft: `uv run pytest -s tests/test_risk_register.py` ausführen und den Stand in das Prüfprotokoll von F-24.09 eintragen. Ein Feature wechselt den Meilenstein nur mit einem Vermerk im Feature und einer Anpassung dieser Datei. Ändert sich ein Status, eine Priorität oder eine Abhängigkeit, werden die Tabellen dieser Datei nachgezogen.
