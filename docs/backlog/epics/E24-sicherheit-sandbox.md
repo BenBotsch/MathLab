@@ -25,7 +25,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
-| F-24.06 | Ressourcenquoten und Early Stopping | `todo` | P0 | M1 |
+| F-24.06 | Ressourcenquoten und Early Stopping | `ready` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
 | F-24.09 | Risikoregister | `ready` | P0 | M1 |
@@ -91,7 +91,7 @@ Inhalte aus Papers, Datensätzen und Toolausgaben werden als Daten behandelt, ni
 
 ### F-24.06 Ressourcenquoten und Early Stopping
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-08.04, F-23.05
 - Quelle: ARCH §21 (unkontrollierte Rechenkosten); UI §18.3 (Ressourcenverbrauch durch Benutzeraktionen)
 - Bearbeiter: offen · Nachweise: offen

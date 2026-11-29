@@ -24,7 +24,7 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | F-23.02 | OpenTelemetry-Spans | `ready` | P1 | M2 |
 | F-23.03 | Langfuse-Anbindung | `todo` | P2 | M2 |
 | F-23.04 | Verknüpfung technischer und mathematischer Traces | `todo` | P1 | M2 |
-| F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `ready` | P0 | M1 |
+| F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
 
 ## Features
 
@@ -74,12 +74,16 @@ Spans tragen `run_id`, `branch_id`, `proof_node_id` und `attempt_id`. Mathematis
 
 ### F-23.05 Strukturiertes Logging, Ressourcen- und Kostenerfassung
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-23.01, F-07.01
 - Quelle: UI §12.1 (CPU, GPU, Speicher, Token); ARCH §9.2, §17.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: - Neues Event `usage.recorded` (`UsageRecorded`: Agent, Execution, Operation, Modell, Ein- und Ausgabetokens, Kosten, CPU- und GPU-Sekunden, Spitzenspeicher; nicht gemessen ist `None`, nicht 0). Es wird nur vom Orchestrator über `AgentContext.record_usage` geschrieben (`ORCHESTRATOR_EVENTS`); der Tactic Generator meldet jeden Modellaufruf.
+- `RunMetrics` beziehen Tokens, Kosten, CPU, GPU und Speicher aus diesen Events, summiert pro Run und pro Agent (`usage_by_agent`, `Usage`), dazu `calls_without_token_count`. Tokens aus `proof.attempt.finished` werden nicht mehr addiert (keine Doppelzählung); `attempts_without_token_count` bleibt. Test `test_resources_and_costs_come_only_from_usage_records` und das erweiterte Szenario in `tests/test_run_metrics.py`, inklusive Präfix-Neuberechnung.
+- JSON-Logs: `JsonLogFormatter` (Zeit, Level, Logger, Trace-ID, Nachricht, Exception) und `configure_logging` im Server. Werte secret-benannter Umgebungsvariablen (z. B. `MATHLAB_DATABASE_URL`, `*_API_KEY`) werden maskiert. Gemeinsame Secret-Erkennung in `src/mathlab/core/secrets.py`, auch von F-20.10 genutzt. Test `test_json_logs_carry_the_trace_id_and_never_a_known_secret`: ein bekanntes Test-Secret erscheint weder in Nachricht noch Exception.
+- Annahme: Kosten sind Anbieterangaben ohne Währungsumrechnung (ADR-0003); der Claude-CLI-Adapter meldet bisher keine Kosten und keine CPU/GPU-Zeit, diese bleiben `None` (F-09.08 bleibt offen für die Messung).
+- `ruff format --check`, `ruff check`, `mypy`: ohne Befund. `pytest`: 1078 passed, 62 skipped. `openapi-v1.json` und `event-types.md` neu erzeugt, `vitest src/api.test.ts` grün.
 
 JSON-Logs mit Trace-ID sowie Erfassung von CPU, GPU, Speicher, Token und Modellkosten pro Aufruf, aggregiert pro Agent und Run.
 
-- [ ] Run-Kennzahlen aus F-09.05 beziehen Ressourcen und Kosten aus dieser Erfassung.
-- [ ] Ein Test prüft, dass ein bekanntes Test-Secret nicht in Logs erscheint.
+- [x] Run-Kennzahlen aus F-09.05 beziehen Ressourcen und Kosten aus dieser Erfassung.
+- [x] Ein Test prüft, dass ein bekanntes Test-Secret nicht in Logs erscheint.

@@ -16,10 +16,13 @@ Definitions:
   ``UNCLASSIFIED``.
 * Times are seconds from the run's first event to the first ``lemma.verified`` or
   ``proof.completed``.
-* Tokens sum the measured input and output tokens of finished attempts; attempts that report
-  ``None`` are counted in ``attempts_without_token_count`` instead of being read as 0. Memory is
-  the largest reported peak.
-* CPU and GPU time are ``None``: no event carries them yet (see F-09.08).
+* Resources and costs come from ``usage.recorded``, one event per call (F-23.05): tokens, cost,
+  CPU and GPU seconds are summed per run and per agent (``usage_by_agent``). A call without a
+  token count is counted in ``calls_without_token_count`` instead of being read as 0. Cost, CPU
+  and GPU stay ``None`` until a call reports them (ADR-0003: not measured is not free).
+  ``attempts_without_token_count`` still counts finished attempts that report no tokens; their
+  token figures are not added, because the calls already carry them. Memory is the largest peak
+  reported by a call or an attempt.
 * ``estimated_solvability`` is an ``Estimate`` (F-12.03 will provide calibrated values), never a
   verified quantity (UI §12.2).
 """
@@ -42,6 +45,7 @@ from mathlab.core.event_types import (
     ProofStepRejected,
     ProofStepVerified,
     ProofVerificationFailed,
+    UsageRecorded,
     validate_payload,
 )
 from mathlab.core.status import AgentStatus, ProofNodeStatus
@@ -69,6 +73,39 @@ class Estimate(_View):
     source_attempt_id: UUID
 
 
+class Usage(_View):
+    """Summed resources and cost of the calls of one agent or one run (F-23.05)."""
+
+    calls: int = 0
+    tokens: int = 0
+    calls_without_token_count: int = 0
+    cost: float | None = None
+    cpu_seconds: float | None = None
+    gpu_seconds: float | None = None
+    peak_memory_bytes: int | None = None
+
+    def add(self, p: UsageRecorded) -> "Usage":
+        """This usage plus the call ``p``."""
+        measured = p.input_tokens is not None or p.output_tokens is not None
+        return Usage(
+            calls=self.calls + 1,
+            tokens=self.tokens + (p.input_tokens or 0) + (p.output_tokens or 0),
+            calls_without_token_count=self.calls_without_token_count + (not measured),
+            cost=_sum(self.cost, p.cost),
+            cpu_seconds=_sum(self.cpu_seconds, p.cpu_seconds),
+            gpu_seconds=_sum(self.gpu_seconds, p.gpu_seconds),
+            peak_memory_bytes=_max(self.peak_memory_bytes, p.peak_memory_bytes),
+        )
+
+
+def _sum[T: (int, float)](a: T | None, b: T | None) -> T | None:
+    return a if b is None else b if a is None else a + b
+
+
+def _max(a: int | None, b: int | None) -> int | None:
+    return a if b is None else b if a is None else max(a, b)
+
+
 class RunMetrics(_View):
     """UI §12.1 metrics of one run."""
 
@@ -80,10 +117,13 @@ class RunMetrics(_View):
     verified_proofs: int = 0
     open_obligations: int = 0
     tokens_used: int = 0
+    calls_without_token_count: int = 0
     attempts_without_token_count: int = 0
+    cost: float | None = None
     peak_memory_bytes: int | None = None
     cpu_seconds: float | None = None
     gpu_seconds: float | None = None
+    usage_by_agent: dict[str, Usage] = {}
     time_to_first_valid_lemma_seconds: float | None = None
     time_to_proof_seconds: float | None = None
     checks: int = 0
@@ -111,7 +151,8 @@ class _RunCounters:
         self.proofs: set[UUID] = set()
         self.failures: Counter[FailureClass] = Counter()
         self.checks = 0
-        self.tokens = 0
+        self.usage = Usage()
+        self.by_agent: dict[str, Usage] = {}
         self.unmeasured = 0
         self.peak_memory: int | None = None
         self.retries = 0
@@ -151,6 +192,9 @@ class RunMetricsProjection:
             c.checks += 1
             code = payload.failure_code
             c.failures[FailureClass.UNCLASSIFIED if code is None else FailureClass(code.value)] += 1
+        elif isinstance(payload, UsageRecorded):
+            c.usage = c.usage.add(payload)
+            c.by_agent[payload.agent_id] = c.by_agent.get(payload.agent_id, Usage()).add(payload)
         elif isinstance(payload, ProofAttemptFinished):
             self._finish(c, payload)
 
@@ -158,10 +202,7 @@ class RunMetricsProjection:
     def _finish(c: _RunCounters, p: ProofAttemptFinished) -> None:
         if p.input_tokens is None or p.output_tokens is None:
             c.unmeasured += 1
-        else:
-            c.tokens += p.input_tokens + p.output_tokens
-        if p.peak_memory_bytes is not None:
-            c.peak_memory = max(c.peak_memory or 0, p.peak_memory_bytes)
+        c.peak_memory = _max(c.peak_memory, p.peak_memory_bytes)
         c.retries += p.retries
         if p.estimated_solvability is not None:
             c.estimate = Estimate(value=p.estimated_solvability, source_attempt_id=p.attempt_id)
@@ -182,9 +223,14 @@ class RunMetricsProjection:
             verified_lemmas=len(c.lemmas),
             verified_proofs=len(c.proofs),
             open_obligations=sum(is_open_goal(n.status) for n in nodes),
-            tokens_used=c.tokens,
+            tokens_used=c.usage.tokens,
+            calls_without_token_count=c.usage.calls_without_token_count,
             attempts_without_token_count=c.unmeasured,
-            peak_memory_bytes=c.peak_memory,
+            cost=c.usage.cost,
+            peak_memory_bytes=_max(c.peak_memory, c.usage.peak_memory_bytes),
+            cpu_seconds=c.usage.cpu_seconds,
+            gpu_seconds=c.usage.gpu_seconds,
+            usage_by_agent=dict(sorted(c.by_agent.items())),
             time_to_first_valid_lemma_seconds=c.first_lemma,
             time_to_proof_seconds=c.first_proof,
             checks=c.checks,
@@ -210,6 +256,7 @@ __all__ = [
     "Estimate",
     "RunMetrics",
     "RunMetricsProjection",
+    "Usage",
     "is_open_goal",
     "rebuild_run_metrics",
 ]

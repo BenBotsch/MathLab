@@ -5,11 +5,14 @@ to the current context; asyncio tasks inherit the context, so agents, tools and 
 written on their behalf carry the same id. :class:`TraceIdFilter` writes it into each record.
 """
 
+import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from uuid import UUID
+
+from mathlab.core.secrets import mask
 
 _current: ContextVar[UUID | None] = ContextVar("mathlab_trace_id", default=None)
 
@@ -38,4 +41,28 @@ class TraceIdFilter(logging.Filter):
         return True
 
 
-__all__ = ["TraceIdFilter", "bound_trace", "current_trace_id"]
+class JsonLogFormatter(logging.Formatter):
+    """One JSON object per record with time, level, logger, trace id and message (F-23.05).
+
+    The values in ``secrets`` are masked in the rendered line, including exception text, so a
+    secret passed to a log call by mistake never reaches the output (UI §18.3).
+    """
+
+    def __init__(self, secrets: Iterable[str] = ()) -> None:
+        super().__init__()
+        self._secrets = tuple(secrets)
+
+    def format(self, record: logging.LogRecord) -> str:
+        entry = {
+            "time": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
+            "level": record.levelname,
+            "logger": record.name,
+            "trace_id": getattr(record, "trace_id", "-"),
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        return mask(json.dumps(entry, ensure_ascii=False), self._secrets)
+
+
+__all__ = ["JsonLogFormatter", "TraceIdFilter", "bound_trace", "current_trace_id"]

@@ -39,7 +39,7 @@ memory, so it survives a restart.
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from fastapi import APIRouter, Depends, Request
@@ -53,6 +53,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandRejected
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus
+from mathlab.core.secrets import redact
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -79,35 +80,6 @@ class RunController(Protocol):
     async def resume(self) -> None: ...
 
     def stop(self) -> None: ...
-
-
-REDACTED = "[REDACTED]"
-"""Stand-in for a secret parameter value in an audit event (F-20.10)."""
-
-_SECRET_PARTS = frozenset(
-    {"secret", "secrets", "password", "passwd", "token", "credential", "credentials", "apikey"}
-)
-_SECRET_KEYS = frozenset({"api_key", "private_key", "authorization"})
-
-
-def _is_secret(key: str) -> bool:
-    """Whether a parameter name denotes a secret, e.g. ``api_key`` or ``access_token``.
-
-    Names are split at ``_``, ``-`` and ``.``; a part must match exactly, so ``max_tokens``
-    stays readable.
-    """
-    lowered = key.lower()
-    parts = lowered.replace("-", "_").replace(".", "_").split("_")
-    return lowered.replace("-", "_") in _SECRET_KEYS or not _SECRET_PARTS.isdisjoint(parts)
-
-
-def redact(value: Any) -> Any:
-    """``value`` with every secret-named entry replaced by ``REDACTED``, recursively."""
-    if isinstance(value, dict):
-        return {k: REDACTED if _is_secret(k) else redact(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [redact(v) for v in value]
-    return value
 
 
 class CommandRequest(BaseModel):

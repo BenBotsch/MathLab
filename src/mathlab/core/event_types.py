@@ -9,7 +9,8 @@ of the Control API, ``counterexample.checked``, which F-05.07 adds for the exact
 of ARCH §7.5, and ``agent.tool.called`` and ``agent.tool.finished``, which F-18.02 adds for the
 last tool call and the open tool results of the agent card (UI §5.2), and
 ``reference_solution.denied`` and ``resource.used``, which F-11.02 adds so the limits of the
-operating modes (ARCH §3.3) are visible in the run. Neither source
+operating modes (ARCH §3.3) are visible in the run, and ``usage.recorded``, which F-23.05 adds
+for the resources and costs of every call (ARCH §9.2, UI §12.1). Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -425,6 +426,26 @@ class ResourceUsed(Payload):
     reference: str = Field(min_length=1)
 
 
+class UsageRecorded(Payload):
+    """Resources and cost of one call of an agent, e.g. a model call (F-23.05; ARCH §9.2).
+
+    Written by the orchestrator. ``operation`` names the call, e.g. ``model.complete``. Every
+    measurement is ``None`` when not reported, which is not 0 (ADR-0003). ``cost`` is the
+    provider's figure without a currency conversion.
+    """
+
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    operation: str = Field(min_length=1)
+    model: str | None = Field(default=None, min_length=1)
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    cost: float | None = Field(default=None, ge=0)
+    cpu_seconds: float | None = Field(default=None, ge=0)
+    gpu_seconds: float | None = Field(default=None, ge=0)
+    peak_memory_bytes: int | None = Field(default=None, ge=0)
+
+
 class AgentStatusChanged(Payload):
     """An agent execution changed its technical status (F-07.03).
 
@@ -574,6 +595,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.tool.finished": AgentToolFinished,
     "reference_solution.denied": ReferenceSolutionDenied,
     "resource.used": ResourceUsed,
+    "usage.recorded": UsageRecorded,
     "budget.updated": BudgetUpdated,
     "run.created": RunCreated,
     "run.paused": RunPaused,

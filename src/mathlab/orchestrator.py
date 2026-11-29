@@ -52,6 +52,7 @@ from mathlab.core.event_types import (
     RunCreated,
     RunPaused,
     RunResumed,
+    UsageRecorded,
 )
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus, StopReason, WorkflowStep
@@ -73,6 +74,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.tool.finished",
         "reference_solution.denied",
         "resource.used",
+        "usage.recorded",
         "budget.updated",
         "run.created",
         "run.paused",
@@ -253,6 +255,27 @@ class AgentContext:
             raise ValueError(f"{type_} is written by the orchestrator, not by an agent")
         check_emit(self.role, self.task.agent_id, type_)
         self._orchestrator._emit(type_, payload, agent_id=self.task.agent_id)
+
+    def record_usage(self, operation: str, **measured: float | int | str | None) -> None:
+        """Write ``usage.recorded`` for one call of this agent (F-23.05).
+
+        ``measured`` takes the optional fields of ``UsageRecorded`` (``model``, tokens, ``cost``,
+        CPU and GPU seconds, peak memory); a missing value means not reported.
+
+        Raises:
+            ValueError: If ``operation`` is empty or a value is invalid.
+        """
+        if not operation:
+            raise ValueError("a usage record needs an operation")
+        agent_id = self.task.agent_id
+        self._orchestrator._emit(
+            "usage.recorded",
+            UsageRecorded.model_validate(
+                {"agent_id": agent_id, "execution_id": self.execution_id, "operation": operation}
+                | measured
+            ),
+            agent_id=agent_id,
+        )
 
     def record_model_call(self, tokens: int | None) -> None:
         """Count one model call against the run budget; ``None`` means tokens not reported."""

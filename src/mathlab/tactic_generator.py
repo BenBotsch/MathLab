@@ -136,6 +136,13 @@ class TacticGenerator:
                         self._ctx(ctx, task),
                     )
                     ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
+                    ctx.record_usage(
+                        Tool.MODEL_COMPLETE.value,
+                        model=call.model_version,
+                        input_tokens=call.input_tokens,
+                        output_tokens=call.output_tokens,
+                        cost=call.cost,
+                    )
                 proof = extract_proof(call.text)
                 step_id = uuid4()
                 ctx.emit(

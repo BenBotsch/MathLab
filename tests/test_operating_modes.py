@@ -89,3 +89,19 @@ def test_agents_cannot_write_mode_events_themselves(type_: str) -> None:
     sink = run_with(OperatingMode.BLIND_REDISCOVERY, probe)
     assert isinstance(probe.error, ValueError)
     assert type_ not in sink.types()
+
+
+def test_usage_is_recorded_by_the_orchestrator_and_validated() -> None:
+    def use(ctx: AgentContext) -> None:
+        ctx.record_usage("model.complete", input_tokens=10, output_tokens=5, cost=0.25)
+
+    sink = run_with(OperatingMode.ALTERNATIVE_PROOF, Probe(use))
+    (usage,) = [e for e in sink.events if e.type == "usage.recorded"]
+    assert (usage.agent_id, usage.payload["cost"], usage.payload["cpu_seconds"]) == (
+        "a",
+        0.25,
+        None,
+    )
+    probe = Probe(lambda ctx: ctx.record_usage("model.complete", input_tokens=-1))
+    assert "usage.recorded" not in run_with(OperatingMode.ALTERNATIVE_PROOF, probe).types()
+    assert probe.error is not None

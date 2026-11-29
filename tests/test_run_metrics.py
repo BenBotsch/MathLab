@@ -1,4 +1,4 @@
-"""Run metrics from the event log (UI §12.1; F-09.05)."""
+"""Run metrics from the event log (UI §12.1; F-09.05, F-23.05)."""
 
 import os
 from datetime import timedelta
@@ -12,6 +12,7 @@ from mathlab.run_metrics import (
     Estimate,
     RunMetrics,
     RunMetricsProjection,
+    Usage,
     is_open_goal,
     rebuild_run_metrics,
 )
@@ -31,6 +32,23 @@ def at(seconds: float) -> dict[str, object]:
     return {"timestamp": T0 + timedelta(seconds=seconds)}
 
 
+def usage(
+    agent: str,
+    execution: str,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    **measured: float,
+) -> dict[str, object]:
+    record: dict[str, object] = {
+        "agent_id": agent,
+        "execution_id": execution,
+        "operation": "model.complete",
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+    }
+    return record | measured
+
+
 def scenario(log: Log) -> dict[str, UUID]:
     """Two attempts, a branch, two goals, one verified lemma, three failures and a proof."""
     ids = {k: uuid4() for k in ("a1", "a2", "s1", "s2", "s3", "s4", "g1", "g2", "lemma", "b")}
@@ -38,6 +56,9 @@ def scenario(log: Log) -> dict[str, UUID]:
     log.add("agent.started", {"agent_id": "prover", "agent_version": "1", "execution_id": s["b"]})
     log.add("agent.started", {"agent_id": "critic", "agent_version": "1", "execution_id": s["b"]})
     log.add("proof.attempt.started", attempt_started(ids["a1"]), **at(1))
+    for tokens in ((200, 100), (100, 100)):
+        log.add("usage.recorded", usage("prover", s["b"], *tokens, cost=0.01, cpu_seconds=1.5))
+    log.add("usage.recorded", usage("critic", s["b"], gpu_seconds=2.0, peak_memory_bytes=4096))
     log.add("proof.branch.created", {"branch_id": s["b"]}, **at(2))
     log.add("proof.goal.created", {"proof_node_id": s["g1"], "goal": "p"}, **at(2))
     log.add("proof.goal.created", {"proof_node_id": s["g2"], "goal": "q"}, **at(2))
@@ -96,8 +117,18 @@ def test_metrics_reflect_the_scenario() -> None:
         verified_proofs=1,
         open_obligations=1,
         tokens_used=500,
+        calls_without_token_count=1,
         attempts_without_token_count=1,
-        peak_memory_bytes=2048,
+        cost=0.02,
+        peak_memory_bytes=4096,
+        cpu_seconds=3.0,
+        gpu_seconds=2.0,
+        usage_by_agent={
+            "critic": Usage(
+                calls=1, calls_without_token_count=1, gpu_seconds=2.0, peak_memory_bytes=4096
+            ),
+            "prover": Usage(calls=2, tokens=500, cost=0.02, cpu_seconds=3.0),
+        },
         time_to_first_valid_lemma_seconds=6.0,
         time_to_proof_seconds=12.5,
         checks=5,
@@ -109,7 +140,18 @@ def test_metrics_reflect_the_scenario() -> None:
     assert m.solver_error_rate == pytest.approx(0.6)
     assert m.failure_rate(FailureClass.TYPE_ERROR) == pytest.approx(0.4)
     assert m.failure_rate(FailureClass.SYNTAX_ERROR) == 0.0
-    assert m.cpu_seconds is None and m.gpu_seconds is None
+
+
+def test_resources_and_costs_come_only_from_usage_records() -> None:
+    log = Log()
+    scenario(log)
+    without = [e for e in log.events if e.type != "usage.recorded"]
+    m = rebuild_run_metrics(without).get(log.run_id)
+    assert m is not None
+    # Attempt token figures are not summed again; unmeasured cost is None, not 0.
+    assert (m.tokens_used, m.cost, m.cpu_seconds, m.gpu_seconds) == (0, None, None, None)
+    assert m.usage_by_agent == {}
+    assert m.peak_memory_bytes == 2048
 
 
 def test_agents_are_active_until_the_run_ends_and_rates_need_a_check() -> None:

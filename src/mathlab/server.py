@@ -32,6 +32,7 @@ from mathlab.api.read import ReadBackend
 from mathlab.api.runs import RunLauncher
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError
+from mathlab.core.secrets import secret_values
 from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import LeanChecker, TargetLookup
 from mathlab.golden import GoldenTask
@@ -40,7 +41,7 @@ from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
-from mathlab.tracing import TraceIdFilter
+from mathlab.tracing import JsonLogFormatter, TraceIdFilter
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -49,8 +50,6 @@ CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
 
 log = logging.getLogger(__name__)
-# Every record names its trace id, so one id finds all logs of a run (F-23.01).
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s trace_id=%(trace_id)s %(message)s"
 
 
 class ServerConfig(BaseModel):
@@ -120,6 +119,18 @@ def build_app(
     return create_app(read, bus, commands, runs)
 
 
+def configure_logging(env: Mapping[str, str]) -> logging.Handler:
+    """JSON logs on stderr; every record names its trace id (F-23.01, F-23.05).
+
+    Values of secret-named variables in ``env`` (e.g. the database URL) are masked.
+    """
+    handler = logging.StreamHandler()
+    handler.addFilter(TraceIdFilter())
+    handler.setFormatter(JsonLogFormatter(secret_values(env)))
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+    return handler
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="mathlab-server", description="Serve the MathLab API.")
     parser.add_argument("--host", default=DEFAULT_HOST, help="default: %(default)s")
@@ -129,11 +140,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> None:
     args = parse_args(argv)
-    handler = logging.StreamHandler()
-    handler.addFilter(TraceIdFilter())
-    handler.setFormatter(logging.Formatter(LOG_FORMAT))
-    logging.basicConfig(level=logging.INFO, handlers=[handler])
-    config = ServerConfig.from_env(os.environ if env is None else env)
+    source = os.environ if env is None else env
+    configure_logging(source)
+    config = ServerConfig.from_env(source)
     if args.host != DEFAULT_HOST:
         log.warning("binding to %s; the API has no authentication yet", args.host)
     uvicorn.run(build_app(config), host=args.host, port=args.port)

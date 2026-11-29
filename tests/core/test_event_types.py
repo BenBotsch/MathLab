@@ -91,6 +91,15 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "kind": "lemma",
         "reference": "Nat.add_comm",
     },
+    "usage.recorded": {
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+        "operation": "model.complete",
+        "model": "claude-test",
+        "input_tokens": 120,
+        "output_tokens": 30,
+        "cpu_seconds": 0.5,
+    },
     "agent.result.reported": {
         "message": {
             "task_id": "TASK-1042",
@@ -236,6 +245,7 @@ EXTENSIONS = [
     "agent.tool.finished",  # F-18.02, open tool results of the agent card
     "reference_solution.denied",  # F-11.02, refused reference access in a blind mode
     "resource.used",  # F-11.02, external resources of a run
+    "usage.recorded",  # F-23.05, resources and cost per call
 ]
 
 

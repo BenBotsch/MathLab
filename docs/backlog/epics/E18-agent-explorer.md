@@ -23,7 +23,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.01 | Agentenliste mit Hierarchie und Status | `done` | P0 | M1 |
 | F-18.02 | Agentenkarte | `done` | P0 | M1 |
 | F-18.03 | Agent Execution Graph | `ready` | P1 | M1 |
-| F-18.04 | Toolaufrufe, Latenzen und Kosten | `todo` | P1 | M1 |
+| F-18.04 | Toolaufrufe, Latenzen und Kosten | `ready` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `todo` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
@@ -87,7 +87,7 @@ flowchart TD
 
 ### F-18.04 Toolaufrufe, Latenzen und Kosten
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.02, F-23.05
 - Quelle: UI §12.1, §21 (Epic UI-05, Toolaufrufe, Modellnamen, Latenzen und Kosten)
 - Bearbeiter: offen · Nachweise: offen

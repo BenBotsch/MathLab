@@ -201,6 +201,10 @@ def test_every_proposal_is_recorded_and_the_error_feeds_the_next_prompt() -> Non
     reported = sink.of("agent.result.reported")[0]["message"]
     assert reported["verification"] == {"proof": "UNRESOLVED"}
     assert [b["model_calls_used"] for b in sink.of("budget.updated")] == [1, 2]
+    # Every model call is recorded with its resources (F-23.05).
+    usage = sink.of("usage.recorded")
+    assert [u["operation"] for u in usage] == ["model.complete", "model.complete"]
+    assert all(u["input_tokens"] is not None and u["cost"] is None for u in usage)
 
 
 def test_gives_up_after_max_proposals() -> None:

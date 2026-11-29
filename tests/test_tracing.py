@@ -89,3 +89,36 @@ def test_bound_trace_restores_the_outer_id_and_the_filter_marks_untraced_records
             assert current_trace_id() == inner
         assert current_trace_id() == outer
     assert current_trace_id() is None
+
+
+SECRET = "sk-test-0123456789"
+
+
+def test_json_logs_carry_the_trace_id_and_never_a_known_secret() -> None:
+    import io
+    import json
+
+    from mathlab.server import configure_logging
+
+    env = {"MATHLAB_API_KEY": SECRET, "MATHLAB_DATABASE_URL": "postgresql://u:pw-1234@h/db"}
+    handler = configure_logging(env)
+    stream = io.StringIO()
+    handler.setStream(stream)  # type: ignore[attr-defined]
+    log = logging.getLogger("mathlab.test.secret")
+    trace = uuid4()
+    try:
+        with bound_trace(trace):
+            log.info("calling the provider with %s", SECRET)
+            log.info("connecting to postgresql://u:pw-1234@h/db")
+            try:
+                raise RuntimeError(f"bad key {SECRET}")
+            except RuntimeError:
+                log.exception("call failed")
+    finally:
+        logging.getLogger().removeHandler(handler)
+    output = stream.getvalue()
+    assert SECRET not in output and "pw-1234" not in output
+    lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    assert lines[0]["message"] == "calling the provider with [REDACTED]"
+    assert {e["trace_id"] for e in lines} == {str(trace)}
+    assert "[REDACTED]" in lines[-1]["exception"]

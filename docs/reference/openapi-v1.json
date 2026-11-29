@@ -1371,10 +1371,26 @@
             "title": "Attempts Without Token Count",
             "type": "integer"
           },
+          "calls_without_token_count": {
+            "default": 0,
+            "title": "Calls Without Token Count",
+            "type": "integer"
+          },
           "checks": {
             "default": 0,
             "title": "Checks",
             "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
           },
           "cpu_seconds": {
             "anyOf": [
@@ -1481,6 +1497,14 @@
             "default": 0,
             "title": "Tokens Used",
             "type": "integer"
+          },
+          "usage_by_agent": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Usage"
+            },
+            "default": {},
+            "title": "Usage By Agent",
+            "type": "object"
           },
           "verified_lemmas": {
             "default": 0,
@@ -1779,6 +1803,73 @@
           "samples"
         ],
         "title": "SuiteResult",
+        "type": "object"
+      },
+      "Usage": {
+        "additionalProperties": false,
+        "description": "Summed resources and cost of the calls of one agent or one run (F-23.05).",
+        "properties": {
+          "calls": {
+            "default": 0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "calls_without_token_count": {
+            "default": 0,
+            "title": "Calls Without Token Count",
+            "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Seconds"
+          },
+          "gpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Seconds"
+          },
+          "peak_memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Memory Bytes"
+          },
+          "tokens": {
+            "default": 0,
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "title": "Usage",
         "type": "object"
       },
       "VerificationStatus": {
