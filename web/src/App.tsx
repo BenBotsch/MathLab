@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { GlobalNav } from "./components/GlobalNav";
+import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { StatusCards } from "./components/StatusCards";
 import { ThemeSelect } from "./components/ThemeSelect";
@@ -60,7 +61,7 @@ function Pending({ zone }: { zone: string }) {
 }
 
 /** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04)
- * and status cards (F-15.05). */
+ * status cards (F-15.05) and its proof graph (F-16.01). */
 function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -88,6 +89,7 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
         <>
           <RunHeader runId={selected} fetchFn={fetchFn} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
+          <ProofGraph runId={selected} fetchFn={fetchFn} />
         </>
       )}
       <h2>Runs</h2>

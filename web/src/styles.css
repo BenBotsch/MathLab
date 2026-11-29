@@ -400,3 +400,42 @@ th {
 .card-value {
   font-size: var(--font-size-xl);
 }
+
+/* Proof search graph (F-16.01). React Flow reads its colours from these variables. */
+.proof-graph {
+  --xy-background-color: var(--color-background);
+  --xy-node-background-color: var(--color-surface);
+  --xy-node-border: 1px solid var(--color-border);
+  --xy-node-color: var(--color-text);
+  --xy-edge-label-background-color: var(--color-background);
+  --xy-controls-button-background-color: var(--color-surface);
+  --xy-controls-button-color: var(--color-text);
+}
+
+.proof-graph-canvas {
+  height: 420px;
+  border: 1px solid var(--color-border);
+}
+
+.proof-node-expansion {
+  border-style: dashed;
+}
+
+.proof-node-counterexample {
+  border-color: var(--color-danger);
+}
+
+.edge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.edge-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
