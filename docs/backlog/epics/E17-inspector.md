@@ -20,7 +20,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-17.01 | Aussage, Lean-Ziel und Methode | `blocked` | P0 | M1 |
+| F-17.01 | Aussage, Lean-Ziel und Methode | `ready` | P0 | M1 |
 | F-17.02 | Proof State Diff | `todo` | P0 | M1 |
 | F-17.03 | Lean-Code und Toollogs | `todo` | P0 | M1 |
 | F-17.04 | Verifikations- und Axiomreport | `todo` | P0 | M1 |
@@ -35,10 +35,10 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 
 ### F-17.01 Aussage, Lean-Ziel und Methode
 
-- Status: `blocked` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.06, F-14.02, [OD-08](../../decisions/OPEN_DECISIONS.md#od-08-herkunft-der-latex-zielaussage-pro-beweisknoten)
 - Quelle: UI §7.1 (Punkte 1 bis 3), §21 (Epic UI-04, LaTeX-Darstellung)
-- Bearbeiter: offen · Nachweise: offen. Blockiert, weil die Events keine LaTeX-Fassung der Zielaussage enthalten (OD-08).
+- Bearbeiter: offen · Nachweise: offen. OD-08 ist durch ADR-0008 entschieden: optionales Feld `latex` an `proof.goal.created` und `run.created`.
 
 Zielaussage als LaTeX über KaTeX, formale Lean-Aussage mit Hypothesen sowie Methode, Taktik und Parameter.
 

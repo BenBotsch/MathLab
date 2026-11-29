@@ -11,7 +11,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-05 | Repository-Layout und Build-Werkzeuge | `decided` ([ADR-0005](adr-0005-repository-layout.md)) | F-00.02 |
 | OD-06 | Artefaktspeicher | `decided` ([ADR-0006](adr-0006-artefaktspeicher.md)) | F-02.07 |
 | OD-07 | Golden-Problemliste für M1 | `decided` ([ADR-0007](adr-0007-golden-problemliste-m1.md)) | F-11.03, F-11.04 |
-| OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `open` | F-17.01 |
+| OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -59,7 +59,7 @@ ARCH §19 Phase 1 verlangt 20 bis 50 Aufgaben aus einer fixierten Benchmarkliste
 
 ## OD-08 Herkunft der LaTeX-Zielaussage pro Beweisknoten
 
-Offen (erfasst 2026-11-29 bei F-17.01).
+Entschieden: [ADR-0008](adr-0008-latex-zielaussage.md) (`accepted`, 2026-11-29), Option A. Erfasst 2026-11-29 bei F-17.01.
 
 UI §7.1 verlangt im Inspector die mathematische Zielaussage als LaTeX, und F-17.01 verlangt, dass LaTeX und Lean-Aussage aus demselben Knoten und derselben Version stammen. Die Daten enthalten bisher keine LaTeX-Fassung. `proof.goal.created` trägt nur den Lean-Goal-Text, `run.created` nur `natural_statement` und `lean_code` des Wurzelziels. Die Golden Tasks (ADR-0007) formulieren `natural_statement` als Klartext mit Unicode-Zeichen, nicht als LaTeX.
 

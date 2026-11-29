@@ -9,11 +9,11 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 118 |
-| `ready` | 69 |
+| `ready` | 70 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 102 |
-| `blocked` | 1 |
+| `blocked` | 0 |
 | `dropped` | 0 |
 
 ## Epics
@@ -55,6 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-17.01](epics/E17-inspector.md#f-1701-aussage-lean-ziel-und-methode) | Aussage, Lean-Ziel und Methode | P0 | M1 |
 | [F-00.08](epics/E00-projektfundament.md#f-0008-entwickler-setup-dokumentieren) | Entwickler-Setup dokumentieren | P1 | M1 |
 | [F-00.09](epics/E00-projektfundament.md#f-0009-sicherung-des-datenordners) | Sicherung des Datenordners | P1 | M1 |
 | [F-03.03](epics/E03-problem-engine.md#f-0303-mehrdeutigkeit-protokollieren) | Mehrdeutigkeit protokollieren | P1 | M1 |
@@ -137,7 +138,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 6 | 2 | 4 | 0 |
+| [M1](ROADMAP.md#m1) | 5 | 1 | 4 | 0 |
 | [M2](ROADMAP.md#m2) | 47 | 7 | 38 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
