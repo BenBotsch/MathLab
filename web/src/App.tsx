@@ -4,6 +4,7 @@ import { GlobalNav } from "./components/GlobalNav";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { StatusCards } from "./components/StatusCards";
+import { Timeline } from "./components/Timeline";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
@@ -51,7 +52,16 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
               inspector={
                 <SelectionInspector view={state.view} dispatch={dispatch} />
               }
-              timeline={<Pending zone="Timeline & Console" />}
+              timeline={
+                state.view.selectedRunId === null ? (
+                  <Pending zone="Timeline & Console" />
+                ) : (
+                  <Timeline
+                    runId={state.view.selectedRunId}
+                    fetchFn={fetchFn}
+                  />
+                )
+              }
             />
           ) : (
             <>

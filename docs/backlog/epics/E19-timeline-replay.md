@@ -20,12 +20,12 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-19.01 | Live-Timeline | `ready` | P0 | M1 |
-| F-19.02 | Timeline-Filter und Suche | `todo` | P0 | M1 |
-| F-19.03 | Timeline-Ansichten und Swimlanes | `todo` | P1 | M2 |
-| F-19.04 | Ansichtsübergreifende Hervorhebung | `todo` | P1 | M1 |
-| F-19.05 | Console | `todo` | P1 | M1 |
-| F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `todo` | P0 | M1 |
+| F-19.01 | Live-Timeline | `done` | P0 | M1 |
+| F-19.02 | Timeline-Filter und Suche | `ready` | P0 | M1 |
+| F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
+| F-19.04 | Ansichtsübergreifende Hervorhebung | `ready` | P1 | M1 |
+| F-19.05 | Console | `ready` | P1 | M1 |
+| F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `ready` | P0 | M1 |
 | F-19.07 | Schreibgeschützter Replay-Modus | `todo` | P0 | M1 |
 | F-19.08 | Fork from Here | `todo` | P1 | M2 |
 | F-19.09 | Deterministische Replay-Tests | `todo` | P0 | M1 |
@@ -35,19 +35,19 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 
 ### F-19.01 Live-Timeline
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.03, F-15.03
 - Quelle: UI §3.1 (Timeline unten), §8.1, §20 (Stufe 1, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/components/Timeline.tsx` zeigt die Events eines Runs chronologisch (Zeit, dann Sequenz) mit Zeit, Severity, Typ, Agent und Kurztext in der Zone „Timeline & Console“, sobald ein Run gewählt ist. `web/src/useRunEvents.ts` lädt die gespeicherten Events und folgt dem Eventstrom; eine Nachricht ohne Envelope oder eine Sequenzlücke lädt neu. `web/src/components/VirtualList.tsx` rendert nur die Zeilen um das sichtbare Fenster (UI §18.1). `web/src/timeline.ts` legt in `EVENT_DISPLAY` für die 15 Eventtypen aus UI §8.1 Severity und Kurztext fest; andere Typen zeigen ihren Namen. `web/src/timeline.test.tsx` (21 Tests): je ein UI-Test pro Eventtyp, Vollständigkeit der Tabelle, ein live über den Stream eintreffendes `agent.started` erscheint ohne Neuladen, Ladefehler, Sortierung und Fensterung von 5000 Events. `prettier --check`, `tsc --noEmit` und `vitest run` (164 bestanden) grün.
 
 Chronologische Timeline aller Events eines Runs mit Typ, Zeit, Agent, Severity und Kurztext, über eine virtuelle Liste. Die Events aus der Tabelle in UI §8.1 haben eine definierte Darstellung.
 
-- [ ] Ein Agentenevent erscheint während der Ausführung in der Timeline.
-- [ ] Alle 15 Eventtypen aus UI §8.1 haben eine Darstellung und einen UI-Test.
+- [x] Ein Agentenevent erscheint während der Ausführung in der Timeline.
+- [x] Alle 15 Eventtypen aus UI §8.1 haben eine Darstellung und einen UI-Test.
 
 ### F-19.02 Timeline-Filter und Suche
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.01
 - Quelle: UI §8.3, §21 (Epic UI-06, Eventfilter und Suche)
 - Bearbeiter: offen · Nachweise: offen
@@ -58,7 +58,7 @@ Filter nach Agent-ID, Eventtyp, Severity, Proof Node, Zeitraum, Verifikationssta
 
 ### F-19.03 Timeline-Ansichten und Swimlanes
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.01
 - Quelle: UI §8.2, §21 (Epic UI-06, Swimlanes nach Agent, Tool und Branch)
 - Bearbeiter: offen · Nachweise: offen
@@ -69,7 +69,7 @@ Ansichten chronologisch, nach Agent als Swimlanes, nach Suchzweig, nach Verifika
 
 ### F-19.04 Ansichtsübergreifende Hervorhebung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-19.01, F-16.06
 - Quelle: UI §8.3 (letzter Absatz)
 - Bearbeiter: offen · Nachweise: offen
@@ -80,7 +80,7 @@ Ein Klick auf ein Event hebt den zugehörigen Knoten in allen geöffneten Ansich
 
 ### F-19.05 Console
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-19.01, F-14.06
 - Quelle: UI §3.1 (Timeline und Console)
 - Bearbeiter: offen · Nachweise: offen
@@ -91,7 +91,7 @@ Untere Zone mit technischen Logs und Toolausgaben, nachgeladen über Artefakt-ID
 
 ### F-19.06 Zeitregler und Snapshot-Rekonstruktion
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-02.06, F-19.01
 - Quelle: UI §9.1, §9.2, §9.3, §21 (Epic UI-06)
 - Bearbeiter: offen · Nachweise: offen
