@@ -5,13 +5,14 @@
 // strategies (`OR` edges). An expansion is an AND node: all its subgoals must be proven (`AND`
 // edges). `proof.relation.added` adds the cross edges `DEPENDS_ON`, `REUSES` and `REFUTES`.
 //
-// The viewmodel carries structure only. Node status stays with the server (F-15.09, F-16.02);
-// nothing here derives `VERIFIED`. Events that refer to unknown nodes are ignored, as in the
+// Structure comes from the events. Node status comes from `GET /runs/{id}/proof-graph` (F-16.02);
+// nothing here derives `VERIFIED`, and a `VERIFIED` without a verified step that carries a
+// `verification_result_id` is not shown as verified (UI §20, criterion 7). Events that refer to unknown nodes are ignored, as in the
 // server projection; the counterexample of a `REFUTES` edge gets its own node.
 
 import type { Edge, Node } from "@xyflow/react";
 import { MarkerType } from "@xyflow/react";
-import type { EventEnvelope } from "./api";
+import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
 
 export const EDGE_KINDS = [
   "OR",
@@ -29,6 +30,12 @@ export interface GraphNode {
   readonly label: string;
   /** Expansion or goal this node hangs below; `null` for the root goal and counterexamples. */
   readonly parent: string | null;
+  /** Action kind of the expansion, or of the expansion a goal hangs below. */
+  readonly method: string | null;
+  /** `agent_id` of the event that created the node. */
+  readonly agent: string | null;
+  /** Timestamp of the last event that touched the node. */
+  readonly updatedAt: string;
 }
 
 export interface GraphEdge {
@@ -108,14 +115,30 @@ export function buildProofGraph(
   const add = (kind: EdgeKind, source: string, target: string) =>
     edges.push({ id: `${kind}:${source}->${target}`, kind, source, target });
 
-  for (const { type, payload } of events) {
+  const touch = (id: string, timestamp: string) => {
+    const node = nodes.get(id);
+    if (node && timestamp > node.updatedAt)
+      nodes.set(id, { ...node, updatedAt: timestamp });
+  };
+
+  for (const { type, payload, timestamp, agent_id, proof_node_id } of events) {
+    const agent = agent_id ?? null;
+    if (proof_node_id) touch(proof_node_id, timestamp);
     if (type === "proof.goal.created") {
       const id = text(payload, "proof_node_id");
       const goal = text(payload, "goal");
       const parent = text(payload, "parent_node_id");
       if (id === null || goal === null || nodes.has(id)) continue;
       if (parent !== null && nodes.get(parent)?.kind !== "EXPANSION") continue;
-      nodes.set(id, { id, kind: "GOAL", label: goal, parent });
+      nodes.set(id, {
+        id,
+        kind: "GOAL",
+        label: goal,
+        parent,
+        method: parent === null ? null : (nodes.get(parent)?.method ?? null),
+        agent,
+        updatedAt: timestamp,
+      });
       if (parent !== null) add("AND", parent, id);
     } else if (type === "proof.expansion.created") {
       const id = text(payload, "expansion_id");
@@ -124,7 +147,16 @@ export function buildProofGraph(
       if (id === null || goal === null || action === null || nodes.has(id))
         continue;
       if (nodes.get(goal)?.kind !== "GOAL") continue;
-      nodes.set(id, { id, kind: "EXPANSION", label: action, parent: goal });
+      nodes.set(id, {
+        id,
+        kind: "EXPANSION",
+        label: action,
+        parent: goal,
+        method: text(payload, "action_kind"),
+        agent,
+        updatedAt: timestamp,
+      });
+      touch(goal, timestamp);
       add("OR", goal, id);
     } else if (type === "proof.relation.added") {
       const relation = text(payload, "relation");
@@ -145,16 +177,20 @@ export function buildProofGraph(
             kind: "COUNTEREXAMPLE",
             label: "Gegenbeispiel",
             parent: null,
+            method: null,
+            agent,
+            updatedAt: timestamp,
           });
       } else if (!nodes.has(source)) continue;
       add(relation as EdgeKind, source, target);
+      touch(target, timestamp);
     }
   }
   return { nodes: [...nodes.values()], edges };
 }
 
-const COLUMN = 240;
-const ROW = 110;
+const COLUMN = 260;
+const ROW = 190;
 
 /**
  * Place nodes in layers below their parent. A placeholder layout until F-16.03 brings real
@@ -187,23 +223,97 @@ function positions(
   return placed;
 }
 
+/** Status of a goal as shown; `unproven` marks a server `VERIFIED` without a checker result. */
+export interface ShownStatus {
+  readonly status: ProofNodeStatus;
+  readonly unproven: boolean;
+}
+
+/**
+ * Status of each goal from the server projection. `VERIFIED` is kept only if a step of the node
+ * is `VERIFIED` with a `verification_result_id`; otherwise the goal shows `WAITING` and is marked
+ * `unproven`. Expansions and counterexamples have no server status.
+ */
+export function goalStatus(
+  server: ProofGraphResponse | null,
+): Map<string, ShownStatus> {
+  const shown = new Map<string, ShownStatus>();
+  if (server === null) return shown;
+  const proven = new Set<string>();
+  for (const step of Object.values(server.graph.steps ?? {}))
+    if (
+      step.proof_node_id &&
+      step.verification === "VERIFIED" &&
+      step.verification_result_id
+    )
+      proven.add(step.proof_node_id);
+  for (const [id, node] of Object.entries(server.graph.nodes ?? {})) {
+    const status = node.status ?? "WAITING";
+    shown.set(
+      id,
+      status === "VERIFIED" && !proven.has(id)
+        ? { status: "WAITING", unproven: true }
+        : { status, unproven: false },
+    );
+  }
+  return shown;
+}
+
 export interface FlowNodeData extends Record<string, unknown> {
   label: string;
   kind: GraphNodeKind;
+  method: string | null;
+  agent: string | null;
+  updatedAt: string;
+  /** Goals only: status from the server, `null` while unknown. */
+  status: ShownStatus | null;
+  /** Goals only: direct subgoals (below any expansion) that are not verified. */
+  openSubgoals: number | null;
+  /**
+   * Priority and estimated solvability (0..1) of UI §4.2. No event carries them yet (F-16.10),
+   * so they stay `null`; the node shows the estimate only as an estimate.
+   */
+  priority: number | null;
+  estimate: number | null;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
-export function toFlow(model: ProofGraphModel): {
+export function toFlow(
+  model: ProofGraphModel,
+  status: ReadonlyMap<string, ShownStatus> = new Map(),
+): {
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
 } {
   const placed = positions(model);
-  const nodes = model.nodes.map((node) => ({
-    id: node.id,
-    position: placed.get(node.id) ?? { x: 0, y: 0 },
-    data: { label: node.label, kind: node.kind },
-    className: `proof-node proof-node-${node.kind.toLowerCase()}`,
-  }));
+  const byId = new Map(model.nodes.map((n) => [n.id, n]));
+  const open = (goal: string) =>
+    model.nodes.filter(
+      (n) =>
+        n.kind === "GOAL" &&
+        n.parent !== null &&
+        byId.get(n.parent)?.parent === goal &&
+        status.get(n.id)?.status !== "VERIFIED",
+    ).length;
+  const nodes = model.nodes.map(
+    (node): Node<FlowNodeData> => ({
+      id: node.id,
+      type: "proof",
+      position: placed.get(node.id) ?? { x: 0, y: 0 },
+      data: {
+        label: node.label,
+        kind: node.kind,
+        method: node.method,
+        agent: node.agent,
+        updatedAt: node.updatedAt,
+        status: node.kind === "GOAL" ? (status.get(node.id) ?? null) : null,
+        openSubgoals: node.kind === "GOAL" ? open(node.id) : null,
+        priority: null,
+        estimate: null,
+      },
+      className: `proof-node proof-node-${node.kind.toLowerCase()}`,
+    }),
+  );
   const edges = model.edges.map((edge): Edge => {
     const style = EDGE_STYLE[edge.kind];
     return {

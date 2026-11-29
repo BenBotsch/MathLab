@@ -1,12 +1,20 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { EventEnvelope } from "./api";
+import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
 import {
   EdgeLegend,
   ProofGraph,
   ProofGraphView,
 } from "./components/ProofGraph";
-import { buildProofGraph, EDGE_KINDS, EDGE_STYLE, toFlow } from "./proofGraph";
+import { ProofNodeCard } from "./components/ProofNode";
+import {
+  buildProofGraph,
+  EDGE_KINDS,
+  EDGE_STYLE,
+  goalStatus,
+  toFlow,
+  type FlowNodeData,
+} from "./proofGraph";
 
 const RUN = "run-1";
 let sequence = 0;
@@ -142,11 +150,138 @@ describe("proof graph viewmodel", () => {
     expect(model.edges).toEqual([]);
   });
 
-  it("carries no node status", () => {
+  it("derives no node status from the events", () => {
     const { nodes } = toFlow(buildProofGraph(reference()));
-    for (const node of nodes) {
-      expect(Object.keys(node.data).sort()).toEqual(["kind", "label"]);
-    }
+    for (const node of nodes) expect(node.data.status).toBeNull();
+  });
+
+  it("keeps method, agent and the last change of each node", () => {
+    const events = reference();
+    const touched = event("proof.step.proposed", { step_id: "s" });
+    touched.proof_node_id = "F";
+    touched.timestamp = "2026-11-29T12:05:00Z";
+    events[2]!.agent_id = "planner";
+    const byId = new Map(
+      buildProofGraph([...events, touched]).nodes.map((n) => [n.id, n]),
+    );
+    expect(byId.get("A")).toMatchObject({
+      method: "strategy",
+      agent: "planner",
+    });
+    expect(byId.get("D")?.method).toBe("strategy");
+    expect(byId.get("P")?.method).toBeNull();
+    expect(byId.get("F")?.updatedAt).toBe("2026-11-29T12:05:00Z");
+    expect(byId.get("E")?.updatedAt).toBe("2026-11-29T12:00:00Z");
+  });
+});
+
+function server(
+  nodes: Record<string, ProofNodeStatus>,
+  verified: Record<string, string | null> = {},
+): ProofGraphResponse {
+  return {
+    run_id: RUN,
+    sequence: 1,
+    graph: {
+      nodes: Object.fromEntries(
+        Object.entries(nodes).map(([id, status]) => [
+          id,
+          { goal: id, parent_node_id: null, status },
+        ]),
+      ),
+      steps: Object.fromEntries(
+        Object.entries(verified).map(([node, result]) => [
+          `step-${node}`,
+          {
+            attempt_id: "a",
+            tactic: "simp",
+            proof_node_id: node,
+            verification: "VERIFIED" as const,
+            verification_result_id: result,
+          },
+        ]),
+      ),
+    },
+  };
+}
+
+describe("node status", () => {
+  it("shows VERIFIED only with a verification result", () => {
+    const shown = goalStatus(
+      server(
+        { P: "VERIFIED", D: "VERIFIED", E: "VERIFIED", F: "RUNNING" },
+        { P: "vr-1", D: null },
+      ),
+    );
+    expect(shown.get("P")).toEqual({ status: "VERIFIED", unproven: false });
+    expect(shown.get("D")).toEqual({ status: "WAITING", unproven: true });
+    expect(shown.get("E")).toEqual({ status: "WAITING", unproven: true });
+    expect(shown.get("F")).toEqual({ status: "RUNNING", unproven: false });
+    expect(goalStatus(null).size).toBe(0);
+  });
+
+  it("counts unverified direct subgoals of each goal", () => {
+    const status = goalStatus(
+      server(
+        { D: "VERIFIED", E: "VERIFIED", F: "FAILED" },
+        { D: "vr", E: "vr" },
+      ),
+    );
+    const { nodes } = toFlow(buildProofGraph(reference()), status);
+    const byId = new Map(nodes.map((n) => [n.id, n.data]));
+    expect(byId.get("P")?.openSubgoals).toBe(1);
+    expect(byId.get("B")?.openSubgoals).toBeNull();
+    expect(byId.get("F")?.status?.status).toBe("FAILED");
+    expect(byId.get("A")?.status).toBeNull();
+  });
+
+  const data = (over: Partial<FlowNodeData> = {}): FlowNodeData => ({
+    label: "Lemma: Summenformel",
+    kind: "GOAL",
+    method: "strategy",
+    agent: "prover",
+    updatedAt: "2026-11-29T12:00:00Z",
+    status: { status: "VERIFIED", unproven: false },
+    openSubgoals: 2,
+    priority: null,
+    estimate: null,
+    ...over,
+  });
+
+  it("shows every node field with label and status icon", () => {
+    render(<ProofNodeCard data={data({ priority: 3 })} compact={false} />);
+    expect(screen.getByText("Lemma: Summenformel")).toBeDefined();
+    expect(screen.getByText("Verifiziert")).toBeDefined();
+    expect(document.querySelector(".status-icon")).not.toBeNull();
+    for (const term of ["Methode", "Offene Teilziele", "Priorität", "Agent"])
+      expect(screen.getByText(term)).toBeDefined();
+    expect(screen.getByText("Geändert")).toBeDefined();
+    expect(screen.queryByText(/Schätzung/)).toBeNull();
+  });
+
+  it("marks the solvability as an estimate", () => {
+    render(<ProofNodeCard data={data({ estimate: 0.4 })} compact={false} />);
+    expect(screen.getByText("Lösbarkeit (Schätzung)")).toBeDefined();
+    expect(screen.getByText("ca. 40 %")).toBeDefined();
+  });
+
+  it("shows only title, kind and status when zoomed out", () => {
+    render(<ProofNodeCard data={data({ estimate: 0.4 })} compact />);
+    expect(screen.getByText("Ziel")).toBeDefined();
+    expect(screen.getByText("Verifiziert")).toBeDefined();
+    expect(screen.queryByText("Methode")).toBeNull();
+    expect(screen.queryByText(/Schätzung/)).toBeNull();
+  });
+
+  it("warns when the server reports VERIFIED without a result", () => {
+    render(
+      <ProofNodeCard
+        data={data({ status: { status: "WAITING", unproven: true } })}
+        compact={false}
+      />,
+    );
+    expect(screen.queryByText("Verifiziert")).toBeNull();
+    expect(screen.getByRole("note").textContent).toContain("ohne Prüfnachweis");
   });
 });
 
@@ -188,7 +323,7 @@ describe("ProofGraph", () => {
     render(<ProofGraphView events={reference()} />);
     expect(screen.getByText("Haupttheorem")).toBeDefined();
     expect(screen.getByText("Induktionsbeweis")).toBeDefined();
-    expect(screen.getByText("Gegenbeispiel")).toBeDefined();
+    expect(screen.getAllByText("Gegenbeispiel").length).toBe(2);
   });
 
   it("says so when the graph is empty", () => {
@@ -198,9 +333,13 @@ describe("ProofGraph", () => {
     ).toBeDefined();
   });
 
-  it("loads the events from the server", async () => {
+  it("loads the events and node status from the server", async () => {
     const events = reference();
     const fetchFn: typeof fetch = async (input) => {
+      if (String(input).endsWith("/proof-graph"))
+        return new Response(
+          JSON.stringify(server({ P: "VERIFIED" }, { P: "vr-1" })),
+        );
       const after = Number(
         new URL(String(input), "http://x").searchParams.get("after"),
       );
@@ -210,6 +349,7 @@ describe("ProofGraph", () => {
     };
     render(<ProofGraph runId={RUN} fetchFn={fetchFn} />);
     expect(await screen.findByText("Haupttheorem")).toBeDefined();
+    expect(screen.getByText("Verifiziert")).toBeDefined();
   });
 
   it("reports a failed load", async () => {

@@ -1,6 +1,8 @@
 // Client of the versioned MathLab API (F-14.01). Types mirror docs/reference/openapi-v1.json;
 // api.test.ts checks them against that document, so a schema change cannot pass unnoticed.
 
+import type { NodeStatus } from "./theme/tokens";
+
 export const API_PREFIX = "/api/v1";
 
 export type RunStatus =
@@ -107,6 +109,43 @@ export interface EventEnvelope {
   parent_event_id?: string | null;
   verification_artifact_id?: string | null;
   privacy_classification?: string | null;
+}
+
+/** Status of a proof node (`ProofNodeStatus`, UI §4.3); only the server derives it. */
+export type ProofNodeStatus = NodeStatus;
+
+/** One goal of the server projection (`NodeView`). */
+export interface ProofNodeView {
+  goal: string;
+  parent_node_id: string | null;
+  status?: ProofNodeStatus;
+}
+
+/** One proof step of the server projection (`StepView`). */
+export interface ProofStepView {
+  attempt_id: string;
+  tactic: string;
+  proof_node_id: string | null;
+  accepted?: boolean;
+  verification?: VerificationStatus;
+  verification_result_id?: string | null;
+}
+
+/** `GET /runs/{run_id}/proof-graph` (`ProofGraph`): node status and steps at `sequence`. */
+export interface ProofGraphResponse {
+  run_id: string;
+  sequence: number;
+  graph: {
+    nodes?: Record<string, ProofNodeView>;
+    steps?: Record<string, ProofStepView>;
+  };
+}
+
+export function getProofGraph(
+  runId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<ProofGraphResponse> {
+  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/proof-graph`);
 }
 
 /** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */

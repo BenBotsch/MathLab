@@ -417,12 +417,61 @@ th {
   border: 1px solid var(--color-border);
 }
 
-.proof-node-expansion {
+/* Proof nodes with status (F-16.02). */
+.proof-graph .react-flow__node-proof {
+  width: 200px;
+  padding: var(--space-1) var(--space-2);
+  border: var(--xy-node-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.proof-graph .react-flow__node-proof.proof-node-expansion {
   border-style: dashed;
 }
 
-.proof-node-counterexample {
+.proof-graph .react-flow__node-proof.proof-node-counterexample {
   border-color: var(--color-danger);
+}
+
+.proof-node-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proof-node-kind {
+  color: var(--color-text-muted);
+}
+
+.proof-node-title {
+  margin: var(--space-1) 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proof-node-warning {
+  color: var(--color-danger);
+}
+
+.proof-node-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.proof-node-meta dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .edge-legend {

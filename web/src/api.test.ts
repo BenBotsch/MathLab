@@ -10,7 +10,11 @@ import {
   sendCommand,
   watchRun,
   listEvents,
+  getProofGraph,
   type EventEnvelope,
+  type ProofNodeStatus,
+  type ProofNodeView,
+  type ProofStepView,
   type MetricsView,
   type RunMetrics,
   type RunStatus,
@@ -207,6 +211,45 @@ describe("watchRun", () => {
     expect(urls[1]).toBe("/api/v1/runs/r1/stream?after=4");
     expect(Object.keys(openapi.paths)).toContain(
       `${API_PREFIX}/runs/{run_id}/stream`,
+    );
+  });
+});
+
+describe("proof graph", () => {
+  const fields = (name: string) =>
+    Object.keys(openapi.components.schemas[name]?.properties ?? {}).sort();
+
+  it("requests the proof graph and matches its schema", async () => {
+    let url = "";
+    const fetchFn: typeof fetch = async (input) => {
+      url = String(input);
+      return response({ run_id: "r1", sequence: 0, graph: {} });
+    };
+    await getProofGraph("r1", fetchFn);
+    expect(url).toBe("/api/v1/runs/r1/proof-graph");
+    expect(fields("ProofGraph")).toEqual(["graph", "run_id", "sequence"]);
+    const node: (keyof ProofNodeView)[] = ["goal", "parent_node_id", "status"];
+    expect(fields("NodeView")).toEqual([...node].sort());
+    const step: (keyof ProofStepView)[] = [
+      "attempt_id",
+      "tactic",
+      "proof_node_id",
+      "accepted",
+      "verification",
+      "verification_result_id",
+    ];
+    expect(fields("StepView")).toEqual([...step].sort());
+    const statuses: ProofNodeStatus[] = [
+      "VERIFIED",
+      "RUNNING",
+      "WAITING",
+      "FAILED",
+      "CONJECTURED",
+      "ABANDONED",
+      "REFUTED",
+    ];
+    expect(openapi.components.schemas["ProofNodeStatus"]?.enum?.sort()).toEqual(
+      statuses.sort(),
     );
   });
 });

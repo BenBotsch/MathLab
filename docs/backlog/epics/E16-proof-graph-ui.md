@@ -21,14 +21,15 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-16.01 | Viewmodell für AND- und OR-Ziele | `done` | P0 | M1 |
-| F-16.02 | Custom Nodes mit Status | `ready` | P0 | M1 |
-| F-16.03 | Zoom, Pan, Collapse und Layouts | `todo` | P0 | M1 |
-| F-16.04 | Graphfilter | `todo` | P1 | M1 |
+| F-16.02 | Custom Nodes mit Status | `done` | P0 | M1 |
+| F-16.03 | Zoom, Pan, Collapse und Layouts | `ready` | P0 | M1 |
+| F-16.04 | Graphfilter | `ready` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `ready` | P0 | M1 |
-| F-16.06 | Auswahl-Synchronisierung | `todo` | P0 | M1 |
+| F-16.06 | Auswahl-Synchronisierung | `ready` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `todo` | P1 | M1 |
+| F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
 
 ## Features
 
@@ -67,19 +68,19 @@ flowchart TD
 
 ### F-16.02 Custom Nodes mit Status
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.01, F-15.06
 - Quelle: UI §4.2, §4.3, §21 (Epic UI-03)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der neue Knotentyp `proof` (`web/src/components/ProofNode.tsx`) zeigt Knotenart, Titel bzw. Zielaussage, Status mit `NodeStatusBadge` (Label und Icon aus F-15.06), Methode, Zahl offener direkter Teilziele, Agent und Zeit der letzten Änderung. Unter Zoom 0,6 zeigt er nur Titel, Knotenart und Status. Der Status kommt aus `GET /runs/{id}/proof-graph` (`getProofGraph` in `web/src/api.ts`, mit Schema-Test gegen `openapi-v1.json`). `goalStatus` in `web/src/proofGraph.ts` zeigt `VERIFIED` nur, wenn ein Schritt des Knotens `VERIFIED` mit `verification_result_id` ist. Sonst erscheint `Wartet` mit dem Hinweis „Als verifiziert gemeldet, aber ohne Prüfnachweis“. Priorität und Lösbarkeit trägt noch kein Event; der Knoten zeigt sie, sobald Daten vorliegen, die Lösbarkeit als „Lösbarkeit (Schätzung)“ mit „ca. … %“. Die Datenquelle ist als F-16.10 erfasst. `web/src/proofGraph.test.tsx` (16 Tests) und `web/src/api.test.ts` decken beide Kriterien, die kompakte Form und das Laden ab. Sichtprüfung am 2026-11-29 in Headless Chrome mit den Status Läuft, Verifiziert, Wartet (unbelegtes `VERIFIED`) und Fehlgeschlagen in hellem und dunklem Schema. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (11 Dateien, 123 Tests), `pnpm build` und `pnpm check-pins` grün.
 
 Knoten zeigen Kurztitel oder Zielaussage, Methode, Verifikations- und Arbeitsstatus, Zahl offener Teilziele, Priorität, optional geschätzte Lösbarkeit als Schätzung, Agent und Zeit der letzten Änderung. Im Zoom-Out nur Titel, Knotenart und Status. Status `VERIFIED`, `RUNNING`, `WAITING`, `FAILED`, `CONJECTURED`, `ABANDONED` und `REFUTED` mit Farbe und Icon.
 
-- [ ] `VERIFIED` erscheint nur bei vorhandenem Verifikationsartefakt (UI §20, Kriterium 7).
-- [ ] Die geschätzte Lösbarkeit ist als Schätzung gekennzeichnet.
+- [x] `VERIFIED` erscheint nur bei vorhandenem Verifikationsartefakt (UI §20, Kriterium 7).
+- [x] Die geschätzte Lösbarkeit ist als Schätzung gekennzeichnet.
 
 ### F-16.03 Zoom, Pan, Collapse und Layouts
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1, weitere Layouts M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M1, weitere Layouts M2
 - Abhängigkeiten: F-16.02
 - Quelle: UI §4.4, §21 (Epic UI-03)
 - Bearbeiter: offen · Nachweise: offen
@@ -90,7 +91,7 @@ Zoom, Pan, Ein- und Ausklappen von Teilzielen, Fokus auf Teilgraph per Doppelkli
 
 ### F-16.04 Graphfilter
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-16.02
 - Quelle: UI §4.4 (Filter), §20 (Stufe 2, Graphfilter)
 - Bearbeiter: offen · Nachweise: offen
@@ -113,7 +114,7 @@ Events wie `proof.branch.created`, `proof.goal.created`, `proof.step.proposed`, 
 
 ### F-16.06 Auswahl-Synchronisierung
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.02, F-15.09
 - Quelle: UI §4.4 (Klick), §8.3 (letzter Absatz), §14.4, §21 (Epic UI-03)
 - Bearbeiter: offen · Nachweise: offen
@@ -154,3 +155,14 @@ Alternative Beweise desselben Ziels nebeneinander.
 Nur sichtbare Knoten rendern, Teilgraphen standardmäßig zusammenfassen, Level of Detail nach Zoom, inkrementelles Layout im Hintergrund, aggregierte UI-Updates bei hoher Eventrate, Proof States erst bei Auswahl laden, memoisierte Komponenten ohne unnötige Subscriptions.
 
 - [ ] Ein Testgraph mit 5000 Knoten bleibt bei Zoom und Pan bedienbar. Die Größe 5000 ist eine Annahme des Backlogs und wird im Test dokumentiert.
+
+### F-16.10 Priorität und Lösbarkeitsschätzung der Proof-Knoten
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-16.02, F-08.02
+- Quelle: UI §4.2
+- Bearbeiter: offen · Nachweise: offen
+
+Kein Event trägt bisher Priorität oder geschätzte Lösbarkeit eines Knotens. Der Knoten aus F-16.02 zeigt beide Felder, sobald sie geliefert werden. Benötigt wird ein Event oder ein Feld der Projektion, das beide Werte mit Herkunft liefert, und ihre Übernahme in das Viewmodell.
+
+- [ ] Priorität und Lösbarkeit eines Knotens erscheinen nach einem Event im Graphen, die Lösbarkeit als Schätzung gekennzeichnet.

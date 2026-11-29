@@ -130,7 +130,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §3.3 | Beispiel für die aktuelle Forschungsansicht | F-11.04, F-15.05 |  |
 | §4 | Proof Search Graph | keine | Oberabschnitt, siehe Unterabschnitte |
 | §4.1 | Struktur des Beweisgraphen | F-08.02, F-16.01 |  |
-| §4.2 | Darstellung der Proof-Knoten | F-16.02 |  |
+| §4.2 | Darstellung der Proof-Knoten | F-16.02, F-16.10 |  |
 | §4.3 | Knotenstatus | F-01.07, F-15.06, F-16.02 |  |
 | §4.4 | Interaktionen | F-16.03, F-16.04, F-16.06, F-16.07, F-16.08 |  |
 | §5 | Agent Execution Graph und Agent Explorer | F-18.03 |  |
