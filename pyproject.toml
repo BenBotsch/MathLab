@@ -12,6 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
+mathlab = "mathlab.cli:main"
 mathlab-server = "mathlab.server:main"
 
 [dependency-groups]

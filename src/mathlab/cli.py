@@ -1,0 +1,306 @@
+"""Command line for runs and the golden suite over the HTTP API (ARCH §18.3, §19; F-14.09).
+
+The CLI is a client of the same API as the UI and holds no state of its own: every command is a
+request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
+pauses, resumes and stops them, shows the result and downloads artifacts, and runs the golden
+suite. ``--json`` prints the server's answers unchanged for scripts.
+
+The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http://127.0.0.1:8000``.
+``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
+
+Exit codes: 0 success, 1 the server refused or failed the request, 2 usage error or the server
+cannot be reached.
+"""
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from collections.abc import Iterator, Mapping, Sequence
+from pathlib import Path
+from typing import Any, TextIO
+from uuid import uuid4
+
+API_URL_ENV = "MATHLAB_API_URL"
+DEFAULT_URL = "http://127.0.0.1:8000"
+PREFIX = "/api/v1"
+REQUESTED_BY = "cli"
+TIMEOUT_SECONDS = 30.0
+SUITE_TIMEOUT_SECONDS = 24 * 3600.0
+"""The golden suite answers only after the whole suite ran."""
+
+
+class ApiError(Exception):
+    """The server answered with an error body."""
+
+    def __init__(self, status: int, body: Mapping[str, Any]) -> None:
+        super().__init__(f"{body.get('error', status)}: {body.get('message', '')}")
+        self.status, self.body = status, body
+
+
+class UnreachableError(Exception):
+    """No answer from the server."""
+
+
+class Client:
+    """Minimal JSON client of the MathLab API on ``urllib``; no third-party dependency."""
+
+    def __init__(self, base_url: str) -> None:
+        self._base = base_url.rstrip("/") + PREFIX
+
+    def _open(self, method: str, path: str, body: object | None, timeout: float | None) -> Any:
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        request = urllib.request.Request(self._base + path, data=data, method=method)
+        if data is not None:
+            request.add_header("Content-Type", "application/json")
+        try:
+            return urllib.request.urlopen(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            raw = exc.read()
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                parsed = {"message": raw.decode("utf-8", "replace")}
+            raise ApiError(exc.code, parsed) from None
+        except (urllib.error.URLError, OSError) as exc:
+            raise UnreachableError(f"{self._base}: {getattr(exc, 'reason', exc)}") from None
+
+    def get(self, path: str) -> Any:
+        with self._open("GET", path, None, TIMEOUT_SECONDS) as response:
+            return json.load(response)
+
+    def post(self, path: str, body: object, timeout: float = TIMEOUT_SECONDS) -> Any:
+        with self._open("POST", path, body, timeout) as response:
+            return json.load(response)
+
+    def download(self, path: str) -> bytes:
+        with self._open("GET", path, None, TIMEOUT_SECONDS) as response:
+            data: bytes = response.read()
+            return data
+
+    def stream(self, path: str) -> Iterator[dict[str, Any]]:
+        """Events of an SSE stream as envelopes; keep-alive comments are skipped."""
+        with self._open("GET", path, None, None) as response:
+            data: list[str] = []
+            for raw in response:
+                line = raw.decode("utf-8").rstrip("\r\n")
+                if line.startswith("data:"):
+                    data.append(line[5:].lstrip())
+                elif not line and data:
+                    yield json.loads("\n".join(data))
+                    data = []
+
+
+def _summary_line(run: Mapping[str, Any]) -> str:
+    return f"{run['run_id']}  {run['status']:<9}  seq {run['last_sequence']}"
+
+
+def _command(client: Client, run_id: str, type_: str, parameters: dict[str, Any]) -> Any:
+    detail = client.get(f"/runs/{run_id}")
+    return client.post(
+        f"/runs/{run_id}/commands",
+        {
+            "command_id": str(uuid4()),
+            "type": type_,
+            "run_id": run_id,
+            "requested_by": REQUESTED_BY,
+            "expected_state_version": detail["state_version"],
+            "parameters": parameters,
+        },
+    )
+
+
+def watch(client: Client, run_id: str, out: TextIO, *, as_json: bool, after: int = 0) -> str:
+    """Print the run's events until ``run.completed``; returns the final status."""
+    for event in client.stream(f"/runs/{run_id}/stream?after={after}"):
+        if as_json:
+            out.write(json.dumps(event) + "\n")
+        else:
+            out.write(f"{event['sequence']:>5}  {event['type']}\n")
+        out.flush()
+        if event["type"] == "run.completed":
+            status: str = event["payload"]["final_status"]
+            return status
+    raise UnreachableError("the stream ended before run.completed")  # pragma: no cover
+
+
+def result(client: Client, run_id: str) -> dict[str, Any]:
+    """Status, stop reason and the verified steps with their tactics and archives."""
+    detail = client.get(f"/runs/{run_id}")
+    events: list[dict[str, Any]] = []
+    while True:
+        page = client.get(f"/runs/{run_id}/events?after={len(events)}")
+        if not page:
+            break
+        events.extend(page)
+    proposed = {
+        e["payload"]["step_id"]: e["payload"]["tactic"]
+        for e in events
+        if e["type"] == "proof.step.proposed"
+    }
+    completed = [e["payload"] for e in events if e["type"] == "run.completed"]
+    verified = [
+        {
+            "step_id": e["payload"]["step_id"],
+            "tactic": proposed.get(e["payload"]["step_id"]),
+            "artifact": e["payload"].get("artifact"),
+        }
+        for e in events
+        if e["type"] == "proof.step.verified"
+    ]
+    return {
+        "run_id": run_id,
+        "status": detail["status"],
+        "stop_reason": completed[-1].get("stop_reason") if completed else None,
+        "title": (detail.get("created") or {}).get("title"),
+        "verified_steps": verified,
+    }
+
+
+def _print_result(res: Mapping[str, Any], out: TextIO) -> None:
+    out.write(f"run {res['run_id']}  {res['status']}")
+    if res["stop_reason"]:
+        out.write(f"  ({res['stop_reason']})")
+    out.write("\n")
+    if not res["verified_steps"]:
+        out.write("no verified step\n")
+    for step in res["verified_steps"]:
+        out.write(f"verified: {step['tactic']}\n  archive: {step['artifact']}\n")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="mathlab", description=__doc__.split("\n")[0])
+    parser.add_argument("--url", help=f"API base URL (default: ${API_URL_ENV} or {DEFAULT_URL})")
+    parser.add_argument("--json", action="store_true", help="print the server's JSON answers")
+    groups = parser.add_subparsers(dest="group", required=True)
+
+    runs = groups.add_parser("runs", help="start, observe and control runs")
+    sub = runs.add_subparsers(dest="action", required=True)
+    listing = sub.add_parser("list", help="list runs")
+    listing.add_argument(
+        "--status", choices=["RUNNING", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"]
+    )
+    start = sub.add_parser("start", help="start a run on a golden task")
+    start.add_argument("task", help="task id of the golden list, e.g. g08")
+    start.add_argument("--model-calls", type=int, default=4)
+    start.add_argument("--runtime-seconds", type=int, default=300)
+    start.add_argument("--watch", action="store_true", help="follow the run until it ends")
+    for name, text in (
+        ("show", "show the run detail"),
+        ("watch", "follow the live events until the run ends"),
+        ("result", "show status and verified steps"),
+        ("resume", "resume a paused run"),
+    ):
+        sub.add_parser(name, help=text).add_argument("run_id")
+    pause = sub.add_parser("pause", help="pause a running run")
+    pause.add_argument("run_id")
+    pause.add_argument("--reason")
+    stop = sub.add_parser("stop", help="stop a run for good")
+    stop.add_argument("run_id")
+    stop.add_argument("--yes", action="store_true", help="confirm that the run ends for good")
+
+    artifacts = groups.add_parser("artifacts", help="download artifacts")
+    art = artifacts.add_subparsers(dest="action", required=True)
+    get = art.add_parser("get", help="download an artifact by reference")
+    get.add_argument("ref")
+    get.add_argument("-o", "--output", type=Path, help="file to write (default: stdout)")
+
+    suite = groups.add_parser("golden-suite", help="run the golden suite and print its report")
+    suite.add_argument("--task", action="append", dest="tasks", help="task id; repeatable")
+    suite.add_argument("--samples", type=int, default=1)
+    suite.add_argument("--k", action="append", type=int, dest="ks", help="k of Pass@k; repeatable")
+    suite.add_argument("--model-calls", type=int, default=4)
+    suite.add_argument("--runtime-seconds", type=int, default=300)
+    return parser
+
+
+def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
+    def emit(value: Any, text: str) -> None:
+        out.write((json.dumps(value, indent=2) if args.json else text) + "\n")
+
+    if args.group == "artifacts":
+        data = client.download(f"/artifacts/{args.ref}")
+        if args.output is None:
+            sys.stdout.buffer.write(data)
+        else:
+            args.output.write_bytes(data)
+            out.write(f"{len(data)} bytes written to {args.output}\n")
+        return 0
+    if args.group == "golden-suite":
+        body: dict[str, Any] = {
+            "samples": args.samples,
+            "ks": args.ks or [1],
+            "model_calls": args.model_calls,
+            "runtime_seconds": args.runtime_seconds,
+        }
+        if args.tasks:
+            body["task_ids"] = args.tasks
+        report = client.post("/golden-suite/runs", body, timeout=SUITE_TIMEOUT_SECONDS)
+        out.write(json.dumps(report, indent=2) + "\n")
+        return 0
+
+    action = args.action
+    if action == "list":
+        listed = client.get("/runs" + (f"?status={args.status}" if args.status else ""))
+        emit(listed, "\n".join(_summary_line(r) for r in listed["runs"]) or "no runs")
+    elif action == "start":
+        started = client.post(
+            "/runs",
+            {
+                "golden_task_id": args.task,
+                "model_calls": args.model_calls,
+                "runtime_seconds": args.runtime_seconds,
+            },
+        )
+        emit(started, f"started run {started['run_id']} on {started['golden_task_id']}")
+        if args.watch:
+            status = watch(client, started["run_id"], out, as_json=args.json)
+            return 0 if status == "COMPLETED" else 1
+    elif action == "show":
+        detail = client.get(f"/runs/{args.run_id}")
+        emit(detail, _summary_line(detail))
+    elif action == "watch":
+        status = watch(client, args.run_id, out, as_json=args.json)
+        return 0 if status == "COMPLETED" else 1
+    elif action == "result":
+        res = result(client, args.run_id)
+        if args.json:
+            emit(res, "")
+        else:
+            _print_result(res, out)
+    elif action in ("pause", "resume", "stop"):
+        parameters: dict[str, Any] = {}
+        if action == "pause" and args.reason:
+            parameters["reason"] = args.reason
+        if action == "stop":
+            if not args.yes:
+                sys.stderr.write("runs stop ends the run for good; repeat with --yes\n")
+                return 2
+            parameters["confirm"] = True
+        ack = _command(client, args.run_id, f"run.{action}", parameters)
+        emit(ack, f"{action}: run {ack['run_id']} is {ack['run_status']}")
+    return 0
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    env: Mapping[str, str] | None = None,
+    out: TextIO | None = None,
+) -> int:
+    args = build_parser().parse_args(argv)
+    env = os.environ if env is None else env
+    client = Client(args.url or env.get(API_URL_ENV) or DEFAULT_URL)
+    try:
+        return run(args, client, out or sys.stdout)
+    except ApiError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return 1
+    except UnreachableError as exc:
+        sys.stderr.write(f"error: server not reachable: {exc}\n")
+        return 2
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

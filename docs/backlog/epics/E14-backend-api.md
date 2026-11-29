@@ -28,7 +28,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.06 | Artefaktverweise statt großer Payloads | `done` | P0 | M1 |
 | F-14.07 | Verhalten bei Verbindungs- und Komponentenausfällen | `done` | P0 | M1 |
 | F-14.08 | Endpunkt für Wissenssuche | `todo` | P1 | M3 |
-| F-14.09 | CLI-App | `ready` | P0 | M1 |
+| F-14.09 | CLI-App | `done` | P0 | M1 |
 | F-14.10 | WebSockets bei nachgewiesenem Bedarf | `ready` | P2 | M6 |
 | F-14.11 | Interner Research Event Bus | `done` | P0 | M1 |
 | F-14.12 | Endpunkte zum Starten von Runs und der Golden Suite | `done` | P0 | M1 |
@@ -159,14 +159,14 @@ Theorem- und Lemma-Suche über die Retrieval-Pipeline. Jeder Treffer enthält se
 
 ### F-14.09 CLI-App
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-14.04, F-14.03, F-14.12
 - Quelle: ARCH §18.3 (`apps/cli`), §19 (Phase 1, CLI oder einfache Web-UI)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/cli.py` (Skript `mathlab`, nur stdlib `urllib`, keine neue Abhängigkeit), Tests in `tests/test_cli.py` gegen einen echten uvicorn-Server auf einem freien lokalen Port. Am 2026-11-29 liefen `ruff format --check`, `ruff check`, `mypy` (strict), `python -m mathlab.api.openapi --check` und `pytest` mit PostgreSQL (1034 passed, 34 skipped), alle ohne Befund. Belege: `runs start g08`, `runs watch` bis `run.completed`, `runs result` mit Status `COMPLETED`, verifizierter Taktik und Archivreferenz, danach `artifacts get` des Prüfarchivs. Pause, Fortsetzen und Stopp laufen über die Control API mit `expected_state_version` aus dem Run-Detail. `runs stop` verlangt `--yes`. Die Golden Suite startet `golden-suite`. Festlegungen: Exit-Code 1 bei abgelehnter oder fehlgeschlagener Anfrage, 2 bei Bedienfehler oder nicht erreichbarem Server. Die Adresse kommt aus `--url` oder `MATHLAB_API_URL`.
 
 Kommandozeile zum Starten, Beobachten, Pausieren und Beenden von Runs sowie zum Starten der Golden Suite. Nutzt dieselbe API wie die Oberfläche.
 
-- [ ] Die Odd-Sum-Aufgabe lässt sich vollständig über die CLI lösen und das Ergebnis abrufen.
+- [x] Die Odd-Sum-Aufgabe lässt sich vollständig über die CLI lösen und das Ergebnis abrufen.
 
 ### F-14.10 WebSockets bei nachgewiesenem Bedarf
 
