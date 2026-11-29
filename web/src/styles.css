@@ -731,3 +731,41 @@ th {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* Replay slider and reconstructed state (F-19.06, UI §9.1, §9.2). */
+.replay {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.replay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.replay-bar label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.replay-position {
+  color: var(--color-text-muted);
+}
+
+.replay-state {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+
+.replay-state dt {
+  font-weight: 600;
+}
+
+.replay-state dd {
+  margin: 0;
+}

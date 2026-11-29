@@ -49,6 +49,7 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                   <AgentExplorer
                     runId={state.view.selectedRunId}
                     fetchFn={fetchFn}
+                    at={state.replay.atSequence}
                   />
                 )
               }
@@ -56,6 +57,7 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                 <RunsPage
                   fetchFn={fetchFn}
                   view={state.view}
+                  at={state.replay.atSequence}
                   dispatch={dispatch}
                 />
               }
@@ -69,6 +71,14 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                   <Timeline
                     runId={state.view.selectedRunId}
                     fetchFn={fetchFn}
+                    at={state.replay.atSequence}
+                    onSeek={(sequence) =>
+                      dispatch(
+                        sequence === null
+                          ? { kind: "replay/live" }
+                          : { kind: "replay/seek", sequence },
+                      )
+                    }
                   />
                 )
               }
@@ -136,10 +146,12 @@ function SelectionInspector({
 function RunsPage({
   fetchFn,
   view,
+  at,
   dispatch,
 }: {
   fetchFn: typeof fetch;
   view: ViewState;
+  at: number | null;
   dispatch: Dispatch<ClientAction>;
 }) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -171,6 +183,7 @@ function RunsPage({
           <ProofGraph
             runId={selected}
             fetchFn={fetchFn}
+            at={at}
             selectedNodeId={view.selectedNodeId}
             onSelectNode={(nodeId) =>
               dispatch({ kind: "view/select-node", nodeId })

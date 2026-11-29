@@ -13,7 +13,9 @@ import {
   type FilterOptions,
   type TimelineFilter,
 } from "../timelineFilter";
+import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
+import { ReplayControl } from "./ReplayControl";
 import { VirtualList } from "./VirtualList";
 
 /** Row height of the timeline in pixels (geometry of the virtual list). */
@@ -204,15 +206,22 @@ function EventList({ events }: { events: readonly EventEnvelope[] }) {
   );
 }
 
-/** Live timeline of a run: stored events first, then the event stream (F-19.01). */
+/**
+ * Live timeline of a run: stored events first, then the event stream (F-19.01). With `onSeek`
+ * it carries the replay slider (F-19.06) and lists only the events up to `at`.
+ */
 export function Timeline({
   runId,
   fetchFn = fetch,
   retryMs,
+  at = null,
+  onSeek,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
+  at?: number | null;
+  onSeek?: (sequence: number | null) => void;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
   return (
@@ -220,7 +229,17 @@ export function Timeline({
       <h3>Timeline</h3>
       {state.kind === "loading" && <p>Lade Ereignisse …</p>}
       {state.kind === "failed" && <p role="alert">Timeline nicht ladbar</p>}
-      {state.kind === "loaded" && <TimelineView events={state.events} />}
+      {state.kind === "loaded" && onSeek && (
+        <ReplayControl
+          runId={runId}
+          events={state.events}
+          at={at}
+          onSeek={onSeek}
+        />
+      )}
+      {state.kind === "loaded" && (
+        <TimelineView events={eventsUntil(state.events, at)} />
+      )}
     </section>
   );
 }

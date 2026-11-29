@@ -25,10 +25,10 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `ready` | P1 | M1 |
 | F-19.05 | Console | `ready` | P1 | M1 |
-| F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `ready` | P0 | M1 |
-| F-19.07 | Schreibgeschützter Replay-Modus | `todo` | P0 | M1 |
+| F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
+| F-19.07 | Schreibgeschützter Replay-Modus | `ready` | P0 | M1 |
 | F-19.08 | Fork from Here | `todo` | P1 | M2 |
-| F-19.09 | Deterministische Replay-Tests | `todo` | P0 | M1 |
+| F-19.09 | Deterministische Replay-Tests | `ready` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `ready` | P1 | M2 |
 
 ## Features
@@ -91,19 +91,19 @@ Untere Zone mit technischen Logs und Toolausgaben, nachgeladen über Artefakt-ID
 
 ### F-19.06 Zeitregler und Snapshot-Rekonstruktion
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-02.06, F-19.01
 - Quelle: UI §9.1, §9.2, §9.3, §21 (Epic UI-06)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/replay.ts` rekonstruiert einen gespeicherten Run bis Sequenz n, indem die Ereignisse bis n neu gefaltet werden: Agentenstatus und Aufträge (`foldAgents`), Beweisgraph mit offenen und verifizierten Teilzielen (`replayGraph` aus leerem Graph über `applyGraphDelta`, VERIFIED nur mit `verification_result_id`), Hypothesen, frühere Fehler und Gegenbeispiele, Modelle und Tools, Metriken aus `budget.updated`. `components/ReplayControl.tsx` ist der Zeitregler (Slider, „Live“, rekonstruierter Zustand); der Zeitpunkt liegt im Replay-Zustand der Shell (`replay/seek`, `replay/live`) und geht an Timeline, Agent Explorer und Beweisgraph, sodass alle denselben Zeitpunkt zeigen. Tests: `web/src/replay.test.tsx` (11 Tests) mit dem Demo-Run `web/src/fixtures/demoRun.ts`, der die Beispielhistorie aus UI §9.1 Zeile für Zeile nachstellt, einschließlich vollständigem Replay bis zum Live-Zustand. prettier und tsc sauber, vitest 214 passed; pytest 1070 passed, 62 skipped. Annahmen: Der Client rekonstruiert aus den geladenen Ereignissen und nutzt nicht `GET /runs/{id}/snapshot`; Wissensgraph-Änderungen folgen ab M3. Schreibschutz und `Fork from Here` bleiben F-19.07.
 
 Slider, der einen gespeicherten Run zeitpunktweise rekonstruiert. Synchron rekonstruiert werden Agentenstatus und Aufträge, Beweisgraph und offene Teilziele, bekannte Hypothesen, frühere Fehler und Gegenbeispiele, Modell- und Toolversionen, Metriken und Ressourcen sowie ab M3 Wissensgraph-Änderungen.
 
-- [ ] Der vollständige Replay eines Demo-Runs ist möglich (UI §20, Stufe 1).
-- [ ] Die Beispielhistorie aus UI §9.1 lässt sich als Testfall nachstellen.
+- [x] Der vollständige Replay eines Demo-Runs ist möglich (UI §20, Stufe 1).
+- [x] Die Beispielhistorie aus UI §9.1 lässt sich als Testfall nachstellen.
 
 ### F-19.07 Schreibgeschützter Replay-Modus
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.06, F-15.09
 - Quelle: UI §9.3, §14.4, §18.2 (Replay)
 - Bearbeiter: offen · Nachweise: offen
@@ -125,7 +125,7 @@ Aus einem historischen Zustand wird ein neuer Run mit Provenienz auf Sequenznumm
 
 ### F-19.09 Deterministische Replay-Tests
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.06, F-02.06
 - Quelle: UI §20 (Kriterium 5), §21 (Epic UI-06)
 - Bearbeiter: offen · Nachweise: offen

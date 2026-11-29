@@ -1,4 +1,5 @@
 import "@xyflow/react/dist/style.css";
+import { eventsUntil, replayGraph } from "../replay";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -285,10 +286,13 @@ export function ProofGraph({
   retryMs,
   selectedNodeId = null,
   onSelectNode,
+  at = null,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
+  /** Replay sequence (F-19.06); the graph is rebuilt from the events up to it. */
+  at?: number | null;
   selectedNodeId?: string | null;
   onSelectNode?: ((nodeId: string | null) => void) | undefined;
 }) {
@@ -346,10 +350,11 @@ export function ProofGraph({
   }, [runId, fetchFn, retryMs]);
   if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;
   if (data === null) return <p>Lade Beweisgraph …</p>;
+  const events = eventsUntil(data.projection.events, at);
   return (
     <ProofGraphView
-      events={data.projection.events}
-      server={data.server}
+      events={events}
+      server={at === null ? data.server : replayGraph(runId, events)}
       selectedNodeId={selectedNodeId}
       onSelectNode={onSelectNode}
     />

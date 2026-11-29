@@ -7,6 +7,7 @@ import {
   type AgentExecution,
   type AgentStatus,
 } from "../agents";
+import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 import { AgentCard } from "./AgentCard";
 import { VirtualList } from "./VirtualList";
@@ -118,15 +119,17 @@ export function AgentExplorerView({
   );
 }
 
-/** Agent list of a run, live from the event stream (F-18.01). */
+/** Agent list of a run, live from the event stream (F-18.01), or at replay sequence `at`. */
 export function AgentExplorer({
   runId,
   fetchFn = fetch,
   retryMs,
+  at = null,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
+  at?: number | null;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
   return (
@@ -134,7 +137,9 @@ export function AgentExplorer({
       <h3>Agenten</h3>
       {state.kind === "loading" && <p>Lade Agenten …</p>}
       {state.kind === "failed" && <p role="alert">Agenten nicht ladbar</p>}
-      {state.kind === "loaded" && <AgentExplorerView events={state.events} />}
+      {state.kind === "loaded" && (
+        <AgentExplorerView events={eventsUntil(state.events, at)} />
+      )}
     </section>
   );
 }
