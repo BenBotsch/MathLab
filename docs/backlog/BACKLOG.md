@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 86 von 289.
+289 Features in 26 Epics. Erledigt sind 87 von 289.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 133 |
-| `ready` | 70 |
+| `ready` | 69 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 86 |
+| `done` | 87 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -27,7 +27,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 7 | 1 | `in-progress` | 3/12 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
-| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
+| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 4/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `todo` | 0/6 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 9 | 2 | `in-progress` | 5/17 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 7 | 1 | `in-progress` | 5/13 |
@@ -46,7 +46,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 1/5 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 2 | 0 | `in-progress` | 3/9 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 2 | 0 | `in-progress` | 4/9 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
 ## Now
@@ -62,7 +62,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
 | [F-20.10](epics/E20-human-in-the-loop.md#f-2010-berechtigungs--und-auditregeln) | Berechtigungs- und Auditregeln | P0 | M1 |
 | [F-23.05](epics/E23-observability.md#f-2305-strukturiertes-logging-ressourcen--und-kostenerfassung) | Strukturiertes Logging, Ressourcen- und Kostenerfassung | P0 | M1 |
-| [F-24.04](epics/E24-sicherheit-sandbox.md#f-2404-secrets-und-privacy_classification) | Secrets und `privacy_classification` | P0 | M1 |
 | [F-24.07](epics/E24-sicherheit-sandbox.md#f-2407-keine-direkte-datenbankmutation-durch-die-ui) | Keine direkte Datenbankmutation durch die UI | P0 | M1 |
 | [F-24.09](epics/E24-sicherheit-sandbox.md#f-2409-risikoregister) | Risikoregister | P0 | M1 |
 | [F-00.08](epics/E00-projektfundament.md#f-0008-entwickler-setup-dokumentieren) | Entwickler-Setup dokumentieren | P1 | M1 |

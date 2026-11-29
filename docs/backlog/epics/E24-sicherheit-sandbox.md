@@ -23,7 +23,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.01 | Container-Sandbox für generierten Code | `done` | P0 | M1 |
 | F-24.02 | Toolrechte pro Agentenrolle | `done` | P0 | M1 |
 | F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
-| F-24.04 | Secrets und `privacy_classification` | `ready` | P0 | M1 |
+| F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `todo` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `ready` | P0 | M1 |
@@ -68,15 +68,15 @@ Rollenmodell für Menschen mit Rechten für Start, Stop, Budgetänderung, Toolre
 
 ### F-24.04 Secrets und `privacy_classification`
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-02.01
 - Quelle: UI §16.2, §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `.github/workflows/ci.yml` führt den Schritt „Secret scan“ mit gitleaks v8.28.0 (Image per Digest gepinnt) über die gesamte Historie aus (`fetch-depth: 0`). Ein lokaler Lauf über alle 106 Commits ergab keinen Fund. `src/mathlab/core/privacy.py` definiert `PrivacyClassification` (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), `may_export`, `exportable` und `ExternalExportGate`, durch das jeder künftige Exporter an externe Dienste (Modellanbieter, OpenTelemetry, Langfuse) gehen muss. Das Gate schließt im Zweifel: Fehlt die Klassifizierung oder ist sie unbekannt, gilt das Event als `CONFIDENTIAL`. Annahme: `PUBLIC` und `INTERNAL` dürfen exportiert werden. `tests/test_privacy.py` (4 Tests): Ein vertrauliches Event erreicht den Exporter nicht, öffentliche und interne Events schon. Fehlende oder unbekannte Werte werden zurückgehalten. `ruff format --check`, `ruff check`, `mypy` und `pytest` (1034 bestanden, 62 übersprungen) sind grün.
 
 Secrets kommen nur aus Umgebung oder Secret Store und erscheinen nie in Events, Prompts, Logs oder Artefakten. Jedes Event trägt `privacy_classification`, die steuert, was an externe Modelle oder Tracing-Dienste gehen darf.
 
-- [ ] Ein Secret-Scanner läuft in CI.
-- [ ] Events mit vertraulicher Klassifizierung werden nicht an externe Dienste exportiert (Test).
+- [x] Ein Secret-Scanner läuft in CI.
+- [x] Events mit vertraulicher Klassifizierung werden nicht an externe Dienste exportiert (Test).
 
 ### F-24.05 Externe Daten als nicht vertrauenswürdig
 
