@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import type { EventEnvelope } from "../api";
 import {
   chronological,
@@ -5,6 +6,13 @@ import {
   SEVERITY_LABEL,
   type Severity,
 } from "../timeline";
+import {
+  EMPTY_FILTER,
+  filterEvents,
+  filterOptions,
+  type FilterOptions,
+  type TimelineFilter,
+} from "../timelineFilter";
 import { useRunEvents } from "../useRunEvents";
 import { VirtualList } from "./VirtualList";
 
@@ -26,13 +34,150 @@ function timeOf(timestamp: string): string {
     : date.toLocaleTimeString("de-DE");
 }
 
+type ChoiceKey = keyof FilterOptions;
+
+const CHOICES: readonly (readonly [ChoiceKey, string])[] = [
+  ["agentId", "Agent"],
+  ["type", "Eventtyp"],
+  ["proofNode", "Proof Node"],
+  ["method", "Methode"],
+  ["model", "Modellversion"],
+  ["failureCode", "Fehlerklasse"],
+];
+
+/** Filter bar of UI §8.3: nine combinable filters and a full-text search (F-19.02). */
+export function TimelineFilterBar({
+  filter,
+  options,
+  onChange,
+}: {
+  filter: TimelineFilter;
+  options: FilterOptions;
+  onChange: (filter: TimelineFilter) => void;
+}) {
+  const set = <K extends keyof TimelineFilter>(
+    key: K,
+    value: TimelineFilter[K],
+  ) => onChange({ ...filter, [key]: value });
+  return (
+    <form
+      className="timeline-filter"
+      aria-label="Timeline filtern"
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <label>
+        Suche
+        <input
+          type="search"
+          value={filter.text}
+          onChange={(e) => set("text", e.target.value)}
+        />
+      </label>
+      {CHOICES.map(([key, label]) => (
+        <label key={key}>
+          {label}
+          <select
+            value={filter[key]}
+            onChange={(e) => set(key, e.target.value)}
+          >
+            <option value="">Alle</option>
+            {options[key].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <label>
+        Severity
+        <select
+          value={filter.severity}
+          onChange={(e) =>
+            set("severity", e.target.value as TimelineFilter["severity"])
+          }
+        >
+          <option value="">Alle</option>
+          {(Object.keys(SEVERITY_LABEL) as Severity[]).map((s) => (
+            <option key={s} value={s}>
+              {SEVERITY_LABEL[s]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Verifikationsstatus
+        <select
+          value={filter.verification}
+          onChange={(e) =>
+            set(
+              "verification",
+              e.target.value as TimelineFilter["verification"],
+            )
+          }
+        >
+          <option value="">Alle</option>
+          <option value="OPEN">Offen</option>
+          <option value="VERIFIED">Verifiziert</option>
+          <option value="REJECTED">Abgelehnt</option>
+        </select>
+      </label>
+      <label>
+        Von
+        <input
+          type="datetime-local"
+          value={filter.from}
+          onChange={(e) => set("from", e.target.value)}
+        />
+      </label>
+      <label>
+        Bis
+        <input
+          type="datetime-local"
+          value={filter.to}
+          onChange={(e) => set("to", e.target.value)}
+        />
+      </label>
+      <button type="button" onClick={() => onChange(EMPTY_FILTER)}>
+        Filter zurücksetzen
+      </button>
+    </form>
+  );
+}
+
 /** Chronological timeline of the given events (UI §8.1, §8.2 chronological view). */
 export function TimelineView({ events }: { events: readonly EventEnvelope[] }) {
+  const [filter, setFilter] = useState(EMPTY_FILTER);
+  const options = useMemo(() => filterOptions(events), [events]);
+  const shown = useMemo(
+    () => chronological(filterEvents(events, filter)),
+    [events, filter],
+  );
   if (events.length === 0)
     return <p className="placeholder">Noch keine Ereignisse.</p>;
   return (
+    <>
+      <TimelineFilterBar
+        filter={filter}
+        options={options}
+        onChange={setFilter}
+      />
+      <p className="timeline-count" aria-live="polite">
+        {shown.length} von {events.length} Ereignissen
+      </p>
+      {shown.length === 0 ? (
+        <p className="placeholder">Keine Ereignisse für diese Filter.</p>
+      ) : (
+        <EventList events={shown} />
+      )}
+    </>
+  );
+}
+
+function EventList({ events }: { events: readonly EventEnvelope[] }) {
+  return (
     <VirtualList
-      items={chronological(events)}
+      items={events}
       rowHeight={ROW_HEIGHT}
       label="Ereignisse"
       itemKey={(e) => e.event_id}

@@ -21,7 +21,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-19.01 | Live-Timeline | `done` | P0 | M1 |
-| F-19.02 | Timeline-Filter und Suche | `ready` | P0 | M1 |
+| F-19.02 | Timeline-Filter und Suche | `done` | P0 | M1 |
 | F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `ready` | P1 | M1 |
 | F-19.05 | Console | `ready` | P1 | M1 |
@@ -47,14 +47,14 @@ Chronologische Timeline aller Events eines Runs mit Typ, Zeit, Agent, Severity u
 
 ### F-19.02 Timeline-Filter und Suche
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.01
 - Quelle: UI §8.3, §21 (Epic UI-06, Eventfilter und Suche)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/timelineFilter.ts` filtert die Timeline nach den neun Filtern aus UI §8.3 (Agent-ID, Eventtyp, Severity, Proof Node, Zeitraum, Verifikationsstatus, Methode, Modellversion, Fehlerklasse) und per Volltextsuche; gesetzte Filter werden UND-verknüpft. `VERIFIED` gilt nur mit `verification_result_id`. `TimelineFilterBar` in `web/src/components/Timeline.tsx` zeigt die Filter mit Werten aus den Ereignissen, Zähler „n von m“ und Zurücksetzen. Tests: `web/src/timelineFilter.test.tsx` (je Filter, Kombination aller neun plus Text, UI-Test); vitest 201 passed, tsc und prettier sauber. Annahme: Die Modellversion eines Ereignisses ist das Modell aus dem letzten `agent.started` seines Agenten.
 
 Filter nach Agent-ID, Eventtyp, Severity, Proof Node, Zeitraum, Verifikationsstatus, Methode, Modellversion und Fehlerklasse sowie Volltextsuche.
 
-- [ ] Alle neun Filter aus UI §8.3 sind kombinierbar.
+- [x] Alle neun Filter aus UI §8.3 sind kombinierbar.
 
 ### F-19.03 Timeline-Ansichten und Swimlanes
 

@@ -162,7 +162,9 @@ describe("timeline display", () => {
         ]}
       />,
     );
-    expect(screen.getByText("planner")).toBeDefined();
+    expect(
+      screen.getByText("planner", { selector: ".timeline-agent" }),
+    ).toBeDefined();
   });
 
   it("renders only a window of a long list", () => {

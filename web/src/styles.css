@@ -703,3 +703,31 @@ th {
   color: var(--color-danger);
   border-color: var(--color-danger);
 }
+
+/* Timeline filter bar (F-19.02): nine filters of UI §8.3 and a full-text search. */
+.timeline-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.timeline-filter label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.timeline-filter select,
+.timeline-filter input {
+  max-width: 12rem;
+  font: inherit;
+}
+
+.timeline-count {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
