@@ -9,6 +9,7 @@ import {
   type StateDiff,
   type StepCheck,
 } from "../inspector";
+import { attemptInfo, type AttemptInfo } from "../attempt";
 import { nodeLemmas, type LemmaEntry } from "../provenance";
 import { eventsUntil } from "../replay";
 import {
@@ -338,6 +339,78 @@ export function LemmaProvenanceView({
   );
 }
 
+const NOT_RECORDED = "nicht erfasst";
+
+function value(v: number | string | null, unit = ""): string {
+  return v === null ? NOT_RECORDED : `${v}${unit}`;
+}
+
+/** Agent, versions, resources and retries of the node's attempt (UI §7.1 points 7 and 8; F-17.06). */
+export function AttemptView({ info }: { info: AttemptInfo | null }) {
+  if (info === null)
+    return (
+      <section aria-label="Versionen und Ressourcen">
+        <h4>Versionen und Ressourcen</h4>
+        <p className="placeholder">
+          Zu diesem Knoten ist kein Beweisversuch erfasst.
+        </p>
+      </section>
+    );
+  const f = info.finished;
+  return (
+    <section aria-label="Versionen und Ressourcen">
+      <h4>Versionen und Ressourcen</h4>
+      <dl>
+        <dt>Versuch</dt>
+        <dd>
+          <code>{info.attemptId}</code>
+        </dd>
+        <dt>Agent</dt>
+        <dd>
+          {value(info.agentId)}
+          {info.agentVersion && ` · v${info.agentVersion}`}
+          {info.strategyId && ` · Strategie ${info.strategyId}`}
+        </dd>
+        <dt>Modell</dt>
+        <dd>
+          {value(info.model)}
+          {info.modelVersion && ` · ${info.modelVersion}`}
+          {info.promptVersion && ` · Prompt ${info.promptVersion}`}
+        </dd>
+        <dt>Toolversionen</dt>
+        <dd>
+          {info.tools.length === 0
+            ? NOT_RECORDED
+            : info.tools.map(([n, v]) => `${n} ${v ?? "unbekannt"}`).join(", ")}
+        </dd>
+        {f === null ? (
+          <>
+            <dt>Ressourcen</dt>
+            <dd>Versuch läuft noch, kein Verbrauch erfasst.</dd>
+          </>
+        ) : (
+          <>
+            <dt>Dauer</dt>
+            <dd>{value(f.durationMs, " ms")}</dd>
+            <dt>Modellaufrufe</dt>
+            <dd>{value(f.modelCalls)}</dd>
+            <dt>Tokens ein/aus</dt>
+            <dd>
+              {value(f.inputTokens)} / {value(f.outputTokens)}
+            </dd>
+            <dt>Speicherhöchststand</dt>
+            <dd>{value(f.peakMemoryBytes, " Byte")}</dd>
+            <dt>Lokale Retries</dt>
+            <dd>{value(f.retries)}</dd>
+            <dt>Stoppgrund</dt>
+            <dd>{value(f.stopReason)}</dd>
+          </>
+        )}
+      </dl>
+    </section>
+  );
+}
+
 /** Statement, Lean goal and method of one node (UI §7.1 points 1 to 3; F-17.01). */
 export function NodeInspectorView({
   events,
@@ -413,6 +486,7 @@ export function NodeInspectorView({
         verification={stepVerification(events, nodeId)}
         fetchFn={fetchFn}
       />
+      <AttemptView info={attemptInfo(events, nodeId)} />
       <LemmaProvenanceView
         entries={nodeLemmas(events, nodeId)}
         onSeek={onSeek}

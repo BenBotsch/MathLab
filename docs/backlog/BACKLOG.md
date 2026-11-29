@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-292 Features in 26 Epics. Erledigt sind 107 von 292.
+292 Features in 26 Epics. Erledigt sind 108 von 292.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 114 |
-| `ready` | 71 |
+| `ready` | 70 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 107 |
+| `done` | 108 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -39,7 +39,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 14/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 5 | 2 | `in-progress` | 7/15 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 6 | 0 | `in-progress` | 6/11 |
-| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 7 | 0 | `in-progress` | 5/12 |
+| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 7 | 0 | `in-progress` | 6/12 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 2/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 5/10 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 3/11 |
@@ -65,7 +65,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.07](epics/E15-research-shell.md#f-1507-responsives-layout) | Responsives Layout | P1 | M1 |
 | [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
 | [F-16.09](epics/E16-proof-graph-ui.md#f-1609-performance-bei-großen-graphen) | Performance bei großen Graphen | P1 | M1 |
-| [F-17.06](epics/E17-inspector.md#f-1706-versionen-ressourcen-und-retries) | Versionen, Ressourcen und Retries | P1 | M1 |
 | [F-17.09](epics/E17-inspector.md#f-1709-agenten-inspector) | Agenten-Inspector | P1 | M1 |
 | [F-18.03](epics/E18-agent-explorer.md#f-1803-agent-execution-graph) | Agent Execution Graph | P1 | M1 |
 | [F-18.04](epics/E18-agent-explorer.md#f-1804-toolaufrufe-latenzen-und-kosten) | Toolaufrufe, Latenzen und Kosten | P1 | M1 |

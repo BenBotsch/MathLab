@@ -25,7 +25,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.03 | Lean-Code und Toollogs | `done` | P0 | M1 |
 | F-17.04 | Verifikations- und Axiomreport | `done` | P0 | M1 |
 | F-17.05 | Lemma-Provenienz und Crosslinks | `done` | P0 | M1 |
-| F-17.06 | Versionen, Ressourcen und Retries | `ready` | P1 | M1 |
+| F-17.06 | Versionen, Ressourcen und Retries | `done` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `ready` | P1 | M1 |
@@ -92,14 +92,14 @@ Verwendete Lemmata mit Quelle, Version und Verifikationsstatus sowie Sprünge in
 
 ### F-17.06 Versionen, Ressourcen und Retries
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-09.02
 - Quelle: UI §7.1 (Punkte 7 und 8)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/attempt.ts::attemptInfo` folgt vom Knoten über den Schritt (`attempt_id` von `proof.step.proposed`) zum gespeicherten Beweisversuch: Agent, Agentversion, Strategie, Modell mit Version und Promptversion sowie Lean-, Mathlib- und Solverversionen aus `proof.attempt.started`, Dauer, Modellaufrufe, Tokens, Speicherhöchststand, lokale Retries und Stoppgrund aus `proof.attempt.finished`. `AttemptView` in `web/src/components/NodeInspector.tsx` zeigt fehlende Werte als „nicht erfasst“ statt als 0 (ADR-0003). `web/src/attempt.test.tsx` belegt, dass die Werte mit dem gespeicherten ProofAttempt übereinstimmen, dass ein laufender Versuch noch keinen Verbrauch zeigt und dass das Wurzelziel keinen Versuch hat. Prüfungen 2026-11-29: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 277 passed, vite build erfolgreich.
 
 Agent, Modell und Toolversionen, verbrauchte Ressourcen und Anzahl lokaler Retries.
 
-- [ ] Die Werte stimmen mit dem gespeicherten ProofAttempt überein.
+- [x] Die Werte stimmen mit dem gespeicherten ProofAttempt überein.
 
 ### F-17.07 Alternative Fortsetzungen und Methoden
 
