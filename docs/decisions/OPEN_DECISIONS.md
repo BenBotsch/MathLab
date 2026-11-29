@@ -11,6 +11,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-05 | Repository-Layout und Build-Werkzeuge | `decided` ([ADR-0005](adr-0005-repository-layout.md)) | F-00.02 |
 | OD-06 | Artefaktspeicher | `decided` ([ADR-0006](adr-0006-artefaktspeicher.md)) | F-02.07 |
 | OD-07 | Golden-Problemliste für M1 | `decided` ([ADR-0007](adr-0007-golden-problemliste-m1.md)) | F-11.03, F-11.04 |
+| OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `open` | F-17.01 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -55,3 +56,17 @@ ARCH §17.1 und §17.2 sehen zuerst das Dateisystem und später S3-kompatiblen S
 Entschieden: [ADR-0007](adr-0007-golden-problemliste-m1.md) (`accepted`, 2026-11-25).
 
 ARCH §19 Phase 1 verlangt 20 bis 50 Aufgaben aus einer fixierten Benchmarkliste. Zu entscheiden sind Zusammensetzung (eigene Golden Tasks der Level 1 bis 3 aus ARCH §16.2, Auswahl aus miniF2F), die formalen Lean-Aussagen und welche Aufgaben als Blind-Rediscovery-Holdout dienen. Die Ausarbeitung ist Feature F-11.01.
+
+## OD-08 Herkunft der LaTeX-Zielaussage pro Beweisknoten
+
+Offen (erfasst 2026-11-29 bei F-17.01).
+
+UI §7.1 verlangt im Inspector die mathematische Zielaussage als LaTeX, und F-17.01 verlangt, dass LaTeX und Lean-Aussage aus demselben Knoten und derselben Version stammen. Die Daten enthalten bisher keine LaTeX-Fassung. `proof.goal.created` trägt nur den Lean-Goal-Text, `run.created` nur `natural_statement` und `lean_code` des Wurzelziels. Die Golden Tasks (ADR-0007) formulieren `natural_statement` als Klartext mit Unicode-Zeichen, nicht als LaTeX.
+
+Optionen:
+
+- A: ein neues optionales Payload-Feld `latex` an `proof.goal.created` und `run.created`, das der Formalisierer oder Agent setzt. Unterziele ohne LaTeX zeigen dann nur die Lean-Aussage.
+- B: eine deterministische Übersetzung Lean → LaTeX im Backend, versioniert und als Ableitung des Knotens gekennzeichnet.
+- C: LaTeX nur für das Wurzelziel aus einer neuen LaTeX-Fassung der Golden Tasks; Unterziele zeigen die Lean-Aussage, in KaTeX gesetzt.
+
+A hält die Zuordnung zu Knoten und Version am einfachsten prüfbar. Die Entscheidung betrifft Eventschema und Golden-Daten und liegt deshalb beim Benutzer.

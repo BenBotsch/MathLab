@@ -9,11 +9,11 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 125 |
-| `ready` | 73 |
+| `ready` | 72 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 91 |
-| `blocked` | 0 |
+| `blocked` | 1 |
 | `dropped` | 0 |
 
 ## Epics
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
 | [F-07.05](epics/E07-agent-orchestrator.md#f-0705-koordination-und-isolation) | Koordination und Isolation | P0 | M1 |
-| [F-17.01](epics/E17-inspector.md#f-1701-aussage-lean-ziel-und-methode) | Aussage, Lean-Ziel und Methode | P0 | M1 |
 | [F-18.02](epics/E18-agent-explorer.md#f-1802-agentenkarte) | Agentenkarte | P0 | M1 |
 | [F-19.02](epics/E19-timeline-replay.md#f-1902-timeline-filter-und-suche) | Timeline-Filter und Suche | P0 | M1 |
 | [F-19.06](epics/E19-timeline-replay.md#f-1906-zeitregler-und-snapshot-rekonstruktion) | Zeitregler und Snapshot-Rekonstruktion | P0 | M1 |
@@ -141,7 +140,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 11 | 5 | 6 | 0 |
+| [M1](ROADMAP.md#m1) | 12 | 6 | 6 | 0 |
 | [M2](ROADMAP.md#m2) | 49 | 7 | 40 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
