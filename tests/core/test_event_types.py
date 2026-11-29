@@ -80,6 +80,17 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "ok": True,
         "tokens_used": 420,
     },
+    "reference_solution.denied": {
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+        "mode": "BLIND_REDISCOVERY",
+    },
+    "resource.used": {
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+        "kind": "lemma",
+        "reference": "Nat.add_comm",
+    },
     "agent.result.reported": {
         "message": {
             "task_id": "TASK-1042",
@@ -223,6 +234,8 @@ EXTENSIONS = [
     "run.created",  # F-14.18, header data of a run
     "agent.tool.called",  # F-18.02, last tool call of the agent card
     "agent.tool.finished",  # F-18.02, open tool results of the agent card
+    "reference_solution.denied",  # F-11.02, refused reference access in a blind mode
+    "resource.used",  # F-11.02, external resources of a run
 ]
 
 

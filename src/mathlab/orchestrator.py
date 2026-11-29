@@ -46,6 +46,8 @@ from mathlab.core.event_types import (
     AgentToolFinished,
     BudgetUpdated,
     Payload,
+    ReferenceSolutionDenied,
+    ResourceUsed,
     RunCompleted,
     RunCreated,
     RunPaused,
@@ -69,6 +71,8 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.result.reported",
         "agent.tool.called",
         "agent.tool.finished",
+        "reference_solution.denied",
+        "resource.used",
         "budget.updated",
         "run.created",
         "run.paused",
@@ -207,9 +211,33 @@ class AgentContext:
 
         Raises:
             ReferenceSolutionHiddenError: In ``BLIND_REDISCOVERY`` and every other mode whose
-                rules hide the reference, and when the run has none. The refusal is logged.
+                rules hide the reference, and when the run has none. A refusal in a hiding mode
+                is written as ``reference_solution.denied`` (F-11.02).
         """
-        return self._orchestrator._reference_solution(self.task.agent_id)
+        return self._orchestrator._reference_solution(self.task.agent_id, self.execution_id)
+
+    def use_resource(self, kind: str, reference: str) -> None:
+        """Record that the agent uses an external resource, e.g. a known lemma (F-11.02).
+
+        Writes ``resource.used``, so every resource a run used is retrievable from its events,
+        as ``ASSISTED_REDISCOVERY`` requires (ARCH §3.3).
+
+        Raises:
+            ValueError: If ``kind`` or ``reference`` is empty.
+        """
+        if not kind or not reference:
+            raise ValueError("a used resource needs a kind and a reference")
+        agent_id = self.task.agent_id
+        self._orchestrator._emit(
+            "resource.used",
+            ResourceUsed(
+                agent_id=agent_id,
+                execution_id=self.execution_id,
+                kind=kind,
+                reference=reference,
+            ),
+            agent_id=agent_id,
+        )
 
     def hand_back(self, task: AgentTask) -> None:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
@@ -370,7 +398,15 @@ class Orchestrator:
             self._wakeup.clear()
             await self._wakeup.wait()
 
-    def _reference_solution(self, agent_id: str) -> str:
+    def _reference_solution(self, agent_id: str, execution_id: UUID) -> str:
+        if not self.run.rules.reference_solution_access:
+            self._emit(
+                "reference_solution.denied",
+                ReferenceSolutionDenied(
+                    agent_id=agent_id, execution_id=execution_id, mode=self.run.mode.value
+                ),
+                agent_id=agent_id,
+            )
         if not self.run.rules.reference_solution_access or self._reference is None:
             log.warning(
                 "reference solution denied: agent %s in mode %s", agent_id, self.run.mode.value

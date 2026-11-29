@@ -7,7 +7,9 @@ logged, ``agent.status.changed`` and ``run.resumed``, which F-07.03 adds for the
 state changes, ``command.accepted`` and ``command.rejected``, which F-14.04 adds as audit events
 of the Control API, ``counterexample.checked``, which F-05.07 adds for the exact re-check
 of ARCH §7.5, and ``agent.tool.called`` and ``agent.tool.finished``, which F-18.02 adds for the
-last tool call and the open tool results of the agent card (UI §5.2). Neither source
+last tool call and the open tool results of the agent card (UI §5.2), and
+``reference_solution.denied`` and ``resource.used``, which F-11.02 adds so the limits of the
+operating modes (ARCH §3.3) are visible in the run. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -399,6 +401,30 @@ class AgentToolFinished(Payload):
     tokens_used: int | None = Field(default=None, ge=0)
 
 
+class ReferenceSolutionDenied(Payload):
+    """An agent asked for the reference solution in a mode that hides it (F-11.02).
+
+    Written by the orchestrator; ``mode`` is the run's operating mode.
+    """
+
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    mode: str = Field(min_length=1)
+
+
+class ResourceUsed(Payload):
+    """An agent used an external resource, e.g. a known lemma or a search hit (F-11.02).
+
+    ``kind`` names the resource type and ``reference`` identifies it, e.g. a Mathlib name or a
+    URL. Written by the orchestrator, so every used resource of a run is retrievable.
+    """
+
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    kind: str = Field(min_length=1)
+    reference: str = Field(min_length=1)
+
+
 class AgentStatusChanged(Payload):
     """An agent execution changed its technical status (F-07.03).
 
@@ -536,6 +562,8 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.status.changed": AgentStatusChanged,
     "agent.tool.called": AgentToolCalled,
     "agent.tool.finished": AgentToolFinished,
+    "reference_solution.denied": ReferenceSolutionDenied,
+    "resource.used": ResourceUsed,
     "budget.updated": BudgetUpdated,
     "run.created": RunCreated,
     "run.paused": RunPaused,

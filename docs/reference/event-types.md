@@ -37,6 +37,8 @@ Felder mit `?` sind optional.
 | `agent.status.changed` | `AgentStatusChanged` | `agent_id`, `execution_id`, `status`, `reason`? | An agent execution changed its technical status (F-07.03). |
 | `agent.tool.called` | `AgentToolCalled` | `agent_id`, `execution_id`, `call_id`, `tool`, `parameters`? | An agent passed the permission check for a tool and called it (F-18.02). |
 | `agent.tool.finished` | `AgentToolFinished` | `agent_id`, `execution_id`, `call_id`, `tool`, `ok`, `tokens_used`? | A tool call of ``agent.tool.called`` returned; ``ok`` is false if it raised (F-18.02). |
+| `reference_solution.denied` | `ReferenceSolutionDenied` | `agent_id`, `execution_id`, `mode` | An agent asked for the reference solution in a mode that hides it (F-11.02). |
+| `resource.used` | `ResourceUsed` | `agent_id`, `execution_id`, `kind`, `reference` | An agent used an external resource, e.g. a known lemma or a search hit (F-11.02). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
 | `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code` | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |

@@ -21,7 +21,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-11.01 | Golden-Problemliste für M1 ausarbeiten | `done` | P0 | M1 |
-| F-11.02 | Betriebsmodi durchsetzen | `ready` | P0 | M1 |
+| F-11.02 | Betriebsmodi durchsetzen | `done` | P0 | M1 |
 | F-11.03 | Golden-Suite-Runner und Regressionsgate | `done` | P0 | M1 |
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
 | F-11.05 | Spezialtests | `ready` | P1 | M2 |
@@ -54,10 +54,10 @@ Ausarbeitung für OD-07. Eine fixierte Liste von 20 bis 50 Aufgaben der Level 1 
 
 ### F-11.02 Betriebsmodi durchsetzen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1, alle Modi bis M6
+- Status: `done` · Priorität: P0 · Meilenstein: M1, alle Modi bis M6
 - Abhängigkeiten: F-01.06, F-07.05
 - Quelle: ARCH §3.3, §6.4, §16.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: M1-Umfang: `BLIND_REDISCOVERY` und `ASSISTED_REDISCOVERY`. `AgentContext.reference_solution()` schreibt in Modi, deren Regeln die Referenz verbergen, das Orchestrator-Ereignis `reference_solution.denied` (Agent, Ausführung, Modus) und lehnt mit `ReferenceSolutionHiddenError` ab. `AgentContext.use_resource(kind, reference)` schreibt `resource.used`, sodass jede verwendete externe Ressource aus den Events des Runs abrufbar ist. Beide Typen stehen im Eventkatalog und sind Agenten zum direkten Schreiben verwehrt. Tests: `tests/test_operating_modes.py` (8 Tests), Katalog in `tests/core/test_event_types.py`. ruff format/check und mypy sauber, pytest 1070 passed, 62 skipped; vitest 201 passed. `ALTERNATIVE_PROOF` (M2) und die Forschungsmodi (M6) bleiben offen.
 
 Die fünf Modi mit ihren kritischen Grenzen aus ARCH §3.3.
 
@@ -71,8 +71,8 @@ Die fünf Modi mit ihren kritischen Grenzen aus ARCH §3.3.
 
 M1 setzt `BLIND_REDISCOVERY` und `ASSISTED_REDISCOVERY` durch, `ALTERNATIVE_PROOF` folgt in M2, die beiden Forschungsmodi in M6 (E25).
 
-- [ ] Ein Zugriff auf eine Referenzlösung im Blind-Modus wird abgelehnt und als Ereignis protokolliert.
-- [ ] Im Assisted-Modus ist jede verwendete externe Ressource im Run abrufbar.
+- [x] Ein Zugriff auf eine Referenzlösung im Blind-Modus wird abgelehnt und als Ereignis protokolliert.
+- [x] Im Assisted-Modus ist jede verwendete externe Ressource im Run abrufbar.
 
 ### F-11.03 Golden-Suite-Runner und Regressionsgate
 
