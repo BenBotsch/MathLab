@@ -51,6 +51,7 @@ from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
+from mathlab.permissions import AgentRole, Tool, check_emit, check_tool
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace, current_trace_id
 
@@ -93,7 +94,11 @@ class AgentStoppedError(Exception):
 
 @runtime_checkable
 class Agent(Protocol):
-    """An agent the orchestrator can run."""
+    """An agent the orchestrator can run.
+
+    An agent may declare a ``role`` (:class:`~mathlab.permissions.AgentRole`); one without it
+    has the rights of ``GENERAL``, which excludes writing verification results (F-24.02).
+    """
 
     @property
     def version(self) -> str: ...
@@ -108,10 +113,25 @@ class UnknownAgentError(KeyError):
 class AgentContext:
     """The agent's only handle on the orchestrator."""
 
-    def __init__(self, orchestrator: "Orchestrator", task: AgentTask, execution_id: UUID) -> None:
+    def __init__(
+        self,
+        orchestrator: "Orchestrator",
+        task: AgentTask,
+        execution_id: UUID,
+        role: AgentRole = AgentRole.GENERAL,
+    ) -> None:
         self._orchestrator = orchestrator
         self.task = task
         self.execution_id = execution_id
+        self.role = role
+
+    def authorize(self, tool: Tool, **parameters: str) -> None:
+        """Check the call of ``tool`` against the agent's role before the agent makes it.
+
+        Raises:
+            PermissionDeniedError: If the role may not call ``tool`` with these parameters.
+        """
+        check_tool(self.role, self.task.agent_id, tool, parameters)
 
     @property
     def trace_id(self) -> UUID:
@@ -138,6 +158,7 @@ class AgentContext:
         """
         if type_ in ORCHESTRATOR_EVENTS:
             raise ValueError(f"{type_} is written by the orchestrator, not by an agent")
+        check_emit(self.role, self.task.agent_id, type_)
         self._orchestrator._emit(type_, payload, agent_id=self.task.agent_id)
 
     def record_model_call(self, tokens: int | None) -> None:
@@ -305,7 +326,8 @@ class Orchestrator:
         self._active[execution_id] = _Execution(task, task.agent_id, handle)
 
     async def _execute_agent(self, agent: Agent, task: AgentTask, execution_id: UUID) -> None:
-        ctx = AgentContext(self, task, execution_id)
+        role = getattr(agent, "role", AgentRole.GENERAL)
+        ctx = AgentContext(self, task, execution_id, role)
         try:
             message = await agent.run(task, ctx)
         except asyncio.CancelledError:

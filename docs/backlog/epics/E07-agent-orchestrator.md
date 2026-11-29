@@ -36,7 +36,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.02 | Typisierte Agentennachrichten | `done` | P0 | M1 |
 | F-07.03 | Orchestrator-Kern | `done` | P0 | M1 |
 | F-07.04 | Tactic Generator | `done` | P0 | M1 |
-| F-07.05 | Koordination und Isolation | `todo` | P0 | M1 |
+| F-07.05 | Koordination und Isolation | `ready` | P0 | M1 |
 | F-07.06 | Proof Planner | `ready` | P1 | M2 |
 | F-07.07 | Strategy Agents | `todo` | P1 | M2 |
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
@@ -159,7 +159,7 @@ Proof-LLM, das Lean-Taktiken und vollständige Beweise für den aktuellen Proof 
 
 ### F-07.05 Koordination und Isolation
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-07.03, F-24.02
 - Quelle: ARCH §6.4
 - Bearbeiter: offen · Nachweise: offen

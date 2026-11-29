@@ -28,6 +28,7 @@ from mathlab.core.run import WorkflowStep
 from mathlab.failures import classify
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.permissions import AgentRole, Tool
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "tactic-generator-v1"
@@ -104,6 +105,9 @@ class TacticGenerator:
         self.timeout_seconds = timeout_seconds
         self._progress: dict[str, _Progress] = {}
 
+    role = AgentRole.TACTIC_GENERATOR
+    """Proposes and pre-checks proofs; it may not write verification results (F-24.02)."""
+
     @property
     def version(self) -> str:
         return VERSION
@@ -118,6 +122,7 @@ class TacticGenerator:
         while progress.proposals < self.max_proposals or progress.pending is not None:
             if progress.pending is None:
                 await ctx.checkpoint()
+                ctx.authorize(Tool.MODEL_COMPLETE)
                 call = await self._model.complete(
                     ModelRequest(
                         prompt=self._prompt(data.lean_statement, goal, progress.feedback),
@@ -144,6 +149,7 @@ class TacticGenerator:
                 progress.pending = (step_id, proof)
             step_id, proof = progress.pending
             await ctx.checkpoint()
+            ctx.authorize(Tool.LEAN_VERIFY)
             response = await self._verifier.verify(
                 VerifyRequest(
                     statement_id=data.statement_id,

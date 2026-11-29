@@ -21,7 +21,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-24.01 | Container-Sandbox für generierten Code | `done` | P0 | M1 |
-| F-24.02 | Toolrechte pro Agentenrolle | `ready` | P0 | M1 |
+| F-24.02 | Toolrechte pro Agentenrolle | `done` | P0 | M1 |
 | F-24.03 | Rollen und Berechtigungen | `ready` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `ready` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
@@ -46,14 +46,14 @@ Generierter Python-, Lean- und Simulationscode läuft in einem Container ohne Ne
 
 ### F-24.02 Toolrechte pro Agentenrolle
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-01.04
 - Quelle: ARCH §6.4; UI §7.3 (Toolrechte), §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/permissions.py` legt pro Rolle (`TACTIC_GENERATOR`, `VERIFICATION`, `GENERAL`) die erlaubten Eventtypen und Werkzeuge mit zulässigen Parameterwerten fest. `AgentContext.emit` prüft jeden Schreibzugriff, `AgentContext.authorize` jeden Toolaufruf; Tactic Generator und Verification Agent deklarieren ihre Rolle und rufen `authorize` vor Modell- und Lean-Aufrufen. Ein Agent ohne Rolle erhält `GENERAL`. Nur `VERIFICATION` darf `proof.step.verified` und `lemma.verified` schreiben. Eine Ablehnung wirft `PermissionDeniedError`, wird mit Agent, Rolle und Aktion geloggt (mit Trace-ID aus F-23.01), und der Agent endet `FAILED`. `tests/test_permissions.py` (13 Tests): Ein Tactic Generator, der `proof.step.verified` schreiben will, wird abgelehnt und protokolliert, kein Verifikationsevent entsteht; dazu Rechte ohne Rolle, die Exklusivität der Verifikationsevents und Werkzeug- und Parametergrenzen. `ruff format --check`, `ruff check`, `mypy` und `pytest` (1022 bestanden, 62 übersprungen) grün.
 
 Jede Agentenrolle hat eine explizite Liste erlaubter Werkzeuge und Parameter. Nicht erlaubte Aufrufe werden abgelehnt und protokolliert.
 
-- [ ] Ein Tactic Generator kann keinen Verifikationsstatus schreiben.
+- [x] Ein Tactic Generator kann keinen Verifikationsstatus schreiben.
 
 ### F-24.03 Rollen und Berechtigungen
 

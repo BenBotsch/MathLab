@@ -31,6 +31,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.permissions import AgentRole, Tool
 from mathlab.storage.artifacts import ArtifactStore
 
 VERSION = "0.1.0"
@@ -71,6 +72,9 @@ class VerificationAgent:
         self._environment_fingerprint = environment_fingerprint
         self._clock = clock
 
+    role = AgentRole.VERIFICATION
+    """The only role that writes verification results (F-24.02)."""
+
     @property
     def version(self) -> str:
         return VERSION
@@ -89,6 +93,7 @@ class VerificationAgent:
             state_after_fingerprint=data.state_after_fingerprint,
         )
         await ctx.checkpoint()
+        ctx.authorize(Tool.LEAN_VERIFY, kind=data.kind.value)
         outcome = await check_obligation(
             self._checker,
             self._store,
