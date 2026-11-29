@@ -543,3 +543,41 @@ describe("collapse, focus and layout", () => {
     expect(screen.getByText("Haupttheorem")).toBeDefined();
   });
 });
+
+describe("selection", () => {
+  it("marks the node selected in another view", () => {
+    const { nodes } = toFlow(buildProofGraph(reference()), new Map(), {
+      selected: "D",
+    });
+    expect(nodes.filter((n) => n.selected).map((n) => n.id)).toEqual(["D"]);
+  });
+
+  it("selects a node on click and clears the selection on the pane", () => {
+    const picked: (string | null)[] = [];
+    const { rerender } = render(
+      <ProofGraphView
+        events={reference()}
+        onSelectNode={(id) => picked.push(id)}
+      />,
+    );
+    fireEvent.click(
+      screen.getByText("Induktionsschritt").closest(".react-flow__node")!,
+    );
+    expect(picked).toEqual(["F"]);
+    rerender(
+      <ProofGraphView
+        events={reference()}
+        selectedNodeId="F"
+        onSelectNode={(id) => picked.push(id)}
+      />,
+    );
+    expect(
+      screen
+        .getByText("Induktionsschritt")
+        .closest(".react-flow__node")!
+        .classList.contains("selected"),
+    ).toBe(true);
+    fireEvent.click(document.querySelector(".react-flow__pane")!);
+    expect(picked).toEqual(["F", null]);
+  });
+});

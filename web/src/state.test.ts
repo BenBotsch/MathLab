@@ -45,6 +45,7 @@ const HISTORY: EventEnvelope[] = [
 
 const CLIENT_ACTIONS: (ViewAction | InteractionAction | ReplayAction)[] = [
   { kind: "view/select-run", runId: RUN },
+  { kind: "view/select-node", nodeId: "P" },
   { kind: "view/zoom", zoom: 2 },
   { kind: "view/filters", filters: ["VERIFIED"] },
   { kind: "view/panel-width", panel: "inspector", width: 400 },
@@ -186,5 +187,20 @@ describe("client restart", () => {
     expect(rebuilt.lastSequence).toBe(4);
     const resumed = project(rebuilt, HISTORY.slice(3));
     expect(resumed.events.map((e) => e.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("selection", () => {
+  it("keeps the selected node until another run is selected", () => {
+    const run = reduce(initialState, { kind: "view/select-run", runId: RUN });
+    const node = reduce(run, { kind: "view/select-node", nodeId: "P" });
+    expect(node.view.selectedNodeId).toBe("P");
+    expect(reduce(node, { kind: "view/select-run", runId: RUN })).toBe(node);
+    const other = reduce(node, { kind: "view/select-run", runId: "other" });
+    expect(other.view).toMatchObject({
+      selectedRunId: "other",
+      selectedNodeId: null,
+    });
+    expect(other.projection).toBe(node.projection);
   });
 });

@@ -42,6 +42,8 @@ export interface EventProjection {
 
 export interface ViewState {
   readonly selectedRunId: string | null;
+  /** Proof node selected in any view; every open view marks it (F-16.06). */
+  readonly selectedNodeId: string | null;
   readonly zoom: number;
   readonly filters: readonly string[];
   readonly panelWidths: Readonly<Record<string, number>>;
@@ -77,6 +79,7 @@ export type ProjectionAction =
   | { kind: "projection/events"; events: readonly EventEnvelope[] };
 export type ViewAction =
   | { kind: "view/select-run"; runId: string | null }
+  | { kind: "view/select-node"; nodeId: string | null }
   | { kind: "view/zoom"; zoom: number }
   | { kind: "view/filters"; filters: readonly string[] }
   | { kind: "view/panel-width"; panel: string; width: number };
@@ -109,7 +112,13 @@ export const emptyProjection = (
 export const initialState: ClientState = {
   server: { runs: {} },
   projection: emptyProjection(),
-  view: { selectedRunId: null, zoom: 1, filters: [], panelWidths: {} },
+  view: {
+    selectedRunId: null,
+    selectedNodeId: null,
+    zoom: 1,
+    filters: [],
+    panelWidths: {},
+  },
   interaction: { openDialog: null, pendingCommand: null },
   replay: { atSequence: null, snapshotVersion: null },
 };
@@ -177,7 +186,22 @@ export function reduce(state: ClientState, action: ClientAction): ClientState {
       return projection === state.projection ? state : { ...state, projection };
     }
     case "view/select-run":
-      return { ...state, view: { ...state.view, selectedRunId: action.runId } };
+      // A node id belongs to one run, so another run drops the node selection.
+      return action.runId === state.view.selectedRunId
+        ? state
+        : {
+            ...state,
+            view: {
+              ...state.view,
+              selectedRunId: action.runId,
+              selectedNodeId: null,
+            },
+          };
+    case "view/select-node":
+      return {
+        ...state,
+        view: { ...state.view, selectedNodeId: action.nodeId },
+      };
     case "view/zoom":
       return { ...state, view: { ...state.view, zoom: action.zoom } };
     case "view/filters":

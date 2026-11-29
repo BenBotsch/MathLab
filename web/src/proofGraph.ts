@@ -355,13 +355,15 @@ export interface FlowOptions {
   readonly collapsed?: ReadonlySet<string>;
   /** Show only this node and its subtree; `null` shows the whole graph. */
   readonly focus?: string | null;
+  /** Node selected in any view; it is marked here as well (F-16.06). */
+  readonly selected?: string | null;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
 export function toFlow(
   model: ProofGraphModel,
   status: ReadonlyMap<string, ShownStatus> = new Map(),
-  { collapsed = new Set(), focus = null }: FlowOptions = {},
+  { collapsed = new Set(), focus = null, selected = null }: FlowOptions = {},
 ): {
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
@@ -402,6 +404,7 @@ export function toFlow(
     (node): Node<FlowNodeData> => ({
       id: node.id,
       type: "proof",
+      selected: node.id === selected,
       position: placed.get(node.id) ?? { x: 0, y: 0 },
       data: {
         label: node.label,

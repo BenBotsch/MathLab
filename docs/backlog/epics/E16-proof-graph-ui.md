@@ -25,7 +25,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.03 | Zoom, Pan, Collapse und Layouts | `done` | P0 | M1 |
 | F-16.04 | Graphfilter | `ready` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
-| F-16.06 | Auswahl-Synchronisierung | `ready` | P0 | M1 |
+| F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `ready` | P1 | M1 |
@@ -115,14 +115,14 @@ Events wie `proof.branch.created`, `proof.goal.created`, `proof.step.proposed`, 
 
 ### F-16.06 Auswahl-Synchronisierung
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-16.02, F-15.09
 - Quelle: UI §4.4 (Klick), §8.3 (letzter Absatz), §14.4, §21 (Epic UI-03)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Ausgewählter Run und Proof-Knoten liegen im View-State der Shell (`ViewState.selectedNodeId`, Aktion `view/select-node` in `web/src/state.ts`), nicht in einer Ansicht. `App` hält den Zustand mit `useReducer(reduce, initialState)`; ein Wechsel über die globale Navigation und zurück behält Run und Knoten. Ein anderer Run hebt die Knotenauswahl auf, weil Knoten-IDs zu einem Run gehören. Ein Klick auf einen Knoten wählt ihn (`onNodeClick`), ein Klick auf die freie Fläche hebt die Auswahl auf. Der Graph markiert den Knoten über `toFlow(..., { selected })` mit einem Umriss in der Primärfarbe. Der Detail Inspector zeigt den gewählten Knoten und hebt die Auswahl auf; seine Inhalte folgen mit E17 (F-17.01 ist damit `ready`). Timeline und Wissensgraph gibt es noch nicht; sie lesen und setzen dieselbe Auswahl, wenn sie entstehen (F-19.04). Tests: `App.test.tsx` (Auswahl bleibt beim Ansichtswechsel, Inspector und Graph markieren denselben Knoten, Aufheben im Inspector), `proofGraph.test.tsx` (Markierung, Klick und Aufheben), `state.test.ts` (Reducer, Auswahl ohne Verifikationsstatus). Sichtprüfung am 2026-11-29 in Headless Chrome, hell und dunkel: Klick wählt die Expansion, Umriss in Primärfarbe. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (11 Dateien, 136 Tests), `pnpm build` und `pnpm check-pins` grün. Python unverändert.
 
 Ein Klick öffnet den Knoten im Inspector. Eine Auswahl in Timeline, Inspector oder Wissensgraph markiert denselben Knoten in allen geöffneten Ansichten.
 
-- [ ] Eine Auswahl bleibt beim Wechsel zwischen Ansichten erhalten.
+- [x] Eine Auswahl bleibt beim Wechsel zwischen Ansichten erhalten.
 
 ### F-16.07 Kontextmenü und Detailaufrufe
 

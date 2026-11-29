@@ -517,3 +517,9 @@ th {
 .proof-graph-focus {
   margin: 0 0 var(--space-2);
 }
+
+/* Node selected in any view (F-16.06); the outline adds to the border, so status stays visible. */
+.proof-graph .react-flow__node-proof.selected {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

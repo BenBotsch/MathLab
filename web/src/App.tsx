@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { GlobalNav } from "./components/GlobalNav";
 import { ProofGraph } from "./components/ProofGraph";
@@ -7,6 +7,12 @@ import { StatusCards } from "./components/StatusCards";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
+import {
+  initialState,
+  reduce,
+  type ClientAction,
+  type ViewState,
+} from "./state";
 
 type State =
   | { kind: "loading" }
@@ -16,9 +22,12 @@ type State =
 /**
  * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
  * F-15.03, F-15.06). Only "Active Runs" is implemented; it loads the run list and shows it unchanged.
+ * The selected run and proof node live in the view state of the shell, not in a view, so they
+ * survive a change of view and every view marks the same node (F-16.06).
  */
 export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
   const [page, setPage] = useState(DEFAULT_PAGE);
+  const [state, dispatch] = useReducer(reduce, initialState);
   const entry = findEntry(page);
   return (
     <div className="shell">
@@ -32,8 +41,16 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
           {entry?.implemented ? (
             <Workspace
               agents={<Pending zone="Agent Explorer" />}
-              canvas={<RunsPage fetchFn={fetchFn} />}
-              inspector={<Pending zone="Detail Inspector" />}
+              canvas={
+                <RunsPage
+                  fetchFn={fetchFn}
+                  view={state.view}
+                  dispatch={dispatch}
+                />
+              }
+              inspector={
+                <SelectionInspector view={state.view} dispatch={dispatch} />
+              }
               timeline={<Pending zone="Timeline & Console" />}
             />
           ) : (
@@ -60,11 +77,53 @@ function Pending({ zone }: { zone: string }) {
   );
 }
 
+/**
+ * Detail inspector zone. It shows which node is selected; its details follow with the inspector
+ * features of E17.
+ */
+function SelectionInspector({
+  view,
+  dispatch,
+}: {
+  view: ViewState;
+  dispatch: Dispatch<ClientAction>;
+}) {
+  return (
+    <div className="selection-inspector">
+      <h3>Detail Inspector</h3>
+      {view.selectedNodeId === null ? (
+        <p className="placeholder">Kein Knoten ausgewählt.</p>
+      ) : (
+        <>
+          <p>
+            Ausgewählter Knoten: <code>{view.selectedNodeId}</code>
+          </p>
+          <button
+            type="button"
+            className="panel-toggle"
+            onClick={() => dispatch({ kind: "view/select-node", nodeId: null })}
+          >
+            Auswahl aufheben
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04)
  * status cards (F-15.05) and its proof graph (F-16.01). */
-function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
+function RunsPage({
+  fetchFn,
+  view,
+  dispatch,
+}: {
+  fetchFn: typeof fetch;
+  view: ViewState;
+  dispatch: Dispatch<ClientAction>;
+}) {
   const [state, setState] = useState<State>({ kind: "loading" });
-  const [selected, setSelected] = useState<string | null>(null);
+  const selected = view.selectedRunId;
 
   useEffect(() => {
     let active = true;
@@ -89,7 +148,14 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
         <>
           <RunHeader runId={selected} fetchFn={fetchFn} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
-          <ProofGraph runId={selected} fetchFn={fetchFn} />
+          <ProofGraph
+            runId={selected}
+            fetchFn={fetchFn}
+            selectedNodeId={view.selectedNodeId}
+            onSelectNode={(nodeId) =>
+              dispatch({ kind: "view/select-node", nodeId })
+            }
+          />
         </>
       )}
       <h2>Runs</h2>
@@ -115,7 +181,9 @@ function RunsPage({ fetchFn }: { fetchFn: typeof fetch }) {
                     type="button"
                     className="run-select"
                     aria-pressed={run.run_id === selected}
-                    onClick={() => setSelected(run.run_id)}
+                    onClick={() =>
+                      dispatch({ kind: "view/select-run", runId: run.run_id })
+                    }
                   >
                     <code>{run.run_id}</code>
                   </button>

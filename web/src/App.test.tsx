@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
+import type { EventEnvelope } from "./api";
 
 const run = (id: string, status: string, last: number) => ({
   run_id: id,
@@ -26,6 +27,52 @@ function respond(body: unknown, status = 200): typeof fetch {
 }
 
 afterEach(cleanup);
+
+beforeAll(() => {
+  // React Flow measures its container; jsdom has no layout engine.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+const goal = (sequence: number, id: string, text: string): EventEnvelope => ({
+  event_id: `e${sequence}`,
+  sequence,
+  timestamp: "2026-11-29T12:00:00Z",
+  type: "proof.goal.created",
+  schema_version: 1,
+  run_id: "a1",
+  trace_id: "t",
+  payload: { proof_node_id: id, goal: text },
+});
+
+/** Backend of one run with a proof graph of two root goals; the stream stays unavailable. */
+const backend: typeof fetch = async (input) => {
+  const url = String(input);
+  const body = url.endsWith("/runs")
+    ? { runs: [run("a1", "RUNNING", 2)] }
+    : url.includes("/events")
+      ? url.includes("after=0")
+        ? [goal(1, "P", "Haupttheorem"), goal(2, "Q", "Nebensatz")]
+        : []
+      : url.endsWith("/proof-graph")
+        ? { run_id: "a1", sequence: 2, graph: { nodes: {}, steps: {} } }
+        : url.includes("/stream")
+          ? null
+          : {
+              ...run("a1", "RUNNING", 2),
+              state_version: 0,
+              metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
+              run_metrics: metrics,
+              created: null,
+              remaining: null,
+            };
+  return body === null
+    ? new Response(null, { status: 503 })
+    : new Response(JSON.stringify(body));
+};
 
 describe("App", () => {
   it("shows the runs from GET /runs", async () => {
@@ -86,5 +133,34 @@ describe("App", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Backend nicht erreichbar",
     );
+  });
+
+  it("keeps the selected run and node when the view changes", async () => {
+    render(<App fetchFn={backend} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    const node = (await screen.findByText("Nebensatz")).closest(
+      ".react-flow__node",
+    )!;
+    fireEvent.click(node);
+    const inspector = screen.getByRole("region", { name: "Detail Inspector" });
+    expect(inspector.textContent).toContain("Q");
+
+    fireEvent.click(screen.getByRole("button", { name: "Overview (geplant)" }));
+    expect(screen.queryByText("Nebensatz")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Active Runs" }));
+
+    const again = (await screen.findByText("Nebensatz")).closest(
+      ".react-flow__node",
+    )!;
+    expect(again.classList.contains("selected")).toBe(true);
+    expect(
+      screen.getByRole("region", { name: "Detail Inspector" }).textContent,
+    ).toContain("Q");
+    expect(
+      screen.getByRole("button", { name: "a1" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Auswahl aufheben" }));
+    expect(again.classList.contains("selected")).toBe(false);
   });
 });

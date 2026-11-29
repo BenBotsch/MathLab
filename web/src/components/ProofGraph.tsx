@@ -52,9 +52,15 @@ export function EdgeLegend() {
 export function ProofGraphView({
   events,
   server = null,
+  selectedNodeId = null,
+  onSelectNode,
 }: {
   events: readonly EventEnvelope[];
   server?: ProofGraphResponse | null;
+  /** Node selected in any view (F-16.06); the graph marks it. */
+  selectedNodeId?: string | null;
+  /** A click selects the node for all views and opens it in the inspector. */
+  onSelectNode?: ((nodeId: string | null) => void) | undefined;
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focus, setFocus] = useState<string | null>(null);
@@ -69,8 +75,12 @@ export function ProofGraphView({
   );
   const flow = useMemo(
     () =>
-      toFlow(buildProofGraph(events), goalStatus(server), { collapsed, focus }),
-    [events, server, collapsed, focus],
+      toFlow(buildProofGraph(events), goalStatus(server), {
+        collapsed,
+        focus,
+        selected: selectedNodeId,
+      }),
+    [events, server, collapsed, focus, selectedNodeId],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   return (
@@ -99,6 +109,8 @@ export function ProofGraphView({
               fitView
               nodesConnectable={false}
               zoomOnDoubleClick={false}
+              onNodeClick={(_, node) => onSelectNode?.(node.id)}
+              onPaneClick={() => onSelectNode?.(null)}
               onNodeDoubleClick={(_, node) => setFocus(node.id)}
             >
               <Background />
@@ -141,10 +153,14 @@ export function ProofGraph({
   runId,
   fetchFn = fetch,
   retryMs,
+  selectedNodeId = null,
+  onSelectNode,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
+  selectedNodeId?: string | null;
+  onSelectNode?: ((nodeId: string | null) => void) | undefined;
 }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -201,6 +217,11 @@ export function ProofGraph({
   if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;
   if (data === null) return <p>Lade Beweisgraph …</p>;
   return (
-    <ProofGraphView events={data.projection.events} server={data.server} />
+    <ProofGraphView
+      events={data.projection.events}
+      server={data.server}
+      selectedNodeId={selectedNodeId}
+      onSelectNode={onSelectNode}
+    />
   );
 }
