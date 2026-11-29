@@ -123,3 +123,147 @@ export function nodeDetails(
     tactic: expansion.action,
   };
 }
+
+export type GoalChange = "CLOSED" | "ADDED";
+
+export interface DiffLine {
+  readonly text: string;
+  /** `ADDED` for a hypothesis or target the goal before the step did not have. */
+  readonly change: "ADDED" | "UNCHANGED";
+}
+
+export interface DiffGoal {
+  readonly nodeId: string;
+  readonly change: GoalChange;
+  readonly hypotheses: readonly DiffLine[];
+  readonly target: DiffLine;
+}
+
+export type StepCheck = "VERIFIED" | "REJECTED" | "UNCHECKED";
+
+export interface StateDiff {
+  readonly expansionId: string;
+  readonly tactic: string;
+  /** The expanded goal: the step closes it in the proof state. */
+  readonly closed: DiffGoal;
+  /** The subgoals the step opens, in event order; empty when the step closes the goal outright. */
+  readonly added: readonly DiffGoal[];
+  readonly check: StepCheck;
+  readonly fingerprintBefore: string | null;
+  readonly fingerprintAfter: string | null;
+}
+
+function unchanged(goal: string, change: GoalChange, nodeId: string): DiffGoal {
+  const { hypotheses, target } = splitGoal(goal);
+  return {
+    nodeId,
+    change,
+    hypotheses: hypotheses.map((text) => ({ text, change: "UNCHANGED" })),
+    target: { text: target, change: "UNCHANGED" },
+  };
+}
+
+/** A subgoal compared with the goal before the step, line by line (UI §7.1 point 4). */
+function against(before: string, goal: string, nodeId: string): DiffGoal {
+  const old = splitGoal(before);
+  const known = new Set(old.hypotheses);
+  const { hypotheses, target } = splitGoal(goal);
+  return {
+    nodeId,
+    change: "ADDED",
+    hypotheses: hypotheses.map((text) => ({
+      text,
+      change: known.has(text) ? "UNCHANGED" : "ADDED",
+    })),
+    target: {
+      text: target,
+      change: target === old.target ? "UNCHANGED" : "ADDED",
+    },
+  };
+}
+
+/**
+ * Proof state before and after the step of `nodeId` (UI §7.1 point 4; F-17.02).
+ *
+ * The events carry state fingerprints, not state texts, so the diff is read from the proof graph:
+ * before the step is the expanded goal, after it are the subgoals of the expansion. For a goal the
+ * step is the expansion that created it; for an expansion it is the expansion itself. The root goal
+ * has no step and gets `null`. Whether the step was checked comes only from `proof.step.verified`
+ * and `proof.step.rejected` of the expansion's `step_id`; "closed" here is the change of the proof
+ * state, never a verification claim.
+ */
+export function stateDiff(
+  events: readonly EventEnvelope[],
+  nodeId: string,
+): StateDiff | null {
+  const goals = new Map<string, { goal: string; parent: string | null }>();
+  const children = new Map<string, string[]>();
+  const expansions = new Map<
+    string,
+    { goal: string; action: string; step: string | null }
+  >();
+  const proposed = new Map<string, string>();
+  const checked = new Map<
+    string,
+    { check: StepCheck; fingerprint: string | null }
+  >();
+  for (const { type, payload } of events) {
+    if (type === "proof.goal.created") {
+      const id = text(payload, "proof_node_id");
+      const goal = text(payload, "goal");
+      const parent = text(payload, "parent_node_id");
+      if (id === null || goal === null || goals.has(id)) continue;
+      if (parent !== null && !expansions.has(parent)) continue;
+      goals.set(id, { goal, parent });
+      if (parent !== null)
+        children.set(parent, [...(children.get(parent) ?? []), id]);
+    } else if (type === "proof.expansion.created") {
+      const id = text(payload, "expansion_id");
+      const goal = text(payload, "goal_node_id");
+      const action = text(payload, "action");
+      if (id === null || goal === null || action === null) continue;
+      if (expansions.has(id) || !goals.has(goal)) continue;
+      expansions.set(id, { goal, action, step: text(payload, "step_id") });
+    } else if (type === "proof.step.proposed") {
+      const step = text(payload, "step_id");
+      const fingerprint = text(payload, "state_before_fingerprint");
+      if (step !== null && fingerprint !== null && !proposed.has(step))
+        proposed.set(step, fingerprint);
+    } else if (
+      type === "proof.step.verified" ||
+      type === "proof.step.rejected"
+    ) {
+      const step = text(payload, "step_id");
+      if (step === null || checked.has(step)) continue;
+      if (
+        type === "proof.step.verified" &&
+        text(payload, "verification_result_id") === null
+      )
+        continue;
+      checked.set(step, {
+        check: type === "proof.step.verified" ? "VERIFIED" : "REJECTED",
+        fingerprint: text(payload, "state_after_fingerprint"),
+      });
+    }
+  }
+  const expansionId = expansions.has(nodeId)
+    ? nodeId
+    : (goals.get(nodeId)?.parent ?? null);
+  if (expansionId === null) return null;
+  const expansion = expansions.get(expansionId)!;
+  const before = goals.get(expansion.goal)!.goal;
+  const result =
+    expansion.step === null ? undefined : checked.get(expansion.step);
+  return {
+    expansionId,
+    tactic: expansion.action,
+    closed: unchanged(before, "CLOSED", expansion.goal),
+    added: (children.get(expansionId) ?? []).map((id) =>
+      against(before, goals.get(id)!.goal, id),
+    ),
+    check: result?.check ?? "UNCHECKED",
+    fingerprintBefore:
+      expansion.step === null ? null : (proposed.get(expansion.step) ?? null),
+    fingerprintAfter: result?.fingerprint ?? null,
+  };
+}

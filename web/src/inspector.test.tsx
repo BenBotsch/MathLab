@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
 import { NodeInspectorView } from "./components/NodeInspector";
-import { nodeDetails, splitGoal } from "./inspector";
+import { nodeDetails, splitGoal, stateDiff } from "./inspector";
 import { eventsUntil } from "./replay";
 
 let sequence = 0;
@@ -42,6 +42,7 @@ function graph(): EventEnvelope[] {
       goal_node_id: "root",
       action_kind: "INDUCTION",
       action: "induction n with n ih",
+      step_id: "s1",
     }),
     envelope("proof.goal.created", {
       proof_node_id: "step",
@@ -118,8 +119,9 @@ describe("NodeInspectorView", () => {
     const lean = screen.getByRole("region", { name: "Lean-Aussage" });
     expect(within(lean).getByText("ih : P n")).toBeTruthy();
     expect(within(lean).getByText("⊢ P (n + 1)")).toBeTruthy();
-    expect(screen.getByText("INDUCTION")).toBeTruthy();
-    expect(screen.getByText("induction n with n ih")).toBeTruthy();
+    const method = screen.getByRole("region", { name: "Methode" });
+    expect(within(method).getByText("INDUCTION")).toBeTruthy();
+    expect(within(method).getByText("induction n with n ih")).toBeTruthy();
   });
 
   it("marks the version both statements come from", () => {
@@ -147,5 +149,100 @@ describe("NodeInspectorView", () => {
     const latex = screen.getByTestId("inspector-latex");
     expect(latex.querySelector("img")).toBeNull();
     expect(latex.querySelector(".katex-error")).not.toBeNull();
+  });
+});
+
+function stepped(): EventEnvelope[] {
+  return [
+    ...graph(),
+    envelope("proof.goal.created", {
+      proof_node_id: "base",
+      goal: "⊢ ∑ i in range 0, (2 * i + 1) = 0 ^ 2",
+      parent_node_id: "x1",
+    }),
+    envelope("proof.step.proposed", {
+      step_id: "s1",
+      tactic: "induction n with n ih",
+      state_before_fingerprint: "fp-before",
+    }),
+    envelope("proof.step.verified", {
+      step_id: "s1",
+      verification_result_id: "vr1",
+      state_after_fingerprint: "fp-after",
+    }),
+  ];
+}
+
+describe("stateDiff", () => {
+  it("marks the expanded goal as closed and the subgoals as added", () => {
+    const diff = stateDiff(stepped(), "step")!;
+    expect(diff.expansionId).toBe("x1");
+    expect([diff.closed.nodeId, diff.closed.change]).toEqual([
+      "root",
+      "CLOSED",
+    ]);
+    expect(diff.added.map((g) => [g.nodeId, g.change])).toEqual([
+      ["step", "ADDED"],
+      ["base", "ADDED"],
+    ]);
+  });
+
+  it("marks only new hypotheses and a changed target as added lines", () => {
+    const [step] = stateDiff(stepped(), "x1")!.added;
+    expect(step!.hypotheses).toEqual([
+      { text: "n : ℕ", change: "UNCHANGED" },
+      { text: "ih : P n", change: "ADDED" },
+    ]);
+    expect(step!.target.change).toBe("ADDED");
+  });
+
+  it("reports the check and fingerprints of the step only from checker events", () => {
+    const diff = stateDiff(stepped(), "step")!;
+    expect([diff.check, diff.fingerprintBefore, diff.fingerprintAfter]).toEqual(
+      ["VERIFIED", "fp-before", "fp-after"],
+    );
+    const claimed = stepped().map((e) =>
+      e.type === "proof.step.verified"
+        ? { ...e, payload: { step_id: "s1" } }
+        : e,
+    );
+    expect(stateDiff(claimed, "step")!.check).toBe("UNCHECKED");
+    expect(stateDiff(graph(), "step")!.check).toBe("UNCHECKED");
+  });
+
+  it("has no diff for the root goal and follows the replay position", () => {
+    expect(stateDiff(stepped(), "root")).toBeNull();
+    expect(stateDiff(eventsUntil(stepped(), 4), "x1")!.added).toHaveLength(1);
+  });
+
+  it("closes a goal without new goals when the step opens none", () => {
+    sequence = 20;
+    const events = [
+      envelope("proof.goal.created", { proof_node_id: "g", goal: "⊢ 1 = 1" }),
+      envelope("proof.expansion.created", {
+        expansion_id: "rfl",
+        goal_node_id: "g",
+        action_kind: "TACTIC",
+        action: "rfl",
+      }),
+    ];
+    const diff = stateDiff(events, "rfl")!;
+    expect([diff.closed.change, diff.added.length]).toEqual(["CLOSED", 0]);
+  });
+});
+
+describe("StateDiffView", () => {
+  it("labels closed and added goals with sign and text", () => {
+    render(<NodeInspectorView events={stepped()} nodeId="step" />);
+    const diff = screen.getByRole("region", { name: "Proof State Diff" });
+    expect(within(diff).getAllByText("− geschlossen")).toHaveLength(1);
+    expect(within(diff).getAllByText("+ hinzugefügt")).toHaveLength(2);
+    expect(within(diff).getByText(/vom Prüfer bestätigt/)).toBeTruthy();
+    expect(within(diff).getByText("fp-after")).toBeTruthy();
+  });
+
+  it("explains that the root goal has no step", () => {
+    render(<NodeInspectorView events={stepped()} nodeId="root" />);
+    expect(screen.getByText(/kein Proof State Diff/)).toBeTruthy();
   });
 });

@@ -21,7 +21,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-17.01 | Aussage, Lean-Ziel und Methode | `done` | P0 | M1 |
-| F-17.02 | Proof State Diff | `ready` | P0 | M1 |
+| F-17.02 | Proof State Diff | `done` | P0 | M1 |
 | F-17.03 | Lean-Code und Toollogs | `ready` | P0 | M1 |
 | F-17.04 | Verifikations- und Axiomreport | `ready` | P0 | M1 |
 | F-17.05 | Lemma-Provenienz und Crosslinks | `ready` | P0 | M1 |
@@ -31,6 +31,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.09 | Agenten-Inspector | `ready` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `todo` | P1 | M1 |
+| F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
 
 ## Features
 
@@ -47,14 +48,14 @@ Zielaussage als LaTeX über KaTeX, formale Lean-Aussage mit Hypothesen sowie Met
 
 ### F-17.02 Proof State Diff
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-17.01, F-09.02
 - Quelle: UI §7.1 (Punkt 4), §21 (Epic UI-04)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `stateDiff` in `web/src/inspector.ts` leitet den Diff aus dem Beweisgraphen ab: vor dem Schritt das expandierte Ziel, danach die Teilziele der Expansion. Hypothesen und Ziel werden zeilenweise verglichen. Prüfstatus und Fingerprints stammen nur aus `proof.step.proposed`, `proof.step.verified` mit `verification_result_id` und `proof.step.rejected`. `StateDiffView` in `web/src/components/NodeInspector.tsx` kennzeichnet geschlossene Ziele mit „− geschlossen“ und hinzugefügte mit „+ hinzugefügt“, also mit Zeichen und Text und nicht nur mit Farbe. Die Tests in `web/src/inspector.test.tsx` (`stateDiff`, `StateDiffView`) belegen die Kennzeichnung, neue Hypothesen, die Prüfung ohne Prüfnachweis, das Wurzelziel, die Replay-Position und Schritte ohne neue Ziele. Annahme: Die Events tragen nur Fingerprints und keinen Zustandstext. Der Diff zeigt deshalb das Ziel und seine Teilziele, aber nicht alle übrigen offenen Ziele des Versuchs; das ist Folgefeature F-17.12. Prüfungen am 2026-11-29: prettier sauber, tsc ohne Fehler, vitest 258 passed, vite build erfolgreich. Python ist unverändert.
 
 Proof State vor und nach dem Schritt als Diff.
 
-- [ ] Hinzugefügte und geschlossene Ziele sind im Diff gekennzeichnet.
+- [x] Hinzugefügte und geschlossene Ziele sind im Diff gekennzeichnet.
 
 ### F-17.03 Lean-Code und Toollogs
 
@@ -155,3 +156,15 @@ Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs 
 
 - [ ] Der Inspector zeigt die Parameter aus demselben Ereignis oder Versuch wie Methode und Taktik.
 - [ ] Ohne erfasste Parameter bleibt die Anzeige „nicht erfasst“ und erfindet keine Werte.
+
+### F-17.12 Vollständiger Proof State im Diff
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-17.02
+- Quelle: UI §7.1 (Punkt 4)
+- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse tragen nur Fingerprints des Proof State. Der Diff zeigt deshalb nur das expandierte Ziel und seine Teilziele.
+
+Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Text oder Artefakt erfasst, und der Diff vergleicht die vollständigen Zustände.
+
+- [ ] Der Diff zeigt auch die offenen Ziele, die der Schritt nicht berührt, als unverändert.
+- [ ] Zustandstext und Fingerprint stammen aus demselben Schritt.
