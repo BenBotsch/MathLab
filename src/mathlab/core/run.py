@@ -104,6 +104,10 @@ class StopReason(Enum):
     MODEL_CALL_BUDGET = "MODEL_CALL_BUDGET"
     TOKEN_BUDGET = "TOKEN_BUDGET"
     RUNTIME_BUDGET = "RUNTIME_BUDGET"
+    COST_BUDGET = "COST_BUDGET"
+    """The reported model costs reached ``RunBudget.max_cost`` (F-24.06)."""
+    CPU_BUDGET = "CPU_BUDGET"
+    GPU_BUDGET = "GPU_BUDGET"
     STOPPED = "STOPPED"
     """``stop()`` by a person or a controller decision."""
     AGENT_FAILED = "AGENT_FAILED"
@@ -127,8 +131,23 @@ class InvalidRunTransitionError(ValueError):
     """Raised when a status change is not in ``ALLOWED_TRANSITIONS``."""
 
 
+class AgentQuota(BaseModel):
+    """Limits of each agent execution of a run (F-24.06); ``None`` means unlimited."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    max_model_calls: int | None = Field(default=None, ge=0)
+    max_tokens: int | None = Field(default=None, ge=0)
+    max_cost: float | None = Field(default=None, ge=0)
+
+
 class RunBudget(BaseModel):
-    """Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time, no USD budget."""
+    """Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time.
+
+    F-24.06 adds optional quotas for reported costs, CPU and GPU seconds and per agent. ADR-0003
+    sets no USD budget, so ``max_cost`` is ``None`` by default; it only acts on costs a
+    provider actually reports, never on unmeasured calls.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -136,6 +155,11 @@ class RunBudget(BaseModel):
     max_tokens: int | None = Field(default=None, ge=0)
     """``None`` when the model adapter cannot report tokens."""
     max_runtime_seconds: int = Field(ge=1)
+    max_cost: float | None = Field(default=None, ge=0)
+    max_cpu_seconds: float | None = Field(default=None, ge=0)
+    max_gpu_seconds: float | None = Field(default=None, ge=0)
+    agent: AgentQuota | None = None
+    """Quota of every single agent execution."""
 
 
 class Run(Entity):

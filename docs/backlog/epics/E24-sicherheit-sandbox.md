@@ -25,10 +25,11 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
-| F-24.06 | Ressourcenquoten und Early Stopping | `ready` | P0 | M1 |
+| F-24.06 | Ressourcenquoten und Early Stopping | `done` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
+| F-24.10 | Quoten pro Benutzer und über die Control API | `ready` | P1 | M2 |
 
 ## Features
 
@@ -91,14 +92,19 @@ Inhalte aus Papers, Datensätzen und Toolausgaben werden als Daten behandelt, ni
 
 ### F-24.06 Ressourcenquoten und Early Stopping
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-08.04, F-23.05
 - Quelle: ARCH §21 (unkontrollierte Rechenkosten); UI §18.3 (Ressourcenverbrauch durch Benutzeraktionen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: - `RunBudget` hat optionale Quoten `max_cost`, `max_cpu_seconds`, `max_gpu_seconds` und `agent` (`AgentQuota`: Modellaufrufe, Tokens, Kosten pro Agentenausführung). Neue `StopReason`-Werte `COST_BUDGET`, `CPU_BUDGET`, `GPU_BUDGET`; neues Event `quota.exceeded` (Scope `RUN` oder `AGENT`, Ressource, Grenze, Verbrauch), nur vom Orchestrator geschrieben.
+- Der Orchestrator rechnet jedes `usage.recorded` (F-23.05) gegen Run- und Agentenquote. Run-Quote erreicht: `quota.exceeded`, dann `run.completed` mit eigenem `stop_reason`, kein weiterer Aufruf (Early Stopping). Agentenquote erreicht: `quota.exceeded`, Agent endet `CANCELLED` mit Grund `quota exceeded: <Ressource>`, der Run läuft weiter. Auch die bestehenden Grenzen für Aufrufe, Tokens und Laufzeit schreiben jetzt `quota.exceeded`.
+- Nicht gemessene Kosten, CPU- und GPU-Zeit lösen keine Quote aus (ADR-0003). Annahme: „eigener Status“ ist der eigene `stop_reason` in `run.completed`, kein neuer `RunStatus`; ein Kostenbudget ist optional und standardmäßig aus, damit bleibt ADR-0003 (kein USD-Budget) gültig.
+- `tests/test_quotas.py` (7 Tests): ein Run an seiner Kostenquote stoppt mit `COST_BUDGET` und `quota.exceeded` nach genau drei Aufrufen; nicht gemessene Kosten lösen nichts aus; CPU-Quote; Agentenquote beendet nur den Agenten; Tokenbudget meldet seine Quote; negative Quoten werden abgelehnt.
+- Quoten pro Benutzer und das Setzen der Quoten über `POST /runs` sind als F-24.10 (`todo`, P1, M2) angelegt.
+- `ruff format --check`, `ruff check`, `mypy`: ohne Befund. `pytest`: 1102 passed, 62 skipped. `Run.schema.json` und `event-types.md` neu erzeugt, `openapi --check` ok.
 
 Quoten für Token, Kosten, Zeit und Rechenzeit pro Run, Agent und Benutzer mit Early Stopping bei Überschreitung.
 
-- [ ] Ein Run, der seine Kostenquote erreicht, stoppt mit eigenem Status und Event.
+- [x] Ein Run, der seine Kostenquote erreicht, stoppt mit eigenem Status und Event.
 
 ### F-24.07 Keine direkte Datenbankmutation durch die UI
 
@@ -158,3 +164,15 @@ Die 13 Risiken aus ARCH §21 sind auf Features abgebildet. Ein Risiko gilt als b
 
 - [x] Jedes Risiko hat mindestens ein Feature mit einem Akzeptanzkriterium, das die Gegenmaßnahme prüft.
 - [x] Das Register wird bei jedem Meilenstein-Abschluss überprüft.
+
+### F-24.10 Quoten pro Benutzer und über die Control API
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-24.06, F-24.03
+- Quelle: ARCH §21 (unkontrollierte Rechenkosten); UI §18.3 (Ressourcenverbrauch durch Benutzeraktionen)
+- Bearbeiter: offen · Nachweise: offen
+
+Ergänzung des Backlogs aus F-24.06. Quoten pro Run und pro Agent setzt `RunBudget`, Quoten pro Benutzer fehlen, weil M1 nur das lokale Einbenutzer-Profil kennt. Ein Benutzer erhält Quoten für Kosten, Tokens und Rechenzeit über alle seine Runs. `POST /runs` nimmt die neuen Run- und Agentenquoten aus F-24.06 entgegen und `run.created` nennt sie.
+
+- [ ] Ein Run-Start, der die Benutzerquote überschreiten würde, wird abgelehnt und auditiert.
+- [ ] Kosten-, CPU-, GPU- und Agentenquoten lassen sich beim Run-Start setzen und stehen in `run.created`.

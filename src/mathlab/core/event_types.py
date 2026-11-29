@@ -10,7 +10,8 @@ of ARCH §7.5, and ``agent.tool.called`` and ``agent.tool.finished``, which F-18
 last tool call and the open tool results of the agent card (UI §5.2), and
 ``reference_solution.denied`` and ``resource.used``, which F-11.02 adds so the limits of the
 operating modes (ARCH §3.3) are visible in the run, and ``usage.recorded``, which F-23.05 adds
-for the resources and costs of every call (ARCH §9.2, UI §12.1). Neither source
+for the resources and costs of every call (ARCH §9.2, UI §12.1), and ``quota.exceeded``,
+which F-24.06 adds for early stopping at a quota (ARCH §21). Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -446,6 +447,22 @@ class UsageRecorded(Payload):
     peak_memory_bytes: int | None = Field(default=None, ge=0)
 
 
+class QuotaExceeded(Payload):
+    """A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21).
+
+    ``scope`` is ``RUN`` or ``AGENT``; for ``AGENT`` the agent and its execution are named.
+    ``resource`` is ``model_calls``, ``tokens``, ``cost``, ``cpu_seconds``, ``gpu_seconds`` or
+    ``runtime_seconds``. ``used`` is the consumption when the stop was decided.
+    """
+
+    scope: Literal["RUN", "AGENT"]
+    resource: str = Field(min_length=1)
+    limit: float = Field(ge=0)
+    used: float = Field(ge=0)
+    agent_id: str | None = Field(default=None, min_length=1)
+    execution_id: UUID | None = None
+
+
 class AgentStatusChanged(Payload):
     """An agent execution changed its technical status (F-07.03).
 
@@ -596,6 +613,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "reference_solution.denied": ReferenceSolutionDenied,
     "resource.used": ResourceUsed,
     "usage.recorded": UsageRecorded,
+    "quota.exceeded": QuotaExceeded,
     "budget.updated": BudgetUpdated,
     "run.created": RunCreated,
     "run.paused": RunPaused,

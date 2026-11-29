@@ -91,6 +91,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "kind": "lemma",
         "reference": "Nat.add_comm",
     },
+    "quota.exceeded": {
+        "scope": "AGENT",
+        "resource": "cost",
+        "limit": 0.5,
+        "used": 0.6,
+        "agent_id": "tactic_generator",
+        "execution_id": U + "01",
+    },
     "usage.recorded": {
         "agent_id": "tactic_generator",
         "execution_id": U + "01",
@@ -246,6 +254,7 @@ EXTENSIONS = [
     "reference_solution.denied",  # F-11.02, refused reference access in a blind mode
     "resource.used",  # F-11.02, external resources of a run
     "usage.recorded",  # F-23.05, resources and cost per call
+    "quota.exceeded",  # F-24.06, early stopping at a quota
 ]
 
 

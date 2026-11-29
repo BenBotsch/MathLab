@@ -15,8 +15,12 @@ tasks back through ``AgentContext.hand_back`` instead of starting agents themsel
 Stop criteria and final status:
 
 * all tasks done: ``COMPLETED``;
-* model-call, token or runtime budget exhausted: ``COMPLETED`` if the run is running, otherwise
-  ``CANCELLED`` (a paused run cannot complete, ``mathlab.core.run.ALLOWED_TRANSITIONS``);
+* model-call, token, runtime, cost, CPU or GPU quota reached: ``quota.exceeded`` with scope
+  ``RUN``, then ``COMPLETED`` if the run is running, otherwise ``CANCELLED`` (a paused run
+  cannot complete, ``mathlab.core.run.ALLOWED_TRANSITIONS``); the ``stop_reason`` names the
+  quota (F-24.06). Costs, CPU and GPU seconds come from ``usage.recorded`` (F-23.05);
+* an agent reaches its ``RunBudget.agent`` quota: ``quota.exceeded`` with scope ``AGENT``, and
+  the agent ends ``CANCELLED`` with the reason ``quota exceeded: <resource>``; the run goes on;
 * ``stop()``: ``CANCELLED``;
 * an agent crash: the agent is ``FAILED``; the run continues, or ends ``FAILED`` when
   ``fail_run_on_agent_failure`` is set.
@@ -46,6 +50,7 @@ from mathlab.core.event_types import (
     AgentToolFinished,
     BudgetUpdated,
     Payload,
+    QuotaExceeded,
     ReferenceSolutionDenied,
     ResourceUsed,
     RunCompleted,
@@ -75,6 +80,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "reference_solution.denied",
         "resource.used",
         "usage.recorded",
+        "quota.exceeded",
         "budget.updated",
         "run.created",
         "run.paused",
@@ -105,6 +111,10 @@ class AgentTask(BaseModel):
 
 class AgentStoppedError(Exception):
     """Raised by ``AgentContext.checkpoint`` after the run was stopped."""
+
+
+class AgentQuotaExceededError(AgentStoppedError):
+    """Raised by ``AgentContext.record_usage`` when the agent reached its quota (F-24.06)."""
 
 
 @runtime_checkable
@@ -268,14 +278,12 @@ class AgentContext:
         if not operation:
             raise ValueError("a usage record needs an operation")
         agent_id = self.task.agent_id
-        self._orchestrator._emit(
-            "usage.recorded",
-            UsageRecorded.model_validate(
-                {"agent_id": agent_id, "execution_id": self.execution_id, "operation": operation}
-                | measured
-            ),
-            agent_id=agent_id,
+        usage = UsageRecorded.model_validate(
+            {"agent_id": agent_id, "execution_id": self.execution_id, "operation": operation}
+            | measured
         )
+        self._orchestrator._emit("usage.recorded", usage, agent_id=agent_id)
+        self._orchestrator._record_usage(usage)
 
     def record_model_call(self, tokens: int | None) -> None:
         """Count one model call against the run budget; ``None`` means tokens not reported."""
@@ -333,6 +341,11 @@ class Orchestrator:
         self._model_calls = 0
         self._tokens: int | None = None
         self._started = 0.0
+        # ``None`` until a call reports the value: not measured is not 0 (ADR-0003).
+        self._cost: float | None = None
+        self._cpu: float | None = None
+        self._gpu: float | None = None
+        self._agent_usage: dict[UUID, dict[str, float]] = {}
         self._created = created
         self._reference = reference_solution
 
@@ -362,7 +375,11 @@ class Orchestrator:
             async with asyncio.timeout(self.run.budget.max_runtime_seconds):
                 await self._loop()
         except TimeoutError:
-            self._finish(self._budget_status(), StopReason.RUNTIME_BUDGET)
+            budget = self.run.budget
+            used = max(0.0, self._monotonic() - self._started)
+            self._quota_reached(
+                StopReason.RUNTIME_BUDGET, "runtime_seconds", budget.max_runtime_seconds, used
+            )
         await self._shutdown()
         assert self._final is not None
         if self.run.status is not self._final:
@@ -481,6 +498,8 @@ class Orchestrator:
             self._status(execution_id, AgentStatus.CANCELLED, reason)
             if execution.requeue and self._final is None:
                 self._queue.appendleft(task)
+        except AgentQuotaExceededError as exc:
+            self._status(execution_id, AgentStatus.CANCELLED, str(exc))
         except AgentStoppedError:
             self._status(execution_id, AgentStatus.CANCELLED, "stopped")
         except Exception as exc:  # an agent crash must not end the orchestrator
@@ -542,9 +561,72 @@ class Orchestrator:
             and self._tokens >= budget.max_tokens
         )
         if self._model_calls >= budget.max_model_calls:
-            self._finish(self._budget_status(), StopReason.MODEL_CALL_BUDGET)
+            self._quota_reached(
+                StopReason.MODEL_CALL_BUDGET,
+                "model_calls",
+                budget.max_model_calls,
+                self._model_calls,
+            )
         elif tokens_exhausted:
-            self._finish(self._budget_status(), StopReason.TOKEN_BUDGET)
+            assert budget.max_tokens is not None and self._tokens is not None
+            self._quota_reached(StopReason.TOKEN_BUDGET, "tokens", budget.max_tokens, self._tokens)
+
+    def _record_usage(self, usage: UsageRecorded) -> None:
+        """Charge ``usage`` to the run and its agent; stop whatever reached a quota (F-24.06).
+
+        Raises:
+            AgentQuotaExceededError: If the agent reached its own quota.
+        """
+        self._cost = _add(self._cost, usage.cost)
+        self._cpu = _add(self._cpu, usage.cpu_seconds)
+        self._gpu = _add(self._gpu, usage.gpu_seconds)
+        budget = self.run.budget
+        for reason, resource, limit, used in (
+            (StopReason.COST_BUDGET, "cost", budget.max_cost, self._cost),
+            (StopReason.CPU_BUDGET, "cpu_seconds", budget.max_cpu_seconds, self._cpu),
+            (StopReason.GPU_BUDGET, "gpu_seconds", budget.max_gpu_seconds, self._gpu),
+        ):
+            if limit is not None and used is not None and used >= limit:
+                self._quota_reached(reason, resource, limit, used)
+                break
+        quota = budget.agent
+        if quota is None:
+            return
+        charged = self._agent_usage.setdefault(usage.execution_id, {"model_calls": 0.0})
+        charged["model_calls"] += 1
+        if usage.input_tokens is not None or usage.output_tokens is not None:
+            tokens = (usage.input_tokens or 0) + (usage.output_tokens or 0)
+            charged["tokens"] = charged.get("tokens", 0.0) + tokens
+        if usage.cost is not None:
+            charged["cost"] = charged.get("cost", 0.0) + usage.cost
+        for resource, limit in (
+            ("model_calls", quota.max_model_calls),
+            ("tokens", quota.max_tokens),
+            ("cost", quota.max_cost),
+        ):
+            if limit is not None and charged.get(resource, -1.0) >= limit:
+                self._emit(
+                    "quota.exceeded",
+                    QuotaExceeded(
+                        scope="AGENT",
+                        resource=resource,
+                        limit=limit,
+                        used=charged[resource],
+                        agent_id=usage.agent_id,
+                        execution_id=usage.execution_id,
+                    ),
+                    agent_id=usage.agent_id,
+                )
+                raise AgentQuotaExceededError(f"quota exceeded: {resource}")
+
+    def _quota_reached(self, reason: StopReason, resource: str, limit: float, used: float) -> None:
+        """Early stop of the run at a quota: ``quota.exceeded``, then the final status."""
+        if self._final is None:
+            self._emit(
+                "quota.exceeded",
+                QuotaExceeded(scope="RUN", resource=resource, limit=limit, used=used),
+            )
+        self._finish(self._budget_status(), reason)
 
     def _budget_status(self) -> RunStatus:
         return RunStatus.COMPLETED if self.run.status is RunStatus.RUNNING else RunStatus.CANCELLED
@@ -605,6 +687,7 @@ __all__ = [
     "ORCHESTRATOR_EVENTS",
     "Agent",
     "AgentContext",
+    "AgentQuotaExceededError",
     "AgentStoppedError",
     "AgentTask",
     "EventSink",
@@ -612,3 +695,8 @@ __all__ = [
     "ReferenceSolutionHiddenError",
     "UnknownAgentError",
 ]
+
+
+def _add(total: float | None, value: float | None) -> float | None:
+    """Sum that stays ``None`` until a value is reported."""
+    return total if value is None else (total or 0.0) + value

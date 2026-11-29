@@ -1,5 +1,52 @@
 {
   "$defs": {
+    "AgentQuota": {
+      "additionalProperties": false,
+      "description": "Limits of each agent execution of a run (F-24.06); ``None`` means unlimited.",
+      "properties": {
+        "max_cost": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost"
+        },
+        "max_model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Model Calls"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        }
+      },
+      "title": "AgentQuota",
+      "type": "object"
+    },
     "JsonValue": {},
     "OperatingMode": {
       "description": "The five operating modes of a run (ARCH §3.3).",
@@ -15,8 +62,58 @@
     },
     "RunBudget": {
       "additionalProperties": false,
-      "description": "Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time, no USD budget.",
+      "description": "Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time.\n\nF-24.06 adds optional quotas for reported costs, CPU and GPU seconds and per agent. ADR-0003\nsets no USD budget, so ``max_cost`` is ``None`` by default; it only acts on costs a\nprovider actually reports, never on unmeasured calls.",
       "properties": {
+        "agent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentQuota"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_cost": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost"
+        },
+        "max_cpu_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cpu Seconds"
+        },
+        "max_gpu_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Gpu Seconds"
+        },
         "max_model_calls": {
           "minimum": 0,
           "title": "Max Model Calls",

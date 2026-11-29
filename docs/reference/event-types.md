@@ -40,6 +40,7 @@ Felder mit `?` sind optional.
 | `reference_solution.denied` | `ReferenceSolutionDenied` | `agent_id`, `execution_id`, `mode` | An agent asked for the reference solution in a mode that hides it (F-11.02). |
 | `resource.used` | `ResourceUsed` | `agent_id`, `execution_id`, `kind`, `reference` | An agent used an external resource, e.g. a known lemma or a search hit (F-11.02). |
 | `usage.recorded` | `UsageRecorded` | `agent_id`, `execution_id`, `operation`, `model`?, `input_tokens`?, `output_tokens`?, `cost`?, `cpu_seconds`?, `gpu_seconds`?, `peak_memory_bytes`? | Resources and cost of one call of an agent, e.g. a model call (F-23.05; ARCH §9.2). |
+| `quota.exceeded` | `QuotaExceeded` | `scope`, `resource`, `limit`, `used`, `agent_id`?, `execution_id`? | A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
 | `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code` | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |
