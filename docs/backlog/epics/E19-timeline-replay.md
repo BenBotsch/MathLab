@@ -28,7 +28,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
 | F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
 | F-19.08 | Fork from Here | `ready` | P1 | M2 |
-| F-19.09 | Deterministische Replay-Tests | `ready` | P0 | M1 |
+| F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `ready` | P1 | M2 |
 
 ## Features
@@ -125,14 +125,14 @@ Aus einem historischen Zustand wird ein neuer Run mit Provenienz auf Sequenznumm
 
 ### F-19.09 Deterministische Replay-Tests
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-19.06, F-02.06
 - Quelle: UI §20 (Kriterium 5), §21 (Epic UI-06)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/replayDeterminism.test.tsx` (23 Tests) vergleicht für den Demo-Run aus `web/src/fixtures/demoRun.ts` an allen sieben Sequenzpunkten der Beispielhistorie aus UI §9.1 den Live-Zustand (Ereignisse einzeln über `project` und `applyGraphDelta`, wie der Eventstream sie liefert) mit dem Replay aus Snapshot bei k plus Ereignisfolge k+1 … n, für jedes k ≤ n. Identisch sein müssen Projektion, Beweisgraph-Status, der rekonstruierte Run-Zustand (`reconstruct`) und das gerenderte Markup von Agentenliste und Timeline. prettier und tsc sauber, vitest 240 passed. Python unverändert, daher kein pytest-Lauf. Den serverseitigen Vergleich von Snapshot und Live-Verarbeitung belegt bereits F-02.06.
 
 Tests vergleichen den UI-Zustand aus Snapshot plus Eventfolge mit dem Live-Zustand am selben Sequenzpunkt.
 
-- [ ] Für den Demo-Run sind beide Zustände an mehreren Sequenzpunkten identisch.
+- [x] Für den Demo-Run sind beide Zustände an mehreren Sequenzpunkten identisch.
 
 ### F-19.10 Experiment Explorer
 
