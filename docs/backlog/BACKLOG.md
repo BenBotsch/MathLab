@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 88 von 289.
+289 Features in 26 Epics. Erledigt sind 89 von 289.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 128 |
-| `ready` | 73 |
+| `todo` | 125 |
+| `ready` | 75 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 88 |
+| `done` | 89 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -40,7 +40,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 5 | 2 | `in-progress` | 7/15 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 6 | 0 | `in-progress` | 6/11 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
-| E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `todo` | 0/8 |
+| E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 1/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 1/10 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 1/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
@@ -57,7 +57,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-07.05](epics/E07-agent-orchestrator.md#f-0705-koordination-und-isolation) | Koordination und Isolation | P0 | M1 |
 | [F-17.01](epics/E17-inspector.md#f-1701-aussage-lean-ziel-und-methode) | Aussage, Lean-Ziel und Methode | P0 | M1 |
-| [F-18.01](epics/E18-agent-explorer.md#f-1801-agentenliste-mit-hierarchie-und-status) | Agentenliste mit Hierarchie und Status | P0 | M1 |
+| [F-18.02](epics/E18-agent-explorer.md#f-1802-agentenkarte) | Agentenkarte | P0 | M1 |
 | [F-19.02](epics/E19-timeline-replay.md#f-1902-timeline-filter-und-suche) | Timeline-Filter und Suche | P0 | M1 |
 | [F-19.06](epics/E19-timeline-replay.md#f-1906-zeitregler-und-snapshot-rekonstruktion) | Zeitregler und Snapshot-Rekonstruktion | P0 | M1 |
 | [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
@@ -75,6 +75,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.07](epics/E15-research-shell.md#f-1507-responsives-layout) | Responsives Layout | P1 | M1 |
 | [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
 | [F-16.09](epics/E16-proof-graph-ui.md#f-1609-performance-bei-großen-graphen) | Performance bei großen Graphen | P1 | M1 |
+| [F-18.03](epics/E18-agent-explorer.md#f-1803-agent-execution-graph) | Agent Execution Graph | P1 | M1 |
 | [F-19.04](epics/E19-timeline-replay.md#f-1904-ansichtsübergreifende-hervorhebung) | Ansichtsübergreifende Hervorhebung | P1 | M1 |
 | [F-19.05](epics/E19-timeline-replay.md#f-1905-console) | Console | P1 | M1 |
 | [F-20.02](epics/E20-human-in-the-loop.md#f-2002-budgetänderungen) | Budgetänderungen | P1 | M1 |
@@ -116,6 +117,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.15](epics/E15-research-shell.md#f-1515-komponenten-auf-die-zustandsschicht-umstellen) | Komponenten auf die Zustandsschicht umstellen | P1 | M2 |
 | [F-16.10](epics/E16-proof-graph-ui.md#f-1610-priorität-und-lösbarkeitsschätzung-der-proof-knoten) | Priorität und Lösbarkeitsschätzung der Proof-Knoten | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
+| [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |
 | [F-19.03](epics/E19-timeline-replay.md#f-1903-timeline-ansichten-und-swimlanes) | Timeline-Ansichten und Swimlanes | P1 | M2 |
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
@@ -141,8 +143,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 13 | 6 | 7 | 0 |
-| [M2](ROADMAP.md#m2) | 50 | 7 | 41 | 2 |
+| [M1](ROADMAP.md#m1) | 11 | 5 | 6 | 0 |
+| [M2](ROADMAP.md#m2) | 49 | 7 | 40 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

@@ -20,32 +20,32 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-18.01 | Agentenliste mit Hierarchie und Status | `ready` | P0 | M1 |
-| F-18.02 | Agentenkarte | `todo` | P0 | M1 |
-| F-18.03 | Agent Execution Graph | `todo` | P1 | M1 |
+| F-18.01 | Agentenliste mit Hierarchie und Status | `done` | P0 | M1 |
+| F-18.02 | Agentenkarte | `ready` | P0 | M1 |
+| F-18.03 | Agent Execution Graph | `ready` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `todo` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `todo` | P1 | M2 |
-| F-18.07 | Seite Agent Explorer mit Warteschlangen | `todo` | P1 | M2 |
+| F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
 | F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
 
 ## Features
 
 ### F-18.01 Agentenliste mit Hierarchie und Status
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-15.03, F-14.03, F-07.03
 - Quelle: UI §3.1 (Agent Explorer links), §20 (Stufe 1, Agentenliste), §21 (Epic UI-05, Hierarchie und Agentenstatus)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/agents.ts` faltet `agent.started` und `agent.status.changed` zu Agentenausführungen mit Version, Aufgabe, Elternaufgabe, Laufstatus, Grund der letzten Statusänderung und letzter Aktivität (letztes Event mit derselben `agent_id`). `agentTree` ordnet Ausführungen unter die Ausführung, deren `task_id` sie als `parent_task_id` nennen. `web/src/components/AgentExplorer.tsx` zeigt sie in der Zone „Agent Explorer“ als eingerückte Hierarchie mit Statusbadge (Text, nicht nur Farbe) und aktueller Aufgabe über die virtuelle Liste aus F-19.01 und folgt dem Eventstrom über `useRunEvents`. Ein `FAILED`-Agent zeigt „Fehler“, den Grund als Alert und „Letzte bekannte Aktivität“. `web/src/agents.test.tsx` (6 Tests): Hierarchie, Status und Aufgabe, abgestürzter Agent, fehlerhafte Events, Fensterung von 2000 Agenten und ein live eintreffendes `agent.started`, das den Agenten ohne Neuladen als „Aktiv“ zeigt. `prettier --check`, `tsc --noEmit` und `vitest run` (172 bestanden) grün.
 
 Linkes Panel mit allen Agenten eines Runs in ihrer Auftragshierarchie, Laufstatus und aktueller Aufgabe, live aus dem Eventstrom. Viele Agenten werden über eine virtuelle Liste dargestellt (UI §18.1).
 
-- [ ] `agent.started` macht den Agenten ohne Neuladen aktiv sichtbar.
-- [ ] Ein abgestürzter Agent zeigt Fehlerstatus und letzte bekannte Aktivität (UI §18.2).
+- [x] `agent.started` macht den Agenten ohne Neuladen aktiv sichtbar.
+- [x] Ein abgestürzter Agent zeigt Fehlerstatus und letzte bekannte Aktivität (UI §18.2).
 
 ### F-18.02 Agentenkarte
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M1
+- Status: `ready` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-18.01, F-07.01
 - Quelle: UI §5.2
 - Bearbeiter: offen · Nachweise: offen
@@ -57,7 +57,7 @@ Karte mit Agenten-ID und Rolle, Task-ID und mathematischem Ziel, Modellname, Ver
 
 ### F-18.03 Agent Execution Graph
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.01, F-14.02
 - Quelle: UI §5, §5.1
 - Bearbeiter: offen · Nachweise: offen
@@ -121,7 +121,7 @@ Aus der Karte heraus Details und eigene Timeline öffnen, Auftrag pausieren oder
 
 ### F-18.07 Seite Agent Explorer mit Warteschlangen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-18.01, F-15.02
 - Quelle: UI §2.1 (Agent Explorer, P0), §2.2 (System, Agents); ARCH §14.1 (Agent Monitor, Warteschlangen)
 - Bearbeiter: offen · Nachweise: offen

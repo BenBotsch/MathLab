@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
+import { AgentExplorer } from "./components/AgentExplorer";
 import { GlobalNav } from "./components/GlobalNav";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
@@ -41,7 +42,16 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
         <main className="workspace">
           {entry?.implemented ? (
             <Workspace
-              agents={<Pending zone="Agent Explorer" />}
+              agents={
+                state.view.selectedRunId === null ? (
+                  <Pending zone="Agent Explorer" />
+                ) : (
+                  <AgentExplorer
+                    runId={state.view.selectedRunId}
+                    fetchFn={fetchFn}
+                  />
+                )
+              }
               canvas={
                 <RunsPage
                   fetchFn={fetchFn}
