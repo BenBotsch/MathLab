@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-289 Features in 26 Epics. Erledigt sind 90 von 289.
+289 Features in 26 Epics. Erledigt sind 91 von 289.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 125 |
-| `ready` | 74 |
+| `ready` | 73 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 90 |
+| `done` | 91 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -42,7 +42,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 5 | 0 | `todo` | 0/10 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 1/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 1/10 |
-| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 1/11 |
+| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 2/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 1/5 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-18.02](epics/E18-agent-explorer.md#f-1802-agentenkarte) | Agentenkarte | P0 | M1 |
 | [F-19.02](epics/E19-timeline-replay.md#f-1902-timeline-filter-und-suche) | Timeline-Filter und Suche | P0 | M1 |
 | [F-19.06](epics/E19-timeline-replay.md#f-1906-zeitregler-und-snapshot-rekonstruktion) | Zeitregler und Snapshot-Rekonstruktion | P0 | M1 |
-| [F-20.09](epics/E20-human-in-the-loop.md#f-2009-bestätigung-kostspieliger-und-destruktiver-aktionen) | Bestätigung kostspieliger und destruktiver Aktionen | P0 | M1 |
 | [F-20.10](epics/E20-human-in-the-loop.md#f-2010-berechtigungs--und-auditregeln) | Berechtigungs- und Auditregeln | P0 | M1 |
 | [F-23.05](epics/E23-observability.md#f-2305-strukturiertes-logging-ressourcen--und-kostenerfassung) | Strukturiertes Logging, Ressourcen- und Kostenerfassung | P0 | M1 |
 | [F-24.09](epics/E24-sicherheit-sandbox.md#f-2409-risikoregister) | Risikoregister | P0 | M1 |

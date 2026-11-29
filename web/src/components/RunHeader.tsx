@@ -8,6 +8,8 @@ import {
   type RunDetail,
   type RunStatus,
 } from "../api";
+import { confirmationText } from "../confirmation";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export const MODE_LABELS: Record<OperatingMode, string> = {
   BLIND_REDISCOVERY: "Blind Rediscovery",
@@ -50,22 +52,21 @@ type Load =
  * Header of a research run (UI §3.2; F-15.04). Every value comes from `GET /runs/{run_id}`; the
  * counters are the F-09.05 run metrics, like the status cards (F-14.19).
  * Pause, Resume and Stop send commands (F-20.01); the status shown changes only with the
- * server's acknowledgement (UI §10.2). Stop needs a confirmation first, `confirmFn` until the
- * dialog of F-20.09 exists. Export and run comparison are visible but disabled until F-13.05
+ * server's acknowledgement (UI §10.2). Stop opens the confirmation dialog of F-20.09 and is
+ * sent only after it is confirmed. Export and run comparison are visible but disabled until F-13.05
  * and F-11.14. There is no replay yet, so the header always reads as the live view.
  */
 export function RunHeader({
   runId,
   fetchFn = fetch,
-  confirmFn = (text) => window.confirm(text),
 }: {
   runId: string;
   fetchFn?: typeof fetch;
-  confirmFn?: (text: string) => boolean;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [sending, setSending] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<CommandType | null>(null);
 
   const reload = useCallback(
     () =>
@@ -88,13 +89,14 @@ export function RunHeader({
   const created = run.created ?? null;
   const remaining = run.remaining ?? null;
 
-  async function command(type: CommandType) {
-    if (
-      type === "run.stop" &&
-      !confirmFn("Run wirklich stoppen? Der Run endet als Cancelled.")
-    ) {
-      return;
-    }
+  /** Send `type` at once, or ask first if it needs a confirmation. */
+  function request(type: CommandType) {
+    if (confirmationText({ kind: "command", type }) === null) void send(type);
+    else setConfirming(type);
+  }
+
+  async function send(type: CommandType) {
+    setConfirming(null);
     setSending(true);
     setCommandError(null);
     try {
@@ -194,21 +196,21 @@ export function RunHeader({
         <button
           type="button"
           disabled={sending || run.status !== "RUNNING"}
-          onClick={() => void command("run.pause")}
+          onClick={() => request("run.pause")}
         >
           Pause
         </button>
         <button
           type="button"
           disabled={sending || run.status !== "PAUSED"}
-          onClick={() => void command("run.resume")}
+          onClick={() => request("run.resume")}
         >
           Resume
         </button>
         <button
           type="button"
           disabled={sending || !active}
-          onClick={() => void command("run.stop")}
+          onClick={() => request("run.stop")}
         >
           Stop
         </button>
@@ -220,6 +222,14 @@ export function RunHeader({
         </button>
         {sending && <span>Warte auf Bestätigung …</span>}
       </div>
+      {confirming !== null && (
+        <ConfirmDialog
+          text={confirmationText({ kind: "command", type: confirming }) ?? ""}
+          confirmLabel="Run stoppen"
+          onConfirm={() => void send(confirming)}
+          onCancel={() => setConfirming(null)}
+        />
+      )}
       {commandError && <p role="alert">{commandError}</p>}
     </header>
   );

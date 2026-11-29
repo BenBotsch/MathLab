@@ -121,9 +121,53 @@ describe("RunHeader", () => {
       if (String(input).endsWith("/commands")) commands += 1;
       return ok(detail());
     };
-    render(<RunHeader runId="r1" fetchFn={fetchFn} confirmFn={() => false} />);
+    render(<RunHeader runId="r1" fetchFn={fetchFn} />);
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toContain("Run wirklich stoppen?");
     expect(commands).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(commands).toBe(0);
+  });
+
+  it("sends the stop with confirm after the dialog is confirmed", async () => {
+    const bodies: unknown[] = [];
+    const fetchFn: typeof fetch = async (input, init) => {
+      if (String(input).endsWith("/commands")) {
+        bodies.push(JSON.parse(String(init?.body)));
+        return ok({ run_status: "CANCELLED", state_version: 4 });
+      }
+      return ok(detail());
+    };
+    render(<RunHeader runId="r1" fetchFn={fetchFn} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(document.activeElement?.textContent).toBe("Abbrechen");
+    fireEvent.click(screen.getByRole("button", { name: "Run stoppen" }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      type: "run.stop",
+      parameters: { confirm: true },
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("pauses without asking", async () => {
+    let commands = 0;
+    const fetchFn: typeof fetch = async (input) => {
+      if (String(input).endsWith("/commands")) {
+        commands += 1;
+        return ok({ run_status: "PAUSED", state_version: 4 });
+      }
+      return ok(detail());
+    };
+    render(<RunHeader runId="r1" fetchFn={fetchFn} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => expect(commands).toBe(1));
   });
 
   it("shows a rejected command and keeps the status", async () => {

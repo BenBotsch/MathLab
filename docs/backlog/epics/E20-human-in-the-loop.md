@@ -28,7 +28,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
-| F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `ready` | P0 | M1 |
+| F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `ready` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `todo` | P1 | M2 |
 
@@ -126,14 +126,14 @@ Parameteränderungen an einem Experiment erzeugen eine neue Experimentversion.
 
 ### F-20.09 Bestätigung kostspieliger und destruktiver Aktionen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M1
+- Status: `done` · Priorität: P0 · Meilenstein: M1
 - Abhängigkeiten: F-20.01
 - Quelle: UI §10.2 (letzter Absatz), §14.4, §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/confirmation.ts` legt fest, welche Aktionen eine Bestätigung verlangen: `run.stop`, eine Budgeterhöhung ab dem Doppelten des bisherigen Limits (`LARGE_BUDGET_FACTOR`, Annahme, die Quelle nennt keine Schwelle) und jede Aktion auf mehr als ein Ziel. `web/src/components/ConfirmDialog.tsx` ist ein eigener `alertdialog` mit Fokus auf „Abbrechen“; Escape und „Abbrechen“ brechen ab. `RunHeader` öffnet ihn bei Stop statt `window.confirm` und sendet erst nach „Run stoppen“, mit `confirm: true`; Pause und Resume gehen ohne Rückfrage. Budget- und Mehrfachaktionen nutzen die Regel, sobald ihre Oberflächen entstehen (F-20.02 u. a.). Tests: `RunHeader.test.tsx` zeigt, dass Stop ohne Bestätigung, nach „Abbrechen“ und nach Escape kein Kommando sendet und nach Bestätigung genau eins; `confirmation.test.ts` (3 Tests) prüft die Regeln. `prettier --check`, `tsc --noEmit` und `vitest run` (178 bestanden) grün.
 
 Run-Abbruch, große Budgeterhöhungen und Mehrfachaktionen verlangen eine ausdrückliche Bestätigung im Client.
 
-- [ ] Stop ohne Bestätigung sendet kein Kommando (UI-Test).
+- [x] Stop ohne Bestätigung sendet kein Kommando (UI-Test).
 
 ### F-20.10 Berechtigungs- und Auditregeln
 
