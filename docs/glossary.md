@@ -70,5 +70,8 @@ Quelle: ARCH §11.2. Eine Kante ist entweder formal verifiziert oder abgeleitet,
 | Proof Attempt | Ein protokollierter Beweisversuch mit Modell, Strategie, Ressourcen und Ergebnis (ARCH §9.1). |
 | Beweispflicht | Ein formales Teilziel, das bewiesen werden muss. |
 | Premise | Ein Hilfssatz, der für einen Beweisschritt herangezogen wird. |
+| Usage | Verbrauch eines einzelnen Aufrufs, festgehalten als `usage.recorded` (F-23.05). |
+| Quote | Obergrenze für Aufrufe, Tokens, Laufzeit, Kosten, CPU- oder GPU-Zeit eines Runs oder einer Agentenausführung (F-24.06). |
+| Early Stopping | Stopp eines Runs oder Agenten, sobald eine Quote erreicht ist, mit `quota.exceeded` und eigenem `stop_reason`. |
 | Golden Task | Fest versionierte Benchmarkaufgabe mit bekanntem Ergebnis (ARCH §16.2). |
 | ARCH, UI | Kurzbezeichnung der beiden Konzeptdokumente in `docs/research/`. `ARCH §9.3` verweist auf Abschnitt 9.3 des Architekturkonzepts. |
