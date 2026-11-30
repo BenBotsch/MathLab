@@ -2,7 +2,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
 import { Timeline, TimelineView } from "./components/Timeline";
-import { chronological, describeEvent, EVENT_DISPLAY } from "./timeline";
+import {
+  chronological,
+  describeEvent,
+  EVENT_DISPLAY,
+  eventNodes,
+} from "./timeline";
 
 const RUN = "run-1";
 
@@ -226,5 +231,41 @@ describe("live timeline", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Timeline nicht ladbar",
     );
+  });
+});
+
+describe("eventNodes", () => {
+  it("maps events to their node, steps through their proposal", () => {
+    const nodes = eventNodes([
+      envelope(1, "proof.goal.created", { proof_node_id: "g" }),
+      envelope(2, "proof.expansion.created", {
+        expansion_id: "x",
+        goal_node_id: "g",
+      }),
+      envelope(
+        3,
+        "proof.step.proposed",
+        { step_id: "s" },
+        { proof_node_id: "g" },
+      ),
+      envelope(4, "proof.step.rejected", { step_id: "s" }),
+      envelope(5, "proof.step.rejected", { step_id: "unknown" }),
+      envelope(6, "run.started"),
+    ]);
+    expect([...nodes]).toEqual([
+      ["e1", "g"],
+      ["e2", "x"],
+      ["e3", "g"],
+      ["e4", "g"],
+    ]);
+  });
+
+  it("keeps rows without a selection handler passive", () => {
+    render(
+      <TimelineView
+        events={[envelope(1, "proof.goal.created", { proof_node_id: "g" })]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Knoten g/ })).toBeNull();
   });
 });

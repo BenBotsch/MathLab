@@ -54,31 +54,39 @@ const goal = (sequence: number, id: string, text: string): EventEnvelope => ({
   payload: { proof_node_id: id, goal: text },
 });
 
-/** Backend of one run with a proof graph of two root goals; the stream stays unavailable. */
-const backend: typeof fetch = async (input) => {
-  const url = String(input);
-  const body = url.endsWith("/runs")
-    ? { runs: [run("a1", "RUNNING", 2)] }
-    : url.includes("/events")
-      ? url.includes("after=0")
-        ? [goal(1, "P", "Haupttheorem"), goal(2, "Q", "Nebensatz")]
-        : []
-      : url.endsWith("/proof-graph")
-        ? { run_id: "a1", sequence: 2, graph: { nodes: {}, steps: {} } }
-        : url.includes("/stream")
-          ? null
-          : {
-              ...run("a1", "RUNNING", 2),
-              state_version: 0,
-              metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
-              run_metrics: metrics,
-              created: null,
-              remaining: null,
-            };
-  return body === null
-    ? new Response(null, { status: 503 })
-    : new Response(JSON.stringify(body));
-};
+/** Backend of one run with the given events; the stream stays unavailable. */
+const backendWith =
+  (events: readonly EventEnvelope[]): typeof fetch =>
+  async (input) => {
+    const url = String(input);
+    const body = url.endsWith("/runs")
+      ? { runs: [run("a1", "RUNNING", events.length)] }
+      : url.includes("/events")
+        ? url.includes("after=0")
+          ? events
+          : []
+        : url.endsWith("/proof-graph")
+          ? { run_id: "a1", sequence: 2, graph: { nodes: {}, steps: {} } }
+          : url.includes("/stream")
+            ? null
+            : {
+                ...run("a1", "RUNNING", 2),
+                state_version: 0,
+                metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
+                run_metrics: metrics,
+                created: null,
+                remaining: null,
+              };
+    return body === null
+      ? new Response(null, { status: 503 })
+      : new Response(JSON.stringify(body));
+  };
+
+/** Backend of one run with a proof graph of two root goals. */
+const backend = backendWith([
+  goal(1, "P", "Haupttheorem"),
+  goal(2, "Q", "Nebensatz"),
+]);
 
 describe("App", () => {
   it("shows the runs from GET /runs", async () => {
@@ -170,6 +178,49 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Auswahl aufheben" }));
     expect(again.classList.contains("selected")).toBe(false);
+  });
+
+  it("selects the node of a clicked event in graph and inspector (UI §8.3)", async () => {
+    const event = (
+      sequence: number,
+      type: string,
+      payload: Record<string, unknown>,
+    ): EventEnvelope => ({ ...goal(sequence, "", ""), type, payload });
+    const { container } = render(
+      <App
+        fetchFn={backendWith([
+          goal(1, "P", "Haupttheorem"),
+          goal(2, "Q", "Nebensatz"),
+          event(3, "proof.expansion.created", {
+            expansion_id: "X",
+            goal_node_id: "Q",
+            action_kind: "TACTIC",
+            action: "simp",
+            step_id: "s1",
+          }),
+          event(4, "proof.step.rejected", {
+            step_id: "s1",
+            failure_code: "LEAN_ERROR",
+          }),
+        ])}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    const row = await screen.findByRole("button", {
+      name: "proof.step.rejected: Knoten X auswählen",
+    });
+    fireEvent.click(row);
+
+    await waitFor(() =>
+      expect(
+        container
+          .querySelector('.react-flow__node[data-id="X"]')
+          ?.classList.contains("selected"),
+      ).toBe(true),
+    );
+    const inspector = screen.getByRole("region", { name: "Detail Inspector" });
+    await waitFor(() => expect(inspector.textContent).toContain("LEAN_ERROR"));
+    expect(row.hasAttribute("data-selected")).toBe(true);
   });
 
   it("offers search and filters for graph and timeline once a run is open (UI §14.4)", async () => {

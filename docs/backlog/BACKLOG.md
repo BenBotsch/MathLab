@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-296 Features in 26 Epics. Erledigt sind 121 von 296.
+296 Features in 26 Epics. Erledigt sind 122 von 296.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 116 |
-| `ready` | 58 |
+| `ready` | 57 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 121 |
+| `done` | 122 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -41,7 +41,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 7/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 7/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 4/8 |
-| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 5/10 |
+| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 6/10 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 8 | 0 | `in-progress` | 3/11 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-19.04](epics/E19-timeline-replay.md#f-1904-ansichtsübergreifende-hervorhebung) | Ansichtsübergreifende Hervorhebung | P1 | M1 |
 | [F-19.05](epics/E19-timeline-replay.md#f-1905-console) | Console | P1 | M1 |
 | [F-20.02](epics/E20-human-in-the-loop.md#f-2002-budgetänderungen) | Budgetänderungen | P1 | M1 |
 | [F-06.01](epics/E06-strategy-engine.md#f-0601-schema-für-methodendefinitionen) | Schema für Methodendefinitionen | P0 | M2 |

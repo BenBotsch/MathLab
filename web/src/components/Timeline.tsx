@@ -3,6 +3,7 @@ import type { EventEnvelope } from "../api";
 import {
   chronological,
   describeEvent,
+  eventNodes,
   SEVERITY_LABEL,
   type Severity,
 } from "../timeline";
@@ -148,8 +149,19 @@ export function TimelineFilterBar({
 }
 
 /** Chronological timeline of the given events (UI §8.1, §8.2 chronological view). */
-export function TimelineView({ events }: { events: readonly EventEnvelope[] }) {
+export function TimelineView({
+  events,
+  selectedNodeId = null,
+  onSelectNode,
+}: {
+  events: readonly EventEnvelope[];
+  /** Node selected in any view; its events are marked (F-19.04). */
+  selectedNodeId?: string | null;
+  /** With it, a click on an event selects its node in all views (UI §8.3; F-19.04). */
+  onSelectNode?: ((nodeId: string) => void) | undefined;
+}) {
   const [filter, setFilter] = useState(EMPTY_FILTER);
+  const nodes = useMemo(() => eventNodes(events), [events]);
   const options = useMemo(() => filterOptions(events), [events]);
   const shown = useMemo(
     () => chronological(filterEvents(events, filter)),
@@ -170,13 +182,28 @@ export function TimelineView({ events }: { events: readonly EventEnvelope[] }) {
       {shown.length === 0 ? (
         <p className="placeholder">Keine Ereignisse für diese Filter.</p>
       ) : (
-        <EventList events={shown} />
+        <EventList
+          events={shown}
+          nodes={nodes}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={onSelectNode}
+        />
       )}
     </>
   );
 }
 
-function EventList({ events }: { events: readonly EventEnvelope[] }) {
+function EventList({
+  events,
+  nodes,
+  selectedNodeId,
+  onSelectNode,
+}: {
+  events: readonly EventEnvelope[];
+  nodes: ReadonlyMap<string, string>;
+  selectedNodeId: string | null;
+  onSelectNode: ((nodeId: string) => void) | undefined;
+}) {
   return (
     <VirtualList
       items={events}
@@ -185,8 +212,9 @@ function EventList({ events }: { events: readonly EventEnvelope[] }) {
       itemKey={(e) => e.event_id}
       renderRow={(event) => {
         const entry = describeEvent(event);
-        return (
-          <div className="timeline-row" data-type={event.type}>
+        const node = nodes.get(event.event_id);
+        const cells = (
+          <>
             <time dateTime={event.timestamp}>{timeOf(event.timestamp)}</time>
             <span
               className="timeline-severity"
@@ -199,6 +227,22 @@ function EventList({ events }: { events: readonly EventEnvelope[] }) {
             <span className="timeline-text" title={entry.text}>
               {entry.text}
             </span>
+          </>
+        );
+        return node !== undefined && onSelectNode ? (
+          <button
+            type="button"
+            className="timeline-row timeline-row-node"
+            data-type={event.type}
+            data-selected={node === selectedNodeId || undefined}
+            aria-label={`${event.type}: Knoten ${node} auswählen`}
+            onClick={() => onSelectNode(node)}
+          >
+            {cells}
+          </button>
+        ) : (
+          <div className="timeline-row" data-type={event.type}>
+            {cells}
           </div>
         );
       }}
@@ -216,12 +260,16 @@ export function Timeline({
   retryMs,
   at = null,
   onSeek,
+  selectedNodeId = null,
+  onSelectNode,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
   at?: number | null;
   onSeek?: (sequence: number | null) => void;
+  selectedNodeId?: string | null;
+  onSelectNode?: ((nodeId: string) => void) | undefined;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
   return (
@@ -238,7 +286,11 @@ export function Timeline({
         />
       )}
       {state.kind === "loaded" && (
-        <TimelineView events={eventsUntil(state.events, at)} />
+        <TimelineView
+          events={eventsUntil(state.events, at)}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={onSelectNode}
+        />
       )}
     </section>
   );

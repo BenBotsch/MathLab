@@ -79,6 +79,10 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                     runId={state.view.selectedRunId}
                     fetchFn={fetchFn}
                     at={state.replay.atSequence}
+                    selectedNodeId={state.view.selectedNodeId}
+                    onSelectNode={(nodeId) =>
+                      dispatch({ kind: "view/select-node", nodeId })
+                    }
                     onSeek={(sequence) =>
                       dispatch(
                         sequence === null

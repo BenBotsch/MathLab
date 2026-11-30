@@ -23,7 +23,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.01 | Live-Timeline | `done` | P0 | M1 |
 | F-19.02 | Timeline-Filter und Suche | `done` | P0 | M1 |
 | F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
-| F-19.04 | Ansichtsübergreifende Hervorhebung | `ready` | P1 | M1 |
+| F-19.04 | Ansichtsübergreifende Hervorhebung | `done` | P1 | M1 |
 | F-19.05 | Console | `ready` | P1 | M1 |
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
 | F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
@@ -69,14 +69,14 @@ Ansichten chronologisch, nach Agent als Swimlanes, nach Suchzweig, nach Verifika
 
 ### F-19.04 Ansichtsübergreifende Hervorhebung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-19.01, F-16.06
 - Quelle: UI §8.3 (letzter Absatz)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `eventNodes` in `web/src/timeline.ts` ordnet jedem Event seinen Knoten zu: zuerst `proof_node_id` des Envelopes, dann `proof_node_id`, `expansion_id`, `target_node_id` oder `goal_node_id` der Nutzlast, Schritt-Events über die `step_id` der Expansion oder des Vorschlags. In der Timeline der Shell ist jede solche Zeile ein Button, der den Knoten über `view/select-node` in allen Ansichten auswählt; Zeilen des gewählten Knotens sind markiert. Tests: `App.test.tsx` „selects the node of a clicked event in graph and inspector (UI §8.3)“ (Klick auf `proof.step.rejected` markiert die Expansion im Graphen, der Inspector zeigt `LEAN_ERROR`), `timeline.test.tsx` („eventNodes“). `pnpm test` 311 bestanden, `pnpm typecheck`, `pnpm format:check` und `pnpm build` fehlerfrei.
 
 Ein Klick auf ein Event hebt den zugehörigen Knoten in allen geöffneten Ansichten hervor.
 
-- [ ] Klick auf `proof.step.rejected` markiert den Knoten im Proof Graph und öffnet den Fehler im Inspector.
+- [x] Klick auf `proof.step.rejected` markiert den Knoten im Proof Graph und öffnet den Fehler im Inspector.
 
 ### F-19.05 Console
 

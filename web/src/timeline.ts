@@ -124,3 +124,32 @@ export function chronological(
     (a, b) => a.timestamp.localeCompare(b.timestamp) || a.sequence - b.sequence,
   );
 }
+
+/**
+ * Proof node each event refers to, keyed by `event_id` (UI §8.3; F-19.04). The envelope's
+ * `proof_node_id` wins; otherwise the payload names the node, and events of a step
+ * (`proof.step.accepted`, `.verified`, `.rejected`) inherit the node of `proof.step.proposed`.
+ */
+export function eventNodes(
+  events: readonly EventEnvelope[],
+): Map<string, string> {
+  const stepNodes = new Map<string, string>();
+  const nodes = new Map<string, string>();
+  const field = (payload: Record<string, unknown>, key: string) =>
+    typeof payload[key] === "string" ? (payload[key] as string) : null;
+  for (const event of events) {
+    const { payload } = event;
+    const step = field(payload, "step_id");
+    const node =
+      event.proof_node_id ??
+      field(payload, "proof_node_id") ??
+      field(payload, "expansion_id") ??
+      field(payload, "target_node_id") ??
+      field(payload, "goal_node_id") ??
+      (step === null ? null : (stepNodes.get(step) ?? null));
+    if (node === null) continue;
+    nodes.set(event.event_id, node);
+    if (step !== null && !stepNodes.has(step)) stepNodes.set(step, node);
+  }
+  return nodes;
+}
