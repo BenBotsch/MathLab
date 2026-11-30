@@ -12,7 +12,9 @@ last tool call and the open tool results of the agent card (UI §5.2), and
 operating modes (ARCH §3.3) are visible in the run, and ``usage.recorded``, which F-23.05 adds
 for the resources and costs of every call (ARCH §9.2, UI §12.1), and ``quota.exceeded``,
 which F-24.06 adds for early stopping at a quota (ARCH §21), and ``problem.canonicalized``,
-which F-03.10 adds so every version of the canonical form (F-03.02) is stored. Neither source
+which F-03.10 adds so every version of the canonical form (F-03.02) is stored, and
+``statement.fidelity.reviewed``, which F-03.12 adds so every fidelity approval and rejection
+(F-03.05) is on record. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -36,12 +38,13 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup
 from mathlab.core.contracts import FailureCode
 from mathlab.core.event import EventEnvelope
+from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import LibraryReference, SourceRef
 from mathlab.core.run import OperatingMode, RunStatus, StopReason, WorkflowStep
@@ -90,6 +93,31 @@ class ProblemCanonicalized(Payload):
     content_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
     supersedes_id: UUID | None = None
     form: JsonObject
+
+
+class StatementFidelityReviewed(Payload):
+    """A person approved or rejected a formal statement against the original (F-03.12).
+
+    Mirrors ``mathlab.core.fidelity.FidelityReview``; ``approved`` must agree with the
+    checklist, so an event cannot claim an approval the checklist does not support.
+    """
+
+    fidelity_review_id: UUID
+    formal_statement_id: UUID
+    statement_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    reviewer: str = Field(min_length=1)
+    """Pseudonymous reviewer ID, never a name or e-mail address."""
+    checklist: dict[FidelityItem, bool]
+    approved: bool
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def _approval_matches_checklist(self) -> "StatementFidelityReviewed":
+        if set(self.checklist) != set(CHECKLIST):
+            raise ValueError("checklist incomplete")
+        if self.approved != all(self.checklist.values()):
+            raise ValueError("approved does not match the checklist")
+        return self
 
 
 class StrategySelected(Payload):
@@ -608,6 +636,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
     "problem.formalized": ProblemFormalized,
     "problem.canonicalized": ProblemCanonicalized,
+    "statement.fidelity.reviewed": StatementFidelityReviewed,
     "strategy.selected": StrategySelected,
     "proof.attempt.started": ProofAttemptStarted,
     "proof.attempt.finished": ProofAttemptFinished,

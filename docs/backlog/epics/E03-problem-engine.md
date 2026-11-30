@@ -31,7 +31,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
-| F-03.12 | Ereignis für die Fidelity-Prüfung | `ready` | P1 | M1 |
+| F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `todo` | P1 | M1 |
 
 ## Features
@@ -166,15 +166,15 @@ F-03.05 deckt in M1 die menschliche Freigabe mit Checkliste ab. In M2 kommen ein
 
 ### F-03.12 Ereignis für die Fidelity-Prüfung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-03.05
 - Quelle: ARCH §7.1 (Schritt 5), §13.2; beim Umsetzen von F-03.05 aufgefallen
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neuer Eventtyp `statement.fidelity.reviewed` (`StatementFidelityReviewed` in `src/mathlab/core/event_types.py`) mit Review-ID, Formalisierungs-ID, geprüftem Statement-Hash, pseudonymer Prüfer-ID, vollständiger Checkliste, Ergebnis und Notizen; das Schema weist ein `approved` ab, das der Checkliste widerspricht. `docs/reference/event-types.md` neu generiert. `src/mathlab/core/fidelity_events.py`: `reviewed_payload` baut den Payload aus einem `FidelityReview`, `approval_event` findet zu einer `ConfirmedStatement` über `fidelity_review_id` das Freigabeereignis und prüft Freigabe, Formalisierung und Hash. `tests/core/test_fidelity_events.py` (7 Tests): Freigabe und Ablehnung erzeugen je ein Ereignis, Auffinden der Freigabe zur Zielaussage, fehlendes Ereignis, Ablehnung mit gleicher ID, widersprüchliches `approved`, unvollständige Checkliste. ruff format/check, mypy grün, OpenAPI unverändert, pytest 1148 passed, 62 skipped, vitest grün. Annahme: Wer eine Prüfung erfasst, schreibt das Ereignis; ein solcher Schreiber (Oberfläche oder API für die Prüfung) existiert noch nicht.
 
 F-03.05 hält die menschliche Prüfung nur im Modell fest (`FidelityReview`, `fidelity_review_id`). Damit jede Freigabe und Ablehnung im Event Store nachvollziehbar bleibt, fehlt ein Ereignis wie `statement.fidelity.reviewed` mit Formalisierungs-ID, geprüftem Statement-Hash, pseudonymer Prüfer-ID, Checkliste und Ergebnis.
 
-- [ ] Jede Freigabe und jede Ablehnung erzeugt ein Ereignis, das auf die Formalisierung und den geprüften Hash verweist.
-- [ ] Zu einer bestätigten Zielaussage lässt sich das Ereignis der Freigabe über `fidelity_review_id` finden.
+- [x] Jede Freigabe und jede Ablehnung erzeugt ein Ereignis, das auf die Formalisierung und den geprüften Hash verweist.
+- [x] Zu einer bestätigten Zielaussage lässt sich das Ereignis der Freigabe über `fidelity_review_id` finden.
 
 ### F-03.13 Ereignisse für Mehrdeutigkeiten
 

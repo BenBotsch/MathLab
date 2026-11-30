@@ -18,6 +18,7 @@ from mathlab.core.event_types import (
     render_reference,
     validate_payload,
 )
+from mathlab.core.fidelity import FidelityItem
 from mathlab.core.run import RunStatus
 from mathlab.testing.events import (
     attempt_finished,
@@ -123,6 +124,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "statement.fidelity.reviewed": {
+        "fidelity_review_id": U + "04",
+        "formal_statement_id": U + "02",
+        "statement_hash": "sha256:" + "0" * 64,
+        "reviewer": "reviewer-1",
+        "checklist": {item: True for item in FidelityItem},
+        "approved": True,
+    },
     "problem.canonicalized": {
         "problem_id": U + "01",
         "canonical_form_id": U + "03",
@@ -263,6 +272,7 @@ EXTENSIONS = [
     "usage.recorded",  # F-23.05, resources and cost per call
     "quota.exceeded",  # F-24.06, early stopping at a quota
     "problem.canonicalized",  # F-03.10, versions of the canonical form
+    "statement.fidelity.reviewed",  # F-03.12, fidelity approval or rejection
 ]
 
 
