@@ -61,6 +61,12 @@ h2 {
   min-height: 0;
 }
 
+/* Grid children may shrink below their content so no window width scrolls sideways (F-15.07). */
+.shell-body > *,
+.run-workspace > * {
+  min-width: 0;
+}
+
 /* Stable global navigation (UI §2.2; F-15.02). */
 .global-nav {
   overflow: auto;
@@ -139,6 +145,7 @@ h3 {
   grid-column: 1 / -1;
   grid-row: 1;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-bottom: var(--size-border) solid var(--color-border);

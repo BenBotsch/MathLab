@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   canvasShare,
   DEFAULT_LAYOUT,
+  fitLayout,
+  MIN_CANVAS_PX,
+  NAV_PX,
   gridTemplate,
   LIMITS,
   loadLayout,
@@ -210,5 +213,50 @@ describe("Workspace in replay", () => {
   it("shows no replay mark live", () => {
     render(<Workspace agents="A" canvas="C" inspector="I" timeline="T" />);
     expect(screen.queryByText(/schreibgeschützt/)).toBeNull();
+  });
+});
+
+describe("responsive layout", () => {
+  const setWidth = (px: number) => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: px,
+    });
+    fireEvent(window, new Event("resize"));
+  };
+  afterEach(() => setWidth(1280));
+
+  it("keeps every panel at 1280 pixels with the canvas above its minimum", () => {
+    expect(fitLayout(DEFAULT_LAYOUT, 1280 - NAV_PX)).toBe(DEFAULT_LAYOUT);
+    expect(
+      (canvasShare(DEFAULT_LAYOUT) * (1280 - NAV_PX)) / 100,
+    ).toBeGreaterThanOrEqual(MIN_CANVAS_PX);
+  });
+
+  it("collapses the inspector first, then the agent explorer", () => {
+    expect(fitLayout(DEFAULT_LAYOUT, 800)).toMatchObject({
+      inspectorOpen: false,
+      agentOpen: true,
+    });
+    expect(fitLayout(DEFAULT_LAYOUT, 500)).toMatchObject({
+      inspectorOpen: false,
+      agentOpen: false,
+    });
+    const wide = { ...DEFAULT_LAYOUT, agentWidth: 30, inspectorWidth: 30 };
+    expect(fitLayout(wide, 1280 - NAV_PX).inspectorOpen).toBe(false);
+  });
+
+  it("collapses panels when the window shrinks and lets the user reopen them", () => {
+    setWidth(1280);
+    renderWorkspace();
+    expect(zone("Detail Inspector")).not.toBeNull();
+    setWidth(900);
+    expect(zone("Detail Inspector")).toBeNull();
+    expect(zone("Agent Explorer")).not.toBeNull();
+    setWidth(600);
+    expect(zone("Agent Explorer")).toBeNull();
+    expect(zone("Research Canvas")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Detail Inspector" }));
+    expect(zone("Detail Inspector")).not.toBeNull();
   });
 });

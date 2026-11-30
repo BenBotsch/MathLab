@@ -26,7 +26,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.04 | Run-Auswahl und Run-Header | `done` | P0 | M1 |
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `done` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `done` | P0 | M1 |
-| F-15.07 | Responsives Layout | `ready` | P1 | M1 |
+| F-15.07 | Responsives Layout | `done` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `ready` | P1 | M1 |
@@ -128,14 +128,14 @@ Nachweise (2026-11-28, `web/`): `pnpm format:check`, `pnpm typecheck`, `pnpm bui
 
 ### F-15.07 Responsives Layout
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-15.03
 - Quelle: UI §21 (Epic UI-02), §3.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `fitLayout` in `web/src/layout.ts` klappt erst den Detail Inspector, dann den Agent Explorer ein, sobald der Canvas schmaler als 480 Pixel würde; `Workspace` prüft das beim Laden und bei jeder Fenstergrößenänderung, öffnet nichts selbst wieder und lässt manuelles Öffnen zu. Grid-Kinder dürfen unter ihre Inhaltsbreite schrumpfen, die Panel-Leiste bricht um. Bei 1280 Pixel bleiben alle Panels offen, der Canvas erhält 580 Pixel. Tests in `Workspace.test.tsx` („responsive layout“); die Testumgebung läuft mit 1280 Pixel Fensterbreite (`src/testSetup.ts`). `pnpm test` 297 bestanden, `pnpm format:check` sauber, `tsc --noEmit` und `pnpm build` ohne Fehler.
 
 Panels klappen bei kleineren Fenstern automatisch ein, der Canvas bleibt nutzbar.
 
-- [ ] Das Layout ist bei 1280 Pixel Breite ohne horizontales Scrollen bedienbar.
+- [x] Das Layout ist bei 1280 Pixel Breite ohne horizontales Scrollen bedienbar.
 
 ### F-15.08 Adaptive Detailtiefe
 

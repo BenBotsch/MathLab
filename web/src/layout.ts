@@ -116,3 +116,25 @@ export function gridTemplate(layout: Layout): {
     ].join(" "),
   };
 }
+
+/** Narrowest research canvas in pixels before side panels collapse on their own (F-15.07). */
+export const MIN_CANVAS_PX = 480;
+
+/** Width of the global navigation in pixels (token `--size-nav`, 14rem at 16 px). */
+export const NAV_PX = 224;
+
+/**
+ * Collapse side panels until the canvas gets at least `MIN_CANVAS_PX` of `workspacePx`. The
+ * inspector goes first, then the agent explorer; nothing is reopened, so a panel the user opens
+ * again stays open until the window shrinks once more. At 1280 px the defaults keep every panel.
+ */
+export function fitLayout(layout: Layout, workspacePx: number): Layout {
+  const fits = (l: Layout) =>
+    (canvasShare(l) * workspacePx) / 100 >= MIN_CANVAS_PX;
+  let fitted = layout;
+  if (!fits(fitted) && fitted.inspectorOpen)
+    fitted = { ...fitted, inspectorOpen: false };
+  if (!fits(fitted) && fitted.agentOpen)
+    fitted = { ...fitted, agentOpen: false };
+  return fitted;
+}

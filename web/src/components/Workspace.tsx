@@ -9,9 +9,11 @@ import {
 } from "react";
 import {
   clamp,
+  fitLayout,
   gridTemplate,
   LIMITS,
   loadLayout,
+  NAV_PX,
   saveLayout,
   type Layout,
 } from "../layout";
@@ -57,6 +59,20 @@ export function Workspace({
     ref.current?.style.setProperty("--workspace-rows", rows);
     saveLayout(layout);
   }, [layout]);
+
+  useEffect(() => {
+    // Collapse side panels when the window gets too narrow for the canvas (F-15.07).
+    const fit = () => {
+      const width = ref.current?.clientWidth || globalThis.innerWidth - NAV_PX;
+      setLayout((current) => {
+        const fitted = fitLayout(current, width);
+        return fitted === current ? current : fitted;
+      });
+    };
+    fit();
+    globalThis.addEventListener("resize", fit);
+    return () => globalThis.removeEventListener("resize", fit);
+  }, []);
 
   const update = (patch: Partial<Layout>) =>
     setLayout((current) => ({ ...current, ...patch }));
