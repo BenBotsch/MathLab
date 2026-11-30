@@ -28,7 +28,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.06 | Fachliche CI-Gates | `ready` | P1 | M2 |
 | F-00.07 | Lizenzinventar | `todo` | P1 | M1 |
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
-| F-00.09 | Sicherung des Datenordners | `ready` | P1 | M1 |
+| F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 
 ## Features
 
@@ -189,12 +189,12 @@ Root-README mit Zweck, Setup unter Windows und Linux, Teststart und Verweis auf 
 
 ### F-00.09 Sicherung des Datenordners
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-02.07
 - Quelle: ADR-0006
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `uv run mathlab-backup create` schreibt `artifacts-<Stempel>.zip`, bei gesetztem `MATHLAB_DATABASE_URL` zuerst `events-<Stempel>.jsonl`, je mit `.sha256` (`src/mathlab/storage/backup.py`). `tests/storage/test_backup.py` (11 Tests): Wiederherstellung in ein leeres Verzeichnis mit übereinstimmenden Content-Hashes, unveränderter Datenordner, fehlende referenzierte Artefakte, beschädigte Artefakte, `.tmp-*`, manipuliertes Archiv, Pfade außerhalb des Ziels, nicht leeres Ziel. Manueller Lauf von `create` und `restore` mit `sha256sum -c` OK. ruff format/check, mypy grün, pytest 1121 passed, 62 skipped. Nicht ausgeführt: Lauf gegen den echten Ordner `D:\Sicherungen\MathLab` und gegen PostgreSQL; das Zurückspielen des Event-Exports ist nicht Teil des Features.
 
 Der Datenordner `D:\MathLabData` (überschreibbar über `MATHLAB_DATA_DIR`) wird nach `D:\Sicherungen\MathLab` gesichert. Die Sicherung ist konsistent mit dem Event Store und verändert keine bestehenden Artefakte.
 
-- [ ] Ein dokumentierter Befehl erzeugt eine zeitgestempelte Sicherung unter `D:\Sicherungen\MathLab`.
-- [ ] Eine Wiederherstellung in ein leeres Verzeichnis ist getestet, und die Content-Hashes der Artefakte stimmen überein.
+- [x] Ein dokumentierter Befehl erzeugt eine zeitgestempelte Sicherung unter `D:\Sicherungen\MathLab`.
+- [x] Eine Wiederherstellung in ein leeres Verzeichnis ist getestet, und die Content-Hashes der Artefakte stimmen überein.
