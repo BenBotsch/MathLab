@@ -12,7 +12,9 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   latest event). The body names ``sequence``, so the snapshot is consistent with exactly the
   events ``1..sequence`` (F-02.06).
 * ``GET /runs/{run_id}/proof-graph`` and ``GET /runs/{run_id}/agent-graph`` return those views.
-  The agent graph currently lists agent states; edges follow with E18.
+  The agent graph lists agent states by agent and, since F-18.03, the agent executions with
+  their labelled operational edges (``mathlab.agent_graph``), folded from the log up to the
+  replayed sequence.
 * ``GET /runs/{run_id}/proof-nodes/{node_id}`` returns a node with its steps. The node is
   nested under its run because the store has no index from node to run.
 * ``GET /artifacts/{ref}`` returns the raw bytes of an artifact, ``ref`` being ``sha256:<hex>``.
@@ -29,6 +31,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agent_graph import AgentEdge, AgentExecutionNode, build_agent_graph
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import RunCreated
@@ -105,6 +108,10 @@ class AgentGraph(_Body):
     run_id: UUID
     sequence: int
     agents: dict[str, AgentView]
+    executions: tuple[AgentExecutionNode, ...] = ()
+    edges: tuple[AgentEdge, ...] = Field(
+        default=(), description="Operational edges; none states a mathematical dependency."
+    )
 
 
 class ProofGraph(_Body):
@@ -205,7 +212,15 @@ def get_proof_graph(read: Backend, run_id: UUID) -> ProofGraph:
 def get_agent_graph(read: Backend, run_id: UUID) -> AgentGraph:
     replayed = _replay(read, run_id)
     agents = replayed.state.agents.get(run_id, {})
-    return AgentGraph(run_id=run_id, sequence=replayed.sequence, agents=agents)
+    events = (e for e in read.events.read(run_id) if e.sequence <= replayed.sequence)
+    graph = build_agent_graph(events)
+    return AgentGraph(
+        run_id=run_id,
+        sequence=replayed.sequence,
+        agents=agents,
+        executions=graph.executions,
+        edges=graph.edges,
+    )
 
 
 @router.get("/runs/{run_id}/proof-nodes/{node_id}")

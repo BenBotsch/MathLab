@@ -10,6 +10,7 @@ import {
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 import { AgentCard } from "./AgentCard";
+import { AgentExecutionGraph } from "./AgentExecutionGraph";
 import { AgentInspector } from "./AgentInspector";
 import { AgentUsageTable } from "./AgentUsageTable";
 import { VirtualList } from "./VirtualList";
@@ -150,6 +151,13 @@ export function AgentExplorer({
       {state.kind === "failed" && <p role="alert">Agenten nicht ladbar</p>}
       {state.kind === "loaded" && (
         <AgentExplorerView events={eventsUntil(state.events, at)} />
+      )}
+      {state.kind === "loaded" && at === null && (
+        <AgentExecutionGraph
+          runId={runId}
+          version={state.events.length}
+          fetchFn={fetchFn}
+        />
       )}
     </section>
   );

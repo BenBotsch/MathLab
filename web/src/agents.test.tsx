@@ -300,6 +300,9 @@ describe("live agent list", () => {
           `id: ${live.sequence}\nevent: ${live.type}\ndata: ${JSON.stringify(live)}\n\n`,
         );
       }
+      // The execution graph (F-18.03) is a separate read and no reload of the events.
+      if (url.pathname.endsWith("/agent-graph"))
+        return new Response(JSON.stringify({ run_id: RUN, sequence: 0 }));
       loads += 1;
       const after = Number(url.searchParams.get("after"));
       return new Response(

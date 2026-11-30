@@ -22,7 +22,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | --- | --- | --- | --- | --- |
 | F-18.01 | Agentenliste mit Hierarchie und Status | `done` | P0 | M1 |
 | F-18.02 | Agentenkarte | `done` | P0 | M1 |
-| F-18.03 | Agent Execution Graph | `ready` | P1 | M1 |
+| F-18.03 | Agent Execution Graph | `done` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `todo` | P1 | M2 |
@@ -57,14 +57,14 @@ Karte mit Agenten-ID und Rolle, Task-ID und mathematischem Ziel, Modellname, Ver
 
 ### F-18.03 Agent Execution Graph
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-18.01, F-14.02
 - Quelle: UI §5, §5.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/agent_graph.py::build_agent_graph` faltet das Eventlog eines Runs zu Agentenausführungen (`agent.started`) und vier operativen Kantenarten: `ASSIGNMENT` (Auftrag, über `parent_task_id`), `RESULT` (Ergebnis, Rückweg einer mit `FINISHED` beendeten beauftragten Ausführung), `DATA_FLOW` (Datenfluss, ein Agent schlägt einen Schritt zu einem Ziel vor, das ein anderer erzeugt hat) und `DEPENDENCY` (Abhängigkeit im Ablauf, Reihenfolge der Schritte von Workflow B). `GET /runs/{id}/agent-graph` liefert zusätzlich `executions` und `edges` bis zur abgespielten Sequenz; `docs/reference/openapi-v1.json` ist neu erzeugt, `--against` den vorherigen Stand meldet keine brechende Änderung. `web/src/agentGraph.ts` und `web/src/components/AgentExecutionGraph.tsx` zeichnen den Graphen im Agent Explorer als eigenes SVG mit gestrichelten, abgerundeten Knoten, beschrifteten Kanten und Legende, ohne den React-Flow-Canvas des Proof Graph; die Ansicht lädt bei neuen Events nach. Tests: `tests/test_agent_graph.py` (5, u. a. das UI-§5.1-Beispiel mit allen Kantenarten und der Endpunkt), `web/src/agentGraph.test.tsx` (6: Schichtung wie in UI §5.1, Kantenarten gleich dem Serverschema, jede Kante beschriftet, keine Beschriftung mit dem Proof Graph geteilt, Laden und Ladefehler). Prüfungen 2026-11-30: ruff format und check sauber, mypy ohne Befund, OpenAPI `--check` sauber, pytest 1110 passed und 62 skipped; prettier sauber, tsc ohne Fehler, vitest 294 passed, vite build erfolgreich. Annahmen: Ein Datenfluss wird der zuletzt gestarteten Ausführung des Agenten zugeordnet, weil der Envelope nur die `agent_id` trägt. Die Ablaufabhängigkeit ist operativ und keine mathematische Abhängigkeit (UI §5.1). Im Replay-Modus wird der Graph ausgeblendet, weil der Endpunkt noch keinen Parameter `at` hat. Einen eigenen Knoten für den Orchestrator gibt es nur, wenn er selbst als Agent startet.
 
 Graph aus `GET /runs/{id}/agent-graph`. Kanten zeigen Auftrag, Ergebnis, Datenfluss und Abhängigkeit. Die Darstellung ist visuell klar vom Proof Graph unterschieden.
 
-- [ ] Kantentypen sind beschriftet, keine Kante heißt `DEPENDS_ON` im mathematischen Sinn.
+- [x] Kantentypen sind beschriftet, keine Kante heißt `DEPENDS_ON` im mathematischen Sinn.
 
 Referenzbeispiel aus UI §5.1, unverändert zitiert. Bei Abweichung gilt die Quelle.
 

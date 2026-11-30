@@ -335,3 +335,34 @@ function parseData(block: string): EventEnvelope | undefined {
     return undefined;
   }
 }
+
+/** Operational edge kind of the agent execution graph (`AgentEdgeKind`, F-18.03). */
+export type AgentEdgeKind =
+  | "ASSIGNMENT"
+  | "RESULT"
+  | "DATA_FLOW"
+  | "DEPENDENCY";
+
+/** One agent execution of `GET /runs/{run_id}/agent-graph` (`AgentExecutionNode`). */
+export interface AgentExecutionNode {
+  execution_id: string;
+  agent_id: string;
+  task_id?: string | null;
+  parent_task_id?: string | null;
+  workflow_step?: string | null;
+}
+
+/** `GET /runs/{run_id}/agent-graph` (`AgentGraph`); only the fields the graph view shows. */
+export interface AgentGraphResponse {
+  run_id: string;
+  sequence: number;
+  executions?: AgentExecutionNode[];
+  edges?: { kind: AgentEdgeKind; source: string; target: string }[];
+}
+
+export function getAgentGraph(
+  runId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<AgentGraphResponse> {
+  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/agent-graph`);
+}

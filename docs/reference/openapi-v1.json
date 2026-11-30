@@ -27,6 +27,94 @@
         "title": "AgentActivity",
         "type": "object"
       },
+      "AgentEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AgentEdgeKind"
+          },
+          "source": {
+            "format": "uuid",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "format": "uuid",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "target"
+        ],
+        "title": "AgentEdge",
+        "type": "object"
+      },
+      "AgentEdgeKind": {
+        "description": "Operational relation between two agent executions (UI §5.1).",
+        "enum": [
+          "ASSIGNMENT",
+          "RESULT",
+          "DATA_FLOW",
+          "DEPENDENCY"
+        ],
+        "title": "AgentEdgeKind",
+        "type": "string"
+      },
+      "AgentExecutionNode": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "execution_id": {
+            "format": "uuid",
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "parent_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Task Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "workflow_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "execution_id",
+          "agent_id"
+        ],
+        "title": "AgentExecutionNode",
+        "type": "object"
+      },
       "AgentGraph": {
         "additionalProperties": false,
         "properties": {
@@ -36,6 +124,23 @@
             },
             "title": "Agents",
             "type": "object"
+          },
+          "edges": {
+            "default": [],
+            "description": "Operational edges; none states a mathematical dependency.",
+            "items": {
+              "$ref": "#/components/schemas/AgentEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "executions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AgentExecutionNode"
+            },
+            "title": "Executions",
+            "type": "array"
           },
           "run_id": {
             "format": "uuid",
@@ -1892,6 +1997,19 @@
           "REJECTED"
         ],
         "title": "VerificationStatus",
+        "type": "string"
+      },
+      "WorkflowStep": {
+        "description": "The six steps of workflow B, proof of a formalised statement (ARCH §7.2; F-07.03).",
+        "enum": [
+          "FETCH_METHODS",
+          "FIND_LEMMAS",
+          "RUN_STRATEGIES",
+          "RECORD_PROGRESS",
+          "REPAIR",
+          "CHECK_REUSE"
+        ],
+        "title": "WorkflowStep",
         "type": "string"
       }
     }

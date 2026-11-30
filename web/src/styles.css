@@ -853,3 +853,26 @@ th {
 .axiom-list li[data-rejected] {
   color: var(--color-danger);
 }
+
+/* Agent execution graph (F-18.03): dashed pills on a plain SVG, unlike the proof graph cards. */
+.agent-execution-graph {
+  overflow-x: auto;
+}
+
+.agent-graph-node rect {
+  fill: var(--color-background);
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 2;
+}
+
+.agent-graph-node text {
+  fill: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.agent-graph-node .agent-graph-task,
+.agent-edge-label {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
