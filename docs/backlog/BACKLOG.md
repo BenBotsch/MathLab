@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-293 Features in 26 Epics. Erledigt sind 113 von 293.
+294 Features in 26 Epics. Erledigt sind 114 von 294.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 65 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 113 |
+| `done` | 114 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -25,7 +25,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 4 | 0 | `in-progress` | 7/9 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
-| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 7 | 1 | `in-progress` | 3/12 |
+| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 4/13 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `todo` | 0/6 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-03.03](epics/E03-problem-engine.md#f-0303-mehrdeutigkeit-protokollieren) | Mehrdeutigkeit protokollieren | P1 | M1 |
 | [F-03.10](epics/E03-problem-engine.md#f-0310-ereignis-für-versionen-der-kanonischen-darstellung) | Ereignis für Versionen der kanonischen Darstellung | P1 | M1 |
 | [F-03.12](epics/E03-problem-engine.md#f-0312-ereignis-für-die-fidelity-prüfung) | Ereignis für die Fidelity-Prüfung | P1 | M1 |
 | [F-07.16](epics/E07-agent-orchestrator.md#f-0716-bedienung-aus-claude-code-über-mcp-und-cli) | Bedienung aus Claude Code über MCP und CLI | P1 | M1 |
@@ -111,6 +110,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
+| [F-20.11](epics/E20-human-in-the-loop.md#f-2011-eskalation-an-einen-menschen) | Eskalation an einen Menschen | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
@@ -133,8 +133,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 5 | 0 | 5 | 0 |
-| [M2](ROADMAP.md#m2) | 45 | 7 | 36 | 2 |
+| [M1](ROADMAP.md#m1) | 6 | 0 | 6 | 0 |
+| [M2](ROADMAP.md#m2) | 44 | 7 | 35 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

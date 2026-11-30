@@ -30,7 +30,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
-| F-20.11 | Eskalation an einen Menschen | `todo` | P1 | M2 |
+| F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -151,7 +151,7 @@ Jedes Kommando wird gegen die Rolle des Absenders geprüft. Audit-Events enthalt
 
 ### F-20.11 Eskalation an einen Menschen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.03, F-03.03
 - Quelle: ARCH §21 (menschliches Review bei Formalisierung), UI §10
 - Bearbeiter: offen · Nachweise: offen

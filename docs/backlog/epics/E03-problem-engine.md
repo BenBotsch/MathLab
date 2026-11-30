@@ -22,7 +22,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | --- | --- | --- | --- | --- |
 | F-03.01 | Import von Text, LaTeX und Lean | `done` | P0 | M1 |
 | F-03.02 | Kanonische Darstellung | `done` | P0 | M1 |
-| F-03.03 | Mehrdeutigkeit protokollieren | `ready` | P1 | M1 |
+| F-03.03 | Mehrdeutigkeit protokollieren | `done` | P1 | M1 |
 | F-03.04 | Autoformalisierung | `ready` | P1 | M2 |
 | F-03.05 | Prüfung der Statement Fidelity | `done` | P0 | M1 |
 | F-03.06 | Problem Classifier | `ready` | P1 | M2 |
@@ -32,6 +32,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `ready` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `ready` | P1 | M1 |
+| F-03.13 | Ereignisse für Mehrdeutigkeiten | `todo` | P1 | M1 |
 
 ## Features
 
@@ -61,14 +62,14 @@ Variablen, Quantoren, Typen, Geltungsbereiche, Ausnahmen und Voraussetzungen wer
 
 ### F-03.03 Mehrdeutigkeit protokollieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-03.02
 - Quelle: ARCH §7.1 (Schritt 3), §4.2 (Human Override)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/ambiguity.py` hält erkannte Mehrdeutigkeiten als unveränderliche `Ambiguity` mit Ausschnitt, mindestens zwei Lesarten mit eindeutigen Labels, Relevanz und Begründung, optional mit Bezug auf die Version der kanonischen Darstellung. Eine `AmbiguityResolution` wählt mit pseudonymer Prüfer-ID eine Lesart, die jüngste gilt. `require_unambiguous` ist das Tor vor der Formalisierung: Ist eine relevante Mehrdeutigkeit offen, bricht es mit `AmbiguityPendingError` und den offenen Rückfragen ab, sonst liefert es die gewählten Lesarten. Irrelevante Mehrdeutigkeiten bleiben protokolliert und blockieren nicht. `tests/test_ambiguity.py` (8 Tests): Das Testproblem „Für alle n gilt n - 1 < n“ (Nat oder Int) stoppt mit einer offenen Rückfrage, nach Bestätigung gibt das Tor die Lesart frei, dazu unbekannte Lesart oder Mehrdeutigkeit, jüngste Entscheidung, Validierung und Unveränderlichkeit. ruff format/check, mypy grün, pytest 1129 passed, 62 skipped. Annahmen: Das Erkennen der Mehrdeutigkeit selbst liegt bei der Autoformalisierung (F-03.04), die das Tor aufruft. Ereignisse fehlen noch, siehe F-03.13.
 
 Erkannte Mehrdeutigkeiten werden mit Lesarten gespeichert. Ist sie relevant, wartet die Formalisierung auf eine menschliche Bestätigung.
 
-- [ ] Ein mehrdeutiges Testproblem stoppt vor der Formalisierung mit einer offenen Rückfrage.
+- [x] Ein mehrdeutiges Testproblem stoppt vor der Formalisierung mit einer offenen Rückfrage.
 
 ### F-03.04 Autoformalisierung
 
@@ -174,3 +175,15 @@ F-03.05 hält die menschliche Prüfung nur im Modell fest (`FidelityReview`, `fi
 
 - [ ] Jede Freigabe und jede Ablehnung erzeugt ein Ereignis, das auf die Formalisierung und den geprüften Hash verweist.
 - [ ] Zu einer bestätigten Zielaussage lässt sich das Ereignis der Freigabe über `fidelity_review_id` finden.
+
+### F-03.13 Ereignisse für Mehrdeutigkeiten
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-03.03
+- Quelle: ARCH §7.1 (Schritt 3), §4.2; beim Umsetzen von F-03.03 aufgefallen
+- Bearbeiter: offen · Nachweise: offen
+
+F-03.03 hält Mehrdeutigkeiten und ihre Auflösung nur im Modell fest (`Ambiguity`, `AmbiguityResolution`). Damit die offene Rückfrage im Run sichtbar ist und jede Entscheidung nachvollziehbar bleibt, fehlen Ereignisse wie `problem.ambiguity.recorded` und `problem.ambiguity.resolved` und eine Projektion der offenen Rückfragen.
+
+- [ ] Jede erkannte Mehrdeutigkeit und jede Entscheidung erzeugt ein Ereignis mit Problem-ID, Lesarten und pseudonymer Prüfer-ID.
+- [ ] Aus der Eventfolge lassen sich die offenen Rückfragen eines Problems rekonstruieren.
