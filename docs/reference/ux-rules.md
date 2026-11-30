@@ -1,0 +1,14 @@
+# UX-Regeln der Research Shell
+
+Die acht UX-Regeln aus UI §14.4 und ihre Prüfung (F-15.10). Die Regeln 1 bis 7 sind durch UI-Tests unter `web/src/` belegt, Regel 8 gehört zu F-15.14. Die Tests laufen mit `pnpm test` im Verzeichnis `web/`.
+
+| Nr. | Regel | Umsetzung | Nachweis |
+| --- | --- | --- | --- |
+| 1 | Fixierte, gut lesbare mathematische Notation | Der Detail Inspector setzt LaTeX mit KaTeX neben die Lean-Aussage. Fehlerhaftes LaTeX erscheint als KaTeX-Fehler, Markup wird maskiert. | `inspector.test.tsx`: „renders the LaTeX with KaTeX next to the Lean statement and method“, „shows invalid LaTeX as a KaTeX error and escapes markup“ |
+| 2 | Suche und Filter immer verfügbar | Sobald ein Run offen ist, stehen die Volltextsuche und die Filter der Timeline sowie die Filterleiste des Beweisgraphen bereit. Eine eingeklappte Timeline öffnet die Panel-Leiste mit einem Klick wieder. | `App.test.tsx`: „offers search and filters for graph and timeline once a run is open (UI §14.4)“; `timelineFilter.test.tsx`; `proofGraph.test.tsx`: „applies the filter chosen in the bar“ |
+| 3 | Selektionszustand beim Wechsel zwischen Ansichten erhalten | Auswahl von Run und Knoten liegt im View State und überdauert den Wechsel der Ansicht. | `App.test.tsx`: „keeps the selected run and node when the view changes“; `state.test.ts`: „keeps the selected node until another run is selected“ |
+| 4 | Kein endlos blinkender Graph, Aktualisierungen dosiert | Die einzige Daueranimation ist der Spinner des Status „läuft“; er steht still, wenn das System reduzierte Bewegung verlangt. Nichts blinkt. | `uxRules.test.ts` („motion“) |
+| 5 | Mehrfachaktionen bestätigen und Backend-Acknowledgment abwarten | Stopps, große Budgeterhöhungen und Aktionen auf mehreren Zielen verlangen eine Bestätigung; der Befehl geht erst danach an die Control API. | `confirmation.test.ts`; `RunHeader.test.tsx`: „sends no stop without confirmation“, „sends the stop with confirm after the dialog is confirmed“ |
+| 6 | Live- und Replay-Modus deutlich unterscheiden | Im Replay trägt jede Zone die Marke „Replay · Sequenz n · schreibgeschützt“, und der Run-Header sendet keine Befehle. | `Workspace.test.tsx`: „marks every zone as a read-only replay“, „shows no replay mark live“; `RunHeader.test.tsx`: „is marked as replay and sends no command to the Control API“ |
+| 7 | Fehlermeldungen und Voraussetzungen mit wenigen Klicks auflösen | Ein Klick auf den Knoten zeigt im Inspector Status und Fehlercode der Prüfung sowie die Hypothesen des Ziels. Code, Log und Axiomreport lädt ein weiterer Klick, Diagnosen verlinken auf die Lean-Zeile. | `verification.test.tsx`: „shows a rejection and its failure code right after the node is selected“, „loads code, log and axiom report only on request“ |
+| 8 | Exportierbare Ansichten | Wird mit F-15.14 umgesetzt und dort geprüft. | offen, siehe F-15.14 |

@@ -171,4 +171,18 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Auswahl aufheben" }));
     expect(again.classList.contains("selected")).toBe(false);
   });
+
+  it("offers search and filters for graph and timeline once a run is open (UI §14.4)", async () => {
+    render(<App fetchFn={backend} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    const timelineFilter = await screen.findByRole("form", {
+      name: "Timeline filtern",
+    });
+    expect(timelineFilter.querySelector('input[type="search"]')).not.toBeNull();
+    expect(
+      (await screen.findByRole("group", { name: "Filter" })).closest(
+        ".proof-graph",
+      ),
+    ).not.toBeNull();
+  });
 });

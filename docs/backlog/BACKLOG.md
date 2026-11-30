@@ -9,9 +9,9 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 115 |
-| `ready` | 60 |
+| `ready` | 59 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 120 |
 | `blocked` | 0 |
 | `dropped` | 0 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
 | [F-16.09](epics/E16-proof-graph-ui.md#f-1609-performance-bei-großen-graphen) | Performance bei großen Graphen | P1 | M1 |
 | [F-19.04](epics/E19-timeline-replay.md#f-1904-ansichtsübergreifende-hervorhebung) | Ansichtsübergreifende Hervorhebung | P1 | M1 |
 | [F-19.05](epics/E19-timeline-replay.md#f-1905-console) | Console | P1 | M1 |

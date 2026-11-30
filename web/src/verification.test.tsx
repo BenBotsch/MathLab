@@ -169,6 +169,17 @@ describe("artifact parsing", () => {
 });
 
 describe("VerificationPanel", () => {
+  it("shows a rejection and its failure code right after the node is selected", () => {
+    const rejected = envelope("proof.step.rejected", {
+      step_id: "s1",
+      failure_code: "LEAN_ERROR",
+    });
+    render(<NodeInspectorView events={events(rejected)} nodeId="sub" />);
+    const panel = screen.getByRole("region", { name: "Verifikation" });
+    expect(panel.textContent).toContain("LEAN_ERROR");
+    expect(panel.textContent).not.toContain("✓");
+  });
+
   it("shows no check mark and no load button without proof", () => {
     render(<NodeInspectorView events={events()} nodeId="sub" />);
     const panel = screen.getByRole("region", { name: "Verifikation" });
