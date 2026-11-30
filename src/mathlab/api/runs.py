@@ -5,6 +5,11 @@
   loop (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream`` shows
   them live and the read endpoints see them. While it executes, the run is registered as a
   controller of the ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it.
+* ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
+  Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
+  ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
+  confirmed target and appends the checker's verdict. The caller can neither name another
+  target nor set a status.
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
@@ -27,14 +32,25 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.core.event_types import RunCreated
+from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
+from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
+from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Orchestrator
 from mathlab.storage.artifacts import ArtifactStore
+from mathlab.storage.events import EventDraft
+from mathlab.tactic_generator import fingerprint
+
+PROPOSAL_AGENT = "claude-code"
+"""Provenance of proposals over the API: an outside agent without special rights."""
+VERIFICATION_AGENT = "verification-backend"
+"""Writer of the checker's verdict on a proposal."""
+PROPOSAL_TIMEOUT_SECONDS = 300.0
 
 TargetLookup = Callable[[UUID], ConfirmedStatement | None]
 
@@ -56,6 +72,20 @@ class StartedRun(_Body):
     problem_id: UUID
     statement_id: UUID
     golden_task_id: str
+
+
+class ProposalRequest(_Body):
+    """Body of ``POST /runs/{id}/proposals``: only the proof, never a target or a status."""
+
+    proof: str = Field(min_length=1, max_length=100_000, description="Lean proof, e.g. `by simp`.")
+
+
+class ProposalResult(_Body):
+    step_id: UUID
+    status: VerificationStatus
+    """Verdict of the verification backend, ``VERIFIED`` or ``REJECTED``."""
+    event_type: str
+    """Type of the verdict event appended to the run."""
 
 
 class GoldenSuiteRequest(_Body):
@@ -109,6 +139,8 @@ class RunLauncher:
         self.controllers: dict[UUID, Orchestrator] = {}
         """Executing runs; pass this mapping to the ``CommandService``."""
         self._tasks: dict[UUID, asyncio.Task[object]] = {}
+        self._runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
+        """Target and attempt of every run started here; proposals check against them."""
 
     def _task(self, task_id: str) -> GoldenTask:
         for task in self._golden.tasks:
@@ -124,6 +156,7 @@ class RunLauncher:
         budget = AttemptBudget(
             model_calls=request.model_calls, tokens=None, runtime_seconds=request.runtime_seconds
         )
+        attempt_id = uuid4()
         run, agents, start = prepare_run(
             task.id,
             target,
@@ -132,9 +165,10 @@ class RunLauncher:
             self._artifacts,
             budget,
             self._model_name,
-            uuid4(),
+            attempt_id,
             self._clock,
         )
+        self._runs[run.id] = (target, attempt_id)
         created = RunCreated(
             problem_id=target.problem_id,
             title=task.id,
@@ -176,6 +210,91 @@ class RunLauncher:
         running = self._tasks.get(run_id)
         if running is not None:
             await asyncio.shield(running)
+
+    async def propose(self, run_id: UUID, request: ProposalRequest) -> ProposalResult:
+        """Record ``request`` as a proposal of ``PROPOSAL_AGENT`` and append the checker's verdict.
+
+        The proof is checked against the run's confirmed target; the verdict is only what
+        ``check_obligation`` decides.
+
+        Raises:
+            ApiError: ``NOT_FOUND`` if the run was not started by this server, ``UNAVAILABLE``
+                if the checker cannot run; the proposal then stays unjudged.
+        """
+        known = self._runs.get(run_id)
+        if known is None:
+            raise ApiError(ErrorType.NOT_FOUND, f"no run {run_id} started by this server")
+        target, attempt_id = known
+        step_id, trace_id = uuid4(), uuid4()
+        self._append(
+            run_id,
+            target,
+            trace_id,
+            "proof.step.proposed",
+            ProofStepProposed(
+                step_id=step_id,
+                attempt_id=attempt_id,
+                tactic=request.proof,
+                state_before_fingerprint=fingerprint(target.lean_code),
+                raw_response=request.proof,
+                sources=(),
+                library_references=(),
+            ),
+            PROPOSAL_AGENT,
+        )
+        obligation = ProofObligation(
+            kind=ObligationKind.STEP,
+            obligation_id=step_id,
+            request=VerifyRequest(
+                statement_id=target.id,
+                statement_hash=target.statement_hash,
+                lean_code=target.lean_code,
+                proof_code=request.proof,
+            ),
+        )
+        try:
+            outcome = await check_obligation(
+                self._checker,
+                self._artifacts,
+                obligation,
+                RequestContext(
+                    trace_id=trace_id,
+                    idempotency_key=f"proposal:{step_id}",
+                    timeout_seconds=PROPOSAL_TIMEOUT_SECONDS,
+                ),
+                result_id=uuid4(),
+                created_at=self._clock(),
+                attempt_id=attempt_id,
+            )
+        except EngineUnavailableError as error:
+            raise ApiError(ErrorType.UNAVAILABLE, str(error)) from None
+        self._append(
+            run_id, target, trace_id, outcome.event_type, outcome.payload, VERIFICATION_AGENT
+        )
+        return ProposalResult(step_id=step_id, status=outcome.status, event_type=outcome.event_type)
+
+    def _append(
+        self,
+        run_id: UUID,
+        target: ConfirmedStatement,
+        trace_id: UUID,
+        type_: str,
+        payload: Payload,
+        agent_id: str,
+    ) -> None:
+        self._bus.append(
+            EventDraft(
+                event_id=uuid4(),
+                timestamp=self._clock(),
+                type=type_,
+                schema_version=1,
+                run_id=run_id,
+                trace_id=trace_id,
+                payload=payload.model_dump(mode="json"),
+                problem_id=target.problem_id,
+                agent_id=agent_id,
+            )
+        )
 
     async def golden_suite(self, request: GoldenSuiteRequest) -> SuiteResult:
         """Run the golden suite in a worker thread with its own checker and targets."""
@@ -243,6 +362,18 @@ async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) ->
     return await runs.start(body)
 
 
+@router.post("/runs/{run_id}/proposals")
+async def propose(
+    runs: Launcher, principal: Caller, run_id: UUID, body: ProposalRequest
+) -> ProposalResult:
+    """Check a proof proposal of an outside agent against the run's target."""
+    try:
+        authorize(principal, Right.RUN_CONTROL)
+    except AccessDeniedError as denied:
+        raise ApiError(ErrorType.FORBIDDEN, str(denied)) from None
+    return await runs.propose(run_id, body)
+
+
 @router.post("/golden-suite/runs")
 async def start_golden_suite(
     runs: Launcher, principal: Caller, body: GoldenSuiteRequest
@@ -252,7 +383,10 @@ async def start_golden_suite(
 
 
 __all__ = [
+    "PROPOSAL_AGENT",
     "GoldenSuiteRequest",
+    "ProposalRequest",
+    "ProposalResult",
     "RunLauncher",
     "StartRunRequest",
     "StartedRun",

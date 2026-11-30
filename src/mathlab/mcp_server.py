@@ -1,0 +1,198 @@
+"""MCP server so Claude Code can operate MathLab locally (ADR-0003; F-07.16).
+
+``mathlab-mcp`` speaks the Model Context Protocol over stdio: one JSON-RPC 2.0 message per line.
+It answers ``initialize``, ``ping``, ``tools/list`` and ``tools/call`` and ignores
+notifications. Like the CLI it is only a client of the HTTP API (``MATHLAB_API_URL``) and holds
+no state; the server decides.
+
+Claude Code is an agent without special rights. The tools start runs, read their detail and
+events, and propose a proof. A proposal carries only the proof text; the server records it with
+provenance ``claude-code`` and its verification backend decides. No tool takes a status, a
+target statement or a hash, and each tool's input schema forbids extra fields.
+
+Register it in Claude Code with ``claude mcp add mathlab -- uv run mathlab-mcp``.
+"""
+
+import json
+import os
+import sys
+from collections.abc import Callable, Mapping
+from typing import Any, TextIO
+from uuid import UUID
+
+from mathlab.cli import API_URL_ENV, DEFAULT_URL, ApiError, Client, UnreachableError
+
+PROTOCOL_VERSION = "2025-06-18"
+SERVER_INFO = {"name": "mathlab", "version": "0.1.0"}
+
+PARSE_ERROR = -32700
+INVALID_REQUEST = -32600
+METHOD_NOT_FOUND = -32601
+INVALID_PARAMS = -32602
+
+
+def _schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": False,
+    }
+
+
+_RUN_ID = {"type": "string", "format": "uuid", "description": "Run id from start_run."}
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "start_run",
+        "description": "Start a run on a task of the golden list; returns run_id.",
+        "inputSchema": _schema(
+            {
+                "golden_task_id": {"type": "string", "description": "Task id, e.g. g08."},
+                "model_calls": {"type": "integer", "minimum": 1, "maximum": 100},
+                "runtime_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+            },
+            ["golden_task_id"],
+        ),
+    },
+    {
+        "name": "get_run",
+        "description": "Run detail: status, target statement, metrics and remaining budget.",
+        "inputSchema": _schema({"run_id": _RUN_ID}, ["run_id"]),
+    },
+    {
+        "name": "read_events",
+        "description": "Events of a run in order, optionally only those after a sequence.",
+        "inputSchema": _schema(
+            {"run_id": _RUN_ID, "after_sequence": {"type": "integer", "minimum": 0}},
+            ["run_id"],
+        ),
+    },
+    {
+        "name": "propose_proof",
+        "description": (
+            "Propose a Lean proof for the run's confirmed target. The verification backend "
+            "checks it and answers VERIFIED or REJECTED; the proposal cannot set a status."
+        ),
+        "inputSchema": _schema(
+            {"run_id": _RUN_ID, "proof": {"type": "string", "description": "e.g. `by simp`"}},
+            ["run_id", "proof"],
+        ),
+    },
+]
+_BY_NAME = {tool["name"]: tool for tool in TOOLS}
+
+
+class InvalidParamsError(Exception):
+    pass
+
+
+def _check(name: str, arguments: Any) -> dict[str, Any]:
+    """Arguments against the tool's schema: object, required present, nothing extra."""
+    if not isinstance(arguments, dict):
+        raise InvalidParamsError("arguments must be an object")
+    schema = _BY_NAME[name]["inputSchema"]
+    extra = set(arguments) - set(schema["properties"])
+    if extra:
+        raise InvalidParamsError(f"unknown arguments {sorted(extra)}")
+    missing = [k for k in schema["required"] if k not in arguments]
+    if missing:
+        raise InvalidParamsError(f"missing arguments {missing}")
+    for key, value in arguments.items():
+        expected = schema["properties"][key]["type"]
+        ok = isinstance(value, str) if expected == "string" else type(value) is int
+        if not ok:
+            raise InvalidParamsError(f"{key} must be a {expected}")
+    if "run_id" in arguments:
+        try:
+            arguments = {**arguments, "run_id": str(UUID(arguments["run_id"]))}
+        except ValueError:
+            raise InvalidParamsError("run_id must be a UUID") from None
+    checked: dict[str, Any] = arguments
+    return checked
+
+
+def _call(client: Client, name: str, args: dict[str, Any]) -> Any:
+    if name == "start_run":
+        return client.post("/runs", args)
+    run_id = args["run_id"]
+    if name == "get_run":
+        return client.get(f"/runs/{run_id}")
+    if name == "read_events":
+        after = args.get("after_sequence", 0)
+        return client.get(f"/runs/{run_id}/events?after={after}")
+    return client.post(f"/runs/{run_id}/proposals", {"proof": args["proof"]})
+
+
+def _text(value: Any, *, error: bool = False) -> dict[str, Any]:
+    text = value if isinstance(value, str) else json.dumps(value, indent=2)
+    return {"content": [{"type": "text", "text": text}], "isError": error}
+
+
+def handle(message: Any, client: Client) -> dict[str, Any] | None:
+    """Answer one JSON-RPC message; ``None`` for notifications."""
+    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
+        return _error(None, INVALID_REQUEST, "not a JSON-RPC 2.0 message")
+    if "id" not in message:
+        return None
+    id_, method, params = message["id"], message.get("method"), message.get("params") or {}
+    if method == "initialize":
+        result: Any = {
+            "protocolVersion": PROTOCOL_VERSION,
+            "capabilities": {"tools": {}},
+            "serverInfo": SERVER_INFO,
+        }
+    elif method == "ping":
+        result = {}
+    elif method == "tools/list":
+        result = {"tools": TOOLS}
+    elif method == "tools/call":
+        name = params.get("name") if isinstance(params, dict) else None
+        if not isinstance(name, str) or name not in _BY_NAME:
+            return _error(id_, INVALID_PARAMS, f"unknown tool {name!r}")
+        try:
+            args = _check(name, params.get("arguments", {}))
+        except InvalidParamsError as exc:
+            return _error(id_, INVALID_PARAMS, str(exc))
+        try:
+            result = _text(_call(client, name, args))
+        except ApiError as exc:
+            result = _text({"status": exc.status, **exc.body}, error=True)
+        except UnreachableError as exc:
+            result = _text(f"server not reachable: {exc}", error=True)
+    else:
+        return _error(id_, METHOD_NOT_FOUND, f"unknown method {method!r}")
+    return {"jsonrpc": "2.0", "id": id_, "result": result}
+
+
+def _error(id_: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": id_, "error": {"code": code, "message": message}}
+
+
+def serve(client: Client, stdin: TextIO, stdout: TextIO) -> None:
+    """Read messages from ``stdin`` until it closes and write the answers to ``stdout``."""
+    for line in stdin:
+        if not line.strip():
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            answer: dict[str, Any] | None = _error(None, PARSE_ERROR, "invalid JSON")
+        else:
+            answer = handle(message, client)
+        if answer is not None:
+            stdout.write(json.dumps(answer) + "\n")
+            stdout.flush()
+
+
+def main(
+    env: Mapping[str, str] | None = None,
+    client_factory: Callable[[str], Client] = Client,
+) -> int:
+    env = os.environ if env is None else env
+    serve(client_factory(env.get(API_URL_ENV) or DEFAULT_URL), sys.stdin, sys.stdout)
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

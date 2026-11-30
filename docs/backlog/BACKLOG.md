@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-294 Features in 26 Epics. Erledigt sind 116 von 294.
+295 Features in 26 Epics. Erledigt sind 117 von 295.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 115 |
-| `ready` | 63 |
+| `todo` | 116 |
+| `ready` | 62 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 116 |
+| `done` | 117 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -29,7 +29,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `todo` | 0/6 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 9 | 2 | `in-progress` | 6/17 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 7/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 7 | 1 | `in-progress` | 5/13 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 4 | 1 | `todo` | 0/12 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-07.16](epics/E07-agent-orchestrator.md#f-0716-bedienung-aus-claude-code-über-mcp-und-cli) | Bedienung aus Claude Code über MCP und CLI | P1 | M1 |
 | [F-12.10](epics/E12-metriken-lernen.md#f-1210-benchmark-für-lokale-modelle-quantisierung-und-kontext) | Benchmark für lokale Modelle, Quantisierung und Kontext | P1 | M1 |
 | [F-15.07](epics/E15-research-shell.md#f-1507-responsives-layout) | Responsives Layout | P1 | M1 |
 | [F-15.10](epics/E15-research-shell.md#f-1510-ux-regeln-suche-und-mathematische-notation) | UX-Regeln, Suche und mathematische Notation | P1 | M1 |
@@ -131,7 +130,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 6 | 0 | 6 | 0 |
+| [M1](ROADMAP.md#m1) | 7 | 0 | 7 | 0 |
 | [M2](ROADMAP.md#m2) | 44 | 7 | 35 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |

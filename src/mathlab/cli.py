@@ -2,8 +2,8 @@
 
 The CLI is a client of the same API as the UI and holds no state of its own: every command is a
 request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
-pauses, resumes and stops them, shows the result and downloads artifacts, and runs the golden
-suite. ``--json`` prints the server's answers unchanged for scripts.
+pauses, resumes and stops them, proposes proofs (F-07.16), shows the result and downloads
+artifacts, and runs the golden suite. ``--json`` prints the server's answers unchanged for scripts.
 
 The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http://127.0.0.1:8000``.
 ``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
@@ -197,6 +197,9 @@ def build_parser() -> argparse.ArgumentParser:
     pause = sub.add_parser("pause", help="pause a running run")
     pause.add_argument("run_id")
     pause.add_argument("--reason")
+    propose = sub.add_parser("propose", help="propose a proof; the server checks it")
+    propose.add_argument("run_id")
+    propose.add_argument("proof", help="Lean proof, e.g. 'by simp'")
     stop = sub.add_parser("stop", help="stop a run for good")
     stop.add_argument("run_id")
     stop.add_argument("--yes", action="store_true", help="confirm that the run ends for good")
@@ -270,6 +273,10 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
             emit(res, "")
         else:
             _print_result(res, out)
+    elif action == "propose":
+        verdict = client.post(f"/runs/{args.run_id}/proposals", {"proof": args.proof})
+        emit(verdict, f"step {verdict['step_id']}: {verdict['status']}")
+        return 0 if verdict["status"] == "VERIFIED" else 1
     elif action in ("pause", "resume", "stop"):
         parameters: dict[str, Any] = {}
         if action == "pause" and args.reason:

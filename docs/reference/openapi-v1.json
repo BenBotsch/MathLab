@@ -1153,6 +1153,48 @@
         "title": "ProofNodeStatus",
         "type": "string"
       },
+      "ProposalRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /runs/{id}/proposals``: only the proof, never a target or a status.",
+        "properties": {
+          "proof": {
+            "description": "Lean proof, e.g. `by simp`.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Proof",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proof"
+        ],
+        "title": "ProposalRequest",
+        "type": "object"
+      },
+      "ProposalResult": {
+        "additionalProperties": false,
+        "properties": {
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "step_id": {
+            "format": "uuid",
+            "title": "Step Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_id",
+          "status",
+          "event_type"
+        ],
+        "title": "ProposalResult",
+        "type": "object"
+      },
       "RemainingBudget": {
         "additionalProperties": false,
         "description": "Budget left after the usage in ``metrics``; never below zero (F-14.18).",
@@ -2630,6 +2672,70 @@
         "summary": "Get Proof Node",
         "tags": [
           "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/proposals": {
+      "post": {
+        "description": "Check a proof proposal of an outside agent against the run's target.",
+        "operationId": "propose_api_v1_runs__run_id__proposals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Propose",
+        "tags": [
+          "runs"
         ]
       }
     },

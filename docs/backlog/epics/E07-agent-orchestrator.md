@@ -47,8 +47,9 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
 | F-07.14 | Geometry Agent | `todo` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
-| F-07.16 | Bedienung aus Claude Code über MCP und CLI | `ready` | P1 | M1 |
+| F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `todo` | P1 | M1 |
+| F-07.18 | Problemimport über API, MCP und CLI | `todo` | P1 | M1 |
 
 ## Features
 
@@ -292,16 +293,16 @@ Backend für Provider, Modelle, Prompts, Methoden, Budgets und Rechte als versio
 
 ### F-07.16 Bedienung aus Claude Code über MCP und CLI
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-14.01, F-01.04
 - Quelle: ADR-0003
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/mcp_server.py` als Skript `mathlab-mcp`: MCP über stdio (JSON-RPC 2.0, eine Nachricht je Zeile) ohne neue Abhängigkeit, mit `initialize`, `ping`, `tools/list` und `tools/call`. Die Werkzeuge `start_run`, `get_run`, `read_events` und `propose_proof` nutzen den HTTP-Client der CLI. Jedes Eingabeschema verbietet Zusatzfelder, `run_id` muss eine UUID sein. Neuer Endpunkt `POST /runs/{run_id}/proposals` (Recht `RUN_CONTROL`, Body nur `proof`, `extra=forbid`): `RunLauncher.propose` schreibt `proof.step.proposed` mit `agent_id` `claude-code`, prüft den Beweis mit `check_obligation` gegen die bestätigte Zielaussage des Runs und hängt das Urteil mit `agent_id` `verification-backend` an. Ein nicht erreichbarer Prüfer ergibt `503` ohne Urteil. Die CLI hat `mathlab runs propose <run_id> <proof>`. `tests/test_mcp_server.py` mit 11 Tests gegen einen echten uvicorn-Server, darunter Zusatzfelder `status`, `verification_status`, `statement_hash` und `lean_code`, die abgelehnt werden, während Zielaussage und Hash unverändert bleiben. `ruff format`, `ruff check`, `mypy` ohne Befund, OpenAPI neu erzeugt und `--check` ohne Abweichung. `pytest` 1159 passed, 62 skipped. `pnpm test` 294 passed. Annahmen: Vorschläge gehen nur an Runs, die der laufende Server gestartet hat, weil nur er deren Zielaussage im Speicher hält. Der Problemimport fehlt in der API und wird als F-07.18 nachgezogen.
 
 MathLab stellt Runs, Problemimport, Taktikvorschlag und Ergebnisabfrage als MCP-Server und CLI bereit, sodass Claude Code Desktop das System lokal bedienen kann. Claude Code ist ein Agent ohne Sonderrechte.
 
-- [ ] Claude Code startet über MCP einen Run und liest dessen Events.
-- [ ] Ein Vorschlag aus Claude Code erzeugt ein Event mit Provenienz `claude-code` und geht an das Verifikations-Backend.
-- [ ] Ein Test belegt, dass über MCP weder `VERIFIED` gesetzt noch die Zielaussage geändert werden kann.
+- [x] Claude Code startet über MCP einen Run und liest dessen Events.
+- [x] Ein Vorschlag aus Claude Code erzeugt ein Event mit Provenienz `claude-code` und geht an das Verifikations-Backend.
+- [x] Ein Test belegt, dass über MCP weder `VERIFIED` gesetzt noch die Zielaussage geändert werden kann.
 
 ### F-07.17 Suchversuche des Taktikgenerators als Ereignisse
 
@@ -315,3 +316,15 @@ Der Taktikgenerator schreibt zu Beginn seines Versuchs `proof.attempt.started` m
 - [ ] Ein über `POST /runs` gestarteter Run enthält je Versuch genau ein `proof.attempt.started` und ein `proof.attempt.finished` mit derselben `attempt_id`.
 - [ ] `GET /runs/{run_id}` zählt diese Versuche unter `counters.attempts`.
 - [ ] Die Ergebnisse der Golden Suite bleiben unverändert.
+
+### F-07.18 Problemimport über API, MCP und CLI
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-07.16, F-03.01
+- Quelle: ADR-0003. Angelegt am 2026-11-30 bei F-07.16: Die API kennt keinen Problemimport, Runs starten nur auf Aufgaben der Golden List.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein Endpunkt importiert ein Problem als Text, LaTeX oder Lean nach F-03.01. MCP-Server und CLI bieten ihn als Werkzeug bzw. Befehl an.
+
+- [ ] Claude Code importiert über MCP ein Problem, und es entsteht `problem.created` mit Provenienz `claude-code`.
+- [ ] Ein Import bestätigt keine Zielaussage; die Fidelity-Prüfung bleibt einem Menschen vorbehalten.
