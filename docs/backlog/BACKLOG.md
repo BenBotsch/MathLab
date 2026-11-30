@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-293 Features in 26 Epics. Erledigt sind 111 von 293.
+293 Features in 26 Epics. Erledigt sind 112 von 293.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 115 |
-| `ready` | 67 |
+| `ready` | 66 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 111 |
+| `done` | 112 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -22,7 +22,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 
 | Epic | Titel | Meilenstein | P0 | P1 | P2 | Status | Fortschritt |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 4 | 0 | `in-progress` | 5/9 |
+| E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 4 | 0 | `in-progress` | 6/9 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 7 | 1 | `in-progress` | 3/12 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-00.08](epics/E00-projektfundament.md#f-0008-entwickler-setup-dokumentieren) | Entwickler-Setup dokumentieren | P1 | M1 |
 | [F-00.09](epics/E00-projektfundament.md#f-0009-sicherung-des-datenordners) | Sicherung des Datenordners | P1 | M1 |
 | [F-03.03](epics/E03-problem-engine.md#f-0303-mehrdeutigkeit-protokollieren) | Mehrdeutigkeit protokollieren | P1 | M1 |
 | [F-03.10](epics/E03-problem-engine.md#f-0310-ereignis-für-versionen-der-kanonischen-darstellung) | Ereignis für Versionen der kanonischen Darstellung | P1 | M1 |

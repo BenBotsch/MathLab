@@ -1,0 +1,62 @@
+# MathLab
+
+MathLab ist ein agentisches System für mathematische Forschung und Beweisführung. Sprachmodelle schlagen Beweisschritte, Strategien und Vermutungen vor. Ob ein Ergebnis gilt, entscheidet allein ein formaler Prüfer wie Lean 4. Das Repository enthält das Python-Backend unter `src/mathlab/`, die Oberfläche unter `web/`, die Lean-Umgebung unter `lean/` und die Dokumentation unter `docs/`.
+
+## Voraussetzungen
+
+| Werkzeug | Version | Zweck |
+| --- | --- | --- |
+| Git | aktuell | Klonen |
+| [uv](https://docs.astral.sh/uv/) | 0.11.28 wie in der CI | Python und Abhängigkeiten. uv installiert die Python-Version aus `.python-version` (3.12) selbst. |
+| Node.js | 22 oder neuer | Oberfläche |
+| pnpm | 12.16.1, festgelegt in `web/package.json` | Oberfläche. Mit `corepack enable` stellt Node die richtige Version bereit. |
+| Docker | optional | PostgreSQL, Lean, SymPy und Sandbox für die Integrationstests |
+
+Die Befehle gelten unter Windows (PowerShell oder Git Bash) und Linux gleichermaßen. Pfade stehen mit `/`, PowerShell akzeptiert sie ebenfalls.
+
+## Setup und Tests
+
+```text
+git clone <repository-url> MathLab
+cd MathLab
+
+uv sync --frozen
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
+
+cd web
+corepack enable
+pnpm install --frozen-lockfile
+pnpm run format:check
+pnpm run typecheck
+pnpm test
+pnpm run build
+```
+
+`--frozen` und `--frozen-lockfile` installieren genau die Versionen aus `uv.lock` und `web/pnpm-lock.yaml`. Ohne Docker und ohne weitere Variablen laufen alle Tests, die keine externen Dienste brauchen. Die übrigen werden übersprungen und in der pytest-Ausgabe als `skipped` mit Grund aufgeführt.
+
+Unter Windows kann `corepack enable` Administratorrechte verlangen. Alternativ startet `npx pnpm@12.16.1 install --frozen-lockfile` die festgelegte Version ohne globale Installation.
+
+## Integrationstests mit Docker
+
+Diese Tests laufen nur, wenn die jeweilige Variable gesetzt ist.
+
+| Variable | Wert | Tests |
+| --- | --- | --- |
+| `MATHLAB_TEST_DATABASE_URL` | `postgresql://postgres@127.0.0.1:55432/postgres` nach `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.6-bookworm` | Event Store |
+| `MATHLAB_TEST_LEAN_IMAGE` | `mathlab-lean:latest` nach `docker compose --profile engines build lean` (lädt mehrere GB) | Lean-Prüfung |
+| `MATHLAB_TEST_SYMPY_IMAGE` | `mathlab-sympy:latest` nach `docker compose --profile engines build sympy` | SymPy-Adapter |
+| `MATHLAB_TEST_SANDBOX_IMAGE` | `python:3.12-slim` | Sandbox |
+| `MATHLAB_TEST_CLAUDE_CLI` | gepinnte Version der Claude-Code-CLI | Echter Modellaufruf, verbraucht Kontingent |
+
+## Starten
+
+`uv run mathlab-server` startet die API auf `127.0.0.1:8000` und braucht `MATHLAB_DATABASE_URL`. `cd web` und `pnpm run dev` startet die Oberfläche. `uv run mathlab --help` zeigt die Kommandozeile. Alle Variablen und Container beschreibt [docs/README.md](docs/README.md#entwicklung).
+
+## Weiterlesen
+
+- [docs/README.md](docs/README.md): Einstieg in Konzepte, Backlog und Entscheidungen
+- [AGENTS.md](AGENTS.md) und [docs/backlog/WORKFLOW.md](docs/backlog/WORKFLOW.md): Regeln für die Arbeit an Features
+- [docs/backlog/BACKLOG.md](docs/backlog/BACKLOG.md): aktueller Stand

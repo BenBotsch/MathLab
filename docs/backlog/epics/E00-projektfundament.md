@@ -27,7 +27,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.05 | CI-Grundgates | `done` | P0 | M1 |
 | F-00.06 | Fachliche CI-Gates | `ready` | P1 | M2 |
 | F-00.07 | Lizenzinventar | `todo` | P1 | M1 |
-| F-00.08 | Entwickler-Setup dokumentieren | `ready` | P1 | M1 |
+| F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `ready` | P1 | M1 |
 
 ## Features
@@ -178,14 +178,14 @@ Inventar der Lizenzen aller eingesetzten Werkzeuge, Bibliotheken, Modellgewichte
 
 ### F-00.08 Entwickler-Setup dokumentieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-00.04
 - Quelle: ARCH §3.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `README.md` im Wurzelverzeichnis mit Zweck, Voraussetzungen (uv 0.11.28, Python aus `.python-version`, Node 22, pnpm 12.16.1 über corepack, Docker optional), Setup und Teststart für Backend und Oberfläche unter Windows und Linux, Variablen der Integrationstests, Serverstart und Verweisen auf `docs/`. Beim Nachweis fiel auf: Unter Windows mit `core.autocrlf=true` checkt Git CRLF aus, und `prettier --check` scheiterte in einem frischen Klon an 75 Dateien. `.gitattributes` legt deshalb `* text=auto eol=lf` fest; `git add --renormalize .` änderte keine Datei, der Index war bereits LF. Nachweis 2026-11-30 unter Windows 11: frischer `git clone` in ein leeres Verzeichnis, danach genau die README-Befehle. `uv sync --frozen`, `ruff format --check` (209 Dateien), `ruff check`, `mypy` ohne Befund, `pytest` 1110 passed und 62 skipped; `pnpm install --frozen-lockfile`, `format:check`, `typecheck`, `pnpm test` 294 passed, `pnpm run build` erfolgreich. Unter Linux wurde die README nicht separat befolgt; dieselben Backend-Befehle laufen in der CI auf `ubuntu-24.04`.
 
 Root-README mit Zweck, Setup unter Windows und Linux, Teststart und Verweis auf die Docs.
 
-- [ ] Ein frisches Klonen und Befolgen der README führt zu grünen Tests.
+- [x] Ein frisches Klonen und Befolgen der README führt zu grünen Tests.
 
 ### F-00.09 Sicherung des Datenordners
 
