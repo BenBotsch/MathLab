@@ -100,9 +100,9 @@ def sample_from_events(
     elif _all_reported(events):
         outcome = SampleOutcome.FAILED
         rejected = [e.payload for e in events if e.type == "proof.step.rejected"]
-        failure = (
-            FailureClass(rejected[-1]["failure_code"]) if rejected else FailureClass.UNCLASSIFIED
-        )
+        # An unclassified rejection carries ``failure_code: None`` (FailureClass.failure_code).
+        code = rejected[-1]["failure_code"] if rejected else None
+        failure = FailureClass.UNCLASSIFIED if code is None else FailureClass(code)
     else:
         outcome = SampleOutcome.CENSORED
     return Sample(

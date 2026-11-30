@@ -16,6 +16,7 @@ mathlab = "mathlab.cli:main"
 mathlab-server = "mathlab.server:main"
 mathlab-backup = "mathlab.storage.backup:main"
 mathlab-mcp = "mathlab.mcp_server:main"
+mathlab-local-bench = "mathlab.local_models:main"
 
 [dependency-groups]
 dev = [

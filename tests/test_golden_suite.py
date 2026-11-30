@@ -182,3 +182,19 @@ def test_smoke_run_passes_and_fails_on_regression(tmp_path: Path) -> None:
     )
     args = ["--image", IMAGE, "--artifacts", str(tmp_path / "b"), "--baseline", str(path)]
     assert main(args) == 1
+
+
+def test_unclassified_rejection_is_a_failed_sample() -> None:
+    """Regression: ``failure_code: None`` of an unclassified rejection crashed the suite."""
+    from types import SimpleNamespace
+
+    from mathlab.golden_suite import sample_from_events
+
+    events: Any = [
+        SimpleNamespace(type="agent.started", payload={}),
+        SimpleNamespace(type="proof.step.rejected", payload={"failure_code": None}),
+        SimpleNamespace(type="agent.result.reported", payload={}),
+    ]
+    sample = sample_from_events(confirm_task(tasks("g01")[0], NOW).problem_id, BUDGET, events, 1.0)
+    assert sample.outcome is SampleOutcome.FAILED
+    assert sample.failure_class is FailureClass.UNCLASSIFIED

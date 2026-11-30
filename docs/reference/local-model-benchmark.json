@@ -1,0 +1,177 @@
+{
+  "created_at": "2026-11-30T21:54:33.249595Z",
+  "gpu": "Quadro RTX 4000 (8 GB)",
+  "ollama_version": "0.40.16",
+  "golden_version": "1",
+  "budget": {
+    "model_calls": 1,
+    "tokens": null,
+    "runtime_seconds": 900.0
+  },
+  "models": [
+    {
+      "model": "qwen3:8b",
+      "parameters": "8.2B",
+      "quantization": "Q4_K_M",
+      "max_context": 40960,
+      "thinking": true,
+      "licence": "Apache License"
+    },
+    {
+      "model": "llama3:latest",
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "max_context": 8192,
+      "thinking": false,
+      "licence": "META LLAMA 3 COMMUNITY LICENSE AGREEMENT"
+    },
+    {
+      "model": "qwen3.8:27b",
+      "parameters": "27.3B",
+      "quantization": "Q4_K_M",
+      "max_context": 262144,
+      "thinking": true,
+      "licence": "Apache License"
+    }
+  ],
+  "hardware": [
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 2048,
+      "load_seconds": 30.0542308,
+      "size_bytes": 5282505686,
+      "vram_bytes": 5282505686,
+      "cpu_share": 0.0,
+      "prompt_tokens_per_second": 19.102640981643194,
+      "generation_tokens_per_second": 46.97702823319397,
+      "latency_seconds": 33.187999999994645,
+      "error": null
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 8192,
+      "load_seconds": 34.2287437,
+      "size_bytes": 6194766806,
+      "vram_bytes": 6194766806,
+      "cpu_share": 0.0,
+      "prompt_tokens_per_second": 19.999234811885458,
+      "generation_tokens_per_second": 47.85923914065317,
+      "latency_seconds": 37.15700000000652,
+      "error": null
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 32768,
+      "load_seconds": 34.105562,
+      "size_bytes": 10328714770,
+      "vram_bytes": 6336764968,
+      "cpu_share": 0.3864904676809078,
+      "prompt_tokens_per_second": 13.72781093342549,
+      "generation_tokens_per_second": 2.723474453080128,
+      "latency_seconds": 47.828000000008615,
+      "error": null
+    },
+    {
+      "model": "llama3:latest",
+      "num_ctx": 2048,
+      "load_seconds": 21.8928932,
+      "size_bytes": 4750049279,
+      "vram_bytes": 4750049279,
+      "cpu_share": 0.0,
+      "prompt_tokens_per_second": 44.49521843258918,
+      "generation_tokens_per_second": 57.42698398265705,
+      "latency_seconds": 23.01500000001397,
+      "error": null
+    },
+    {
+      "model": "llama3:latest",
+      "num_ctx": 8192,
+      "load_seconds": 12.6763046,
+      "size_bytes": 5561647103,
+      "vram_bytes": 5561647103,
+      "cpu_share": 0.0,
+      "prompt_tokens_per_second": 351.4289981637835,
+      "generation_tokens_per_second": 14.143623134940709,
+      "latency_seconds": 14.89100000000326,
+      "error": null
+    },
+    {
+      "model": "llama3:latest",
+      "num_ctx": 32768,
+      "load_seconds": 11.9901106,
+      "size_bytes": 5561647103,
+      "vram_bytes": 5561647103,
+      "cpu_share": 0.0,
+      "prompt_tokens_per_second": 137.9319857378327,
+      "generation_tokens_per_second": 14.863176205706358,
+      "latency_seconds": 14.125,
+      "error": null
+    },
+    {
+      "model": "qwen3.8:27b",
+      "num_ctx": 2048,
+      "load_seconds": 70.171426,
+      "size_bytes": 18202723611,
+      "vram_bytes": 5006101052,
+      "cpu_share": 0.7249806589946359,
+      "prompt_tokens_per_second": 4.429655575736242,
+      "generation_tokens_per_second": 0.8939049216216458,
+      "latency_seconds": 112.43700000000536,
+      "error": null
+    },
+    {
+      "model": "qwen3.8:27b",
+      "num_ctx": 8192,
+      "load_seconds": 55.100028,
+      "size_bytes": 18544622301,
+      "vram_bytes": 5273729104,
+      "cpu_share": 0.7156194923573278,
+      "prompt_tokens_per_second": 3.0107762684452934,
+      "generation_tokens_per_second": 0.9760906921539878,
+      "latency_seconds": 99.13999999998487,
+      "error": null
+    },
+    {
+      "model": "qwen3.8:27b",
+      "num_ctx": 32768,
+      "load_seconds": 240.2479325,
+      "size_bytes": 20096430895,
+      "vram_bytes": 5016660212,
+      "cpu_share": 0.7503705887771273,
+      "prompt_tokens_per_second": 7.4955776092105655,
+      "generation_tokens_per_second": 2.3949093025853045,
+      "latency_seconds": 266.60999999998603,
+      "error": null
+    }
+  ],
+  "success": [
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 4096,
+      "tasks": 24,
+      "solved": 0,
+      "model_calls": 24,
+      "median_latency_seconds": 27.648000000001048,
+      "runtime_seconds": 1121.7969999999914,
+      "error": null
+    },
+    {
+      "model": "llama3:latest",
+      "num_ctx": 4096,
+      "tasks": 24,
+      "solved": 0,
+      "model_calls": 24,
+      "median_latency_seconds": 4.054999999993015,
+      "runtime_seconds": 488.5320000000065,
+      "error": null
+    }
+  ],
+  "notes": [
+    "Gemessen mit einer eigenen Ollama-Instanz, die nur die Quadro RTX 4000 sieht (CUDA, Vulkan aus); parallel belegte ein fremder llama-server Grafikspeicher auf derselben Karte.",
+    "Erfolgsquote: ein Modellaufruf pro Aufgabe, Ausgabe auf 512 Tokens begrenzt, Denkmodus aus.",
+    "llama3 hat ein Kontextfenster von 8192 Tokens; Ollama begrenzt num_ctx darauf, die Zeile 32768 entspricht daher 8192.",
+    "qwen3.8:27b ohne Erfolgsquote: Mit 72 bis 75 Prozent CPU-Anteil liefert es 0,9 bis 2,4 Ausgabetokens pro Sekunde; bei bis zu 512 Ausgabetokens je Vorschlag wären 24 Aufgaben ein Lauf von mehreren Stunden. Für 8 GB ist das Modell praktisch nicht nutzbar und gehört zu einem externen Provider (ARCH §17.3 Punkt 4).",
+    "Die Geschwindigkeiten schwanken zwischen Läufen deutlich (ein Probelauf ergab für qwen3:8b bei Kontext 2048 rund 140 Prompt-tok/s und 11 Ausgabe-tok/s), weil die Karte mit dem fremden Prozess geteilt war. Belastbar sind Speicherbedarf und CPU-Anteil; die Geschwindigkeiten sind Größenordnungen.",
+    "0 von 24 ist ein echtes Ergebnis: Stichproben (g01 bis g03 mit llama3) zeigen Ablehnungen durch Lean, etwa nicht gelöste Ziele, `simp` ohne Fortschritt und unpassende Taktiken, keine Ausfälle der Prüfung. Mit einem Versuch je Aufgabe ohne Rückmeldung lösen die beiden 8B-Allzweckmodelle keine Aufgabe; spezialisierte Beweismodelle (ARCH §17.3 Punkt 1) sind nicht installiert und nicht gemessen."
+  ]
+}
