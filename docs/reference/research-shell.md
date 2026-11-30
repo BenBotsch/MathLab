@@ -1,0 +1,60 @@
+# Research Shell
+
+Die Research Shell ist die Weboberfläche von MathLab unter `web/` (React, Vite, React Flow; ADR-0001). Sie liest und steuert Runs ausschließlich über die versionierte API `/api/v1` und setzt selbst keinen Verifikationsstatus. Diese Seite beschreibt Start, Bedienung und das Verhalten der umgesetzten Ansichten. Die geprüften UX-Regeln stehen in [ux-rules.md](ux-rules.md).
+
+## Start und Prüfungen
+
+Voraussetzungen sind Node.js ab 22 und pnpm in der Version aus `web/package.json`. Im Verzeichnis `web/`:
+
+```text
+pnpm install
+pnpm dev            # Entwicklungsserver; /api geht an MATHLAB_API_URL, Standard http://127.0.0.1:8000
+pnpm test           # Vitest mit jsdom
+pnpm typecheck
+pnpm format:check
+pnpm build
+pnpm check-pins     # alle Versionen exakt gepinnt
+```
+
+Der Entwicklungsserver leitet `/api` an das Backend weiter (`uv run mathlab-server`), Browser und API teilen damit einen Ursprung. Die Testumgebung setzt das Fenster auf 1280 Pixel Breite (`src/testSetup.ts`).
+
+## Aufbau
+
+Die globale Navigation links gliedert die Seiten in feste Gruppen. Umgesetzt ist „Active Runs“, die übrigen Einträge sind als geplant gekennzeichnet. Nach Auswahl eines Runs zeigt der Arbeitsbereich fünf Zonen:
+
+| Zone | Inhalt |
+| --- | --- |
+| Run-Header und Statuskarten | Status, Laufzeit und Zähler aus `GET /runs/{run_id}`. Pause, Fortsetzen und Stopp gehen an die Control API; der angezeigte Status ändert sich erst mit der Bestätigung des Servers, Stopp verlangt einen Bestätigungsdialog. |
+| Agent Explorer | Agenten des Runs in ihrer Aufgabenhierarchie, live aus dem Eventstrom. |
+| Research Canvas | Proof Graph des Runs. |
+| Detail Inspector | Aussage, Lean-Ziel, Methode, Zustandsdiff, Verifikation, Lemmata und Versuch des gewählten Knotens. Code, Log und Axiomreport lädt er erst auf Anforderung. |
+| Timeline & Console | Ereignisse des Runs mit Suche, Filtern und Zeitregler. |
+
+Seitenpanels und Timeline lassen sich ein- und ausklappen und in der Größe ziehen. Die Aufteilung speichert der Browser unter `mathlab.layout`, das Farbschema (hell, dunkel oder System) unter `mathlab.theme`. Ist das Fenster so schmal, dass dem Canvas weniger als 480 Pixel bleiben, klappt die Shell zuerst den Inspector und dann den Agent Explorer ein.
+
+## Auswahl über Ansichten hinweg
+
+Gewählter Run und gewählter Knoten liegen im gemeinsamen View State der Shell, nicht in einer Ansicht. Ein Wechsel der Ansicht behält beide, ein anderer Run hebt die Knotenauswahl auf. Gewählt wird ein Knoten auf drei Wegen:
+
+- Klick auf den Knoten im Proof Graph. Ein Klick auf die freie Fläche hebt die Auswahl auf.
+- Klick auf ein Ereignis in der Timeline. Jede Zeile, die zu einem Knoten gehört, ist ein Button. Der Knoten wird im Graphen markiert und im Inspector geöffnet; bei `proof.step.rejected` zeigt der Inspector sofort Fehlercode und Meldung der Prüfung. Die Zeilen des gewählten Knotens sind in der Timeline hervorgehoben.
+- „Auswahl aufheben“ im Inspector.
+
+Die Zuordnung eines Ereignisses zu seinem Knoten übernimmt `eventNodes` in `web/src/timeline.ts`. Es gilt zuerst `proof_node_id` des Envelopes, dann `proof_node_id`, `expansion_id`, `target_node_id` oder `goal_node_id` der Nutzlast. Ereignisse eines Schritts (`proof.step.accepted`, `.verified`, `.rejected`) tragen nur die `step_id` und erben den Knoten der Expansion oder des Vorschlags, der den Schritt eingeführt hat. Ereignisse ohne Knoten bleiben einfache Zeilen.
+
+## Proof Graph
+
+Der Graph zeigt Ziele (UND) und Expansionen (ODER) hierarchisch, mit Status, offenen Teilzielen und Kantenart. Zoom, Pan, Einklappen, Fokus auf einen Teilgraphen und eine Filterleiste stehen bereit. Ein eingeklappter Knoten nennt die Zahl der verborgenen Knoten und ihre Status.
+
+Große Graphen bleiben so bedienbar:
+
+- Ab 500 Knoten öffnet der Graph nur die obersten drei Ebenen. Tiefere Teilbäume sind zusammengefasst.
+- Ausklappen öffnet wieder nur drei Ebenen unter dem Knoten und nicht den ganzen Teilbaum.
+- Nur Knoten und Kanten im sichtbaren Ausschnitt gelangen in das DOM. Die Knotenkomponente ist memoisiert und zeichnet bei Zoom nur neu, wenn die Detailstufe wechselt.
+- Das Viewmodell wird in linearer Zeit berechnet.
+
+`web/src/proofGraphLarge.test.tsx` prüft das mit 5000 Knoten. Die Größe ist eine Annahme des Backlogs. Bildraten in einem echten Browser misst der Test nicht. Gebündelte Aktualisierungen bei hoher Eventrate und Layout im Hintergrund folgen mit F-16.12.
+
+## Timeline und Replay
+
+Die Timeline lädt die gespeicherten Ereignisse und folgt danach dem Live-Stream. Volltextsuche und Filter nach Typ, Agent und Schwere grenzen die Liste ein; sie ist virtualisiert. Der Zeitregler wählt eine Sequenz. Alle Ansichten zeigen dann den Stand bis zu diesem Ereignis, jede Zone trägt die Marke „Replay · Sequenz n · schreibgeschützt“, und der Run-Header sendet keine Befehle. „Live“ kehrt zum laufenden Run zurück.
