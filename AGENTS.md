@@ -32,6 +32,8 @@ Was beim Arbeiten zusätzlich auffällt, wird als neues Feature mit Status `todo
 
 Gearbeitet wird auf `develop`. Auf `main` wird nicht direkt gearbeitet. Jeder Push braucht eine neue ausdrückliche Freigabe des Benutzers. Hooks und Signaturen werden nicht umgangen.
 
+Wer eine Abhängigkeit, ein Werkzeug-Image, ein Modell oder einen Datensatz hinzufügt oder die Version wechselt, ergänzt im selben Commit das [Lizenzinventar](docs/licenses.md). `tests/test_license_inventory.py` prüft Python- und Web-Pakete sowie Lean und Mathlib.
+
 Die Dateien unter [docs/research/](docs/research/) bleiben unverändert. Secrets und personenbezogene Daten gehören nicht in Code, Events, Prompts, Logs, Tests oder Commits.
 
 ## Fachliche Invarianten

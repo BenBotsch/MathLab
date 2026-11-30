@@ -26,7 +26,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.04 | Container-Umgebung | `done` | P0 | M1 |
 | F-00.05 | CI-Grundgates | `done` | P0 | M1 |
 | F-00.06 | Fachliche CI-Gates | `ready` | P1 | M2 |
-| F-00.07 | Lizenzinventar | `todo` | P1 | M1 |
+| F-00.07 | Lizenzinventar | `done` | P1 | M1 |
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 
@@ -166,15 +166,15 @@ CI erweitert um reproduzierbare Lean-Testbeweise mit fixierter Mathlib, das Verb
 
 ### F-00.07 Lizenzinventar
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: keine
 - Quelle: ARCH §17.3 (Lizenzprüfung), §21 (Risiko Lizenzen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: [docs/licenses.md](../../licenses.md) mit Lizenz, Version, Einsatz und Quelle für 34 Python-Pakete aus `uv.lock`, 15 direkte und die transitiven Web-Pakete, Lean 4 v4.36.0 mit Mathlib und allen Paketen aus `lake-manifest.json` (Lizenzdateien im Image `mathlab-lean` gelesen), die Container-Images und Werkzeuge, die drei lokalen Modelle (Lizenztext aus den Ollama-Metadaten) und die Golden List. Vermerke zur Weitergabe, darunter LGPL-3.0 bei `psycopg`, MPL-2.0 bei drei Entwicklungspaketen und Abschnitt 1.b.v der Llama-3-Lizenz, der das Training anderer Modelle mit llama3-Ausgaben verbietet (relevant für E12). Festgestellt: MathLab hat keine Projektlizenz; die Wahl bleibt beim Eigentümer. Regel in `AGENTS.md` (Abschnitt Grenzen). `tests/test_license_inventory.py` vergleicht das Inventar mit `uv.lock`, `web/package.json`, `lean-toolchain` und `lake-manifest.json`: 51 passed; mit absichtlich veralteter Version von `fastapi` schlägt der Test fehl. Gesamt: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (162 Dateien), `pytest` 1221 passed und 62 skipped, OpenAPI `--check` unverändert, `pnpm test` 294 passed.
 
 Inventar der Lizenzen aller eingesetzten Werkzeuge, Bibliotheken, Modellgewichte und Datensätze mit Vermerk zur Weitergabe.
 
-- [ ] Datei `docs/licenses.md` listet jede Komponente mit Lizenz und Quelle.
-- [ ] Neue Abhängigkeiten werden im Inventar ergänzt (Regel in AGENTS.md).
+- [x] Datei `docs/licenses.md` listet jede Komponente mit Lizenz und Quelle.
+- [x] Neue Abhängigkeiten werden im Inventar ergänzt (Regel in AGENTS.md).
 
 ### F-00.08 Entwickler-Setup dokumentieren
 

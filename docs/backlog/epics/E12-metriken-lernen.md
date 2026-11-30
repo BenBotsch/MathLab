@@ -29,7 +29,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.07 | Replay Buffer | `todo` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `ready` | P1 | M2 |
 | F-12.09 | Lernstufen SFT, Preference Learning und RL | `todo` | P1 | M4 |
-| F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `review` | P1 | M1 |
+| F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `todo` | P0 | M4 |
@@ -151,15 +151,15 @@ Stufe 1 trainiert supervised auf formal bewiesenen Aufgaben. Stufe 2 bevorzugt u
 
 ### F-12.10 Benchmark für lokale Modelle, Quantisierung und Kontext
 
-- Status: `review` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-07.01 (OD-03)
 - Quelle: ARCH §17.3
-- Bearbeiter: Claude · Nachweise: `src/mathlab/local_models.py` mit `OllamaAdapter` hinter `ModelAdapter` (Kontextfenster, Ausgabegrenze 512 Tokens, Denkmodus abschaltbar, Tokens und Latenz je Aufruf, Kosten `None`) und dem Befehl `mathlab-local-bench`. Bericht [docs/reference/local-model-benchmark.md](../../reference/local-model-benchmark.md) mit Rohdaten als JSON daneben, gemessen am 2026-11-30 auf der Quadro RTX 4000 mit den installierten Modellen (Entscheidung des Benutzers: keine Downloads). qwen3:8b (Q4_K_M) und llama3 (Q4_0) passen bis Kontext 8192 vollständig in die 8 GB (4,4 bis 5,8 GiB); qwen3:8b bei 32768 lagert 39 % auf die CPU aus, qwen3.8:27b (Q4_K_M) 72 bis 75 % bei 0,9 bis 2,4 Ausgabe-tok/s. Erfolgsquote mit echtem Lean-Prüfer, ein Aufruf je Aufgabe: beide 8B-Modelle 0/24; Stichproben zeigen echte Ablehnungen durch Lean. Für 27b keine Erfolgsquote (Laufzeit von mehreren Stunden), begründet im Bericht. Beim Lauf fiel ein Absturz in `golden_suite.sample_from_events` auf: Eine nicht klassifizierte Ablehnung (`failure_code: None`) brach die Auswertung ab. Korrigiert mit Regressionstest, der auf dem alten Code fehlschlägt. Tests: `tests/test_local_models.py` 10 passed. Gesamt: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (161 Dateien), `pytest` 1170 passed und 62 skipped, OpenAPI `--check` unverändert, `pnpm test` 294 passed. Offen: Das zweite Kriterium verlangt den Eintrag im Lizenzinventar F-00.07, das noch `todo` ist. Die Lizenzen stehen vorerst im Bericht (qwen3: Apache 2.0, llama3: Meta Llama 3 Community License); der Eintrag folgt mit F-00.07. Deshalb `review` statt `done`.
+- Bearbeiter: Claude · Nachweise: `src/mathlab/local_models.py` mit `OllamaAdapter` hinter `ModelAdapter` (Kontextfenster, Ausgabegrenze 512 Tokens, Denkmodus abschaltbar, Tokens und Latenz je Aufruf, Kosten `None`) und dem Befehl `mathlab-local-bench`. Bericht [docs/reference/local-model-benchmark.md](../../reference/local-model-benchmark.md) mit Rohdaten als JSON daneben, gemessen am 2026-11-30 auf der Quadro RTX 4000 mit den installierten Modellen (Entscheidung des Benutzers: keine Downloads). qwen3:8b (Q4_K_M) und llama3 (Q4_0) passen bis Kontext 8192 vollständig in die 8 GB (4,4 bis 5,8 GiB); qwen3:8b bei 32768 lagert 39 % auf die CPU aus, qwen3.8:27b (Q4_K_M) 72 bis 75 % bei 0,9 bis 2,4 Ausgabe-tok/s. Erfolgsquote mit echtem Lean-Prüfer, ein Aufruf je Aufgabe: beide 8B-Modelle 0/24; Stichproben zeigen echte Ablehnungen durch Lean. Für 27b keine Erfolgsquote (Laufzeit von mehreren Stunden), begründet im Bericht. Beim Lauf fiel ein Absturz in `golden_suite.sample_from_events` auf: Eine nicht klassifizierte Ablehnung (`failure_code: None`) brach die Auswertung ab. Korrigiert mit Regressionstest, der auf dem alten Code fehlschlägt. Tests: `tests/test_local_models.py` 10 passed. Gesamt: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (161 Dateien), `pytest` 1170 passed und 62 skipped, OpenAPI `--check` unverändert, `pnpm test` 294 passed. Lizenzen: Alle drei Modelle stehen mit Lizenz im [Lizenzinventar](../../licenses.md) (F-00.07, `done`), einschließlich der Einschränkung der Llama-3-Lizenz für Trainingsdaten.
 
 Die sechs Hardwarepunkte aus ARCH §17.3 werden gemessen, also welche Modellgrößen, Quantisierungen und Kontextfenster auf der lokalen GPU mit 8 GB lauffähig sind und was in die Cloud ausgelagert werden muss. Dazu die Lizenzprüfung jedes Modells. Das Ergebnis speist OD-03.
 
 - [x] Ein Bericht mit Latenz, Speicherbedarf und Erfolgsquote pro Modell und Quantisierung liegt vor.
-- [ ] Jedes Modell ist mit Lizenz im Inventar (F-00.07) erfasst.
+- [x] Jedes Modell ist mit Lizenz im Inventar (F-00.07) erfasst.
 
 ### F-12.11 Continual Learning und Forgetting-Tests
 

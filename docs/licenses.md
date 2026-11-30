@@ -1,0 +1,151 @@
+# Lizenzinventar
+
+Lizenzen aller eingesetzten Werkzeuge, Bibliotheken, Modellgewichte und Datensätze mit Vermerk zur Weitergabe (ARCH §17.3, §21; F-00.07). Stand 2026-11-30.
+
+Das Inventar ist eine technische Bestandsaufnahme und keine Rechtsberatung. Vor einer Veröffentlichung oder kommerziellen Nutzung wird jede Komponente einzeln geprüft (ARCH §17.3).
+
+## Regel
+
+Wer eine Abhängigkeit, ein Werkzeug-Image, ein Modell oder einen Datensatz hinzufügt oder die Version wechselt, ergänzt dieses Inventar im selben Commit (siehe [AGENTS.md](../AGENTS.md)). `tests/test_license_inventory.py` prüft, dass jedes Paket aus `uv.lock` und jede direkte Abhängigkeit aus `web/package.json` hier mit ihrer Version steht.
+
+Spalte „Einsatz“: **Laufzeit** wird mit MathLab ausgeführt oder ausgeliefert, **Entwicklung** dient nur Tests, Linting und Build, **Werkzeug** läuft getrennt als Programm oder Container.
+
+## Projekt
+
+MathLab selbst hat noch keine Lizenzdatei. Ohne Lizenz dürfen Dritte den Code nicht weitergeben. Die Wahl einer Projektlizenz ist eine Entscheidung des Eigentümers und ist hier nicht getroffen.
+
+## Python-Pakete
+
+Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Classifier).
+
+| Paket | Version | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| `annotated-doc` | 0.0.7 | MIT | Laufzeit | [PyPI](https://pypi.org/project/annotated-doc/) |
+| `annotated-types` | 0.8.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/annotated-types/) |
+| `anyio` | 4.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/anyio/) |
+| `ast-serialize` | 0.13.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ast-serialize/) |
+| `certifi` | 2026.11.20 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/certifi/) |
+| `click` | 8.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/click/) |
+| `colorama` | 0.4.6 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/colorama/) |
+| `fastapi` | 0.165.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fastapi/) |
+| `h11` | 0.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/h11/) |
+| `httpcore` | 1.0.9 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpcore/) |
+| `httpx` | 0.29.0 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpx/) |
+| `hypothesis` | 6.170.17 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/hypothesis/) |
+| `idna` | 3.20 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/idna/) |
+| `iniconfig` | 2.3.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/iniconfig/) |
+| `librt` | 0.17.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/librt/) |
+| `mypy` | 2.4.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy/) |
+| `mypy-extensions` | 1.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy-extensions/) |
+| `opentelemetry-api` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-api/) |
+| `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/packaging/) |
+| `pathspec` | 1.1.1 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/pathspec/) |
+| `pluggy` | 1.7.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pluggy/) |
+| `psycopg` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg/) |
+| `psycopg-binary` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg-binary/) |
+| `pydantic` | 2.14.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic/) |
+| `pydantic-core` | 2.50.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic-core/) |
+| `pygments` | 2.21.0 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/pygments/) |
+| `pytest` | 9.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pytest/) |
+| `ruff` | 0.17.6 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ruff/) |
+| `sortedcontainers` | 2.4.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/sortedcontainers/) |
+| `starlette` | 1.10.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/starlette/) |
+| `typing-extensions` | 4.16.0 | PSF-2.0 | Laufzeit | [PyPI](https://pypi.org/project/typing-extensions/) |
+| `typing-inspection` | 0.4.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/typing-inspection/) |
+| `tzdata` | 2026.6 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/tzdata/) |
+| `uvicorn` | 0.55.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/uvicorn/) |
+
+Vermerke zur Weitergabe:
+
+- `psycopg` und `psycopg-binary` stehen unter LGPL-3.0. Die Nutzung als eigenständig installierte Bibliothek ist unkritisch. Wird ein Image oder Paket mit diesen Bibliotheken weitergegeben, gehören der Lizenztext und die Möglichkeit, die Bibliothek auszutauschen, dazu.
+- `certifi`, `hypothesis` und `pathspec` stehen unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an deren Dateien; alle drei sind reine Entwicklungsabhängigkeiten.
+- Alle übrigen Pakete sind permissiv (MIT, BSD, Apache-2.0, PSF-2.0). Bei Weitergabe werden Copyright- und Lizenzhinweise beigelegt.
+
+## Web-Pakete
+
+Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das ausgelieferte Bundle der Oberfläche ein.
+
+| Paket | Version | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| `@xyflow/react` | 12.12.1 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/@xyflow/react) |
+| `katex` | 0.16.47 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/katex) |
+| `react` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react) |
+| `react-dom` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react-dom) |
+| `@testing-library/dom` | 10.4.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/dom) |
+| `@testing-library/react` | 16.3.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/react) |
+| `@types/node` | 22.15.30 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/node) |
+| `@types/react` | 19.1.8 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/react) |
+| `@types/react-dom` | 19.1.6 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/react-dom) |
+| `@vitejs/plugin-react` | 4.5.2 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@vitejs/plugin-react) |
+| `jsdom` | 26.1.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/jsdom) |
+| `prettier` | 3.5.3 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/prettier) |
+| `typescript` | 5.8.3 | Apache-2.0 | Entwicklung | [npm](https://www.npmjs.com/package/typescript) |
+| `vite` | 6.3.5 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vite) |
+| `vitest` | 3.2.4 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vitest) |
+
+Transitive Laufzeitpakete im Bundle: `@xyflow/system`, `classcat`, `commander`, `scheduler`, `use-sync-external-store`, `zustand` und die `@types/d3-*`-Typen unter MIT, `d3-color`, `d3-dispatch`, `d3-drag`, `d3-interpolate`, `d3-selection`, `d3-timer`, `d3-transition` und `d3-zoom` unter ISC sowie `d3-ease` unter BSD-3-Clause.
+
+Transitive Entwicklungspakete sind nicht im Bundle. `pnpm licenses list` zählte am Stichtag 180 Pakete: 153 MIT, 15 ISC, 5 Apache-2.0, 3 BSD-3-Clause, 2 BSD-2-Clause, 1 MIT-0 und 1 CC-BY-4.0 (`caniuse-lite`, Browserdaten für den Build). Die vollständige Liste liefert derselbe Befehl in `web/`.
+
+Vermerk zur Weitergabe: Alle Laufzeitpakete sind permissiv. Das Bundle braucht eine Datei mit den Copyright- und Lizenzhinweisen dieser Pakete. KaTeX liefert seine Schriften unter derselben MIT-Lizenz mit.
+
+## Lean und Mathlib
+
+Quelle: `lean/lean-toolchain`, `lean/lake-manifest.json` und die Lizenzdateien im Image `mathlab-lean`.
+
+| Komponente | Version | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| Lean 4 | v4.36.0 | Apache-2.0 | Werkzeug | [leanprover/lean4](https://github.com/leanprover/lean4) |
+| elan | beim Image-Bau aktuell | Apache-2.0 oder MIT | Werkzeug | [leanprover/elan](https://github.com/leanprover/elan) |
+| Mathlib | v4.36.0 (`fc4f59e5`) | Apache-2.0 | Werkzeug | [leanprover-community/mathlib4](https://github.com/leanprover-community/mathlib4) |
+| batteries | `b4b25a38` | Apache-2.0 | Werkzeug | [leanprover-community/batteries](https://github.com/leanprover-community/batteries) |
+| aesop | `66ff77cf` | Apache-2.0 | Werkzeug | [leanprover-community/aesop](https://github.com/leanprover-community/aesop) |
+| Qq | `ff055a2f` | Apache-2.0 | Werkzeug | [leanprover-community/quote4](https://github.com/leanprover-community/quote4) |
+| proofwidgets | `2f0f3520` | Apache-2.0 | Werkzeug | [leanprover-community/ProofWidgets4](https://github.com/leanprover-community/ProofWidgets4) |
+| plausible | `054b228c` | Apache-2.0 | Werkzeug | [leanprover-community/plausible](https://github.com/leanprover-community/plausible) |
+| LeanSearchClient | `4fb58e74` | Apache-2.0 | Werkzeug | [leanprover-community/LeanSearchClient](https://github.com/leanprover-community/LeanSearchClient) |
+| importGraph | `8370c640` | Apache-2.0 | Werkzeug | [leanprover-community/import-graph](https://github.com/leanprover-community/import-graph) |
+| Cli | `50810f72` | MIT | Werkzeug | [leanprover/lean4-cli](https://github.com/leanprover/lean4-cli) |
+
+Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, gehören die Lizenzdateien der Pakete dazu. Sie liegen im Image bereits neben den Quellen.
+
+## Container-Images und Werkzeuge
+
+| Komponente | Version | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| Python | 3.12.12 (`python:3.12.12-slim-bookworm`) | PSF-2.0 | Laufzeit | [python.org](https://www.python.org/) |
+| Debian | bookworm (`debian:bookworm-20251208-slim`) | gemischt, GPL und permissiv | Werkzeug | [debian.org](https://www.debian.org/legal/licenses/) |
+| uv | 0.11.28 | MIT oder Apache-2.0 | Entwicklung | [astral-sh/uv](https://github.com/astral-sh/uv) |
+| PostgreSQL | 17.6 (`postgres:17.6-bookworm`) | PostgreSQL License | Werkzeug | [postgresql.org](https://www.postgresql.org/about/licence/) |
+| SymPy | 1.13.3 | BSD-3-Clause | Werkzeug | [sympy/sympy](https://github.com/sympy/sympy) |
+| mpmath | 1.3.0 | BSD-3-Clause | Werkzeug | [mpmath/mpmath](https://github.com/mpmath/mpmath) |
+| Node.js | 22 | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
+| pnpm | 12.16.1 | MIT | Entwicklung | [pnpm/pnpm](https://github.com/pnpm/pnpm) |
+| Ollama | 0.40.16 | MIT | Werkzeug | [ollama/ollama](https://github.com/ollama/ollama) |
+
+Vermerk zur Weitergabe: Die Images werden nur lokal gebaut und nicht verteilt. Wer ein Debian-basiertes Image weitergibt, übernimmt die Pflichten der enthaltenen GPL-Pakete, etwa das Angebot der Quellen. Grundlage sind die Dateien `/usr/share/doc/*/copyright` im Image.
+
+## Modellgewichte
+
+Quelle: Lizenztext in den Ollama-Metadaten (`/api/show`). Die Modelle laufen lokal über Ollama und werden nicht mit MathLab ausgeliefert. Messwerte stehen im [Benchmark lokaler Modelle](reference/local-model-benchmark.md) (F-12.10).
+
+| Modell | Quantisierung | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| `qwen3:8b` | Q4_K_M | Apache-2.0 | Werkzeug | [ollama.com/library/qwen3](https://ollama.com/library/qwen3) |
+| `qwen3.8:27b` | Q4_K_M | Apache-2.0 | Werkzeug | Ollama, Metadaten `/api/show` |
+| `llama3:latest` (8B) | Q4_0 | Meta Llama 3 Community License | Werkzeug | [ollama.com/library/llama3](https://ollama.com/library/llama3) |
+
+Vermerke:
+
+- Apache-2.0 erlaubt Nutzung, Änderung und Weitergabe mit Lizenztext und Hinweisen.
+- Die Meta Llama 3 Community License verlangt bei Weitergabe den Lizenztext und den sichtbaren Hinweis „Built with Meta Llama 3“. Sie bindet an die Acceptable Use Policy und verlangt ab 700 Millionen monatlich aktiven Nutzern eine eigene Lizenz von Meta.
+- **Wichtig für E12:** Abschnitt 1.b.v der Llama-3-Lizenz verbietet, Ausgaben von Llama 3 zum Verbessern anderer großer Sprachmodelle zu verwenden. Beweise, die llama3 vorgeschlagen hat, dürfen deshalb nicht in Trainings- oder Fine-Tuning-Daten für andere Modelle fließen (ARCH §17.3 Punkt 6).
+- Externe Provider wie Claude über die Claude-CLI (F-07.01) laufen unter den Nutzungsbedingungen des Anbieters. Sie sind keine eingesetzten Gewichte.
+
+## Datensätze
+
+| Datensatz | Version | Lizenz | Einsatz | Quelle |
+| --- | --- | --- | --- | --- |
+| Golden List M1 | v1 | own-work | Laufzeit | `benchmarks/golden/m1/`, [ADR-0007](decisions/adr-0007-golden-problemliste-m1.md) |
+
+Vermerk: Die Aufgaben sind eigene Formulierungen mathematischer Standardresultate. miniF2F ist ab M2 als Ergänzung vorgesehen (ADR-0007). Die Lizenz jedes Lean-4-Ports wird vor der Aufnahme hier eingetragen.
