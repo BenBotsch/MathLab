@@ -28,9 +28,10 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
-| F-16.09 | Performance bei großen Graphen | `ready` | P1 | M1 |
+| F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
+| F-16.12 | Aggregierte Updates und Layout im Hintergrund | `todo` | P1 | M2 |
 
 ## Features
 
@@ -148,14 +149,14 @@ Alternative Beweise desselben Ziels nebeneinander.
 
 ### F-16.09 Performance bei großen Graphen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-16.05
 - Quelle: UI §18.1, §19.2, §21 (Epic UI-03, Tests mit großen Graphen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/proofGraphLarge.test.tsx` (5 Tests: Viewmodell aus 5000 Knoten in etwa 55 ms bei 1500 ms Budget, Startansicht unter 20 Knoten mit vollständiger Zusammenfassung, Ausklappen nur bis `DEFAULT_DEPTH`, kleiner Graph bleibt offen, Ausklappen, Zoom und Pan bleiben bedienbar). `toFlow` ist linear, React Flow rendert nur sichtbare Elemente, `ProofNode` ist memoisiert. Proof States lädt der Inspector bereits erst bei Auswahl (E17). Aggregierte Updates und Layout im Hintergrund folgen in F-16.12. `pnpm test` 308 bestanden, `pnpm typecheck`, `pnpm format:check` und `pnpm build` fehlerfrei.
 
 Nur sichtbare Knoten rendern, Teilgraphen standardmäßig zusammenfassen, Level of Detail nach Zoom, inkrementelles Layout im Hintergrund, aggregierte UI-Updates bei hoher Eventrate, Proof States erst bei Auswahl laden, memoisierte Komponenten ohne unnötige Subscriptions.
 
-- [ ] Ein Testgraph mit 5000 Knoten bleibt bei Zoom und Pan bedienbar. Die Größe 5000 ist eine Annahme des Backlogs und wird im Test dokumentiert.
+- [x] Ein Testgraph mit 5000 Knoten bleibt bei Zoom und Pan bedienbar. Die Größe 5000 ist eine Annahme des Backlogs und wird im Test dokumentiert.
 
 ### F-16.10 Priorität und Lösbarkeitsschätzung der Proof-Knoten
 
@@ -178,3 +179,14 @@ Kein Event trägt bisher Priorität oder geschätzte Lösbarkeit eines Knotens. 
 F-16.03 liefert das hierarchische Layout. Ergänzt werden die Layouts nach Methode, nach Zeit und nach Abhängigkeit mit einer Auswahl im Graphen; Einklappen und Fokus bleiben in jedem Layout wirksam.
 
 - [ ] Jedes der drei Layouts ordnet die Knoten ohne Überlappung nach seinem Kriterium und lässt sich im Graphen wählen.
+
+### F-16.12 Aggregierte Updates und Layout im Hintergrund
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-16.09
+- Quelle: UI §18.1, §19.2
+- Bearbeiter: offen · Nachweise: offen
+
+Aus F-16.09 offen: Bei hoher Eventrate werden Graph-Deltas gebündelt in die Ansicht übernommen, und das Layout großer Graphen wird inkrementell außerhalb des UI-Threads berechnet.
+
+- [ ] Bei 1000 Events pro Sekunde rendert der Graph höchstens einige Male pro Sekunde neu, und das Layout blockiert die Bedienung nicht.

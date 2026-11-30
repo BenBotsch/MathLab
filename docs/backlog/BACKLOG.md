@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-295 Features in 26 Epics. Erledigt sind 117 von 295.
+296 Features in 26 Epics. Erledigt sind 121 von 296.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 115 |
-| `ready` | 59 |
+| `todo` | 116 |
+| `ready` | 58 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 120 |
+| `done` | 121 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -38,7 +38,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 14/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 5 | 2 | `in-progress` | 8/15 |
-| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 6 | 0 | `in-progress` | 6/11 |
+| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 7/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 7/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 4/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 5/10 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-16.09](epics/E16-proof-graph-ui.md#f-1609-performance-bei-großen-graphen) | Performance bei großen Graphen | P1 | M1 |
 | [F-19.04](epics/E19-timeline-replay.md#f-1904-ansichtsübergreifende-hervorhebung) | Ansichtsübergreifende Hervorhebung | P1 | M1 |
 | [F-19.05](epics/E19-timeline-replay.md#f-1905-console) | Console | P1 | M1 |
 | [F-20.02](epics/E20-human-in-the-loop.md#f-2002-budgetänderungen) | Budgetänderungen | P1 | M1 |

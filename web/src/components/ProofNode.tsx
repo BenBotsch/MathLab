@@ -6,7 +6,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import type { NodeStatus } from "../theme/tokens";
-import { createContext, useContext } from "react";
+import { createContext, memo, useContext } from "react";
 import type { FlowNodeData, GraphNodeKind } from "../proofGraph";
 import { NodeStatusBadge, STATUS_LABEL } from "./NodeStatusBadge";
 
@@ -130,8 +130,15 @@ export function ProofNodeCard({
   );
 }
 
-/** React Flow node type `proof`; switches to the compact form when zoomed out. */
-export function ProofNode({ id, data }: NodeProps<Node<FlowNodeData>>) {
+/**
+ * React Flow node type `proof`; switches to the compact form when zoomed out. Memoised, and the
+ * zoom subscription yields only a boolean, so pan and zoom re-render a node only when it crosses
+ * `COMPACT_ZOOM` (UI §19.2; F-16.09).
+ */
+export const ProofNode = memo(function ProofNode({
+  id,
+  data,
+}: NodeProps<Node<FlowNodeData>>) {
   const compact = useStore((s) => s.transform[2] < COMPACT_ZOOM);
   return (
     <>
@@ -140,4 +147,4 @@ export function ProofNode({ id, data }: NodeProps<Node<FlowNodeData>>) {
       <Handle type="source" position={Position.Bottom} isConnectable={false} />
     </>
   );
-}
+});

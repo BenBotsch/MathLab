@@ -11,6 +11,9 @@ import {
 import {
   applyGraphDelta,
   buildProofGraph,
+  collapseBelow,
+  defaultCollapsed,
+  LARGE_GRAPH,
   EDGE_KINDS,
   EDGE_STYLE,
   goalStatus,
@@ -182,18 +185,26 @@ export function ProofGraphView({
   /** A click selects the node for all views and opens it in the inspector. */
   onSelectNode?: ((nodeId: string | null) => void) | undefined;
 }) {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // `null` until the user collapses or expands a node: then a large graph starts summarised.
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [filter, setFilter] = useState<GraphFilter>({});
   const model = useMemo(() => buildProofGraph(events), [events]);
+  const collapsed = useMemo(
+    () => chosen ?? defaultCollapsed(model),
+    [chosen, model],
+  );
   const toggle = useCallback(
     (id: string) =>
-      setCollapsed((old) => {
-        const next = new Set(old);
+      setChosen((old) => {
+        const next = new Set(old ?? defaultCollapsed(model));
         if (!next.delete(id)) next.add(id);
+        else if (model.nodes.length >= LARGE_GRAPH)
+          // Expanding in a large graph opens only the next levels (F-16.09).
+          for (const deeper of collapseBelow(model, id)) next.add(deeper);
         return next;
       }),
-    [],
+    [model],
   );
   const flow = useMemo(
     () =>
@@ -238,6 +249,8 @@ export function ProofGraphView({
               edges={flow.edges}
               nodeTypes={NODE_TYPES}
               fitView
+              // Only nodes and edges inside the viewport reach the DOM (UI §18.1; F-16.09).
+              onlyRenderVisibleElements
               nodesConnectable={false}
               zoomOnDoubleClick={false}
               onNodeClick={(_, node) => onSelectNode?.(node.id)}

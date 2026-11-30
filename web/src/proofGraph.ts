@@ -235,8 +235,13 @@ export function hierarchicalLayout(
 }
 
 /** All nodes below `id` in the tree of `parent` links, without `id` itself. */
-export function descendants(model: ProofGraphModel, id: string): Set<string> {
-  const children = childrenOf(model.nodes);
+export function descendants(
+  model: ProofGraphModel,
+  id: string,
+  children: ReadonlyMap<string | null, readonly GraphNode[]> = childrenOf(
+    model.nodes,
+  ),
+): Set<string> {
   const found = new Set<string>();
   const stack = [id];
   while (stack.length > 0)
@@ -278,11 +283,14 @@ export function summarizeHidden(
   model: ProofGraphModel,
   hidden: ReadonlySet<string>,
   status: ReadonlyMap<string, ShownStatus>,
+  byId: ReadonlyMap<string, GraphNode> = new Map(
+    model.nodes.map((n) => [n.id, n]),
+  ),
 ): HiddenSummary {
   const byStatus: Partial<Record<ProofNodeStatus, number>> = {};
-  for (const node of model.nodes)
-    if (hidden.has(node.id) && node.kind === "GOAL") {
-      const s = status.get(node.id)?.status ?? "WAITING";
+  for (const id of hidden)
+    if (byId.get(id)?.kind === "GOAL") {
+      const s = status.get(id)?.status ?? "WAITING";
       byStatus[s] = (byStatus[s] ?? 0) + 1;
     }
   return {
@@ -453,16 +461,19 @@ export function toFlow(
   nodes: Node<FlowNodeData>[];
   edges: Edge[];
 } {
+  // Lookups are built once, so a graph with thousands of nodes stays linear (F-16.09).
+  const children = childrenOf(model.nodes);
+  const byId = new Map(model.nodes.map((n) => [n.id, n]));
   let shown = model.nodes;
-  if (focus !== null && model.nodes.some((n) => n.id === focus)) {
-    const keep = descendants(model, focus).add(focus);
+  if (focus !== null && byId.has(focus)) {
+    const keep = descendants(model, focus, children).add(focus);
     shown = shown.filter((n) => keep.has(n.id));
   }
   const hiddenBy = new Map<string, Set<string>>();
   const hidden = new Set<string>();
   for (const node of shown)
     if (collapsed.has(node.id) && !hidden.has(node.id)) {
-      const below = descendants(model, node.id);
+      const below = descendants(model, node.id, children);
       hiddenBy.set(node.id, below);
       for (const id of below) hidden.add(id);
     }
@@ -473,7 +484,6 @@ export function toFlow(
     (n) => !hidden.has(n.id) && passesFilter(n, filter, status, grades),
   );
   const visible = new Set(shown.map((n) => n.id));
-  const byIdAll = new Map(model.nodes.map((n) => [n.id, n]));
   // A node whose parent is filtered out hangs below its nearest visible ancestor; the edge
   // between them stands for the filtered path and counts the nodes it skips.
   const summary: Edge[] = [];
@@ -482,7 +492,7 @@ export function toFlow(
     let skipped = 0;
     while (parent !== null && !visible.has(parent)) {
       skipped += 1;
-      parent = byIdAll.get(parent)?.parent ?? null;
+      parent = byId.get(parent)?.parent ?? null;
     }
     if (skipped === 0) return node;
     if (parent !== null)
@@ -509,15 +519,13 @@ export function toFlow(
   for (const node of model.nodes)
     if (node.parent !== null)
       childCount.set(node.parent, (childCount.get(node.parent) ?? 0) + 1);
-  const byId = new Map(model.nodes.map((n) => [n.id, n]));
-  const open = (goal: string) =>
-    model.nodes.filter(
-      (n) =>
-        n.kind === "GOAL" &&
-        n.parent !== null &&
-        byId.get(n.parent)?.parent === goal &&
-        status.get(n.id)?.status !== "VERIFIED",
-    ).length;
+  // Direct subgoals below any expansion of a goal that are not verified.
+  const openBelow = new Map<string, number>();
+  for (const n of model.nodes) {
+    const goal = n.parent === null ? null : byId.get(n.parent)?.parent;
+    if (n.kind === "GOAL" && goal && status.get(n.id)?.status !== "VERIFIED")
+      openBelow.set(goal, (openBelow.get(goal) ?? 0) + 1);
+  }
   const nodes = shown.map(
     (node): Node<FlowNodeData> => ({
       id: node.id,
@@ -531,12 +539,13 @@ export function toFlow(
         agent: node.agent,
         updatedAt: node.updatedAt,
         status: node.kind === "GOAL" ? (status.get(node.id) ?? null) : null,
-        openSubgoals: node.kind === "GOAL" ? open(node.id) : null,
+        openSubgoals:
+          node.kind === "GOAL" ? (openBelow.get(node.id) ?? 0) : null,
         priority: null,
         estimate: null,
         childCount: childCount.get(node.id) ?? 0,
         hidden: hiddenBy.has(node.id)
-          ? summarizeHidden(model, hiddenBy.get(node.id)!, status)
+          ? summarizeHidden(model, hiddenBy.get(node.id)!, status, byId)
           : null,
       },
       className: `proof-node proof-node-${node.kind.toLowerCase()}`,
@@ -619,4 +628,43 @@ export function applyGraphDelta(
     steps[stepId] = { ...step, verification: "REJECTED" };
   }
   return { ...graph, sequence: event.sequence, graph: { nodes, steps } };
+}
+
+/** From this many nodes on, the graph opens with deep subtrees summarised (UI §18.1; F-16.09). */
+export const LARGE_GRAPH = 500;
+
+/** Depth below which subtrees of a large graph start collapsed; the root is depth 0. */
+export const DEFAULT_DEPTH = 3;
+
+/**
+ * Nodes collapsed when a graph is first shown: none for a small graph; for a large one every
+ * node at `DEFAULT_DEPTH` that has children, so the first view stays small and each collapsed
+ * node still reports what it hides.
+ */
+export function defaultCollapsed(model: ProofGraphModel): Set<string> {
+  return model.nodes.length < LARGE_GRAPH
+    ? new Set()
+    : collapseBelow(model, null);
+}
+
+/**
+ * Nodes `DEFAULT_DEPTH` levels below `id` (below the roots for `null`) that have children. A
+ * large graph collapses them when `id` is expanded, so expanding never opens thousands of nodes
+ * at once.
+ */
+export function collapseBelow(
+  model: ProofGraphModel,
+  id: string | null,
+): Set<string> {
+  const children = childrenOf(model.nodes);
+  let level: readonly (string | null)[] = [id];
+  for (let d = 0; d < DEFAULT_DEPTH; d++)
+    level = level.flatMap((n) => (children.get(n) ?? []).map((c) => c.id));
+  if (id === null)
+    level = level.flatMap((n) => (children.get(n) ?? []).map((c) => c.id));
+  return new Set(
+    level.filter(
+      (n): n is string => n !== null && (children.get(n) ?? []).length > 0,
+    ),
+  );
 }
