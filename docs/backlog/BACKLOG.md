@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-294 Features in 26 Epics. Erledigt sind 114 von 294.
+294 Features in 26 Epics. Erledigt sind 115 von 294.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 115 |
-| `ready` | 65 |
+| `ready` | 64 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 114 |
+| `done` | 115 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -25,7 +25,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 4 | 0 | `in-progress` | 7/9 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
-| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 4/13 |
+| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 5/13 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `todo` | 0/6 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-03.10](epics/E03-problem-engine.md#f-0310-ereignis-für-versionen-der-kanonischen-darstellung) | Ereignis für Versionen der kanonischen Darstellung | P1 | M1 |
 | [F-03.12](epics/E03-problem-engine.md#f-0312-ereignis-für-die-fidelity-prüfung) | Ereignis für die Fidelity-Prüfung | P1 | M1 |
 | [F-07.16](epics/E07-agent-orchestrator.md#f-0716-bedienung-aus-claude-code-über-mcp-und-cli) | Bedienung aus Claude Code über MCP und CLI | P1 | M1 |
 | [F-12.10](epics/E12-metriken-lernen.md#f-1210-benchmark-für-lokale-modelle-quantisierung-und-kontext) | Benchmark für lokale Modelle, Quantisierung und Kontext | P1 | M1 |

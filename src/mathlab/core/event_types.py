@@ -11,7 +11,8 @@ last tool call and the open tool results of the agent card (UI §5.2), and
 ``reference_solution.denied`` and ``resource.used``, which F-11.02 adds so the limits of the
 operating modes (ARCH §3.3) are visible in the run, and ``usage.recorded``, which F-23.05 adds
 for the resources and costs of every call (ARCH §9.2, UI §12.1), and ``quota.exceeded``,
-which F-24.06 adds for early stopping at a quota (ARCH §21). Neither source
+which F-24.06 adds for early stopping at a quota (ARCH §21), and ``problem.canonicalized``,
+which F-03.10 adds so every version of the canonical form (F-03.02) is stored. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -72,6 +73,23 @@ class ProblemFormalized(Payload):
     problem_id: UUID
     formal_statement_id: UUID
     statement_hash: str = Field(min_length=1)
+
+
+class ProblemCanonicalized(Payload):
+    """A new version of the canonical form of a problem was created (F-03.10).
+
+    ``form`` is the complete ``mathlab.canonical.CanonicalForm`` as JSON, so a projection can
+    restore every version. The core does not import the problem engine, so the form stays a
+    JSON object here; ``CanonicalFormProjection`` validates it and checks it against the fields
+    copied alongside for lookup.
+    """
+
+    problem_id: UUID
+    canonical_form_id: UUID
+    version: int = Field(ge=1)
+    content_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    supersedes_id: UUID | None = None
+    form: JsonObject
 
 
 class StrategySelected(Payload):
@@ -589,6 +607,7 @@ class CommandRejected(Payload):
 EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
     "problem.formalized": ProblemFormalized,
+    "problem.canonicalized": ProblemCanonicalized,
     "strategy.selected": StrategySelected,
     "proof.attempt.started": ProofAttemptStarted,
     "proof.attempt.finished": ProofAttemptFinished,

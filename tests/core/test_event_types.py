@@ -123,6 +123,13 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "problem.canonicalized": {
+        "problem_id": U + "01",
+        "canonical_form_id": U + "03",
+        "version": 1,
+        "content_hash": "sha256:" + "0" * 64,
+        "form": {"goal": "n + 0 = n"},
+    },
     "problem.formalized": {
         "problem_id": U + "01",
         "formal_statement_id": U + "02",
@@ -255,6 +262,7 @@ EXTENSIONS = [
     "resource.used",  # F-11.02, external resources of a run
     "usage.recorded",  # F-23.05, resources and cost per call
     "quota.exceeded",  # F-24.06, early stopping at a quota
+    "problem.canonicalized",  # F-03.10, versions of the canonical form
 ]
 
 

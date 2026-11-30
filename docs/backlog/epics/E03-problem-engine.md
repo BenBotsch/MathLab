@@ -29,7 +29,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.07 | AST-Normalisierung und Fingerprints | `ready` | P1 | M2 |
 | F-03.08 | Problemvarianten | `todo` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
-| F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `ready` | P1 | M1 |
+| F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `ready` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `todo` | P1 | M1 |
@@ -143,14 +143,14 @@ Import mathematischer Dokumente, Datensätze und Simulationsmodelle. Externe Inh
 
 ### F-03.10 Ereignis für Versionen der kanonischen Darstellung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-03.02
 - Quelle: ARCH §3.1, §7.1 (Schritt 2); beim Umsetzen von F-03.02 aufgefallen
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neuer Eventtyp `problem.canonicalized` (`ProblemCanonicalized` in `src/mathlab/core/event_types.py`) mit Problem-ID, Form-ID, Version, Inhaltshash, Vorgänger und der vollständigen Form als JSON; `docs/reference/event-types.md` neu generiert. `canonicalized_payload` in `src/mathlab/canonical.py` baut den Payload, `CanonicalFormProjection` stellt pro Problem jede Version und die aktuelle wieder her, prüft die Versionskette, den Inhaltshash und die Übereinstimmung der Kopfdaten und ignoriert erneut angewendete Versionen. `tests/test_canonical_events.py` (6 Tests): drei Versionen als Ereignisse, Projektion liefert aktuelle und jede frühere Version, Replay gleich Live-Zustand, getrennte Probleme, Lücke in der Versionskette, widersprüchliche Kopfdaten, manipulierter Inhalt. ruff format/check, mypy grün, OpenAPI unverändert, pytest 1138 passed, 62 skipped. Annahme: Wer eine neue Version anlegt, schreibt das Ereignis; einen solchen Schreiber gibt es erst mit der Autoformalisierung (F-03.04).
 
 F-03.02 versioniert die kanonische Darstellung im Modell. Damit Versionen im Event Store landen und wiederhergestellt werden können, fehlt ein Ereignis wie `problem.canonicalized` samt Projektion.
 
-- [ ] Jede neue Version erzeugt ein Ereignis, und die Projektion liefert die aktuelle und jede frühere Version.
+- [x] Jede neue Version erzeugt ein Ereignis, und die Projektion liefert die aktuelle und jede frühere Version.
 
 ### F-03.11 Automatische Fidelity-Prüfung
 

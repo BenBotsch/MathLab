@@ -10,6 +10,10 @@ groups before the colon, plus leading ``∀``/``∃`` binders of the goal. Binde
 with ``h`` are hypotheses, the Mathlib naming convention. The parser covers this subset only and
 is not a Lean parser. Types Lean infers (``∃ p, …``) stay ``None``, which ``missing_fields``
 reports, so a form is complete only once someone fills them in.
+
+Every version is stored as a ``problem.canonicalized`` event (F-03.10): ``canonicalized_payload``
+builds its payload and ``CanonicalFormProjection`` restores the current and every earlier version
+from the event log.
 """
 
 import hashlib
@@ -23,6 +27,9 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.entities import Entity
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import ProblemCanonicalized, validate_payload
+from mathlab.core.primitives import JsonObject
 
 HASH_SCHEME_VERSION = 1
 
@@ -213,13 +220,83 @@ def load_canonical(path: Path) -> dict[str, CanonicalContent]:
     }
 
 
+CANONICALIZED = "problem.canonicalized"
+
+
+def canonicalized_payload(form: CanonicalForm) -> JsonObject:
+    """Payload of the ``problem.canonicalized`` event that records ``form``."""
+    return ProblemCanonicalized(
+        problem_id=form.problem_id,
+        canonical_form_id=form.id,
+        version=form.version,
+        content_hash=form.content_hash,
+        supersedes_id=form.supersedes_id,
+        form=form.model_dump(mode="json"),
+    ).model_dump(mode="json")
+
+
+class CanonicalVersionError(ValueError):
+    """A recorded version does not continue the version chain of its problem."""
+
+
+class CanonicalFormProjection:
+    """Versions of the canonical form per problem, rebuilt from ``problem.canonicalized``.
+
+    Other event types are ignored. Versions must arrive in order: version ``n + 1`` supersedes
+    version ``n``. Re-applying a recorded version is a no-op, so replays are safe.
+    """
+
+    def __init__(self) -> None:
+        self._versions: dict[UUID, list[CanonicalForm]] = {}
+
+    def apply(self, event: EventEnvelope) -> None:
+        if event.type != CANONICALIZED:
+            return
+        payload = validate_payload(event)
+        assert isinstance(payload, ProblemCanonicalized)
+        form = CanonicalForm.model_validate_json(json.dumps(payload.form))
+        if (
+            form.id != payload.canonical_form_id
+            or form.problem_id != payload.problem_id
+            or form.version != payload.version
+            or form.content_hash != payload.content_hash
+            or form.supersedes_id != payload.supersedes_id
+        ):
+            raise CanonicalVersionError(f"event {event.event_id}: payload fields contradict form")
+        chain = self._versions.setdefault(form.problem_id, [])
+        if form.version <= len(chain) and chain[form.version - 1] == form:
+            return
+        previous = chain[-1].id if chain else None
+        if form.version != len(chain) + 1 or form.supersedes_id != previous:
+            raise CanonicalVersionError(
+                f"event {event.event_id}: version {form.version} does not follow version "
+                f"{len(chain)} of problem {form.problem_id}"
+            )
+        chain.append(form)
+
+    def versions(self, problem_id: UUID) -> tuple[CanonicalForm, ...]:
+        """All versions of the problem, oldest first; empty if none was recorded."""
+        return tuple(self._versions.get(problem_id, ()))
+
+    def current(self, problem_id: UUID) -> CanonicalForm | None:
+        chain = self._versions.get(problem_id)
+        return chain[-1] if chain else None
+
+    def state(self) -> dict[UUID, tuple[CanonicalForm, ...]]:
+        return {pid: tuple(chain) for pid, chain in self._versions.items()}
+
+
 __all__ = [
+    "CANONICALIZED",
     "CanonicalContent",
     "CanonicalForm",
+    "CanonicalFormProjection",
+    "CanonicalVersionError",
     "Hypothesis",
     "ImmutableFormError",
     "Quantifier",
     "Variable",
+    "canonicalized_payload",
     "load_canonical",
     "parse_lean",
 ]
