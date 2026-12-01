@@ -21,10 +21,10 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-06.01 | Schema für Methodendefinitionen | `done` | P0 | M2 |
-| F-06.02 | Methodenregistry | `ready` | P0 | M2 |
+| F-06.02 | Methodenregistry | `done` | P0 | M2 |
 | F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
-| F-06.05 | Erfahrungsstatistik pro Methode | `todo` | P1 | M2 |
+| F-06.05 | Erfahrungsstatistik pro Methode | `ready` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `todo` | P1 | M2 |
 
 ## Features
@@ -79,15 +79,15 @@ method:
 
 ### F-06.02 Methodenregistry
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-06.01
 - Quelle: ARCH §5.2, §4.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `MethodRegistry` in `src/mathlab/methods/registry.py` hält alle Versionen jeder Methode. Jede Version `(id, version)` erhält eine stabile `proof_method_id` (UUIDv5), die `ProofAttempt.proof_method_id` speichert; `resolve` liefert dazu genau die Definition, mit der der Attempt lief. Dieselbe Version mit anderem Inhalt wird abgelehnt, eine geänderte Methode braucht eine neue Version; identischer Inhalt ist ein No-op, so ist `load_directory` (lädt `*.yaml` nach Dateiname) idempotent. `by_category`, `applicable_to` und `requiring` liefern die jeweils neueste Version, sortiert nach `id`, unabhängig von der Ladereihenfolge; Versionen werden numerisch verglichen (`1.10` > `1.9`). Annahme: Der Katalog liegt im Speicher, Persistenz folgt bei Bedarf. Tests `tests/test_method_registry.py` (6 Tests, u. a. stabile Reihenfolge bei umgekehrtem Laden, geänderte Methode mit neuer Version und alter Attempt löst weiter auf 1.0 auf). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1297 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Laden, Versionieren und Abfragen von Methoden nach Kategorie, Anwendbarkeit und Voraussetzung.
 
-- [ ] Abfrage nach Kategorie liefert die passenden Methoden in stabiler Reihenfolge.
-- [ ] Eine geänderte Methode erhält eine neue Version, alte Attempts verweisen weiter auf die alte.
+- [x] Abfrage nach Kategorie liefert die passenden Methoden in stabiler Reihenfolge.
+- [x] Eine geänderte Methode erhält eine neue Version, alte Attempts verweisen weiter auf die alte.
 
 ### F-06.03 Drei ausführbare Methodenstrategien
 
@@ -119,7 +119,7 @@ Die in ARCH §5.1 genannten weiteren Spezialmethoden folgen als zweite Gruppe: K
 
 ### F-06.05 Erfahrungsstatistik pro Methode
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-06.02, F-09.02
 - Quelle: ARCH §5.2
 - Bearbeiter: offen · Nachweise: offen
