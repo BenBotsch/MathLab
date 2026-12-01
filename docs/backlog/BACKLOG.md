@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 111 |
-| `ready` | 55 |
+| `todo` | 112 |
+| `ready` | 54 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 133 |
@@ -72,7 +72,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-04.16](epics/E04-formal-verification.md#f-0416-cache-in-der-prüfung-einzelner-beweispflichten) | Cache in der Prüfung einzelner Beweispflichten | P1 | M2 |
 | [F-05.03](epics/E05-symbolik-smt-numerik.md#f-0503-smt-adapter-für-z3-und-cvc5) | SMT-Adapter für Z3 und cvc5 | P1 | M2 |
 | [F-05.04](epics/E05-symbolik-smt-numerik.md#f-0504-simulationsworkflow-mit-seed-und-präzision) | Simulationsworkflow mit Seed und Präzision | P1 | M2 |
-| [F-06.05](epics/E06-strategy-engine.md#f-0605-erfahrungsstatistik-pro-methode) | Erfahrungsstatistik pro Methode | P1 | M2 |
 | [F-07.06](epics/E07-agent-orchestrator.md#f-0706-proof-planner) | Proof Planner | P1 | M2 |
 | [F-07.10](epics/E07-agent-orchestrator.md#f-0710-critic-agent-und-unabhängige-review) | Critic Agent und unabhängige Review | P1 | M2 |
 | [F-07.15](epics/E07-agent-orchestrator.md#f-0715-versionierte-agenten--und-modellprofile) | Versionierte Agenten- und Modellprofile | P1 | M2 |
