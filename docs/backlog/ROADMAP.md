@@ -11,7 +11,7 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 119 |
 | [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 80 |
 | [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 14 |
-| [M4](#m4) | ML und RL | ARCH Phase 4 | 13 |
+| [M4](#m4) | ML und RL | ARCH Phase 4 | 14 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 17 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
 
@@ -165,6 +165,7 @@ Exit-Kriterium aus ARCH §19, Phase 4:
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
+| [E06](epics/E06-strategy-engine.md) | keine | F-06.07 | keine |
 | [E08](epics/E08-proof-search.md) | keine | F-08.09 | keine |
 | [E09](epics/E09-trial-and-error-tracking.md) | keine | F-09.07 | keine |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | F-11.11 | keine |

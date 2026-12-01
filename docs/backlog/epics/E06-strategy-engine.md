@@ -25,7 +25,8 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
-| F-06.06 | Methodenauswahl und Strategy Policy | `ready` | P1 | M2 |
+| F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
+| F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `todo` | P1 | M4 |
 
 ## Features
 
@@ -133,12 +134,22 @@ Die Problemklasse steht bisher in keinem Ereignis. Erst F-03.06 speichert die Kl
 
 ### F-06.06 Methodenauswahl und Strategy Policy
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2, Ausbau M4
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-06.05, F-03.06
 - Quelle: ARCH §5.2, §6.1 (Strategy Policy als Contextual Bandit oder RL), §7.2 (Schritt 1)
+- Bearbeiter: Claude · Nachweise: `RulePolicy` in `src/mathlab/methods/policy.py` wählt aus den neuesten Registry-Versionen (F-06.02): Methoden mit unerfüllten `preconditions` scheiden aus und werden mit den fehlenden Voraussetzungen als Alternative geführt; die übrigen werden nach Rang ihrer Kategorie in der Klassifikation (F-03.06, `mathematical_induction` → `induction`), dann nach Erfolgsquote in der Problemklasse (F-06.05, ohne Daten zuletzt), dann nach id geordnet. `selected_payload` speichert Methode, Version, Begründung, alle Alternativen mit Grund sowie Policy und Policy-Version als `strategy.selected`; der Payload wurde dafür abwärtskompatibel erweitert (`StrategyAlternative`, eine Policy-Auswahl ohne Begründung wird abgelehnt), `docs/reference/event-types.md` neu erzeugt. Ohne geeignete Methode: `NoEligibleMethodError` mit Gründen. Das M4-Kriterium (gelernte gegen Regelvariante) ist als F-06.07 ausgelagert. Tests `tests/test_strategy_policy.py` (5 Tests). `ruff format`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1315 bestanden, 62 übersprungen ohne Lean-Image) grün.
+
+In M2 regelbasiert nach Klassifikation, Voraussetzungen und Statistik. Die gelernte Variante für M4 beschreibt F-06.07. Die Auswahl wird mit Begründung und Alternativen als `strategy.selected` gespeichert.
+
+- [x] Jede Auswahl ist mit Begründung und Alternativen gespeichert.
+
+### F-06.07 Gelernte Strategy Policy gegen Regelvariante
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-06.06, F-12.03
+- Quelle: ARCH §6.1 (Strategy Policy als Contextual Bandit oder RL)
 - Bearbeiter: offen · Nachweise: offen
 
-In M2 regelbasiert nach Klassifikation, Voraussetzungen und Statistik. In M4 als Contextual Bandit oder RL-Policy (F-12.03). Die Auswahl wird mit Begründung und Alternativen als `strategy.selected` gespeichert.
+Aus F-06.06 ausgelagert. Eine gelernte Policy (Contextual Bandit oder RL) ersetzt `RulePolicy` hinter derselben Auswahlschnittstelle und speichert ihre Auswahl ebenfalls als `strategy.selected`.
 
-- [ ] Jede Auswahl ist mit Begründung und Alternativen gespeichert.
-- [ ] Die gelernte Variante schlägt die Regelvariante auf einem festen Satz bei gleichem Budget oder wird verworfen (M4).
+- [ ] Die gelernte Variante schlägt die Regelvariante auf einem festen Satz bei gleichem Budget oder wird verworfen.

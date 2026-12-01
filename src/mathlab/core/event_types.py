@@ -136,11 +136,35 @@ class ProblemClassified(Payload):
     classifier_version: str = Field(min_length=1)
 
 
+class StrategyAlternative(Payload):
+    """A method the policy considered but did not choose, with the reason (F-06.06)."""
+
+    method: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
 class StrategySelected(Payload):
-    """A proof method was chosen."""
+    """A proof method was chosen.
+
+    F-06.06 adds the method version, the problem, the reason and the alternatives considered,
+    plus the policy that decided. They are optional so earlier payloads stay valid; a policy
+    always fills them, and a payload naming a policy must give a reason.
+    """
 
     method: str = Field(min_length=1)
     attempt_id: UUID | None = None
+    method_version: str | None = Field(default=None, min_length=1)
+    problem_id: UUID | None = None
+    reason: str | None = Field(default=None, min_length=1)
+    alternatives: tuple[StrategyAlternative, ...] = ()
+    policy: str | None = Field(default=None, min_length=1)
+    policy_version: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _policy_gives_reason(self) -> "StrategySelected":
+        if self.policy is not None and self.reason is None:
+            raise ValueError("a selection by a policy needs a reason")
+        return self
 
 
 class ProofAttemptStarted(Payload):
