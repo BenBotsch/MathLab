@@ -16,6 +16,7 @@ import {
 } from "../timelineFilter";
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
+import { ConsoleView } from "./Console";
 import { ReplayControl } from "./ReplayControl";
 import { VirtualList } from "./VirtualList";
 
@@ -272,25 +273,57 @@ export function Timeline({
   onSelectNode?: ((nodeId: string) => void) | undefined;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
+  const [tab, setTab] = useState<"events" | "console">("events");
   return (
     <section className="timeline" aria-label="Timeline">
-      <h3>Timeline</h3>
+      <div className="timeline-tabs" role="tablist" aria-label="Untere Zone">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "events"}
+          onClick={() => setTab("events")}
+        >
+          Timeline
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "console"}
+          onClick={() => setTab("console")}
+        >
+          Console
+        </button>
+      </div>
       {state.kind === "loading" && <p>Lade Ereignisse …</p>}
       {state.kind === "failed" && <p role="alert">Timeline nicht ladbar</p>}
-      {state.kind === "loaded" && onSeek && (
-        <ReplayControl
-          runId={runId}
-          events={state.events}
-          at={at}
-          onSeek={onSeek}
-        />
-      )}
       {state.kind === "loaded" && (
-        <TimelineView
-          events={eventsUntil(state.events, at)}
-          selectedNodeId={selectedNodeId}
-          onSelectNode={onSelectNode}
-        />
+        <div
+          className="timeline-panel"
+          role="tabpanel"
+          hidden={tab !== "events"}
+        >
+          {onSeek && (
+            <ReplayControl
+              runId={runId}
+              events={state.events}
+              at={at}
+              onSeek={onSeek}
+            />
+          )}
+          <TimelineView
+            events={eventsUntil(state.events, at)}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={onSelectNode}
+          />
+        </div>
+      )}
+      {state.kind === "loaded" && tab === "console" && (
+        <div className="timeline-panel" role="tabpanel">
+          <ConsoleView
+            events={eventsUntil(state.events, at)}
+            fetchFn={fetchFn}
+          />
+        </div>
       )}
     </section>
   );

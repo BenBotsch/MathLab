@@ -24,7 +24,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.02 | Timeline-Filter und Suche | `done` | P0 | M1 |
 | F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `done` | P1 | M1 |
-| F-19.05 | Console | `ready` | P1 | M1 |
+| F-19.05 | Console | `done` | P1 | M1 |
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
 | F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
 | F-19.08 | Fork from Here | `ready` | P1 | M2 |
@@ -80,14 +80,14 @@ Ein Klick auf ein Event hebt den zugehörigen Knoten in allen geöffneten Ansich
 
 ### F-19.05 Console
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-19.01, F-14.06
 - Quelle: UI §3.1 (Timeline und Console)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die untere Zone hat die Tabs „Timeline“ und „Console“ (`web/src/components/Timeline.tsx`). `consoleEntries` in `web/src/console.ts` sammelt die Artefaktverweise `sha256:<hex>` aus den Payload-Feldern und aus `verification_artifact_id`; Felder `*_hash` sind Zielhashes und bleiben außen vor. `ConsoleView` in `web/src/components/Console.tsx` lädt einen Log erst beim Öffnen seines Eintrags über `GET /artifacts/{ref}` und zeigt ihn zeilenweise in der `VirtualList`. Im Replay zeigt die Console nur die Events bis zur gewählten Sequenz. Tests in `web/src/console.test.tsx`: kein Abruf vor dem Öffnen, bei 10 000 Logzeilen weniger als 100 gerenderte Zeilen, Fehlermeldung bei nicht ladbarem Log, kein Eingabefeld, Filter der Timeline bleiben beim Tabwechsel erhalten. Am 2026-12-01: `pnpm test` 322 bestanden, `pnpm format:check` und `pnpm typecheck` sauber; ein Lint-Skript hat `web/` nicht.
 
 Untere Zone mit technischen Logs und Toolausgaben, nachgeladen über Artefakt-IDs. Die Console ist eine reine Anzeige und führt keine Kommandos aus. Diese Abgrenzung ist eine Festlegung des Backlogs, Kommandos laufen über E20.
 
-- [ ] Logs werden nur bei Bedarf geladen und virtuell dargestellt.
+- [x] Logs werden nur bei Bedarf geladen und virtuell dargestellt.
 
 ### F-19.06 Zeitregler und Snapshot-Rekonstruktion
 

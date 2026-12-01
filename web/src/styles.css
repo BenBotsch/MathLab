@@ -564,6 +564,80 @@ th {
   min-height: 0;
 }
 
+/* Tabs of the bottom zone and console (F-19.05). */
+.timeline-tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.timeline-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.timeline-panel[hidden] {
+  display: none;
+}
+
+.timeline-tabs [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.console {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.console > .virtual-list {
+  flex: 0 0 18rem;
+}
+
+.console-entry {
+  display: grid;
+  grid-template-columns: 3rem 12rem 1fr;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-width: 0 0 var(--size-border);
+  cursor: pointer;
+}
+
+.console-entry[aria-pressed="true"] {
+  background: var(--color-surface-raised);
+}
+
+.console-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.console-line {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.console-lineno {
+  display: inline-block;
+  width: 4rem;
+  color: var(--color-text-muted);
+}
+
 .timeline .virtual-list {
   flex: 1;
   min-height: 0;

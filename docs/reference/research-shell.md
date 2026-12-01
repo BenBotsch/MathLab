@@ -28,7 +28,7 @@ Die globale Navigation links gliedert die Seiten in feste Gruppen. Umgesetzt ist
 | Agent Explorer | Agenten des Runs in ihrer Aufgabenhierarchie, live aus dem Eventstrom. |
 | Research Canvas | Proof Graph des Runs. |
 | Detail Inspector | Aussage, Lean-Ziel, Methode, Zustandsdiff, Verifikation, Lemmata und Versuch des gewählten Knotens. Code, Log und Axiomreport lädt er erst auf Anforderung. |
-| Timeline & Console | Ereignisse des Runs mit Suche, Filtern und Zeitregler. |
+| Timeline & Console | Ereignisse des Runs mit Suche, Filtern und Zeitregler. Der Tab „Console“ listet Logs und Toolausgaben, die als Artefakt ausgelagert sind, und lädt einen Log erst beim Öffnen. Die Console führt keine Kommandos aus. |
 
 Seitenpanels und Timeline lassen sich ein- und ausklappen und in der Größe ziehen. Die Aufteilung speichert der Browser unter `mathlab.layout`, das Farbschema (hell, dunkel oder System) unter `mathlab.theme`. Ist das Fenster so schmal, dass dem Canvas weniger als 480 Pixel bleiben, klappt die Shell zuerst den Inspector und dann den Agent Explorer ein.
 
