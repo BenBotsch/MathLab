@@ -29,7 +29,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.07 | Responsives Layout | `done` | P1 | M1 |
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
-| F-15.10 | UX-Regeln, Suche und mathematische Notation | `review` | P1 | M1 |
+| F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
 | F-15.11 | Research Overview | `ready` | P0 | M2 |
 | F-15.12 | System Configuration | `todo` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
@@ -162,14 +162,14 @@ Fünf getrennte Zustandsarten: Server State, Event Projection, View State, Inter
 
 ### F-15.10 UX-Regeln, Suche und mathematische Notation
 
-- Status: `review` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14.4, §19 (KaTeX oder MathJax)
-- Bearbeiter: Claude · Nachweise: [docs/reference/ux-rules.md](../../reference/ux-rules.md) ordnet jeder Regel Umsetzung und Test zu. Neu sind die Tests für Suche und Filter (`App.test.tsx`), für Bewegung ohne Dauerblinken (`uxRules.test.ts`) und für die Fehleranzeige nach einem Klick (`verification.test.tsx`); die Regeln 1, 3, 5 und 6 waren schon durch bestehende Tests belegt. `pnpm test` 302 bestanden, `pnpm format:check` und `pnpm typecheck` sauber. Offen: Regel 8 (exportierbare Ansichten) ist F-15.14 zugeordnet und noch nicht umgesetzt; das Kriterium gilt erst mit F-15.14 als vollständig erfüllt, daher `review`.
+- Bearbeiter: Claude · Nachweise: [docs/reference/ux-rules.md](../../reference/ux-rules.md) ordnet jeder Regel Umsetzung und Test zu. Neu sind die Tests für Suche und Filter (`App.test.tsx`), für Bewegung ohne Dauerblinken (`uxRules.test.ts`) und für die Fehleranzeige nach einem Klick (`verification.test.tsx`); die Regeln 1, 3, 5 und 6 waren schon durch bestehende Tests belegt. Der Benutzer hat die Umsetzung geprüft und entschieden, Regel 8 als Kriterium an F-15.14 zu übergeben. Erneuter Lauf am 2026-12-01: `pnpm test` 311 bestanden, `pnpm format:check` und `pnpm typecheck` sauber; ein Lint-Skript hat `web/` nicht.
 
-Die acht UX-Regeln aus UI §14.4: lesbare Notation über KaTeX, Suche und Filter immer verfügbar, Selektion bleibt beim Ansichtswechsel erhalten, dosierte Aktualisierungen ohne Dauerblinken, Bestätigung von Mehrfachaktionen mit Backendbestätigung, klare Trennung von Live und Replay, Fehlermeldungen und Voraussetzungen mit wenigen Klicks erreichbar und exportierbare Ansichten (F-15.14).
+Die ersten sieben UX-Regeln aus UI §14.4: lesbare Notation über KaTeX, Suche und Filter immer verfügbar, Selektion bleibt beim Ansichtswechsel erhalten, dosierte Aktualisierungen ohne Dauerblinken, Bestätigung von Mehrfachaktionen mit Backendbestätigung, klare Trennung von Live und Replay sowie Fehlermeldungen und Voraussetzungen mit wenigen Klicks erreichbar. Die achte Regel, exportierbare Ansichten, wird mit F-15.14 umgesetzt und geprüft.
 
-- [ ] Jede Regel hat einen UI-Test oder eine dokumentierte manuelle Prüfung.
+- [x] Jede der Regeln 1 bis 7 hat einen UI-Test oder eine dokumentierte manuelle Prüfung.
 
 ### F-15.11 Research Overview
 
@@ -214,6 +214,7 @@ Paketierung für Windows und Linux über einen Desktop-Wrapper oder eine Flutter
 Graphen, Plots und Tabellen lassen sich für Dokumentation und Publikationen als SVG, PNG oder CSV exportieren.
 
 - [ ] Ein exportierter Proof Graph enthält Statuslabels und nicht nur Farben.
+- [ ] Regel 8 aus UI §14.4 (exportierbare Ansichten) hat einen UI-Test oder eine dokumentierte manuelle Prüfung, eingetragen in [docs/reference/ux-rules.md](../../reference/ux-rules.md).
 
 ### F-15.15 Komponenten auf die Zustandsschicht umstellen
 
