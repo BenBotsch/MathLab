@@ -83,7 +83,7 @@ _AGENT_EVENTS = frozenset(
 ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
     AgentRole.TACTIC_GENERATOR: RolePermissions(
         AgentRole.TACTIC_GENERATOR,
-        frozenset({"proof.step.proposed", "proof.step.rejected"}),
+        frozenset({"proof.goal.created", "proof.step.proposed", "proof.step.rejected"}),
         (
             ToolGrant(Tool.MODEL_COMPLETE),
             ToolGrant(Tool.LEAN_VERIFY),

@@ -269,8 +269,10 @@ class AgentContext:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
         self._orchestrator._enqueue(task.model_copy(update={"parent_task_id": self.task.task_id}))
 
-    def emit(self, type_: str, payload: Payload) -> None:
+    def emit(self, type_: str, payload: Payload, *, proof_node_id: UUID | None = None) -> None:
         """Write an event of this agent's work, e.g. ``proof.step.proposed``.
+
+        ``proof_node_id`` puts the event on a node of the proof graph (F-08.13).
 
         Raises:
             ValueError: For an event type the orchestrator writes itself.
@@ -278,7 +280,9 @@ class AgentContext:
         if type_ in ORCHESTRATOR_EVENTS:
             raise ValueError(f"{type_} is written by the orchestrator, not by an agent")
         check_emit(self.role, self.task.agent_id, type_)
-        self._orchestrator._emit(type_, payload, agent_id=self.task.agent_id)
+        self._orchestrator._emit(
+            type_, payload, agent_id=self.task.agent_id, proof_node_id=proof_node_id
+        )
 
     def record_usage(self, operation: str, **measured: float | int | str | None) -> None:
         """Write ``usage.recorded`` for one call of this agent (F-23.05).
@@ -828,7 +832,14 @@ class Orchestrator:
             agent_id=agent_id,
         )
 
-    def _emit(self, type_: str, payload: Payload, *, agent_id: str | None = None) -> None:
+    def _emit(
+        self,
+        type_: str,
+        payload: Payload,
+        *,
+        agent_id: str | None = None,
+        proof_node_id: UUID | None = None,
+    ) -> None:
         event = self._sink.append(
             EventDraft(
                 event_id=uuid4(),
@@ -840,6 +851,7 @@ class Orchestrator:
                 payload=payload.model_dump(mode="json"),
                 problem_id=self.run.problem_id,
                 agent_id=agent_id,
+                proof_node_id=proof_node_id,
             )
         )
         self._results.apply(event)

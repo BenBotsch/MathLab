@@ -302,3 +302,37 @@ def test_odd_sum_run_is_verified_by_the_real_lean_checker(tmp_path: Path) -> Non
         [verified] = [e for e in events if e["type"] == "proof.step.verified"]
         archive = client.get(f"{API_PREFIX}/artifacts/{verified['payload']['artifact']}")
         assert archive.status_code == 200 and archive.content
+
+
+def proof_graph_of(tmp_path: Path, model: Any = None) -> dict[str, Any]:
+    _, bus, runs, commands, backend = system(tmp_path, model=model)
+    app = create_app(backend, bus, commands, runs)
+    with TestClient(app) as client:
+        r = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        run_id = UUID(r.json()["run_id"])
+        assert client.portal is not None
+        client.portal.call(runs.wait, run_id)
+        graph: dict[str, Any] = client.get(f"{API_PREFIX}/runs/{run_id}/proof-graph").json()
+        return graph["graph"]
+
+
+def test_odd_sum_run_has_a_proof_graph_rooted_at_the_target(tmp_path: Path) -> None:
+    """F-08.13: the run's proof graph is not empty, its root is the target statement."""
+    graph = proof_graph_of(tmp_path)
+    task = next(t for t in load_golden().tasks if t.id == ODD_SUM)
+    [(root_id, root)] = graph["nodes"].items()
+    assert root["parent_node_id"] is None
+    assert root["goal"] == task.lean_statement
+    assert root["status"] == "VERIFIED"
+    assert graph["steps"]
+    assert all(s["proof_node_id"] == root_id for s in graph["steps"].values())
+    assert any(s["verification"] == "VERIFIED" for s in graph["steps"].values())
+
+
+def test_a_node_without_checker_proof_is_not_verified(tmp_path: Path) -> None:
+    """F-08.13: only proofs the checker accepted mark a node VERIFIED."""
+    graph = proof_graph_of(tmp_path, model=lambda task: FakeModelAdapter(["by sorry"] * 8))
+    [root] = graph["nodes"].values()
+    assert root["status"] != "VERIFIED"
+    assert graph["steps"]
+    assert all(s["verification"] == "REJECTED" for s in graph["steps"].values())

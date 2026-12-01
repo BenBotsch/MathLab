@@ -32,7 +32,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.10 | Alternative Beweise und Methodendiversität | `todo` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `ready` | P1 | M2 |
-| F-08.13 | Proof-Node-Events aus dem Agentenablauf | `ready` | P1 | M2 |
+| F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 
 ## Features
 
@@ -188,12 +188,12 @@ Beim Umsetzen von F-08.03 aufgefallen: `SelectRequest` enthält nur Zieltexte un
 
 ### F-08.13 Proof-Node-Events aus dem Agentenablauf
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.02, F-14.12
 - Quelle: ARCH §8; UI §4.1. Angelegt am 2026-11-27 bei der Arbeit an F-14.12: Ein über `POST /runs` gestarteter Run endet mit `proof.step.verified`, aber `GET /runs/{run_id}/proof-graph` bleibt leer.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der Tactic Generator (`src/mathlab/tactic_generator.py`) öffnet ohne `proof_node_id` im Task-Input einen Wurzelknoten mit `proof.goal.created` (Ziel = aktuelles Goal, sonst die Lean-Zielaussage) und trägt diesen Knoten im Envelope-Feld `proof_node_id` jedes `proof.step.proposed` und `proof.step.rejected`. Mit `proof_node_id` im Input arbeitet er auf diesem Knoten, ohne ihn neu anzulegen. Der Knoten bleibt über Pause und Neustart der Aufgabe erhalten. `AgentContext.emit` und `Orchestrator._emit` reichen `proof_node_id` durch; die Rolle `TACTIC_GENERATOR` darf `proof.goal.created` schreiben (`src/mathlab/permissions.py`). Kein Agent setzt einen Knotenstatus: `VERIFIED` ergibt sich in `ProofGraphProjection` nur aus `proof.step.verified` des Verification Agents. Annahme: Statt der im Text genannten `proof.node.*`-Events wird der bestehende Typ `proof.goal.created` verwendet, ein neuer Eventtyp war nicht nötig. Tests in `tests/test_api_runs.py`: `test_odd_sum_run_has_a_proof_graph_rooted_at_the_target` (Odd-Sum über `POST /runs`, genau ein Wurzelknoten mit der Zielaussage, `VERIFIED`, alle Schritte am Knoten) und `test_a_node_without_checker_proof_is_not_verified` (nur `sorry`-Vorschläge: Knoten nicht `VERIFIED`, alle Schritte `REJECTED`). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1275 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Tactic Generator und Verification Agent schreiben bisher nur `proof.step.*`-Events. Für den Proof-Graph braucht es `proof.node.*`-Events für Zielaussage, Teilziele und Schritte, ohne dass ein Agent einen Knoten auf `VERIFIED` setzt.
 
-- [ ] Ein Odd-Sum-Run über `POST /runs` liefert einen nicht leeren Proof-Graph, dessen Wurzel die Zielaussage ist.
-- [ ] `VERIFIED` erscheint im Graph nur für Knoten mit Prüfnachweis.
+- [x] Ein Odd-Sum-Run über `POST /runs` liefert einen nicht leeren Proof-Graph, dessen Wurzel die Zielaussage ist.
+- [x] `VERIFIED` erscheint im Graph nur für Knoten mit Prüfnachweis.

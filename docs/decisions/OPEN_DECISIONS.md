@@ -12,7 +12,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-06 | Artefaktspeicher | `decided` ([ADR-0006](adr-0006-artefaktspeicher.md)) | F-02.07 |
 | OD-07 | Golden-Problemliste für M1 | `decided` ([ADR-0007](adr-0007-golden-problemliste-m1.md)) | F-11.03, F-11.04 |
 | OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
-| OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `open` | F-20.14 |
+| OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -74,7 +74,7 @@ A hält die Zuordnung zu Knoten und Version am einfachsten prüfbar. Die Entsche
 
 ## OD-09 Beweissuche in einem über `POST /runs` gestarteten Run
 
-Offen. Erfasst 2026-12-01 bei F-20.14.
+Entschieden am 2026-12-01 für Option A, siehe [ADR-0009](adr-0009-beweissuche-im-run.md). Erfasst 2026-12-01 bei F-20.14.
 
 F-20.13 und F-20.04 wirken auf den Budget-Controller einer Beweissuche und auf neue Zweige. Ein über `POST /runs` gestarteter Run (`prepare_run` in `src/mathlab/golden_suite.py`) führt aber keine Suche über Zweige aus. Der Tactic Generator schlägt nacheinander Beweise vor, und der Verification Agent prüft sie. `SearchSession` (F-08.05) gibt es nur als eigenständige Komponente mit einem `Expander`, für den es keine Umsetzung mit Modell und Prüfer gibt. Außerdem schreibt `SearchSession` selbst `run.paused`, `run.resumed` und `budget.updated`. Im Orchestrator dürfen nur Orchestrator-Events diese Typen schreiben.
 

@@ -11,7 +11,13 @@ The generator never claims verification. A proof the checker accepted is reporte
 which records the checker result; only then can the proof count as ``VERIFIED``.
 
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement`` and
-``attempt_id``; optional ``goal`` (the current proof state, default the statement).
+``attempt_id``; optional ``goal`` (the current proof state, default the statement) and
+``proof_node_id`` (the node of the proof graph the task works on).
+
+Without ``proof_node_id`` the generator opens a root node with ``proof.goal.created`` for
+the goal. Every proposal and rejection carries that node in the envelope, so the proof graph
+of the run shows the node and the Verification Agent's ``proof.step.verified`` marks it
+``VERIFIED`` (F-08.13).
 """
 
 import hashlib
@@ -23,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
-from mathlab.core.event_types import ProofStepProposed, ProofStepRejected
+from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
 from mathlab.core.run import WorkflowStep
 from mathlab.failures import classify
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
@@ -52,6 +58,7 @@ class TacticInput(BaseModel):
     lean_statement: str = Field(min_length=1)
     attempt_id: UUID
     goal: str | None = None
+    proof_node_id: UUID | None = None
 
 
 def extract_proof(text: str) -> str:
@@ -80,6 +87,8 @@ class _Progress:
     feedback: str | None = None
     pending: tuple[UUID, str] | None = None
     """A proposal already written as ``proof.step.proposed`` but not yet judged."""
+    node: UUID | None = None
+    """The proof node the task works on, once known or written."""
 
 
 class TacticGenerator:
@@ -124,6 +133,18 @@ class TacticGenerator:
         # here lets the rerun continue at its checkpoint: same count, same feedback, and a
         # proposal already written is verified instead of asked for again (F-20.01).
         progress = self._progress.setdefault(task.task_id, _Progress())
+        if progress.node is None:
+            if data.proof_node_id is None:
+                node = uuid4()
+                ctx.emit(
+                    "proof.goal.created",
+                    ProofGoalCreated(proof_node_id=node, goal=goal),
+                    proof_node_id=node,
+                )
+                progress.node = node
+            else:
+                progress.node = data.proof_node_id
+        node = progress.node
         while progress.proposals < self.max_proposals or progress.pending is not None:
             if progress.pending is None:
                 await ctx.checkpoint()
@@ -156,6 +177,7 @@ class TacticGenerator:
                         sources=(),
                         library_references=(),
                     ),
+                    proof_node_id=node,
                 )
                 progress.proposals += 1
                 progress.pending = (step_id, proof)
@@ -194,6 +216,7 @@ class TacticGenerator:
                     message=progress.feedback,
                     state_after_fingerprint=None,
                 ),
+                proof_node_id=node,
             )
         del self._progress[task.task_id]
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
