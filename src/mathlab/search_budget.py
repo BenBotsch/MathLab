@@ -244,6 +244,10 @@ class SearchBudgetController:
 
     # -- priorities ----------------------------------------------------------------------------
 
+    def knows(self, branch_id: UUID) -> bool:
+        """Whether ``branch_id`` was charged or prioritized in this search (F-20.13)."""
+        return branch_id in self._known()
+
     def priority(self, branch_id: UUID) -> BranchPriority:
         return self._priorities.get(branch_id, BranchPriority.NORMAL)
 

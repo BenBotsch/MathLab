@@ -47,6 +47,7 @@ COMMAND_RIGHTS: Mapping[str, Right] = {
     "run.stop": Right.RUN_STOP,
     "run.budget": Right.BUDGET_CHANGE,
     "branch.investigate": Right.RUN_CONTROL,
+    "branch.prioritize": Right.RUN_CONTROL,
 }
 """Right each command type needs; a command type without an entry is never allowed."""
 

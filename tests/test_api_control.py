@@ -97,6 +97,9 @@ class FakeController:
     def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
         self.calls.append(f"budget:{dict(limits)}:{reason}")
 
+    def prioritize(self, branch_id: UUID, priority: Any, reason: str | None = None) -> None:
+        self.calls.append(f"prioritize:{branch_id}:{priority}:{reason}")
+
     def investigate(self, parent_branch_id: UUID, **fields: Any) -> UUID:
         self.calls.append(f"investigate:{parent_branch_id}:{sorted(fields.items())}")
         return uuid4()

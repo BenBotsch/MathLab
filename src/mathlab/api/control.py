@@ -5,7 +5,7 @@ carries the run status and the new state version, or with a typed error. The rou
 separate from the read endpoints (UI §5.3); the UI shows a state such as "paused" only after
 the acknowledgement (UI §10.2).
 
-Command types; all but ``branch.investigate`` are run-wide:
+Command types; all but ``branch.investigate`` and ``branch.prioritize`` are run-wide:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -25,6 +25,11 @@ Command types; all but ``branch.investigate`` are run-wide:
   positive number within the runtime quota, ``parameters.reason`` is optional. The run writes
   ``branch.investigation.requested`` with a new branch id and starts a linked attempt; a profile
   without an agent is a ``CONFLICT``.
+* ``branch.prioritize``: needs a running or paused run and ``branch_id`` (UI §10.1; F-20.13).
+  ``parameters.priority`` is ``LOW``, ``NORMAL`` or ``HIGH``, ``parameters.reason`` is
+  optional. The run shares the branch budget of its proof search anew and writes
+  ``branch.prioritized`` with the old and new budget. A branch unknown to the search, an
+  unchanged priority or a run without proof search is a ``CONFLICT``.
 
 Any other type is rejected. In particular there is no command that sets a verification status:
 only the verification backend sets ``VERIFIED`` (WORKFLOW invariant).
@@ -71,9 +76,9 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandRejected
 from mathlab.core.primitives import JsonObject
-from mathlab.core.run import Run, RunStatus
+from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
-from mathlab.orchestrator import BudgetChangeError, InvestigationError
+from mathlab.orchestrator import BranchPriorityError, BudgetChangeError, InvestigationError
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -116,6 +121,12 @@ class RunController(Protocol):
         reason: str | None = None,
     ) -> UUID:
         """Raises ``InvestigationError`` if the run cannot start the attempt."""
+        ...
+
+    def prioritize(
+        self, branch_id: UUID, priority: BranchPriority, reason: str | None = None
+    ) -> object:
+        """Raises ``BranchPriorityError`` if the run cannot change the priority."""
         ...
 
 
@@ -163,7 +174,7 @@ class CommandAck(BaseModel):
 
 
 COMMAND_TYPES = frozenset(
-    {"run.pause", "run.resume", "run.stop", "run.budget", "branch.investigate"}
+    {"run.pause", "run.resume", "run.stop", "run.budget", "branch.investigate", "branch.prioritize"}
 )
 _REQUIRED_STATUS = {
     "run.pause": {RunStatus.RUNNING},
@@ -171,6 +182,7 @@ _REQUIRED_STATUS = {
     "run.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
     "run.budget": {RunStatus.RUNNING, RunStatus.PAUSED},
     "branch.investigate": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "branch.prioritize": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 _INTEGER_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
@@ -289,6 +301,12 @@ class CommandService:
                 raise _RejectedError(
                     ErrorType.VALIDATION_ERROR, "branch.investigate needs branch_id and no agent_id"
                 )
+        elif request.type == "branch.prioritize":
+            if request.branch_id is None or request.agent_id or request.proof_node_id:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR,
+                    "branch.prioritize needs branch_id and no agent_id or proof_node_id",
+                )
         elif request.branch_id or request.agent_id or request.proof_node_id:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"{request.type} applies to the whole run"
@@ -325,6 +343,13 @@ class CommandService:
                     **self._investigation(request.parameters),
                 )
             except InvestigationError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "branch.prioritize":
+            assert request.branch_id is not None
+            priority, reason = _priority(request.parameters)
+            try:
+                controller.prioritize(request.branch_id, priority, reason)
+            except BranchPriorityError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         else:
             if request.parameters.get("confirm") is not True:
@@ -417,6 +442,21 @@ class CommandService:
         if self._bus is not None:
             return await self._bus.publish(draft)
         return await asyncio.to_thread(self._sink.append, draft)
+
+
+def _priority(parameters: JsonObject) -> tuple[BranchPriority, str | None]:
+    """Validate ``branch.prioritize`` parameters (F-20.13)."""
+    raw = parameters.get("priority")
+    if not isinstance(raw, str) or raw not in BranchPriority.__members__:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.priority must be LOW, NORMAL or HIGH"
+        )
+    reason = parameters.get("reason")
+    if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.reason must be a non-empty string"
+        )
+    return BranchPriority(raw), reason
 
 
 def _sender(principal: Principal) -> dict[str, str]:

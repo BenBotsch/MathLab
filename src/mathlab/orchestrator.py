@@ -49,6 +49,7 @@ from mathlab.core.event_types import (
     AgentToolCalled,
     AgentToolFinished,
     BranchInvestigationRequested,
+    BranchPrioritized,
     BudgetUpdated,
     Payload,
     QuotaExceeded,
@@ -61,11 +62,19 @@ from mathlab.core.event_types import (
     UsageRecorded,
 )
 from mathlab.core.primitives import JsonObject
-from mathlab.core.run import Run, RunBudget, RunStatus, StopReason, WorkflowStep
+from mathlab.core.run import (
+    BranchPriority,
+    Run,
+    RunBudget,
+    RunStatus,
+    StopReason,
+    WorkflowStep,
+)
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
 from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import AgentRole, Tool, check_emit, check_tool
+from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace, current_trace_id
 
@@ -84,6 +93,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "quota.exceeded",
         "budget.updated",
         "branch.investigation.requested",
+        "branch.prioritized",
         "run.created",
         "run.paused",
         "run.resumed",
@@ -310,6 +320,10 @@ _CHANGEABLE_LIMITS = frozenset(
 """Limits a person may change during a run (F-20.02): time, tokens and compute."""
 
 
+class BranchPriorityError(ValueError):
+    """A priority change the run cannot take (F-20.13)."""
+
+
 class InvestigationError(ValueError):
     """A new linked attempt the run cannot take (F-20.04)."""
 
@@ -336,6 +350,7 @@ class Orchestrator:
         created: RunCreated | None = None,
         reference_solution: str | None = None,
         investigators: Mapping[str, str] | None = None,
+        search_budget: SearchBudgetController | None = None,
     ) -> None:
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
@@ -369,6 +384,7 @@ class Orchestrator:
         self._created = created
         self._reference = reference_solution
         self._investigators = dict(investigators or {})
+        self._search_budget = search_budget
 
     # -- public control ---------------------------------------------------------------------
 
@@ -490,6 +506,33 @@ class Orchestrator:
                 reason=reason,
             ),
         )
+
+    def prioritize(
+        self, branch_id: UUID, priority: BranchPriority, reason: str | None = None
+    ) -> BranchPrioritized:
+        """Change the priority of a branch of the run's proof search (UI §10.1; F-20.13).
+
+        ``search_budget`` is the budget controller of the proof search this run drives. The
+        orchestrator writes the returned ``branch.prioritized`` to the run log, so that
+        controller must not write it to the run log itself.
+
+        Raises:
+            BranchPriorityError: The run has ended or has no proof search, the branch is unknown
+                to the search, or it already has ``priority``.
+        """
+        if self._final is not None:
+            raise BranchPriorityError("run has ended")
+        search = self._search_budget
+        if search is None:
+            raise BranchPriorityError("run has no proof search")
+        if not search.knows(branch_id):
+            raise BranchPriorityError(f"branch {branch_id} is unknown to the proof search")
+        try:
+            payload = search.prioritize(branch_id, priority, reason)
+        except ValueError as error:
+            raise BranchPriorityError(str(error)) from None
+        self._emit("branch.prioritized", payload)
+        return payload
 
     def investigate(
         self,
@@ -836,6 +879,7 @@ __all__ = [
     "AgentQuotaExceededError",
     "AgentStoppedError",
     "AgentTask",
+    "BranchPriorityError",
     "BudgetChangeError",
     "EventSink",
     "InvestigationError",

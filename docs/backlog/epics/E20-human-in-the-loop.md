@@ -32,7 +32,8 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
-| F-20.13 | Suchzweig über die Control API priorisieren | `todo` | P1 | M2 |
+| F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
+| F-20.14 | Beweissuche im laufenden Run anbinden | `todo` | P1 | M2 |
 
 ## Features
 
@@ -177,12 +178,24 @@ Bedienelement im Run-Header, das Modellaufrufe und Laufzeit über `run.budget` �
 
 ### F-20.13 Suchzweig über die Control API priorisieren
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.03
 - Quelle: UI §10.1 (Suchzweig, Priorität), §10.2
+- Bearbeiter: Claude · Nachweise: Kommando `branch.prioritize` in `src/mathlab/api/control.py` mit `branch_id` und `parameters.priority` (LOW, NORMAL, HIGH), optional `reason`; Recht `RUN_CONTROL` (`src/mathlab/access.py`). `Orchestrator.prioritize` ruft `SearchBudgetController.prioritize` des übergebenen Budget-Controllers der Beweissuche (`search_budget`) auf und schreibt `branch.prioritized` ins Run-Log; das Event ist jetzt ein Orchestrator-Event. `SearchBudgetController.knows` erkennt unbekannte Zweige. Ein unbekannter Zweig, eine unveränderte Priorität, ein Run ohne Beweissuche und ein beendeter Run ergeben `CONFLICT` mit Begründung, ungültige Parameter `VALIDATION_ERROR`. Annahmen: Recht `RUN_CONTROL`, weil die Quelle keines nennt. Die Beweissuche wird dem Orchestrator beim Start übergeben; dass ein Run der App sie tatsächlich startet und übergibt, folgt mit F-20.14. Tests: `tests/test_branch_prioritize_command.py` (9 Tests, darunter echter Orchestrator mit Budget-Controller: angenommenes Kommando mit altem und neuem Budget, Ablehnung unveränderter Priorität und unbekannten Zweigs mit Begründung, alle auditiert). `docs/reference/event-types.md` neu erzeugt. `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1273 bestanden, 62 übersprungen ohne Lean-Image) grün.
+
+Kommando `branch.prioritize` mit `branch_id` und `parameters.priority` (LOW, NORMAL, HIGH), das `SearchBudgetController.prioritize` der laufenden Beweissuche aufruft. Der Orchestrator erhält dazu den Budget-Controller der Beweissuche; die Anbindung im laufenden Run folgt mit F-20.14. Recht, Audit und `expected_state_version` folgen den übrigen Kommandos.
+
+- [x] Ein angenommenes Kommando erzeugt `branch.prioritized` mit altem und neuem Budget.
+- [x] Ein unbekannter Zweig oder eine unveränderte Priorität wird mit Begründung abgelehnt.
+
+### F-20.14 Beweissuche im laufenden Run anbinden
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.04, F-20.13
+- Quelle: UI §10.1, §10.3
 - Bearbeiter: offen · Nachweise: offen
 
-Kommando `branch.prioritize` mit `branch_id` und `parameters.priority` (LOW, NORMAL, HIGH), das `SearchBudgetController.prioritize` der laufenden Beweissuche aufruft. Voraussetzung ist, dass die Beweissuche (`SearchSession`) aus einem laufenden Run erreichbar ist; dafür gibt es noch kein Feature. Recht, Audit und `expected_state_version` folgen den übrigen Kommandos.
+Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren Budget-Controller als `search_budget` an den Orchestrator. Die Zuordnung von Modellprofilen zu Agenten (`investigators`) wird konfigurierbar. Die Suche schreibt `branch.prioritized` dann nicht selbst ins Run-Log, sondern nur der Orchestrator.
 
-- [ ] Ein angenommenes Kommando erzeugt `branch.prioritized` mit altem und neuem Budget.
-- [ ] Ein unbekannter Zweig oder eine unveränderte Priorität wird mit Begründung abgelehnt.
+- [ ] `branch.prioritize` und `branch.investigate` wirken auf einen über `POST /runs` gestarteten Run.
+- [ ] Jede Prioritätsänderung steht genau einmal im Run-Log.
