@@ -27,7 +27,14 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.access import AccessDeniedError, Principal, Right, authorize
+from mathlab.access import (
+    MAX_RUN_MODEL_CALLS,
+    MAX_RUN_RUNTIME_SECONDS,
+    AccessDeniedError,
+    Principal,
+    Right,
+    authorize,
+)
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
@@ -63,8 +70,8 @@ class StartRunRequest(_Body):
     """Body of ``POST /runs``."""
 
     golden_task_id: str = Field(min_length=1, description="Task id of the golden list.")
-    model_calls: int = Field(default=4, ge=1, le=100)
-    runtime_seconds: int = Field(default=300, ge=1, le=3600)
+    model_calls: int = Field(default=4, ge=1, le=MAX_RUN_MODEL_CALLS)
+    runtime_seconds: int = Field(default=300, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
 
 
 class StartedRun(_Body):
@@ -96,8 +103,8 @@ class GoldenSuiteRequest(_Body):
     ks: list[Annotated[int, Field(ge=1)]] = Field(
         default=[1], min_length=1, description="The k of Pass@k, each at least 1."
     )
-    model_calls: int = Field(default=4, ge=1, le=100)
-    runtime_seconds: int = Field(default=300, ge=1, le=3600)
+    model_calls: int = Field(default=4, ge=1, le=MAX_RUN_MODEL_CALLS)
+    runtime_seconds: int = Field(default=300, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
 
 
 class RunLauncher:

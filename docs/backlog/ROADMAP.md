@@ -62,7 +62,7 @@ Exit-Kriterien aus UI §20, Stufe 1:
 | [E17](epics/E17-inspector.md) | F-17.01, F-17.02, F-17.03, F-17.04, F-17.05 | F-17.06, F-17.09, F-17.11, F-17.13 | keine |
 | [E18](epics/E18-agent-explorer.md) | F-18.01, F-18.02 | F-18.03, F-18.04 | keine |
 | [E19](epics/E19-timeline-replay.md) | F-19.01, F-19.02, F-19.06, F-19.07, F-19.09 | F-19.04, F-19.05 | keine |
-| [E20](epics/E20-human-in-the-loop.md) | F-20.01, F-20.09, F-20.10 | F-20.02 | keine |
+| [E20](epics/E20-human-in-the-loop.md) | F-20.01, F-20.09, F-20.10 | F-20.02, F-20.12 | keine |
 | [E23](epics/E23-observability.md) | F-23.01, F-23.05 | keine | keine |
 | [E24](epics/E24-sicherheit-sandbox.md) | F-24.01, F-24.02, F-24.03, F-24.04, F-24.06, F-24.07, F-24.09 | keine | keine |
 
@@ -83,7 +83,7 @@ Die Stufen ergeben sich aus den Feature-Abhängigkeiten. Ein Feature einer Stufe
 | 8 | F-04.06, F-04.07, F-04.08, F-07.09, F-08.03, F-08.04, F-08.05, F-11.02, F-11.03, F-11.04, F-14.05, F-14.07, F-14.18, F-16.01, F-18.02, F-18.03, F-19.07, F-19.09, F-20.10, F-24.07 |
 | 9 | F-07.17, F-14.12, F-14.19, F-16.02, F-16.05, F-17.09, F-18.04, F-20.01, F-24.06 |
 | 10 | F-14.09, F-14.13, F-14.14, F-15.04, F-16.03, F-16.04, F-16.06, F-16.09, F-20.02, F-20.09 |
-| 11 | F-15.05, F-17.01, F-19.04 |
+| 11 | F-15.05, F-17.01, F-19.04, F-20.12 |
 | 12 | F-17.02, F-17.03, F-17.04, F-17.05, F-17.06 |
 
 ## M2

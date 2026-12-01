@@ -94,6 +94,9 @@ class FakeController:
     def stop(self) -> None:
         self.calls.append("stop")
 
+    def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
+        self.calls.append(f"budget:{dict(limits)}:{reason}")
+
 
 def body(run_id: UUID, type_: str = "run.pause", **overrides: Any) -> dict[str, Any]:
     return {

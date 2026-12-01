@@ -172,8 +172,25 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
         created=created,
         state_version=state.runs[run_id].state_version,
         run_metrics=_run_metrics(read, run_id, state.runs[run_id].last_sequence),
-        remaining=None if created is None else _remaining(created, metrics),
+        remaining=None
+        if created is None
+        else _remaining(_current_limits(read, run_id, created), metrics),
     )
+
+
+def _current_limits(read: ReadBackend, run_id: UUID, created: RunCreated) -> RunCreated:
+    """Limits of ``run.created`` with every later run-wide budget change applied (F-20.02)."""
+    changes: dict[str, object] = {}
+    for event in read.events.read(run_id):
+        if event.type != "budget.updated" or event.payload.get("branch_id") is not None:
+            continue
+        limits = event.payload.get("limits")
+        if isinstance(limits, dict):
+            changes |= {k: v for k, v in limits.items() if k in _CREATED_LIMITS}
+    return created.model_copy(update=changes) if changes else created
+
+
+_CREATED_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
 
 def _run_metrics(read: ReadBackend, run_id: UUID, until: int) -> RunMetrics:

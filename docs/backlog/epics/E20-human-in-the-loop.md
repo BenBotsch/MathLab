@@ -21,8 +21,8 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-20.01 | Pause, Resume und Stop | `done` | P0 | M1 |
-| F-20.02 | Budgetänderungen | `ready` | P1 | M1 |
-| F-20.03 | Suchzweig priorisieren | `todo` | P1 | M2 |
+| F-20.02 | Budgetänderungen | `done` | P1 | M1 |
+| F-20.03 | Suchzweig priorisieren | `ready` | P1 | M2 |
 | F-20.04 | Neuer verknüpfter Versuch | `todo` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
@@ -31,6 +31,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
+| F-20.12 | Budgetänderung in der Research Shell | `ready` | P1 | M1 |
 
 ## Features
 
@@ -48,18 +49,18 @@ Kommandos `run.pause`, `run.resume` und `run.stop` als Zustandswechsel durch den
 
 ### F-20.02 Budgetänderungen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-20.01, F-08.04
 - Quelle: UI §18.3 (Budgetänderung), §21 (Epic UI-07)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Kommando `run.budget` der Control API (`src/mathlab/api/control.py`) mit `parameters.limits` und optionalem `reason`, Recht `BUDGET_CHANGE` (`src/mathlab/access.py`), erlaubt in `RUNNING` und `PAUSED`. `Orchestrator.change_budget` übernimmt die Limits, verschiebt die Laufzeitfrist des laufenden Runs und schreibt `budget.updated` mit `limits` und `reason`; `GET /runs/{id}` rechnet `remaining` mit den geänderten Limits. Annahme zur Quote, da F-24.06 nur Startlimits kennt: `DEFAULT_BUDGET_QUOTA` begrenzt Modellaufrufe auf 100 und Laufzeit auf 3600 s, dieselben Obergrenzen wie beim Start eines Runs. Felder ohne Quote (Token, CPU, GPU) sind nicht änderbar und werden abgelehnt; Quoten pro Benutzer folgen mit F-24.10. Eine Änderung über der Quote endet als `VALIDATION_ERROR` mit Begründung wie „max_model_calls 51 exceeds the quota of 50“ und auditiertem `command.rejected`; ein Limit unter dem Verbrauch oder ein beendeter Run endet als `CONFLICT`. Die Oberfläche folgt mit F-20.12. Tests: `tests/test_budget_change.py` (15 Tests: Quote, Felder ohne Quote, fehlerhafte Parameter, Recht, beendeter Run, echter Orchestrator, verlängerte Laufzeit), `tests/test_api_read.py` (verbleibendes Budget nach Änderung). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1237 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Budget eines Runs für Zeit, Token und Rechenressourcen erhöhen oder senken, begrenzt durch Quoten aus F-24.06.
 
-- [ ] Eine Änderung über der Quote wird mit Begründung abgelehnt.
+- [x] Eine Änderung über der Quote wird mit Begründung abgelehnt.
 
 ### F-20.03 Suchzweig priorisieren
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.02, F-08.04
 - Quelle: UI §10.1 (Suchzweig, Priorität), §20 (Stufe 2, Suchzweig-Priorisierung)
 - Bearbeiter: offen · Nachweise: offen
@@ -159,3 +160,16 @@ Jedes Kommando wird gegen die Rolle des Absenders geprüft. Audit-Events enthalt
 Das System kann einen Menschen anfordern, etwa bei mehrdeutiger Formalisierung oder abweichenden unabhängigen Formalisierungen. Die Anfrage erscheint als Aufgabe in der Oberfläche und blockiert nur den betroffenen Zweig.
 
 - [ ] Eine Eskalation ist als Event mit Grund und betroffenem Knoten sichtbar.
+
+### F-20.12 Budgetänderung in der Research Shell
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-20.02, F-20.09
+- Quelle: UI §10.2, §18.3 (Budgetänderung)
+- Bearbeiter: offen · Nachweise: offen
+
+Bedienelement im Run-Header, das Modellaufrufe und Laufzeit über `run.budget` ändert. Eine Erhöhung ab dem Doppelten des bisherigen Limits verlangt die Bestätigung aus F-20.09. Eine Ablehnung zeigt die Begründung des Servers.
+
+- [ ] Der neue Wert erscheint erst nach Backendbestätigung.
+- [ ] Eine große Erhöhung sendet erst nach Bestätigung ein Kommando.
+- [ ] Eine Ablehnung über der Quote zeigt ihre Begründung.

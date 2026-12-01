@@ -45,6 +45,7 @@ COMMAND_RIGHTS: Mapping[str, Right] = {
     "run.pause": Right.RUN_CONTROL,
     "run.resume": Right.RUN_CONTROL,
     "run.stop": Right.RUN_STOP,
+    "run.budget": Right.BUDGET_CHANGE,
 }
 """Right each command type needs; a command type without an entry is never allowed."""
 
@@ -59,6 +60,35 @@ class Principal:
 
 LOCAL_PROFILE = Principal(name="local", role=HumanRole.ADMIN)
 """Single-user profile of M1."""
+
+
+@dataclass(frozen=True)
+class BudgetQuota:
+    """Highest limit a person may give a run, per ``RunBudget`` field (F-20.02, UI §18.3).
+
+    A field without a quota (``None``) cannot be changed through the Control API at all, so no
+    user action can raise an unbounded resource. Per-user quotas follow with F-24.10.
+    """
+
+    max_model_calls: int | None = None
+    max_tokens: int | None = None
+    max_runtime_seconds: int | None = None
+    max_cpu_seconds: float | None = None
+    max_gpu_seconds: float | None = None
+
+    def limit(self, field: str) -> int | float | None:
+        """Quota of ``field``; ``None`` if it has none or is no budget field."""
+        value: int | float | None = getattr(self, field, None)
+        return value
+
+
+MAX_RUN_MODEL_CALLS = 100
+MAX_RUN_RUNTIME_SECONDS = 3600
+
+DEFAULT_BUDGET_QUOTA = BudgetQuota(
+    max_model_calls=MAX_RUN_MODEL_CALLS, max_runtime_seconds=MAX_RUN_RUNTIME_SECONDS
+)
+"""Quota of M1: the same upper bounds as a run start through ``POST /runs``."""
 
 
 class AccessDeniedError(PermissionError):
@@ -86,9 +116,13 @@ def authorize_command(principal: Principal, command_type: str) -> None:
 
 __all__ = [
     "COMMAND_RIGHTS",
+    "DEFAULT_BUDGET_QUOTA",
     "LOCAL_PROFILE",
+    "MAX_RUN_MODEL_CALLS",
+    "MAX_RUN_RUNTIME_SECONDS",
     "ROLE_RIGHTS",
     "AccessDeniedError",
+    "BudgetQuota",
     "HumanRole",
     "Principal",
     "Right",

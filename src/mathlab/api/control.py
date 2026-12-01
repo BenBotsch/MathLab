@@ -13,6 +13,12 @@ Command types of M1, all run-wide:
   stopping is destructive (UI §10.2). The run ends with ``run.completed`` (``CANCELLED``) once
   the orchestrator has wound its agents down, so the acknowledgement still names the status
   at the time of the request.
+* ``run.budget``: needs a running or paused run; ``parameters.limits`` maps budget fields
+  (``max_model_calls``, ``max_tokens``, ``max_runtime_seconds``, ``max_cpu_seconds``,
+  ``max_gpu_seconds``) to their new value, ``parameters.reason`` is optional (F-20.02). A value
+  above the ``BudgetQuota`` is rejected as ``VALIDATION_ERROR`` naming the quota, and a field
+  without a quota cannot be changed. A value below what the run used already is a ``CONFLICT``.
+  The run writes ``budget.updated`` with the new limits.
 
 Any other type is rejected. In particular there is no command that sets a verification status:
 only the verification backend sets ``VERIFIED`` (WORKFLOW invariant).
@@ -45,7 +51,14 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.access import LOCAL_PROFILE, AccessDeniedError, Principal, authorize_command
+from mathlab.access import (
+    DEFAULT_BUDGET_QUOTA,
+    LOCAL_PROFILE,
+    AccessDeniedError,
+    BudgetQuota,
+    Principal,
+    authorize_command,
+)
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
@@ -54,6 +67,7 @@ from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandReje
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus
 from mathlab.core.secrets import redact
+from mathlab.orchestrator import BudgetChangeError
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -80,6 +94,10 @@ class RunController(Protocol):
     async def resume(self) -> None: ...
 
     def stop(self) -> None: ...
+
+    def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
+        """Raises ``BudgetChangeError`` if the run cannot take the new limits."""
+        ...
 
 
 class CommandRequest(BaseModel):
@@ -125,12 +143,14 @@ class CommandAck(BaseModel):
     duplicate: bool = Field(description="True if this repeats the answer to an earlier send.")
 
 
-COMMAND_TYPES = frozenset({"run.pause", "run.resume", "run.stop"})
+COMMAND_TYPES = frozenset({"run.pause", "run.resume", "run.stop", "run.budget"})
 _REQUIRED_STATUS = {
     "run.pause": {RunStatus.RUNNING},
     "run.resume": {RunStatus.PAUSED},
     "run.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "run.budget": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
+_INTEGER_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
 
 class _RejectedError(Exception):
@@ -152,8 +172,13 @@ class CommandService:
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         bus: ResearchEventBus | None = None,
+        quota: BudgetQuota = DEFAULT_BUDGET_QUOTA,
     ) -> None:
-        """Audit events go through ``bus`` if given, so the live stream shows them."""
+        """Audit events go through ``bus`` if given, so the live stream shows them.
+
+        ``quota`` bounds every ``run.budget`` change (F-20.02).
+        """
+        self._quota = quota
         self._sink = sink
         self._bus = bus
         self._controllers = controllers
@@ -258,6 +283,12 @@ class CommandService:
             await controller.pause(reason)
         elif request.type == "run.resume":
             await controller.resume()
+        elif request.type == "run.budget":
+            limits, reason = self._budget_change(request.parameters)
+            try:
+                controller.change_budget(limits, reason)
+            except BudgetChangeError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         else:
             if request.parameters.get("confirm") is not True:
                 raise _RejectedError(
@@ -265,6 +296,37 @@ class CommandService:
                 )
             controller.stop()
         return controller.run.status
+
+    def _budget_change(self, parameters: JsonObject) -> tuple[dict[str, int | float], str | None]:
+        """Validate ``run.budget`` parameters against the quota; the reason names the bound."""
+        reason = parameters.get("reason")
+        if reason is not None and not isinstance(reason, str):
+            raise _RejectedError(ErrorType.VALIDATION_ERROR, "parameters.reason must be a string")
+        raw = parameters.get("limits")
+        if not isinstance(raw, dict) or not raw:
+            raise _RejectedError(
+                ErrorType.VALIDATION_ERROR, "run.budget needs parameters.limits with a new limit"
+            )
+        limits: dict[str, int | float] = {}
+        for field, value in raw.items():
+            quota = self._quota.limit(field)
+            if quota is None:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, f"{field} has no quota and cannot be changed"
+                )
+            number = (int,) if field in _INTEGER_LIMITS else (int, float)
+            if isinstance(value, bool) or not isinstance(value, number) or value < 0:
+                kind = "an integer" if field in _INTEGER_LIMITS else "a number"
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, f"{field} must be {kind} of at least 0"
+                )
+            if value > quota:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR,
+                    f"{field} {value} exceeds the quota of {quota:g}",
+                )
+            limits[field] = value
+        return limits, reason
 
     async def _audit(
         self,

@@ -236,3 +236,18 @@ def test_without_backend_read_endpoints_are_unavailable() -> None:
     r = TestClient(create_app()).get(f"{API_PREFIX}/runs")
     assert r.status_code == 503 and r.json()["error"] == "UNAVAILABLE"
     assert r.json()["trace_id"] == r.headers[TRACE_HEADER]
+
+
+def test_remaining_budget_follows_a_changed_limit(tmp_path: Path) -> None:
+    log = Log()
+    log.add("run.created", created())
+    log.add("budget.updated", usage(2, 40, 4.0))
+    log.add(
+        "budget.updated",
+        usage(2, 40, 4.0) | {"limits": {"max_model_calls": 20, "max_runtime_seconds": 30}},
+    )
+    backend = ReadBackend(
+        MemoryEventLog([log]), InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path)
+    )
+    body = TestClient(create_app(backend)).get(f"{API_PREFIX}/runs/{log.run_id}").json()
+    assert body["remaining"] == {"model_calls": 18, "tokens": 60, "runtime_seconds": 26.0}

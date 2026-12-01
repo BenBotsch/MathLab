@@ -39,7 +39,7 @@ from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.event import EventEnvelope
@@ -60,7 +60,7 @@ from mathlab.core.event_types import (
     UsageRecorded,
 )
 from mathlab.core.primitives import JsonObject
-from mathlab.core.run import Run, RunStatus, StopReason, WorkflowStep
+from mathlab.core.run import Run, RunBudget, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
 from mathlab.model_adapter import InferenceConfig
@@ -300,6 +300,16 @@ class _Execution:
     requeue: bool = False
 
 
+_CHANGEABLE_LIMITS = frozenset(
+    {"max_model_calls", "max_tokens", "max_runtime_seconds", "max_cpu_seconds", "max_gpu_seconds"}
+)
+"""Limits a person may change during a run (F-20.02): time, tokens and compute."""
+
+
+class BudgetChangeError(ValueError):
+    """A budget change the run cannot take (F-20.02)."""
+
+
 class Orchestrator:
     """Runs the agents of one run. One instance serves one ``execute`` call."""
 
@@ -346,6 +356,7 @@ class Orchestrator:
         self._cpu: float | None = None
         self._gpu: float | None = None
         self._agent_usage: dict[UUID, dict[str, float]] = {}
+        self._runtime: asyncio.Timeout | None = None
         self._created = created
         self._reference = reference_solution
 
@@ -372,7 +383,8 @@ class Orchestrator:
             self._enqueue(task)
         self._started = self._monotonic()
         try:
-            async with asyncio.timeout(self.run.budget.max_runtime_seconds):
+            async with asyncio.timeout(self.run.budget.max_runtime_seconds) as runtime:
+                self._runtime = runtime
                 await self._loop()
         except TimeoutError:
             budget = self.run.budget
@@ -424,6 +436,61 @@ class Orchestrator:
     def stop(self) -> None:
         """End the run as ``CANCELLED``; ``execute`` ends all agents within ``control_timeout``."""
         self._finish(RunStatus.CANCELLED, StopReason.STOPPED)
+
+    def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
+        """Raise or lower limits of the run budget while it runs or is paused (F-20.02).
+
+        ``limits`` maps ``RunBudget`` fields to their new value. The change is written as
+        ``budget.updated`` with the new ``limits`` and ``reason``; a new runtime limit moves the
+        deadline of the running ``execute``. The caller checks quotas and rights.
+
+        Raises:
+            BudgetChangeError: The run has ended, a field is unknown or a limit would fall below
+                what the run has used already.
+        """
+        if self._final is not None:
+            raise BudgetChangeError("run has ended")
+        unknown = set(limits) - _CHANGEABLE_LIMITS
+        if unknown:
+            raise BudgetChangeError(f"limits cannot be changed: {', '.join(sorted(unknown))}")
+        used = self._used()
+        for field, value in limits.items():
+            spent = used[field]
+            if spent is not None and value < spent:
+                raise BudgetChangeError(f"{field} {value} is below the {spent:g} used")
+        try:
+            budget = RunBudget.model_validate(
+                self.run.budget.model_dump() | dict(limits), strict=False
+            )
+        except ValidationError as error:
+            raise BudgetChangeError(str(error.errors()[0]["msg"])) from None
+        self.run = self.run.model_copy(update={"budget": budget})
+        if "max_runtime_seconds" in limits and self._runtime is not None:
+            loop = asyncio.get_running_loop()
+            self._runtime.reschedule(
+                loop.time() + budget.max_runtime_seconds - (used["max_runtime_seconds"] or 0.0)
+            )
+        self._emit(
+            "budget.updated",
+            BudgetUpdated(
+                model_calls_used=self._model_calls,
+                tokens_used=self._tokens,
+                runtime_seconds_used=used["max_runtime_seconds"] or 0.0,
+                limits={k: getattr(budget, k) for k in sorted(limits)},
+                reason=reason,
+            ),
+        )
+
+    def _used(self) -> dict[str, float | None]:
+        """Consumption so far per changeable limit; ``None`` when not measured."""
+        runtime = max(0.0, self._monotonic() - self._started) if self._started else 0.0
+        return {
+            "max_model_calls": self._model_calls,
+            "max_tokens": self._tokens,
+            "max_runtime_seconds": runtime,
+            "max_cpu_seconds": self._cpu,
+            "max_gpu_seconds": self._gpu,
+        }
 
     # -- scheduling -------------------------------------------------------------------------
 
@@ -690,6 +757,7 @@ __all__ = [
     "AgentQuotaExceededError",
     "AgentStoppedError",
     "AgentTask",
+    "BudgetChangeError",
     "EventSink",
     "Orchestrator",
     "ReferenceSolutionHiddenError",
