@@ -32,7 +32,7 @@ import asyncio
 import logging
 import time
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -48,6 +48,7 @@ from mathlab.core.event_types import (
     AgentStatusChanged,
     AgentToolCalled,
     AgentToolFinished,
+    BranchInvestigationRequested,
     BudgetUpdated,
     Payload,
     QuotaExceeded,
@@ -82,6 +83,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "usage.recorded",
         "quota.exceeded",
         "budget.updated",
+        "branch.investigation.requested",
         "run.created",
         "run.paused",
         "run.resumed",
@@ -107,6 +109,8 @@ class AgentTask(BaseModel):
     workflow_step: WorkflowStep | None = None
     input: JsonObject = Field(default_factory=dict)
     parent_task_id: str | None = Field(default=None, min_length=1)
+    max_runtime_seconds: float | None = Field(default=None, gt=0)
+    """Time budget of this task alone (F-20.04); the agent is cancelled when it is spent."""
 
 
 class AgentStoppedError(Exception):
@@ -306,6 +310,10 @@ _CHANGEABLE_LIMITS = frozenset(
 """Limits a person may change during a run (F-20.02): time, tokens and compute."""
 
 
+class InvestigationError(ValueError):
+    """A new linked attempt the run cannot take (F-20.04)."""
+
+
 class BudgetChangeError(ValueError):
     """A budget change the run cannot take (F-20.02)."""
 
@@ -327,6 +335,7 @@ class Orchestrator:
         monotonic: Callable[[], float] = time.monotonic,
         created: RunCreated | None = None,
         reference_solution: str | None = None,
+        investigators: Mapping[str, str] | None = None,
     ) -> None:
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
@@ -359,6 +368,7 @@ class Orchestrator:
         self._runtime: asyncio.Timeout | None = None
         self._created = created
         self._reference = reference_solution
+        self._investigators = dict(investigators or {})
 
     # -- public control ---------------------------------------------------------------------
 
@@ -481,6 +491,64 @@ class Orchestrator:
             ),
         )
 
+    def investigate(
+        self,
+        parent_branch_id: UUID,
+        *,
+        strategy: str,
+        max_runtime_seconds: float,
+        model_profile: str,
+        proof_node_id: UUID | None = None,
+        reason: str | None = None,
+    ) -> UUID:
+        """Start a new attempt linked to ``parent_branch_id`` (UI §10.3; F-20.04).
+
+        ``model_profile`` names the agent through ``investigators``. The request is written as
+        ``branch.investigation.requested`` with the new branch id, then a task with its own time
+        budget is queued; a paused run starts it on resume. Nothing of the existing branch
+        changes: the agent writes the new attempt with its own events.
+
+        Returns:
+            The id of the new branch.
+
+        Raises:
+            InvestigationError: The run has ended or the profile has no agent.
+        """
+        if self._final is not None:
+            raise InvestigationError("run has ended")
+        agent_id = self._investigators.get(model_profile)
+        if agent_id is None or agent_id not in self._agents:
+            raise InvestigationError(f"model profile {model_profile!r} has no agent")
+        branch_id = uuid4()
+        task = AgentTask(
+            task_id=f"investigate-{branch_id}",
+            agent_id=agent_id,
+            input={
+                "branch_id": str(branch_id),
+                "parent_branch_id": str(parent_branch_id),
+                "proof_node_id": None if proof_node_id is None else str(proof_node_id),
+                "strategy": strategy,
+                "model_profile": model_profile,
+            },
+            max_runtime_seconds=max_runtime_seconds,
+        )
+        self._emit(
+            "branch.investigation.requested",
+            BranchInvestigationRequested(
+                branch_id=branch_id,
+                parent_branch_id=parent_branch_id,
+                proof_node_id=proof_node_id,
+                task_id=task.task_id,
+                agent_id=agent_id,
+                strategy=strategy,
+                max_runtime_seconds=max_runtime_seconds,
+                model_profile=model_profile,
+                reason=reason,
+            ),
+        )
+        self._enqueue(task)
+        return branch_id
+
     def _used(self) -> dict[str, float | None]:
         """Consumption so far per changeable limit; ``None`` when not measured."""
         runtime = max(0.0, self._monotonic() - self._started) if self._started else 0.0
@@ -558,7 +626,7 @@ class Orchestrator:
         role = getattr(agent, "role", AgentRole.GENERAL)
         ctx = AgentContext(self, task, execution_id, role)
         try:
-            message = await agent.run(task, ctx)
+            message = await _within(task.max_runtime_seconds, agent.run(task, ctx))
         except asyncio.CancelledError:
             execution = self._active[execution_id]
             reason = "missed the pause deadline" if execution.requeue else "stopped"
@@ -734,6 +802,17 @@ class Orchestrator:
         self._results.apply(event)
 
 
+async def _within(seconds: float | None, run: Awaitable[AgentResultMessage]) -> AgentResultMessage:
+    """Await ``run`` within the task's own time budget; ``None`` means no own budget (F-20.04)."""
+    try:
+        async with asyncio.timeout(seconds) as limit:
+            return await run
+    except TimeoutError:
+        if limit.expired():
+            raise AgentQuotaExceededError(f"task runtime budget of {seconds:g} s spent") from None
+        raise
+
+
 def _goal(task: AgentTask) -> str | None:
     """Mathematical goal of the task: ``goal``, else ``lean_statement`` of its input."""
     for key in ("goal", "lean_statement"):
@@ -759,6 +838,7 @@ __all__ = [
     "AgentTask",
     "BudgetChangeError",
     "EventSink",
+    "InvestigationError",
     "Orchestrator",
     "ReferenceSolutionHiddenError",
     "UnknownAgentError",

@@ -26,7 +26,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.04 | Graphfilter | `done` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
-| F-16.07 | Kontextmenü und Detailaufrufe | `todo` | P1 | M2 |
+| F-16.07 | Kontextmenü und Detailaufrufe | `ready` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
@@ -127,7 +127,7 @@ Ein Klick öffnet den Knoten im Inspector. Eine Auswahl in Timeline, Inspector o
 
 ### F-16.07 Kontextmenü und Detailaufrufe
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.06, F-20.03, F-20.04
 - Quelle: UI §4.4 (Kontextmenü, Rechtsklick)
 - Bearbeiter: offen · Nachweise: offen

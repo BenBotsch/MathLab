@@ -23,7 +23,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.01 | Pause, Resume und Stop | `done` | P0 | M1 |
 | F-20.02 | Budgetänderungen | `done` | P1 | M1 |
 | F-20.03 | Suchzweig priorisieren | `done` | P1 | M2 |
-| F-20.04 | Neuer verknüpfter Versuch | `ready` | P1 | M2 |
+| F-20.04 | Neuer verknüpfter Versuch | `done` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
@@ -72,15 +72,15 @@ Priorität eines Suchzweigs erhöhen oder senken. Der Search Budget Controller v
 
 ### F-20.04 Neuer verknüpfter Versuch
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.03, F-09.01
 - Quelle: UI §10.1 (Neue Methode hinzufügen), §10.3, §20 (Stufe 2, Kriterium 4)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Kommando `branch.investigate` in `src/mathlab/api/control.py` mit `branch_id`, optional `proof_node_id`, und den `parameters` `strategy`, `max_runtime_seconds` (positiv, höchstens die Laufzeitquote) und `model_profile`, optional `reason`; Recht `RUN_CONTROL` (`src/mathlab/access.py`). `Orchestrator.investigate` schreibt das neue Event `branch.investigation.requested` mit neuer `branch_id`, Ausgangszweig, Ausgangsknoten und Parametern und reiht eine Aufgabe für den Agenten des Modellprofils ein (`investigators`: Profil auf Agent). Dieser Agent schreibt `proof.branch.created` und seinen eigenen `proof.attempt.started`. Die Aufgabe hat ein eigenes Zeitbudget (`AgentTask.max_runtime_seconds`) und wird nach dessen Ablauf mit `CANCELLED` beendet. Ein Profil ohne Agent und ein beendeter Run ergeben `CONFLICT`. Annahmen: Das Recht ist `RUN_CONTROL`, weil die Quelle keines nennt; die Zuordnung Profil zu Agent wird beim Start des Orchestrators konfiguriert. Tests: `tests/test_branch_investigate.py` (12 Tests, darunter das Beispiel aus UI §10.3 mit echtem Orchestrator: neuer Attempt als Kind des Ausgangsversuchs, alle Events vor dem Kommando unverändert), `tests/core/test_event_types.py` (Katalogbeispiel). `docs/reference/event-types.md` neu erzeugt. `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1264 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Kommando `branch.investigate` aus UI §16.3. Die `parameters` sind `strategy` für die Methode oder die zusätzlichen Hilfssätze, `max_runtime_seconds` für das Zeitbudget und `model_profile` für das Modell. Im Beispiel aus UI §10.3 entsprechen zusätzliche algebraische Hilfssätze `strategy: algebraic_lemmas`, 15 Minuten `max_runtime_seconds: 900` und das neue Modell `model_profile: local_prover`. Das vollständige Kommando steht in F-14.04. Es entsteht eine neue `branch_id` mit eigenem ProofAttempt, verknüpft mit dem Ausgangsknoten.
 
-- [ ] Das Beispiel aus UI §10.3 (Induktionsschritt, neues Modell, 15 Minuten) erzeugt einen neuen, auditierbaren Attempt.
-- [ ] Der vorhandene Beweisverlauf bleibt unverändert.
+- [x] Das Beispiel aus UI §10.3 (Induktionsschritt, neues Modell, 15 Minuten) erzeugt einen neuen, auditierbaren Attempt.
+- [x] Der vorhandene Beweisverlauf bleibt unverändert.
 
 ### F-20.05 Mathematischer Hinweis als versioniertes Artefakt
 

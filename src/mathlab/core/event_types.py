@@ -564,6 +564,25 @@ class BranchPrioritized(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class BranchInvestigationRequested(Payload):
+    """A person asked for a new linked attempt on a search branch (UI §10.3, §16.3; F-20.04).
+
+    The orchestrator opens the new branch ``branch_id`` below ``parent_branch_id`` and queues a
+    task for the agent of ``model_profile``; that agent writes the new ``proof.attempt.started``.
+    The existing branch and its attempts stay as they are.
+    """
+
+    branch_id: UUID
+    parent_branch_id: UUID
+    proof_node_id: UUID | None = None
+    task_id: str = Field(min_length=1)
+    agent_id: str = Field(min_length=1)
+    strategy: str = Field(min_length=1)
+    max_runtime_seconds: float = Field(gt=0)
+    model_profile: str = Field(min_length=1)
+    reason: str | None = Field(default=None, min_length=1)
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -693,6 +712,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "quota.exceeded": QuotaExceeded,
     "budget.updated": BudgetUpdated,
     "branch.prioritized": BranchPrioritized,
+    "branch.investigation.requested": BranchInvestigationRequested,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

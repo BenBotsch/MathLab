@@ -97,6 +97,10 @@ class FakeController:
     def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
         self.calls.append(f"budget:{dict(limits)}:{reason}")
 
+    def investigate(self, parent_branch_id: UUID, **fields: Any) -> UUID:
+        self.calls.append(f"investigate:{parent_branch_id}:{sorted(fields.items())}")
+        return uuid4()
+
 
 def body(run_id: UUID, type_: str = "run.pause", **overrides: Any) -> dict[str, Any]:
     return {

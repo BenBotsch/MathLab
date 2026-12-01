@@ -5,7 +5,7 @@ carries the run status and the new state version, or with a typed error. The rou
 separate from the read endpoints (UI §5.3); the UI shows a state such as "paused" only after
 the acknowledgement (UI §10.2).
 
-Command types of M1, all run-wide:
+Command types; all but ``branch.investigate`` are run-wide:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -19,6 +19,12 @@ Command types of M1, all run-wide:
   above the ``BudgetQuota`` is rejected as ``VALIDATION_ERROR`` naming the quota, and a field
   without a quota cannot be changed. A value below what the run used already is a ``CONFLICT``.
   The run writes ``budget.updated`` with the new limits.
+* ``branch.investigate``: needs a running or paused run and ``branch_id``, optionally
+  ``proof_node_id`` (UI §10.3, §16.3; F-20.04). ``parameters.strategy`` and
+  ``parameters.model_profile`` are non-empty strings, ``parameters.max_runtime_seconds`` a
+  positive number within the runtime quota, ``parameters.reason`` is optional. The run writes
+  ``branch.investigation.requested`` with a new branch id and starts a linked attempt; a profile
+  without an agent is a ``CONFLICT``.
 
 Any other type is rejected. In particular there is no command that sets a verification status:
 only the verification backend sets ``VERIFIED`` (WORKFLOW invariant).
@@ -45,7 +51,7 @@ memory, so it survives a restart.
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from fastapi import APIRouter, Depends, Request
@@ -67,7 +73,7 @@ from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandReje
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import Run, RunStatus
 from mathlab.core.secrets import redact
-from mathlab.orchestrator import BudgetChangeError
+from mathlab.orchestrator import BudgetChangeError, InvestigationError
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -97,6 +103,19 @@ class RunController(Protocol):
 
     def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
         """Raises ``BudgetChangeError`` if the run cannot take the new limits."""
+        ...
+
+    def investigate(
+        self,
+        parent_branch_id: UUID,
+        *,
+        strategy: str,
+        max_runtime_seconds: float,
+        model_profile: str,
+        proof_node_id: UUID | None = None,
+        reason: str | None = None,
+    ) -> UUID:
+        """Raises ``InvestigationError`` if the run cannot start the attempt."""
         ...
 
 
@@ -143,12 +162,15 @@ class CommandAck(BaseModel):
     duplicate: bool = Field(description="True if this repeats the answer to an earlier send.")
 
 
-COMMAND_TYPES = frozenset({"run.pause", "run.resume", "run.stop", "run.budget"})
+COMMAND_TYPES = frozenset(
+    {"run.pause", "run.resume", "run.stop", "run.budget", "branch.investigate"}
+)
 _REQUIRED_STATUS = {
     "run.pause": {RunStatus.RUNNING},
     "run.resume": {RunStatus.PAUSED},
     "run.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
     "run.budget": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "branch.investigate": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 _INTEGER_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
@@ -262,7 +284,12 @@ class CommandService:
             authorize_command(principal, request.type)
         except AccessDeniedError as denied:
             raise _RejectedError(ErrorType.FORBIDDEN, str(denied)) from None
-        if request.branch_id or request.agent_id or request.proof_node_id:
+        if request.type == "branch.investigate":
+            if request.branch_id is None or request.agent_id:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, "branch.investigate needs branch_id and no agent_id"
+                )
+        elif request.branch_id or request.agent_id or request.proof_node_id:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"{request.type} applies to the whole run"
             )
@@ -289,6 +316,16 @@ class CommandService:
                 controller.change_budget(limits, reason)
             except BudgetChangeError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "branch.investigate":
+            assert request.branch_id is not None
+            try:
+                controller.investigate(
+                    request.branch_id,
+                    proof_node_id=request.proof_node_id,
+                    **self._investigation(request.parameters),
+                )
+            except InvestigationError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         else:
             if request.parameters.get("confirm") is not True:
                 raise _RejectedError(
@@ -296,6 +333,37 @@ class CommandService:
                 )
             controller.stop()
         return controller.run.status
+
+    def _investigation(self, parameters: JsonObject) -> dict[str, Any]:
+        """Validate ``branch.investigate`` parameters; the runtime must fit the run quota."""
+        fields: dict[str, Any] = {}
+        for name in ("strategy", "model_profile"):
+            value = parameters.get(name)
+            if not isinstance(value, str) or not value.strip():
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, f"parameters.{name} must be a non-empty string"
+                )
+            fields[name] = value
+        reason = parameters.get("reason")
+        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+            raise _RejectedError(
+                ErrorType.VALIDATION_ERROR, "parameters.reason must be a non-empty string"
+            )
+        fields["reason"] = reason
+        seconds = parameters.get("max_runtime_seconds")
+        if isinstance(seconds, bool) or not isinstance(seconds, int | float) or seconds <= 0:
+            raise _RejectedError(
+                ErrorType.VALIDATION_ERROR,
+                "parameters.max_runtime_seconds must be a positive number",
+            )
+        quota = self._quota.limit("max_runtime_seconds")
+        if quota is not None and seconds > quota:
+            raise _RejectedError(
+                ErrorType.VALIDATION_ERROR,
+                f"max_runtime_seconds {seconds} exceeds the quota of {quota:g}",
+            )
+        fields["max_runtime_seconds"] = seconds
+        return fields
 
     def _budget_change(self, parameters: JsonObject) -> tuple[dict[str, int | float], str | None]:
         """Validate ``run.budget`` parameters against the quota; the reason names the bound."""

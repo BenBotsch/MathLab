@@ -196,6 +196,17 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "execution_id": U + "14",
     },
     "budget.updated": {"model_calls_used": 3, "tokens_used": 1200, "runtime_seconds_used": 4.5},
+    "branch.investigation.requested": {
+        "branch_id": U + "03",
+        "parent_branch_id": U + "01",
+        "proof_node_id": U + "04",
+        "task_id": "investigate-1",
+        "agent_id": "local_prover",
+        "strategy": "algebraic_lemmas",
+        "max_runtime_seconds": 900,
+        "model_profile": "local_prover",
+        "reason": "induction step stalls",
+    },
     "branch.prioritized": {
         "branch_id": U + "01",
         "old_priority": "NORMAL",
@@ -275,6 +286,7 @@ EXTENSIONS = [
     "agent.status.changed",  # F-07.03, orchestrator state changes
     "run.resumed",  # F-07.03, a paused run continues
     "proof.expansion.created",  # F-08.02, AND node of the proof hypergraph
+    "branch.investigation.requested",  # F-20.04, UI §10.3 new linked attempt
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
