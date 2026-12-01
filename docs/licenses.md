@@ -47,9 +47,11 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `pydantic-core` | 2.50.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic-core/) |
 | `pygments` | 2.21.0 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/pygments/) |
 | `pytest` | 9.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pytest/) |
+| `pyyaml` | 6.0.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pyyaml/) |
 | `ruff` | 0.17.6 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ruff/) |
 | `sortedcontainers` | 2.4.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/sortedcontainers/) |
 | `starlette` | 1.10.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/starlette/) |
+| `types-pyyaml` | 6.0.12.20261122 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/types-pyyaml/) |
 | `typing-extensions` | 4.16.0 | PSF-2.0 | Laufzeit | [PyPI](https://pypi.org/project/typing-extensions/) |
 | `typing-inspection` | 0.4.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/typing-inspection/) |
 | `tzdata` | 2026.6 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/tzdata/) |

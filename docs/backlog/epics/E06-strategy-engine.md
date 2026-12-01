@@ -20,8 +20,8 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-06.01 | Schema für Methodendefinitionen | `ready` | P0 | M2 |
-| F-06.02 | Methodenregistry | `todo` | P0 | M2 |
+| F-06.01 | Schema für Methodendefinitionen | `done` | P0 | M2 |
+| F-06.02 | Methodenregistry | `ready` | P0 | M2 |
 | F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `todo` | P1 | M2 |
@@ -31,17 +31,17 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 
 ### F-06.01 Schema für Methodendefinitionen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-01.02
 - Quelle: ARCH §5.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `MethodDefinition` und `parse_method`/`load_method` in `src/mathlab/methods/schema.py` (strenges, unveränderliches pydantic-Modell, unbekannte Schlüssel verboten, Listen nicht leer und ohne Duplikate, Bezeichner snake_case bzw. punktgetrennt). YAML wird mit PyYAML `BaseLoader` gelesen, damit `version: 1.0` als Text `1.0` erhalten bleibt. Das Referenzbeispiel liegt unverändert in `src/mathlab/methods/induction_natural_numbers.yaml`. Fehler ergeben `MethodDefinitionError` mit Quelle und Feldpfad je Problem. Neue Abhängigkeit `pyyaml` 6.0.4 (MIT) und `types-pyyaml` (Apache-2.0, Entwicklung) im Lizenzinventar. Tests `tests/test_method_schema.py` (13 Tests: Beispiel validiert, Versionstext bleibt erhalten, fehlendes Feld, unbekannter Schlüssel, ungültige id und Version, Duplikat, falscher Typ, leere Liste, kein YAML, keine Abbildung). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1291 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 YAML-Schema für `ProofMethod` mit den Feldern aus dem Beispiel in ARCH §5.2: `id`, `version`, `category`, `applicable_to`, `preconditions`, `strategy`, `tools`, `failure_types` und `feedback`.
 
 Im Beispiel `proof.induction.natural_numbers` (Version 1.0, Kategorie `induction`) gilt die Methode für allquantifizierte Aussagen, natürlichzahlige Parameter und rekursive Strukturen. Vorbedingungen sind eine identifizierte Induktionsvariable und eine fundierte Ordnung. Die Strategie besteht aus Induktionsanfang, Induktionsannahme, Aufbau des Nachfolgerziels und Induktionsschritt. Werkzeuge sind `lean4`, `sympy` und `lemma_retrieval`. Die Fehlertypen unterscheiden gescheiterten Anfang, unzureichende Annahme und gescheiterten Schritt. Als Rückmeldung liefert die Methode verifizierte Teilziele, offene Verpflichtungen, Beweistiefe und Rechenkosten.
 
-- [ ] Das Beispiel „Vollständige Induktion“ aus ARCH §5.2 validiert gegen das Schema.
-- [ ] Ungültige Definitionen werden mit Fehlermeldung abgelehnt.
+- [x] Das Beispiel „Vollständige Induktion“ aus ARCH §5.2 validiert gegen das Schema.
+- [x] Ungültige Definitionen werden mit Fehlermeldung abgelehnt.
 
 Referenzbeispiel aus ARCH §5.2, unverändert zitiert. Bei Abweichung gilt die Quelle.
 
@@ -79,7 +79,7 @@ method:
 
 ### F-06.02 Methodenregistry
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-06.01
 - Quelle: ARCH §5.2, §4.1
 - Bearbeiter: offen · Nachweise: offen
