@@ -28,7 +28,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `ready` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
-| F-21.09 | Problem Explorer | `todo` | P1 | M2 |
+| F-21.09 | Problem Explorer | `ready` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `todo` | P1 | M3 |
 
@@ -127,7 +127,7 @@ Liste versionierter Reports mit Vorschau und Export in Markdown, LaTeX, PDF und 
 
 ### F-21.09 Problem Explorer
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.01, F-03.06, F-15.02
 - Quelle: ARCH §14.1 (Problem Explorer); UI §2.2 (Problems)
 - Bearbeiter: offen · Nachweise: offen

@@ -14,7 +14,8 @@ for the resources and costs of every call (ARCH §9.2, UI §12.1), and ``quota.e
 which F-24.06 adds for early stopping at a quota (ARCH §21), and ``problem.canonicalized``,
 which F-03.10 adds so every version of the canonical form (F-03.02) is stored, and
 ``statement.fidelity.reviewed``, which F-03.12 adds so every fidelity approval and rejection
-(F-03.05) is on record. Neither source
+(F-03.05) is on record, and ``problem.classified``, which F-03.06 adds so the Problem
+Classifier's result is stored for the Strategy Engine. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -118,6 +119,21 @@ class StatementFidelityReviewed(Payload):
         if self.approved != all(self.checklist.values()):
             raise ValueError("approved does not match the checklist")
         return self
+
+
+class ProblemClassified(Payload):
+    """The Problem Classifier assigned a domain, suitable methods and a complexity (F-03.06).
+
+    ``methods`` is ordered, most suitable first. ``complexity`` is an estimate on the golden
+    levels 1 to 3, not evidence. A later event for the same problem supersedes an earlier one.
+    """
+
+    problem_id: UUID
+    domain: str = Field(min_length=1)
+    methods: tuple[str, ...] = Field(min_length=1)
+    complexity: int = Field(ge=1, le=3)
+    classifier: str = Field(min_length=1)
+    classifier_version: str = Field(min_length=1)
 
 
 class StrategySelected(Payload):
@@ -678,6 +694,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.formalized": ProblemFormalized,
     "problem.canonicalized": ProblemCanonicalized,
     "statement.fidelity.reviewed": StatementFidelityReviewed,
+    "problem.classified": ProblemClassified,
     "strategy.selected": StrategySelected,
     "proof.attempt.started": ProofAttemptStarted,
     "proof.attempt.finished": ProofAttemptFinished,

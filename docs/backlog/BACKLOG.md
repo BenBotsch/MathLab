@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-299 Features in 26 Epics. Erledigt sind 133 von 299.
+299 Features in 26 Epics. Erledigt sind 134 von 299.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 112 |
-| `ready` | 54 |
+| `todo` | 110 |
+| `ready` | 55 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 133 |
+| `done` | 134 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -25,7 +25,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 4 | 0 | `in-progress` | 8/9 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
-| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 6/13 |
+| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 7/13 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `in-progress` | 2/6 |
@@ -62,7 +62,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-02.09](epics/E02-event-sourcing-persistenz.md#f-0209-schema-versionierung-und-migration) | Schema-Versionierung und Migration | P1 | M2 |
 | [F-02.10](epics/E02-event-sourcing-persistenz.md#f-0210-ereignisse-für-fortsetzen-und-agentenende) | Ereignisse für Fortsetzen und Agentenende | P1 | M2 |
 | [F-03.04](epics/E03-problem-engine.md#f-0304-autoformalisierung) | Autoformalisierung | P1 | M2 |
-| [F-03.06](epics/E03-problem-engine.md#f-0306-problem-classifier) | Problem Classifier | P1 | M2 |
 | [F-03.07](epics/E03-problem-engine.md#f-0307-ast-normalisierung-und-fingerprints) | AST-Normalisierung und Fingerprints | P1 | M2 |
 | [F-04.10](epics/E04-formal-verification.md#f-0410-rekonstruktion-externer-ergebnisse) | Rekonstruktion externer Ergebnisse | P1 | M2 |
 | [F-04.12](epics/E04-formal-verification.md#f-0412-kontrolliert-äquivalente-zielform) | Kontrolliert äquivalente Zielform | P1 | M2 |
@@ -72,6 +71,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-04.16](epics/E04-formal-verification.md#f-0416-cache-in-der-prüfung-einzelner-beweispflichten) | Cache in der Prüfung einzelner Beweispflichten | P1 | M2 |
 | [F-05.03](epics/E05-symbolik-smt-numerik.md#f-0503-smt-adapter-für-z3-und-cvc5) | SMT-Adapter für Z3 und cvc5 | P1 | M2 |
 | [F-05.04](epics/E05-symbolik-smt-numerik.md#f-0504-simulationsworkflow-mit-seed-und-präzision) | Simulationsworkflow mit Seed und Präzision | P1 | M2 |
+| [F-06.05](epics/E06-strategy-engine.md#f-0605-erfahrungsstatistik-pro-methode) | Erfahrungsstatistik pro Methode | P1 | M2 |
 | [F-07.06](epics/E07-agent-orchestrator.md#f-0706-proof-planner) | Proof Planner | P1 | M2 |
 | [F-07.10](epics/E07-agent-orchestrator.md#f-0710-critic-agent-und-unabhängige-review) | Critic Agent und unabhängige Review | P1 | M2 |
 | [F-07.15](epics/E07-agent-orchestrator.md#f-0715-versionierte-agenten--und-modellprofile) | Versionierte Agenten- und Modellprofile | P1 | M2 |
@@ -101,6 +101,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
 | [F-20.11](epics/E20-human-in-the-loop.md#f-2011-eskalation-an-einen-menschen) | Eskalation an einen Menschen | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |
+| [F-21.09](epics/E21-labs-ui.md#f-2109-problem-explorer) | Problem Explorer | P1 | M2 |
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
@@ -123,7 +124,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 4 | 0 | 4 | 0 |
-| [M2](ROADMAP.md#m2) | 39 | 5 | 32 | 2 |
+| [M2](ROADMAP.md#m2) | 38 | 5 | 31 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

@@ -24,7 +24,7 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.02 | Methodenregistry | `done` | P0 | M2 |
 | F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
-| F-06.05 | Erfahrungsstatistik pro Methode | `todo` | P1 | M2 |
+| F-06.05 | Erfahrungsstatistik pro Methode | `ready` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `todo` | P1 | M2 |
 
 ## Features
@@ -119,7 +119,7 @@ Die in ARCH §5.1 genannten weiteren Spezialmethoden folgen als zweite Gruppe: K
 
 ### F-06.05 Erfahrungsstatistik pro Methode
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-06.02, F-09.02, F-03.06
 - Quelle: ARCH §5.2
 - Bearbeiter: offen · Nachweise: offen

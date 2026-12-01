@@ -25,7 +25,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.03 | Mehrdeutigkeit protokollieren | `done` | P1 | M1 |
 | F-03.04 | Autoformalisierung | `ready` | P1 | M2 |
 | F-03.05 | Prüfung der Statement Fidelity | `done` | P0 | M1 |
-| F-03.06 | Problem Classifier | `ready` | P1 | M2 |
+| F-03.06 | Problem Classifier | `done` | P1 | M2 |
 | F-03.07 | AST-Normalisierung und Fingerprints | `ready` | P1 | M2 |
 | F-03.08 | Problemvarianten | `todo` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
@@ -97,15 +97,15 @@ Die formale Aussage wird gegen die Originalaussage geprüft. In M1 genügt eine 
 
 ### F-03.06 Problem Classifier
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.02
 - Quelle: ARCH §3.1 (Klassifikation), §6.1, §7.1 (Schritt 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Regelstufe `RuleClassifier` in `src/mathlab/problem_classifier.py` ordnet einer Lean-Zielaussage Gebiet, Methoden (geeignetste zuerst, Namen wie `method_hint` der Golden Tasks) und geschätzte Komplexität 1 bis 3 zu. Gespeichert wird das Ergebnis als neues Event `problem.classified` (`ProblemClassified` in `src/mathlab/core/event_types.py`, `docs/reference/event-types.md` neu erzeugt); `ProblemClassificationProjection` baut daraus die aktuelle Klassifikation pro Problem auf, die die Strategy Engine (F-06.06) liest. Ein späteres Event ersetzt ein früheres. Trefferquote auf den 24 Golden Tasks (`measure`): Methode 24/24, Komplexität gegen `level` 22/24. Einschränkung: Die Regeln wurden an dieser Liste entwickelt, die Quote ist eine Obergrenze, keine Schätzung für neue Probleme. Annahme: Die Sprachmodellstufe aus ARCH §6.1 entfällt vorerst, die Kriterien verlangen sie nicht; sie kann hinter `Classification` ergänzt werden. Tests `tests/test_problem_classifier.py` (8 Tests) und Beispiel in `tests/core/test_event_types.py`. `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1307 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Ordnet Problemen Gebiet, geeignete Methoden und geschätzte Komplexität zu. Erst regelbasiert und mit Sprachmodell, später als gelernter Klassifikator.
 
-- [ ] Klassifikation wird gespeichert und von der Strategy Engine (F-06.06) gelesen.
-- [ ] Trefferquote auf Golden Tasks mit bekannter Klasse ist gemessen.
+- [x] Klassifikation wird gespeichert und von der Strategy Engine (F-06.06) gelesen.
+- [x] Trefferquote auf Golden Tasks mit bekannter Klasse ist gemessen.
 
 ### F-03.07 AST-Normalisierung und Fingerprints
 

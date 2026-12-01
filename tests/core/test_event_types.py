@@ -144,6 +144,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "formal_statement_id": U + "02",
         "statement_hash": "sha256:" + "0" * 64,
     },
+    "problem.classified": {
+        "problem_id": U + "01",
+        "domain": "number_theory",
+        "methods": ["mathematical_induction"],
+        "complexity": 2,
+        "classifier": "rules",
+        "classifier_version": "1",
+    },
     "strategy.selected": {"method": "proof.induction.natural_numbers"},
     "proof.attempt.started": attempt_started(
         UUID(U + "03"), problem_id=U + "01", formal_statement_id=U + "02"
@@ -300,6 +308,7 @@ EXTENSIONS = [
     "quota.exceeded",  # F-24.06, early stopping at a quota
     "problem.canonicalized",  # F-03.10, versions of the canonical form
     "statement.fidelity.reviewed",  # F-03.12, fidelity approval or rejection
+    "problem.classified",  # F-03.06, result of the Problem Classifier
 ]
 
 
