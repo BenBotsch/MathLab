@@ -33,7 +33,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
-| F-20.14 | Beweissuche im laufenden Run anbinden | `todo` | P1 | M2 |
+| F-20.14 | Beweissuche im laufenden Run anbinden | `blocked` | P1 | M2 |
 
 ## Features
 
@@ -190,9 +190,10 @@ Kommando `branch.prioritize` mit `branch_id` und `parameters.priority` (LOW, NOR
 
 ### F-20.14 Beweissuche im laufenden Run anbinden
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `blocked` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.04, F-20.13
 - Quelle: UI §10.1, §10.3
+- Offene Entscheidung: [OD-09](../../decisions/OPEN_DECISIONS.md#od-09-beweissuche-in-einem-über-post-runs-gestarteten-run)
 - Bearbeiter: offen · Nachweise: offen
 
 Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren Budget-Controller als `search_budget` an den Orchestrator. Die Zuordnung von Modellprofilen zu Agenten (`investigators`) wird konfigurierbar. Die Suche schreibt `branch.prioritized` dann nicht selbst ins Run-Log, sondern nur der Orchestrator.
