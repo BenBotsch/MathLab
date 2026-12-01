@@ -9,6 +9,7 @@ import {
   type RunStatus,
 } from "../api";
 import { confirmationText } from "../confirmation";
+import { BudgetControl } from "./BudgetControl";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 export const MODE_LABELS: Record<OperatingMode, string> = {
@@ -53,7 +54,8 @@ type Load =
  * counters are the F-09.05 run metrics, like the status cards (F-14.19).
  * Pause, Resume and Stop send commands (F-20.01); the status shown changes only with the
  * server's acknowledgement (UI §10.2). Stop opens the confirmation dialog of F-20.09 and is
- * sent only after it is confirmed. Export and run comparison are visible but disabled until F-13.05
+ * sent only after it is confirmed. The budget shows the current limits; `BudgetControl` changes
+ * them (F-20.12). Export and run comparison are visible but disabled until F-13.05
  * and F-11.14. There is no replay yet, so the header always reads as the live view.
  */
 export function RunHeader({
@@ -92,6 +94,7 @@ export function RunHeader({
   const { run } = load;
   const created = run.created ?? null;
   const remaining = run.remaining ?? null;
+  const limits = run.limits ?? null;
 
   /** Send `type` at once, or ask first if it needs a confirmation. */
   function request(type: CommandType) {
@@ -159,9 +162,11 @@ export function RunHeader({
         <div>
           <dt>Budget</dt>
           <dd>
-            {created
-              ? `${created.max_model_calls} Modellaufrufe, ${formatDuration(created.max_runtime_seconds)}`
-              : "unbekannt"}
+            {limits
+              ? `${limits.model_calls} Modellaufrufe, ${formatDuration(limits.runtime_seconds)}`
+              : created
+                ? `${created.max_model_calls} Modellaufrufe, ${formatDuration(created.max_runtime_seconds)}`
+                : "unbekannt"}
           </dd>
         </div>
         <div>
@@ -242,6 +247,16 @@ export function RunHeader({
         />
       )}
       {commandError && <p role="alert">{commandError}</p>}
+      {limits && (
+        <BudgetControl
+          runId={run.run_id}
+          limits={limits}
+          stateVersion={run.state_version}
+          disabled={replay || sending || !active}
+          fetchFn={fetchFn}
+          onChanged={reload}
+        />
+      )}
     </header>
   );
 }

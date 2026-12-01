@@ -24,7 +24,7 @@ Die globale Navigation links gliedert die Seiten in feste Gruppen. Umgesetzt ist
 
 | Zone | Inhalt |
 | --- | --- |
-| Run-Header und Statuskarten | Status, Laufzeit und Zähler aus `GET /runs/{run_id}`. Pause, Fortsetzen und Stopp gehen an die Control API; der angezeigte Status ändert sich erst mit der Bestätigung des Servers, Stopp verlangt einen Bestätigungsdialog. |
+| Run-Header und Statuskarten | Status, Laufzeit und Zähler aus `GET /runs/{run_id}`. Pause, Fortsetzen und Stopp gehen an die Control API; der angezeigte Status ändert sich erst mit der Bestätigung des Servers, Stopp verlangt einen Bestätigungsdialog. Das Formular „Budget ändern“ ändert Modellaufrufe und Laufzeit über `run.budget`; eine Erhöhung auf das Doppelte oder mehr verlangt eine Bestätigung, das angezeigte Budget folgt erst der Bestätigung des Servers, und eine Ablehnung zeigt ihre Begründung. |
 | Agent Explorer | Agenten des Runs in ihrer Aufgabenhierarchie, live aus dem Eventstrom. |
 | Research Canvas | Proof Graph des Runs. |
 | Detail Inspector | Aussage, Lean-Ziel, Methode, Zustandsdiff, Verifikation, Lemmata und Versuch des gewählten Knotens. Code, Log und Axiomreport lädt er erst auf Anforderung. |

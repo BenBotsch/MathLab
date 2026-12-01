@@ -31,7 +31,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
-| F-20.12 | Budgetänderung in der Research Shell | `ready` | P1 | M1 |
+| F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 
 ## Features
 
@@ -163,13 +163,13 @@ Das System kann einen Menschen anfordern, etwa bei mehrdeutiger Formalisierung o
 
 ### F-20.12 Budgetänderung in der Research Shell
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-20.02, F-20.09
 - Quelle: UI §10.2, §18.3 (Budgetänderung)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/components/BudgetControl.tsx` im Run-Header sendet `run.budget` nur mit den geänderten Feldern (Modellaufrufe, Laufzeit in Sekunden) und optionaler Begründung. Eine Erhöhung auf das Doppelte oder mehr öffnet den Bestätigungsdialog aus F-20.09 (`confirmationText`, Art `budget`). Damit der Header das geänderte Budget zeigen kann, liefert `GET /runs/{id}` zusätzlich `limits` (`RunLimits` in `src/mathlab/api/read.py`, OpenAPI neu erzeugt); der Header zeigt diese Werte und lädt sie erst nach der Bestätigung neu. Ablehnungen erscheinen als `VALIDATION_ERROR: …` mit der Begründung des Servers. Im Replay und bei beendeten Runs ist das Formular gesperrt. Tests: `BudgetControl.test.tsx` (6 Tests), `tests/test_api_read.py` prüft `limits`. `prettier --check`, `tsc --noEmit`, `vitest run` (330 bestanden), `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1237 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Bedienelement im Run-Header, das Modellaufrufe und Laufzeit über `run.budget` ändert. Eine Erhöhung ab dem Doppelten des bisherigen Limits verlangt die Bestätigung aus F-20.09. Eine Ablehnung zeigt die Begründung des Servers.
 
-- [ ] Der neue Wert erscheint erst nach Backendbestätigung.
-- [ ] Eine große Erhöhung sendet erst nach Bestätigung ein Kommando.
-- [ ] Eine Ablehnung über der Quote zeigt ihre Begründung.
+- [x] Der neue Wert erscheint erst nach Backendbestätigung.
+- [x] Eine große Erhöhung sendet erst nach Bestätigung ein Kommando.
+- [x] Eine Ablehnung über der Quote zeigt ihre Begründung.

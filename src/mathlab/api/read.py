@@ -91,10 +91,22 @@ class RemainingBudget(_Body):
     runtime_seconds: float = Field(ge=0)
 
 
+class RunLimits(_Body):
+    """Current limits of a run: ``run.created`` with every budget change applied (F-20.12)."""
+
+    model_calls: int = Field(ge=0)
+    tokens: int | None = Field(default=None, ge=0)
+    """``None`` without a token limit."""
+    runtime_seconds: int = Field(ge=1)
+
+
 class RunDetail(RunSummary):
     metrics: MetricsView
     created: RunCreated | None = Field(
         default=None, description="Problem, mode, limits and target; null for older runs."
+    )
+    limits: RunLimits | None = Field(
+        default=None, description="Current limits after budget changes; null for older runs."
     )
     remaining: RemainingBudget | None = None
     state_version: int = Field(
@@ -166,15 +178,21 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
     state = replayed.state
     metrics = state.metrics.get(run_id, MetricsView())
     created = state.runs[run_id].created
+    current = None if created is None else _current_limits(read, run_id, created)
     return RunDetail(
         **_summary(run_id, replayed).model_dump(),
         metrics=metrics,
         created=created,
         state_version=state.runs[run_id].state_version,
         run_metrics=_run_metrics(read, run_id, state.runs[run_id].last_sequence),
-        remaining=None
-        if created is None
-        else _remaining(_current_limits(read, run_id, created), metrics),
+        limits=None
+        if current is None
+        else RunLimits(
+            model_calls=current.max_model_calls,
+            tokens=current.max_tokens,
+            runtime_seconds=current.max_runtime_seconds,
+        ),
+        remaining=None if current is None else _remaining(current, metrics),
     )
 
 

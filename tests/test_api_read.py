@@ -251,3 +251,4 @@ def test_remaining_budget_follows_a_changed_limit(tmp_path: Path) -> None:
     )
     body = TestClient(create_app(backend)).get(f"{API_PREFIX}/runs/{log.run_id}").json()
     assert body["remaining"] == {"model_calls": 18, "tokens": 60, "runtime_seconds": 26.0}
+    assert body["limits"] == {"model_calls": 20, "tokens": 100, "runtime_seconds": 30}

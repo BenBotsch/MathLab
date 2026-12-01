@@ -1441,6 +1441,17 @@
             "title": "Last Sequence",
             "type": "integer"
           },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current limits after budget changes; null for older runs."
+          },
           "metrics": {
             "$ref": "#/components/schemas/MetricsView"
           },
@@ -1492,6 +1503,40 @@
           "run_metrics"
         ],
         "title": "RunDetail",
+        "type": "object"
+      },
+      "RunLimits": {
+        "additionalProperties": false,
+        "description": "Current limits of a run: ``run.created`` with every budget change applied (F-20.12).",
+        "properties": {
+          "model_calls": {
+            "minimum": 0.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "minimum": 1.0,
+            "title": "Runtime Seconds",
+            "type": "integer"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "model_calls",
+          "runtime_seconds"
+        ],
+        "title": "RunLimits",
         "type": "object"
       },
       "RunList": {

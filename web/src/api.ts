@@ -55,6 +55,13 @@ export interface RunCreated {
   lean_code: string;
 }
 
+/** Current limits after budget changes (`RunLimits`, F-20.12). */
+export interface RunLimits {
+  model_calls: number;
+  tokens?: number | null;
+  runtime_seconds: number;
+}
+
 export interface RemainingBudget {
   model_calls: number;
   tokens?: number | null;
@@ -86,6 +93,7 @@ export interface RunDetail extends RunSummary {
   metrics: MetricsView;
   run_metrics: RunMetrics;
   created?: RunCreated | null;
+  limits?: RunLimits | null;
   remaining?: RemainingBudget | null;
   state_version: number;
 }
@@ -151,7 +159,11 @@ export function getProofGraph(
 /** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */
 export const EVENTS_PAGE = 1000;
 
-export type CommandType = "run.pause" | "run.resume" | "run.stop";
+export type CommandType =
+  | "run.pause"
+  | "run.resume"
+  | "run.stop"
+  | "run.budget";
 
 /** Acknowledgement of `POST /runs/{run_id}/commands` (F-14.04). */
 export interface CommandAck {
