@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-299 Features in 26 Epics. Erledigt sind 134 von 299.
+299 Features in 26 Epics. Erledigt sind 135 von 299.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 110 |
+| `todo` | 109 |
 | `ready` | 55 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 134 |
+| `done` | 135 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -28,7 +28,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 7/13 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
-| E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `in-progress` | 2/6 |
+| E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 3 | 0 | `in-progress` | 3/6 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 7/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 7 | 1 | `in-progress` | 6/13 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
@@ -71,7 +71,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-04.16](epics/E04-formal-verification.md#f-0416-cache-in-der-prüfung-einzelner-beweispflichten) | Cache in der Prüfung einzelner Beweispflichten | P1 | M2 |
 | [F-05.03](epics/E05-symbolik-smt-numerik.md#f-0503-smt-adapter-für-z3-und-cvc5) | SMT-Adapter für Z3 und cvc5 | P1 | M2 |
 | [F-05.04](epics/E05-symbolik-smt-numerik.md#f-0504-simulationsworkflow-mit-seed-und-präzision) | Simulationsworkflow mit Seed und Präzision | P1 | M2 |
-| [F-06.05](epics/E06-strategy-engine.md#f-0605-erfahrungsstatistik-pro-methode) | Erfahrungsstatistik pro Methode | P1 | M2 |
+| [F-06.06](epics/E06-strategy-engine.md#f-0606-methodenauswahl-und-strategy-policy) | Methodenauswahl und Strategy Policy | P1 | M2 |
 | [F-07.06](epics/E07-agent-orchestrator.md#f-0706-proof-planner) | Proof Planner | P1 | M2 |
 | [F-07.10](epics/E07-agent-orchestrator.md#f-0710-critic-agent-und-unabhängige-review) | Critic Agent und unabhängige Review | P1 | M2 |
 | [F-07.15](epics/E07-agent-orchestrator.md#f-0715-versionierte-agenten--und-modellprofile) | Versionierte Agenten- und Modellprofile | P1 | M2 |
@@ -124,7 +124,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 4 | 0 | 4 | 0 |
-| [M2](ROADMAP.md#m2) | 38 | 5 | 31 | 2 |
+| [M2](ROADMAP.md#m2) | 37 | 5 | 30 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

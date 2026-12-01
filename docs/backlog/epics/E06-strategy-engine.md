@@ -24,8 +24,8 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.02 | Methodenregistry | `done` | P0 | M2 |
 | F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
-| F-06.05 | Erfahrungsstatistik pro Methode | `ready` | P1 | M2 |
-| F-06.06 | Methodenauswahl und Strategy Policy | `todo` | P1 | M2 |
+| F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
+| F-06.06 | Methodenauswahl und Strategy Policy | `ready` | P1 | M2 |
 
 ## Features
 
@@ -119,21 +119,21 @@ Die in ARCH §5.1 genannten weiteren Spezialmethoden folgen als zweite Gruppe: K
 
 ### F-06.05 Erfahrungsstatistik pro Methode
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-06.02, F-09.02, F-03.06
 - Quelle: ARCH §5.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `MethodExperience` in `src/mathlab/methods/experience.py` berechnet die Felder aus ARCH §5.2 ausschließlich aus Ereignissen (`proof.attempt.*`, `strategy.selected`, `proof.step.proposed`/`rejected`, `proof.completed`, `proof.verification.failed`, `problem.classified`); `rebuild_experience` liefert bei gleichem Log dieselbe Statistik. `stats(method, problem_class)` gibt jedes Feld für eine Problemklasse oder für alle aus. Erfolg zählt nur `VERIFIED` aus `proof.completed`, keine Agentenaussage. Annahmen zur Auslegung, weil ARCH §5.2 die Felder nur nennt: Problemklasse = `domain` der neuesten Klassifikation (sonst `unclassified`, zur Abfragezeit aufgelöst); Anwendungsfälle = Versuche und Probleme; Geltungsbedingungen = beobachtete Klassen mit mindestens einem verifizierten Versuch; durchschnittliche Suche = Mittel von `model_calls` und `duration_ms`; häufige Fehler = Failure-Codes abgelehnter Schritte und gescheiterter Prüfungen; hilfreiche Kombinationen = andere Methoden in der Elternkette verifizierter Versuche; bevorzugte Modellkonfigurationen = `name@version/prompt_version` nach verifizierten Versuchen. Tests `tests/test_method_experience.py` (3 Tests: Rekonstruktion, alle Felder je Klasse, Agentenaussage zählt nicht). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1310 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Statistik pro Methode mit den Feldern aus ARCH §5.2: Anwendungsfälle, Geltungsbedingungen, Erfolg nach Problemklasse, durchschnittlicher Suchaufwand, häufige Fehler, hilfreiche Kombinationen und bevorzugte Modellkonfigurationen.
 
-- [ ] Die Statistik wird aus Ereignissen rekonstruierbar berechnet.
-- [ ] Jedes Feld ist nach Problemklasse abfragbar.
+- [x] Die Statistik wird aus Ereignissen rekonstruierbar berechnet.
+- [x] Jedes Feld ist nach Problemklasse abfragbar.
 
 Die Problemklasse steht bisher in keinem Ereignis. Erst F-03.06 speichert die Klassifikation, deshalb hängt das Feature von F-03.06 ab (nachgetragen 2026-12-01).
 
 ### F-06.06 Methodenauswahl und Strategy Policy
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2, Ausbau M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M2, Ausbau M4
 - Abhängigkeiten: F-06.05, F-03.06
 - Quelle: ARCH §5.2, §6.1 (Strategy Policy als Contextual Bandit oder RL), §7.2 (Schritt 1)
 - Bearbeiter: offen · Nachweise: offen
