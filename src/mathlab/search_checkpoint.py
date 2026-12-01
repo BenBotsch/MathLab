@@ -144,16 +144,23 @@ class SearchSession:
         emit: Emit,
         strategy: Strategy = Strategy.RANDOM,
         heuristic: Heuristic = goal_size,
+        budget: SearchBudgetController | None = None,
+        root_id: UUID | None = None,
     ) -> Self:
-        """A new search for ``goal``; writes the root ``proof.goal.created``."""
+        """A new search for ``goal``; writes the root ``proof.goal.created``.
+
+        ``budget`` is a controller shared with others, e.g. the orchestrator of a run, which then
+        writes the budget events itself (F-20.14); its limits replace ``limits``. ``root_id``
+        names the root node, e.g. after a new branch was requested for it.
+        """
         rng = random.Random(seed)
-        root = OpenGoal(node_id=_uuid(rng), goal=goal)
+        root = OpenGoal(node_id=_uuid(rng) if root_id is None else root_id, goal=goal)
         session = cls(
             root_id=root.node_id,
             frontier=[root],
             rng=rng,
             steps=0,
-            budget=_controller(limits, emit),
+            budget=_controller(limits, emit) if budget is None else budget,
             expander=expander,
             emit=emit,
             strategy=strategy,
@@ -211,14 +218,28 @@ class SearchSession:
 
     def step(self) -> bool:
         """Expand one open goal; ``False`` if the frontier is empty."""
-        if not self.frontier:
+        current = self.take()
+        if current is None:
             return False
-        current = self.frontier.pop(pick(self.strategy, self.frontier, self._heuristic, self._rng))
-        for outcome in self._expander(current.goal, self._rng):
+        self.apply(current, self._expander(current.goal, self._rng))
+        return True
+
+    def take(self) -> OpenGoal | None:
+        """Remove the next goal from the frontier; ``None`` if it is empty.
+
+        ``take`` and ``apply`` split ``step`` for an expander that has to wait, such as a model
+        and a checker behind an agent (F-20.14).
+        """
+        if not self.frontier:
+            return None
+        return self.frontier.pop(pick(self.strategy, self.frontier, self._heuristic, self._rng))
+
+    def apply(self, current: OpenGoal, outcomes: Sequence[Outcome]) -> None:
+        """Write the alternatives of a taken goal and charge one iteration to its branch."""
+        for outcome in outcomes:
             self._expand(current, outcome)
         self.steps += 1
         self.budget.charge(current.node_id, Usage(iterations=1))
-        return True
 
     def _expand(self, goal: OpenGoal, outcome: Outcome) -> None:
         expansion_id = _uuid(self._rng)

@@ -1,0 +1,328 @@
+"""Search agent: the proof search of a run as an agent of the orchestrator (ADR-0009; F-20.14).
+
+The agent drives a ``SearchSession`` (F-08.05) over the run's target. It takes a goal from the
+frontier, asks the model for a complete proof and writes it through the session as
+``proof.expansion.created`` with a waiting step plus ``proof.step.proposed`` on the goal's node.
+Then the verification engine checks it. A failed check becomes ``proof.step.rejected`` with the
+F-09.03 classification, and the goal goes back to the frontier with the checker's message in
+the next prompt.
+
+The agent never claims verification. A proof the checker accepted stays a waiting step and is
+handed to the Verification Agent (F-07.09), whose ``proof.step.verified`` marks the node
+``VERIFIED``. The session's own run and budget events do not occur in agent mode: the budget
+controller is shared with the orchestrator, which writes ``branch.prioritized`` itself, and
+pause and resume belong to the orchestrator as well.
+
+Branches of the search are goal nodes: the session charges each iteration to the node it
+expanded, so ``branch.prioritize`` addresses a node id. A task with ``branch_id`` in its input
+comes from ``branch.investigate`` (F-20.04). It writes ``proof.branch.created`` and searches the
+goal of ``proof_node_id`` or, without one, of ``parent_branch_id`` again, in a new session
+whose root node is the new branch.
+"""
+
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
+from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest
+from mathlab.core.event_types import (
+    Payload,
+    ProofBranchCreated,
+    ProofExpansionCreated,
+    ProofGoalCreated,
+    ProofStepProposed,
+    ProofStepRejected,
+)
+from mathlab.core.run import WorkflowStep
+from mathlab.failures import classify
+from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
+from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.permissions import AgentRole, Tool
+from mathlab.proof_state import ActionKind
+from mathlab.search_budget import SearchBudgetController
+from mathlab.search_checkpoint import OpenGoal, Outcome, SearchSession
+from mathlab.tactic_generator import (
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    VERIFICATION_AGENT,
+    accepted,
+    extract_proof,
+    fingerprint,
+)
+
+VERSION = "0.1.0"
+
+
+class SearchTarget(BaseModel):
+    """The confirmed target of the run the agent searches."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    statement_id: UUID
+    statement_hash: str = Field(min_length=1)
+    lean_statement: str = Field(min_length=1)
+    attempt_id: UUID
+
+
+class SearchInput(BaseModel):
+    """``AgentTask.input`` of a search task; other keys, such as the target, are ignored."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    branch_id: UUID | None = None
+    parent_branch_id: UUID | None = None
+    proof_node_id: UUID | None = None
+
+
+@dataclass
+class _Search:
+    """One task's search, kept across a cancel-and-requeue by a pause (F-20.01)."""
+
+    ctx: AgentContext
+    session: SearchSession | None = None
+    proposals: int = 0
+    feedback: str | None = None
+    current: OpenGoal | None = None
+    """The goal taken from the frontier and not yet written back."""
+    pending: tuple[UUID, str] | None = None
+    """Step and proof for ``current``, written as proposed but not yet checked."""
+    step_nodes: dict[UUID, UUID] = field(default_factory=dict)
+    last_step: UUID | None = None
+    raw: str | None = None
+    """Model reply of the proposal being written."""
+
+
+class SearchAgent:
+    """Runs the proof search of one run; construct one per run."""
+
+    role = AgentRole.GENERAL
+    """Writes goals, expansions, proposals and rejections; never verification results."""
+
+    def __init__(
+        self,
+        model: ModelAdapter,
+        verifier: VerificationEngine,
+        target: SearchTarget,
+        budget: SearchBudgetController,
+        *,
+        model_name: str,
+        max_proposals: int = 3,
+        timeout_seconds: float = 300.0,
+        seed: Callable[[], int] = lambda: secrets.randbits(64),
+    ) -> None:
+        if max_proposals < 1:
+            raise ValueError("max_proposals must be at least 1")
+        self._model = model
+        self._verifier = verifier
+        self.target = target
+        self.budget = budget
+        """Shared with the orchestrator as its ``search_budget``."""
+        self._config = InferenceConfig(
+            model=model_name, system_prompt=SYSTEM_PROMPT, prompt_version=PROMPT_VERSION
+        )
+        self.max_proposals = max_proposals
+        self.timeout_seconds = timeout_seconds
+        self._seed = seed
+        self._searches: dict[str, _Search] = {}
+        self._goals: dict[UUID, str] = {}
+
+    @property
+    def inference(self) -> InferenceConfig:
+        return self._config
+
+    @property
+    def version(self) -> str:
+        return VERSION
+
+    async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
+        search = self._searches.get(task.task_id)
+        if search is None:
+            search = self._searches[task.task_id] = _Search(ctx)
+        search.ctx = ctx
+        if search.session is None:
+            search.session = self._start(SearchInput.model_validate(task.input), search)
+        session = search.session
+        while search.proposals < self.max_proposals or search.pending is not None:
+            if search.pending is None:
+                if search.current is None:
+                    await ctx.checkpoint()
+                    if self.budget.exhausted() is not None:
+                        break
+                    search.current = session.take()
+                    if search.current is None:
+                        break
+                await ctx.checkpoint()
+                search.raw, proof = await self._ask(search.current.goal, search.feedback, task, ctx)
+                # The proposal is written before the check, as a step still waiting, so the
+                # log keeps it even when the checker fails.
+                session.apply(
+                    search.current,
+                    [Outcome(action_kind=ActionKind.TACTIC, action=proof or "<empty>")],
+                )
+                search.proposals += 1
+                assert search.last_step is not None
+                search.pending = (search.last_step, proof)
+            step_id, proof = search.pending
+            current = search.current
+            assert current is not None
+            await ctx.checkpoint()
+            with ctx.tool(Tool.LEAN_VERIFY):
+                response = await self._verifier.verify(
+                    VerifyRequest(
+                        statement_id=self.target.statement_id,
+                        statement_hash=self.target.statement_hash,
+                        lean_code=self.target.lean_statement,
+                        proof_code=proof,
+                    ),
+                    self._ctx(ctx, task),
+                )
+            search.current, search.pending = None, None
+            if accepted(response):
+                del self._searches[task.task_id]
+                ctx.hand_back(self._verification(task, step_id, proof))
+                return self._message(
+                    task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
+                )
+            search.feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            ctx.emit(
+                "proof.step.rejected",
+                ProofStepRejected(
+                    step_id=step_id,
+                    failure_code=classify(search.feedback).failure_class.failure_code,
+                    message=search.feedback,
+                    state_after_fingerprint=None,
+                ),
+                proof_node_id=search.step_nodes[step_id],
+            )
+            session.frontier.append(current)
+        del self._searches[task.task_id]
+        return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+
+    def _start(self, data: SearchInput, search: _Search) -> SearchSession:
+        goal = self.target.lean_statement
+        if data.branch_id is not None:
+            origin = data.proof_node_id or data.parent_branch_id
+            goal = self._goals.get(origin, goal) if origin is not None else goal
+            search.ctx.emit(
+                "proof.branch.created",
+                ProofBranchCreated(
+                    branch_id=data.branch_id, parent_branch_id=data.parent_branch_id
+                ),
+            )
+        return SearchSession.start(
+            goal,
+            seed=self._seed(),
+            limits=self.budget.limits,
+            expander=_no_expander,
+            emit=lambda type_, payload: self._write(search, type_, payload),
+            budget=self.budget,
+            root_id=data.branch_id,
+        )
+
+    def _write(self, search: _Search, type_: str, payload: Payload) -> None:
+        """Put the session's events on their nodes and add the proposal of each step."""
+        ctx = search.ctx
+        if isinstance(payload, ProofGoalCreated):
+            self._goals[payload.proof_node_id] = payload.goal
+            ctx.emit(type_, payload, proof_node_id=payload.proof_node_id)
+        elif isinstance(payload, ProofExpansionCreated):
+            node = payload.goal_node_id
+            ctx.emit(type_, payload, proof_node_id=node)
+            if payload.step_id is not None:
+                search.step_nodes[payload.step_id] = node
+                search.last_step = payload.step_id
+                ctx.emit(
+                    "proof.step.proposed",
+                    ProofStepProposed(
+                        step_id=payload.step_id,
+                        attempt_id=self.target.attempt_id,
+                        tactic=payload.action,
+                        state_before_fingerprint=fingerprint(self._goals.get(node, "")),
+                        raw_response=search.raw or "",
+                        sources=(),
+                        library_references=(),
+                    ),
+                    proof_node_id=node,
+                )
+        else:
+            raise ValueError(f"{type_} is not written by the search agent")
+
+    async def _ask(
+        self, goal: str, feedback: str | None, task: AgentTask, ctx: AgentContext
+    ) -> tuple[str, str]:
+        with ctx.tool(Tool.MODEL_COMPLETE):
+            call = await self._model.complete(
+                ModelRequest(prompt=self._prompt(goal, feedback), config=self._config),
+                self._ctx(ctx, task),
+            )
+            tokens = (
+                None
+                if call.input_tokens is None and call.output_tokens is None
+                else (call.input_tokens or 0) + (call.output_tokens or 0)
+            )
+            ctx.record_model_call(tokens)
+            ctx.record_usage(
+                Tool.MODEL_COMPLETE.value,
+                model=call.model_version,
+                input_tokens=call.input_tokens,
+                output_tokens=call.output_tokens,
+                cost=call.cost,
+            )
+        return call.text, extract_proof(call.text)
+
+    def _prompt(self, goal: str, feedback: str | None) -> str:
+        statement = self.target.lean_statement
+        prompt = f"Prove this Lean 4 theorem:\n\n{statement}\n"
+        if goal != statement:
+            prompt += f"\nCurrent goal:\n{goal}\n"
+        if feedback:
+            prompt += f"\nYour previous proof failed with:\n{feedback}\n\nGive a corrected proof."
+        return prompt
+
+    def _verification(self, task: AgentTask, step_id: UUID, proof: str) -> AgentTask:
+        return AgentTask(
+            task_id=f"{task.task_id}-verify-{step_id}",
+            agent_id=VERIFICATION_AGENT,
+            workflow_step=WorkflowStep.RECORD_PROGRESS,
+            input={
+                "statement_id": str(self.target.statement_id),
+                "statement_hash": self.target.statement_hash,
+                "lean_statement": self.target.lean_statement,
+                "attempt_id": str(self.target.attempt_id),
+                "step_id": str(step_id),
+                "proof_code": proof,
+            },
+        )
+
+    def _ctx(self, ctx: AgentContext, task: AgentTask) -> RequestContext:
+        return RequestContext(
+            trace_id=ctx.trace_id,
+            idempotency_key=f"{task.task_id}:{ctx.execution_id}:{uuid4()}",
+            timeout_seconds=self.timeout_seconds,
+        )
+
+    def _message(
+        self, task: AgentTask, status: AgentResultStatus, remaining: int, next_action: str
+    ) -> AgentResultMessage:
+        return AgentResultMessage(
+            task_id=task.task_id,
+            agent=task.agent_id,
+            status=status,
+            method="proof-search",
+            verification={"proof": PartVerification.UNRESOLVED},
+            evidence_ids=(),
+            generated_lemmas=(),
+            remaining_goals=remaining,
+            recommended_next_action=next_action,
+        )
+
+
+def _no_expander(goal: str, rng: object) -> list[Outcome]:
+    raise AssertionError("the search agent expands goals itself through take and apply")
+
+
+__all__ = ["SearchAgent", "SearchInput", "SearchTarget"]

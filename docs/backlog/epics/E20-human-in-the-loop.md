@@ -33,7 +33,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
-| F-20.14 | Beweissuche im laufenden Run anbinden | `ready` | P1 | M2 |
+| F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
 
 ## Features
 
@@ -190,13 +190,13 @@ Kommando `branch.prioritize` mit `branch_id` und `parameters.priority` (LOW, NOR
 
 ### F-20.14 Beweissuche im laufenden Run anbinden
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.04, F-20.13, F-08.13
 - Quelle: UI §10.1, §10.3
 - Entscheidung: [ADR-0009](../../decisions/adr-0009-beweissuche-im-run.md), Option A: ein Such-Agent führt `SearchSession` aus
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neuer Such-Agent `SearchAgent` (`src/mathlab/search_agent.py`, Rolle `GENERAL`) führt `SearchSession` aus. `SearchSession` hat dafür `take` und `apply` (Aufteilung von `step` für einen wartenden Expander) sowie die Startparameter `budget` (geteilter Budget-Controller) und `root_id` erhalten (`src/mathlab/search_checkpoint.py`). Pro Iteration nimmt der Agent ein Ziel, fragt das Modell, schreibt den Vorschlag als `proof.expansion.created` mit wartendem Schritt und `proof.step.proposed` am Knoten, prüft ihn und schreibt bei Ablehnung `proof.step.rejected` mit Klassifikation; das Ziel kommt zurück in die Frontier. Ein akzeptierter Beweis geht an den Verification Agent, nur dessen `proof.step.verified` setzt `VERIFIED`. `RunLauncher.start` (`src/mathlab/api/runs.py`) legt den Budget-Controller an, übergibt ihn über `prepare_run(..., search=...)` an den Such-Agenten und als `search_budget` an den Orchestrator; der Controller schreibt selbst nichts, `branch.prioritized` schreibt nur der Orchestrator. `investigators` ist am `RunLauncher` konfigurierbar, Standard `{"default": "search"}`. Eine Untersuchung schreibt `proof.branch.created` und sucht das Ziel des Ausgangsknotens in einer neuen Session, deren Wurzelknoten die neue `branch_id` ist. Annahmen: Zweige der Suche sind ihre Zielknoten, `branch.prioritize` nennt also eine Knoten-ID; ein Zweig ist erst nach seiner ersten Iteration bekannt. Die Golden Suite verwendet weiter den Tactic Generator. Tests: `tests/test_search_run.py` (über `POST /runs` gestarteter Run: `branch.prioritize` auf den Wurzelzweig und `branch.investigate` angenommen, genau ein `branch.prioritized` im Log, neuer Zweig mit eigenem Wurzelknoten), dazu die bestehenden Run-Tests in `tests/test_api_runs.py` und `tests/test_api_failures.py`, die jetzt über den Such-Agenten laufen (u. a. Pause und Fortsetzen am Checkpoint, ausgefallener Prüfer). `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1276 bestanden, 62 übersprungen ohne Lean-Image) grün; die Run-Tests liefen dreimal grün.
 
 Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren Budget-Controller als `search_budget` an den Orchestrator. Die Zuordnung von Modellprofilen zu Agenten (`investigators`) wird konfigurierbar. Die Suche schreibt `branch.prioritized` dann nicht selbst ins Run-Log, sondern nur der Orchestrator.
 
-- [ ] `branch.prioritize` und `branch.investigate` wirken auf einen über `POST /runs` gestarteten Run.
-- [ ] Jede Prioritätsänderung steht genau einmal im Run-Log.
+- [x] `branch.prioritize` und `branch.investigate` wirken auf einen über `POST /runs` gestarteten Run.
+- [x] Jede Prioritätsänderung steht genau einmal im Run-Log.

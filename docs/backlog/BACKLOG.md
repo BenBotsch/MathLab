@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-299 Features in 26 Epics. Erledigt sind 130 von 299.
+299 Features in 26 Epics. Erledigt sind 131 von 299.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 113 |
-| `ready` | 56 |
+| `ready` | 55 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 130 |
+| `done` | 131 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -42,7 +42,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 7/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 4/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
-| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 11 | 0 | `in-progress` | 8/14 |
+| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 11 | 0 | `in-progress` | 9/14 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `todo` | 0/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 2/5 |
@@ -101,7 +101,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
 | [F-20.11](epics/E20-human-in-the-loop.md#f-2011-eskalation-an-einen-menschen) | Eskalation an einen Menschen | P1 | M2 |
-| [F-20.14](epics/E20-human-in-the-loop.md#f-2014-beweissuche-im-laufenden-run-anbinden) | Beweissuche im laufenden Run anbinden | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
@@ -125,7 +124,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 4 | 0 | 4 | 0 |
-| [M2](ROADMAP.md#m2) | 42 | 7 | 33 | 2 |
+| [M2](ROADMAP.md#m2) | 41 | 7 | 32 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 13 | 1 | 12 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

@@ -19,7 +19,7 @@ backend alone decides ``VERIFIED``.
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -46,9 +46,10 @@ from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
 from mathlab.golden import GoldenList, GoldenTask, load_golden
-from mathlab.golden_suite import SuiteResult, confirm_task, prepare_run, run_suite
+from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Orchestrator
+from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import fingerprint
@@ -115,10 +116,12 @@ class RunLauncher:
         checker: Builds the Lean checker from the lookup of confirmed targets.
         model: Model adapter for a task, fresh per run.
         artifacts: Archive of the verification checks.
-        model_name: Model the tactic generator asks.
+        model_name: Model the search agent asks.
         golden: Golden list the tasks come from.
         clock: Creation time of runs and statements.
         control_timeout: Deadline for agents to follow pause and stop.
+        investigators: Model profile to agent for ``branch.investigate`` (F-20.04); by default
+            the profile ``default`` names the run's search agent.
     """
 
     def __init__(
@@ -132,8 +135,12 @@ class RunLauncher:
         golden: GoldenList | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         control_timeout: float = 5.0,
+        investigators: Mapping[str, str] | None = None,
     ) -> None:
         self._bus = bus
+        self._investigators = dict(
+            {"default": SEARCH_AGENT} if investigators is None else investigators
+        )
         self._control_timeout = control_timeout
         self._targets: dict[UUID, ConfirmedStatement] = {}
         self._checker = checker(self._targets.get)
@@ -164,6 +171,11 @@ class RunLauncher:
             model_calls=request.model_calls, tokens=None, runtime_seconds=request.runtime_seconds
         )
         attempt_id = uuid4()
+        # The proof search shares its budget controller with the orchestrator, which writes
+        # branch.prioritized for it (ADR-0009; F-20.14).
+        search = SearchBudgetController(
+            SearchLimits(max_iterations=request.model_calls, branch_iterations=request.model_calls)
+        )
         run, agents, start = prepare_run(
             task.id,
             target,
@@ -174,6 +186,7 @@ class RunLauncher:
             self._model_name,
             attempt_id,
             self._clock,
+            search=search,
         )
         self._runs[run.id] = (target, attempt_id)
         created = RunCreated(
@@ -195,6 +208,8 @@ class RunLauncher:
             clock=self._clock,
             control_timeout=self._control_timeout,
             created=created,
+            investigators=self._investigators,
+            search_budget=search,
         )
         self.controllers[run.id] = orchestrator
         running: asyncio.Task[object] = asyncio.create_task(orchestrator.execute([start]))

@@ -42,6 +42,8 @@ from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.search_agent import SearchAgent, SearchTarget
+from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator
@@ -49,6 +51,8 @@ from mathlab.verification_agent import VerificationAgent
 
 BENCHMARK_ID = "golden-m1"
 SMOKE_DIR = REPO_ROOT / "benchmarks" / "golden" / "m1" / "smoke"
+SEARCH_AGENT = "search"
+"""Agent id of the proof search in a run started over ``POST /runs`` (F-20.14)."""
 
 
 class _Frozen(BaseModel):
@@ -209,10 +213,14 @@ def prepare_run(
     model_name: str,
     attempt_id: UUID,
     clock: Callable[[], datetime],
+    search: SearchBudgetController | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
-    The golden suite and ``POST /runs`` (F-14.12) start attempts the same way.
+    The golden suite and ``POST /runs`` (F-14.12) start attempts the same way. With ``search``
+    the start task goes to the search agent (``SEARCH_AGENT``, ADR-0009; F-20.14) instead of the
+    tactic generator; ``search`` is the budget controller its proof search shares with the
+    orchestrator.
     """
     # The generator's own limit is the effective cap; the run limit is one call above it so
     # the budget stop cannot cut off the check of the last proposal.
@@ -234,9 +242,23 @@ def prepare_run(
         ),
         VERIFICATION_AGENT: VerificationAgent(checker, store, clock=clock),
     }
+    if search is not None:
+        agents[SEARCH_AGENT] = SearchAgent(
+            model,
+            checker,
+            SearchTarget(
+                statement_id=target.id,
+                statement_hash=target.statement_hash,
+                lean_statement=target.lean_code,
+                attempt_id=attempt_id,
+            ),
+            search,
+            model_name=model_name,
+            max_proposals=budget.model_calls,
+        )
     start = AgentTask(
         task_id=task_label,
-        agent_id="tactic",
+        agent_id="tactic" if search is None else SEARCH_AGENT,
         input={
             "statement_id": str(target.id),
             "statement_hash": target.statement_hash,
