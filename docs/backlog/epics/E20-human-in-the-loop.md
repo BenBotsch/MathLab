@@ -22,8 +22,8 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | --- | --- | --- | --- | --- |
 | F-20.01 | Pause, Resume und Stop | `done` | P0 | M1 |
 | F-20.02 | Budgetänderungen | `done` | P1 | M1 |
-| F-20.03 | Suchzweig priorisieren | `ready` | P1 | M2 |
-| F-20.04 | Neuer verknüpfter Versuch | `todo` | P1 | M2 |
+| F-20.03 | Suchzweig priorisieren | `done` | P1 | M2 |
+| F-20.04 | Neuer verknüpfter Versuch | `ready` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
@@ -32,6 +32,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
+| F-20.13 | Suchzweig über die Control API priorisieren | `todo` | P1 | M2 |
 
 ## Features
 
@@ -60,18 +61,18 @@ Budget eines Runs für Zeit, Token und Rechenressourcen erhöhen oder senken, be
 
 ### F-20.03 Suchzweig priorisieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.02, F-08.04
 - Quelle: UI §10.1 (Suchzweig, Priorität), §20 (Stufe 2, Suchzweig-Priorisierung)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `SearchBudgetController.prioritize` (`src/mathlab/search_budget.py`) setzt die Priorität eines Zweigs (`BranchPriority` LOW, NORMAL, HIGH in `src/mathlab/core/run.py`) und verteilt das Zweigbudget neu: Der Pool `branch_iterations` mal Anzahl bekannter Zweige wird nach `PRIORITY_WEIGHTS` 1:2:4 geteilt. Die Gewichte sind eine Annahme, die Quelle nennt keine. Sind alle Zweige NORMAL, erhält jeder wie bisher `branch_iterations`. Regel 6 (`EXPLORE_WIDER`) nutzt jetzt `branch_limit`. Jede Änderung erzeugt das neue Event `branch.prioritized` mit `old_budget` und `new_budget` für jeden bekannten Zweig, alter und neuer Priorität und Begründung; `SearchSession` schreibt es ins Log. Die Prioritäten sind Teil des Checkpoints (`BranchUsage.priority`, Standard NORMAL, ältere Checkpoints bleiben gültig). Das Kommando über die Control API folgt mit F-20.13, weil die Beweissuche noch nicht aus einem laufenden Run erreichbar ist. Tests: `tests/test_branch_priority.py` (9 Tests), `tests/core/test_event_types.py` (Katalogbeispiel). `docs/reference/event-types.md` neu erzeugt. `ruff format --check`, `ruff check`, `mypy src`, `openapi --check` und `pytest` (1249 bestanden, 62 übersprungen ohne Lean-Image) grün.
 
 Priorität eines Suchzweigs erhöhen oder senken. Der Search Budget Controller verteilt das Budget entsprechend um.
 
-- [ ] Die Umverteilung ist als Event mit altem und neuem Budget sichtbar.
+- [x] Die Umverteilung ist als Event mit altem und neuem Budget sichtbar.
 
 ### F-20.04 Neuer verknüpfter Versuch
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.03, F-09.01
 - Quelle: UI §10.1 (Neue Methode hinzufügen), §10.3, §20 (Stufe 2, Kriterium 4)
 - Bearbeiter: offen · Nachweise: offen
@@ -173,3 +174,15 @@ Bedienelement im Run-Header, das Modellaufrufe und Laufzeit über `run.budget` �
 - [x] Der neue Wert erscheint erst nach Backendbestätigung.
 - [x] Eine große Erhöhung sendet erst nach Bestätigung ein Kommando.
 - [x] Eine Ablehnung über der Quote zeigt ihre Begründung.
+
+### F-20.13 Suchzweig über die Control API priorisieren
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.03
+- Quelle: UI §10.1 (Suchzweig, Priorität), §10.2
+- Bearbeiter: offen · Nachweise: offen
+
+Kommando `branch.prioritize` mit `branch_id` und `parameters.priority` (LOW, NORMAL, HIGH), das `SearchBudgetController.prioritize` der laufenden Beweissuche aufruft. Voraussetzung ist, dass die Beweissuche (`SearchSession`) aus einem laufenden Run erreichbar ist; dafür gibt es noch kein Feature. Recht, Audit und `expected_state_version` folgen den übrigen Kommandos.
+
+- [ ] Ein angenommenes Kommando erzeugt `branch.prioritized` mit altem und neuem Budget.
+- [ ] Ein unbekannter Zweig oder eine unveränderte Priorität wird mit Begründung abgelehnt.

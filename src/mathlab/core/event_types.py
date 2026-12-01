@@ -47,7 +47,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import LibraryReference, SourceRef
-from mathlab.core.run import OperatingMode, RunStatus, StopReason, WorkflowStep
+from mathlab.core.run import BranchPriority, OperatingMode, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 
 
@@ -542,6 +542,28 @@ class BudgetUpdated(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class BranchAllocation(Payload):
+    """Iteration budget of one search branch (F-20.03)."""
+
+    branch_id: UUID
+    iterations: int = Field(ge=1)
+
+
+class BranchPrioritized(Payload):
+    """The priority of a search branch changed and its budget was shared anew (F-20.03).
+
+    ``old_budget`` and ``new_budget`` list the iteration budget of every known branch before
+    and after the change, so the redistribution is visible without replaying the controller.
+    """
+
+    branch_id: UUID
+    old_priority: BranchPriority
+    new_priority: BranchPriority
+    old_budget: tuple[BranchAllocation, ...] = Field(min_length=1)
+    new_budget: tuple[BranchAllocation, ...] = Field(min_length=1)
+    reason: str | None = Field(default=None, min_length=1)
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -670,6 +692,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "usage.recorded": UsageRecorded,
     "quota.exceeded": QuotaExceeded,
     "budget.updated": BudgetUpdated,
+    "branch.prioritized": BranchPrioritized,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

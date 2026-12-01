@@ -33,6 +33,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event_types import (
+    BranchPrioritized,
     BudgetUpdated,
     Payload,
     ProofExpansionCreated,
@@ -288,8 +289,11 @@ def _uuid(rng: random.Random) -> UUID:
     return UUID(int=rng.getrandbits(128), version=4)
 
 
-def _budget_emit(emit: Emit) -> Callable[[BudgetUpdated], None]:
-    return lambda payload: emit("budget.updated", payload)
+def _budget_emit(emit: Emit) -> Callable[[BudgetUpdated | BranchPrioritized], None]:
+    return lambda payload: emit(
+        "branch.prioritized" if isinstance(payload, BranchPrioritized) else "budget.updated",
+        payload,
+    )
 
 
 def _controller(limits: SearchLimits, emit: Emit) -> SearchBudgetController:

@@ -8,6 +8,12 @@ Every charge and every change of the limits is reported as a ``budget.updated`` 
 ``emit``; a charge names its branch, a change carries the new limits and the rule. The caller
 writes the payload as an event. In the orchestrator that is ``AgentContext.emit``.
 
+Branch priorities (UI §10.1; F-20.03): ``prioritize`` raises or lowers the priority of a branch.
+The pool ``branch_iterations`` times the number of known branches is shared in proportion to
+the weights in ``PRIORITY_WEIGHTS``; with every branch at ``NORMAL`` each gets
+``branch_iterations``, as before. A change emits ``BranchPrioritized`` with the budget of every
+known branch before and after it.
+
 Rules, checked in this order; the first that holds decides:
 
 1. ``PAUSE``: the compute resources are not available (``resources_available``). The search
@@ -21,6 +27,7 @@ Rules, checked in this order; the first that holds decides:
    ``ESCALATE`` to a person for complex problems or ``STOP`` (early stopping) for others.
 5. Early stopping: low value estimate and low expected information gain, ``STOP``.
 6. Branch limit reached: ``EXPLORE_WIDER``, i.e. leave the branch for its siblings.
+   The limit of a branch is its share of the branch budget (``branch_limit``).
 7. Otherwise ``CONTINUE``.
 
 The thresholds are part of ``SearchLimits`` and therefore of the run configuration. Cheap-first
@@ -35,7 +42,17 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.core.event_types import BudgetUpdated
+from mathlab.core.event_types import BranchAllocation, BranchPrioritized, BudgetUpdated
+from mathlab.core.run import BranchPriority
+
+PRIORITY_WEIGHTS: dict[BranchPriority, int] = {
+    BranchPriority.LOW: 1,
+    BranchPriority.NORMAL: 2,
+    BranchPriority.HIGH: 4,
+}
+"""Relative share of the branch budget per priority; assumption, the source names no weights."""
+
+Emit = Callable[[BudgetUpdated | BranchPrioritized], None]
 
 
 class ControlAction(StrEnum):
@@ -143,6 +160,7 @@ class BranchUsage(_Frozen):
     """``None`` if the branch was never charged."""
     method_switches: int = Field(default=0, ge=0)
     lemmas_retrieved: bool = False
+    priority: BranchPriority = BranchPriority.NORMAL
 
 
 class BudgetState(_Frozen):
@@ -158,9 +176,7 @@ class BudgetState(_Frozen):
 class SearchBudgetController:
     """Charges consumption per branch and decides the next control action."""
 
-    def __init__(
-        self, limits: SearchLimits, emit: Callable[[BudgetUpdated], None] = lambda _: None
-    ) -> None:
+    def __init__(self, limits: SearchLimits, emit: Emit = lambda _: None) -> None:
         self.limits = limits
         self._emit = emit
         self._branches: dict[UUID, Usage] = {}
@@ -169,9 +185,10 @@ class SearchBudgetController:
         self.increases = 0
         self._switches: dict[UUID, int] = {}
         self._retrieved: set[UUID] = set()
+        self._priorities: dict[UUID, BranchPriority] = {}
 
     def snapshot(self) -> BudgetState:
-        ids = sorted(self._branches.keys() | self._switches.keys() | self._retrieved, key=str)
+        ids = sorted(self._known() | self._switches.keys() | self._retrieved, key=str)
         return BudgetState(
             limits=self.limits,
             branches=tuple(
@@ -180,6 +197,7 @@ class SearchBudgetController:
                     usage=self._branches.get(b),
                     method_switches=self._switches.get(b, 0),
                     lemmas_retrieved=b in self._retrieved,
+                    priority=self.priority(b),
                 )
                 for b in ids
             ),
@@ -189,9 +207,7 @@ class SearchBudgetController:
         )
 
     @classmethod
-    def restore(
-        cls, state: BudgetState, emit: Callable[[BudgetUpdated], None] = lambda _: None
-    ) -> "SearchBudgetController":
+    def restore(cls, state: BudgetState, emit: Emit = lambda _: None) -> "SearchBudgetController":
         """The controller of ``state``; restoring emits nothing."""
         c = cls(state.limits, emit)
         for b in state.branches:
@@ -201,6 +217,8 @@ class SearchBudgetController:
                 c._switches[b.branch_id] = b.method_switches
             if b.lemmas_retrieved:
                 c._retrieved.add(b.branch_id)
+            if b.priority is not BranchPriority.NORMAL:
+                c._priorities[b.branch_id] = b.priority
         c._total, c._runtime, c.increases = state.total, state.runtime_seconds, state.increases
         return c
 
@@ -223,6 +241,52 @@ class SearchBudgetController:
     @property
     def total(self) -> Usage:
         return self._total
+
+    # -- priorities ----------------------------------------------------------------------------
+
+    def priority(self, branch_id: UUID) -> BranchPriority:
+        return self._priorities.get(branch_id, BranchPriority.NORMAL)
+
+    def branch_limit(self, branch_id: UUID) -> int:
+        """Iteration budget of ``branch_id``: its weighted share of the branch pool."""
+        return self._allocation(self._known() | {branch_id})[branch_id]
+
+    def prioritize(
+        self, branch_id: UUID, priority: BranchPriority, reason: str | None = None
+    ) -> BranchPrioritized:
+        """Set the priority of ``branch_id``, share the budget anew and report both budgets.
+
+        Raises:
+            ValueError: If the branch already has ``priority``.
+        """
+        old_priority = self.priority(branch_id)
+        if priority is old_priority:
+            raise ValueError(f"branch {branch_id} already has priority {priority}")
+        ids = self._known() | {branch_id}
+        old = self._allocation(ids)
+        if priority is BranchPriority.NORMAL:
+            del self._priorities[branch_id]
+        else:
+            self._priorities[branch_id] = priority
+        payload = BranchPrioritized(
+            branch_id=branch_id,
+            old_priority=old_priority,
+            new_priority=priority,
+            old_budget=_allocations(old),
+            new_budget=_allocations(self._allocation(ids)),
+            reason=reason,
+        )
+        self._emit(payload)
+        return payload
+
+    def _known(self) -> set[UUID]:
+        return set(self._branches) | set(self._priorities)
+
+    def _allocation(self, ids: set[UUID]) -> dict[UUID, int]:
+        weights = {b: PRIORITY_WEIGHTS[self.priority(b)] for b in ids}
+        pool = self.limits.branch_iterations * len(ids)
+        total = sum(weights.values())
+        return {b: max(1, pool * w // total) for b, w in weights.items()}
 
     # -- decisions -----------------------------------------------------------------------------
 
@@ -268,7 +332,7 @@ class SearchBudgetController:
             and s.information_gain < lim.min_information_gain
         ):
             return ControlAction.STOP, "early stopping: low value and information gain"
-        if self.usage(branch_id).iterations >= lim.branch_iterations:
+        if self.usage(branch_id).iterations >= self.branch_limit(branch_id):
             return ControlAction.EXPLORE_WIDER, "branch limit reached"
         return ControlAction.CONTINUE, "within budget"
 
@@ -297,7 +361,14 @@ class SearchBudgetController:
         )
 
 
+def _allocations(allocation: dict[UUID, int]) -> tuple[BranchAllocation, ...]:
+    return tuple(
+        BranchAllocation(branch_id=b, iterations=allocation[b]) for b in sorted(allocation, key=str)
+    )
+
+
 __all__ = [
+    "PRIORITY_WEIGHTS",
     "BranchUsage",
     "BudgetState",
     "ControlAction",

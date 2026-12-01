@@ -44,6 +44,7 @@ Felder mit `?` sind optional.
 | `usage.recorded` | `UsageRecorded` | `agent_id`, `execution_id`, `operation`, `model`?, `input_tokens`?, `output_tokens`?, `cost`?, `cpu_seconds`?, `gpu_seconds`?, `peak_memory_bytes`? | Resources and cost of one call of an agent, e.g. a model call (F-23.05; ARCH §9.2). |
 | `quota.exceeded` | `QuotaExceeded` | `scope`, `resource`, `limit`, `used`, `agent_id`?, `execution_id`? | A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21). |
 | `budget.updated` | `BudgetUpdated` | `model_calls_used`, `tokens_used`?, `runtime_seconds_used`, `branch_id`?, `limits`?, `reason`? | Consumed budget so far (ADR-0003), or a change of the limits (F-08.04). |
+| `branch.prioritized` | `BranchPrioritized` | `branch_id`, `old_priority`, `new_priority`, `old_budget`, `new_budget`, `reason`? | The priority of a search branch changed and its budget was shared anew (F-20.03). |
 | `run.created` | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code`, `latex`? | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | `RunResumed` |  | A paused run continues (F-07.03). |

@@ -115,6 +115,18 @@ class StopReason(Enum):
     """The server stopped while the run was active; it was closed at the next start (F-14.13)."""
 
 
+class BranchPriority(StrEnum):
+    """Priority of a search branch set by a person (UI §10.1; F-20.03).
+
+    The search budget controller shares the branch budget by these levels; ``NORMAL`` is the
+    default of every branch.
+    """
+
+    LOW = "LOW"
+    NORMAL = "NORMAL"
+    HIGH = "HIGH"
+
+
 ALLOWED_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
     RunStatus.RUNNING: frozenset(
         {RunStatus.PAUSED, RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED}
@@ -192,6 +204,7 @@ __all__ = [
     "ALLOWED_TRANSITIONS",
     "MODE_RULES",
     "WORKFLOW_B",
+    "BranchPriority",
     "InvalidRunTransitionError",
     "ModeRules",
     "OperatingMode",
