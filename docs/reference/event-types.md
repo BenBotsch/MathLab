@@ -10,6 +10,8 @@ Felder mit `?` sind optional.
 | `problem.created` | `ProblemCreated` | `problem_id`, `title`, `input_format`?, `original`? | A problem was registered. |
 | `problem.formalized` | `ProblemFormalized` | `problem_id`, `formal_statement_id`, `statement_hash` | A formal statement was produced for a problem. |
 | `problem.canonicalized` | `ProblemCanonicalized` | `problem_id`, `canonical_form_id`, `version`, `content_hash`, `supersedes_id`?, `form` | A new version of the canonical form of a problem was created (F-03.10). |
+| `problem.ambiguity.recorded` | `ProblemAmbiguityRecorded` | `ambiguity_id`, `problem_id`, `canonical_form_id`?, `excerpt`, `readings`, `relevant`, `rationale` | An ambiguity in a problem statement was found, with its readings (F-03.13). |
+| `problem.ambiguity.resolved` | `ProblemAmbiguityResolved` | `resolution_id`, `ambiguity_id`, `problem_id`, `chosen`, `reviewer`, `notes`? | A person chose one reading of a recorded ambiguity (F-03.13). |
 | `statement.fidelity.reviewed` | `StatementFidelityReviewed` | `fidelity_review_id`, `formal_statement_id`, `statement_hash`, `reviewer`, `checklist`, `approved`, `notes`? | A person approved or rejected a formal statement against the original (F-03.12). |
 | `problem.classified` | `ProblemClassified` | `problem_id`, `domain`, `methods`, `complexity`, `classifier`, `classifier_version` | The Problem Classifier assigned a domain, suitable methods and a complexity (F-03.06). |
 | `strategy.selected` | `StrategySelected` | `method`, `attempt_id`?, `method_version`?, `problem_id`?, `reason`?, `alternatives`?, `policy`?, `policy_version`? | A proof method was chosen. |

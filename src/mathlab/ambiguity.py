@@ -9,7 +9,11 @@ readings lead to different formal statements. Irrelevant ambiguities stay on rec
 block. A relevant one blocks the formalisation until an ``AmbiguityResolution`` picks one of its
 readings. ``open_questions`` lists what is still open and ``require_unambiguous`` is the gate the
 formalisation (F-03.04) calls first. Both entities are immutable; a changed decision is a new
-resolution, the latest one counts. Events for both follow separately.
+resolution, the latest one counts.
+
+Both are recorded as events (F-03.13): ``problem.ambiguity.recorded`` and
+``problem.ambiguity.resolved``. ``AmbiguityProjection`` rebuilds ambiguities and resolutions
+from the event log, so the open questions of a problem follow from the events alone.
 """
 
 from collections.abc import Iterable
@@ -19,6 +23,17 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.entities import Entity
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    AmbiguityReadingRecord,
+    ProblemAmbiguityRecorded,
+    ProblemAmbiguityResolved,
+    validate_payload,
+)
+from mathlab.core.primitives import JsonObject
+
+RECORDED = "problem.ambiguity.recorded"
+RESOLVED = "problem.ambiguity.resolved"
 
 
 class Reading(BaseModel):
@@ -151,14 +166,154 @@ def require_unambiguous(
     return chosen_readings(ambiguities, resolutions)
 
 
+def recorded_payload(ambiguity: Ambiguity) -> JsonObject:
+    """Payload of the ``problem.ambiguity.recorded`` event that records ``ambiguity``."""
+    return ProblemAmbiguityRecorded(
+        ambiguity_id=ambiguity.id,
+        problem_id=ambiguity.problem_id,
+        canonical_form_id=ambiguity.canonical_form_id,
+        excerpt=ambiguity.excerpt,
+        readings=tuple(
+            AmbiguityReadingRecord(label=r.label, interpretation=r.interpretation)
+            for r in ambiguity.readings
+        ),
+        relevant=ambiguity.relevant,
+        rationale=ambiguity.rationale,
+    ).model_dump(mode="json")
+
+
+def resolved_payload(resolution: AmbiguityResolution, ambiguity: Ambiguity) -> JsonObject:
+    """Payload of the ``problem.ambiguity.resolved`` event that records ``resolution``.
+
+    Raises:
+        AmbiguityError: If the resolution belongs to another ambiguity or names no reading of it.
+    """
+    _check_fits(resolution, ambiguity)
+    return ProblemAmbiguityResolved(
+        resolution_id=resolution.id,
+        ambiguity_id=resolution.ambiguity_id,
+        problem_id=ambiguity.problem_id,
+        chosen=resolution.chosen,
+        reviewer=resolution.reviewer,
+        notes=resolution.notes,
+    ).model_dump(mode="json")
+
+
+def _check_fits(resolution: AmbiguityResolution, ambiguity: Ambiguity) -> None:
+    if resolution.ambiguity_id != ambiguity.id:
+        raise AmbiguityError(f"resolution {resolution.id} belongs to another ambiguity")
+    try:
+        ambiguity.reading(resolution.chosen)
+    except KeyError:
+        raise AmbiguityError(
+            f"resolution {resolution.id} chooses unknown reading {resolution.chosen!r}"
+        ) from None
+
+
+class AmbiguityProjection:
+    """Ambiguities and resolutions per problem, rebuilt from the two ambiguity events.
+
+    Other event types are ignored. Entities take the event timestamp as ``created_at``, so the
+    latest resolution is the latest decision in the log. Re-applying an event is a no-op, so
+    replays are safe.
+    """
+
+    def __init__(self) -> None:
+        self._ambiguities: dict[UUID, Ambiguity] = {}
+        self._resolutions: dict[UUID, AmbiguityResolution] = {}
+
+    def apply(self, event: EventEnvelope) -> None:
+        """Apply one event.
+
+        Raises:
+            AmbiguityError: If a resolution names an unknown ambiguity or reading, or another
+                problem than its ambiguity, or an id is reused with different content.
+        """
+        if event.type == RECORDED:
+            payload = validate_payload(event)
+            assert isinstance(payload, ProblemAmbiguityRecorded)
+            ambiguity = Ambiguity(
+                id=payload.ambiguity_id,
+                version=1,
+                created_at=event.timestamp,
+                problem_id=payload.problem_id,
+                canonical_form_id=payload.canonical_form_id,
+                excerpt=payload.excerpt,
+                readings=tuple(
+                    Reading(label=r.label, interpretation=r.interpretation)
+                    for r in payload.readings
+                ),
+                relevant=payload.relevant,
+                rationale=payload.rationale,
+            )
+            _record_once(self._ambiguities, ambiguity, event.event_id)
+        elif event.type == RESOLVED:
+            resolved = validate_payload(event)
+            assert isinstance(resolved, ProblemAmbiguityResolved)
+            known = self._ambiguities.get(resolved.ambiguity_id)
+            if known is None:
+                raise AmbiguityError(
+                    f"event {event.event_id}: resolution of unknown ambiguity "
+                    f"{resolved.ambiguity_id}"
+                )
+            if resolved.problem_id != known.problem_id:
+                raise AmbiguityError(
+                    f"event {event.event_id}: problem differs from the ambiguity's problem"
+                )
+            resolution = AmbiguityResolution(
+                id=resolved.resolution_id,
+                version=1,
+                created_at=event.timestamp,
+                ambiguity_id=resolved.ambiguity_id,
+                chosen=resolved.chosen,
+                reviewer=resolved.reviewer,
+                notes=resolved.notes,
+            )
+            _check_fits(resolution, known)
+            _record_once(self._resolutions, resolution, event.event_id)
+
+    def ambiguities(self, problem_id: UUID) -> tuple[Ambiguity, ...]:
+        """Recorded ambiguities of the problem in log order."""
+        return tuple(a for a in self._ambiguities.values() if a.problem_id == problem_id)
+
+    def resolutions(self, problem_id: UUID) -> tuple[AmbiguityResolution, ...]:
+        """Resolutions of the problem's ambiguities in log order."""
+        ids = {a.id for a in self.ambiguities(problem_id)}
+        return tuple(r for r in self._resolutions.values() if r.ambiguity_id in ids)
+
+    def open_questions(self, problem_id: UUID) -> tuple[OpenQuestion, ...]:
+        """Relevant ambiguities of the problem still waiting for a person's decision."""
+        return open_questions(self.ambiguities(problem_id), self.resolutions(problem_id))
+
+
+def _record_once[T: Entity](seen: dict[UUID, T], entity: T, event_id: UUID) -> None:
+    """Store ``entity``; a replayed event with the same content is a no-op.
+
+    Raises:
+        AmbiguityError: If the id was already recorded with different content.
+    """
+    previous = seen.get(entity.id)
+    if previous is not None and previous.model_dump(exclude={"created_at"}) != entity.model_dump(
+        exclude={"created_at"}
+    ):
+        raise AmbiguityError(f"event {event_id}: id {entity.id} was recorded with other content")
+    if previous is None:
+        seen[entity.id] = entity
+
+
 __all__ = [
+    "RECORDED",
+    "RESOLVED",
     "Ambiguity",
     "AmbiguityError",
     "AmbiguityPendingError",
+    "AmbiguityProjection",
     "AmbiguityResolution",
     "OpenQuestion",
     "Reading",
     "chosen_readings",
     "open_questions",
+    "recorded_payload",
     "require_unambiguous",
+    "resolved_payload",
 ]

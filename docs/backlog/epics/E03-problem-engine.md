@@ -32,7 +32,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
-| F-03.13 | Ereignisse für Mehrdeutigkeiten | `ready` | P1 | M1 |
+| F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
 
 ## Features
 
@@ -178,12 +178,12 @@ F-03.05 hält die menschliche Prüfung nur im Modell fest (`FidelityReview`, `fi
 
 ### F-03.13 Ereignisse für Mehrdeutigkeiten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-03.03
 - Quelle: ARCH §7.1 (Schritt 3), §4.2; beim Umsetzen von F-03.03 aufgefallen
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neue Eventtypen `problem.ambiguity.recorded` (`ProblemAmbiguityRecorded`: Mehrdeutigkeits- und Problem-ID, optional Version der kanonischen Form, Ausschnitt, mindestens zwei Lesarten, Relevanz, Begründung) und `problem.ambiguity.resolved` (`ProblemAmbiguityResolved`: Entscheidungs-, Mehrdeutigkeits- und Problem-ID, gewählte Lesart, pseudonyme Prüfer-ID, Notiz). `src/mathlab/ambiguity.py` hat dazu `recorded_payload`, `resolved_payload` (lehnt eine Entscheidung für eine fremde Mehrdeutigkeit oder unbekannte Lesart ab) und `AmbiguityProjection`. Die Projektion baut Mehrdeutigkeiten und Entscheidungen je Problem aus der Eventfolge auf und liefert `open_questions(problem_id)` über dieselbe Funktion wie F-03.03. Als `created_at` dient der Zeitstempel des Ereignisses, die jüngste Entscheidung im Log gilt. Eine erneut angewendete Folge ändert nichts, eine Entscheidung zu unbekannter Mehrdeutigkeit, unbekannter Lesart oder fremdem Problem und eine wiederverwendete ID mit anderem Inhalt brechen mit `AmbiguityError` ab. `tests/test_ambiguity_events.py` mit 15 Tests, `tests/core/test_event_types.py` um Beispiele beider Typen ergänzt, `docs/reference/event-types.md` neu erzeugt, Schemas unverändert. `ruff format` und `ruff check` ohne Befund, `mypy` nur mit den 13 bekannten Fehlern in fünf anderen Testdateien. `pytest` 1343 passed, 62 skipped. Annahme: Die pseudonyme Prüfer-ID steht im Entscheidungsereignis. Eine erkannte Mehrdeutigkeit stammt von einem Agenten, ihr Urheber steht wie üblich in `agent_id` des Ereignisses.
 
 F-03.03 hält Mehrdeutigkeiten und ihre Auflösung nur im Modell fest (`Ambiguity`, `AmbiguityResolution`). Damit die offene Rückfrage im Run sichtbar ist und jede Entscheidung nachvollziehbar bleibt, fehlen Ereignisse wie `problem.ambiguity.recorded` und `problem.ambiguity.resolved` und eine Projektion der offenen Rückfragen.
 
-- [ ] Jede erkannte Mehrdeutigkeit und jede Entscheidung erzeugt ein Ereignis mit Problem-ID, Lesarten und pseudonymer Prüfer-ID.
-- [ ] Aus der Eventfolge lassen sich die offenen Rückfragen eines Problems rekonstruieren.
+- [x] Jede erkannte Mehrdeutigkeit und jede Entscheidung erzeugt ein Ereignis mit Problem-ID, Lesarten und pseudonymer Prüfer-ID.
+- [x] Aus der Eventfolge lassen sich die offenen Rückfragen eines Problems rekonstruieren.

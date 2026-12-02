@@ -124,6 +124,24 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "problem.ambiguity.recorded": {
+        "ambiguity_id": U + "05",
+        "problem_id": U + "01",
+        "excerpt": "n - 1 < n",
+        "readings": [
+            {"label": "NAT", "interpretation": "n : Nat"},
+            {"label": "INT", "interpretation": "n : Int"},
+        ],
+        "relevant": True,
+        "rationale": "Für n = 0 unterscheiden sich die Lesarten.",
+    },
+    "problem.ambiguity.resolved": {
+        "resolution_id": U + "06",
+        "ambiguity_id": U + "05",
+        "problem_id": U + "01",
+        "chosen": "INT",
+        "reviewer": "reviewer-1",
+    },
     "statement.fidelity.reviewed": {
         "fidelity_review_id": U + "04",
         "formal_statement_id": U + "02",
@@ -308,6 +326,8 @@ EXTENSIONS = [
     "quota.exceeded",  # F-24.06, early stopping at a quota
     "problem.canonicalized",  # F-03.10, versions of the canonical form
     "statement.fidelity.reviewed",  # F-03.12, fidelity approval or rejection
+    "problem.ambiguity.recorded",  # F-03.13, ambiguity with its readings
+    "problem.ambiguity.resolved",  # F-03.13, a person's choice of a reading
     "problem.classified",  # F-03.06, result of the Problem Classifier
 ]
 

@@ -96,6 +96,48 @@ class ProblemCanonicalized(Payload):
     form: JsonObject
 
 
+class AmbiguityReadingRecord(BaseModel):
+    """One reading of an ambiguity in an event; mirrors ``mathlab.ambiguity.Reading``."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    label: str = Field(min_length=1)
+    interpretation: str = Field(min_length=1)
+
+
+class ProblemAmbiguityRecorded(Payload):
+    """An ambiguity in a problem statement was found, with its readings (F-03.13).
+
+    Mirrors ``mathlab.ambiguity.Ambiguity``. A relevant ambiguity stays an open question until
+    ``problem.ambiguity.resolved`` picks one of its readings.
+    """
+
+    ambiguity_id: UUID
+    problem_id: UUID
+    canonical_form_id: UUID | None = None
+    excerpt: str = Field(min_length=1)
+    readings: tuple[AmbiguityReadingRecord, ...] = Field(min_length=2)
+    relevant: bool
+    rationale: str = Field(min_length=1)
+
+
+class ProblemAmbiguityResolved(Payload):
+    """A person chose one reading of a recorded ambiguity (F-03.13).
+
+    Mirrors ``mathlab.ambiguity.AmbiguityResolution``. A changed decision is a new event; the
+    latest one counts.
+    """
+
+    resolution_id: UUID
+    ambiguity_id: UUID
+    problem_id: UUID
+    chosen: str = Field(min_length=1)
+    """Label of the chosen reading."""
+    reviewer: str = Field(min_length=1)
+    """Pseudonymous reviewer ID, never a name or e-mail address."""
+    notes: str | None = None
+
+
 class StatementFidelityReviewed(Payload):
     """A person approved or rejected a formal statement against the original (F-03.12).
 
@@ -717,6 +759,8 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
     "problem.formalized": ProblemFormalized,
     "problem.canonicalized": ProblemCanonicalized,
+    "problem.ambiguity.recorded": ProblemAmbiguityRecorded,
+    "problem.ambiguity.resolved": ProblemAmbiguityResolved,
     "statement.fidelity.reviewed": StatementFidelityReviewed,
     "problem.classified": ProblemClassified,
     "strategy.selected": StrategySelected,
