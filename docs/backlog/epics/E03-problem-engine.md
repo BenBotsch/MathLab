@@ -32,7 +32,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
-| F-03.13 | Ereignisse für Mehrdeutigkeiten | `todo` | P1 | M1 |
+| F-03.13 | Ereignisse für Mehrdeutigkeiten | `ready` | P1 | M1 |
 
 ## Features
 
@@ -178,7 +178,7 @@ F-03.05 hält die menschliche Prüfung nur im Modell fest (`FidelityReview`, `fi
 
 ### F-03.13 Ereignisse für Mehrdeutigkeiten
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-03.03
 - Quelle: ARCH §7.1 (Schritt 3), §4.2; beim Umsetzen von F-03.03 aufgefallen
 - Bearbeiter: offen · Nachweise: offen

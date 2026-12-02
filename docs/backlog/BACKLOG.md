@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 110 |
-| `ready` | 54 |
+| `todo` | 104 |
+| `ready` | 60 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 136 |
@@ -58,6 +58,12 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.01](epics/E10-wissensgraph.md#f-1001-objektklassen-und-speicherschema) | Objektklassen und Speicherschema | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
 | [F-15.11](epics/E15-research-shell.md#f-1511-research-overview) | Research Overview | P0 | M2 |
+| [F-03.13](epics/E03-problem-engine.md#f-0313-ereignisse-für-mehrdeutigkeiten) | Ereignisse für Mehrdeutigkeiten | P1 | M1 |
+| [F-07.17](epics/E07-agent-orchestrator.md#f-0717-suchversuche-des-taktikgenerators-als-ereignisse) | Suchversuche des Taktikgenerators als Ereignisse | P1 | M1 |
+| [F-07.18](epics/E07-agent-orchestrator.md#f-0718-problemimport-über-api-mcp-und-cli) | Problemimport über API, MCP und CLI | P1 | M1 |
+| [F-14.20](epics/E14-backend-api.md#f-1420-brüche-in-antwortschemas-im-openapi-abgleich) | Brüche in Antwortschemas im OpenAPI-Abgleich | P1 | M1 |
+| [F-17.11](epics/E17-inspector.md#f-1711-parameter-einer-expansion-im-inspector) | Parameter einer Expansion im Inspector | P1 | M1 |
+| [F-17.13](epics/E17-inspector.md#f-1713-toolrechte-im-agenten-inspector) | Toolrechte im Agenten-Inspector | P1 | M1 |
 | [F-00.06](epics/E00-projektfundament.md#f-0006-fachliche-ci-gates) | Fachliche CI-Gates | P1 | M2 |
 | [F-02.09](epics/E02-event-sourcing-persistenz.md#f-0209-schema-versionierung-und-migration) | Schema-Versionierung und Migration | P1 | M2 |
 | [F-02.10](epics/E02-event-sourcing-persistenz.md#f-0210-ereignisse-für-fortsetzen-und-agentenende) | Ereignisse für Fortsetzen und Agentenende | P1 | M2 |
@@ -122,8 +128,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 4 | 0 | 4 | 0 |
-| [M2](ROADMAP.md#m2) | 37 | 5 | 30 | 2 |
+| [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
+| [M2](ROADMAP.md#m2) | 38 | 6 | 30 | 2 |
 | [M3](ROADMAP.md#m3) | 14 | 4 | 10 | 0 |
 | [M4](ROADMAP.md#m4) | 14 | 1 | 13 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

@@ -30,9 +30,9 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
-| F-17.11 | Parameter einer Expansion im Inspector | `todo` | P1 | M1 |
+| F-17.11 | Parameter einer Expansion im Inspector | `ready` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
-| F-17.13 | Toolrechte im Agenten-Inspector | `todo` | P1 | M1 |
+| F-17.13 | Toolrechte im Agenten-Inspector | `ready` | P1 | M1 |
 
 ## Features
 
@@ -148,7 +148,7 @@ Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Defini
 
 ### F-17.11 Parameter einer Expansion im Inspector
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.01
 - Quelle: UI §7.1 (Punkt 3)
 - Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.01: `proof.expansion.created` trägt keine Parameter der Taktik oder Strategie, der Inspector zeigt deshalb „nicht erfasst“.
@@ -172,7 +172,7 @@ Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Tex
 
 ### F-17.13 Toolrechte im Agenten-Inspector
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.09
 - Quelle: UI §7.3
 - Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.09: `agent.started` trägt die Toolrechte der Ausführung nicht, der Agenten-Inspector zeigt deshalb „nicht erfasst“.

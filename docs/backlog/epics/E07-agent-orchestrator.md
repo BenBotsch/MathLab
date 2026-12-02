@@ -48,8 +48,8 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.14 | Geometry Agent | `todo` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
-| F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `todo` | P1 | M1 |
-| F-07.18 | Problemimport über API, MCP und CLI | `todo` | P1 | M1 |
+| F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `ready` | P1 | M1 |
+| F-07.18 | Problemimport über API, MCP und CLI | `ready` | P1 | M1 |
 
 ## Features
 
@@ -306,7 +306,7 @@ MathLab stellt Runs, Problemimport, Taktikvorschlag und Ergebnisabfrage als MCP-
 
 ### F-07.17 Suchversuche des Taktikgenerators als Ereignisse
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-07.03, F-14.18
 - Quelle: UI §3.2 (Zähler Suchversuche). Angelegt am 2026-11-28 bei F-14.18: Der `TacticGenerator` erhält eine `attempt_id`, schreibt aber weder `proof.attempt.started` noch `proof.attempt.finished`. Der Zähler „Suchversuche“ in `GET /runs/{run_id}` bleibt für Runs aus `POST /runs` deshalb 0.
 - Bearbeiter: offen · Nachweise: offen
@@ -319,7 +319,7 @@ Der Taktikgenerator schreibt zu Beginn seines Versuchs `proof.attempt.started` m
 
 ### F-07.18 Problemimport über API, MCP und CLI
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-07.16, F-03.01
 - Quelle: ADR-0003. Angelegt am 2026-11-30 bei F-07.16: Die API kennt keinen Problemimport, Runs starten nur auf Aufgaben der Golden List.
 - Bearbeiter: offen · Nachweise: offen

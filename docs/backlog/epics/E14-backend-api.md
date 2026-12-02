@@ -39,7 +39,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
-| F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `todo` | P1 | M1 |
+| F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `ready` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `ready` | P1 | M2 |
 
@@ -277,7 +277,7 @@ Der Run-Header und die Statuskarten zeigen für dieselbe Größe denselben Wert.
 
 ### F-14.20 Brüche in Antwortschemas im OpenAPI-Abgleich
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `ready` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-14.01
 - Quelle: Angelegt am 2026-11-29 nach F-14.19: `python -m mathlab.api.openapi --against` meldet nur entfernte Pfade, entfernte Operationen und neue Pflichtparameter. Das Entfernen von `counters` aus `RunDetail` blieb deshalb unbemerkt, obwohl es die Antwort von `GET /runs/{run_id}` inkompatibel ändert.
 - Bearbeiter: offen · Nachweise: offen
