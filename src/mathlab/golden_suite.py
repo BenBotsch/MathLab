@@ -30,6 +30,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.attempt_recording import AttemptSpec, current_environment
 from mathlab.benchmark_metrics import BenchmarkReport, Cost, Sample, SampleOutcome, report
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.entities import EvaluationRun
@@ -38,6 +39,7 @@ from mathlab.core.event_types import validate_payload
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
+from mathlab.environment import EnvironmentInfo
 from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
@@ -214,14 +216,21 @@ def prepare_run(
     attempt_id: UUID,
     clock: Callable[[], datetime],
     search: SearchBudgetController | None = None,
+    environment: EnvironmentInfo | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
     The golden suite and ``POST /runs`` (F-14.12) start attempts the same way. With ``search``
     the start task goes to the search agent (``SEARCH_AGENT``, ADR-0009; F-20.14) instead of the
     tactic generator; ``search`` is the budget controller its proof search shares with the
-    orchestrator.
+    orchestrator. Both agents record the attempt as ``proof.attempt.started`` and ``.finished``
+    (F-07.17) under ``environment``, by default the environment of this process.
     """
+    attempts = AttemptSpec(
+        problem_id=target.problem_id,
+        budget=budget,
+        environment=current_environment() if environment is None else environment,
+    )
     # The generator's own limit is the effective cap; the run limit is one call above it so
     # the budget stop cannot cut off the check of the last proposal.
     run = Run(
@@ -238,7 +247,11 @@ def prepare_run(
     )
     agents: dict[str, Agent] = {
         "tactic": TacticGenerator(
-            model, checker, model_name=model_name, max_proposals=budget.model_calls
+            model,
+            checker,
+            model_name=model_name,
+            max_proposals=budget.model_calls,
+            attempts=attempts,
         ),
         VERIFICATION_AGENT: VerificationAgent(checker, store, clock=clock),
     }
@@ -255,6 +268,7 @@ def prepare_run(
             search,
             model_name=model_name,
             max_proposals=budget.model_calls,
+            attempts=attempts,
         )
     start = AgentTask(
         task_id=task_label,

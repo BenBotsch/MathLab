@@ -18,6 +18,9 @@ Without ``proof_node_id`` the generator opens a root node with ``proof.goal.crea
 the goal. Every proposal and rejection carries that node in the envelope, so the proof graph
 of the run shows the node and the Verification Agent's ``proof.step.verified`` marks it
 ``VERIFIED`` (F-08.13).
+
+With ``attempts`` the generator writes ``proof.attempt.started`` before its first proposal and
+``proof.attempt.finished`` when the task ends, both with the task's ``attempt_id`` (F-07.17).
 """
 
 import hashlib
@@ -27,6 +30,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
 from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
@@ -42,6 +46,8 @@ SYSTEM_PROMPT = (
     "You are a Lean 4 and Mathlib expert. Given a theorem statement, reply with a complete "
     "tactic proof only: start with `by`, no explanation, no code fence, no `sorry`."
 )
+STRATEGY = "complete-proof"
+"""Strategy of the attempts the generator records (F-07.17)."""
 VERIFICATION_AGENT = "verification-agent"
 """Agent that records checker results (F-07.09); receives accepted proofs."""
 
@@ -102,11 +108,17 @@ class TacticGenerator:
         model_name: str,
         max_proposals: int = 3,
         timeout_seconds: float = 300.0,
+        attempts: AttemptSpec | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
         self._model = model
         self._verifier = verifier
+        self._attempts = (
+            None
+            if attempts is None
+            else AttemptLog(attempts, agent_version=VERSION, strategy_id=STRATEGY)
+        )
         self._config = InferenceConfig(
             model=model_name, system_prompt=SYSTEM_PROMPT, prompt_version=PROMPT_VERSION
         )
@@ -145,6 +157,8 @@ class TacticGenerator:
             else:
                 progress.node = data.proof_node_id
         node = progress.node
+        if self._attempts is not None:
+            self._attempts.start(ctx, data.attempt_id, data.statement_id, self._config)
         while progress.proposals < self.max_proposals or progress.pending is not None:
             if progress.pending is None:
                 await ctx.checkpoint()
@@ -157,6 +171,8 @@ class TacticGenerator:
                         self._ctx(ctx, task),
                     )
                     ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
+                    if self._attempts is not None:
+                        self._attempts.model_call(data.attempt_id, call)
                     ctx.record_usage(
                         Tool.MODEL_COMPLETE.value,
                         model=call.model_version,
@@ -196,6 +212,7 @@ class TacticGenerator:
             progress.pending = None
             if accepted(response):
                 del self._progress[task.task_id]
+                self._finish(ctx, data.attempt_id, "proof_accepted", 0)
                 ctx.hand_back(
                     AgentTask(
                         task_id=f"{task.task_id}-verify-{step_id}",
@@ -219,7 +236,12 @@ class TacticGenerator:
                 proof_node_id=node,
             )
         del self._progress[task.task_id]
+        self._finish(ctx, data.attempt_id, "proposals_exhausted", 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+
+    def _finish(self, ctx: AgentContext, attempt_id: UUID, reason: str, remaining: int) -> None:
+        if self._attempts is not None:
+            self._attempts.finish(ctx, attempt_id, reason, remaining)
 
     def _prompt(self, statement: str, goal: str, feedback: str | None) -> str:
         prompt = f"Prove this Lean 4 theorem:\n\n{statement}\n"

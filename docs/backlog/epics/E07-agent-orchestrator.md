@@ -48,7 +48,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.14 | Geometry Agent | `todo` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
-| F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `ready` | P1 | M1 |
+| F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 
 ## Features
@@ -306,16 +306,16 @@ MathLab stellt Runs, Problemimport, Taktikvorschlag und Ergebnisabfrage als MCP-
 
 ### F-07.17 Suchversuche des Taktikgenerators als Ereignisse
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-07.03, F-14.18
 - Quelle: UI §3.2 (Zähler Suchversuche). Angelegt am 2026-11-28 bei F-14.18: Der `TacticGenerator` erhält eine `attempt_id`, schreibt aber weder `proof.attempt.started` noch `proof.attempt.finished`. Der Zähler „Suchversuche“ in `GET /runs/{run_id}` bleibt für Runs aus `POST /runs` deshalb 0.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Modul `src/mathlab/attempt_recording.py` mit `AttemptSpec` (Problem, Budget, Umgebung, Hardware) und `AttemptLog`, das je Versuch genau ein `proof.attempt.started` vor dem ersten Modellaufruf und ein `proof.attempt.finished` am Ende des Auftrags schreibt. Ein nach Pause neu eingereihter Auftrag öffnet keinen zweiten Versuch. Das Ende enthält Dauer, Modellaufrufe, Tokens, Wiederholungen, Stoppgrund (`proof_accepted`, `proposals_exhausted`, `budget_exhausted`, `frontier_empty`), offene Ziele und Restbudget. Abweichung von der Beschreibung (Entscheidung des Benutzers vom 2026-12-02): `POST /runs` startet seit F-20.14 den `SearchAgent`, daher schreiben beide Agenten die Ereignisse, der `TacticGenerator` für die Golden Suite. Beim `SearchAgent` öffnet nur der Startauftrag den Versuch, Zweigaufträge gehören zu ihm. `prepare_run` übergibt beiden Agenten das `AttemptSpec`. Die Umgebung wird einmal je Prozess mit `collect_environment` erfasst. Die Rolle `TACTIC_GENERATOR` darf beide Ereignisse schreiben. Der Zähler heißt in `GET /runs/{run_id}` `run_metrics.proof_attempts`. Annahmen: Die Modell-CLI liefert keine Prüfsumme der Gewichte, deshalb steht der Modellname in `weights`. Der Taktikgenerator zieht keine Zufallszahlen und hat Seed 0, der Suchagent trägt den Seed seiner Suche ein. Ein gestoppter Run schließt seinen Versuch nicht. `tests/test_attempt_recording.py` mit 7 Tests: Generator mit Erfolg und Aufgabe, ohne Spec keine Ereignisse, Run über die API mit genau einem Paar und `proof_attempts` 1, Run ohne gültigen Beweis, Pause mit Wiederaufnahme. Die Golden-Suite-Tests einschließlich Smoke-Gate laufen unverändert grün. `ruff format` und `ruff check` ohne Befund, `mypy` nur mit den 13 bekannten Fehlern in fünf anderen Testdateien. `pytest` 1350 passed, 62 skipped.
 
 Der Taktikgenerator schreibt zu Beginn seines Versuchs `proof.attempt.started` mit der übergebenen `attempt_id` und am Ende `proof.attempt.finished`.
 
-- [ ] Ein über `POST /runs` gestarteter Run enthält je Versuch genau ein `proof.attempt.started` und ein `proof.attempt.finished` mit derselben `attempt_id`.
-- [ ] `GET /runs/{run_id}` zählt diese Versuche unter `counters.attempts`.
-- [ ] Die Ergebnisse der Golden Suite bleiben unverändert.
+- [x] Ein über `POST /runs` gestarteter Run enthält je Versuch genau ein `proof.attempt.started` und ein `proof.attempt.finished` mit derselben `attempt_id`.
+- [x] `GET /runs/{run_id}` zählt diese Versuche unter `counters.attempts`.
+- [x] Die Ergebnisse der Golden Suite bleiben unverändert.
 
 ### F-07.18 Problemimport über API, MCP und CLI
 

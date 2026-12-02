@@ -18,6 +18,10 @@ expanded, so ``branch.prioritize`` addresses a node id. A task with ``branch_id`
 comes from ``branch.investigate`` (F-20.04). It writes ``proof.branch.created`` and searches the
 goal of ``proof_node_id`` or, without one, of ``parent_branch_id`` again, in a new session
 whose root node is the new branch.
+
+With ``attempts`` the start task writes ``proof.attempt.started`` with the target's
+``attempt_id`` and the session seed before its first proposal and ``proof.attempt.finished`` when
+it ends (F-07.17). Branch tasks belong to the same attempt and write neither.
 """
 
 import secrets
@@ -27,6 +31,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest
 from mathlab.core.event_types import (
@@ -55,6 +60,8 @@ from mathlab.tactic_generator import (
 )
 
 VERSION = "0.1.0"
+STRATEGY = "proof-search"
+"""Strategy of the attempt the agent records (F-07.17)."""
 
 
 class SearchTarget(BaseModel):
@@ -94,6 +101,8 @@ class _Search:
     last_step: UUID | None = None
     raw: str | None = None
     """Model reply of the proposal being written."""
+    records_attempt: bool = False
+    """True if this task writes the attempt events of the run (F-07.17)."""
 
 
 class SearchAgent:
@@ -113,6 +122,7 @@ class SearchAgent:
         max_proposals: int = 3,
         timeout_seconds: float = 300.0,
         seed: Callable[[], int] = lambda: secrets.randbits(64),
+        attempts: AttemptSpec | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -127,6 +137,11 @@ class SearchAgent:
         self.max_proposals = max_proposals
         self.timeout_seconds = timeout_seconds
         self._seed = seed
+        self._attempts = (
+            None
+            if attempts is None
+            else AttemptLog(attempts, agent_version=VERSION, strategy_id=STRATEGY)
+        )
         self._searches: dict[str, _Search] = {}
         self._goals: dict[UUID, str] = {}
 
@@ -144,19 +159,31 @@ class SearchAgent:
             search = self._searches[task.task_id] = _Search(ctx)
         search.ctx = ctx
         if search.session is None:
-            search.session = self._start(SearchInput.model_validate(task.input), search)
+            data = SearchInput.model_validate(task.input)
+            seed = self._seed()
+            search.session = self._start(data, search, seed)
+            # Branch tasks continue the run's attempt; only the start task opens and closes it.
+            search.records_attempt = self._attempts is not None and data.branch_id is None
+            if search.records_attempt:
+                assert self._attempts is not None
+                self._attempts.start(
+                    ctx, self.target.attempt_id, self.target.statement_id, self._config, seed
+                )
         session = search.session
+        stop_reason = "proposals_exhausted"
         while search.proposals < self.max_proposals or search.pending is not None:
             if search.pending is None:
                 if search.current is None:
                     await ctx.checkpoint()
                     if self.budget.exhausted() is not None:
+                        stop_reason = "budget_exhausted"
                         break
                     search.current = session.take()
                     if search.current is None:
+                        stop_reason = "frontier_empty"
                         break
                 await ctx.checkpoint()
-                search.raw, proof = await self._ask(search.current.goal, search.feedback, task, ctx)
+                search.raw, proof = await self._ask(search, search.current.goal, task, ctx)
                 # The proposal is written before the check, as a step still waiting, so the
                 # log keeps it even when the checker fails.
                 session.apply(
@@ -183,6 +210,7 @@ class SearchAgent:
             search.current, search.pending = None, None
             if accepted(response):
                 del self._searches[task.task_id]
+                self._finish(search, "proof_accepted", 0)
                 ctx.hand_back(self._verification(task, step_id, proof))
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
@@ -200,9 +228,15 @@ class SearchAgent:
             )
             session.frontier.append(current)
         del self._searches[task.task_id]
+        self._finish(search, stop_reason, 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
 
-    def _start(self, data: SearchInput, search: _Search) -> SearchSession:
+    def _finish(self, search: _Search, reason: str, remaining: int) -> None:
+        if search.records_attempt:
+            assert self._attempts is not None
+            self._attempts.finish(search.ctx, self.target.attempt_id, reason, remaining)
+
+    def _start(self, data: SearchInput, search: _Search, seed: int) -> SearchSession:
         goal = self.target.lean_statement
         if data.branch_id is not None:
             origin = data.proof_node_id or data.parent_branch_id
@@ -215,7 +249,7 @@ class SearchAgent:
             )
         return SearchSession.start(
             goal,
-            seed=self._seed(),
+            seed=seed,
             limits=self.budget.limits,
             expander=_no_expander,
             emit=lambda type_, payload: self._write(search, type_, payload),
@@ -252,11 +286,11 @@ class SearchAgent:
             raise ValueError(f"{type_} is not written by the search agent")
 
     async def _ask(
-        self, goal: str, feedback: str | None, task: AgentTask, ctx: AgentContext
+        self, search: _Search, goal: str, task: AgentTask, ctx: AgentContext
     ) -> tuple[str, str]:
         with ctx.tool(Tool.MODEL_COMPLETE):
             call = await self._model.complete(
-                ModelRequest(prompt=self._prompt(goal, feedback), config=self._config),
+                ModelRequest(prompt=self._prompt(goal, search.feedback), config=self._config),
                 self._ctx(ctx, task),
             )
             tokens = (
@@ -265,6 +299,9 @@ class SearchAgent:
                 else (call.input_tokens or 0) + (call.output_tokens or 0)
             )
             ctx.record_model_call(tokens)
+            if search.records_attempt:
+                assert self._attempts is not None
+                self._attempts.model_call(self.target.attempt_id, call)
             ctx.record_usage(
                 Tool.MODEL_COMPLETE.value,
                 model=call.model_version,
