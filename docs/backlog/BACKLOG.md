@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-300 Features in 26 Epics. Erledigt sind 139 von 300.
+300 Features in 26 Epics. Erledigt sind 140 von 300.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 104 |
-| `ready` | 57 |
+| `ready` | 56 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 139 |
+| `done` | 140 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 5/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `in-progress` | 1/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 14/22 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 5 | 2 | `in-progress` | 9/15 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 7/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 8/13 |
@@ -58,7 +58,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.01](epics/E10-wissensgraph.md#f-1001-objektklassen-und-speicherschema) | Objektklassen und Speicherschema | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
 | [F-15.11](epics/E15-research-shell.md#f-1511-research-overview) | Research Overview | P0 | M2 |
-| [F-14.20](epics/E14-backend-api.md#f-1420-brüche-in-antwortschemas-im-openapi-abgleich) | Brüche in Antwortschemas im OpenAPI-Abgleich | P1 | M1 |
 | [F-17.11](epics/E17-inspector.md#f-1711-parameter-einer-expansion-im-inspector) | Parameter einer Expansion im Inspector | P1 | M1 |
 | [F-17.13](epics/E17-inspector.md#f-1713-toolrechte-im-agenten-inspector) | Toolrechte im Agenten-Inspector | P1 | M1 |
 | [F-00.06](epics/E00-projektfundament.md#f-0006-fachliche-ci-gates) | Fachliche CI-Gates | P1 | M2 |

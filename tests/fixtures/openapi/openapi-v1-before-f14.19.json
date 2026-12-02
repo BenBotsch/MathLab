@@ -1,0 +1,2597 @@
+{
+  "components": {
+    "schemas": {
+      "AgentActivity": {
+        "additionalProperties": false,
+        "description": "The last event an agent wrote, apart from its status changes.",
+        "properties": {
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "type",
+          "timestamp"
+        ],
+        "title": "AgentActivity",
+        "type": "object"
+      },
+      "AgentGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AgentView"
+            },
+            "title": "Agents",
+            "type": "object"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "sequence",
+          "agents"
+        ],
+        "title": "AgentGraph",
+        "type": "object"
+      },
+      "AgentStatus": {
+        "description": "Technical process state of an agent or task. Says nothing about mathematical validity.",
+        "enum": [
+          "RUNNING",
+          "FINISHED",
+          "FAILED",
+          "PAUSED",
+          "CANCELLED"
+        ],
+        "title": "AgentStatus",
+        "type": "string"
+      },
+      "AgentView": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_version": {
+            "title": "Agent Version",
+            "type": "string"
+          },
+          "execution_id": {
+            "format": "uuid",
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "last_activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentActivity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentStatus"
+          }
+        },
+        "required": [
+          "agent_version",
+          "execution_id",
+          "status"
+        ],
+        "title": "AgentView",
+        "type": "object"
+      },
+      "AttemptBudget": {
+        "additionalProperties": false,
+        "description": "Limits per ADR-0003: model calls, tokens (``None``: not limited) and runtime.",
+        "properties": {
+          "model_calls": {
+            "minimum": 0.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "minimum": 0.0,
+            "title": "Runtime Seconds",
+            "type": "number"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "model_calls",
+          "tokens",
+          "runtime_seconds"
+        ],
+        "title": "AttemptBudget",
+        "type": "object"
+      },
+      "AttemptView": {
+        "additionalProperties": false,
+        "properties": {
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/VerificationStatus",
+            "default": "OPEN"
+          },
+          "verification_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Result Id"
+          }
+        },
+        "title": "AttemptView",
+        "type": "object"
+      },
+      "BenchmarkReport": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/AttemptBudget"
+          },
+          "censored_runtimes_seconds": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Censored Runtimes Seconds",
+            "type": "array"
+          },
+          "cost_per_proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failures_by_class": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/FailureClass"
+            },
+            "title": "Failures By Class",
+            "type": "object"
+          },
+          "pass_at_k": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Pass At K",
+            "type": "object"
+          },
+          "problems": {
+            "title": "Problems",
+            "type": "integer"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "solved_problems": {
+            "title": "Solved Problems",
+            "type": "integer"
+          },
+          "times_to_proof_seconds": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Times To Proof Seconds",
+            "type": "array"
+          },
+          "total_cost": {
+            "$ref": "#/components/schemas/Cost"
+          }
+        },
+        "required": [
+          "budget",
+          "problems",
+          "samples",
+          "solved_problems",
+          "pass_at_k",
+          "times_to_proof_seconds",
+          "censored_runtimes_seconds",
+          "total_cost",
+          "cost_per_proof",
+          "failures_by_class"
+        ],
+        "title": "BenchmarkReport",
+        "type": "object"
+      },
+      "CommandAck": {
+        "additionalProperties": false,
+        "description": "Server acknowledgement of an executed command.",
+        "properties": {
+          "audit_event_id": {
+            "format": "uuid",
+            "title": "Audit Event Id",
+            "type": "string"
+          },
+          "command_id": {
+            "title": "Command Id",
+            "type": "string"
+          },
+          "duplicate": {
+            "description": "True if this repeats the answer to an earlier send.",
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "state_version": {
+            "description": "Sequence of the audit event; the new state version.",
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "run_id",
+          "run_status",
+          "state_version",
+          "audit_event_id",
+          "duplicate"
+        ],
+        "title": "CommandAck",
+        "type": "object"
+      },
+      "CommandRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /runs/{run_id}/commands`` (UI §16.3).",
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "command_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Command Id",
+            "type": "string"
+          },
+          "expected_state_version": {
+            "minimum": 0.0,
+            "title": "Expected State Version",
+            "type": "integer"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "default": {},
+            "title": "Parameters",
+            "type": "object"
+          },
+          "proof_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Node Id"
+          },
+          "requested_by": {
+            "minLength": 1,
+            "title": "Requested By",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "type",
+          "run_id",
+          "requested_by",
+          "expected_state_version"
+        ],
+        "title": "CommandRequest",
+        "type": "object"
+      },
+      "Cost": {
+        "additionalProperties": false,
+        "description": "Compute per ADR-0003; ``tokens`` is ``None`` if not measured. Averages are fractional.",
+        "properties": {
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "number"
+          },
+          "runtime_seconds": {
+            "title": "Runtime Seconds",
+            "type": "number"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "model_calls",
+          "tokens",
+          "runtime_seconds"
+        ],
+        "title": "Cost",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "description": "Body of every error response.",
+        "properties": {
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorType"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message",
+          "trace_id"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "ErrorType": {
+        "enum": [
+          "VALIDATION_ERROR",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "CONFLICT",
+          "DOMAIN_FAILURE",
+          "TIMEOUT",
+          "CANCELLED",
+          "UNAVAILABLE",
+          "INTERNAL_ERROR"
+        ],
+        "title": "ErrorType",
+        "type": "string"
+      },
+      "Estimate": {
+        "additionalProperties": false,
+        "description": "A model estimate, labelled as such; ``source_attempt_id`` reported it.",
+        "properties": {
+          "kind": {
+            "const": "ESTIMATE",
+            "default": "ESTIMATE",
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_attempt_id": {
+            "format": "uuid",
+            "title": "Source Attempt Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "source_attempt_id"
+        ],
+        "title": "Estimate",
+        "type": "object"
+      },
+      "EvaluationRun": {
+        "additionalProperties": false,
+        "description": "A benchmark evaluation over a fixed benchmark version.",
+        "properties": {
+          "attempt_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Attempt Ids",
+            "type": "array"
+          },
+          "benchmark_id": {
+            "minLength": 1,
+            "title": "Benchmark Id",
+            "type": "string"
+          },
+          "benchmark_version": {
+            "minLength": 1,
+            "title": "Benchmark Version",
+            "type": "string"
+          },
+          "configuration": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Configuration",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "created_at",
+          "benchmark_id",
+          "benchmark_version"
+        ],
+        "title": "EvaluationRun",
+        "type": "object"
+      },
+      "EventEnvelope": {
+        "additionalProperties": false,
+        "description": "Envelope of a single domain event.",
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "parent_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Event Id"
+          },
+          "payload": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Payload",
+            "type": "object"
+          },
+          "privacy_classification": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Classification"
+          },
+          "problem_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Id"
+          },
+          "proof_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Node Id"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sequence": {
+            "minimum": 1.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          },
+          "type": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+            "title": "Type",
+            "type": "string"
+          },
+          "verification_artifact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Artifact Id"
+          }
+        },
+        "required": [
+          "event_id",
+          "sequence",
+          "timestamp",
+          "type",
+          "schema_version",
+          "run_id",
+          "trace_id",
+          "payload"
+        ],
+        "title": "EventEnvelope",
+        "type": "object"
+      },
+      "FailureClass": {
+        "description": "ARCH §9.3 classes plus ``UNCLASSIFIED`` (backlog addition).",
+        "enum": [
+          "SYNTAX_ERROR",
+          "TYPE_ERROR",
+          "MISSING_LEMMA",
+          "INVALID_INFERENCE",
+          "COUNTEREXAMPLE_FOUND",
+          "SEARCH_EXHAUSTED",
+          "CIRCULAR_DEPENDENCY",
+          "SEMANTIC_MISMATCH",
+          "RESOURCE_EXHAUSTION",
+          "UNCLASSIFIED"
+        ],
+        "title": "FailureClass",
+        "type": "string"
+      },
+      "FailureCode": {
+        "description": "The failure catalogue of ARCH §9.3.",
+        "enum": [
+          "SYNTAX_ERROR",
+          "TYPE_ERROR",
+          "MISSING_LEMMA",
+          "INVALID_INFERENCE",
+          "COUNTEREXAMPLE_FOUND",
+          "SEARCH_EXHAUSTED",
+          "CIRCULAR_DEPENDENCY",
+          "SEMANTIC_MISMATCH",
+          "RESOURCE_EXHAUSTION"
+        ],
+        "title": "FailureCode",
+        "type": "string"
+      },
+      "GoldenSuiteRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /golden-suite/runs``; without ``task_ids`` every task runs.",
+        "properties": {
+          "ks": {
+            "default": [
+              1
+            ],
+            "description": "The k of Pass@k, each at least 1.",
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Ks",
+            "type": "array"
+          },
+          "model_calls": {
+            "default": 4,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Runtime Seconds",
+            "type": "integer"
+          },
+          "samples": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "task_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Ids"
+          }
+        },
+        "title": "GoldenSuiteRequest",
+        "type": "object"
+      },
+      "Health": {
+        "additionalProperties": false,
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "api_version"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "MetricsView": {
+        "additionalProperties": false,
+        "properties": {
+          "events_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Events By Type",
+            "type": "object"
+          },
+          "failures_by_code": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Failures By Code",
+            "type": "object"
+          },
+          "model_calls_used": {
+            "default": 0,
+            "title": "Model Calls Used",
+            "type": "integer"
+          },
+          "runtime_seconds_used": {
+            "default": 0.0,
+            "title": "Runtime Seconds Used",
+            "type": "number"
+          },
+          "steps_proposed": {
+            "default": 0,
+            "title": "Steps Proposed",
+            "type": "integer"
+          },
+          "steps_rejected": {
+            "default": 0,
+            "title": "Steps Rejected",
+            "type": "integer"
+          },
+          "steps_verified": {
+            "default": 0,
+            "title": "Steps Verified",
+            "type": "integer"
+          },
+          "tokens_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Used"
+          }
+        },
+        "title": "MetricsView",
+        "type": "object"
+      },
+      "NodeView": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "parent_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Node Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProofNodeStatus",
+            "default": "WAITING"
+          }
+        },
+        "required": [
+          "goal",
+          "parent_node_id"
+        ],
+        "title": "NodeView",
+        "type": "object"
+      },
+      "OperatingMode": {
+        "description": "The five operating modes of a run (ARCH §3.3).",
+        "enum": [
+          "BLIND_REDISCOVERY",
+          "ASSISTED_REDISCOVERY",
+          "ALTERNATIVE_PROOF",
+          "CONJECTURE_RESEARCH",
+          "MATHEMATICAL_EXPLORATION"
+        ],
+        "title": "OperatingMode",
+        "type": "string"
+      },
+      "ProofGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/ProofGraphView"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "sequence",
+          "graph"
+        ],
+        "title": "ProofGraph",
+        "type": "object"
+      },
+      "ProofGraphView": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttemptView"
+            },
+            "default": {},
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Attempts",
+            "type": "object"
+          },
+          "nodes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NodeView"
+            },
+            "default": {},
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Nodes",
+            "type": "object"
+          },
+          "steps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepView"
+            },
+            "default": {},
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Steps",
+            "type": "object"
+          }
+        },
+        "title": "ProofGraphView",
+        "type": "object"
+      },
+      "ProofNodeDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/NodeView"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "steps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepView"
+            },
+            "description": "Steps proposed for this node.",
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Steps",
+            "type": "object"
+          }
+        },
+        "required": [
+          "run_id",
+          "node_id",
+          "sequence",
+          "node",
+          "steps"
+        ],
+        "title": "ProofNodeDetail",
+        "type": "object"
+      },
+      "ProofNodeStatus": {
+        "description": "Status of a node in the proof search graph (UI §4.3).",
+        "enum": [
+          "VERIFIED",
+          "RUNNING",
+          "WAITING",
+          "FAILED",
+          "CONJECTURED",
+          "ABANDONED",
+          "REFUTED"
+        ],
+        "title": "ProofNodeStatus",
+        "type": "string"
+      },
+      "RemainingBudget": {
+        "additionalProperties": false,
+        "description": "Budget left after the usage in ``metrics``; never below zero (F-14.18).",
+        "properties": {
+          "model_calls": {
+            "minimum": 0.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "minimum": 0.0,
+            "title": "Runtime Seconds",
+            "type": "number"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "model_calls",
+          "runtime_seconds"
+        ],
+        "title": "RemainingBudget",
+        "type": "object"
+      },
+      "ReplayedState": {
+        "additionalProperties": false,
+        "description": "Replay result with its origin.",
+        "properties": {
+          "sequence": {
+            "description": "Last event contained in the state.",
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "snapshot_sequence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sequence of the snapshot used, if any.",
+            "title": "Snapshot Sequence"
+          },
+          "snapshot_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Format of the snapshot used, if any.",
+            "title": "Snapshot Version"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ResearchState"
+          }
+        },
+        "required": [
+          "state",
+          "sequence",
+          "snapshot_version",
+          "snapshot_sequence"
+        ],
+        "title": "ReplayedState",
+        "type": "object"
+      },
+      "ResearchState": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/AgentView"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Agents",
+            "type": "object"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricsView"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "proof_graphs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProofGraphView"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Proof Graphs",
+            "type": "object"
+          },
+          "runs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RunView"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Runs",
+            "type": "object"
+          }
+        },
+        "required": [
+          "runs",
+          "proof_graphs",
+          "agents",
+          "metrics"
+        ],
+        "title": "ResearchState",
+        "type": "object"
+      },
+      "RunCounters": {
+        "additionalProperties": false,
+        "description": "Header counters (UI §3.2). Open goals are nodes not ``VERIFIED``, ``REFUTED`` or\n``ABANDONED``; attempts count ``proof.attempt.started``.",
+        "properties": {
+          "active_agents": {
+            "title": "Active Agents",
+            "type": "integer"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "open_goals": {
+            "title": "Open Goals",
+            "type": "integer"
+          },
+          "verified_lemmas": {
+            "title": "Verified Lemmas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "active_agents",
+          "attempts",
+          "verified_lemmas",
+          "open_goals"
+        ],
+        "title": "RunCounters",
+        "type": "object"
+      },
+      "RunCreated": {
+        "additionalProperties": false,
+        "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+        "properties": {
+          "lean_code": {
+            "minLength": 1,
+            "title": "Lean Code",
+            "type": "string"
+          },
+          "max_model_calls": {
+            "minimum": 0.0,
+            "title": "Max Model Calls",
+            "type": "integer"
+          },
+          "max_runtime_seconds": {
+            "minimum": 1.0,
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/OperatingMode"
+          },
+          "natural_statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natural Statement"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "statement_hash": {
+            "minLength": 1,
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "mode",
+          "max_model_calls",
+          "max_runtime_seconds",
+          "statement_id",
+          "statement_hash",
+          "lean_code"
+        ],
+        "title": "RunCreated",
+        "type": "object"
+      },
+      "RunDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "counters": {
+            "$ref": "#/components/schemas/RunCounters"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCreated"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Problem, mode, limits and target; null for older runs."
+          },
+          "last_sequence": {
+            "title": "Last Sequence",
+            "type": "integer"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/MetricsView"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemainingBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_metrics": {
+            "$ref": "#/components/schemas/RunMetrics",
+            "description": "UI §12.1 run metrics (F-09.05)."
+          },
+          "state_version": {
+            "description": "Sequence of the last accepted command; ``expected_state_version`` of the next command (F-14.05).",
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "last_sequence",
+          "metrics",
+          "counters",
+          "state_version",
+          "run_metrics"
+        ],
+        "title": "RunDetail",
+        "type": "object"
+      },
+      "RunList": {
+        "additionalProperties": false,
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "title": "RunList",
+        "type": "object"
+      },
+      "RunMetrics": {
+        "additionalProperties": false,
+        "description": "UI §12.1 metrics of one run.",
+        "properties": {
+          "agents_active": {
+            "default": 0,
+            "title": "Agents Active",
+            "type": "integer"
+          },
+          "agents_completed": {
+            "default": 0,
+            "title": "Agents Completed",
+            "type": "integer"
+          },
+          "attempts_without_token_count": {
+            "default": 0,
+            "title": "Attempts Without Token Count",
+            "type": "integer"
+          },
+          "checks": {
+            "default": 0,
+            "title": "Checks",
+            "type": "integer"
+          },
+          "cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Seconds"
+          },
+          "estimated_solvability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed_checks": {
+            "default": 0,
+            "title": "Failed Checks",
+            "type": "integer"
+          },
+          "failures_by_class": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "propertyNames": {
+              "$ref": "#/components/schemas/FailureClass"
+            },
+            "title": "Failures By Class",
+            "type": "object"
+          },
+          "gpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Seconds"
+          },
+          "open_obligations": {
+            "default": 0,
+            "title": "Open Obligations",
+            "type": "integer"
+          },
+          "peak_memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Memory Bytes"
+          },
+          "proof_attempts": {
+            "default": 0,
+            "title": "Proof Attempts",
+            "type": "integer"
+          },
+          "retries": {
+            "default": 0,
+            "title": "Retries",
+            "type": "integer"
+          },
+          "search_branches": {
+            "default": 0,
+            "title": "Search Branches",
+            "type": "integer"
+          },
+          "time_to_first_valid_lemma_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To First Valid Lemma Seconds"
+          },
+          "time_to_proof_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To Proof Seconds"
+          },
+          "tokens_used": {
+            "default": 0,
+            "title": "Tokens Used",
+            "type": "integer"
+          },
+          "verified_lemmas": {
+            "default": 0,
+            "title": "Verified Lemmas",
+            "type": "integer"
+          },
+          "verified_proofs": {
+            "default": 0,
+            "title": "Verified Proofs",
+            "type": "integer"
+          }
+        },
+        "title": "RunMetrics",
+        "type": "object"
+      },
+      "RunStatus": {
+        "description": "Lifecycle status of a run (UI §3.2). Unrelated to agent or verification status.",
+        "enum": [
+          "RUNNING",
+          "PAUSED",
+          "COMPLETED",
+          "FAILED",
+          "CANCELLED"
+        ],
+        "title": "RunStatus",
+        "type": "string"
+      },
+      "RunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "last_sequence": {
+            "title": "Last Sequence",
+            "type": "integer"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "last_sequence"
+        ],
+        "title": "RunSummary",
+        "type": "object"
+      },
+      "RunView": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCreated"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_sequence": {
+            "title": "Last Sequence",
+            "type": "integer"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "state_version": {
+            "default": 0,
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          }
+        },
+        "required": [
+          "status",
+          "last_sequence"
+        ],
+        "title": "RunView",
+        "type": "object"
+      },
+      "Sample": {
+        "additionalProperties": false,
+        "description": "One attempt on one problem under ``budget``.",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/AttemptBudget"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/Cost"
+          },
+          "failure_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/SampleOutcome"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "runtime_seconds": {
+            "title": "Runtime Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "problem_id",
+          "budget",
+          "outcome",
+          "runtime_seconds",
+          "cost"
+        ],
+        "title": "Sample",
+        "type": "object"
+      },
+      "SampleOutcome": {
+        "enum": [
+          "SOLVED",
+          "FAILED",
+          "CENSORED"
+        ],
+        "title": "SampleOutcome",
+        "type": "string"
+      },
+      "StartRunRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /runs``.",
+        "properties": {
+          "golden_task_id": {
+            "description": "Task id of the golden list.",
+            "minLength": 1,
+            "title": "Golden Task Id",
+            "type": "string"
+          },
+          "model_calls": {
+            "default": 4,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "runtime_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Runtime Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "golden_task_id"
+        ],
+        "title": "StartRunRequest",
+        "type": "object"
+      },
+      "StartedRun": {
+        "additionalProperties": false,
+        "properties": {
+          "golden_task_id": {
+            "title": "Golden Task Id",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "problem_id",
+          "statement_id",
+          "golden_task_id"
+        ],
+        "title": "StartedRun",
+        "type": "object"
+      },
+      "StepView": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "default": false,
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "proof_node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Node Id"
+          },
+          "tactic": {
+            "title": "Tactic",
+            "type": "string"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/VerificationStatus",
+            "default": "OPEN"
+          },
+          "verification_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Result Id"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "tactic",
+          "proof_node_id"
+        ],
+        "title": "StepView",
+        "type": "object"
+      },
+      "SuiteResult": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_run": {
+            "$ref": "#/components/schemas/EvaluationRun"
+          },
+          "report": {
+            "$ref": "#/components/schemas/BenchmarkReport"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "evaluation_run",
+          "report",
+          "samples"
+        ],
+        "title": "SuiteResult",
+        "type": "object"
+      },
+      "VerificationStatus": {
+        "description": "Outcome of a trusted proof checker for one artifact (UI §1.3).",
+        "enum": [
+          "VERIFIED",
+          "OPEN",
+          "REJECTED"
+        ],
+        "title": "VerificationStatus",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "MathLab API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/artifacts/{ref}": {
+      "get": {
+        "operationId": "get_artifact_api_v1_artifacts__ref__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Artifact",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/golden-suite/runs": {
+      "post": {
+        "operationId": "start_golden_suite_api_v1_golden_suite_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoldenSuiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Start Golden Suite",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RunStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "read"
+        ]
+      },
+      "post": {
+        "operationId": "start_run_api_v1_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Start Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_v1_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/agent-graph": {
+      "get": {
+        "operationId": "get_agent_graph_api_v1_runs__run_id__agent_graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentGraph"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Agent Graph",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/commands": {
+      "post": {
+        "operationId": "post_command_api_v1_runs__run_id__commands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Post Command",
+        "tags": [
+          "control"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/events": {
+      "get": {
+        "operationId": "list_events_api_v1_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventEnvelope"
+                  },
+                  "title": "Response List Events Api V1 Runs  Run Id  Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "stream"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/proof-graph": {
+      "get": {
+        "operationId": "get_proof_graph_api_v1_runs__run_id__proof_graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofGraph"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Proof Graph",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/proof-nodes/{node_id}": {
+      "get": {
+        "operationId": "get_proof_node_api_v1_runs__run_id__proof_nodes__node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofNodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Proof Node",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/snapshot": {
+      "get": {
+        "operationId": "get_snapshot_api_v1_runs__run_id__snapshot_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last event to include.",
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last event to include.",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayedState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Snapshot",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/stream": {
+      "get": {
+        "operationId": "stream_api_v1_runs__run_id__stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Stream",
+        "tags": [
+          "stream"
+        ]
+      }
+    }
+  }
+}

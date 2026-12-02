@@ -39,7 +39,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
-| F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `ready` | P1 | M1 |
+| F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `ready` | P1 | M2 |
 
@@ -277,16 +277,16 @@ Der Run-Header und die Statuskarten zeigen für dieselbe Größe denselben Wert.
 
 ### F-14.20 Brüche in Antwortschemas im OpenAPI-Abgleich
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-14.01
 - Quelle: Angelegt am 2026-11-29 nach F-14.19: `python -m mathlab.api.openapi --against` meldet nur entfernte Pfade, entfernte Operationen und neue Pflichtparameter. Das Entfernen von `counters` aus `RunDetail` blieb deshalb unbemerkt, obwohl es die Antwort von `GET /runs/{run_id}` inkompatibel ändert.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `breaking_changes` in `src/mathlab/api/openapi.py` vergleicht zusätzlich die JSON-Schemas von Anfragekörper und Antworten je Operation und Statuscode. Verweise über `$ref` werden im jeweiligen Dokument aufgelöst, rekursive Schemas brechen ab. In Antworten gelten als Bruch: entferntes Feld, Feld nicht mehr Pflicht, zusätzlicher Typ, entfernter Enum-Wert. In Anfragen gelten als Bruch: neues Pflichtfeld und ein Typ, der wegfällt. Varianten mit `null` (`anyOf`) werden durchlaufen, Felder in Listen erscheinen als `feld[]`, verschachtelte als `a.b`. Jede Meldung nennt Art, Feld, Methode, Pfad und Statuscode bzw. `request`. `tests/test_openapi_schema_breaks.py` mit 12 Tests: je Bruchart ein Fall, dazu ein verschachteltes Feld und Listenelemente, erlaubte Ergänzungen (neues Antwortfeld, neues optionales Anfragefeld, neuer Enum-Wert, gelockertes Pflichtfeld), Erweiterung und Einengung von Anfragetypen, rekursives Schema, aktuelles Dokument gegen sich selbst. Das Dokument vor F-14.19 (Stand von `94fb466^`) liegt als `tests/fixtures/openapi/openapi-v1-before-f14.19.json` bei. `python -m mathlab.api.openapi --against` damit meldet genau `removed response field counters on GET /api/v1/runs/{run_id} 200` und endet mit Status 1. `--check` bleibt grün. `ruff format` und `ruff check` ohne Befund, `mypy` nur mit den 13 bekannten Fehlern in fünf anderen Testdateien. `pytest` 1362 passed, 62 skipped. Annahme: Ein Antwortfeld, das zusätzlich `null` erlaubt, gilt als geänderter Typ und damit als Bruch.
 
 Der Abgleich erkennt auch Brüche in Schemas: ein entferntes Antwortfeld, ein Antwortfeld, das nicht mehr Pflicht ist, ein geänderter Feldtyp, ein entfernter Enum-Wert in einer Antwort und ein neues Pflichtfeld in einem Anfragekörper. Verweise über `$ref` werden aufgelöst. Ergänzungen wie neue optionale Anfragefelder oder neue Antwortfelder bleiben erlaubt.
 
-- [ ] Für jede genannte Bruchart gibt es einen Test, in dem `breaking_changes` den Bruch mit Pfad und Feld meldet.
-- [ ] Ein Test zeigt, dass ein neues Antwortfeld und ein neues optionales Anfragefeld nicht gemeldet werden.
-- [ ] Der Abgleich des Dokuments vor F-14.19 mit dem aktuellen meldet das entfernte Feld `counters`.
+- [x] Für jede genannte Bruchart gibt es einen Test, in dem `breaking_changes` den Bruch mit Pfad und Feld meldet.
+- [x] Ein Test zeigt, dass ein neues Antwortfeld und ein neues optionales Anfragefeld nicht gemeldet werden.
+- [x] Der Abgleich des Dokuments vor F-14.19 mit dem aktuellen meldet das entfernte Feld `counters`.
 
 ### F-14.21 API-Server im Compose-Dienst `backend`
 
