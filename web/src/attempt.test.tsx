@@ -125,3 +125,34 @@ describe("AttemptView", () => {
     expect(within(section).getByText(/prover · v1\.2\.0/)).toBeTruthy();
   });
 });
+
+describe("Parameters (F-17.11)", () => {
+  function withParameters(params: unknown): EventEnvelope[] {
+    const list = events();
+    list[0]!.payload = { ...STARTED, strategy_parameters: params };
+    return list;
+  }
+  function shown(list: EventEnvelope[]): string {
+    render(<NodeInspectorView events={list} nodeId="x1" />);
+    const dt = screen.getByText("Parameter", { selector: "dt" });
+    return dt.nextElementSibling!.textContent ?? "";
+  }
+
+  it("shows the parameters of the attempt that proposed the tactic", () => {
+    const list = withParameters({ depth: 3, mode: "bfs" });
+    expect(attemptInfo(list, "x1")!.strategyParameters).toEqual({
+      depth: 3,
+      mode: "bfs",
+    });
+    expect(shown(list)).toBe('depth = 3mode = "bfs"');
+  });
+
+  it("says none for an empty record", () => {
+    expect(shown(withParameters({}))).toBe("keine");
+  });
+
+  it("keeps not recorded without parameters and invents no values", () => {
+    expect(attemptInfo(events(), "x1")!.strategyParameters).toBeNull();
+    expect(shown(events())).toBe("nicht erfasst");
+  });
+});

@@ -13,6 +13,11 @@ export interface AttemptInfo {
   readonly agentId: string | null;
   readonly agentVersion: string | null;
   readonly strategyId: string | null;
+  /**
+   * `strategy_parameters` of the attempt (F-17.11); `null` if the start event is missing or does
+   * not carry them, `{}` if the attempt recorded that it used none.
+   */
+  readonly strategyParameters: Readonly<Record<string, unknown>> | null;
   readonly model: string | null;
   readonly modelVersion: string | null;
   readonly promptVersion: string | null;
@@ -93,6 +98,7 @@ export function attemptInfo(
     agentId: started ? text(started, "agent_id") : null,
     agentVersion: started ? text(started, "agent_version") : null,
     strategyId: started ? text(started, "strategy_id") : null,
+    strategyParameters: object(started ?? null, "strategy_parameters"),
     model: model ? text(model, "name") : null,
     modelVersion: model ? text(model, "version") : null,
     promptVersion: model ? text(model, "prompt_version") : null,

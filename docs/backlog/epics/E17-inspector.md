@@ -30,7 +30,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
-| F-17.11 | Parameter einer Expansion im Inspector | `ready` | P1 | M1 |
+| F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `ready` | P1 | M1 |
 
@@ -148,15 +148,15 @@ Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Defini
 
 ### F-17.11 Parameter einer Expansion im Inspector
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.01
 - Quelle: UI §7.1 (Punkt 3)
-- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.01: `proof.expansion.created` trägt keine Parameter der Taktik oder Strategie, der Inspector zeigt deshalb „nicht erfasst“.
+- Bearbeiter: Claude · Nachweise: `web/src/attempt.ts::attemptInfo` liest `strategy_parameters` aus `proof.attempt.started` des Versuchs, dessen `proof.step.proposed` die Taktik des Knotens vorgeschlagen hat, also aus demselben Versuch wie Methode und Taktik. `web/src/components/NodeInspector.tsx::Parameters` zeigt die Parameter sortiert als `name = Wert`. Fehlt das Startereignis oder das Feld, bleibt „nicht erfasst“. `web/src/attempt.test.tsx` (Abschnitt „Parameters (F-17.11)“) belegt die Anzeige, den leeren Fall und dass ohne Erfassung keine Werte erscheinen. Annahme: Ein leeres Objekt bedeutet, dass der Versuch keine Parameter verwendet hat, die Anzeige lautet „keine“. `proof.expansion.created` trägt weiterhin keine Taktikargumente. Prüfungen 2026-12-02: Python unverändert; prettier sauber, tsc ohne Fehler, vitest 333 passed, vite build erfolgreich.
 
 Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs oder Argumente der Taktik, werden dem Knoten zugeordnet und im Inspector gezeigt.
 
-- [ ] Der Inspector zeigt die Parameter aus demselben Ereignis oder Versuch wie Methode und Taktik.
-- [ ] Ohne erfasste Parameter bleibt die Anzeige „nicht erfasst“ und erfindet keine Werte.
+- [x] Der Inspector zeigt die Parameter aus demselben Ereignis oder Versuch wie Methode und Taktik.
+- [x] Ohne erfasste Parameter bleibt die Anzeige „nicht erfasst“ und erfindet keine Werte.
 
 ### F-17.12 Vollständiger Proof State im Diff
 
