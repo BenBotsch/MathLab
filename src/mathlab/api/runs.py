@@ -10,6 +10,10 @@
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
   confirmed target and appends the checker's verdict. The caller can neither name another
   target nor set a status.
+* ``POST /problems`` imports a problem as text, LaTeX or Lean (F-03.01, F-07.18). The original
+  goes to the artifact store and ``problem.created`` with the caller's provenance to the
+  register stream ``PROBLEM_STREAM_ID``. An import confirms no target statement; the fidelity
+  check stays with a person.
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
@@ -21,7 +25,7 @@ backend alone decides ``VERIFIED``.
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
@@ -41,6 +45,7 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
+from mathlab.core.primitives import ArtifactRef
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
@@ -49,6 +54,7 @@ from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Orchestrator
+from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
@@ -94,6 +100,26 @@ class ProposalResult(_Body):
     """Verdict of the verification backend, ``VERIFIED`` or ``REJECTED``."""
     event_type: str
     """Type of the verdict event appended to the run."""
+
+
+class ImportProblemRequest(_Body):
+    """Body of ``POST /problems``: the input only, never a confirmed target or a status."""
+
+    format: Literal["TEXT", "LATEX", "LEAN"]
+    content: str = Field(min_length=1, max_length=100_000, description="Kept byte for byte.")
+    title: str = Field(min_length=1, max_length=500)
+    informal_statement: str | None = Field(
+        default=None, min_length=1, max_length=100_000, description="Required for LEAN."
+    )
+    source: str | None = Field(default=None, min_length=1, max_length=2_000)
+
+
+class ImportedProblem(_Body):
+    problem_id: UUID
+    stream_id: UUID
+    """Run id of the problem register; read its events under ``/runs/{stream_id}/events``."""
+    event_id: UUID
+    original: ArtifactRef
 
 
 class GoldenSuiteRequest(_Body):
@@ -318,6 +344,39 @@ class RunLauncher:
             )
         )
 
+    def import_problem(self, request: ImportProblemRequest, agent_id: str) -> ImportedProblem:
+        """Archive the original and append ``problem.created`` written by ``agent_id``.
+
+        Raises:
+            ApiError: ``VALIDATION_ERROR`` if the input is invalid, e.g. Lean without text.
+        """
+        try:
+            item = ProblemInput(
+                format=InputFormat(request.format),
+                content=request.content,
+                title=request.title,
+                informal_statement=request.informal_statement,
+                source=request.source,
+            )
+        except ValueError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+        imported = import_problem(
+            item,
+            self._artifacts,
+            run_id=PROBLEM_STREAM_ID,
+            trace_id=uuid4(),
+            now=self._clock(),
+        )
+        draft = imported.draft.model_copy(update={"agent_id": agent_id})
+        self._bus.append(draft)
+        assert imported.problem.original is not None
+        return ImportedProblem(
+            problem_id=imported.problem.id,
+            stream_id=PROBLEM_STREAM_ID,
+            event_id=draft.event_id,
+            original=imported.problem.original,
+        )
+
     async def golden_suite(self, request: GoldenSuiteRequest) -> SuiteResult:
         """Run the golden suite in a worker thread with its own checker and targets."""
         wanted = request.task_ids
@@ -384,6 +443,15 @@ async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) ->
     return await runs.start(body)
 
 
+@router.post("/problems", status_code=201)
+async def import_problem_endpoint(
+    runs: Launcher, principal: Caller, body: ImportProblemRequest
+) -> ImportedProblem:
+    """Import a problem; it gets no confirmed target until a person checks its fidelity."""
+    _may_start(principal)
+    return runs.import_problem(body, PROPOSAL_AGENT)
+
+
 @router.post("/runs/{run_id}/proposals")
 async def propose(
     runs: Launcher, principal: Caller, run_id: UUID, body: ProposalRequest
@@ -407,6 +475,8 @@ async def start_golden_suite(
 __all__ = [
     "PROPOSAL_AGENT",
     "GoldenSuiteRequest",
+    "ImportProblemRequest",
+    "ImportedProblem",
     "ProposalRequest",
     "ProposalResult",
     "RunLauncher",

@@ -16,7 +16,8 @@ from fastapi.testclient import TestClient
 
 from mathlab import mcp_server
 from mathlab.api import API_PREFIX, create_app
-from mathlab.cli import Client
+from mathlab.cli import ApiError, Client
+from mathlab.problem_import import PROBLEM_STREAM_ID
 from test_api_runs import ODD_SUM, system
 from test_cli import call, serve
 
@@ -63,7 +64,7 @@ def test_claude_code_starts_a_run_and_reads_its_events(url: str) -> None:
     init = mcp.send("initialize", {"protocolVersion": mcp_server.PROTOCOL_VERSION})["result"]
     assert init["serverInfo"]["name"] == "mathlab" and "tools" in init["capabilities"]
     names = {t["name"] for t in mcp.send("tools/list")["result"]["tools"]}
-    assert names == {"start_run", "get_run", "read_events", "propose_proof"}
+    assert names == {"start_run", "get_run", "read_events", "propose_proof", "import_problem"}
 
     started = mcp.tool("start_run", golden_task_id=ODD_SUM)
     events = mcp.finished(started["run_id"])
@@ -175,3 +176,75 @@ def test_cli_propose(url: str) -> None:
     assert code == 0 and text.strip().endswith("VERIFIED")
     code, text = call(url, "--json", "runs", "propose", run_id, "by sorry")
     assert code == 1 and json.loads(text)["status"] == "REJECTED"
+
+
+LEAN_PROBLEM = "theorem two_eq : (2 : Nat) = 1 + 1"
+
+
+def test_claude_code_imports_a_problem_with_its_provenance(url: str) -> None:
+    mcp = Session(url)
+    names = {t["name"] for t in mcp.send("tools/list")["result"]["tools"]}
+    assert "import_problem" in names
+    imported = mcp.tool(
+        "import_problem",
+        format="LEAN",
+        content=LEAN_PROBLEM,
+        title="two",
+        informal_statement="Two is one plus one.",
+    )
+    assert imported["stream_id"] == str(PROBLEM_STREAM_ID)
+    events = mcp.tool("read_events", run_id=imported["stream_id"])
+    (created,) = [e for e in events if e["event_id"] == imported["event_id"]]
+    assert created["type"] == "problem.created"
+    assert created["agent_id"] == "claude-code"
+    assert created["problem_id"] == imported["problem_id"]
+    assert created["payload"]["input_format"] == "LEAN"
+    assert Client(url).download(f"/artifacts/{imported['original']}").decode() == LEAN_PROBLEM
+
+
+def test_import_confirms_no_target_and_is_not_a_run(url: str) -> None:
+    mcp = Session(url)
+    imported = mcp.tool("import_problem", format="TEXT", content="Is 7 prime?", title="seven")
+    events = mcp.tool("read_events", run_id=imported["stream_id"])
+    # Only the import itself: no formalization, no confirmed statement, no verdict.
+    assert {e["type"] for e in events} == {"problem.created"}
+    assert not {"statement_hash", "lean_code", "statement_id"} & set(imported)
+    runs = Client(url).get("/runs")["runs"]
+    assert str(PROBLEM_STREAM_ID) not in {r["run_id"] for r in runs}
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"format": "LEAN", "content": LEAN_PROBLEM, "title": "t"},  # Lean without informal text
+        {"format": "PDF", "content": "x", "title": "t"},
+        {"format": "TEXT", "content": " ", "title": "t"},
+    ],
+)
+def test_invalid_imports_are_refused(url: str, arguments: dict[str, str]) -> None:
+    mcp = Session(url)
+    result = mcp.send("tools/call", {"name": "import_problem", "arguments": arguments})["result"]
+    assert result["isError"] is True
+
+
+def test_import_rejects_target_or_status_fields(url: str) -> None:
+    mcp = Session(url)
+    for extra in ({"status": "VERIFIED"}, {"statement_hash": "sha256:" + "0" * 64}):
+        args = {"format": "TEXT", "content": "x", "title": "t", **extra}
+        answer = mcp.send("tools/call", {"name": "import_problem", "arguments": args})
+        assert answer["error"]["code"] == mcp_server.INVALID_PARAMS
+    r = Client(url)
+    with pytest.raises(ApiError) as refused:
+        r.post("/problems", {"format": "TEXT", "content": "x", "title": "t", "status": "VERIFIED"})
+    assert refused.value.status == 422
+
+
+def test_cli_imports_a_file_unchanged(url: str, tmp_path: Path) -> None:
+    source = tmp_path / "p.tex"
+    source.write_bytes(b"\\forall n,\r\n n + 0 = n ")
+    code, text = call(
+        url, "--json", "problems", "import", str(source), "--format", "LATEX", "--title", "zero"
+    )
+    assert code == 0, text
+    imported = json.loads(text)
+    assert Client(url).download(f"/artifacts/{imported['original']}") == source.read_bytes()

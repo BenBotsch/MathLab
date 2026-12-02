@@ -49,7 +49,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `ready` | P1 | M1 |
-| F-07.18 | Problemimport über API, MCP und CLI | `ready` | P1 | M1 |
+| F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 
 ## Features
 
@@ -319,12 +319,14 @@ Der Taktikgenerator schreibt zu Beginn seines Versuchs `proof.attempt.started` m
 
 ### F-07.18 Problemimport über API, MCP und CLI
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-07.16, F-03.01
 - Quelle: ADR-0003. Angelegt am 2026-11-30 bei F-07.16: Die API kennt keinen Problemimport, Runs starten nur auf Aufgaben der Golden List.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neuer Endpunkt `POST /problems` (Recht `RUN_START`, Antwort `201`, Body `format`, `content`, `title`, optional `informal_statement` und `source`, `extra=forbid`). `RunLauncher.import_problem` ruft `import_problem` aus F-03.01 auf, legt das Original im Artefaktspeicher ab und hängt `problem.created` mit `agent_id` `claude-code` an. Weil jedes Ereignis einen Run braucht, schreibt der Import in den festen Problem-Stream `PROBLEM_STREAM_ID` (Entscheidung des Benutzers vom 2026-12-02). `GET /runs` und damit `close_orphaned_runs` lassen diesen Stream aus. Das MCP-Werkzeug `import_problem` und der CLI-Befehl `mathlab problems import <datei> --format --title [--informal] [--source]` nutzen den Endpunkt. Die CLI liest die Datei als Bytes, damit `
+` erhalten bleibt. `tests/test_mcp_server.py` mit 7 neuen Tests: Provenienz `claude-code`, unverändertes Original über `/artifacts`, im Stream nur `problem.created` ohne Zielaussage, Hash oder Urteil, der Stream fehlt in `GET /runs`, ungültige Eingaben und Zusatzfelder `status` und `statement_hash` werden abgelehnt, CLI-Import mit `
+`. `ruff format` und `ruff check` ohne Befund. `mypy` meldet 13 Fehler in fünf Testdateien, die schon vor dieser Änderung bestanden; in den geänderten Dateien gibt es keinen. OpenAPI neu erzeugt, `--check` und `--against` gegen den vorigen Stand ohne Bruch. `pytest` 1322 passed, 62 skipped. `pnpm test` 330 passed. `docs/README.md` ergänzt. Annahme: Wie bei Vorschlägen trägt jeder Import über die API die Provenienz `claude-code`, auch über die CLI.
 
 Ein Endpunkt importiert ein Problem als Text, LaTeX oder Lean nach F-03.01. MCP-Server und CLI bieten ihn als Werkzeug bzw. Befehl an.
 
-- [ ] Claude Code importiert über MCP ein Problem, und es entsteht `problem.created` mit Provenienz `claude-code`.
-- [ ] Ein Import bestätigt keine Zielaussage; die Fidelity-Prüfung bleibt einem Menschen vorbehalten.
+- [x] Claude Code importiert über MCP ein Problem, und es entsteht `problem.created` mit Provenienz `claude-code`.
+- [x] Ein Import bestätigt keine Zielaussage; die Fidelity-Prüfung bleibt einem Menschen vorbehalten.

@@ -2,8 +2,9 @@
 
 The CLI is a client of the same API as the UI and holds no state of its own: every command is a
 request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
-pauses, resumes and stops them, proposes proofs (F-07.16), shows the result and downloads
-artifacts, and runs the golden suite. ``--json`` prints the server's answers unchanged for scripts.
+pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), shows
+the result and downloads artifacts, and runs the golden suite. ``--json`` prints the server's
+answers unchanged for scripts.
 
 The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http://127.0.0.1:8000``.
 ``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
@@ -204,6 +205,15 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("run_id")
     stop.add_argument("--yes", action="store_true", help="confirm that the run ends for good")
 
+    problems = groups.add_parser("problems", help="import problems")
+    prob = problems.add_subparsers(dest="action", required=True)
+    imp = prob.add_parser("import", help="import a problem; no target is confirmed by this")
+    imp.add_argument("file", type=Path, help="file with the problem; '-' reads stdin")
+    imp.add_argument("--format", required=True, choices=["TEXT", "LATEX", "LEAN"])
+    imp.add_argument("--title", required=True)
+    imp.add_argument("--informal", help="informal statement; required for LEAN")
+    imp.add_argument("--source")
+
     artifacts = groups.add_parser("artifacts", help="download artifacts")
     art = artifacts.add_subparsers(dest="action", required=True)
     get = art.add_parser("get", help="download an artifact by reference")
@@ -230,6 +240,18 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         else:
             args.output.write_bytes(data)
             out.write(f"{len(data)} bytes written to {args.output}\n")
+        return 0
+    if args.group == "problems":
+        # Bytes, not read_text: the original must reach the server unchanged, line ends included.
+        raw = sys.stdin.buffer.read() if str(args.file) == "-" else args.file.read_bytes()
+        content = raw.decode("utf-8")
+        problem: dict[str, Any] = {"format": args.format, "content": content, "title": args.title}
+        if args.informal:
+            problem["informal_statement"] = args.informal
+        if args.source:
+            problem["source"] = args.source
+        imported = client.post("/problems", problem)
+        emit(imported, f"imported problem {imported['problem_id']}")
         return 0
     if args.group == "golden-suite":
         body: dict[str, Any] = {

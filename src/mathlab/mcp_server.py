@@ -6,9 +6,11 @@ notifications. Like the CLI it is only a client of the HTTP API (``MATHLAB_API_U
 no state; the server decides.
 
 Claude Code is an agent without special rights. The tools start runs, read their detail and
-events, and propose a proof. A proposal carries only the proof text; the server records it with
-provenance ``claude-code`` and its verification backend decides. No tool takes a status, a
-target statement or a hash, and each tool's input schema forbids extra fields.
+events, propose a proof and import a problem (F-07.18). A proposal carries only the proof text;
+the server records it with provenance ``claude-code`` and its verification backend decides. An
+import records ``problem.created`` with the same provenance and confirms no target statement.
+No tool takes a status, a target statement or a hash, and each tool's input schema forbids extra
+fields.
 
 Register it in Claude Code with ``claude mcp add mathlab -- uv run mathlab-mcp``.
 """
@@ -69,6 +71,24 @@ TOOLS: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "import_problem",
+        "description": (
+            "Import a problem as TEXT, LATEX or LEAN; LEAN needs informal_statement. The server "
+            "archives the original and records problem.created. No target is confirmed: a "
+            "person checks the fidelity of the formal statement."
+        ),
+        "inputSchema": _schema(
+            {
+                "format": {"type": "string", "enum": ["TEXT", "LATEX", "LEAN"]},
+                "content": {"type": "string", "description": "The problem, kept unchanged."},
+                "title": {"type": "string"},
+                "informal_statement": {"type": "string"},
+                "source": {"type": "string"},
+            },
+            ["format", "content", "title"],
+        ),
+    },
+    {
         "name": "propose_proof",
         "description": (
             "Propose a Lean proof for the run's confirmed target. The verification backend "
@@ -115,6 +135,8 @@ def _check(name: str, arguments: Any) -> dict[str, Any]:
 def _call(client: Client, name: str, args: dict[str, Any]) -> Any:
     if name == "start_run":
         return client.post("/runs", args)
+    if name == "import_problem":
+        return client.post("/problems", args)
     run_id = args["run_id"]
     if name == "get_run":
         return client.get(f"/runs/{run_id}")

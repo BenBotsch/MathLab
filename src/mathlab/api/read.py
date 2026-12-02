@@ -36,6 +36,7 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import RunCreated
 from mathlab.core.run import RunStatus
+from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
@@ -168,7 +169,9 @@ router = APIRouter(tags=["read"])
 
 @router.get("/runs")
 def list_runs(read: Backend, status: RunStatus | None = None) -> RunList:
-    summaries = [_summary(r, _replay(read, r)) for r in read.events.run_ids()]
+    # The register of imported problems is a stream, not a run (F-07.18).
+    run_ids = [r for r in read.events.run_ids() if r != PROBLEM_STREAM_ID]
+    summaries = [_summary(r, _replay(read, r)) for r in run_ids]
     return RunList(runs=[s for s in summaries if status is None or s.status is status])
 
 

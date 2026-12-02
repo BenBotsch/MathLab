@@ -21,6 +21,12 @@ from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 
 EVENT_TYPE = "problem.created"
+PROBLEM_STREAM_ID = UUID("6d617468-6c61-4200-8000-70726f626c6d")
+"""Fixed ``run_id`` of the append-only register of imported problems (F-07.18).
+
+Every event belongs to a run, but an imported problem has none yet. Imports over the API
+therefore append to this one stream. It has no ``run.created``, and the run list skips it.
+"""
 
 
 class InputFormat(StrEnum):
@@ -118,6 +124,7 @@ def original_input(problem: Problem, store: ArtifactStore) -> str:
 
 __all__ = [
     "EVENT_TYPE",
+    "PROBLEM_STREAM_ID",
     "ImportResult",
     "InputFormat",
     "ProblemInput",

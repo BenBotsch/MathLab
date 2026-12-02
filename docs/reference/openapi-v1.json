@@ -930,6 +930,100 @@
         "title": "Health",
         "type": "object"
       },
+      "ImportProblemRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /problems``: the input only, never a confirmed target or a status.",
+        "properties": {
+          "content": {
+            "description": "Kept byte for byte.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "TEXT",
+              "LATEX",
+              "LEAN"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "informal_statement": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for LEAN.",
+            "title": "Informal Statement"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "content",
+          "title"
+        ],
+        "title": "ImportProblemRequest",
+        "type": "object"
+      },
+      "ImportedProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "stream_id": {
+            "format": "uuid",
+            "title": "Stream Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "stream_id",
+          "event_id",
+          "original"
+        ],
+        "title": "ImportedProblem",
+        "type": "object"
+      },
       "JsonValue": {},
       "MetricsView": {
         "additionalProperties": false,
@@ -2244,6 +2338,58 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/problems": {
+      "post": {
+        "description": "Import a problem; it gets no confirmed target until a person checks its fidelity.",
+        "operationId": "import_problem_endpoint_api_v1_problems_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProblemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedProblem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Import Problem Endpoint",
+        "tags": [
+          "runs"
         ]
       }
     },

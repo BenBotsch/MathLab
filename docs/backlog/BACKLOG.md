@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-300 Features in 26 Epics. Erledigt sind 136 von 300.
+300 Features in 26 Epics. Erledigt sind 137 von 300.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 104 |
-| `ready` | 60 |
+| `ready` | 59 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 136 |
+| `done` | 137 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -29,7 +29,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 4/7 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 7/18 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 8/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 7 | 1 | `in-progress` | 6/13 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 4 | 1 | `todo` | 0/12 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.11](epics/E15-research-shell.md#f-1511-research-overview) | Research Overview | P0 | M2 |
 | [F-03.13](epics/E03-problem-engine.md#f-0313-ereignisse-für-mehrdeutigkeiten) | Ereignisse für Mehrdeutigkeiten | P1 | M1 |
 | [F-07.17](epics/E07-agent-orchestrator.md#f-0717-suchversuche-des-taktikgenerators-als-ereignisse) | Suchversuche des Taktikgenerators als Ereignisse | P1 | M1 |
-| [F-07.18](epics/E07-agent-orchestrator.md#f-0718-problemimport-über-api-mcp-und-cli) | Problemimport über API, MCP und CLI | P1 | M1 |
 | [F-14.20](epics/E14-backend-api.md#f-1420-brüche-in-antwortschemas-im-openapi-abgleich) | Brüche in Antwortschemas im OpenAPI-Abgleich | P1 | M1 |
 | [F-17.11](epics/E17-inspector.md#f-1711-parameter-einer-expansion-im-inspector) | Parameter einer Expansion im Inspector | P1 | M1 |
 | [F-17.13](epics/E17-inspector.md#f-1713-toolrechte-im-agenten-inspector) | Toolrechte im Agenten-Inspector | P1 | M1 |
