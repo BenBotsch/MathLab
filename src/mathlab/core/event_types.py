@@ -487,6 +487,16 @@ class ModelTrained(Payload):
     model_version_id: UUID
 
 
+class ToolGrantRecord(Payload):
+    """One tool right of an agent execution (F-17.13).
+
+    ``parameters`` limits named parameters to the listed values; empty means unrestricted.
+    """
+
+    tool: str = Field(min_length=1)
+    parameters: dict[str, list[str]] = Field(default_factory=dict)
+
+
 class AgentStarted(Payload):
     """An agent execution started."""
 
@@ -507,6 +517,8 @@ class AgentStarted(Payload):
     """Model the agent asks, if it uses one (F-18.02)."""
     inference: JsonObject | None = None
     """Inference configuration besides the model, e.g. prompt version and temperature."""
+    tool_grants: list[ToolGrantRecord] | None = None
+    """Tool rights of the execution's role (F-17.13); ``None`` in payloads before F-17.13."""
 
 
 class AgentToolCalled(Payload):

@@ -32,7 +32,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
-| F-17.13 | Toolrechte im Agenten-Inspector | `ready` | P1 | M1 |
+| F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
 
 ## Features
 
@@ -172,12 +172,12 @@ Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Tex
 
 ### F-17.13 Toolrechte im Agenten-Inspector
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.09
 - Quelle: UI §7.3
-- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.09: `agent.started` trägt die Toolrechte der Ausführung nicht, der Agenten-Inspector zeigt deshalb „nicht erfasst“.
+- Bearbeiter: Claude · Nachweise: `agent.started` trägt das optionale Feld `tool_grants` (`ToolGrantRecord` mit `tool` und den erlaubten Werten je beschränktem Parameter). Der Orchestrator füllt es beim Start aus `ROLE_PERMISSIONS` der Rolle des Agenten (`src/mathlab/orchestrator.py::_launch`), `docs/reference/event-types.md` ist neu erzeugt. `tests/test_agent_card_events.py::test_agent_started_records_the_tool_rights_of_its_role` belegt die Rechte der Rollen Tactic Generator und Verification. `web/src/agentInspector.ts::agentHistory` liest die Rechte nur aus `agent.started` derselben Ausführung, `web/src/components/AgentInspector.tsx::ToolGrants` zeigt je Tool die Beschränkungen, etwa `lean.verify (kind ∈ {LEMMA, STEP})`. Fehlt das Feld, etwa in Ereignissen vor F-17.13, bleibt „nicht erfasst“. `web/src/agentInspector.test.tsx` (Abschnitt „Toolrechte (F-17.13)“) belegt beide Kriterien. Prüfungen 2026-12-02: ruff format und check sauber, mypy src ohne Befund, pytest 1363 passed und 62 skipped; prettier sauber, tsc ohne Fehler, vitest 335 passed, vite build erfolgreich.
 
 Die Toolrechte einer Agentenausführung (`ToolGrant` aus `mathlab.permissions`) werden beim Start als Ereignis festgehalten und im Agenten-Inspector gezeigt.
 
-- [ ] Der Inspector zeigt die Toolrechte aus dem Ereignis derselben Ausführung.
-- [ ] Ohne erfasste Toolrechte bleibt die Anzeige „nicht erfasst“.
+- [x] Der Inspector zeigt die Toolrechte aus dem Ereignis derselben Ausführung.
+- [x] Ohne erfasste Toolrechte bleibt die Anzeige „nicht erfasst“.

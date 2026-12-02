@@ -59,6 +59,7 @@ from mathlab.core.event_types import (
     RunCreated,
     RunPaused,
     RunResumed,
+    ToolGrantRecord,
     UsageRecorded,
 )
 from mathlab.core.primitives import JsonObject
@@ -73,7 +74,7 @@ from mathlab.core.run import (
 from mathlab.core.status import AgentStatus
 from mathlab.messaging import VerificationResults, adopt
 from mathlab.model_adapter import InferenceConfig
-from mathlab.permissions import AgentRole, Tool, check_emit, check_tool
+from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace, current_trace_id
@@ -650,6 +651,7 @@ class Orchestrator:
         inference = getattr(agent, "inference", None)
         if not isinstance(inference, InferenceConfig):
             inference = None
+        role = getattr(agent, "role", AgentRole.GENERAL)
         self._emit(
             "agent.started",
             AgentStarted(
@@ -659,10 +661,17 @@ class Orchestrator:
                 task_id=task.task_id,
                 workflow_step=task.workflow_step,
                 parent_task_id=task.parent_task_id,
-                role=getattr(agent, "role", AgentRole.GENERAL).value,
+                role=role.value,
                 goal=_goal(task),
                 model=inference.model if inference else None,
                 inference=_inference(inference),
+                tool_grants=[
+                    ToolGrantRecord(
+                        tool=grant.tool.value,
+                        parameters={k: sorted(v) for k, v in sorted(grant.parameters.items())},
+                    )
+                    for grant in ROLE_PERMISSIONS[role].tools
+                ],
             ),
             agent_id=task.agent_id,
         )

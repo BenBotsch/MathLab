@@ -98,3 +98,26 @@ def test_agents_cannot_write_tool_events_themselves() -> None:
 
     sink = execute(Forger())
     assert "agent.result.reported" in sink.types()
+
+
+class Verifier:
+    """An agent in the verification role, whose Lean right is limited to some kinds."""
+
+    version = "1"
+    role = AgentRole.VERIFICATION
+
+    async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
+        return message(task)
+
+
+def test_agent_started_records_the_tool_rights_of_its_role() -> None:
+    """F-17.13: the agent inspector shows these rights of the execution."""
+    started = next(e.payload for e in execute(ModelAgent()).events if e.type == "agent.started")
+    assert started["tool_grants"] == [
+        {"tool": "model.complete", "parameters": {}},
+        {"tool": "lean.verify", "parameters": {}},
+    ]
+    verifier = next(e.payload for e in execute(Verifier()).events if e.type == "agent.started")
+    assert verifier["tool_grants"] == [
+        {"tool": "lean.verify", "parameters": {"kind": ["LEMMA", "STEP"]}}
+    ]

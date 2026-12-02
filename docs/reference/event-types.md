@@ -37,7 +37,7 @@ Felder mit `?` sind optional.
 | `experiment.completed` | `ExperimentCompleted` | `experiment_id`, `summary` | An experiment or evaluation run finished. |
 | `knowledge.updated` | `KnowledgeUpdated` | `entity_id`, `entity_type`, `entity_version` | An entity of the knowledge base was added or changed (as a new version). |
 | `model.trained` | `ModelTrained` | `model_version_id` | A new model version was trained. |
-| `agent.started` | `AgentStarted` | `agent_id`, `agent_version`, `execution_id`, `task_id`?, `workflow_step`?, `parent_task_id`?, `role`?, `goal`?, `model`?, `inference`? | An agent execution started. |
+| `agent.started` | `AgentStarted` | `agent_id`, `agent_version`, `execution_id`, `task_id`?, `workflow_step`?, `parent_task_id`?, `role`?, `goal`?, `model`?, `inference`?, `tool_grants`? | An agent execution started. |
 | `agent.result.reported` | `AgentResultReported` | `message`, `downgraded_parts`? | An agent reported a result (ARCH §6.3; F-07.02). |
 | `agent.status.changed` | `AgentStatusChanged` | `agent_id`, `execution_id`, `status`, `reason`? | An agent execution changed its technical status (F-07.03). |
 | `agent.tool.called` | `AgentToolCalled` | `agent_id`, `execution_id`, `call_id`, `tool`, `parameters`? | An agent passed the permission check for a tool and called it (F-18.02). |

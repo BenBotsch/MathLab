@@ -1,4 +1,8 @@
-import { agentHistory, type HistoryKind } from "../agentInspector";
+import {
+  agentHistory,
+  type HistoryKind,
+  type ToolGrant,
+} from "../agentInspector";
 import type { EventEnvelope } from "../api";
 
 const KIND_LABEL: Record<HistoryKind, string> = {
@@ -11,8 +15,34 @@ const KIND_LABEL: Record<HistoryKind, string> = {
 /**
  * Agent inspector (UI §7.3; F-17.09): the structured outputs of one execution. The heading and the
  * note say what this is, so it is never read as a record of the model's internal reasoning.
- * Tool rights are not part of the events yet and are shown as not recorded.
+ * Tool rights come from `agent.started` of the same execution (F-17.13); without them the view
+ * says they are not recorded.
  */
+/** Tool rights of the execution; a restricted parameter lists its allowed values. */
+export function ToolGrants({
+  grants,
+}: {
+  grants: readonly ToolGrant[] | null;
+}) {
+  if (grants === null) return <>nicht erfasst</>;
+  if (grants.length === 0) return <>keine</>;
+  return (
+    <ul aria-label="Toolrechte">
+      {grants.map((g) => {
+        const limits = Object.entries(g.parameters).map(
+          ([name, values]) => `${name} ∈ {${values.join(", ")}}`,
+        );
+        return (
+          <li key={g.tool}>
+            <code>{g.tool}</code>
+            {limits.length > 0 && ` (${limits.join("; ")})`}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AgentInspector({
   events,
   executionId,
@@ -30,7 +60,9 @@ export function AgentInspector({
       </p>
       <dl>
         <dt>Toolrechte</dt>
-        <dd>nicht erfasst</dd>
+        <dd>
+          <ToolGrants grants={history.toolGrants} />
+        </dd>
         <dt>Retries</dt>
         <dd>{history.retries}</dd>
       </dl>

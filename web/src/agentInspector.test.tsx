@@ -140,3 +140,36 @@ describe("AgentInspector", () => {
     expect(within(section).getByText(/split cases/)).toBeTruthy();
   });
 });
+
+describe("Toolrechte (F-17.13)", () => {
+  const GRANTS = [
+    { tool: "lean.verify", parameters: { kind: ["LEMMA", "STEP"] } },
+    { tool: "model.complete", parameters: {} },
+  ];
+
+  function withGrants(): EventEnvelope[] {
+    const list = events();
+    list[0]!.payload = { ...list[0]!.payload, tool_grants: GRANTS };
+    return list;
+  }
+
+  function rights(list: EventEnvelope[], agent: string): string {
+    render(<AgentExplorerView events={list} />);
+    fireEvent.click(screen.getByRole("button", { name: agent }));
+    const dt = screen.getByText("Toolrechte", { selector: "dt" });
+    return dt.nextElementSibling!.textContent ?? "";
+  }
+
+  it("shows the rights from the start event of the same execution", () => {
+    const list = withGrants();
+    expect(agentHistory(list, "ex1").toolGrants).toEqual(GRANTS);
+    expect(agentHistory(list, "ex2").toolGrants).toBeNull();
+    expect(rights(list, "planner")).toBe(
+      "lean.verify (kind ∈ {LEMMA, STEP})model.complete",
+    );
+  });
+
+  it("keeps not recorded for an execution without rights", () => {
+    expect(rights(withGrants(), "prover")).toBe("nicht erfasst");
+  });
+});
