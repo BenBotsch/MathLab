@@ -31,7 +31,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.09 | Verifikations-Cache und Revalidierung | `done` | P1 | M2 |
 | F-04.10 | Rekonstruktion externer Ergebnisse | `ready` | P1 | M2 |
 | F-04.11 | Spike Lean-Interaktionsschicht | `done` | P0 | M1 |
-| F-04.12 | Kontrolliert äquivalente Zielform | `ready` | P1 | M2 |
+| F-04.12 | Kontrolliert äquivalente Zielform | `done` | P1 | M2 |
 | F-04.13 | Von Lean unabhängiger Kernel-Checker | `ready` | P1 | M2 |
 | F-04.14 | Reproduktion mit Nachprüfung | `ready` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `ready` | P1 | M2 |
@@ -177,15 +177,15 @@ Ein zeitlich begrenzter Spike prüft Pantograph (PyPantograph) und als Rückfall
 
 ### F-04.12 Kontrolliert äquivalente Zielform
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.04
 - Quelle: ARCH §13.2 (kontrolliert äquivalente Form)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `EquivalentForm`, `equivalent_form`, `equivalence_source`, `goal_type_matches` und `LeanChecker(forms=...)` in `src/mathlab/engines/lean_check.py`, `signature_prop` in `src/mathlab/canonical.py`. Weicht nur `lean_code` vom bestätigten Ziel ab, sucht der Prüfer über `forms` eine archivierte äquivalente Form zu Ziel-ID und Formhash. Die geprüfte Datei legt Ziel- und Formaussage als `def` vor jedem fremden Text fest, beweist die Form, beweist `Ziel ↔ Form` mit dem archivierten Äquivalenzbeweis und leitet daraus `_mathlab_goal : Ziel` ab. Axiomreport, Recheck und eine Typprüfung von `_mathlab_goal` mit `pp.all` hinter dem Marker gelten für das Ganze. Eine akzeptierte Antwort nennt `equivalence: <id>`, das `CheckOutcome` trägt die Form fürs Archiv. Ohne archivierte Form startet kein Container (`SEMANTIC_MISMATCH`); eine nur einseitige Implikation kompiliert nicht als `Iff` und wird abgelehnt. Tests in `tests/test_lean_check.py` (6 neue, davon 2 gegen den Container) und `tests/test_canonical.py` (1 neuer). `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB und Lean-Image 1551 bestanden, 10 übersprungen, ohne beide 1485 bestanden, 76 übersprungen; Schema-Prüfung ohne inkompatible Änderung.
 
 Der Zielabgleich (F-04.04) akzeptiert bisher nur die exakt bestätigte Aussage. Eine abweichende Form gilt nur, wenn ein eigener, formal geprüfter Äquivalenznachweis zur bestätigten Aussage vorliegt und archiviert ist.
 
-- [ ] Ein Beweis einer äquivalenten Form mit geprüftem Äquivalenzbeweis wird akzeptiert und verweist auf diesen Nachweis.
-- [ ] Ohne Äquivalenzbeweis oder mit nur einseitiger Implikation wird die Form abgelehnt.
+- [x] Ein Beweis einer äquivalenten Form mit geprüftem Äquivalenzbeweis wird akzeptiert und verweist auf diesen Nachweis.
+- [x] Ohne Äquivalenzbeweis oder mit nur einseitiger Implikation wird die Form abgelehnt.
 
 ### F-04.13 Von Lean unabhängiger Kernel-Checker
 

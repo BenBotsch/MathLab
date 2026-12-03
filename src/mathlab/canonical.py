@@ -179,6 +179,23 @@ def _split_binders(text: str) -> tuple[list[str], str]:
     return groups, rest[1:].strip()
 
 
+def signature_prop(statement: str) -> str:
+    """The proposition a theorem signature states: ``∀ (a : T) (h : P), goal`` or ``goal``.
+
+    Raises:
+        ValueError: If the signature is outside the supported subset.
+    """
+    head = _HEAD.match(statement)
+    if head is None:
+        raise ValueError("statement must start with 'theorem <name>'")
+    groups, goal = _split_binders(statement[head.end() :])
+    if not goal:
+        raise ValueError("empty goal")
+    if not groups:
+        return goal
+    return "∀ " + " ".join(f"({group})" for group in groups) + f", {goal}"
+
+
 def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalContent:
     """Derive the canonical content from a Lean theorem signature without proof.
 
@@ -299,4 +316,5 @@ __all__ = [
     "canonicalized_payload",
     "load_canonical",
     "parse_lean",
+    "signature_prop",
 ]

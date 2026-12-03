@@ -17,6 +17,7 @@ from mathlab.canonical import (
     Variable,
     load_canonical,
     parse_lean,
+    signature_prop,
 )
 from mathlab.golden import GOLDEN_M1, load_golden
 
@@ -124,3 +125,13 @@ def test_duplicate_names_are_rejected() -> None:
 def test_canonical_file_lives_outside_the_frozen_list() -> None:
     assert CANONICAL_M1.parent != GOLDEN_M1.parent
     assert Path(CANONICAL_M1).is_file()
+
+
+def test_signature_prop_closes_the_binders() -> None:
+    assert (
+        signature_prop("theorem t (n : Nat) (h : 0 < n) : n ≠ 0")
+        == "∀ (n : Nat) (h : 0 < n), n ≠ 0"
+    )
+    assert signature_prop("theorem t : 1 + 1 = 2") == "1 + 1 = 2"
+    with pytest.raises(ValueError):
+        signature_prop("lemma t : True")

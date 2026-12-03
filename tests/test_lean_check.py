@@ -27,9 +27,13 @@ from mathlab.engines.lean_check import (
     TOOLCHAIN,
     AxiomPolicy,
     AxiomReport,
+    EquivalentForm,
     LeanChecker,
     classify_axioms,
+    equivalence_source,
+    equivalent_form,
     goal_mismatches,
+    goal_type_matches,
     lean_source,
     parse_axiom_report,
     response_from,
@@ -324,3 +328,88 @@ def test_container_checks_confirmed_statement_not_request_copy() -> None:
     req = request("by simp", statement="theorem t (n : Nat) : n + 1 = n\n", target=target)
     response = verify(req)
     assert response.valid_steps == 0 and response.invalid_steps >= 1
+
+
+# Controlled equivalent form (F-04.12).
+
+FORM = "theorem f (n : Nat) : n = n + 0"
+IFF_PROOF = "⟨fun h n => (h n).symm, fun h n => (h n).symm⟩"
+
+
+def form_checker(*forms: EquivalentForm, image: str | None = None) -> LeanChecker:
+    archive = {(f.target_id, f.form_hash): f for f in forms}
+    return LeanChecker(
+        image or IMAGE or "unused",
+        targets=TARGETS.get,
+        forms=lambda target_id, form_hash: archive.get((target_id, form_hash)),
+    )
+
+
+def test_equivalent_form_is_hashed_under_the_target() -> None:
+    target = confirmed(STATEMENT)
+    form = equivalent_form(target, FORM, IFF_PROOF, id=uuid4())
+    assert form.form_hash == statement_hash(FORM, IMPORTS, TOOLCHAIN)
+    assert (form.target_id, form.target_hash) == (target.id, target.statement_hash)
+    with pytest.raises(ValueError, match="equals"):
+        equivalent_form(target, STATEMENT, IFF_PROOF, id=uuid4())
+    with pytest.raises(ValueError):
+        equivalent_form(target, "lemma f : True", IFF_PROOF, id=uuid4())
+
+
+def test_equivalence_source_fixes_both_propositions_before_untrusted_text() -> None:
+    target = confirmed(STATEMENT)
+    form = equivalent_form(target, FORM, IFF_PROOF, id=uuid4())
+    source = equivalence_source(target, form, "by simp", "M")
+    prop_target = source.index("def _mathlab_P_target : Prop := ∀ (n : Nat), n + 0 = n")
+    prop_form = source.index("def _mathlab_P_form : Prop := ∀ (n : Nat), n = n + 0")
+    proof = source.index(f"{FORM} := by simp")
+    assert prop_target < prop_form < proof
+    assert "theorem _mathlab_equiv : _mathlab_P_target ↔ _mathlab_P_form := " + IFF_PROOF in source
+    assert "theorem _mathlab_goal : _mathlab_P_target := _mathlab_equiv.mpr _root_.f" in source
+    assert source.rstrip().endswith("#check @_root_._mathlab_goal")
+
+
+def test_goal_type_is_read_after_the_last_marker() -> None:
+    good = "M\n'_mathlab_goal' depends on axioms: []\n_mathlab_goal : _mathlab_P_target\n"
+    assert goal_type_matches(good, "M")
+    assert not goal_type_matches("_mathlab_goal : _mathlab_P_target\n", "M")
+    assert not goal_type_matches("M\n_mathlab_goal : True\n", "M")
+    forged = "M\n_mathlab_goal : _mathlab_P_target\nM\n_mathlab_goal : True\n"
+    assert not goal_type_matches(forged, "M")
+
+
+def test_form_without_archived_equivalence_is_rejected_before_lean() -> None:
+    target = confirmed(STATEMENT)
+    other = confirmed(STATEMENT)
+    foreign = equivalent_form(other, FORM, IFF_PROOF, id=uuid4())
+    req = request("by simp", statement=FORM, target=target)
+    for engine in (
+        form_checker(image="no-such-image"),
+        form_checker(foreign, image="no-such-image"),
+    ):
+        with pytest.raises(EngineFailureError) as error:
+            asyncio.run(engine.verify(req, ctx()))
+        assert error.value.failure_code is FailureCode.SEMANTIC_MISMATCH
+
+
+@needs_image
+def test_container_accepts_equivalent_form_and_names_the_equivalence() -> None:
+    target = confirmed(STATEMENT)
+    form = equivalent_form(target, FORM, IFF_PROOF, id=uuid4())
+    req = request("by simp", statement=FORM, target=target)
+    outcome = asyncio.run(form_checker(form).check_outcome(req, ctx(300)))
+    assert outcome.response.valid_steps == 1
+    assert f"equivalence: {form.id}" in outcome.response.messages
+    assert outcome.equivalence == form
+    assert outcome.recheck is not None and outcome.recheck.passed
+
+
+@needs_image
+def test_container_rejects_one_sided_implication() -> None:
+    target = confirmed(STATEMENT)
+    # The form implies the target, but only one direction is proven.
+    one_way = equivalent_form(target, FORM, "fun h n => (h n).symm", id=uuid4())
+    req = request("by simp", statement=FORM, target=target)
+    outcome = asyncio.run(form_checker(one_way).check_outcome(req, ctx(300)))
+    assert outcome.response.valid_steps == 0
+    assert not any(m.startswith("equivalence:") for m in outcome.response.messages)

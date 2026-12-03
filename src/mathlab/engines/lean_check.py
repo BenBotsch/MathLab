@@ -37,7 +37,27 @@ statement is rejected even if it would compile. The checked source is then built
 target's own ``lean_code`` and imports, never from the request. A proof can only append text
 after ``:=``, so it cannot change the type of the declared theorem; extra declarations after it
 are not the checked theorem, and the axiom query uses ``_root_.<name>``. Without ``targets``
-every check is rejected. Controlled equivalent forms with their own proof are not supported yet.
+every check is rejected.
+
+Controlled equivalent form (F-04.12, ARCH §13.2): a request may prove another statement than the
+confirmed one if ``forms`` returns an archived ``EquivalentForm`` for the target and the hash of
+the requested ``lean_code``. The form carries its own equivalence proof. The checked file then
+states both propositions as definitions before any untrusted text, proves the form, proves
+``target ↔ form`` with the archived equivalence proof and derives the target from both::
+
+    def _mathlab_P_target : Prop := <target proposition>
+    def _mathlab_P_form : Prop := <form proposition>
+    theorem <form> := <proof>
+    theorem _mathlab_equiv : _mathlab_P_target ↔ _mathlab_P_form := <equivalence proof>
+    theorem _mathlab_goal : _mathlab_P_target := _mathlab_equiv.mpr <form name>
+
+Only an ``Iff`` is accepted, so a one-sided implication does not compile. The axiom report covers
+``_mathlab_goal`` and with it the form proof and the equivalence proof. Behind the marker the
+checker also prints the type of ``_root_._mathlab_goal`` with ``pp.all``; anything other than
+``_mathlab_P_target`` is rejected, so notation defined by a proof cannot change what the goal
+states. An accepted response names the equivalence proof (``equivalence: <id>``), and the
+``CheckOutcome`` carries the ``EquivalentForm`` for the archive. Without a matching form the
+request is rejected with ``SEMANTIC_MISMATCH`` as before.
 
 Independent recheck (F-04.06, ARCH §7.3 step 4, §13.2): a check that would be complete is
 repeated in a second, fresh sandbox by ``leanchecker``, the kernel replay of the toolchain
@@ -61,8 +81,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.canonical import signature_prop
 from mathlab.core.contracts import (
     EngineFailureError,
     EngineInfo,
@@ -103,6 +124,11 @@ _DIAGNOSTIC = re.compile(r"^\S+:\d+:\d+: (error|warning|info)(?:\([^)\s]*\))?: "
 """``file:line:col: severity:``, since Lean 4.2x optionally with a code: ``error(lean.x):``."""
 _SORRY = re.compile(r"declaration uses [`']sorry[`']")
 _NAME = re.compile(r"^\s*theorem\s+([^\s(:{\[⦃]+)")
+GOAL_NAME = "_mathlab_goal"
+TARGET_PROP = "_mathlab_P_target"
+FORM_PROP = "_mathlab_P_form"
+EQUIV_NAME = "_mathlab_equiv"
+_GOAL_TYPE = re.compile(rf"^\S*{GOAL_NAME} : (.+)$", re.MULTILINE)
 _AXIOMS = re.compile(r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])")
 
 
@@ -168,6 +194,80 @@ class CheckOutcome(_Model):
     axioms: AxiomReport | None
     recheck: RecheckReport | None = None
     """``None`` if the first check already rejected the proof."""
+    equivalence: "EquivalentForm | None" = None
+    """The archived equivalence proof if ``request`` proves a controlled equivalent form."""
+
+
+class EquivalentForm(_Model):
+    """A statement other than the confirmed target, with a proof of ``target ↔ form`` (F-04.12)."""
+
+    id: UUID
+    target_id: UUID
+    target_hash: str
+    lean_code: str
+    """The form's signature, ``theorem <name> ... : ...`` without proof."""
+    form_hash: str
+    """``statement_hash`` of ``lean_code`` under the target's imports and toolchain."""
+    equivalence_proof: str = Field(min_length=1)
+    """Lean proof of ``target proposition ↔ form proposition``, the text after ``:=``."""
+
+
+def equivalent_form(
+    target: ConfirmedStatement, lean_code: str, equivalence_proof: str, *, id: UUID
+) -> EquivalentForm:
+    """An equivalent form of ``target``; the equivalence is checked with every proof of it.
+
+    Raises:
+        ValueError: If ``lean_code`` is no supported signature or equals the target.
+    """
+    theorem_name(lean_code)
+    signature_prop(lean_code)
+    form_hash = statement_hash(lean_code, target.imports, target.toolchain)
+    if form_hash == target.statement_hash:
+        raise ValueError("the form equals the confirmed target")
+    return EquivalentForm(
+        id=id,
+        target_id=target.id,
+        target_hash=target.statement_hash,
+        lean_code=lean_code,
+        form_hash=form_hash,
+        equivalence_proof=equivalence_proof,
+    )
+
+
+CheckOutcome.model_rebuild()
+
+FormLookup = Callable[[UUID, str], EquivalentForm | None]
+"""Returns the archived equivalent form for a target id and a form hash, ``None`` if none."""
+
+
+def equivalence_source(
+    target: ConfirmedStatement,
+    form: EquivalentForm,
+    proof_code: str,
+    marker: str,
+) -> str:
+    """The checked file for a proof of ``form``: see the module docstring."""
+    header = "".join(f"import {name}\n" for name in target.imports)
+    form_name = theorem_name(form.lean_code)
+    return (
+        f"{header}\n"
+        f"def {TARGET_PROP} : Prop := {signature_prop(target.lean_code)}\n"
+        f"def {FORM_PROP} : Prop := {signature_prop(form.lean_code)}\n\n"
+        f"{form.lean_code} := {proof_code}\n\n"
+        f"theorem {EQUIV_NAME} : {TARGET_PROP} ↔ {FORM_PROP} := {form.equivalence_proof}\n\n"
+        f"theorem {GOAL_NAME} : {TARGET_PROP} := {EQUIV_NAME}.mpr _root_.{form_name}\n"
+        f'\n#eval IO.println "{marker}"\n'
+        f"#print axioms _root_.{GOAL_NAME}\n"
+        f"set_option pp.all true in\n#check @_root_.{GOAL_NAME}\n"
+    )
+
+
+def goal_type_matches(output: str, marker: str) -> bool:
+    """Whether the ``#check`` after the last ``marker`` shows the goal with the target's type."""
+    _, found, tail = output.rpartition(marker + "\n")
+    match = _GOAL_TYPE.search(tail) if found else None
+    return match is not None and match[1].strip() == TARGET_PROP
 
 
 def theorem_name(lean_code: str) -> str:
@@ -346,7 +446,9 @@ class LeanChecker:
         targets: TargetLookup | None = None,
         *,
         fresh_recheck: bool = False,
+        forms: FormLookup | None = None,
     ) -> None:
+        self._forms = forms
         self._image = image
         self._limits = limits or DEFAULT_LIMITS
         self._targets = targets
@@ -384,6 +486,9 @@ class LeanChecker:
     def _run(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         target = None if self._targets is None else self._targets(request.statement_id)
         mismatches = goal_mismatches(request, target)
+        form = self._form_for(request, target, mismatches)
+        if form is not None and target is not None:
+            return self._run_form(request, ctx, target, form)
         if target is None or mismatches:
             raise EngineFailureError(
                 "goal mismatch: " + "; ".join(mismatches),
@@ -430,6 +535,86 @@ class LeanChecker:
             recheck=recheck,
         )
 
+    def _form_for(
+        self,
+        request: VerifyRequest,
+        target: ConfirmedStatement | None,
+        mismatches: tuple[str, ...],
+    ) -> EquivalentForm | None:
+        """The archived form the request proves, if its statement is the only mismatch."""
+        if target is None or self._forms is None:
+            return None
+        if mismatches != ("lean_code differs from the confirmed target statement",):
+            return None
+        form_hash = statement_hash(request.lean_code, target.imports, target.toolchain)
+        form = self._forms(target.id, form_hash)
+        if form is None or (form.target_id, form.target_hash, form.form_hash) != (
+            target.id,
+            target.statement_hash,
+            form_hash,
+        ):
+            return None
+        return form
+
+    def _run_form(
+        self,
+        request: VerifyRequest,
+        ctx: RequestContext,
+        target: ConfirmedStatement,
+        form: EquivalentForm,
+    ) -> CheckOutcome:
+        trusted = request.model_copy(update={"lean_code": form.lean_code})
+        try:
+            source = equivalence_source(
+                target, form, request.proof_code, marker := f"MATHLAB-AXIOMS-{uuid4().hex}"
+            )
+        except ValueError as error:
+            raise EngineFailureError(
+                str(error), FailureCode.SYNTAX_ERROR, trace_id=ctx.trace_id
+            ) from error
+        limits = self._limits.model_copy(update={"timeout_seconds": ctx.timeout_seconds})
+        try:
+            result = run_check(self._image, source, limits)
+        except FileNotFoundError as error:
+            raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+        if result.failure_class is FailureClass.RESOURCE_EXHAUSTION:
+            raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
+        report = parse_axiom_report(result.stdout, marker, GOAL_NAME, self._policy)
+        response = response_from(result, self._info, report, require_axioms=True)
+        if response.valid_steps > 0 and not goal_type_matches(result.stdout, marker):
+            response = response.model_copy(
+                update={
+                    "valid_steps": 0,
+                    "invalid_steps": response.invalid_steps + 1,
+                    "messages": (*response.messages, "error: goal type differs from the target"),
+                }
+            )
+        recheck = None
+        if response.valid_steps > 0:
+            try:
+                recheck = run_recheck(self._image, source, limits, fresh=self._fresh_recheck)
+            except FileNotFoundError as error:
+                raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+            response = with_recheck(response, recheck)
+        if response.valid_steps > 0:
+            response = response.model_copy(
+                update={"messages": (*response.messages, f"equivalence: {form.id}")}
+            )
+        return CheckOutcome(
+            target=target,
+            request=trusted,
+            image=self._image,
+            limits=limits,
+            policy=self._policy,
+            marker=marker,
+            source=source,
+            result=result,
+            response=response,
+            axioms=report,
+            recheck=recheck,
+            equivalence=form,
+        )
+
 
 __all__ = [
     "DEFAULT_LIMITS",
@@ -442,11 +627,16 @@ __all__ = [
     "AxiomPolicy",
     "AxiomReport",
     "CheckOutcome",
+    "EquivalentForm",
+    "FormLookup",
     "LeanChecker",
     "RecheckReport",
     "TargetLookup",
     "classify_axioms",
+    "equivalence_source",
+    "equivalent_form",
     "goal_mismatches",
+    "goal_type_matches",
     "lean_source",
     "parse_axiom_report",
     "response_from",
