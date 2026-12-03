@@ -159,7 +159,7 @@ describe("App", () => {
     const inspector = screen.getByRole("region", { name: "Detail Inspector" });
     await waitFor(() => expect(inspector.textContent).toContain("Knoten Q"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Overview (geplant)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Methods (geplant)" }));
     expect(screen.queryByText("Nebensatz")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Active Runs" }));
 

@@ -1,0 +1,162 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "./App";
+import type { OverviewResponse, ProblemRow } from "./api";
+import { COLUMNS, costText, filterRows } from "./overview";
+
+afterEach(cleanup);
+
+const row = (overrides: Partial<ProblemRow> = {}): ProblemRow => ({
+  problem_id: "p1",
+  title: "g01",
+  status: "PROVED",
+  last_activity: "2026-12-03T12:05:00Z",
+  runs: 1,
+  active_runs: 0,
+  agents_active: 0,
+  last_insight: {
+    kind: "PROOF",
+    label: "Beweis",
+    run_id: "r1",
+    at: "2026-12-03T12:04:00Z",
+  },
+  cost: { model_calls: 3, tokens: 30, cost: null },
+  benchmark: { list: "golden-m1", task_id: "g01" },
+  recommendation: {
+    kind: "RULE",
+    code: "REVIEW_PROOF",
+    reason: "Beweis prüfen",
+  },
+  ...overrides,
+});
+
+const open = row({
+  problem_id: "p2",
+  title: "Collatz",
+  status: "OPEN",
+  last_insight: null,
+  benchmark: null,
+  cost: { model_calls: 4, tokens: null, cost: null },
+  recommendation: {
+    kind: "RULE",
+    code: "RAISE_BUDGET",
+    reason: "Budget erhöhen",
+  },
+});
+
+const overview: OverviewResponse = {
+  problems: [row(), open],
+  active_runs: [
+    {
+      run_id: "r9",
+      problem_id: "p3",
+      title: "Goldbach",
+      status: "PAUSED",
+      agents_active: 2,
+      last_activity: "2026-12-03T12:20:00Z",
+    },
+  ],
+  warnings: [
+    {
+      code: "BUDGET_EXHAUSTED",
+      run_id: "r2",
+      problem_id: "p2",
+      message: "Budget aufgebraucht",
+    },
+  ],
+  success: {
+    problems: 2,
+    problems_proved: 1,
+    runs: 2,
+    runs_with_proof: 1,
+    verified_lemmas: 0,
+    checked_counterexamples: 0,
+  },
+};
+
+describe("overview model", () => {
+  it("has a column for every field of UI §13.1", () => {
+    expect(COLUMNS.map((c) => c.key)).toEqual([
+      "title",
+      "status",
+      "last_activity",
+      "agents",
+      "insight",
+      "cost",
+      "benchmark",
+      "recommendation",
+    ]);
+  });
+
+  it("shows unmeasured cost as not measured, not as 0", () => {
+    expect(costText(open)).toBe(
+      "4 Aufrufe · Tokens n. gemessen · Kosten n. gemessen",
+    );
+  });
+
+  it("filters every column by its shown text", () => {
+    const rows = [row(), open];
+    const only = (key: string, value: string) =>
+      filterRows(rows, { [key]: value }).map((r) => r.title);
+    expect(only("title", "coll")).toEqual(["Collatz"]);
+    expect(only("status", "bewiesen")).toEqual(["g01"]);
+    expect(only("last_activity", "2026-12-03")).toEqual(["g01", "Collatz"]);
+    expect(only("agents", "0 Agenten")).toEqual(["g01", "Collatz"]);
+    expect(only("insight", "Beweis")).toEqual(["g01"]);
+    expect(only("cost", "n. gemessen")).toEqual(["g01", "Collatz"]);
+    expect(only("cost", "30 Tokens")).toEqual(["g01"]);
+    expect(only("benchmark", "golden")).toEqual(["g01"]);
+    expect(only("recommendation", "budget")).toEqual(["Collatz"]);
+    expect(filterRows(rows, { title: "g", status: "offen" })).toEqual([]);
+  });
+});
+
+describe("research overview page", () => {
+  const fetchFn: typeof fetch = async (input) =>
+    new Response(
+      JSON.stringify(
+        String(input).endsWith("/overview") ? overview : { runs: [] },
+      ),
+      { headers: { "Content-Type": "application/json" } },
+    );
+
+  it("shows metrics, warnings, active runs and a filterable table", async () => {
+    render(<App fetchFn={fetchFn} />);
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    const table = await screen.findByRole("table");
+    for (const c of COLUMNS) {
+      expect(
+        within(table).getByRole("columnheader", { name: c.label }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("searchbox", { name: `Filter ${c.label}` }),
+      ).toBeTruthy();
+    }
+    expect(screen.getByText("Empfohlene Aktion (Regel)")).toBeTruthy();
+    expect(screen.getByText("Budget aufgebraucht")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Goldbach" })).toBeTruthy();
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filter Status" }), {
+      target: { value: "offen" },
+    });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByText("Collatz")).toBeTruthy();
+    expect(within(table).queryByText("g01")).toBeNull();
+  });
+
+  it("opens a run from the overview in Active Runs", async () => {
+    render(<App fetchFn={fetchFn} />);
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Goldbach" }));
+    expect(screen.getByRole("button", { current: "page" }).textContent).toBe(
+      "Active Runs",
+    );
+  });
+});

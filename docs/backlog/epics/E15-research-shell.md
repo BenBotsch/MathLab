@@ -30,11 +30,12 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
-| F-15.11 | Research Overview | `ready` | P0 | M2 |
+| F-15.11 | Research Overview | `done` | P0 | M2 |
 | F-15.12 | System Configuration | `todo` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `ready` | P1 | M2 |
+| F-15.16 | Projekte in der Research Overview | `todo` | P1 | M2 |
 
 ## Features
 
@@ -173,14 +174,14 @@ Die ersten sieben UX-Regeln aus UI §14.4: lesbare Notation über KaTeX, Suche u
 
 ### F-15.11 Research Overview
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-14.02
 - Quelle: UI §2.1 (Research Overview, P0), §13.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(web): add research overview` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format --check src tests` und `uv run ruff check src tests` ohne Befund, `uv run mypy src tests` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `uv run python -m mathlab.api.openapi --check` bestätigt das neu erzeugte `docs/reference/openapi-v1.json`; `uv run pytest` gegen PostgreSQL 17.6 im Container (1444 passed, 34 übersprungen) und ohne Datenbank (1407 passed, 71 übersprungen); im Ordner `web` `pnpm test` (353 passed), `pnpm typecheck`, `pnpm format:check`, `pnpm build` und `pnpm check-pins`, alle ohne Fehler. Umsetzung: `src/mathlab/overview.py` faltet die Event-Logs aller Runs und das Problemregister zu einer Zeile pro Problem; `GET /api/v1/overview` in `src/mathlab/api/read.py` liefert sie mit aktiven Runs, Warnungen und Erfolgsmetriken. Die Seite `web/src/components/ResearchOverview.tsx` zeigt sie, Spalten und Filter stehen in `web/src/overview.ts`. Belege: `tests/test_overview.py` prüft Status, Datum, Agentenaktivität, letzte Erkenntnis (nur vom Prüfer bestätigte Ergebnisse), Kosten (nicht gemessen bleibt `null`, nicht 0), Benchmark, Empfehlungsregeln, Warnungen, Erfolgsmetriken und den Endpunkt. `web/src/overview.test.tsx` prüft, dass jede Spalte aus UI §13.1 einen Kopf und einen eigenen Filter hat, dass jeder Filter nach dem angezeigten Text filtert, und dass ein Run aus der Übersicht in Active Runs geöffnet wird; `web/src/api.test.ts` gleicht die Typen mit dem OpenAPI-Dokument ab. Entscheidung des Benutzers am 2026-12-03: eine Zeile pro Problem, aggregiert aus seinen Runs. Benchmark ist die Golden-Aufgabe, wenn der Runtitel eine ihrer IDs ist. Die empfohlene Aktion ist eine feste, sichtbar als Regel markierte Ableitung und kommt nicht von einem Modell. Projekte gibt es im System noch nicht; sie sind als F-15.16 erfasst. Abweichung: `App.test.tsx` wechselte bisher über die Platzhalterseite „Overview (geplant)“ die Ansicht und nutzt jetzt „Methods (geplant)“.
 
 Globale Liste aller Projekte und Probleme mit Status, Datum, Agentenaktivität, letzter Erkenntnis, Kosten, Benchmark und Handlungsempfehlung, dazu aktive Runs, Warnungen und Erfolgsmetriken. In M1 genügt die Run-Auswahl aus F-15.04.
 
-- [ ] Alle Spalten aus UI §13.1 sind vorhanden und filterbar.
+- [x] Alle Spalten aus UI §13.1 sind vorhanden und filterbar.
 
 ### F-15.12 System Configuration
 
@@ -226,3 +227,14 @@ Graphen, Plots und Tabellen lassen sich für Dokumentation und Publikationen als
 Die bestehenden Komponenten lesen Server State, Event Projection und View State aus der Zustandsschicht aus `web/src/state.ts`, statt eigene Kopien zu halten.
 
 - [ ] Run-Liste, Run-Auswahl, Run-Header und Statuskarten haben keinen eigenen Zustand für Serverdaten mehr; ein Test belegt es.
+
+### F-15.16 Projekte in der Research Overview
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.11
+- Quelle: UI §13.1. Angelegt am 2026-12-03 bei der Arbeit an F-15.11, weil das System noch kein Projekt kennt, das mehrere Probleme bündelt.
+- Bearbeiter: offen · Nachweise: offen
+
+Die Research Overview gruppiert Probleme nach Forschungsprojekt. Vor `ready` ist zu klären, wie ein Projekt entsteht und welche Ereignisse es trägt.
+
+- [ ] Jede Zeile der Research Overview nennt ihr Projekt, und die Spalte ist filterbar.

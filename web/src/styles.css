@@ -1001,3 +1001,19 @@ th {
   height: 420px;
   border: 1px solid var(--color-border);
 }
+
+/* Research Overview (F-15.11). */
+.overview-metrics {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-1) var(--space-4);
+}
+
+.overview-metrics dd {
+  margin: 0;
+}
+
+.research-overview thead input {
+  width: 100%;
+  min-width: 6rem;
+}

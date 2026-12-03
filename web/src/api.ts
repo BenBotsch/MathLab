@@ -420,3 +420,87 @@ export function getKnowledgeGraph(
 ): Promise<KnowledgeGraphResponse> {
   return call(fetchFn, "GET", "/knowledge-graph");
 }
+
+/** Status of a problem in the Research Overview (`ProblemStatus`, F-15.11). */
+export type ProblemStatus = "PROVED" | "IN_PROGRESS" | "OPEN" | "NOT_STARTED";
+
+/** Latest checker-confirmed result of a problem (`Insight`). */
+export interface Insight {
+  kind: "PROOF" | "LEMMA" | "COUNTEREXAMPLE";
+  label: string;
+  run_id: string;
+  at: string;
+}
+
+/** Summed usage of all runs of a problem; `null` means not measured, not free (ADR-0003). */
+export interface OverviewCost {
+  model_calls: number;
+  tokens: number | null;
+  cost: number | null;
+}
+
+export interface BenchmarkRef {
+  list: string;
+  task_id: string;
+}
+
+/** Recommended action; always a deterministic rule, never a model output. */
+export interface Recommendation {
+  kind: "RULE";
+  code: string;
+  reason: string;
+}
+
+/** One row of UI §13.1 (`ProblemRow`). */
+export interface ProblemRow {
+  problem_id: string;
+  title: string;
+  status: ProblemStatus;
+  last_activity: string | null;
+  runs: number;
+  active_runs: number;
+  agents_active: number;
+  last_insight: Insight | null;
+  cost: OverviewCost;
+  benchmark: BenchmarkRef | null;
+  recommendation: Recommendation;
+}
+
+export interface ActiveRun {
+  run_id: string;
+  problem_id: string;
+  title: string;
+  status: RunStatus;
+  agents_active: number;
+  last_activity: string;
+}
+
+export interface OverviewWarning {
+  code: "RUN_FAILED" | "RUN_PAUSED" | "BUDGET_EXHAUSTED";
+  run_id: string;
+  problem_id: string;
+  message: string;
+}
+
+export interface SuccessMetrics {
+  problems: number;
+  problems_proved: number;
+  runs: number;
+  runs_with_proof: number;
+  verified_lemmas: number;
+  checked_counterexamples: number;
+}
+
+/** `GET /overview` (`Overview`, UI §2.1 and §13.1, F-15.11). */
+export interface OverviewResponse {
+  problems: ProblemRow[];
+  active_runs: ActiveRun[];
+  warnings: OverviewWarning[];
+  success: SuccessMetrics;
+}
+
+export function getOverview(
+  fetchFn: typeof fetch = fetch,
+): Promise<OverviewResponse> {
+  return call(fetchFn, "GET", "/overview");
+}

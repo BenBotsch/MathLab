@@ -17,7 +17,12 @@ import {
   type ProofNodeStatus,
   type ProofNodeView,
   type ProofStepView,
+  getOverview,
   type MetricsView,
+  type OverviewCost,
+  type OverviewResponse,
+  type ProblemRow,
+  type ProblemStatus,
   type RunMetrics,
   type RunStatus,
 } from "./api";
@@ -342,5 +347,53 @@ describe("events", () => {
     );
     expect(urls[0]).toBe("/api/v1/runs/r1/stream?after=4");
     expect(seen).toEqual([{ sequence: 5, type: "run.paused" }, undefined]);
+  });
+});
+
+describe("research overview", () => {
+  const fields = (name: string) =>
+    Object.keys(openapi.components.schemas[name]?.properties ?? {}).sort();
+
+  it("requests the overview and matches its schema", async () => {
+    let url = "";
+    const fetchFn: typeof fetch = async (input) => {
+      url = String(input);
+      return response({});
+    };
+    await getOverview(fetchFn);
+    expect(url).toBe("/api/v1/overview");
+    expect(Object.keys(openapi.paths)).toContain(`${API_PREFIX}/overview`);
+    const row: (keyof ProblemRow)[] = [
+      "problem_id",
+      "title",
+      "status",
+      "last_activity",
+      "runs",
+      "active_runs",
+      "agents_active",
+      "last_insight",
+      "cost",
+      "benchmark",
+      "recommendation",
+    ];
+    expect(fields("ProblemRow")).toEqual([...row].sort());
+    const overview: (keyof OverviewResponse)[] = [
+      "problems",
+      "active_runs",
+      "warnings",
+      "success",
+    ];
+    expect(fields("Overview")).toEqual([...overview].sort());
+    const cost: (keyof OverviewCost)[] = ["model_calls", "tokens", "cost"];
+    expect(fields("OverviewCost")).toEqual([...cost].sort());
+    const statuses: ProblemStatus[] = [
+      "PROVED",
+      "IN_PROGRESS",
+      "OPEN",
+      "NOT_STARTED",
+    ];
+    expect(openapi.components.schemas["ProblemStatus"]?.enum?.sort()).toEqual(
+      statuses.sort(),
+    );
   });
 });

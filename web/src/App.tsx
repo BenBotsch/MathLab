@@ -4,6 +4,7 @@ import { AgentExplorer } from "./components/AgentExplorer";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { NodeInspector } from "./components/NodeInspector";
+import { ResearchOverview } from "./components/ResearchOverview";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { StatusCards } from "./components/StatusCards";
@@ -42,7 +43,15 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
       <div className="shell-body">
         <GlobalNav current={page} onSelect={setPage} />
         <main className="workspace">
-          {page === "knowledge-graph" ? (
+          {page === "overview" ? (
+            <ResearchOverview
+              fetchFn={fetchFn}
+              onOpenRun={(runId) => {
+                dispatch({ kind: "view/select-run", runId });
+                setPage(DEFAULT_PAGE);
+              }}
+            />
+          ) : page === "knowledge-graph" ? (
             <KnowledgeGraph
               fetchFn={fetchFn}
               selectedId={state.view.selectedNodeId}

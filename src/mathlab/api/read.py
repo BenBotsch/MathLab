@@ -21,6 +21,9 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
   verification status and, for edges, its provenance, so the client can mark everything below
   ``VERIFIED``; the API adds no status of its own.
+* ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
+  with status, date, agent activity, last insight, cost, benchmark and a rule-based
+  recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).
 * ``GET /artifacts/{ref}`` returns the raw bytes of an artifact, ``ref`` being ``sha256:<hex>``.
 
 All state comes from ``replay`` over the event log plus snapshots, so the API never holds or
@@ -40,6 +43,8 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import RunCreated
 from mathlab.core.run import RunStatus
+from mathlab.golden import load_golden
+from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
@@ -292,6 +297,18 @@ def get_proof_node(read: Backend, run_id: UUID, node_id: UUID) -> ProofNodeDetai
     steps = {k: s for k, s in graph.steps.items() if s.proof_node_id == node_id}
     return ProofNodeDetail(
         run_id=run_id, node_id=node_id, sequence=replayed.sequence, node=node, steps=steps
+    )
+
+
+@router.get("/overview")
+def get_overview(read: Backend) -> Overview:
+    run_ids = [r for r in read.events.run_ids() if r != PROBLEM_STREAM_ID]
+    runs = [RunInput(r, _summary(r, _replay(read, r)).status, read.events.read(r)) for r in run_ids]
+    golden = load_golden()
+    return build_overview(
+        runs,
+        read.events.read(PROBLEM_STREAM_ID),
+        {task.id: golden.list for task in golden.tasks},
     )
 
 

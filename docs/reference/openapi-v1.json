@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "ActiveRun": {
+        "additionalProperties": false,
+        "properties": {
+          "agents_active": {
+            "title": "Agents Active",
+            "type": "integer"
+          },
+          "last_activity": {
+            "format": "date-time",
+            "title": "Last Activity",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "problem_id",
+          "title",
+          "status",
+          "agents_active",
+          "last_activity"
+        ],
+        "title": "ActiveRun",
+        "type": "object"
+      },
       "AgentActivity": {
         "additionalProperties": false,
         "description": "The last event an agent wrote, apart from its status changes.",
@@ -284,6 +325,25 @@
           }
         },
         "title": "AttemptView",
+        "type": "object"
+      },
+      "BenchmarkRef": {
+        "additionalProperties": false,
+        "properties": {
+          "list": {
+            "title": "List",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "list",
+          "task_id"
+        ],
+        "title": "BenchmarkRef",
         "type": "object"
       },
       "BenchmarkReport": {
@@ -1038,6 +1098,43 @@
         "title": "ImportedProblem",
         "type": "object"
       },
+      "Insight": {
+        "additionalProperties": false,
+        "description": "A result the checker confirmed.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "PROOF",
+              "LEMMA",
+              "COUNTEREXAMPLE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "run_id",
+          "at"
+        ],
+        "title": "Insight",
+        "type": "object"
+      },
       "JsonValue": {},
       "KnowledgeEdge": {
         "additionalProperties": false,
@@ -1360,6 +1457,205 @@
         "title": "OperatingMode",
         "type": "string"
       },
+      "Overview": {
+        "additionalProperties": false,
+        "properties": {
+          "active_runs": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveRun"
+            },
+            "title": "Active Runs",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemRow"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "success": {
+            "$ref": "#/components/schemas/SuccessMetrics"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "problems",
+          "active_runs",
+          "warnings",
+          "success"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
+      "OverviewCost": {
+        "additionalProperties": false,
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "model_calls": {
+            "default": 0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "title": "OverviewCost",
+        "type": "object"
+      },
+      "OverviewWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "RUN_FAILED",
+              "RUN_PAUSED",
+              "BUDGET_EXHAUSTED"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "run_id",
+          "problem_id",
+          "message"
+        ],
+        "title": "OverviewWarning",
+        "type": "object"
+      },
+      "ProblemRow": {
+        "additionalProperties": false,
+        "properties": {
+          "active_runs": {
+            "title": "Active Runs",
+            "type": "integer"
+          },
+          "agents_active": {
+            "title": "Agents Active",
+            "type": "integer"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "$ref": "#/components/schemas/OverviewCost"
+          },
+          "last_activity": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity"
+          },
+          "last_insight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Insight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/Recommendation"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProblemStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "status",
+          "last_activity",
+          "runs",
+          "active_runs",
+          "agents_active",
+          "last_insight",
+          "cost",
+          "benchmark",
+          "recommendation"
+        ],
+        "title": "ProblemRow",
+        "type": "object"
+      },
+      "ProblemStatus": {
+        "enum": [
+          "PROVED",
+          "IN_PROGRESS",
+          "OPEN",
+          "NOT_STARTED"
+        ],
+        "title": "ProblemStatus",
+        "type": "string"
+      },
       "ProofGraph": {
         "additionalProperties": false,
         "properties": {
@@ -1581,6 +1877,31 @@
           "version_context"
         ],
         "title": "Provenance",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "const": "RULE",
+            "default": "RULE",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "title": "Recommendation",
         "type": "object"
       },
       "Relation": {
@@ -2426,6 +2747,45 @@
         "title": "StepView",
         "type": "object"
       },
+      "SuccessMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_counterexamples": {
+            "title": "Checked Counterexamples",
+            "type": "integer"
+          },
+          "problems": {
+            "title": "Problems",
+            "type": "integer"
+          },
+          "problems_proved": {
+            "title": "Problems Proved",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "runs_with_proof": {
+            "title": "Runs With Proof",
+            "type": "integer"
+          },
+          "verified_lemmas": {
+            "title": "Verified Lemmas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "problems",
+          "problems_proved",
+          "runs",
+          "runs_with_proof",
+          "verified_lemmas",
+          "checked_counterexamples"
+        ],
+        "title": "SuccessMetrics",
+        "type": "object"
+      },
       "SuiteResult": {
         "additionalProperties": false,
         "properties": {
@@ -2759,6 +3119,47 @@
           }
         },
         "summary": "Get Knowledge Graph",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "operationId": "get_overview_api_v1_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Overview",
         "tags": [
           "read"
         ]
