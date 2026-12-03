@@ -35,7 +35,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.13 | Von Lean unabhängiger Kernel-Checker | `ready` | P1 | M2 |
 | F-04.14 | Reproduktion mit Nachprüfung | `ready` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `ready` | P1 | M2 |
-| F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `ready` | P1 | M2 |
+| F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 
 ## Features
 
@@ -225,12 +225,12 @@ F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufger
 
 ### F-04.16 Cache in der Prüfung einzelner Beweispflichten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.08, F-04.09
 - Quelle: ARCH §18.4; ARCH §7.2 (Schritt 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `check_obligation` in `src/mathlab/engines/obligations.py` nimmt statt eines `LeanChecker` auch einen `CachedChecker` (F-04.09). Bei einem Treffer läuft Lean nicht, das Ereignis (`lemma.verified`, `proof.step.verified` oder `proof.step.rejected`) verweist auf das archivierte `VerificationResult` der früheren Prüfung, und `ObligationOutcome.cache_hit` ist gesetzt. Ein von `mark_revalidation` markierter Eintrag wird nicht ausgeliefert, die Beweispflicht wird neu geprüft. Dabei behoben: Der Cache-Schlüssel enthielt `lean_code` nicht, sodass eine kontrolliert äquivalente Form (F-04.12) mit gleichem Zielhash und gleichem Beweis den Eintrag des Ziels hätte treffen können; der Schlüssel deckt `lean_code` jetzt ab (`CACHE_SCHEME_VERSION` 2, alte Einträge werden zu Fehlschlägen). Tests in `tests/test_obligations.py` (3 neue). `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB 1525 bestanden, 39 übersprungen, ohne 1488 bestanden, 76 übersprungen; die Cache- und Obligation-Tests mit Lean-Image 21 bestanden; Schema-Prüfung ohne inkompatible Änderung.
 
 `check_obligation` (F-04.08) prüft jede Beweispflicht mit Lean, auch wenn dieselbe Aussage mit demselben Beweis unter denselben Abhängigkeiten schon geprüft wurde. Die Prüfung nutzt künftig den Verifikations-Cache (F-04.09) und erzeugt bei einem Treffer das Ereignis mit Verweis auf das bereits archivierte Ergebnis.
 
-- [ ] Eine bereits geprüfte Beweispflicht wird ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
-- [ ] Ein zur Revalidierung markierter Eintrag führt zu einer neuen Prüfung.
+- [x] Eine bereits geprüfte Beweispflicht wird ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
+- [x] Ein zur Revalidierung markierter Eintrag führt zu einer neuen Prüfung.

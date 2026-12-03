@@ -43,6 +43,12 @@ from mathlab.engines.obligations import (
     check_obligation,
 )
 from mathlab.engines.verification_archive import load_manifest
+from mathlab.engines.verification_cache import (
+    CachedChecker,
+    Dependencies,
+    VerificationCache,
+    cache_key,
+)
 from mathlab.sandbox import SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
 
@@ -126,7 +132,7 @@ def ctx() -> RequestContext:
 
 
 def run(
-    checker: LeanChecker, store: FileSystemArtifactStore, item: ProofObligation
+    checker: LeanChecker | CachedChecker, store: FileSystemArtifactStore, item: ProofObligation
 ) -> ObligationOutcome:
     return asyncio.run(
         check_obligation(checker, store, item, ctx(), result_id=uuid4(), created_at=NOW)
@@ -238,3 +244,69 @@ def test_container_lemma_verified_while_main_goal_stays_open(
             EpistemicLevel.FORMALLY_VERIFIED,
             main_outcome.result,
         )
+
+
+# Verification cache (F-04.16).
+
+OLD_DEPS = Dependencies(toolchain=TOOLCHAIN, packages={"mathlib": "a" * 40})
+NEW_DEPS = Dependencies(toolchain=TOOLCHAIN, packages={"mathlib": "c" * 40})
+
+
+class CountingChecker(FakeChecker):
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls = 0
+
+    async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
+        self.calls += 1
+        return await super().check_outcome(request, ctx)
+
+
+def test_checked_obligation_is_answered_from_the_cache(
+    store: FileSystemArtifactStore, tmp_path: Path
+) -> None:
+    checker = CountingChecker()
+    front = CachedChecker(checker, store, VerificationCache(tmp_path / "cache"), OLD_DEPS)
+    target = confirmed(LEMMA)
+    first = run(front, store, obligation(target, "by simp"))
+    again = obligation(target, "by simp")
+    second = run(front, store, again)
+    assert checker.calls == 1
+    assert not first.cache_hit and second.cache_hit
+    assert first.result is not None and second.result == first.result
+    assert isinstance(second.payload, LemmaVerified)
+    assert second.payload.lemma_id == again.obligation_id
+    assert second.payload.verification_result_id == first.result.id
+    assert second.payload.artifact == first.result.archive_artifact
+    validate_payload(as_event(second, uuid4()))
+    # Another proof is a different obligation check.
+    assert not run(front, store, obligation(target, "by omega")).cache_hit
+    assert checker.calls == 2
+
+
+def test_entry_marked_for_revalidation_is_checked_again(
+    store: FileSystemArtifactStore, tmp_path: Path
+) -> None:
+    checker = CountingChecker()
+    cache = VerificationCache(tmp_path / "cache")
+    front = CachedChecker(checker, store, cache, OLD_DEPS)
+    target = confirmed(LEMMA)
+    first = run(front, store, obligation(target, "by simp"))
+    assert len(cache.mark_revalidation(NEW_DEPS)) == 1
+    again = run(front, store, obligation(target, "by simp"))
+    assert checker.calls == 2 and not again.cache_hit
+    assert again.result is not None and first.result is not None
+    assert again.result.id != first.result.id
+    assert again.status is VerificationStatus.VERIFIED
+
+
+def test_cache_key_separates_an_equivalent_form_from_its_target() -> None:
+    target = confirmed(LEMMA)
+    on_target = obligation(target, "by simp").request
+    on_form = on_target.model_copy(update={"lean_code": "theorem f (n : Nat) : n = n + 0"})
+    policy = AxiomPolicy()
+    keys = {
+        cache_key(r, OLD_DEPS, checker_version="v", policy=policy, fresh_recheck=False)
+        for r in (on_target, on_form)
+    }
+    assert len(keys) == 2

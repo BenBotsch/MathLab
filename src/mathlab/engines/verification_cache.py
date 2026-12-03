@@ -4,7 +4,8 @@ The cache answers a check request that was already checked under the same condit
 archived ``VerificationResult`` (F-04.07) instead of running Lean again. Its key is a hash over
 
 * the confirmed statement hash (statement, imports and toolchain, F-01.03),
-* the proof as submitted,
+* the proof as submitted and the statement text it proves; with a controlled equivalent form
+  (F-04.12) that text differs from the confirmed statement under the same statement hash,
 * the ``Dependencies``: toolchain and the revision of every Lake package (Mathlib and its
   transitive dependencies) from ``lean/lake-manifest.json``,
 * the checker version, the axiom policy and the recheck mode (F-04.05, F-04.06).
@@ -39,7 +40,8 @@ from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker
 from mathlab.engines.verification_archive import archive_check, load_manifest
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 
-CACHE_SCHEME_VERSION = 1
+CACHE_SCHEME_VERSION = 2
+"""2: the key also covers ``lean_code``, so an equivalent form never hits the target's entry."""
 _KEY_PREFIX = "sha256:"
 
 
@@ -85,6 +87,7 @@ def cache_key(
         {
             "scheme": CACHE_SCHEME_VERSION,
             "statement_hash": request.statement_hash,
+            "lean_code": request.lean_code,
             "proof_code": request.proof_code,
             "dependencies": dependencies.model_dump(mode="json"),
             "checker_version": checker_version,

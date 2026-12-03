@@ -17,6 +17,12 @@ Result per obligation, as payload and type of the event that the caller appends 
   ``lemma.rejected``. Goal mismatch and exceeded limits are rejected without a
   ``VerificationResult``, since Lean did not complete a check.
 
+Cache (F-04.16, ARCH §18.4): given a ``CachedChecker`` instead of a bare ``LeanChecker``, an
+obligation already checked with the same statement, proof, dependencies, checker version and
+policy is answered from the verification cache (F-04.09) without a Lean run. The event then points
+to the archived ``VerificationResult`` of the earlier check, and ``cache_hit`` is set. An entry
+marked for revalidation after a version change is not served, so the obligation is checked again.
+
 ``EngineUnavailableError`` (Docker missing) is not caught: an unreachable checker leaves the
 status open and is never taken as a result (E04 invariant).
 """
@@ -39,6 +45,7 @@ from mathlab.core.event_types import LemmaVerified, Payload, ProofStepRejected, 
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_archive import archive_check
+from mathlab.engines.verification_cache import CachedChecker
 from mathlab.failures import classify
 from mathlab.storage.artifacts import ArtifactStore
 
@@ -76,6 +83,8 @@ class ObligationOutcome(BaseModel):
     payload: Payload
     result: VerificationResult | None
     """``None`` if Lean did not complete a check (goal mismatch, limits exceeded)."""
+    cache_hit: bool = False
+    """``result`` is an earlier archived check, served by the verification cache."""
 
 
 def _rejected(
@@ -106,7 +115,7 @@ def _first_error(messages: tuple[str, ...]) -> str:
 
 
 async def check_obligation(
-    checker: LeanChecker,
+    checker: LeanChecker | CachedChecker,
     store: ArtifactStore,
     obligation: ProofObligation,
     ctx: RequestContext,
@@ -118,26 +127,42 @@ async def check_obligation(
 ) -> ObligationOutcome:
     """Check ``obligation`` on its own and return status, event and archived result.
 
+    With a ``CachedChecker`` the result is archived in the checker's own store, and ``store`` is
+    not used.
+
     Raises:
         EngineUnavailableError: If the checker cannot run; the obligation stays open.
     """
+    hit = False
     try:
-        outcome = await checker.check_outcome(obligation.request, ctx)
+        if isinstance(checker, CachedChecker):
+            cached = await checker.check(
+                obligation.request,
+                ctx,
+                result_id=result_id,
+                created_at=created_at,
+                attempt_id=attempt_id,
+                environment_fingerprint=environment_fingerprint,
+            )
+            result, hit = cached.result, cached.hit
+        else:
+            outcome = await checker.check_outcome(obligation.request, ctx)
+            result = archive_check(
+                store,
+                outcome,
+                id=result_id,
+                created_at=created_at,
+                attempt_id=attempt_id,
+                environment_fingerprint=environment_fingerprint,
+            )
     except EngineTimeoutError as error:
         return _rejected(obligation, FailureCode.RESOURCE_EXHAUSTION, str(error), None)
     except EngineFailureError as error:
         return _rejected(obligation, error.failure_code, str(error), None)
-    result = archive_check(
-        store,
-        outcome,
-        id=result_id,
-        created_at=created_at,
-        attempt_id=attempt_id,
-        environment_fingerprint=environment_fingerprint,
-    )
     if not is_complete(result):
         code = classify("\n".join(result.messages)).failure_class.failure_code
-        return _rejected(obligation, code, _first_error(result.messages), result)
+        rejected = _rejected(obligation, code, _first_error(result.messages), result)
+        return rejected.model_copy(update={"cache_hit": hit})
     payload: Payload
     if obligation.kind is ObligationKind.LEMMA:
         event_type = "lemma.verified"
@@ -160,6 +185,7 @@ async def check_obligation(
         event_type=event_type,
         payload=payload,
         result=result,
+        cache_hit=hit,
     )
 
 
