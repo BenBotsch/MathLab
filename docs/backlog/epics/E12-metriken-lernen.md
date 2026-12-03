@@ -20,10 +20,10 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-12.01 | Metrikebenen | `ready` | P0 | M2 |
+| F-12.01 | Metrikebenen | `done` | P0 | M2 |
 | F-12.02 | Policy-Baseline | `todo` | P1 | M4 |
 | F-12.03 | Value Model V(s,b) | `todo` | P1 | M4 |
-| F-12.04 | Reward-Funktion und Potential-Based Shaping | `todo` | P1 | M4 |
+| F-12.04 | Reward-Funktion und Potential-Based Shaping | `ready` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `todo` | P1 | M4 |
 | F-12.06 | Taktikbasierte Lernsignale | `todo` | P1 | M4 |
 | F-12.07 | Replay Buffer | `todo` | P1 | M4 |
@@ -38,10 +38,10 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 
 ### F-12.01 Metrikebenen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-09.05
 - Quelle: ARCH §10.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Neues Modul `src/mathlab/metric_levels.py` mit `MetricLevel` (sieben Ebenen aus ARCH §10.1), `MetricKind` (`HARD`/`SOFT`), `Basis` und dem Katalog `CATALOG` aus 38 `MetricDefinition`s, jede mit genau einer Ebene. Annahme zur Trennung hart/weich: Hart sind Prüferurteile, Eventzählungen und Messungen, die eine Wiederholung des Event-Logs gleich ergibt; weich sind Schätzungen und Urteile von Modell oder Mensch (Value-Schätzung, Verständlichkeit, Eleganz). Die Definition erzwingt, dass Art und Grundlage zusammenpassen. Eine Metrik der Ebene `PROGRESS` mit der Grundlage `GOAL_COUNT` wird abgelehnt; offene Beweispflichten zählen zur Korrektheit, nicht zum Fortschritt. `RUN_METRIC_FIELDS` ordnet jedes Feld von `RunMetrics` einer Katalogmetrik zu, `group_run_metrics` gruppiert die Werte eines Runs nach Ebenen. Metriken ohne Quelle stehen mit `source = None` im Katalog. `tests/test_metric_levels.py`: 7 Tests. ruff und ruff format ohne Befund, mypy mit den 13 bekannten Fehlern aus F-00.10, Testlauf ohne Datenbank 1401 passed, 71 skipped (das Modul nutzt keine Datenbank).
 
 Die sieben Metrikebenen aus ARCH §10.1 als getrennte, typisierte Gruppen.
 
@@ -55,8 +55,8 @@ Die sieben Metrikebenen aus ARCH §10.1 als getrennte, typisierte Gruppen.
 | Beweisqualität | Länge, Verständlichkeit, Rechenaufwand, Eleganz, Diversität |
 | Generalisierung | Erfolg auf Varianten, Transfer zwischen Problemklassen, OOD-Robustheit |
 
-- [ ] Jede Metrik gehört genau einer Ebene an und ist als hart oder weich markiert.
-- [ ] Ein Fortschrittswert auf Basis der Subgoal-Anzahl ist ausgeschlossen (vgl. F-09.07).
+- [x] Jede Metrik gehört genau einer Ebene an und ist als hart oder weich markiert.
+- [x] Ein Fortschrittswert auf Basis der Subgoal-Anzahl ist ausgeschlossen (vgl. F-09.07).
 
 ### F-12.02 Policy-Baseline
 
@@ -83,7 +83,7 @@ V(s,b) schätzt die Wahrscheinlichkeit eines vollständigen Beweises im verbleib
 
 ### F-12.04 Reward-Funktion und Potential-Based Shaping
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.01
 - Quelle: ARCH §10.3
 - Bearbeiter: offen · Nachweise: offen

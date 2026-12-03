@@ -38,7 +38,7 @@ Ergänzung des Backlogs aus F-09.05. Kein Event trägt bisher CPU- oder GPU-Zeit
 | F-09.04 | Kontextuelle negative Evidenz | `ready` | P1 | M2 |
 | F-09.05 | Run-Metriken | `done` | P0 | M1 |
 | F-09.06 | Workflow D Nachbearbeitung und Lernen | `todo` | P1 | M2 |
-| F-09.07 | Metrik für verifizierten Fortschritt | `todo` | P1 | M4 |
+| F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `ready` | P1 | M2 |
 
 ## Features
@@ -187,7 +187,7 @@ Die sechs Schritte aus ARCH §7.4 laufen nach jedem Run.
 
 ### F-09.07 Metrik für verifizierten Fortschritt
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-09.05, F-12.01
 - Quelle: ARCH §9.1 (Hinweis), §10.1 (Warnung)
 - Bearbeiter: offen · Nachweise: offen
