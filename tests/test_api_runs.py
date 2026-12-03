@@ -5,13 +5,15 @@ The checker is the fake from the golden-suite tests: it accepts every proof exce
 
 import asyncio
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import JsonValue
 
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.control import CommandRequest, CommandService
@@ -19,11 +21,15 @@ from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
+from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
+from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.storage.events import EventDraft
+from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from test_api_control import MemoryStore
 from test_golden_suite import BUDGET, SorryRejecting, suite
@@ -70,9 +76,10 @@ def system(
     model: Any = None,
     checker: Any = None,
     lean_image: str | None = None,
+    store: StoreWithRunIds | None = None,
     **launcher: Any,
 ) -> tuple[StoreWithRunIds, ResearchEventBus, RunLauncher, CommandService, ReadBackend]:
-    store = StoreWithRunIds()
+    store = StoreWithRunIds() if store is None else store
     bus = ResearchEventBus(store)
     artifacts = FileSystemArtifactStore(tmp_path / "artifacts")
     runs = RunLauncher(
@@ -336,3 +343,140 @@ def test_a_node_without_checker_proof_is_not_verified(tmp_path: Path) -> None:
     assert root["status"] != "VERIFIED"
     assert graph["steps"]
     assert all(s["verification"] == "REJECTED" for s in graph["steps"].values())
+
+
+class MemoryKnowledge:
+    """Knowledge store in memory with the read and write side the server uses (F-10.13)."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self._objects: dict[UUID, KnowledgeObject] = {}
+        self._edges: dict[UUID, KnowledgeEdge] = {}
+        self._fail = fail
+
+    def add(self, obj: KnowledgeObject) -> KnowledgeObject:
+        if self._fail:
+            raise RuntimeError("knowledge store down")
+        return self._objects.setdefault(obj.object_id, obj)
+
+    def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
+        return self._edges.setdefault(edge.edge_id, edge)
+
+    def objects(self) -> list[KnowledgeObject]:
+        return list(self._objects.values())
+
+    def edges(self) -> list[KnowledgeEdge]:
+        return list(self._edges.values())
+
+
+VERSIONS = VersionContext(toolchain="leanprover/lean4:v4.36.0")
+
+
+def run_with_lemma(
+    tmp_path: Path, knowledge: MemoryKnowledge
+) -> tuple[StoreWithRunIds, UUID, UUID, ResearchEventBus, RunLauncher, CommandService]:
+    """A run that verifies one lemma while its model waits, then ends by itself."""
+
+    async def scenario() -> tuple[Any, UUID, UUID, Any, Any, Any]:
+        gate = asyncio.Event()
+        store = StoreWithRunIds()
+        system_ = system(
+            tmp_path,
+            model=lambda task: Gated(FakeModelAdapter(REPLIES[task.id]), gate),
+            on_run_end=ingest_on_end(store, knowledge, VERSIONS),
+            store=store,
+        )
+        _, bus, runs, commands, _ = system_
+        started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM))
+        lemma_id = uuid4()
+        while not store.read(started.run_id):  # the orchestrator writes run.created first
+            await asyncio.sleep(0.01)
+        first = store.read(started.run_id)[0]
+        steps: tuple[tuple[str, dict[str, JsonValue], str | None], ...] = (
+            ("proof.goal.created", {"proof_node_id": str(lemma_id), "goal": "odd_add_odd"}, None),
+            ("lemma.discovered", {"lemma_id": str(lemma_id), "name": "odd_add_odd"}, None),
+            (
+                "lemma.verified",
+                {
+                    "lemma_id": str(lemma_id),
+                    "verification_result_id": str(uuid4()),
+                    "artifact": "sha256:" + "a" * 64,
+                },
+                "verifier",
+            ),
+        )
+        for type_, payload, agent in steps:
+            bus.append(
+                EventDraft(
+                    event_id=uuid4(),
+                    timestamp=NOW,
+                    type=type_,
+                    schema_version=1,
+                    run_id=started.run_id,
+                    trace_id=first.trace_id,
+                    problem_id=first.problem_id,
+                    agent_id=agent,
+                    payload=payload,
+                )
+            )
+        gate.set()
+        await asyncio.wait_for(runs.wait(started.run_id), 5)
+        return store, started.run_id, lemma_id, bus, runs, commands
+
+    return asyncio.run(scenario())
+
+
+def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
+    knowledge = MemoryKnowledge()
+    store, run_id, lemma_id, bus, runs, commands = run_with_lemma(tmp_path, knowledge)
+
+    backend = ReadBackend(
+        store, InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path), knowledge
+    )
+    client = TestClient(create_app(backend, bus, commands, runs))
+    assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "COMPLETED"
+    graph = client.get(f"{API_PREFIX}/knowledge-graph").json()
+    [lemma] = graph["objects"]
+    assert lemma["object_id"] == str(lemma_id)
+    assert lemma["source_id"] == str(run_id)
+    assert lemma["verification_status"] == "VERIFIED"
+    types = [e.type for e in store.read(run_id)]
+    assert types.index("run.completed") < types.index("knowledge.updated")
+
+
+def test_failed_ingestion_is_logged_and_keeps_the_final_status(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.ERROR, logger="mathlab.knowledge_ingest"):
+        store, run_id, _, _, _, _ = run_with_lemma(tmp_path, MemoryKnowledge(fail=True))
+    assert [r.message for r in caplog.records] == ["knowledge ingestion failed"]
+    assert caplog.records[0].run_id == str(run_id)  # type: ignore[attr-defined]
+    log = store.read(run_id)
+    assert [e.payload["final_status"] for e in log if e.type == "run.completed"] == ["COMPLETED"]
+    assert all(e.type != "knowledge.updated" for e in log)
+
+
+def test_run_end_hook_runs_once_also_for_a_stopped_run(tmp_path: Path) -> None:
+    async def scenario() -> tuple[list[UUID], UUID]:
+        ended: list[UUID] = []
+        gate = asyncio.Event()
+        _, _, runs, commands, _ = system(
+            tmp_path,
+            model=lambda task: Gated(FakeModelAdapter(["sorry"]), gate),
+            control_timeout=0.05,
+            on_run_end=ended.append,
+        )
+        run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id
+        stop = CommandRequest(
+            command_id="s",
+            type="run.stop",
+            run_id=run_id,
+            requested_by="user",
+            expected_state_version=0,
+            parameters={"confirm": True},
+        )
+        await commands.submit(run_id, stop, UUID(int=9))
+        await asyncio.wait_for(runs.wait(run_id), 2)
+        return ended, run_id
+
+    ended, run_id = asyncio.run(scenario())
+    assert ended == [run_id]

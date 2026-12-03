@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from mathlab import server
 from mathlab.api import API_PREFIX
+from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.storage.events import PostgresEventStore
@@ -179,3 +180,14 @@ def test_a_run_active_at_shutdown_is_closed_at_the_next_start(tmp_path: Path) ->
     assert closing.type == "run.completed"
     assert closing.payload == {"final_status": "FAILED", "stop_reason": "BACKEND_RESTART"}
     assert commanded.status_code == 409, commanded.text
+
+
+def test_checker_versions_come_from_toolchain_and_lake_manifest(tmp_path: Path) -> None:
+    assert server.checker_versions(tmp_path).library_versions == {}
+    (tmp_path / "lean").mkdir()
+    (tmp_path / "lean" / "lake-manifest.json").write_text(
+        '{"packages": [{"name": "mathlib", "rev": "abc123"}]}', encoding="utf-8"
+    )
+    versions = server.checker_versions(tmp_path)
+    assert versions.toolchain == TOOLCHAIN
+    assert versions.library_versions == {"Mathlib": "abc123"}

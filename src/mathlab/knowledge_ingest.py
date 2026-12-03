@@ -16,11 +16,16 @@ This module is the only writer of the knowledge graph. Agents reach it neither t
 (``mathlab.permissions``), and the ingestion reads only ``lemma.verified``, which only the
 ``VERIFICATION`` role writes.
 
+``ingest_on_end`` wraps ``ingest_run`` for the server: the ``RunLauncher`` calls it after every
+run it started has ended, whatever the final status (F-10.13). A failure there is logged and
+swallowed, because the run has already ended and its final status must not change.
+
 Re-ingesting a run changes nothing. Object and edge IDs come from the lemma and node IDs, event
 IDs are derived deterministically, and both stores are idempotent.
 """
 
-from collections.abc import Sequence
+import logging
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID, uuid5
@@ -38,6 +43,8 @@ from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionCo
 from mathlab.core.status import VerificationStatus
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass, Relation
+
+log = logging.getLogger(__name__)
 
 _NAMESPACE = UUID("6f1c2a52-6a3e-4f0e-9d43-3c1b5e0f7a10")
 """Namespace for the deterministic IDs of edges and ``knowledge.updated`` events."""
@@ -160,6 +167,30 @@ def ingest_run(
     return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped))
 
 
+def ingest_on_end(
+    events: RunEvents, knowledge: KnowledgeSink, version_context: VersionContext
+) -> Callable[[UUID], None]:
+    """``ingest_run`` as end-of-run hook that logs instead of raising (F-10.13)."""
+
+    def ingest(run_id: UUID) -> None:
+        try:
+            report = ingest_run(events, knowledge, run_id, version_context)
+        except Exception:
+            log.exception("knowledge ingestion failed", extra={"run_id": str(run_id)})
+            return
+        log.info(
+            "knowledge ingested",
+            extra={
+                "run_id": str(run_id),
+                "lemmas": len(report.lemma_ids),
+                "edges": len(report.edge_ids),
+                "skipped": len(report.skipped),
+            },
+        )
+
+    return ingest
+
+
 def _announce(
     events: RunEvents, run_id: UUID, entries: Sequence[tuple[EventEnvelope, UUID, str]]
 ) -> None:
@@ -181,4 +212,4 @@ def _announce(
         )
 
 
-__all__ = ["IngestReport", "KnowledgeSink", "RunEvents", "ingest_run"]
+__all__ = ["IngestReport", "KnowledgeSink", "RunEvents", "ingest_on_end", "ingest_run"]

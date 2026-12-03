@@ -32,10 +32,13 @@ from mathlab.api.read import ReadBackend
 from mathlab.api.runs import RunLauncher
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError
+from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
 from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
-from mathlab.engines.lean_check import LeanChecker, TargetLookup
-from mathlab.golden import GoldenTask
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
+from mathlab.environment import mathlib_version
+from mathlab.golden import REPO_ROOT, GoldenTask
+from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
@@ -114,12 +117,29 @@ def build_app(
         return ClaudeCliAdapter(config.cli_version)
 
     runs = RunLauncher(
-        bus, checker or lean, model or claude, artifacts, model_name=config.model or "unconfigured"
+        bus,
+        checker or lean,
+        model or claude,
+        artifacts,
+        model_name=config.model or "unconfigured",
+        on_run_end=ingest_on_end(events, knowledge, checker_versions()),
     )
     commands = CommandService(events, runs.controllers, bus=bus)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     return create_app(read, bus, commands, runs)
+
+
+def checker_versions(repo_root: Path = REPO_ROOT) -> VersionContext:
+    """Toolchain and Mathlib revision the Lean checker is pinned to (F-10.13).
+
+    The Mathlib revision comes from ``lean/lake-manifest.json``; without it the context names
+    the toolchain alone.
+    """
+    mathlib = mathlib_version(repo_root / "lean" / "lake-manifest.json")
+    return VersionContext(
+        toolchain=TOOLCHAIN, library_versions={} if mathlib is None else {"Mathlib": mathlib}
+    )
 
 
 def configure_logging(env: Mapping[str, str]) -> logging.Handler:

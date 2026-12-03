@@ -5,6 +5,9 @@
   loop (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream`` shows
   them live and the read endpoints see them. While it executes, the run is registered as a
   controller of the ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it.
+  When the run has ended, whatever its final status, the launcher calls ``on_run_end`` with the
+  run id in a worker thread; the server ingests the run into the knowledge graph there (F-10.13).
+  ``wait`` returns only after that call.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -53,7 +56,7 @@ from mathlab.engines.obligations import ObligationKind, ProofObligation, check_o
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.model_adapter import ModelAdapter
-from mathlab.orchestrator import Orchestrator
+from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -148,6 +151,8 @@ class RunLauncher:
         control_timeout: Deadline for agents to follow pause and stop.
         investigators: Model profile to agent for ``branch.investigate`` (F-20.04); by default
             the profile ``default`` names the run's search agent.
+        on_run_end: Called with the run id after a run started here has ended; it must not
+            raise, see ``mathlab.knowledge_ingest.ingest_on_end``.
     """
 
     def __init__(
@@ -162,8 +167,10 @@ class RunLauncher:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         control_timeout: float = 5.0,
         investigators: Mapping[str, str] | None = None,
+        on_run_end: Callable[[UUID], None] | None = None,
     ) -> None:
         self._bus = bus
+        self._on_run_end = on_run_end
         self._investigators = dict(
             {"default": SEARCH_AGENT} if investigators is None else investigators
         )
@@ -238,7 +245,9 @@ class RunLauncher:
             search_budget=search,
         )
         self.controllers[run.id] = orchestrator
-        running: asyncio.Task[object] = asyncio.create_task(orchestrator.execute([start]))
+        running: asyncio.Task[object] = asyncio.create_task(
+            self._execute(run.id, orchestrator, start)
+        )
         self._tasks[run.id] = running
 
         def finished(_: asyncio.Task[object]) -> None:
@@ -252,6 +261,13 @@ class RunLauncher:
             statement_id=target.id,
             golden_task_id=task.id,
         )
+
+    async def _execute(self, run_id: UUID, orchestrator: Orchestrator, start: AgentTask) -> object:
+        try:
+            return await orchestrator.execute([start])
+        finally:
+            if self._on_run_end is not None:
+                await asyncio.to_thread(self._on_run_end, run_id)
 
     async def wait(self, run_id: UUID) -> None:
         """Wait until ``run_id`` has ended; returns at once if it is not executing."""
