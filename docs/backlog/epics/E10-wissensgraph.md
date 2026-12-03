@@ -1,6 +1,6 @@
 # E10 Wissensgraph und mathematisches Langzeitgedächtnis
 
-- Status: `todo` · Meilenstein: M3, Vorstufe M2, Ausbau M6
+- Status: `in-progress` · Meilenstein: M3, Vorstufe M2, Ausbau M6
 - Quellen: ARCH §2.3, §4.1 (Knowledge Engine), §4.2, §6.1, §11, §17.1, §17.2, §18.4, §19 (Phase 3), §21, §22 (Schritt 8); UI §6.1, §6.2, §20 (Stufe 2)
 - Abhängige Epics: E01, E02, E03, E04, E09
 
@@ -20,8 +20,8 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-10.01 | Objektklassen und Speicherschema | `ready` | P0 | M2 |
-| F-10.02 | Typisierte Relationen mit Kantenattributen | `todo` | P0 | M2 |
+| F-10.01 | Objektklassen und Speicherschema | `done` | P0 | M2 |
+| F-10.02 | Typisierte Relationen mit Kantenattributen | `ready` | P0 | M2 |
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `todo` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `todo` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `todo` | P0 | M3 |
@@ -37,19 +37,19 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 
 ### F-10.01 Objektklassen und Speicherschema
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-01.02, F-02.03
 - Quelle: ARCH §11.1, §17.2, §22 (Schritt 8); UI §6.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): add object classes and storage schema` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` gegen PostgreSQL 17.6 im Container (1399 passed, 34 übersprungen) und ohne Datenbank (1367 passed, 66 übersprungen). `uv run mypy` meldet 13 Fehler in fünf bestehenden Testdateien, keinen in den neuen Dateien; die Korrektur ist als F-00.10 erfasst. Schema in `src/mathlab/storage/knowledge.py`, Tests in `tests/storage/test_knowledge.py`. Belege: `ObjectClass` entspricht ARCH §11.1 in Reihenfolge und enthält alle Knotentypen aus UI §6.1. `PostgresKnowledgeStore.migrate()` legt `knowledge_objects` an und ist wiederholbar. Jede der 15 Klassen wird gespeichert und unverändert gelesen. Erneutes Hinzufügen ist idempotent, abweichender Inhalt unter derselben ID löst `KnowledgeObjectConflictError` aus. Die Datenbank lehnt `VERIFIED` ohne `proof_artifact_id` und eine unbekannte Klasse mit `CheckViolation` ab. Ein Test prüft, dass `pyproject.toml` keine Graphdatenbank enthält. Annahmen: Ein Wissensobjekt trägt die ID der beschriebenen Domänenentität (Voraussetzung für F-10.03). `source_id`, `proof_artifact_id` und `verification_status` liegen bereits auf den Knoten (ARCH §18.4), die Kanten folgen mit F-10.02. Die Migration folgt dem Muster `migrate()` des Event Stores, bis F-02.09 eine Versionierung einführt.
 
 Die 15 Objektklassen aus ARCH §11.1: `Problem`, `FormalStatement`, `Definition`, `Theorem`, `Lemma`, `Equation`, `Expression`, `Proof`, `ProofMethod`, `Concept`, `Counterexample`, `Experiment`, `Model`, `Publication` und `AgentRun`. Die Knotentypen aus UI §6.1 sind darin enthalten. Speicherung als Graphprojektion in PostgreSQL, keine eigene Graphdatenbank im MVP.
 
-- [ ] Alle 15 Klassen sind als Schema mit Migration angelegt.
-- [ ] Eine separate Graphdatenbank wird nur über ein ADR mit Performancenachweis eingeführt.
+- [x] Alle 15 Klassen sind als Schema mit Migration angelegt.
+- [x] Eine separate Graphdatenbank wird nur über ein ADR mit Performancenachweis eingeführt.
 
 ### F-10.02 Typisierte Relationen mit Kantenattributen
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-10.01
 - Quelle: ARCH §11.2, §18.4; UI §6.2
 - Bearbeiter: offen · Nachweise: offen

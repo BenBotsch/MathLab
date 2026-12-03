@@ -29,6 +29,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.07 | Lizenzinventar | `done` | P1 | M1 |
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
+| F-00.10 | Mypy-Fehler in Testdateien beheben | `todo` | P1 | M2 |
 
 ## Features
 
@@ -198,3 +199,14 @@ Der Datenordner `D:\MathLabData` (überschreibbar über `MATHLAB_DATA_DIR`) wird
 
 - [x] Ein dokumentierter Befehl erzeugt eine zeitgestempelte Sicherung unter `D:\Sicherungen\MathLab`.
 - [x] Eine Wiederherstellung in ein leeres Verzeichnis ist getestet, und die Content-Hashes der Artefakte stimmen überein.
+
+### F-00.10 Mypy-Fehler in Testdateien beheben
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: keine
+- Quelle: AGENTS.md (Definition of Done)
+- Bearbeiter: offen · Nachweise: offen
+
+Bei F-10.01 fiel am 2026-12-03 auf, dass `uv run mypy` 13 Fehler in `tests/test_api_runs.py`, `tests/test_branch_investigate.py`, `tests/test_branch_prioritize_command.py`, `tests/test_search_budget.py` und `tests/test_search_run.py` meldet. Die Fehler betreffen Typannotationen in Testhilfen, nicht den Produktionscode.
+
+- [ ] `uv run mypy` läuft ohne Befund.
