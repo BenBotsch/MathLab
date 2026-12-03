@@ -22,11 +22,20 @@ whose root node is the new branch.
 With ``attempts`` the start task writes ``proof.attempt.started`` with the target's
 ``attempt_id`` and the session seed before its first proposal and ``proof.attempt.finished`` when
 it ends (F-07.17). Branch tasks belong to the same attempt and write neither.
+
+With ``lemmas`` the prompt allows auxiliary lemmas before the proof (F-08.14). The agent takes
+them out of the reply with :func:`mathlab.lemmas.split_lemmas`; only the rest is the proposal for
+the goal. Each lemma not seen before in this run gets its own goal node with
+``proof.goal.created`` and ``lemma.discovered`` under the node id as ``lemma_id``, and a ``LEMMA``
+task for the Verification Agent against the lemma's target from ``LemmaTargets``. The lemma is
+checked whether or not the main proof succeeds; its ``lemma.verified`` comes from the
+Verification Agent only.
 """
 
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,6 +44,7 @@ from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest
 from mathlab.core.event_types import (
+    LemmaDiscovered,
     Payload,
     ProofBranchCreated,
     ProofExpansionCreated,
@@ -44,6 +54,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.run import WorkflowStep
 from mathlab.failures import classify
+from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
@@ -62,6 +73,12 @@ from mathlab.tactic_generator import (
 VERSION = "0.1.0"
 STRATEGY = "proof-search"
 """Strategy of the attempt the agent records (F-07.17)."""
+LEMMA_HINT = (
+    "\nYou may state reusable auxiliary lemmas before the proof, each as its own "
+    "`theorem name ... := by ...` block starting a line. They are checked separately; the "
+    "final proof, starting with `by` on its own line, must not use them."
+)
+"""Added to the prompt when the agent collects lemmas (F-08.14)."""
 
 
 class SearchTarget(BaseModel):
@@ -123,11 +140,19 @@ class SearchAgent:
         timeout_seconds: float = 300.0,
         seed: Callable[[], int] = lambda: secrets.randbits(64),
         attempts: AttemptSpec | None = None,
+        lemmas: LemmaTargets | None = None,
+        imports: tuple[str, ...] = ("Mathlib",),
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
         self._model = model
         self._verifier = verifier
+        self._lemmas = lemmas
+        self._imports = imports
+        self._clock = clock
+        self._lemma_nodes: dict[str, UUID] = {}
+        """Lemma statement to its node and ``lemma_id``, across all tasks of the run."""
         self.target = target
         self.budget = budget
         """Shared with the orchestrator as its ``search_budget``."""
@@ -183,13 +208,14 @@ class SearchAgent:
                         stop_reason = "frontier_empty"
                         break
                 await ctx.checkpoint()
-                search.raw, proof = await self._ask(search, search.current.goal, task, ctx)
+                search.raw, proof, lemmas = await self._ask(search, search.current.goal, task, ctx)
                 # The proposal is written before the check, as a step still waiting, so the
                 # log keeps it even when the checker fails.
                 session.apply(
                     search.current,
                     [Outcome(action_kind=ActionKind.TACTIC, action=proof or "<empty>")],
                 )
+                self._discover(lemmas, task, ctx)
                 search.proposals += 1
                 assert search.last_step is not None
                 search.pending = (search.last_step, proof)
@@ -230,6 +256,45 @@ class SearchAgent:
         del self._searches[task.task_id]
         self._finish(search, stop_reason, 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+
+    def _discover(
+        self, lemmas: tuple[LemmaCandidate, ...], task: AgentTask, ctx: AgentContext
+    ) -> None:
+        """Open a node for every new lemma and hand it to the Verification Agent."""
+        if self._lemmas is None:
+            return
+        for lemma in lemmas:
+            if lemma.lean_statement in self._lemma_nodes:
+                continue
+            target = self._lemmas.confirm(lemma.lean_statement, self._imports, self._clock())
+            node = uuid4()
+            self._lemma_nodes[lemma.lean_statement] = node
+            ctx.emit(
+                "proof.goal.created",
+                ProofGoalCreated(proof_node_id=node, goal=lemma.lean_statement),
+                proof_node_id=node,
+            )
+            ctx.emit(
+                "lemma.discovered",
+                LemmaDiscovered(lemma_id=node, name=lemma.name),
+                proof_node_id=node,
+            )
+            ctx.hand_back(
+                AgentTask(
+                    task_id=f"{task.task_id}-lemma-{node}",
+                    agent_id=VERIFICATION_AGENT,
+                    workflow_step=WorkflowStep.RECORD_PROGRESS,
+                    input={
+                        "statement_id": str(target.id),
+                        "statement_hash": target.statement_hash,
+                        "lean_statement": target.lean_code,
+                        "attempt_id": str(self.target.attempt_id),
+                        "step_id": str(node),
+                        "proof_code": lemma.proof,
+                        "kind": "LEMMA",
+                    },
+                )
+            )
 
     def _finish(self, search: _Search, reason: str, remaining: int) -> None:
         if search.records_attempt:
@@ -287,7 +352,7 @@ class SearchAgent:
 
     async def _ask(
         self, search: _Search, goal: str, task: AgentTask, ctx: AgentContext
-    ) -> tuple[str, str]:
+    ) -> tuple[str, str, tuple[LemmaCandidate, ...]]:
         with ctx.tool(Tool.MODEL_COMPLETE):
             call = await self._model.complete(
                 ModelRequest(prompt=self._prompt(goal, search.feedback), config=self._config),
@@ -309,7 +374,10 @@ class SearchAgent:
                 output_tokens=call.output_tokens,
                 cost=call.cost,
             )
-        return call.text, extract_proof(call.text)
+        if self._lemmas is None:
+            return call.text, extract_proof(call.text), ()
+        lemmas, rest = split_lemmas(call.text)
+        return call.text, extract_proof(rest), lemmas
 
     def _prompt(self, goal: str, feedback: str | None) -> str:
         statement = self.target.lean_statement
@@ -318,6 +386,8 @@ class SearchAgent:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:
             prompt += f"\nYour previous proof failed with:\n{feedback}\n\nGive a corrected proof."
+        if self._lemmas is not None:
+            prompt += LEMMA_HINT
         return prompt
 
     def _verification(self, task: AgentTask, step_id: UUID, proof: str) -> AgentTask:

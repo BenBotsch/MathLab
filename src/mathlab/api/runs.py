@@ -51,10 +51,11 @@ from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
-from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
+from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
@@ -177,6 +178,9 @@ class RunLauncher:
         self._control_timeout = control_timeout
         self._targets: dict[UUID, ConfirmedStatement] = {}
         self._checker = checker(self._targets.get)
+        # Lemma obligations get their own checker that knows only lemma targets (F-08.14).
+        self._lemmas = LemmaTargets(TOOLCHAIN)
+        self._lemma_checker = checker(self._lemmas.get)
         self._checker_factory = checker
         self._model = model
         self._artifacts = artifacts
@@ -220,6 +224,7 @@ class RunLauncher:
             attempt_id,
             self._clock,
             search=search,
+            lemmas=(self._lemmas, self._lemma_checker),
         )
         self._runs[run.id] = (target, attempt_id)
         created = RunCreated(

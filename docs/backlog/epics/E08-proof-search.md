@@ -33,7 +33,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `ready` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
-| F-08.14 | Lemma-Obligationen aus der Beweissuche | `todo` | P1 | M2 |
+| F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
 
 ## Features
 
@@ -201,12 +201,13 @@ Tactic Generator und Verification Agent schreiben bisher nur `proof.step.*`-Even
 
 ### F-08.14 Lemma-Obligationen aus der Beweissuche
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.07, F-10.13
 - Quelle: ARCH §7.2 (Schritt 6), §8. Angelegt am 2026-12-03 bei F-10.13.
-- Bearbeiter: offen · Nachweise: offen
+- Entscheidung des Benutzers vom 2026-12-03: Hilfslemmata werden unabhängig geprüft. Die Modellantwort darf Hilfslemmata als eigene `theorem`-Blöcke enthalten. Jedes erhält `lemma.discovered` und wird als `LEMMA`-Obligation gegen ein vom System bestätigtes Lemma-Ziel geprüft (Prüfer `lemma-obligation`, ohne Treuereview durch eine Person). Der Hauptbeweis bleibt eigenständig und nutzt das Lemma nicht. Das erste Kriterium ist entsprechend umformuliert.
+- Bearbeiter: Claude (Agent) · Nachweise: Neues Modul `src/mathlab/lemmas.py` mit `split_lemmas` (trennt `theorem`/`lemma`-Blöcke vom Hauptbeweis, auch in Codeblöcken) und `LemmaTargets` (deterministische, bestätigte Lemma-Ziele in einem eigenen Register). `SearchAgent` fordert Hilfslemmata im Prompt an, schreibt je neuem Lemma `proof.goal.created` und `lemma.discovered` mit `lemma_id` = Zielknoten und übergibt eine `LEMMA`-Obligation an den `VerificationAgent`. Dieser prüft Lemma-Obligationen mit einem eigenen `LeanChecker`, der nur Lemma-Ziele kennt; der Hauptprüfer kennt keine Lemma-Ziele. `RunLauncher` und `prepare_run` verdrahten beides. `tests/test_lemmas.py`: 8 Tests, darunter die gegenseitige Ablehnung von Haupt- und Lemma-Ziel mit `SEMANTIC_MISMATCH`. `tests/test_api_runs.py`: Ein Run über `POST /runs` mit Hilfslemma schreibt `lemma.discovered` und `lemma.verified` mit Archivmanifest, und das Lemma steht nach dem Run-Ende im Wissensgraphen; bei fehlschlagendem Hauptbeweis wird das Lemma trotzdem geprüft und aufgenommen, und der Endstatus gleicht dem eines Runs ohne Lemma. ruff und ruff format ohne Befund, mypy mit den 13 bekannten Fehlern aus F-00.10. Testlauf mit PostgreSQL 1431 passed, 34 skipped; ohne Datenbank 1394 passed, 71 skipped.
 
 Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligationen der Art `LEMMA`. Kein Agent erzeugt bisher solche Obligationen, deshalb nimmt ein echter Run keine Lemmata in den Wissensgraphen auf. Die Beweissuche soll Hilfslemmata als eigene Zielknoten mit `lemma.discovered` anlegen und als Lemma-Obligation prüfen lassen. Den Status `VERIFIED` setzt weiterhin nur der Prüfer.
 
-- [ ] Ein Run, dessen Beweis ein Hilfslemma nutzt, schreibt `lemma.discovered` und nach erfolgreicher Prüfung `lemma.verified` mit Archivmanifest.
-- [ ] Nach dem Run-Ende steht das Lemma ohne Handaufruf im Wissensgraphen.
+- [x] Ein Run, dessen Modellantwort ein Hilfslemma enthält, schreibt `lemma.discovered` und nach erfolgreicher Prüfung `lemma.verified` mit Archivmanifest.
+- [x] Nach dem Run-Ende steht das Lemma ohne Handaufruf im Wissensgraphen.

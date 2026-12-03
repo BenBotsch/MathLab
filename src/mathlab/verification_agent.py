@@ -16,6 +16,10 @@ a verdict: ``EngineUnavailableError`` propagates and the orchestrator marks the 
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement``,
 ``proof_code`` and ``step_id``; optional ``attempt_id``, ``kind`` (``STEP`` or ``LEMMA``) and
 ``state_after_fingerprint``.
+
+With ``lemma_checker`` a ``LEMMA`` obligation is checked by that checker, which knows only the
+lemma targets of ``mathlab.lemmas.LemmaTargets``; a ``STEP`` obligation always uses ``checker``
+(F-08.14). So neither checker can verify a statement of the other kind.
 """
 
 from collections.abc import Callable
@@ -61,11 +65,13 @@ class VerificationAgent:
         store: ArtifactStore,
         *,
         repair_agent: str | None = None,
+        lemma_checker: LeanChecker | None = None,
         timeout_seconds: float = 300.0,
         environment_fingerprint: str | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._checker = checker
+        self._lemma_checker = checker if lemma_checker is None else lemma_checker
         self._store = store
         self.repair_agent = repair_agent
         self.timeout_seconds = timeout_seconds
@@ -95,7 +101,7 @@ class VerificationAgent:
         await ctx.checkpoint()
         with ctx.tool(Tool.LEAN_VERIFY, kind=data.kind.value):
             outcome = await check_obligation(
-                self._checker,
+                self._lemma_checker if data.kind is ObligationKind.LEMMA else self._checker,
                 self._store,
                 obligation,
                 RequestContext(

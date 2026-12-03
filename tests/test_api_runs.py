@@ -21,6 +21,7 @@ from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
+from mathlab.core.event import EventEnvelope
 from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.golden import load_golden
@@ -31,6 +32,7 @@ from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.snapshots import InMemorySnapshotStore
+from mathlab.tactic_generator import VERIFICATION_AGENT
 from test_api_control import MemoryStore
 from test_golden_suite import BUDGET, SorryRejecting, suite
 from test_tactic_generator import NOW
@@ -480,3 +482,69 @@ def test_run_end_hook_runs_once_also_for_a_stopped_run(tmp_path: Path) -> None:
 
     ended, run_id = asyncio.run(scenario())
     assert ended == [run_id]
+
+
+LEMMA_REPLY = "theorem two_pos : 0 < 2 := by norm_num\nby\n  simp"
+
+
+def run_with_reply(
+    tmp_path: Path, replies: list[str], knowledge: MemoryKnowledge
+) -> tuple[StoreWithRunIds, UUID]:
+    async def scenario() -> tuple[StoreWithRunIds, UUID]:
+        store = StoreWithRunIds()
+        _, _, runs, _, _ = system(
+            tmp_path,
+            model=lambda task: FakeModelAdapter(replies),
+            on_run_end=ingest_on_end(store, knowledge, VERSIONS),
+            store=store,
+        )
+        run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id
+        await asyncio.wait_for(runs.wait(run_id), 5)
+        return store, run_id
+
+    return asyncio.run(scenario())
+
+
+def test_lemma_of_the_proof_search_is_verified_and_reaches_the_knowledge_graph(
+    tmp_path: Path,
+) -> None:
+    knowledge = MemoryKnowledge()
+    store, run_id = run_with_reply(tmp_path, [LEMMA_REPLY], knowledge)
+    log = store.read(run_id)
+
+    [discovered] = [e for e in log if e.type == "lemma.discovered"]
+    lemma_id = discovered.payload["lemma_id"]
+    assert discovered.payload["name"] == "two_pos"
+    goals = {
+        e.payload["proof_node_id"]: e.payload["goal"] for e in log if e.type == "proof.goal.created"
+    }
+    assert goals[lemma_id] == "theorem two_pos : 0 < 2"
+    [verified] = [e for e in log if e.type == "lemma.verified"]
+    assert verified.payload["lemma_id"] == lemma_id
+    assert verified.payload["artifact"] is not None
+    assert verified.agent_id == VERIFICATION_AGENT
+    # The proposal for the main goal is the rest of the reply, without the lemma.
+    tactics = [e.payload["tactic"] for e in log if e.type == "proof.step.proposed"]
+    assert tactics == ["by\n  simp"]
+
+    [lemma] = knowledge.objects()
+    assert str(lemma.object_id) == lemma_id and lemma.name == "two_pos"
+    assert lemma.source_id == run_id
+
+
+def test_lemma_is_verified_although_the_main_proof_fails(tmp_path: Path) -> None:
+    reply = "theorem two_pos : 0 < 2 := by norm_num\nby\n  sorry"
+    knowledge = MemoryKnowledge()
+    store, run_id = run_with_reply(tmp_path, [reply], knowledge)
+    log = store.read(run_id)
+
+    assert len([e for e in log if e.type == "lemma.discovered"]) == 1  # once, not per proposal
+    assert len([e for e in log if e.type == "lemma.verified"]) == 1
+    assert all(e.type != "proof.step.verified" for e in log)
+    plain, plain_id = run_with_reply(tmp_path / "plain", ["by\n  sorry"], MemoryKnowledge())
+    assert final_status(log) == final_status(plain.read(plain_id))
+    assert [o.name for o in knowledge.objects()] == ["two_pos"]
+
+
+def final_status(log: list[EventEnvelope]) -> list[JsonValue]:
+    return [e.payload["final_status"] for e in log if e.type == "run.completed"]

@@ -42,6 +42,7 @@ from mathlab.engines.lean_check import LeanChecker
 from mathlab.environment import EnvironmentInfo
 from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
+from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.search_agent import SearchAgent, SearchTarget
@@ -217,6 +218,7 @@ def prepare_run(
     clock: Callable[[], datetime],
     search: SearchBudgetController | None = None,
     environment: EnvironmentInfo | None = None,
+    lemmas: tuple[LemmaTargets, LeanChecker] | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
@@ -224,7 +226,9 @@ def prepare_run(
     the start task goes to the search agent (``SEARCH_AGENT``, ADR-0009; F-20.14) instead of the
     tactic generator; ``search`` is the budget controller its proof search shares with the
     orchestrator. Both agents record the attempt as ``proof.attempt.started`` and ``.finished``
-    (F-07.17) under ``environment``, by default the environment of this process.
+    (F-07.17) under ``environment``, by default the environment of this process. With
+    ``lemmas``, the lemma targets and a checker that looks up only those, the search agent
+    collects auxiliary lemmas and the Verification Agent checks them with that checker (F-08.14).
     """
     attempts = AttemptSpec(
         problem_id=target.problem_id,
@@ -253,7 +257,9 @@ def prepare_run(
             max_proposals=budget.model_calls,
             attempts=attempts,
         ),
-        VERIFICATION_AGENT: VerificationAgent(checker, store, clock=clock),
+        VERIFICATION_AGENT: VerificationAgent(
+            checker, store, lemma_checker=None if lemmas is None else lemmas[1], clock=clock
+        ),
     }
     if search is not None:
         agents[SEARCH_AGENT] = SearchAgent(
@@ -269,6 +275,9 @@ def prepare_run(
             model_name=model_name,
             max_proposals=budget.model_calls,
             attempts=attempts,
+            lemmas=None if lemmas is None else lemmas[0],
+            imports=target.imports,
+            clock=clock,
         )
     start = AgentTask(
         task_id=task_label,
