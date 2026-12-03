@@ -27,7 +27,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.05 | Spezialtests | `ready` | P1 | M2 |
 | F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `todo` | P1 | M2 |
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
-| F-11.08 | Kontaminations- und Leakage-Kontrollen | `ready` | P0 | M2 |
+| F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `todo` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
@@ -159,15 +159,15 @@ Aufgaben, deren Antwort bereits in der formalen Aussage steht, werden markiert. 
 
 ### F-11.08 Kontaminations- und Leakage-Kontrollen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-11.03, F-03.08
 - Quelle: ARCH §16.4, §21 (Train/Test-Leakage)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/leakage.py`: `DatasetSplit` ist unveränderlich (frozen), trägt Version und Inhaltshash und ändert sich nur über `revise` als neue Version; `split_by_family` teilt nach Problemfamilien, `split_by_time` nach Veröffentlichungszeit. `find_leaks` meldet Testaufgaben mit naher Variante im Trainingssatz: gleicher Struktur-Fingerprint (F-03.07), gleiches Ursprungsproblem oder Verknüpfung über eine `ProblemVariant` (F-03.08). `tests/test_leakage.py`: 4 bestanden. `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB 1517 bestanden, 37 übersprungen, ohne 1480 bestanden, 74 übersprungen.
 
 Datensätze werden nach Problemfamilien und gegebenenfalls Veröffentlichungszeit aufgeteilt. Semantisch nahe Varianten werden über Fingerprints und `ProblemVariant` erkannt, damit Leakage zwischen Training und Test sichtbar bleibt.
 
-- [ ] Eine Testaufgabe mit naher Variante im Trainingssatz wird gemeldet.
-- [ ] Splits sind versioniert und unveränderlich.
+- [x] Eine Testaufgabe mit naher Variante im Trainingssatz wird gemeldet.
+- [x] Splits sind versioniert und unveränderlich.
 
 ### F-11.09 Benchmarkmetriken
 
