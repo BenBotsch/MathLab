@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "A tool call of ``agent.tool.called`` returned; ``ok`` is false if it raised (F-18.02).\n\n``tokens_used`` is the execution's model tokens so far, ``None`` if none were reported.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "call_id": {
+      "format": "uuid",
+      "title": "Call Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "ok": {
+      "title": "Ok",
+      "type": "boolean"
+    },
+    "tokens_used": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tokens Used"
+    },
+    "tool": {
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "execution_id",
+    "call_id",
+    "tool",
+    "ok"
+  ],
+  "title": "AgentToolFinished",
+  "type": "object"
+}

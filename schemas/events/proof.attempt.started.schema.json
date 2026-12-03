@@ -1,0 +1,317 @@
+{
+  "$defs": {
+    "AttemptBudget": {
+      "additionalProperties": false,
+      "description": "Limits per ADR-0003: model calls, tokens (``None``: not limited) and runtime.",
+      "properties": {
+        "model_calls": {
+          "minimum": 0,
+          "title": "Model Calls",
+          "type": "integer"
+        },
+        "runtime_seconds": {
+          "minimum": 0,
+          "title": "Runtime Seconds",
+          "type": "number"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tokens"
+        }
+      },
+      "required": [
+        "model_calls",
+        "tokens",
+        "runtime_seconds"
+      ],
+      "title": "AttemptBudget",
+      "type": "object"
+    },
+    "AttemptSetup": {
+      "additionalProperties": false,
+      "description": "Everything needed to repeat an attempt under the same versions.",
+      "properties": {
+        "benchmark_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Benchmark Version"
+        },
+        "budget": {
+          "$ref": "#/$defs/AttemptBudget"
+        },
+        "dataset_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dataset Version"
+        },
+        "environment": {
+          "$ref": "#/$defs/EnvironmentInfo"
+        },
+        "environment_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Environment Fingerprint",
+          "type": "string"
+        },
+        "hardware": {
+          "minLength": 1,
+          "title": "Hardware",
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelSetup"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "environment",
+        "environment_fingerprint",
+        "model",
+        "dataset_version",
+        "benchmark_version",
+        "seed",
+        "hardware",
+        "budget"
+      ],
+      "title": "AttemptSetup",
+      "type": "object"
+    },
+    "EnvironmentInfo": {
+      "additionalProperties": false,
+      "description": "Versions that determine whether a result can be reproduced.",
+      "properties": {
+        "git_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Git Commit"
+        },
+        "git_dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Git Dirty"
+        },
+        "lean": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lean"
+        },
+        "libraries": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Libraries",
+          "type": "object"
+        },
+        "mathlib": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mathlib"
+        },
+        "platform": {
+          "title": "Platform",
+          "type": "string"
+        },
+        "python": {
+          "title": "Python",
+          "type": "string"
+        },
+        "solvers": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Solvers",
+          "type": "object"
+        }
+      },
+      "required": [
+        "python",
+        "platform",
+        "lean",
+        "mathlib",
+        "solvers",
+        "libraries",
+        "git_commit",
+        "git_dirty"
+      ],
+      "title": "EnvironmentInfo",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "ModelSetup": {
+      "additionalProperties": false,
+      "description": "The model exactly as used; ``weights`` is a checksum or immutable identifier.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "prompt_version": {
+          "minLength": 1,
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "quantization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Quantization"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "weights": {
+          "minLength": 1,
+          "title": "Weights",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "weights",
+        "prompt_version",
+        "quantization",
+        "parameters"
+      ],
+      "title": "ModelSetup",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent began a proof attempt (ARCH §9.1); ``setup`` holds the ARCH §9.2 fields.\n\n``parent_attempt_id`` is a required key; ``None`` marks a root attempt (F-09.02).",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "agent_version": {
+      "minLength": 1,
+      "title": "Agent Version",
+      "type": "string"
+    },
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "parent_attempt_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Parent Attempt Id"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "setup": {
+      "$ref": "#/$defs/AttemptSetup"
+    },
+    "strategy_id": {
+      "minLength": 1,
+      "title": "Strategy Id",
+      "type": "string"
+    },
+    "strategy_parameters": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Strategy Parameters",
+      "type": "object"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "problem_id",
+    "formal_statement_id",
+    "parent_attempt_id",
+    "agent_id",
+    "agent_version",
+    "strategy_id",
+    "strategy_parameters",
+    "setup"
+  ],
+  "title": "ProofAttemptStarted",
+  "type": "object"
+}

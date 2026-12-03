@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "description": "An exact re-check of a counterexample finished (ARCH §7.5 step 4; F-05.07).\n\n``VERIFIED`` means the assignment falsifies the statement, ``REJECTED`` that it does not.\nBoth need the checker result.",
+  "properties": {
+    "counterexample_id": {
+      "format": "uuid",
+      "title": "Counterexample Id",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    },
+    "verification_status": {
+      "enum": [
+        "VERIFIED",
+        "REJECTED"
+      ],
+      "title": "Verification Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "counterexample_id",
+    "verification_status",
+    "verification_result_id"
+  ],
+  "title": "CounterexampleChecked",
+  "type": "object"
+}

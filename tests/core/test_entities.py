@@ -144,6 +144,17 @@ def test_checked_in_schemas_match_models() -> None:
     assert on_disk == rendered, "run `uv run python -m mathlab.core.schema` to regenerate"
 
 
+def test_checked_in_event_schemas_match_payloads() -> None:
+    from mathlab.core.event_types import EVENT_PAYLOADS
+    from mathlab.core.schema import render_event_schemas
+
+    schema_dir = REPO_ROOT / "schemas" / "events"
+    rendered = render_event_schemas()
+    assert len(rendered) == len(EVENT_PAYLOADS)
+    on_disk = {p.name: p.read_text(encoding="utf-8") for p in schema_dir.glob("*.schema.json")}
+    assert on_disk == rendered, "run `uv run python -m mathlab.core.schema` to regenerate"
+
+
 def test_write_schemas_removes_stale_files(tmp_path: Path) -> None:
     from mathlab.core.schema import write_schemas
 

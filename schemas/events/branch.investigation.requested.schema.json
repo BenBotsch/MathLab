@@ -1,0 +1,78 @@
+{
+  "additionalProperties": false,
+  "description": "A person asked for a new linked attempt on a search branch (UI §10.3, §16.3; F-20.04).\n\nThe orchestrator opens the new branch ``branch_id`` below ``parent_branch_id`` and queues a\ntask for the agent of ``model_profile``; that agent writes the new ``proof.attempt.started``.\nThe existing branch and its attempts stay as they are.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "branch_id": {
+      "format": "uuid",
+      "title": "Branch Id",
+      "type": "string"
+    },
+    "max_runtime_seconds": {
+      "exclusiveMinimum": 0,
+      "title": "Max Runtime Seconds",
+      "type": "number"
+    },
+    "model_profile": {
+      "minLength": 1,
+      "title": "Model Profile",
+      "type": "string"
+    },
+    "parent_branch_id": {
+      "format": "uuid",
+      "title": "Parent Branch Id",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Proof Node Id"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "strategy": {
+      "minLength": 1,
+      "title": "Strategy",
+      "type": "string"
+    },
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "branch_id",
+    "parent_branch_id",
+    "task_id",
+    "agent_id",
+    "strategy",
+    "max_runtime_seconds",
+    "model_profile"
+  ],
+  "title": "BranchInvestigationRequested",
+  "type": "object"
+}

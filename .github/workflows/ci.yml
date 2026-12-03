@@ -1,6 +1,8 @@
 # Basic CI gates (F-00.05, ARCH §21.1): formatting, linting, strict type checking and tests on
 # every push and pull request. Tool versions come from uv.lock, Python from .python-version.
 # PostgreSQL runs as a service so the event store tests are executed instead of skipped.
+# Domain gates (F-00.06): released proofs without `sorry` or foreign axioms, schemas compatible
+# with the base commit, and the golden smoke run under a fixed time limit (job `lean`).
 name: ci
 
 on:
@@ -59,3 +61,47 @@ jobs:
         run: uv run pytest
       - name: OpenAPI schema
         run: uv run python -m mathlab.api.openapi --check
+      - name: Proof gate (source scan)
+        run: uv run python -m mathlab.proof_gate
+      # Base: the target of a pull request, else the commit before the push; a new branch or an
+      # unknown commit falls back to the parent commit.
+      - name: Schema compatibility
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=HEAD^; fi
+          uv run python -m mathlab.schema_compat --base "$BASE"
+
+  # Builds the Lean image (Mathlib cache download, several GB) and runs the axiom check of the
+  # released proofs, the proof gate tests and the golden smoke run. The smoke step has a fixed time
+  # limit and writes success rate and cost to the job summary.
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Build Lean image
+        run: docker build -f docker/lean.Dockerfile -t mathlab-lean:ci .
+      - name: Install
+        run: uv sync --frozen
+      - name: Proof gate (axiom check)
+        run: uv run python -m mathlab.proof_gate --image mathlab-lean:ci
+      - name: Proof gate tests
+        env:
+          MATHLAB_TEST_LEAN_IMAGE: mathlab-lean:ci
+        run: uv run pytest tests/test_proof_gate.py
+      - name: Golden smoke
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/smoke"
+          uv run python -m mathlab.golden_suite --image mathlab-lean:ci \n            --artifacts "$RUNNER_TEMP/smoke" | tee -a "$GITHUB_STEP_SUMMARY"

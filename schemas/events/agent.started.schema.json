@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "ToolGrantRecord": {
+      "additionalProperties": false,
+      "description": "One tool right of an agent execution (F-17.13).\n\n``parameters`` limits named parameters to the listed values; empty means unrestricted.",
+      "properties": {
+        "parameters": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "tool": {
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "title": "ToolGrantRecord",
+      "type": "object"
+    },
+    "WorkflowStep": {
+      "description": "The six steps of workflow B, proof of a formalised statement (ARCH §7.2; F-07.03).",
+      "enum": [
+        "FETCH_METHODS",
+        "FIND_LEMMAS",
+        "RUN_STRATEGIES",
+        "RECORD_PROGRESS",
+        "REPAIR",
+        "CHECK_REUSE"
+      ],
+      "title": "WorkflowStep",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent execution started.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "agent_version": {
+      "minLength": 1,
+      "title": "Agent Version",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "goal": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal"
+    },
+    "inference": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inference"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
+    "parent_task_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Task Id"
+    },
+    "role": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Role"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    },
+    "tool_grants": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ToolGrantRecord"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool Grants"
+    },
+    "workflow_step": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowStep"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "agent_id",
+    "agent_version",
+    "execution_id"
+  ],
+  "title": "AgentStarted",
+  "type": "object"
+}

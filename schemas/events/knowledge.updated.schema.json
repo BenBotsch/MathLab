@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "An entity of the knowledge base was added or changed (as a new version).",
+  "properties": {
+    "entity_id": {
+      "format": "uuid",
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "entity_type": {
+      "minLength": 1,
+      "title": "Entity Type",
+      "type": "string"
+    },
+    "entity_version": {
+      "minimum": 1,
+      "title": "Entity Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "entity_id",
+    "entity_type",
+    "entity_version"
+  ],
+  "title": "KnowledgeUpdated",
+  "type": "object"
+}

@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "An agent used an external resource, e.g. a known lemma or a search hit (F-11.02).\n\n``kind`` names the resource type and ``reference`` identifies it, e.g. a Mathlib name or a\nURL. Written by the orchestrator, so every used resource of a run is retrievable.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "kind": {
+      "minLength": 1,
+      "title": "Kind",
+      "type": "string"
+    },
+    "reference": {
+      "minLength": 1,
+      "title": "Reference",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "execution_id",
+    "kind",
+    "reference"
+  ],
+  "title": "ResourceUsed",
+  "type": "object"
+}

@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "description": "Search accepted a proposed step into the attempt; no formal check implied (ARCH §9.4).",
+  "properties": {
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id"
+  ],
+  "title": "ProofStepAccepted",
+  "type": "object"
+}

@@ -104,7 +104,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §20 D | Proof Diversity Optimization | F-25.05 |  |
 | §20 E | Continual Mathematical Knowledge Acquisition | F-25.06 |  |
 | §21 | Risiken, Sicherheitsregeln und Qualitätssicherung | F-00.03, F-00.07, F-01.01, F-03.05, F-04.03, F-04.05, F-10.04, F-11.08, F-20.11, F-24.01, F-24.05, F-24.06, F-24.09 | Vollständiges Register in F-24.09 |
-| §21.1 | Qualitäts-Gates in CI | F-00.05, F-00.06, F-11.03, F-24.08 |  |
+| §21.1 | Qualitäts-Gates in CI | F-00.05, F-00.06, F-00.11, F-11.03, F-24.08 |  |
 | §22 | Priorisierte Umsetzungsempfehlung | F-04.01, F-06.03, F-07.01, F-07.04, F-10.01, F-10.03, F-11.01, F-11.03, F-11.10 | Reihenfolge der Roadmap, siehe ROADMAP.md |
 | §23 | Literatur und weiterführende Ressourcen | F-25.01 | Referenz, gepflegt in F-25.01 |
 | §23.1 | Formales Beweisen und Mathematikbibliotheken | keine | Referenz |

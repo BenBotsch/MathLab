@@ -1,0 +1,33 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "A simulation delivered one sample. Evidence only.",
+  "properties": {
+    "sample_index": {
+      "minimum": 0,
+      "title": "Sample Index",
+      "type": "integer"
+    },
+    "simulation_run_id": {
+      "format": "uuid",
+      "title": "Simulation Run Id",
+      "type": "string"
+    },
+    "values": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Values",
+      "type": "object"
+    }
+  },
+  "required": [
+    "simulation_run_id",
+    "sample_index",
+    "values"
+  ],
+  "title": "SimulationSampleReceived",
+  "type": "object"
+}

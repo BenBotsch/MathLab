@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "description": "The search branched.",
+  "properties": {
+    "branch_id": {
+      "format": "uuid",
+      "title": "Branch Id",
+      "type": "string"
+    },
+    "parent_branch_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Branch Id"
+    }
+  },
+  "required": [
+    "branch_id"
+  ],
+  "title": "ProofBranchCreated",
+  "type": "object"
+}

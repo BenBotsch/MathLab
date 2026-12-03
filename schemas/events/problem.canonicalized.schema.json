@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "A new version of the canonical form of a problem was created (F-03.10).\n\n``form`` is the complete ``mathlab.canonical.CanonicalForm`` as JSON, so a projection can\nrestore every version. The core does not import the problem engine, so the form stays a\nJSON object here; ``CanonicalFormProjection`` validates it and checks it against the fields\ncopied alongside for lookup.",
+  "properties": {
+    "canonical_form_id": {
+      "format": "uuid",
+      "title": "Canonical Form Id",
+      "type": "string"
+    },
+    "content_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "form": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Form",
+      "type": "object"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "supersedes_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Id"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "problem_id",
+    "canonical_form_id",
+    "version",
+    "content_hash",
+    "form"
+  ],
+  "title": "ProblemCanonicalized",
+  "type": "object"
+}

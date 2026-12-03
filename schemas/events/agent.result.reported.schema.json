@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "AgentResultMessage": {
+      "additionalProperties": false,
+      "description": "Result message of ARCH §6.3.",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "generated_lemmas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Generated Lemmas",
+          "type": "array"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "recommended_next_action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recommended Next Action"
+        },
+        "remaining_goals": {
+          "minimum": 0,
+          "title": "Remaining Goals",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/AgentResultStatus"
+        },
+        "task_id": {
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "verification": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PartVerification"
+          },
+          "title": "Verification",
+          "type": "object"
+        },
+        "verification_result_ids": {
+          "additionalProperties": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "default": {},
+          "title": "Verification Result Ids",
+          "type": "object"
+        }
+      },
+      "required": [
+        "task_id",
+        "agent",
+        "status",
+        "method",
+        "verification",
+        "evidence_ids",
+        "generated_lemmas",
+        "remaining_goals",
+        "recommended_next_action"
+      ],
+      "title": "AgentResultMessage",
+      "type": "object"
+    },
+    "AgentResultStatus": {
+      "description": "How far the agent got with its task; says nothing about formal validity.",
+      "enum": [
+        "SUCCESS",
+        "PARTIAL_SUCCESS",
+        "FAILURE"
+      ],
+      "title": "AgentResultStatus",
+      "type": "string"
+    },
+    "PartVerification": {
+      "description": "Verification state of one part of a result, e.g. ``base_case``.",
+      "enum": [
+        "VERIFIED",
+        "UNRESOLVED",
+        "REJECTED"
+      ],
+      "title": "PartVerification",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent reported a result (ARCH §6.3; F-07.02).\n\n``message`` is the adopted message: a ``VERIFIED`` part without a known checker result is\nstored as ``UNRESOLVED`` and listed in ``downgraded_parts``.",
+  "properties": {
+    "downgraded_parts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Downgraded Parts",
+      "type": "array"
+    },
+    "message": {
+      "$ref": "#/$defs/AgentResultMessage"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "title": "AgentResultReported",
+  "type": "object"
+}

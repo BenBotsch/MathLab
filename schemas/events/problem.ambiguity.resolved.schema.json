@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "A person chose one reading of a recorded ambiguity (F-03.13).\n\nMirrors ``mathlab.ambiguity.AmbiguityResolution``. A changed decision is a new event; the\nlatest one counts.",
+  "properties": {
+    "ambiguity_id": {
+      "format": "uuid",
+      "title": "Ambiguity Id",
+      "type": "string"
+    },
+    "chosen": {
+      "minLength": 1,
+      "title": "Chosen",
+      "type": "string"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "resolution_id": {
+      "format": "uuid",
+      "title": "Resolution Id",
+      "type": "string"
+    },
+    "reviewer": {
+      "minLength": 1,
+      "title": "Reviewer",
+      "type": "string"
+    }
+  },
+  "required": [
+    "resolution_id",
+    "ambiguity_id",
+    "problem_id",
+    "chosen",
+    "reviewer"
+  ],
+  "title": "ProblemAmbiguityResolved",
+  "type": "object"
+}

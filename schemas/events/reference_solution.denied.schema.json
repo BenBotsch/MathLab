@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "An agent asked for the reference solution in a mode that hides it (F-11.02).\n\nWritten by the orchestrator; ``mode`` is the run's operating mode.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "mode": {
+      "minLength": 1,
+      "title": "Mode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "execution_id",
+    "mode"
+  ],
+  "title": "ReferenceSolutionDenied",
+  "type": "object"
+}

@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "description": "A complete proof was checked.",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "verification_result_id"
+  ],
+  "title": "ProofCompleted",
+  "type": "object"
+}

@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "AgentStatus": {
+      "description": "Technical process state of an agent or task. Says nothing about mathematical validity.",
+      "enum": [
+        "RUNNING",
+        "FINISHED",
+        "FAILED",
+        "PAUSED",
+        "CANCELLED"
+      ],
+      "title": "AgentStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent execution changed its technical status (F-07.03).\n\n``FAILED`` means the agent crashed, ``CANCELLED`` that the orchestrator ended it.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "status": {
+      "$ref": "#/$defs/AgentStatus"
+    }
+  },
+  "required": [
+    "agent_id",
+    "execution_id",
+    "status"
+  ],
+  "title": "AgentStatusChanged",
+  "type": "object"
+}

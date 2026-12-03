@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "SymbolicAssumption": {
+      "additionalProperties": false,
+      "description": "Type, domain or precondition of one variable, e.g. ``n`` in ``integer, n >= 1``.",
+      "properties": {
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "domain": {
+          "minLength": 1,
+          "title": "Domain",
+          "type": "string"
+        },
+        "symbol": {
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "domain"
+      ],
+      "title": "SymbolicAssumption",
+      "type": "object"
+    },
+    "SymbolicStep": {
+      "additionalProperties": false,
+      "description": "One intermediate result of a symbolic pipeline.",
+      "properties": {
+        "input": {
+          "minLength": 1,
+          "title": "Input",
+          "type": "string"
+        },
+        "operation": {
+          "minLength": 1,
+          "title": "Operation",
+          "type": "string"
+        },
+        "output": {
+          "title": "Output",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "input",
+        "output"
+      ],
+      "title": "SymbolicStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A symbolic computation finished. Evidence only, never a proof (ARCH §13.2).\n\nF-05.02 adds intermediate steps, transformation source and version, assumptions, the\nstatement and evidence it belongs to, and the fixed level ``SYMBOLICALLY_DERIVED``. All\nadditions have defaults, so earlier payloads stay valid.",
+  "properties": {
+    "assumptions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SymbolicAssumption"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "epistemic_level": {
+      "const": "SYMBOLICALLY_DERIVED",
+      "default": "SYMBOLICALLY_DERIVED",
+      "title": "Epistemic Level",
+      "type": "string"
+    },
+    "evidence_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evidence Id"
+    },
+    "expression": {
+      "minLength": 1,
+      "title": "Expression",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Formal Statement Id"
+    },
+    "operation": {
+      "minLength": 1,
+      "title": "Operation",
+      "type": "string"
+    },
+    "result": {
+      "title": "Result",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source"
+    },
+    "source_version": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Version"
+    },
+    "steps": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SymbolicStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "expression",
+    "result"
+  ],
+  "title": "SymbolicCalculationCompleted",
+  "type": "object"
+}

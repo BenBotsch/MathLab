@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "A formal statement was produced for a problem.",
+  "properties": {
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "statement_hash": {
+      "minLength": 1,
+      "title": "Statement Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "formal_statement_id",
+    "statement_hash"
+  ],
+  "title": "ProblemFormalized",
+  "type": "object"
+}

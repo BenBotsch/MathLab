@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "FidelityItem": {
+      "description": "One question of the review checklist, derived from the canonical form (F-03.02).",
+      "enum": [
+        "VARIABLES_AND_TYPES",
+        "QUANTIFIERS",
+        "HYPOTHESES",
+        "GOAL",
+        "DOMAIN",
+        "EXCEPTIONS",
+        "NOT_TRIVIAL"
+      ],
+      "title": "FidelityItem",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A person approved or rejected a formal statement against the original (F-03.12).\n\nMirrors ``mathlab.core.fidelity.FidelityReview``; ``approved`` must agree with the\nchecklist, so an event cannot claim an approval the checklist does not support.",
+  "properties": {
+    "approved": {
+      "title": "Approved",
+      "type": "boolean"
+    },
+    "checklist": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/FidelityItem"
+      },
+      "title": "Checklist",
+      "type": "object"
+    },
+    "fidelity_review_id": {
+      "format": "uuid",
+      "title": "Fidelity Review Id",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "reviewer": {
+      "minLength": 1,
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "statement_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Statement Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fidelity_review_id",
+    "formal_statement_id",
+    "statement_hash",
+    "reviewer",
+    "checklist",
+    "approved"
+  ],
+  "title": "StatementFidelityReviewed",
+  "type": "object"
+}

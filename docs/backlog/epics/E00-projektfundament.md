@@ -25,11 +25,12 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.03 | Toolchain-Pinning und Environment-Fingerprint | `done` | P0 | M1 |
 | F-00.04 | Container-Umgebung | `done` | P0 | M1 |
 | F-00.05 | CI-Grundgates | `done` | P0 | M1 |
-| F-00.06 | Fachliche CI-Gates | `ready` | P1 | M2 |
+| F-00.06 | Fachliche CI-Gates | `review` | P1 | M2 |
 | F-00.07 | Lizenzinventar | `done` | P1 | M1 |
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `todo` | P1 | M2 |
+| F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
 
 ## Features
 
@@ -154,16 +155,16 @@ CI prüft Formatierung, Linting, statische Typprüfung und Tests bei jedem Push.
 
 ### F-00.06 Fachliche CI-Gates
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `review` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.05, F-02.01, F-04.05, F-11.03
 - Quelle: ARCH §21.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/proof_gate.py` prüft die freigegebenen Beweisartefakte, die Module der Lean-Bibliothek `lean/MathlabLean.lean` und `lean/MathlabLean/**/*.lean`. Der Quelltext-Scan verbietet außerhalb von Kommentaren und Strings `sorry`, `admit` und `axiom`-Deklarationen und läuft im Job `checks`. Mit `--image` wird jede Datei im Lean-Image kompiliert, und die Axiome jeder deklarierten Konstante werden über `collectAxioms` hinter einem zufälligen Marker ausgegeben und mit der `AxiomPolicy` aus F-04.05 bewertet. So fallen auch per Makro versteckte `sorryAx`, `native_decide` und nicht kompilierende Dateien auf. `src/mathlab/schema_compat.py` vergleicht `schemas/**/*.schema.json` und `docs/reference/openapi-v1.json` mit dem Stand eines Basis-Commits (`--base`). Für gespeicherte Daten (Modus `STORED`) sind eine entfernte Schemadatei, ein neues Pflichtfeld, ein verengter Typ, ein entfernter Enum-Wert und ein entferntes Feld eines geschlossenen Objekts inkompatibel. Für OpenAPI gelten die Client-Regeln aus F-14.01; der Schemavergleich wurde dafür aus `mathlab.api.openapi` nach `SchemaDiff` verschoben. `python -m mathlab.core.schema` schreibt zusätzlich je Eventtyp ein Payload-Schema nach `schemas/events/` (48 Dateien), ein Drift-Test sichert sie ab. `.github/workflows/ci.yml`: Job `checks` erhält „Proof gate (source scan)“ und „Schema compatibility“ (Basis ist der Ziel-Commit des Pull Requests oder der Commit vor dem Push, sonst `HEAD^`). Der neue Job `lean` baut `docker/lean.Dockerfile`, führt den Axiom-Check und `tests/test_proof_gate.py` aus und startet den Golden-Smoke mit `timeout-minutes: 15`; dessen Ausgabe mit Erfolgsquote, Pass@k und Kosten geht in die Job-Zusammenfassung. Der Job hat ein Limit von 60 Minuten. Lokale Nachweise: `tests/test_proof_gate.py` 14 Tests (davon 3 mit Lean-Image), `tests/test_schema_compat.py` 15 Tests, Drift-Test für Event-Schemas. Am Repository liefert ein angehängtes `sorry` in `OddSum.lean` Exitcode 1 mit `REFUSED: …OddSum.lean:33`, ein neues Pflichtfeld in `Run.schema.json` Exitcode 1 mit `BREAKING: new required field new_field`. Golden-Smoke lokal: Erfolgsquote 1.000, Pass@1 1.0, 3 Modellaufrufe, 175 Tokens, 4 min 23 s. actionlint ohne Befund. ruff format, ruff check ohne Befund, mypy unverändert 13 bekannte Fehler aus F-00.10. pytest mit PostgreSQL 1471 passed, 37 skipped, ohne Datenbank 1434 passed, 74 skipped. Offen für `done`: Der CI-Lauf selbst ist nicht ausgeführt, weil noch kein Push freigegeben ist. Simulationstests mit fixierten Seeds hängen an F-05.04 und sind nicht Teil der Akzeptanzkriterien. Frontend-Prüfungen in CI sind als F-00.11 erfasst.
 
 CI erweitert um reproduzierbare Lean-Testbeweise mit fixierter Mathlib, das Verbot von `sorry` und unerlaubten Axiomen in freigegebenen Beweisartefakten, Schema-Kompatibilität der Events und Engines, Golden-Smoke-Tests mit kleinem Budget, Simulationstests mit fixierten Seeds und sichtbare Regressionen bei Erfolgsquote und Kosten.
 
-- [ ] Ein Beweisartefakt mit `sorry` lässt den CI-Lauf fehlschlagen.
-- [ ] Eine inkompatible Schemaänderung lässt den CI-Lauf fehlschlagen.
-- [ ] Golden-Smoke läuft unter einem festen Zeitlimit und berichtet Erfolgsquote und Kosten.
+- [x] Ein Beweisartefakt mit `sorry` lässt den CI-Lauf fehlschlagen.
+- [x] Eine inkompatible Schemaänderung lässt den CI-Lauf fehlschlagen.
+- [x] Golden-Smoke läuft unter einem festen Zeitlimit und berichtet Erfolgsquote und Kosten.
 
 ### F-00.07 Lizenzinventar
 
@@ -210,3 +211,14 @@ Der Datenordner `D:\MathLabData` (überschreibbar über `MATHLAB_DATA_DIR`) wird
 Bei F-10.01 fiel am 2026-12-03 auf, dass `uv run mypy` 13 Fehler in `tests/test_api_runs.py`, `tests/test_branch_investigate.py`, `tests/test_branch_prioritize_command.py`, `tests/test_search_budget.py` und `tests/test_search_run.py` meldet. Die Fehler betreffen Typannotationen in Testhilfen, nicht den Produktionscode.
 
 - [ ] `uv run mypy` läuft ohne Befund.
+
+### F-00.11 Frontend-Prüfungen in CI
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: keine
+- Quelle: ARCH §21.1
+- Bearbeiter: offen · Nachweise: offen
+
+Bei F-00.06 fiel am 2026-12-03 auf, dass `.github/workflows/ci.yml` das Frontend unter `web/` nicht prüft. Tests, Typprüfung, Formatprüfung, Build und Pin-Prüfung (`pnpm test`, `typecheck`, `format:check`, `build`, `check-pins`) laufen bisher nur lokal.
+
+- [ ] Ein fehlschlagender Frontend-Test oder Typfehler lässt den CI-Lauf fehlschlagen.

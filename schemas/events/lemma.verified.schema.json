@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "The checker confirmed a lemma.",
+  "properties": {
+    "artifact": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Artifact"
+    },
+    "lemma_id": {
+      "format": "uuid",
+      "title": "Lemma Id",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "lemma_id",
+    "verification_result_id"
+  ],
+  "title": "LemmaVerified",
+  "type": "object"
+}

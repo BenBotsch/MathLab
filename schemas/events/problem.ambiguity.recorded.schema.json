@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "AmbiguityReadingRecord": {
+      "additionalProperties": false,
+      "description": "One reading of an ambiguity in an event; mirrors ``mathlab.ambiguity.Reading``.",
+      "properties": {
+        "interpretation": {
+          "minLength": 1,
+          "title": "Interpretation",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "interpretation"
+      ],
+      "title": "AmbiguityReadingRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An ambiguity in a problem statement was found, with its readings (F-03.13).\n\nMirrors ``mathlab.ambiguity.Ambiguity``. A relevant ambiguity stays an open question until\n``problem.ambiguity.resolved`` picks one of its readings.",
+  "properties": {
+    "ambiguity_id": {
+      "format": "uuid",
+      "title": "Ambiguity Id",
+      "type": "string"
+    },
+    "canonical_form_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Canonical Form Id"
+    },
+    "excerpt": {
+      "minLength": 1,
+      "title": "Excerpt",
+      "type": "string"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "readings": {
+      "items": {
+        "$ref": "#/$defs/AmbiguityReadingRecord"
+      },
+      "minItems": 2,
+      "title": "Readings",
+      "type": "array"
+    },
+    "relevant": {
+      "title": "Relevant",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ambiguity_id",
+    "problem_id",
+    "excerpt",
+    "readings",
+    "relevant",
+    "rationale"
+  ],
+  "title": "ProblemAmbiguityRecorded",
+  "type": "object"
+}

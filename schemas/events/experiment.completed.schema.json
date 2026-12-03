@@ -1,0 +1,27 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "An experiment or evaluation run finished.",
+  "properties": {
+    "experiment_id": {
+      "format": "uuid",
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "summary": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Summary",
+      "type": "object"
+    }
+  },
+  "required": [
+    "experiment_id",
+    "summary"
+  ],
+  "title": "ExperimentCompleted",
+  "type": "object"
+}

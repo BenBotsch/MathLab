@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "description": "A new (sub)goal appeared in the proof graph.\n\n``latex`` is an optional rendering of ``goal`` for people (ADR-0008). It belongs to this node\nand this event, changes no hash and no epistemic level, and is ``None`` when nobody wrote one.",
+  "properties": {
+    "goal": {
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+    },
+    "latex": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latex"
+    },
+    "parent_node_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Node Id"
+    },
+    "proof_node_id": {
+      "format": "uuid",
+      "title": "Proof Node Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proof_node_id",
+    "goal"
+  ],
+  "title": "ProofGoalCreated",
+  "type": "object"
+}

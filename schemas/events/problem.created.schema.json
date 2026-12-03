@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "A problem was registered.\n\nF-03.01 adds the input format and the artifact holding the unchanged original input, both\noptional so earlier payloads stay valid.",
+  "properties": {
+    "input_format": {
+      "anyOf": [
+        {
+          "enum": [
+            "TEXT",
+            "LATEX",
+            "LEAN"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input Format"
+    },
+    "original": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Original"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "title"
+  ],
+  "title": "ProblemCreated",
+  "type": "object"
+}

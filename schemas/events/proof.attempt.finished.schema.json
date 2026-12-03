@@ -1,0 +1,223 @@
+{
+  "$defs": {
+    "AttemptBudget": {
+      "additionalProperties": false,
+      "description": "Limits per ADR-0003: model calls, tokens (``None``: not limited) and runtime.",
+      "properties": {
+        "model_calls": {
+          "minimum": 0,
+          "title": "Model Calls",
+          "type": "integer"
+        },
+        "runtime_seconds": {
+          "minimum": 0,
+          "title": "Runtime Seconds",
+          "type": "number"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tokens"
+        }
+      },
+      "required": [
+        "model_calls",
+        "tokens",
+        "runtime_seconds"
+      ],
+      "title": "AttemptBudget",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An attempt ended; search, resources, stop reason and estimates (ARCH §9.1, §9.2).\n\nCarries no verification claim: verification comes only from step and proof events that point\nat checker results. ``evaluation`` scores are estimates, not evidence. ``None`` tokens or\nmemory mean \"not measured\" (ADR-0003), never 0.",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "duration_ms": {
+      "minimum": 0,
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "estimated_solvability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Solvability"
+    },
+    "generated_lemma_ids": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Generated Lemma Ids",
+      "type": "array"
+    },
+    "input_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Input Tokens"
+    },
+    "model_calls": {
+      "minimum": 0,
+      "title": "Model Calls",
+      "type": "integer"
+    },
+    "next_actions": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Actions",
+      "type": "array"
+    },
+    "novelty": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Novelty"
+    },
+    "output_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Output Tokens"
+    },
+    "peak_memory_bytes": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Peak Memory Bytes"
+    },
+    "recommended_next_experiment": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Recommended Next Experiment"
+    },
+    "remaining_budget": {
+      "$ref": "#/$defs/AttemptBudget"
+    },
+    "retries": {
+      "minimum": 0,
+      "title": "Retries",
+      "type": "integer"
+    },
+    "state_after_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "State After Id"
+    },
+    "state_before_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "State Before Id"
+    },
+    "stop_reason": {
+      "minLength": 1,
+      "title": "Stop Reason",
+      "type": "string"
+    },
+    "unresolved_goals": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Unresolved Goals",
+      "type": "integer"
+    },
+    "verified_progress": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verified Progress"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "duration_ms",
+    "model_calls",
+    "input_tokens",
+    "output_tokens",
+    "peak_memory_bytes",
+    "retries",
+    "stop_reason",
+    "remaining_budget",
+    "recommended_next_experiment"
+  ],
+  "title": "ProofAttemptFinished",
+  "type": "object"
+}

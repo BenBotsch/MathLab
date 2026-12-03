@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "RunStatus": {
+      "description": "Lifecycle status of a run (UI §3.2). Unrelated to agent or verification status.",
+      "enum": [
+        "RUNNING",
+        "PAUSED",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "StopReason": {
+      "description": "Why a run ended (F-08.04); recorded in ``run.completed`` next to the final status.",
+      "enum": [
+        "ALL_TASKS_DONE",
+        "MODEL_CALL_BUDGET",
+        "TOKEN_BUDGET",
+        "RUNTIME_BUDGET",
+        "COST_BUDGET",
+        "CPU_BUDGET",
+        "GPU_BUDGET",
+        "STOPPED",
+        "AGENT_FAILED",
+        "BACKEND_RESTART"
+      ],
+      "title": "StopReason",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The run ended in a terminal status; ``stop_reason`` says why (F-08.04).",
+  "properties": {
+    "final_status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "stop_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StopReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "final_status"
+  ],
+  "title": "RunCompleted",
+  "type": "object"
+}

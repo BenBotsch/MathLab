@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "description": "The Problem Classifier assigned a domain, suitable methods and a complexity (F-03.06).\n\n``methods`` is ordered, most suitable first. ``complexity`` is an estimate on the golden\nlevels 1 to 3, not evidence. A later event for the same problem supersedes an earlier one.",
+  "properties": {
+    "classifier": {
+      "minLength": 1,
+      "title": "Classifier",
+      "type": "string"
+    },
+    "classifier_version": {
+      "minLength": 1,
+      "title": "Classifier Version",
+      "type": "string"
+    },
+    "complexity": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Complexity",
+      "type": "integer"
+    },
+    "domain": {
+      "minLength": 1,
+      "title": "Domain",
+      "type": "string"
+    },
+    "methods": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Methods",
+      "type": "array"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "domain",
+    "methods",
+    "complexity",
+    "classifier",
+    "classifier_version"
+  ],
+  "title": "ProblemClassified",
+  "type": "object"
+}

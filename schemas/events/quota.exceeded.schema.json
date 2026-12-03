@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "description": "A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21).\n\n``scope`` is ``RUN`` or ``AGENT``; for ``AGENT`` the agent and its execution are named.\n``resource`` is ``model_calls``, ``tokens``, ``cost``, ``cpu_seconds``, ``gpu_seconds`` or\n``runtime_seconds``. ``used`` is the consumption when the stop was decided.",
+  "properties": {
+    "agent_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent Id"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Execution Id"
+    },
+    "limit": {
+      "minimum": 0,
+      "title": "Limit",
+      "type": "number"
+    },
+    "resource": {
+      "minLength": 1,
+      "title": "Resource",
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "RUN",
+        "AGENT"
+      ],
+      "title": "Scope",
+      "type": "string"
+    },
+    "used": {
+      "minimum": 0,
+      "title": "Used",
+      "type": "number"
+    }
+  },
+  "required": [
+    "scope",
+    "resource",
+    "limit",
+    "used"
+  ],
+  "title": "QuotaExceeded",
+  "type": "object"
+}

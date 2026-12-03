@@ -1,0 +1,79 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "Consumed budget so far (ADR-0003), or a change of the limits (F-08.04).\n\n``branch_id`` names the search branch the update belongs to, ``None`` for the whole run.\n``limits`` holds the new limits after a change, ``reason`` the rule that caused it. Both\nare ``None`` for a plain consumption update, so earlier payloads stay valid.",
+  "properties": {
+    "branch_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Branch Id"
+    },
+    "limits": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Limits"
+    },
+    "model_calls_used": {
+      "minimum": 0,
+      "title": "Model Calls Used",
+      "type": "integer"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "runtime_seconds_used": {
+      "minimum": 0,
+      "title": "Runtime Seconds Used",
+      "type": "number"
+    },
+    "tokens_used": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tokens Used"
+    }
+  },
+  "required": [
+    "model_calls_used",
+    "runtime_seconds_used"
+  ],
+  "title": "BudgetUpdated",
+  "type": "object"
+}

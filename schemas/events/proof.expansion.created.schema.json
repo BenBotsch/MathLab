@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "description": "An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).\n\nThe subgoals are ``proof.goal.created`` events whose ``parent_node_id`` is ``expansion_id``.\n``step_id`` names the checked step of the action, if any; an expansion without subgoals is\nclosed only by ``proof.step.verified`` for that step.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "action_kind": {
+      "minLength": 1,
+      "title": "Action Kind",
+      "type": "string"
+    },
+    "expansion_id": {
+      "format": "uuid",
+      "title": "Expansion Id",
+      "type": "string"
+    },
+    "goal_node_id": {
+      "format": "uuid",
+      "title": "Goal Node Id",
+      "type": "string"
+    },
+    "step_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Step Id"
+    }
+  },
+  "required": [
+    "expansion_id",
+    "goal_node_id",
+    "action_kind",
+    "action"
+  ],
+  "title": "ProofExpansionCreated",
+  "type": "object"
+}

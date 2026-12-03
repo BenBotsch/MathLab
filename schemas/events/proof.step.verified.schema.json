@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "description": "The trusted checker confirmed a step; needs a verification result (UI §8.1).",
+  "properties": {
+    "artifact": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Artifact"
+    },
+    "state_after_fingerprint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "State After Fingerprint"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "verification_result_id",
+    "state_after_fingerprint"
+  ],
+  "title": "ProofStepVerified",
+  "type": "object"
+}

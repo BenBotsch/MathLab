@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "description": "A candidate lemma was found.",
+  "properties": {
+    "lemma_id": {
+      "format": "uuid",
+      "title": "Lemma Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "lemma_id",
+    "name"
+  ],
+  "title": "LemmaDiscovered",
+  "type": "object"
+}

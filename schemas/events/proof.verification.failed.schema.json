@@ -1,0 +1,43 @@
+{
+  "$defs": {
+    "FailureCode": {
+      "description": "The failure catalogue of ARCH §9.3.",
+      "enum": [
+        "SYNTAX_ERROR",
+        "TYPE_ERROR",
+        "MISSING_LEMMA",
+        "INVALID_INFERENCE",
+        "COUNTEREXAMPLE_FOUND",
+        "SEARCH_EXHAUSTED",
+        "CIRCULAR_DEPENDENCY",
+        "SEMANTIC_MISMATCH",
+        "RESOURCE_EXHAUSTION"
+      ],
+      "title": "FailureCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Checking a proof failed.",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "failure_code": {
+      "$ref": "#/$defs/FailureCode"
+    },
+    "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "failure_code"
+  ],
+  "title": "ProofVerificationFailed",
+  "type": "object"
+}

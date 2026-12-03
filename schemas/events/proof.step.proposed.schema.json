@@ -1,0 +1,123 @@
+{
+  "$defs": {
+    "LibraryReference": {
+      "additionalProperties": false,
+      "description": "Exact reference to a theorem in a versioned library (ARCH §21: no hallucinated lemmas).",
+      "properties": {
+        "library": {
+          "description": "e.g. Mathlib",
+          "minLength": 1,
+          "title": "Library",
+          "type": "string"
+        },
+        "library_version": {
+          "description": "commit or release tag",
+          "minLength": 1,
+          "title": "Library Version",
+          "type": "string"
+        },
+        "name": {
+          "description": "fully qualified name, e.g. Nat.add_comm",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "library",
+        "library_version",
+        "name"
+      ],
+      "title": "LibraryReference",
+      "type": "object"
+    },
+    "SourceKind": {
+      "description": "Where a claim comes from.",
+      "enum": [
+        "AGENT",
+        "VERIFIER",
+        "LIBRARY",
+        "PUBLICATION",
+        "HUMAN",
+        "SIMULATION",
+        "SYMBOLIC_ENGINE"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "The origin of a claim: a kind plus an identifier within that kind.",
+      "properties": {
+        "identifier": {
+          "description": "e.g. agent id, entity UUID, Mathlib name",
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "required": [
+        "kind",
+        "identifier"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A tactic or tool call was proposed. Not yet checked.\n\nRecords the state fingerprint before the step, the raw model response and the provenance of\nevery theorem and datum the step relies on (ARCH §9.2); empty tuples mean \"none used\".",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "library_references": {
+      "items": {
+        "$ref": "#/$defs/LibraryReference"
+      },
+      "title": "Library References",
+      "type": "array"
+    },
+    "raw_response": {
+      "title": "Raw Response",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "state_before_fingerprint": {
+      "minLength": 1,
+      "title": "State Before Fingerprint",
+      "type": "string"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    },
+    "tactic": {
+      "minLength": 1,
+      "title": "Tactic",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "attempt_id",
+    "tactic",
+    "state_before_fingerprint",
+    "raw_response",
+    "sources",
+    "library_references"
+  ],
+  "title": "ProofStepProposed",
+  "type": "object"
+}

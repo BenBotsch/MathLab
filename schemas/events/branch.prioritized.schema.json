@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "BranchAllocation": {
+      "additionalProperties": false,
+      "description": "Iteration budget of one search branch (F-20.03).",
+      "properties": {
+        "branch_id": {
+          "format": "uuid",
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "iterations": {
+          "minimum": 1,
+          "title": "Iterations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "branch_id",
+        "iterations"
+      ],
+      "title": "BranchAllocation",
+      "type": "object"
+    },
+    "BranchPriority": {
+      "description": "Priority of a search branch set by a person (UI §10.1; F-20.03).\n\nThe search budget controller shares the branch budget by these levels; ``NORMAL`` is the\ndefault of every branch.",
+      "enum": [
+        "LOW",
+        "NORMAL",
+        "HIGH"
+      ],
+      "title": "BranchPriority",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The priority of a search branch changed and its budget was shared anew (F-20.03).\n\n``old_budget`` and ``new_budget`` list the iteration budget of every known branch before\nand after the change, so the redistribution is visible without replaying the controller.",
+  "properties": {
+    "branch_id": {
+      "format": "uuid",
+      "title": "Branch Id",
+      "type": "string"
+    },
+    "new_budget": {
+      "items": {
+        "$ref": "#/$defs/BranchAllocation"
+      },
+      "minItems": 1,
+      "title": "New Budget",
+      "type": "array"
+    },
+    "new_priority": {
+      "$ref": "#/$defs/BranchPriority"
+    },
+    "old_budget": {
+      "items": {
+        "$ref": "#/$defs/BranchAllocation"
+      },
+      "minItems": 1,
+      "title": "Old Budget",
+      "type": "array"
+    },
+    "old_priority": {
+      "$ref": "#/$defs/BranchPriority"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    }
+  },
+  "required": [
+    "branch_id",
+    "old_priority",
+    "new_priority",
+    "old_budget",
+    "new_budget"
+  ],
+  "title": "BranchPrioritized",
+  "type": "object"
+}

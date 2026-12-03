@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "FailureCode": {
+      "description": "The failure catalogue of ARCH §9.3.",
+      "enum": [
+        "SYNTAX_ERROR",
+        "TYPE_ERROR",
+        "MISSING_LEMMA",
+        "INVALID_INFERENCE",
+        "COUNTEREXAMPLE_FOUND",
+        "SEARCH_EXHAUSTED",
+        "CIRCULAR_DEPENDENCY",
+        "SEMANTIC_MISMATCH",
+        "RESOURCE_EXHAUSTION"
+      ],
+      "title": "FailureCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified.\n\nThe key is mandatory: :func:`mathlab.failures.classify` decides, and ``None`` records an\n``UNCLASSIFIED`` result explicitly instead of omitting the classification.",
+  "properties": {
+    "failure_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureCode"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "message": {
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "state_after_fingerprint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "State After Fingerprint"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "failure_code",
+    "message",
+    "state_after_fingerprint"
+  ],
+  "title": "ProofStepRejected",
+  "type": "object"
+}

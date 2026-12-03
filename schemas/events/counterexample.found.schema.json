@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "SourceKind": {
+      "description": "Where a claim comes from.",
+      "enum": [
+        "AGENT",
+        "VERIFIER",
+        "LIBRARY",
+        "PUBLICATION",
+        "HUMAN",
+        "SIMULATION",
+        "SYMBOLIC_ENGINE"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "The origin of a claim: a kind plus an identifier within that kind.",
+      "properties": {
+        "identifier": {
+          "description": "e.g. agent id, entity UUID, Mathlib name",
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "required": [
+        "kind",
+        "identifier"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07).\n\nF-05.07 adds assignment, description, source and artifact with defaults, so earlier payloads\nstay valid.",
+  "properties": {
+    "artifact": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Artifact"
+    },
+    "assignment": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "default": {},
+      "title": "Assignment",
+      "type": "object"
+    },
+    "counterexample_id": {
+      "format": "uuid",
+      "title": "Counterexample Id",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "counterexample_id",
+    "formal_statement_id"
+  ],
+  "title": "CounterexampleFound",
+  "type": "object"
+}

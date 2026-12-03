@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "OperatingMode": {
+      "description": "The five operating modes of a run (ARCH §3.3).",
+      "enum": [
+        "BLIND_REDISCOVERY",
+        "ASSISTED_REDISCOVERY",
+        "ALTERNATIVE_PROOF",
+        "CONJECTURE_RESEARCH",
+        "MATHEMATICAL_EXPLORATION"
+      ],
+      "title": "OperatingMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+  "properties": {
+    "latex": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latex"
+    },
+    "lean_code": {
+      "minLength": 1,
+      "title": "Lean Code",
+      "type": "string"
+    },
+    "max_model_calls": {
+      "minimum": 0,
+      "title": "Max Model Calls",
+      "type": "integer"
+    },
+    "max_runtime_seconds": {
+      "minimum": 1,
+      "title": "Max Runtime Seconds",
+      "type": "integer"
+    },
+    "max_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Tokens"
+    },
+    "mode": {
+      "$ref": "#/$defs/OperatingMode"
+    },
+    "natural_statement": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Natural Statement"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "statement_hash": {
+      "minLength": 1,
+      "title": "Statement Hash",
+      "type": "string"
+    },
+    "statement_id": {
+      "format": "uuid",
+      "title": "Statement Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "title",
+    "mode",
+    "max_model_calls",
+    "max_runtime_seconds",
+    "statement_id",
+    "statement_hash",
+    "lean_code"
+  ],
+  "title": "RunCreated",
+  "type": "object"
+}

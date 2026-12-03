@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "description": "A cross edge of the proof hypergraph (UI §4.1; F-08.02).\n\n``DEPENDS_ON`` and ``REUSES`` point from node ``source_id`` to node ``target_node_id``.\n``REFUTES`` points from the counterexample ``source_id`` to the goal it refutes.",
+  "properties": {
+    "relation": {
+      "enum": [
+        "DEPENDS_ON",
+        "REUSES",
+        "REFUTES"
+      ],
+      "title": "Relation",
+      "type": "string"
+    },
+    "source_id": {
+      "format": "uuid",
+      "title": "Source Id",
+      "type": "string"
+    },
+    "target_node_id": {
+      "format": "uuid",
+      "title": "Target Node Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "relation",
+    "source_id",
+    "target_node_id"
+  ],
+  "title": "ProofRelationAdded",
+  "type": "object"
+}

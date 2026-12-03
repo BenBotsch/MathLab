@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "An agent passed the permission check for a tool and called it (F-18.02).\n\nWritten by the orchestrator; the call stays open until ``agent.tool.finished``.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "call_id": {
+      "format": "uuid",
+      "title": "Call Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "tool": {
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "execution_id",
+    "call_id",
+    "tool"
+  ],
+  "title": "AgentToolCalled",
+  "type": "object"
+}
