@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-307 Features in 26 Epics. Erledigt sind 150 von 307.
+308 Features in 26 Epics. Erledigt sind 151 von 308.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 102 |
-| `ready` | 54 |
+| `todo` | 103 |
+| `ready` | 53 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 150 |
+| `done` | 151 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -24,7 +24,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 6 | 0 | `in-progress` | 8/11 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
-| E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 2 | 0 | `in-progress` | 8/10 |
+| E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 3 | 0 | `in-progress` | 9/11 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 8 | 1 | `in-progress` | 8/13 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 8 | 0 | `in-progress` | 10/16 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 3/9 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-02.09](epics/E02-event-sourcing-persistenz.md#f-0209-schema-versionierung-und-migration) | Schema-Versionierung und Migration | P1 | M2 |
 | [F-02.10](epics/E02-event-sourcing-persistenz.md#f-0210-ereignisse-für-fortsetzen-und-agentenende) | Ereignisse für Fortsetzen und Agentenende | P1 | M2 |
 | [F-03.04](epics/E03-problem-engine.md#f-0304-autoformalisierung) | Autoformalisierung | P1 | M2 |
 | [F-03.07](epics/E03-problem-engine.md#f-0307-ast-normalisierung-und-fingerprints) | AST-Normalisierung und Fingerprints | P1 | M2 |

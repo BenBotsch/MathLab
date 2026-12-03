@@ -20,6 +20,7 @@ from uuid import UUID, uuid4
 
 from mathlab.api.read import ReadBackend, list_runs
 from mathlab.core.event_types import RunCompleted
+from mathlab.core.event_versions import current_version
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.orchestrator import EventSink
 from mathlab.storage.events import EventDraft
@@ -53,7 +54,7 @@ def close_orphaned_runs(
                     event_id=uuid4(),
                     timestamp=clock(),
                     type="run.completed",
-                    schema_version=1,
+                    schema_version=current_version("run.completed"),
                     run_id=summary.run_id,
                     trace_id=trace,
                     payload=RunCompleted(

@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.entities import Problem
 from mathlab.core.event_types import ProblemCreated
+from mathlab.core.event_versions import current_version
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 
@@ -101,7 +102,7 @@ def import_problem(
         event_id=uuid4(),
         timestamp=timestamp,
         type=EVENT_TYPE,
-        schema_version=1,
+        schema_version=current_version(EVENT_TYPE),
         run_id=run_id,
         trace_id=trace_id,
         problem_id=problem.id,

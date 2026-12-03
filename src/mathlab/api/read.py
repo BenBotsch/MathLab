@@ -41,7 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.agent_graph import AgentEdge, AgentExecutionNode, build_agent_graph
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import RunCreated
+from mathlab.core.event_types import BudgetUpdated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.overview import Overview, RunInput, build_overview
@@ -229,11 +229,12 @@ def _current_limits(read: ReadBackend, run_id: UUID, created: RunCreated) -> Run
     """Limits of ``run.created`` with every later run-wide budget change applied (F-20.02)."""
     changes: dict[str, object] = {}
     for event in read.events.read(run_id):
-        if event.type != "budget.updated" or event.payload.get("branch_id") is not None:
+        if event.type != "budget.updated":
             continue
-        limits = event.payload.get("limits")
-        if isinstance(limits, dict):
-            changes |= {k: v for k, v in limits.items() if k in _CREATED_LIMITS}
+        payload = validate_payload(event)
+        assert isinstance(payload, BudgetUpdated)
+        if payload.branch_id is None and payload.limits is not None:
+            changes |= {k: v for k, v in payload.limits.items() if k in _CREATED_LIMITS}
     return created.model_copy(update=changes) if changes else created
 
 

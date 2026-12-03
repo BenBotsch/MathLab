@@ -83,7 +83,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §16.4 | Datenkontamination und Reproduzierbarkeit | F-03.08, F-11.02, F-11.08, F-11.10, F-11.11, F-11.12 |  |
 | §17 | Technologie- und Infrastrukturentscheidungen | keine | Oberabschnitt, siehe Unterabschnitte |
 | §17.1 | Konkrete Empfehlungen | F-00.01, F-00.04, F-00.05, F-02.07, F-04.01, F-04.02, F-05.01, F-05.08, F-07.01, F-10.06, F-12.13, F-15.01, F-15.13, F-23.02, F-23.03 | Plattformwahl offen in OD-01, Lean-Interaktion in OD-02, Modelle in OD-03 |
-| §17.2 | Speicherarchitektur | F-02.03, F-02.07, F-10.01 |  |
+| §17.2 | Speicherarchitektur | F-02.03, F-02.07, F-02.11, F-10.01 |  |
 | §17.3 | Lokale Hardware und Kosten | F-00.01, F-00.07, F-07.01, F-12.10, F-23.05 | Lokale Modelle offen in OD-03 |
 | §18 | Datenmodelle, Schnittstellen und Projektstruktur | keine | Oberabschnitt, siehe Unterabschnitte |
 | §18.1 | Kernentitäten | F-01.02, F-03.08, F-05.07 |  |

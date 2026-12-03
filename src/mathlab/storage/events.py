@@ -23,10 +23,11 @@ from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.event import EVENT_TYPE_PATTERN, EventEnvelope
 from mathlab.core.event_types import validate_payload
+from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.storage.artifacts import DEFAULT_MAX_INLINE_BYTES, enforce_inline_limit
 
@@ -95,6 +96,18 @@ class EventDraft(BaseModel):
     parent_event_id: UUID | None = None
     verification_artifact_id: UUID | None = None
     privacy_classification: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _current_schema_version(self) -> "EventDraft":
+        # New events use the current payload version; older versions exist only in the store
+        # and are migrated when read (F-02.09).
+        expected = current_version(self.type)
+        if self.schema_version != expected:
+            raise ValueError(
+                f"{self.type} must be written with schema_version {expected},"
+                f" not {self.schema_version}"
+            )
+        return self
 
 
 def database_url(env: Mapping[str, str] | None = None) -> str:

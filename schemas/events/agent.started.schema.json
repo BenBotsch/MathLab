@@ -172,5 +172,6 @@
     "execution_id"
   ],
   "title": "AgentStarted",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

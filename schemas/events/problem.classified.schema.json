@@ -46,5 +46,6 @@
     "classifier_version"
   ],
   "title": "ProblemClassified",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

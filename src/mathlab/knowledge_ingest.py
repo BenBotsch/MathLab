@@ -38,6 +38,7 @@ from mathlab.core.event_types import (
     ProofRelationAdded,
     validate_payload,
 )
+from mathlab.core.event_versions import current_version
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
@@ -200,7 +201,7 @@ def _announce(
                 event_id=uuid5(_NAMESPACE, f"knowledge.updated:{run_id}:{entity_id}"),
                 timestamp=cause.timestamp,
                 type="knowledge.updated",
-                schema_version=1,
+                schema_version=current_version("knowledge.updated"),
                 run_id=run_id,
                 trace_id=cause.trace_id,
                 problem_id=cause.problem_id,

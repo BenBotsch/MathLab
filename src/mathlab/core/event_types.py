@@ -45,6 +45,7 @@ from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup
 from mathlab.core.contracts import FailureCode
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import LibraryReference, SourceRef
@@ -825,10 +826,15 @@ class UnknownEventTypeError(ValueError):
 
 
 def validate_payload(event: EventEnvelope) -> Payload:
-    """Validate the payload of ``event`` against the schema of its type.
+    """Validate the payload of ``event`` against the current schema of its type.
+
+    A payload with an older ``schema_version`` is migrated first (``event_versions.upcast``);
+    the stored event stays unchanged.
 
     Raises:
         UnknownEventTypeError: If ``event.type`` is not catalogued.
+        UnsupportedSchemaVersionError: If the version is newer than supported or cannot be
+            migrated.
         pydantic.ValidationError: If the payload does not match the schema.
     """
     try:
@@ -836,7 +842,8 @@ def validate_payload(event: EventEnvelope) -> Payload:
     except KeyError:
         raise UnknownEventTypeError(f"unknown event type {event.type!r}") from None
     # JSON round trip: strict schemas, but UUIDs and enums arrive as strings, as in the store.
-    return schema.model_validate_json(json.dumps(event.payload))
+    payload = upcast(event.type, event.schema_version, event.payload)
+    return schema.model_validate_json(json.dumps(payload))
 
 
 def _field_summary(schema: type[Payload]) -> str:
@@ -854,14 +861,26 @@ def render_reference() -> str:
         "Generiert aus `src/mathlab/core/event_types.py` mit",
         "`uv run python -m mathlab.core.event_types`. Nicht von Hand bearbeiten.",
         "",
-        "Felder mit `?` sind optional.",
+        "Felder mit `?` sind optional. „Version“ ist die `schema_version`, mit der neue Ereignisse",
+        "geschrieben werden.",
         "",
-        "| Eventtyp | Payload | Felder | Beschreibung |",
-        "| --- | --- | --- | --- |",
+        "Kompatible Änderungen behalten die Version: ein neues optionales Feld mit Vorgabewert,",
+        "ein neuer Enum-Wert, ein weiterer Typ. Inkompatible Änderungen erhöhen die Version",
+        "um eins und registrieren in `src/mathlab/core/event_versions.py` einen Upcaster von der",
+        "Vorversion: ein neues Pflichtfeld, ein umbenanntes oder entferntes Feld, ein engerer Typ,",
+        "ein entfernter Enum-Wert. Gespeicherte Ereignisse werden nie umgeschrieben, sondern beim",
+        "Lesen migriert. Das Schema-Gate der CI lässt eine inkompatible Änderung eines",
+        "Payload-Schemas nur mit höherer Version zu.",
+        "",
+        "| Eventtyp | Version | Payload | Felder | Beschreibung |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for name, schema in EVENT_PAYLOADS.items():
         doc = (schema.__doc__ or "").strip().splitlines()[0]
-        lines.append(f"| `{name}` | `{schema.__name__}` | {_field_summary(schema)} | {doc} |")
+        lines.append(
+            f"| `{name}` | {current_version(name)} | `{schema.__name__}` |"
+            f" {_field_summary(schema)} | {doc} |"
+        )
     return "\n".join(lines) + "\n"
 
 

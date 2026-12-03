@@ -3,5 +3,6 @@
   "description": "A paused run continues (F-07.03).",
   "properties": {},
   "title": "RunResumed",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

@@ -160,5 +160,6 @@
     "result"
   ],
   "title": "SymbolicCalculationCompleted",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

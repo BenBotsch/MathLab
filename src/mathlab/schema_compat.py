@@ -8,13 +8,15 @@ the git commit ``REF`` and exits with status 1 on an incompatible change:
   are read again on every replay, so a change is incompatible when data valid under the old
   schema is invalid under the new one (``Mode.STORED``): a schema file removed, a new required
   field, a type narrowed, an enum value removed, or a field removed from a closed object
-  (``additionalProperties: false``).
+  (``additionalProperties: false``). An event payload schema may change incompatibly only
+  with a higher ``x-schema-version`` and an upcaster for the old version (F-02.09,
+  ``mathlab.core.event_versions``); a lower version is an error.
 * ``docs/reference/openapi-v1.json`` with the client rules of ``mathlab.api.openapi``.
 
 Schemas that do not exist at ``REF`` are new and cannot break anything. The drift tests ensure that
 the checked-in files match the models, so comparing files compares models. Tightened value
 constraints such as a larger ``minLength`` are not detected. An intended incompatible change
-needs the versioning and migration of F-02.09; this gate has no exception list.
+of an event payload needs a new payload version; other schemas have no exception.
 
 ``SchemaDiff`` walks two JSON schemas side by side; ``$ref`` resolves in each schema's own
 document, so it works for OpenAPI components and for pydantic ``$defs`` alike.
@@ -197,9 +199,22 @@ def breaking_changes_since(base: str, root: Path = REPO_ROOT) -> list[str]:
         new = json.loads(current.read_text(encoding="utf-8"))
         if name == OPENAPI_DOCUMENT:
             problems += [f"{p} ({name})" for p in breaking_changes(old, new)]
-        else:
+            continue
+        old_version, new_version = _version(old), _version(new)
+        if new_version < old_version:
+            problems.append(f"lowered schema version {old_version} -> {new_version} of {name}")
+        elif new_version == old_version:
             problems += stored_breaking_changes(old, new, name)
+        # A higher version is migrated by its upcaster, so any change is allowed.
     return problems
+
+
+def _version(schema: dict[str, Any]) -> int:
+    """Payload version of an event schema; 1 for schemas without one."""
+    from mathlab.core.event_versions import SCHEMA_VERSION_KEY
+
+    value = schema.get(SCHEMA_VERSION_KEY, 1)
+    return value if isinstance(value, int) else 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:

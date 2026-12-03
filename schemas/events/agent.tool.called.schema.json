@@ -37,5 +37,6 @@
     "tool"
   ],
   "title": "AgentToolCalled",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

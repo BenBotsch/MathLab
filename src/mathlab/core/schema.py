@@ -46,11 +46,17 @@ def render_schemas() -> dict[str, str]:
 
 
 def render_event_schemas() -> dict[str, str]:
-    """Render the payload schema of every event type as ``<event.type>.schema.json``."""
+    """Render the payload schema of every event type as ``<event.type>.schema.json``.
+
+    Each schema names its payload version under ``x-schema-version`` (F-02.09).
+    """
     from mathlab.core.event_types import EVENT_PAYLOADS
+    from mathlab.core.event_versions import SCHEMA_VERSION_KEY, current_version
 
     return {
-        f"{name}.schema.json": _dump(payload.model_json_schema())
+        f"{name}.schema.json": _dump(
+            payload.model_json_schema() | {SCHEMA_VERSION_KEY: current_version(name)}
+        )
         for name, payload in EVENT_PAYLOADS.items()
     }
 

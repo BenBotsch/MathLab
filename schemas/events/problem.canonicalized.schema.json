@@ -54,5 +54,6 @@
     "form"
   ],
   "title": "ProblemCanonicalized",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

@@ -48,6 +48,7 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
+from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
@@ -356,7 +357,7 @@ class RunLauncher:
                 event_id=uuid4(),
                 timestamp=self._clock(),
                 type=type_,
-                schema_version=1,
+                schema_version=current_version(type_),
                 run_id=run_id,
                 trace_id=trace_id,
                 payload=payload.model_dump(mode="json"),

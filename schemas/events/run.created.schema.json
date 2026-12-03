@@ -104,5 +104,6 @@
     "lean_code"
   ],
   "title": "RunCreated",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

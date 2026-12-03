@@ -12,5 +12,6 @@
     "model_version_id"
   ],
   "title": "ModelTrained",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

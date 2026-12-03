@@ -28,8 +28,9 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.06 | Snapshots und deterministisches Replay | `done` | P0 | M1 |
 | F-02.07 | Artefaktspeicher | `done` | P0 | M1 |
 | F-02.08 | Integrationstests für Reconnect und Absturz | `done` | P0 | M1 |
-| F-02.09 | Schema-Versionierung und Migration | `ready` | P1 | M2 |
+| F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
 | F-02.10 | Ereignisse für Fortsetzen und Agentenende | `ready` | P1 | M2 |
+| F-02.11 | Versionierte Datenbankmigrationen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -155,14 +156,14 @@ Tests für Backend-Neustart mitten im Run, verlorene Verbindungen und Wiederaufn
 
 ### F-02.09 Schema-Versionierung und Migration
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-02.02
 - Quelle: UI §16.2, §16.4 (API-Schema versionieren)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(events): version event payloads and migrate old events on read` auf `develop`. `src/mathlab/core/event_versions.py` führt je Eventtyp die aktuelle Payload-Version (`SCHEMA_VERSIONS`, sonst 1) und Upcaster von Version n nach n+1 (`UPCASTERS`). Der Docstring und `docs/reference/event-types.md` (neue Spalte „Version“) halten die Regeln fest: Kompatible Änderungen behalten die Version, inkompatible erhöhen sie und registrieren einen Upcaster, eine Version wird nie gesenkt. `validate_payload` migriert ältere Payloads vor der Validierung; das gespeicherte Ereignis bleibt unverändert. Eine neuere Version oder ein fehlender Upcaster löst `UnsupportedSchemaVersionError` aus. `EventDraft` lehnt eine andere als die aktuelle Version ab; alle Schreiber verwenden `current_version(type)` statt fest `1`. `api/read.py` liest `budget.updated` jetzt ebenfalls über `validate_payload`. Die Event-Schemas unter `schemas/events/` tragen `x-schema-version`. Das Schema-Gate aus F-00.06 lässt eine inkompatible Payload-Änderung nur mit höherer Version zu und meldet eine gesenkte Version. Derzeit sind alle Eventtypen auf Version 1, deshalb gibt es noch keinen Upcaster. `tests/test_event_versions.py` (6 Tests) setzt `run.completed` testweise auf Version 2 mit umbenannten Feldern: Ein gespeichertes Ereignis mit `schema_version` 1 wird über `build_overview` korrekt projiziert (Empfehlung `RAISE_BUDGET`, Warnung `BUDGET_EXHAUSTED`). Dazu Tests für neuere Version, fehlenden Upcaster, Schreiben mit alter Version und das Schema-Gate. `tests/storage/test_events.py` erzeugt den Inhaltskonflikt jetzt über `trace_id` statt über eine unzulässige `schema_version`. Am 2026-12-03 gelaufen: ruff format und ruff check ohne Befund, mypy unverändert 13 bekannte Fehler aus F-00.10; pytest mit PostgreSQL 17.6 1477 passed, 37 skipped, ohne Datenbank 1440 passed, 74 skipped; `schema_compat --base HEAD` und `openapi --check` ohne Befund. Nicht Teil dieses Features: Migrationen der Datenbanktabellen, erfasst als F-02.11.
 
 Regeln für kompatible und inkompatible Änderungen an Eventschemas. Alte Ereignisse bleiben lesbar.
 
-- [ ] Ein Ereignis mit älterer `schema_version` wird korrekt projiziert.
+- [x] Ein Ereignis mit älterer `schema_version` wird korrekt projiziert.
 
 ### F-02.10 Ereignisse für Fortsetzen und Agentenende
 
@@ -175,3 +176,14 @@ Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein
 
 - [ ] `run.resumed` und ein Ende-Ereignis für Agenten mit Endstatus stehen im Katalog und in der Referenz.
 - [ ] Run- und Agentenprojektion verwenden die neuen Ereignisse statt der Ableitung.
+
+### F-02.11 Versionierte Datenbankmigrationen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-02.09
+- Quelle: ARCH §17.2
+- Bearbeiter: offen · Nachweise: offen
+
+Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissensspeicher über wiederholbare `migrate()`-Aufrufe angelegt werden, ohne Schemaversion der Datenbank. F-10.01 hatte dafür auf F-02.09 verwiesen, das aber nur die Payload-Schemas der Ereignisse versioniert. Eine Änderung an einer bestehenden Tabelle hat damit keinen geordneten Weg.
+
+- [ ] Die Datenbank speichert ihre Schemaversion, und eine Migration von der Vorversion ist getestet.

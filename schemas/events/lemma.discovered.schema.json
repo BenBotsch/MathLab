@@ -18,5 +18,6 @@
     "name"
   ],
   "title": "LemmaDiscovered",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

@@ -23,6 +23,7 @@ from mathlab.core.event_types import (
     ProofStepVerified,
     validate_payload,
 )
+from mathlab.core.event_versions import current_version
 from mathlab.storage.events import EventDraft
 
 EVENT_TYPE = "agent.result.reported"
@@ -84,7 +85,7 @@ def report(
         event_id=uuid4(),
         timestamp=timestamp or datetime.now(UTC),
         type=EVENT_TYPE,
-        schema_version=1,
+        schema_version=current_version(EVENT_TYPE),
         run_id=run_id,
         trace_id=trace_id,
         agent_id=payload.message.agent,

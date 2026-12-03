@@ -25,5 +25,6 @@
     "branch_id"
   ],
   "title": "ProofBranchCreated",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

@@ -123,5 +123,6 @@
     "message"
   ],
   "title": "AgentResultReported",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

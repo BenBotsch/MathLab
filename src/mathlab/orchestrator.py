@@ -62,6 +62,7 @@ from mathlab.core.event_types import (
     ToolGrantRecord,
     UsageRecorded,
 )
+from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import (
     BranchPriority,
@@ -854,7 +855,7 @@ class Orchestrator:
                 event_id=uuid4(),
                 timestamp=self._clock(),
                 type=type_,
-                schema_version=1,
+                schema_version=current_version(type_),
                 run_id=self.run.id,
                 trace_id=self._trace_id,
                 payload=payload.model_dump(mode="json"),

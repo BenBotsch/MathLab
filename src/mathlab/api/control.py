@@ -75,6 +75,7 @@ from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandRejected
+from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
@@ -433,7 +434,7 @@ class CommandService:
             event_id=event_id,
             timestamp=self._clock(),
             type=type_,
-            schema_version=1,
+            schema_version=current_version(type_),
             run_id=run_id,
             trace_id=trace,
             payload=payload.model_dump(mode="json"),

@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_versions import current_version
 from mathlab.environment import EnvironmentInfo, fingerprint
 
 T0 = datetime(2026, 11, 23, tzinfo=UTC)
@@ -23,7 +24,7 @@ class Log:
             sequence=len(self.events) + 1,
             timestamp=envelope.pop("timestamp", T0),
             type=type_,
-            schema_version=1,
+            schema_version=current_version(type_),
             run_id=self.run_id,
             trace_id=uuid4(),
             payload=payload,

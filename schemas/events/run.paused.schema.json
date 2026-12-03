@@ -16,5 +16,6 @@
     }
   },
   "title": "RunPaused",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }

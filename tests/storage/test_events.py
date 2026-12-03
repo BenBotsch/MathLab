@@ -159,7 +159,7 @@ def test_reused_event_id_with_other_content_conflicts(store: PostgresEventStore)
     run_id = uuid4()
     first = draft(run_id)
     store.append(first)
-    changed = first.model_copy(update={"schema_version": 2})
+    changed = first.model_copy(update={"trace_id": uuid4()})
     with pytest.raises(EventIdConflictError):
         store.append(changed)
     assert store.append(draft(run_id)).sequence == 2

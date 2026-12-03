@@ -44,5 +44,6 @@
     "state_after_fingerprint"
   ],
   "title": "ProofStepVerified",
-  "type": "object"
+  "type": "object",
+  "x-schema-version": 1
 }
