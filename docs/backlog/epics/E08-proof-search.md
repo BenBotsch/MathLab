@@ -33,6 +33,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `ready` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
+| F-08.14 | Lemma-Obligationen aus der Beweissuche | `todo` | P1 | M2 |
 
 ## Features
 
@@ -197,3 +198,15 @@ Tactic Generator und Verification Agent schreiben bisher nur `proof.step.*`-Even
 
 - [x] Ein Odd-Sum-Run über `POST /runs` liefert einen nicht leeren Proof-Graph, dessen Wurzel die Zielaussage ist.
 - [x] `VERIFIED` erscheint im Graph nur für Knoten mit Prüfnachweis.
+
+### F-08.14 Lemma-Obligationen aus der Beweissuche
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.07, F-10.13
+- Quelle: ARCH §7.2 (Schritt 6), §8. Angelegt am 2026-12-03 bei F-10.13.
+- Bearbeiter: offen · Nachweise: offen
+
+Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligationen der Art `LEMMA`. Kein Agent erzeugt bisher solche Obligationen, deshalb nimmt ein echter Run keine Lemmata in den Wissensgraphen auf. Die Beweissuche soll Hilfslemmata als eigene Zielknoten mit `lemma.discovered` anlegen und als Lemma-Obligation prüfen lassen. Den Status `VERIFIED` setzt weiterhin nur der Prüfer.
+
+- [ ] Ein Run, dessen Beweis ein Hilfslemma nutzt, schreibt `lemma.discovered` und nach erfolgreicher Prüfung `lemma.verified` mit Archivmanifest.
+- [ ] Nach dem Run-Ende steht das Lemma ohne Handaufruf im Wissensgraphen.
