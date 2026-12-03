@@ -1,0 +1,467 @@
+"""Normalized expression trees and fingerprints of statements (ARCH §11.4; F-03.07).
+
+``parse_term`` turns a statement in the Lean subset of the golden list into a ``Term`` tree, so
+statements are compared as trees and not as strings. ``normalize`` makes the tree canonical:
+
+* Bound variables become de Bruijn indices, so alpha-equivalent statements get the same tree
+  (``∀ x, x = x`` and ``∀ y, y = y``).
+* Conjunction and disjunction are flattened and sorted (rules ``and_ac``, ``or_ac``), valid for any
+  proposition.
+* ``+`` and ``*`` are flattened and sorted (rules ``add_ac``, ``mul_ac``) only when the operand
+  type is a known commutative structure (``COMMUTATIVE_TYPES``). Without a known type, e.g. for
+  matrices or a type Lean infers, the order stays as written.
+
+No other rewriting happens, in particular no symbolic simplification; ``a - b`` and ``b - a``
+stay different. ``fingerprint`` hashes the normalized tree (structure fingerprint) and the sorted
+constants it uses together with the context (dependency fingerprint).
+
+``equivalence`` claims equivalence only on a basis: the same structure fingerprint, justified by
+alpha-renaming and the listed rules, or a verification result that proves it. Different
+fingerprints without a proof give ``UNKNOWN``, never "not equivalent".
+
+The parser covers binders (``∀``, ``∃``, ``fun``, ``λ``, ``∑``, ``∏``, also over a set as in
+``∑ k ∈ s,``), the logical, relational and arithmetic
+operators, application, type ascription ``(e : T)`` and numerals. It is not a Lean parser; any
+other syntax raises ``ValueError``.
+"""
+
+import hashlib
+import json
+import re
+from enum import StrEnum
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
+
+from mathlab.canonical import CanonicalContent, Quantifier
+
+FINGERPRINT_SCHEME_VERSION = 1
+
+_OR = "\N{LOGICAL OR}"
+_DVD = "\N{DIVIDES}"
+
+COMMUTATIVE_TYPES = frozenset(
+    {
+        "\N{DOUBLE-STRUCK CAPITAL N}",
+        "\N{DOUBLE-STRUCK CAPITAL Z}",
+        "\N{DOUBLE-STRUCK CAPITAL Q}",
+        "\N{DOUBLE-STRUCK CAPITAL R}",
+        "\N{DOUBLE-STRUCK CAPITAL C}",
+        "Nat",
+        "Int",
+        "Rat",
+        "Real",
+        "Complex",
+    }
+)
+"""Types whose ``+`` and ``*`` are commutative and associative."""
+
+_PROP_AC = {"∧": "and_ac", _OR: "or_ac"}
+_TYPED_AC = {"+": "add_ac", "*": "mul_ac"}
+_RELATIONS = {"=", "≠", "<", "≤", ">", "≥", _DVD, "∈", "∉"}
+
+
+class TermKind(StrEnum):
+    CONST = "CONST"
+    """A free name: a constant, a definition or an unbound variable."""
+    VAR = "VAR"
+    """A bound variable; ``name`` is its binder name, after ``normalize`` its de Bruijn index."""
+    NUM = "NUM"
+    OP = "OP"
+    """An operator; ``name`` is the symbol, ``args`` the operands (more than two after AC)."""
+    APP = "APP"
+    """Application of ``args[0]`` to ``args[1:]``."""
+    BIND = "BIND"
+    """A binder ``∀``/``∃``/``fun``; ``binder`` names the variable, ``args`` are type and body."""
+    ASCRIBE = "ASCRIBE"
+    """Type ascription; ``args`` are expression and type."""
+    HOLE = "HOLE"
+    """A type Lean infers."""
+
+
+class Term(BaseModel):
+    """An immutable expression tree that can be stored as JSON."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: TermKind
+    name: str = ""
+    args: tuple["Term", ...] = ()
+    binder: str = ""
+
+    def key(self) -> str:
+        """Compact serialization of the tree without binder names; equal trees, equal keys."""
+        return json.dumps(_key(self), ensure_ascii=False, separators=(",", ":"))
+
+
+def _key(term: Term) -> Any:
+    return [term.kind.value, term.name, [_key(a) for a in term.args]]
+
+
+HOLE = Term(kind=TermKind.HOLE)
+
+# --- parser -------------------------------------------------------------------------------
+
+_TOKEN = re.compile(
+    rf"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<op>=>|↔|→|∧|{_OR}|¬|≠|≤|≥|{_DVD}|∈|∉|[-=<>+*/^%(),:])"
+    rf"|(?P<name>[^\s()=<>+\-*/^%,:↔→∧{_OR}¬≠≤≥{_DVD}∈∉]+))"
+)
+_INFIX: dict[str, tuple[int, bool]] = {
+    "↔": (20, False),
+    "→": (25, True),
+    _OR: (30, True),
+    "∧": (35, True),
+    **{r: (50, False) for r in _RELATIONS},
+    "+": (65, False),
+    "-": (65, False),
+    "*": (70, False),
+    "/": (70, False),
+    "%": (70, False),
+    "^": (75, True),
+}
+"""Operator to (binding power, right associative), after Lean's precedence."""
+_BINDERS = {"∀": "∀", "∃": "∃", "fun": "fun", "λ": "fun", "∑": "∑", "∏": "∏"}
+_BIG_OPERATORS = {"∑", "∏"}
+"""Their body binds tighter than ``+``: ``∑ k ∈ s, f k = t`` is ``(∑ k ∈ s, f k) = t``."""
+_MEMBER = "∈"
+"""Suffix of a binder over the elements of a set, e.g. ``∀ x ∈ s,`` or ``∑ k ∈ s,``."""
+
+
+def _tokens(text: str) -> list[str]:
+    tokens: list[str] = []
+    pos = 0
+    while pos < len(text):
+        if text[pos:].strip() == "":
+            break
+        match = _TOKEN.match(text, pos)
+        if match is None or match.end() == pos:
+            raise ValueError(f"unsupported syntax at {text[pos : pos + 20]!r}")
+        tokens.append(match.group(match.lastgroup or ""))
+        pos = match.end()
+    return tokens
+
+
+class _Parser:
+    def __init__(self, text: str) -> None:
+        self._tokens = _tokens(text)
+        self._pos = 0
+
+    def parse(self) -> Term:
+        term = self._expr(0, ())
+        if self._peek() is not None:
+            raise ValueError(f"unexpected {self._peek()!r}")
+        return term
+
+    def _peek(self) -> str | None:
+        return self._tokens[self._pos] if self._pos < len(self._tokens) else None
+
+    def _next(self) -> str:
+        token = self._peek()
+        if token is None:
+            raise ValueError("unexpected end of statement")
+        self._pos += 1
+        return token
+
+    def _expect(self, token: str) -> None:
+        if self._next() != token:
+            raise ValueError(f"expected {token!r}")
+
+    def _expr(self, power: int, scope: tuple[str, ...]) -> Term:
+        left = self._prefix(scope)
+        while (token := self._peek()) in _INFIX:
+            strength, right_assoc = _INFIX[token]
+            if strength < power or (strength == power and not right_assoc):
+                break
+            self._next()
+            right = self._expr(strength if right_assoc else strength + 1, scope)
+            left = Term(kind=TermKind.OP, name=token, args=(left, right))
+        return left
+
+    def _prefix(self, scope: tuple[str, ...]) -> Term:
+        token = self._peek()
+        if token in _BINDERS:
+            return self._binder(scope)
+        if token == "¬":
+            self._next()
+            return Term(kind=TermKind.OP, name="¬", args=(self._expr(40, scope),))
+        if token == "-":
+            self._next()
+            return Term(kind=TermKind.OP, name="neg", args=(self._expr(75, scope),))
+        head = self._atom(scope)
+        args: list[Term] = []
+        while self._starts_atom():
+            args.append(self._atom(scope))
+        return Term(kind=TermKind.APP, args=(head, *args)) if args else head
+
+    def _starts_atom(self) -> bool:
+        token = self._peek()
+        return token is not None and (
+            token == "("
+            or (
+                token not in _INFIX
+                and token not in _BINDERS
+                and token not in {")", ",", ":", "=>", "¬"}
+            )
+        )
+
+    def _atom(self, scope: tuple[str, ...]) -> Term:
+        token = self._next()
+        if token == "(":
+            inner = self._expr(0, scope)
+            if self._peek() == ":":
+                self._next()
+                inner = Term(kind=TermKind.ASCRIBE, args=(inner, self._expr(0, scope)))
+            self._expect(")")
+            return inner
+        if token[0].isdigit():
+            return Term(kind=TermKind.NUM, name=token)
+        if token in _INFIX or token in {")", ",", ":", "=>", "¬"} or token in _BINDERS:
+            raise ValueError(f"unexpected {token!r}")
+        kind = TermKind.VAR if token in scope else TermKind.CONST
+        return Term(kind=kind, name=token)
+
+    def _binder(self, scope: tuple[str, ...]) -> Term:
+        quantifier = _BINDERS[self._next()]
+        groups: list[tuple[list[str], Term]] = []
+        if self._peek() == "(":
+            while self._peek() == "(":
+                self._next()
+                names = self._names()
+                self._expect(":")
+                groups.append((names, self._expr(0, scope)))
+                self._expect(")")
+        else:
+            names = self._names()
+            type_ = HOLE
+            if self._peek() in {":", _MEMBER}:
+                if self._next() == _MEMBER:
+                    quantifier += _MEMBER
+                type_ = self._expr(_INFIX[_MEMBER][0] + 1, scope)
+            groups.append((names, type_))
+        self._expect("=>" if quantifier == "fun" and self._peek() == "=>" else ",")
+        inner = scope + tuple(n for names, _ in groups for n in names)
+        body = self._expr(67 if quantifier[0] in _BIG_OPERATORS else 0, inner)
+        for names, type_ in reversed(groups):
+            for name in reversed(names):
+                body = Term(kind=TermKind.BIND, name=quantifier, binder=name, args=(type_, body))
+        return body
+
+    def _names(self) -> list[str]:
+        names: list[str] = []
+        while (token := self._peek()) is not None and token not in {":", ",", "=>", ")", _MEMBER}:
+            if token in _INFIX or token in _BINDERS or token == "(":
+                raise ValueError(f"unsupported binder syntax at {token!r}")
+            names.append(self._next())
+        if not names:
+            raise ValueError("binder without a name")
+        return names
+
+
+def parse_term(text: str) -> Term:
+    """Parse one statement or expression of the supported Lean subset.
+
+    Raises:
+        ValueError: If the text is outside the subset.
+    """
+    return _Parser(text).parse()
+
+
+def statement_term(content: CanonicalContent) -> Term:
+    """The closed statement of a canonical form: its variables and hypotheses bind the goal.
+
+    Hypotheses bind like variables whose type is their statement, so their names do not count.
+    """
+    scope: tuple[str, ...] = ()
+    binders: list[tuple[str, str, Term]] = []
+    for variable in content.variables:
+        quantifier = "∀" if variable.quantifier is Quantifier.UNIVERSAL else "∃"
+        type_ = HOLE if variable.type is None else _Parser(variable.type)._expr(0, scope)
+        binders.append((quantifier, variable.name, type_))
+        scope += (variable.name,)
+    for hypothesis in content.hypotheses:
+        binders.append(("∀", hypothesis.name, _parse_in(hypothesis.statement, scope)))
+        scope += (hypothesis.name,)
+    body = _parse_in(content.goal, scope)
+    for quantifier, name, type_ in reversed(binders):
+        body = Term(kind=TermKind.BIND, name=quantifier, binder=name, args=(type_, body))
+    return body
+
+
+def _parse_in(text: str, scope: tuple[str, ...]) -> Term:
+    parser = _Parser(text)
+    term = parser._expr(0, scope)
+    if parser._peek() is not None:
+        raise ValueError(f"unexpected {parser._peek()!r}")
+    return term
+
+
+# --- normalization ------------------------------------------------------------------------
+
+
+def normalize(term: Term) -> tuple[Term, frozenset[str]]:
+    """The canonical tree of ``term`` and the names of the rules applied to reach it."""
+    rules: set[str] = set()
+    return _normalize(term, [], rules), frozenset(rules)
+
+
+def _normalize(term: Term, scope: list[tuple[str, Term]], rules: set[str]) -> Term:
+    if term.kind is TermKind.VAR:
+        for index, (name, _) in enumerate(reversed(scope)):
+            if name == term.name:
+                return Term(kind=TermKind.VAR, name=str(index))
+        return Term(kind=TermKind.CONST, name=term.name)
+    if term.kind is TermKind.BIND:
+        type_ = _normalize(term.args[0], scope, rules)
+        # Over a set the bound variable has the element type, which is not evident.
+        bound = HOLE if term.name.endswith(_MEMBER) else type_
+        body = _normalize(term.args[1], [*scope, (term.binder, bound)], rules)
+        return Term(kind=TermKind.BIND, name=term.name, args=(type_, body))
+    args = tuple(_normalize(a, scope, rules) for a in term.args)
+    if term.kind is TermKind.OP:
+        rule = _PROP_AC.get(term.name)
+        if rule is None and term.name in _TYPED_AC and _commutative(args, scope):
+            rule = _TYPED_AC[term.name]
+        if rule is not None:
+            flat: list[Term] = []
+            for arg in args:
+                same = arg.kind is TermKind.OP and arg.name == term.name
+                flat.extend(arg.args if same else (arg,))
+            ordered = sorted(flat, key=Term.key)
+            if ordered != list(args):
+                rules.add(rule)
+            args = tuple(ordered)
+    return Term(kind=term.kind, name=term.name, args=args)
+
+
+def _commutative(args: tuple[Term, ...], scope: list[tuple[str, Term]]) -> bool:
+    types = {t.key() for a in args if (t := _type_of(a, scope)) is not None}
+    if len(types) != 1:
+        return False
+    (only,) = types
+    return only in {Term(kind=TermKind.CONST, name=n).key() for n in COMMUTATIVE_TYPES}
+
+
+def _type_of(term: Term, scope: list[tuple[str, Term]]) -> Term | None:
+    """The type of a normalized term if it is evident; ``None`` for numerals and unknowns."""
+    if term.kind is TermKind.VAR:
+        # A type that mentions a bound variable is relative to its own binder; leave it unknown.
+        type_ = scope[-1 - int(term.name)][1]
+        return None if type_.kind is TermKind.HOLE or _mentions_bound(type_) else type_
+    if term.kind is TermKind.ASCRIBE:
+        return term.args[1]
+    if term.kind is TermKind.OP and term.name in {*_TYPED_AC, "-", "/", "%", "neg"}:
+        types = {t.key(): t for a in term.args if (t := _type_of(a, scope)) is not None}
+        return next(iter(types.values())) if len(types) == 1 else None
+    if term.kind is TermKind.OP and term.name == "^":
+        return _type_of(term.args[0], scope)
+    return None
+
+
+def _mentions_bound(term: Term) -> bool:
+    return term.kind is TermKind.VAR or any(_mentions_bound(a) for a in term.args)
+
+
+# --- fingerprints and equivalence ---------------------------------------------------------
+
+
+class Fingerprint(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    structure: str
+    """Hash of the normalized tree."""
+    dependencies: str
+    """Hash of the constants the statement uses and of its context."""
+    constants: tuple[str, ...]
+    rules: frozenset[str]
+    """Rules applied by ``normalize``; alpha-renaming always applies and is not listed."""
+
+
+def _hash(payload: object) -> str:
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _constants(term: Term) -> set[str]:
+    found = {term.name} if term.kind is TermKind.CONST else set()
+    for arg in term.args:
+        found |= _constants(arg)
+    return found
+
+
+def fingerprint(
+    statement: Term | CanonicalContent, *, context: tuple[str, ...] = ()
+) -> Fingerprint:
+    """Structure and dependency fingerprint of a statement.
+
+    A canonical form contributes its scope and exceptions to the structure and its context to
+    the dependencies, because they change what the statement says or relies on.
+    """
+    extra: dict[str, object] = {}
+    if isinstance(statement, CanonicalContent):
+        context = context or statement.context
+        extra = {"scope": sorted(statement.scope), "exceptions": sorted(statement.exceptions)}
+        statement = statement_term(statement)
+    normal, rules = normalize(statement)
+    constants = tuple(sorted(_constants(normal)))
+    scheme = FINGERPRINT_SCHEME_VERSION
+    return Fingerprint(
+        structure=_hash({"scheme": scheme, "tree": _key(normal), **extra}),
+        dependencies=_hash({"scheme": scheme, "constants": constants, "context": sorted(context)}),
+        constants=constants,
+        rules=rules,
+    )
+
+
+class EquivalenceStatus(StrEnum):
+    EQUIVALENT = "EQUIVALENT"
+    UNKNOWN = "UNKNOWN"
+    """No rule and no proof; the statements may or may not be equivalent."""
+
+
+class Equivalence(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    status: EquivalenceStatus
+    rules: frozenset[str] = frozenset()
+    """Rules beyond alpha-renaming that justify a rule-based claim."""
+    verification_result_id: UUID | None = None
+    """The verification result that proves a claim not covered by the rules."""
+
+
+def equivalence(
+    left: Term | CanonicalContent,
+    right: Term | CanonicalContent,
+    *,
+    verification_result_id: UUID | None = None,
+) -> Equivalence:
+    """Whether ``left`` and ``right`` are known to be equivalent, and on which basis.
+
+    Equal structure fingerprints are justified by alpha-renaming and the rules ``normalize``
+    applied. Otherwise only ``verification_result_id`` of a proof of the equivalence, checked by
+    the verification backend, supports the claim.
+    """
+    a, b = fingerprint(left), fingerprint(right)
+    if a.structure == b.structure:
+        return Equivalence(status=EquivalenceStatus.EQUIVALENT, rules=a.rules | b.rules)
+    if verification_result_id is not None:
+        return Equivalence(
+            status=EquivalenceStatus.EQUIVALENT, verification_result_id=verification_result_id
+        )
+    return Equivalence(status=EquivalenceStatus.UNKNOWN)
+
+
+__all__ = [
+    "COMMUTATIVE_TYPES",
+    "FINGERPRINT_SCHEME_VERSION",
+    "Equivalence",
+    "EquivalenceStatus",
+    "Fingerprint",
+    "Term",
+    "TermKind",
+    "equivalence",
+    "fingerprint",
+    "normalize",
+    "parse_term",
+    "statement_term",
+]

@@ -26,8 +26,8 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.04 | Autoformalisierung | `ready` | P1 | M2 |
 | F-03.05 | Prüfung der Statement Fidelity | `done` | P0 | M1 |
 | F-03.06 | Problem Classifier | `done` | P1 | M2 |
-| F-03.07 | AST-Normalisierung und Fingerprints | `ready` | P1 | M2 |
-| F-03.08 | Problemvarianten | `todo` | P1 | M2 |
+| F-03.07 | AST-Normalisierung und Fingerprints | `done` | P1 | M2 |
+| F-03.08 | Problemvarianten | `ready` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
@@ -109,19 +109,19 @@ Ordnet Problemen Gebiet, geeignete Methoden und geschätzte Komplexität zu. Ers
 
 ### F-03.07 AST-Normalisierung und Fingerprints
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.02
 - Quelle: ARCH §11.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(problems): normalize statements and fingerprint them` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy src tests` (nur die 13 bekannten Befunde aus F-00.10) und `uv run pytest` ohne Datenbank (1468 passed, 74 übersprungen; die Änderung berührt keinen Datenbankpfad). Umsetzung in `src/mathlab/fingerprint.py`: `parse_term` liest Aussagen der Lean-Teilmenge der Goldliste als `Term`-Baum (JSON-speicherbar), `statement_term` bindet Variablen und Hypothesen einer `CanonicalForm`. `normalize` ersetzt gebundene Variablen durch De-Bruijn-Indizes, ordnet `∧` und `∨` immer und `+` und `*` nur bei bekanntem kommutativem Typ (`COMMUTATIVE_TYPES`) und nennt die angewandten Regeln. `fingerprint` liefert Struktur- und Abhängigkeits-Fingerprint, `equivalence` meldet `EQUIVALENT` nur bei gleichem Struktur-Fingerprint mit Regeln oder mit `verification_result_id`, sonst `UNKNOWN`. Tests in `tests/test_fingerprint.py` (26): alpha-äquivalente Paare, auch über Binder einer `CanonicalForm` und `∑ k ∈ s,`; AC-Regeln nur in kommutativen Strukturen; nicht äquivalente Gegenpaare (`a - b`/`b - a`, vertauschte Quantoren, Matrixprodukt, Typ unbekannt) ergeben `UNKNOWN`; alle Aussagen der Goldliste erhalten verschiedene Fingerprints. Annahmen: Keine symbolische Vereinfachung und keine Definitionsbereichsbedingungen; der Parser ist kein Lean-Parser und lehnt andere Syntax mit `ValueError` ab.
 
 Ausdrücke werden als AST gespeichert, gebundene Variablen konsistent umbenannt (Alpha-Äquivalenz), und kommutative oder assoziative Umformungen nur innerhalb passender algebraischer Strukturen angewendet. Daraus entstehen Struktur- und Abhängigkeits-Fingerprints.
 
-- [ ] Alpha-äquivalente Aussagen haben denselben Fingerprint.
-- [ ] Äquivalenz wird nur bei vorliegender Regel oder Beweis behauptet (Test mit nicht äquivalentem Gegenpaar).
+- [x] Alpha-äquivalente Aussagen haben denselben Fingerprint.
+- [x] Äquivalenz wird nur bei vorliegender Regel oder Beweis behauptet (Test mit nicht äquivalentem Gegenpaar).
 
 ### F-03.08 Problemvarianten
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.07
 - Quelle: ARCH §18.1 (ProblemVariant), §16.4
 - Bearbeiter: offen · Nachweise: offen

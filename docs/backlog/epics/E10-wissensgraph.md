@@ -24,13 +24,13 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.02 | Typisierte Relationen mit Kantenattributen | `done` | P0 | M2 |
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `ready` | P0 | M3 |
-| F-10.05 | Exakte und strukturelle Suche | `todo` | P0 | M3 |
+| F-10.05 | Exakte und strukturelle Suche | `ready` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `todo` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `todo` | P1 | M3 |
-| F-10.11 | Äquivalenz und Ähnlichkeit trennen | `todo` | P1 | M3 |
+| F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
 | F-10.12 | Transfer Model | `todo` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
@@ -88,7 +88,7 @@ Drei Ebenen: verifiziert oder abgeleitet, unverifiziert aber plausibel (agentisc
 
 ### F-10.05 Exakte und strukturelle Suche
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M3
+- Status: `ready` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.01, F-03.07
 - Quelle: ARCH §11.3 (Schritt 1), §11.4, §3.1 (exakte AST-Suche)
 - Bearbeiter: offen · Nachweise: offen
@@ -165,7 +165,7 @@ Mathlib-Theoreme der gepinnten Version werden mit Namen, Typ und Abhängigkeiten
 
 ### F-10.11 Äquivalenz und Ähnlichkeit trennen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.02, F-03.07
 - Quelle: ARCH §11.2, §11.4 (letzter Punkt); SemantEq in ARCH §2.3; UI §6.2
 - Bearbeiter: offen · Nachweise: offen
