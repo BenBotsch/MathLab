@@ -12,6 +12,8 @@ import {
   listEvents,
   getProofGraph,
   type EventEnvelope,
+  type KnowledgeEdge,
+  type KnowledgeObject,
   type ProofNodeStatus,
   type ProofNodeView,
   type ProofStepView,
@@ -47,6 +49,40 @@ function json(body: unknown, status = 200): typeof fetch {
 }
 
 describe("contract with openapi-v1.json", () => {
+  it("knows the knowledge graph path and the fields the view reads (F-21.01)", () => {
+    expect(Object.keys(openapi.paths)).toContain(
+      `${API_PREFIX}/knowledge-graph`,
+    );
+    const fields = (name: string) =>
+      Object.keys(openapi.components.schemas[name]?.properties ?? {});
+    expect(fields("KnowledgeGraph").sort()).toEqual(["edges", "objects"]);
+    const object: (keyof KnowledgeObject)[] = [
+      "object_id",
+      "object_class",
+      "name",
+      "content",
+      "source_id",
+      "proof_artifact_id",
+      "verification_status",
+      "created_at",
+    ];
+    expect(fields("KnowledgeObject").sort()).toEqual([...object].sort());
+    const edge: (keyof KnowledgeEdge)[] = [
+      "edge_id",
+      "relation",
+      "from_object_id",
+      "to_object_id",
+      "source_id",
+      "proof_artifact_id",
+      "verification_status",
+      "provenance",
+      "confidence",
+      "created_at",
+    ];
+    expect(fields("KnowledgeEdge").sort()).toEqual([...edge].sort());
+    expect(fields("Provenance")).toContain("epistemic_level");
+  });
+
   it("knows the run list path and fields", () => {
     expect(Object.keys(openapi.paths)).toContain(`${API_PREFIX}/runs`);
     const summary = openapi.components.schemas["RunSummary"]?.properties ?? {};

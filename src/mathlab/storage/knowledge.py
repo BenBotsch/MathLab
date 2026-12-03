@@ -246,6 +246,18 @@ class PostgresKnowledgeStore:
             ).fetchall()
         return [_from_row(row) for row in rows]
 
+    def objects(self) -> list[KnowledgeObject]:
+        """All objects, ordered by ``created_at`` and ``object_id`` (F-21.01)."""
+        with psycopg.connect(self._conninfo) as conn:
+            rows = conn.execute(
+                f"SELECT {_COLUMNS} FROM knowledge_objects ORDER BY created_at, object_id"
+            ).fetchall()
+        return [_from_row(row) for row in rows]
+
+    def edges(self) -> list[KnowledgeEdge]:
+        """All edges, ordered by ``created_at`` and ``edge_id`` (F-21.01)."""
+        return self._edges("TRUE")
+
     def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
         """Store ``edge``; returns the stored edge.
 
@@ -297,12 +309,12 @@ class PostgresKnowledgeStore:
         """Incoming edges of ``object_id``, ordered by ``created_at`` and ``edge_id``."""
         return self._edges("to_object_id = %s", object_id)
 
-    def _edges(self, where: str, value: UUID) -> list[KnowledgeEdge]:
+    def _edges(self, where: str, value: UUID | None = None) -> list[KnowledgeEdge]:
         with psycopg.connect(self._conninfo) as conn:
             rows = conn.execute(
                 f"SELECT {_EDGE_SELECT} FROM knowledge_edges WHERE {where}"
                 " ORDER BY created_at, edge_id",
-                (value,),
+                () if value is None else (value,),
             ).fetchall()
         return [_edge_from_row(row) for row in rows]
 

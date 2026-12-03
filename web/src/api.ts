@@ -378,3 +378,45 @@ export function getAgentGraph(
 ): Promise<AgentGraphResponse> {
   return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/agent-graph`);
 }
+
+/** Object class of the knowledge graph (`ObjectClass`, ARCH §11.1, F-10.01). */
+export type KnowledgeObjectClass = string;
+
+/** One stored knowledge object of `GET /knowledge-graph` (`KnowledgeObject`). */
+export interface KnowledgeObject {
+  object_id: string;
+  object_class: KnowledgeObjectClass;
+  name: string;
+  content: Record<string, unknown>;
+  /** Run the object comes from; with `object_id` it leads back to the proof node. */
+  source_id: string;
+  proof_artifact_id: string | null;
+  verification_status: VerificationStatus;
+  created_at: string;
+}
+
+/** One typed relation (`KnowledgeEdge`, ARCH §11.2, F-10.02); only the fields the view shows. */
+export interface KnowledgeEdge {
+  edge_id: string;
+  relation: string;
+  from_object_id: string;
+  to_object_id: string;
+  source_id: string;
+  proof_artifact_id: string | null;
+  verification_status: VerificationStatus;
+  provenance: { epistemic_level: string };
+  confidence?: number | null;
+  created_at: string;
+}
+
+/** `GET /knowledge-graph` (`KnowledgeGraph`, F-21.01). */
+export interface KnowledgeGraphResponse {
+  objects: KnowledgeObject[];
+  edges: KnowledgeEdge[];
+}
+
+export function getKnowledgeGraph(
+  fetchFn: typeof fetch = fetch,
+): Promise<KnowledgeGraphResponse> {
+  return call(fetchFn, "GET", "/knowledge-graph");
+}

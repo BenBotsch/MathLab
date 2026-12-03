@@ -17,6 +17,10 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   replayed sequence.
 * ``GET /runs/{run_id}/proof-nodes/{node_id}`` returns a node with its steps. The node is
   nested under its run because the store has no index from node to run.
+* ``GET /knowledge-graph`` returns every object and edge of the knowledge graph (F-21.01). It
+  answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
+  verification status and, for edges, its provenance, so the client can mark everything below
+  ``VERIFIED``; the API adds no status of its own.
 * ``GET /artifacts/{ref}`` returns the raw bytes of an artifact, ``ref`` being ``sha256:<hex>``.
 
 All state comes from ``replay`` over the event log plus snapshots, so the API never holds or
@@ -45,6 +49,7 @@ from mathlab.storage.artifacts import (
     ArtifactNotFoundError,
     ArtifactStore,
 )
+from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.snapshots import ReplayedState, SnapshotStore, replay
 
 LATEST = 2**63 - 1
@@ -59,13 +64,22 @@ class EventLog(Protocol):
     def run_ids(self) -> list[UUID]: ...
 
 
+class KnowledgeReader(Protocol):
+    """The reading side of ``PostgresKnowledgeStore``."""
+
+    def objects(self) -> list[KnowledgeObject]: ...
+
+    def edges(self) -> list[KnowledgeEdge]: ...
+
+
 @dataclass(frozen=True)
 class ReadBackend:
-    """Sources of the read endpoints."""
+    """Sources of the read endpoints; ``knowledge`` is optional until a store is configured."""
 
     events: EventLog
     snapshots: SnapshotStore
     artifacts: ArtifactStore
+    knowledge: KnowledgeReader | None = None
 
 
 class _Body(BaseModel):
@@ -139,6 +153,13 @@ class ProofNodeDetail(_Body):
     sequence: int
     node: NodeView
     steps: dict[UUID, StepView] = Field(description="Steps proposed for this node.")
+
+
+class KnowledgeGraph(_Body):
+    objects: tuple[KnowledgeObject, ...]
+    edges: tuple[KnowledgeEdge, ...] = Field(
+        description="Typed relations; each keeps its own verification status and provenance."
+    )
 
 
 def backend(request: Request) -> ReadBackend:
@@ -274,6 +295,15 @@ def get_proof_node(read: Backend, run_id: UUID, node_id: UUID) -> ProofNodeDetai
     )
 
 
+@router.get("/knowledge-graph")
+def get_knowledge_graph(read: Backend) -> KnowledgeGraph:
+    if read.knowledge is None:
+        raise ApiError(ErrorType.UNAVAILABLE, "knowledge store not configured")
+    return KnowledgeGraph(
+        objects=tuple(read.knowledge.objects()), edges=tuple(read.knowledge.edges())
+    )
+
+
 @router.get(
     "/artifacts/{ref}",
     response_class=Response,
@@ -295,6 +325,8 @@ def get_artifact(read: Backend, ref: str) -> Response:
 __all__ = [
     "AgentGraph",
     "EventLog",
+    "KnowledgeGraph",
+    "KnowledgeReader",
     "ProofGraph",
     "ProofNodeDetail",
     "ReadBackend",

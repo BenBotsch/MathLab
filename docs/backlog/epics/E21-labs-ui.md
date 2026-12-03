@@ -20,7 +20,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-21.01 | Ansicht des Wissensgraphen | `ready` | P1 | M2 |
+| F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `todo` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
@@ -36,15 +36,15 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 
 ### F-21.01 Ansicht des Wissensgraphen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.01, F-10.02, F-15.02
 - Quelle: UI §6, §6.1, §6.2, §19 (Cytoscape.js), §20 (Stufe 2, Kriterium 1), §21 (Epic UI-08)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(web): add knowledge graph view` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format --check src tests`, `uv run ruff check src tests` und `uv run mypy src`, alle ohne Befund; `uv run python -m mathlab.api.openapi --check` bestätigt das neu erzeugte `docs/reference/openapi-v1.json`; `uv run pytest` gegen PostgreSQL 17.6 im Container (1417 passed, 34 übersprungen) und ohne Datenbank (1380 passed, 71 übersprungen); im Ordner `web` `pnpm test` (344 passed), `pnpm typecheck`, `pnpm format:check` und `pnpm build`, alle ohne Fehler. Umsetzung: `GET /api/v1/knowledge-graph` in `src/mathlab/api/read.py` liefert alle Objekte und Kanten aus `PostgresKnowledgeStore.objects()` und `edges()` und antwortet `UNAVAILABLE`, wenn kein Wissensspeicher verdrahtet ist; `src/mathlab/server.py` migriert und verdrahtet den Speicher. Die Seite `web/src/components/KnowledgeGraph.tsx` zeichnet den Graphen, das Modell steht in `web/src/knowledgeGraph.ts`. Belege: `tests/test_knowledge_ingest.py::test_knowledge_graph_endpoint_finds_lemma_under_its_proof_node_id` zeigt nach der Aufnahme eines Runs, dass jedes verifizierte Lemma im Endpunkt unter der ID seines Proof-Knotens steht und über `source_id` auf seinen Run zurückführt. `web/src/knowledgeGraph.test.tsx` prüft den Weg in der Oberfläche: Ein im Proof Graph gewählter Knoten erscheint mit „Im Wissensgraph zeigen“ als formal verifiziertes Lemma, und „Im Proof Graph öffnen“ wählt Run und Knoten eines anderen Lemmas im Proof Graph aus. Dieselbe Datei prüft, dass jede Kante mit Status unter `VERIFIED` oder Erkenntnisstufe unter `FORMALLY_VERIFIED` gestrichelt ist und ihre Stufe als Beschriftung trägt. `SIMILAR_TO` ist immer gestrichelt und als Ähnlichkeit beschriftet. Abweichungen und Annahmen: Gezeichnet wird mit dem vorhandenen `@xyflow/react` statt mit Cytoscape.js aus UI §19, so kommt keine neue Abhängigkeit hinzu. Fehlversuche fehlen im Graphen, weil der Wissensspeicher sie erst mit Negative Memory (F-10.08) enthält. Die Aufnahme verifizierter Ergebnisse (`ingest_run`) wird noch von keinem Run ausgelöst, deshalb bleibt der Graph im Betrieb leer. Das ist als F-10.13 erfasst.
 
 Netzwerkansicht der Knotentypen aus UI §6.1 und der Beziehungstypen aus UI §6.2. In M2 genügt der einfache Graph aus verifizierten Lemmata und Fehlversuchen, die vollständige Struktur folgt mit M3.
 
-- [ ] Ein verifiziertes Lemma ist zwischen Proof Graph und Wissensgraph in beide Richtungen auffindbar.
-- [ ] Kanten mit Vertrauensebene unter verifiziert sind gestrichelt und beschriftet.
+- [x] Ein verifiziertes Lemma ist zwischen Proof Graph und Wissensgraph in beide Richtungen auffindbar.
+- [x] Kanten mit Vertrauensebene unter verifiziert sind gestrichelt und beschriftet.
 
 ### F-21.02 Interaktionen im Wissensgraphen
 

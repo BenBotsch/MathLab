@@ -32,6 +32,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.10 | Premise-Index für Mathlib | `todo` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `todo` | P1 | M3 |
 | F-10.12 | Transfer Model | `todo` | P2 | M6 |
+| F-10.13 | Aufnahme am Run-Ende auslösen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -182,3 +183,15 @@ Methodentransfer zwischen Problemklassen. Erste Implementierung über Graph-Retr
 
 - [ ] Transfer Success wird nach Problemfamilien getrennt gemessen, mit Leakage-Prüfung (F-11.08).
 - [ ] Negative Transferfälle werden gezählt.
+
+### F-10.13 Aufnahme am Run-Ende auslösen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-10.03
+- Quelle: ARCH §7.2 (Schritt 6), §7.4
+- Bearbeiter: offen · Nachweise: offen
+
+`ingest_run` aus F-10.03 wird bisher von keinem Run aufgerufen, deshalb bleibt der Wissensgraph im Betrieb leer. Der Server soll die Aufnahme auslösen, sobald ein Run endet, auch wenn er fehlgeschlagen ist. Die Versionsangaben des Prüfers kommen aus der Laufzeitkonfiguration. Aufgefallen bei F-21.01.
+
+- [ ] Nach dem Ende eines Runs mit verifiziertem Lemma liefert `GET /api/v1/knowledge-graph` das Lemma, ohne dass `ingest_run` von Hand aufgerufen wird.
+- [ ] Ein Fehler bei der Aufnahme ändert den Endstatus des Runs nicht und wird protokolliert.

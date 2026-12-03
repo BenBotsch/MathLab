@@ -1,11 +1,15 @@
-"""Ingest verified results into the knowledge graph (F-10.03)."""
+"""Ingest verified results into the knowledge graph (F-10.03) and read them (F-21.01)."""
 
 import os
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 
+from mathlab.api import create_app
+from mathlab.api.read import ReadBackend
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.provenance import VersionContext
@@ -13,6 +17,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.knowledge_ingest import ingest_run
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.projections import ProofGraphProjection
+from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
     KnowledgeEdge,
@@ -22,6 +27,7 @@ from mathlab.storage.knowledge import (
     PostgresKnowledgeStore,
     Relation,
 )
+from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import Log
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
@@ -47,6 +53,9 @@ class MemoryEvents:
         self.events.append(event)
         return event
 
+    def run_ids(self) -> list[UUID]:
+        return list(dict.fromkeys(e.run_id for e in self.events))
+
     def of_type(self, type_: str) -> list[EventEnvelope]:
         return [e for e in self.events if e.type == type_]
 
@@ -65,6 +74,19 @@ class MemoryKnowledge:
         assert edge.from_object_id in self.objects and edge.to_object_id in self.objects
         assert self.edges.setdefault(edge.edge_id, edge) == edge
         return edge
+
+
+class KnowledgeView:
+    """Reading side over ``MemoryKnowledge``, as ``PostgresKnowledgeStore`` offers it."""
+
+    def __init__(self, memory: MemoryKnowledge) -> None:
+        self.memory = memory
+
+    def objects(self) -> list[KnowledgeObject]:
+        return list(self.memory.objects.values())
+
+    def edges(self) -> list[KnowledgeEdge]:
+        return list(self.memory.edges.values())
 
 
 def artifact() -> str:
@@ -190,6 +212,38 @@ def test_no_agent_role_may_write_the_knowledge_graph(role: AgentRole) -> None:
         check_emit(role, "any-agent", "knowledge.updated")
 
 
+def test_knowledge_graph_endpoint_finds_lemma_under_its_proof_node_id(tmp_path: Path) -> None:
+    log, ids = failed_run()
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    backend = ReadBackend(
+        events, InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path), KnowledgeView(knowledge)
+    )
+    client = TestClient(create_app(backend))
+    graph = client.get("/api/v1/knowledge-graph").json()
+    proof = client.get(f"/api/v1/runs/{log.run_id}/proof-graph").json()["graph"]
+
+    by_id = {o["object_id"]: o for o in graph["objects"]}
+    for key in ("base", "main"):
+        lemma = by_id[str(ids[key])]
+        assert lemma["verification_status"] == "VERIFIED"
+        assert lemma["source_id"] == str(log.run_id)  # way back: run and node of the lemma
+        assert lemma["object_id"] in proof["nodes"]  # way there: same ID as the proof node
+    [edge] = graph["edges"]
+    assert edge["relation"] == "DEPENDS_ON"
+    assert edge["provenance"]["epistemic_level"] == "FORMALLY_VERIFIED"
+
+
+def test_knowledge_graph_endpoint_without_store_is_unavailable(tmp_path: Path) -> None:
+    backend = ReadBackend(
+        MemoryEvents([]), InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path)
+    )
+    response = TestClient(create_app(backend)).get("/api/v1/knowledge-graph")
+    assert response.status_code == 503
+    assert response.json()["error"] == "UNAVAILABLE"
+
+
 @pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
 def test_ingestion_against_postgres() -> None:
     assert URL is not None
@@ -208,3 +262,5 @@ def test_ingestion_against_postgres() -> None:
     assert [e.edge_id for e in knowledge.edges_from(ids["main"])] == list(report.edge_ids)
     updates = [e for e in events.read(log.run_id) if e.type == "knowledge.updated"]
     assert len(updates) == 3
+    assert {ids["base"], ids["main"]} <= {o.object_id for o in knowledge.objects()}
+    assert set(report.edge_ids) <= {e.edge_id for e in knowledge.edges()}

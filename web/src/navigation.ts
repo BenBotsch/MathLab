@@ -28,7 +28,7 @@ export const NAVIGATION: readonly NavGroup[] = [
     label: "Knowledge",
     entries: [
       { id: "theorems", label: "Theorems & Lemmas", implemented: false },
-      { id: "knowledge-graph", label: "Knowledge Graph", implemented: false },
+      { id: "knowledge-graph", label: "Knowledge Graph", implemented: true },
       { id: "methods", label: "Methods", implemented: false },
     ],
   },
@@ -50,7 +50,7 @@ export const NAVIGATION: readonly NavGroup[] = [
   },
 ];
 
-/** The page the shell opens with: the only implemented one so far. */
+/** The page the shell opens with. */
 export const DEFAULT_PAGE = "active-runs";
 
 export function findEntry(id: string): NavEntry | undefined {

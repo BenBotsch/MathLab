@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns, type RunList } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
 import { GlobalNav } from "./components/GlobalNav";
+import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { NodeInspector } from "./components/NodeInspector";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
@@ -41,7 +42,21 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
       <div className="shell-body">
         <GlobalNav current={page} onSelect={setPage} />
         <main className="workspace">
-          {entry?.implemented ? (
+          {page === "knowledge-graph" ? (
+            <KnowledgeGraph
+              fetchFn={fetchFn}
+              selectedId={state.view.selectedNodeId}
+              onSelect={(nodeId) =>
+                dispatch({ kind: "view/select-node", nodeId })
+              }
+              onOpenInProofGraph={(lemma) => {
+                // The lemma's source is its run and its ID is the proof node's ID (F-10.03).
+                dispatch({ kind: "view/select-run", runId: lemma.source_id });
+                dispatch({ kind: "view/select-node", nodeId: lemma.object_id });
+                setPage(DEFAULT_PAGE);
+              }}
+            />
+          ) : entry?.implemented ? (
             <Workspace
               replayAt={state.replay.atSequence}
               agents={
@@ -65,6 +80,7 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
               }
               inspector={
                 <SelectionInspector
+                  onShowInKnowledgeGraph={() => setPage("knowledge-graph")}
                   view={state.view}
                   at={state.replay.atSequence}
                   fetchFn={fetchFn}
@@ -123,11 +139,13 @@ function Pending({ zone }: { zone: string }) {
  * inspector sections follow with the features of E17.
  */
 function SelectionInspector({
+  onShowInKnowledgeGraph,
   view,
   at,
   fetchFn,
   dispatch,
 }: {
+  onShowInKnowledgeGraph: () => void;
   view: ViewState;
   at: number | null;
   fetchFn: typeof fetch;
@@ -149,6 +167,13 @@ function SelectionInspector({
               onSeek={(sequence) => dispatch({ kind: "replay/seek", sequence })}
             />
           )}
+          <button
+            type="button"
+            className="panel-toggle"
+            onClick={onShowInKnowledgeGraph}
+          >
+            Im Wissensgraph zeigen
+          </button>
           <button
             type="button"
             className="panel-toggle"

@@ -995,3 +995,9 @@ th {
   fill: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+
+/* Knowledge graph view (F-21.01). */
+.knowledge-canvas {
+  height: 420px;
+  border: 1px solid var(--color-border);
+}

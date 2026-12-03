@@ -531,6 +531,20 @@
         "title": "Cost",
         "type": "object"
       },
+      "EpistemicLevel": {
+        "description": "The seven epistemic levels of ARCH §1.2.",
+        "enum": [
+          "CONJECTURED",
+          "NUMERICALLY_SUPPORTED",
+          "SYMBOLICALLY_DERIVED",
+          "PARTIALLY_PROVEN",
+          "FORMALLY_VERIFIED",
+          "REFUTED",
+          "UNRESOLVED"
+        ],
+        "title": "EpistemicLevel",
+        "type": "string"
+      },
       "ErrorResponse": {
         "additionalProperties": false,
         "description": "Body of every error response.",
@@ -1025,6 +1039,203 @@
         "type": "object"
       },
       "JsonValue": {},
+      "KnowledgeEdge": {
+        "additionalProperties": false,
+        "description": "One typed, directed relation of the knowledge graph.",
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edge_id": {
+            "format": "uuid",
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "from_object_id": {
+            "format": "uuid",
+            "title": "From Object Id",
+            "type": "string"
+          },
+          "proof_artifact_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Artifact Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/Relation"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "to_object_id": {
+            "format": "uuid",
+            "title": "To Object Id",
+            "type": "string"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          }
+        },
+        "required": [
+          "edge_id",
+          "relation",
+          "from_object_id",
+          "to_object_id",
+          "source_id",
+          "proof_artifact_id",
+          "verification_status",
+          "provenance",
+          "created_at"
+        ],
+        "title": "KnowledgeEdge",
+        "type": "object"
+      },
+      "KnowledgeGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "edges": {
+            "description": "Typed relations; each keeps its own verification status and provenance.",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeObject"
+            },
+            "title": "Objects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "objects",
+          "edges"
+        ],
+        "title": "KnowledgeGraph",
+        "type": "object"
+      },
+      "KnowledgeObject": {
+        "additionalProperties": false,
+        "description": "One node of the knowledge graph.",
+        "properties": {
+          "content": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Content",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "object_class": {
+            "$ref": "#/components/schemas/ObjectClass"
+          },
+          "object_id": {
+            "format": "uuid",
+            "title": "Object Id",
+            "type": "string"
+          },
+          "proof_artifact_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Artifact Id"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          }
+        },
+        "required": [
+          "object_id",
+          "object_class",
+          "name",
+          "source_id",
+          "proof_artifact_id",
+          "verification_status",
+          "created_at"
+        ],
+        "title": "KnowledgeObject",
+        "type": "object"
+      },
+      "LibraryReference": {
+        "additionalProperties": false,
+        "description": "Exact reference to a theorem in a versioned library (ARCH §21: no hallucinated lemmas).",
+        "properties": {
+          "library": {
+            "description": "e.g. Mathlib",
+            "minLength": 1,
+            "title": "Library",
+            "type": "string"
+          },
+          "library_version": {
+            "description": "commit or release tag",
+            "minLength": 1,
+            "title": "Library Version",
+            "type": "string"
+          },
+          "name": {
+            "description": "fully qualified name, e.g. Nat.add_comm",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "library",
+          "library_version",
+          "name"
+        ],
+        "title": "LibraryReference",
+        "type": "object"
+      },
       "MetricsView": {
         "additionalProperties": false,
         "properties": {
@@ -1114,6 +1325,28 @@
         ],
         "title": "NodeView",
         "type": "object"
+      },
+      "ObjectClass": {
+        "description": "The 15 object classes of ARCH §11.1; they include the node types of UI §6.1.",
+        "enum": [
+          "Problem",
+          "FormalStatement",
+          "Definition",
+          "Theorem",
+          "Lemma",
+          "Equation",
+          "Expression",
+          "Proof",
+          "ProofMethod",
+          "Concept",
+          "Counterexample",
+          "Experiment",
+          "Model",
+          "Publication",
+          "AgentRun"
+        ],
+        "title": "ObjectClass",
+        "type": "string"
       },
       "OperatingMode": {
         "description": "The five operating modes of a run (ARCH §3.3).",
@@ -1288,6 +1521,86 @@
         ],
         "title": "ProposalResult",
         "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": false,
+        "description": "Source, conditions, check status, artifact and version context of one claim.",
+        "properties": {
+          "artifact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact"
+          },
+          "conditions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "epistemic_level": {
+            "$ref": "#/components/schemas/EpistemicLevel"
+          },
+          "library_references": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LibraryReference"
+            },
+            "title": "Library References",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceRef"
+          },
+          "verification_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Result Id"
+          },
+          "version_context": {
+            "$ref": "#/components/schemas/VersionContext"
+          }
+        },
+        "required": [
+          "source",
+          "epistemic_level",
+          "version_context"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "Relation": {
+        "description": "The twelve typed relations of ARCH §11.2 and UI §6.2.",
+        "enum": [
+          "USES_THEOREM",
+          "DEPENDS_ON",
+          "IS_EQUIVALENT_TO",
+          "IMPLIES",
+          "GENERALIZES",
+          "IS_SPECIAL_CASE_OF",
+          "USES_PROOF_METHOD",
+          "HAS_COUNTEREXAMPLE",
+          "PROVEN_BY",
+          "SIMILAR_TO",
+          "DERIVED_FROM",
+          "REQUIRES_ASSUMPTION"
+        ],
+        "title": "Relation",
+        "type": "string"
       },
       "RemainingBudget": {
         "additionalProperties": false,
@@ -1961,6 +2274,41 @@
         "title": "SampleOutcome",
         "type": "string"
       },
+      "SourceKind": {
+        "description": "Where a claim comes from.",
+        "enum": [
+          "AGENT",
+          "VERIFIER",
+          "LIBRARY",
+          "PUBLICATION",
+          "HUMAN",
+          "SIMULATION",
+          "SYMBOLIC_ENGINE"
+        ],
+        "title": "SourceKind",
+        "type": "string"
+      },
+      "SourceRef": {
+        "additionalProperties": false,
+        "description": "The origin of a claim: a kind plus an identifier within that kind.",
+        "properties": {
+          "identifier": {
+            "description": "e.g. agent id, entity UUID, Mathlib name",
+            "minLength": 1,
+            "title": "Identifier",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          }
+        },
+        "required": [
+          "kind",
+          "identifier"
+        ],
+        "title": "SourceRef",
+        "type": "object"
+      },
       "StartRunRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /runs``.",
@@ -2180,6 +2528,40 @@
         "title": "VerificationStatus",
         "type": "string"
       },
+      "VersionContext": {
+        "additionalProperties": false,
+        "description": "Versions under which a claim was produced or checked (ARCH §9.2).",
+        "properties": {
+          "git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Commit"
+          },
+          "library_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Library Versions",
+            "type": "object"
+          },
+          "toolchain": {
+            "minLength": 1,
+            "title": "Toolchain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "toolchain"
+        ],
+        "title": "VersionContext",
+        "type": "object"
+      },
       "WorkflowStep": {
         "description": "The six steps of workflow B, proof of a formalised statement (ARCH §7.2; F-07.03).",
         "enum": [
@@ -2338,6 +2720,47 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/knowledge-graph": {
+      "get": {
+        "operationId": "get_knowledge_graph_api_v1_knowledge_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeGraph"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Knowledge Graph",
+        "tags": [
+          "read"
         ]
       }
     },

@@ -40,6 +40,7 @@ from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
+from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.tracing import JsonLogFormatter, TraceIdFilter
 
@@ -97,6 +98,8 @@ def build_app(
     events.migrate()
     snapshots = PostgresSnapshotStore(config.database_url)
     snapshots.migrate()
+    knowledge = PostgresKnowledgeStore(config.database_url)
+    knowledge.migrate()
     artifacts = FileSystemArtifactStore(config.artifacts_dir)
     bus = ResearchEventBus(events)
 
@@ -114,7 +117,7 @@ def build_app(
         bus, checker or lean, model or claude, artifacts, model_name=config.model or "unconfigured"
     )
     commands = CommandService(events, runs.controllers, bus=bus)
-    read = ReadBackend(events, snapshots, artifacts)
+    read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     return create_app(read, bus, commands, runs)
 
