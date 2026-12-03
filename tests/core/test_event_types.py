@@ -170,6 +170,12 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "classifier": "rules",
         "classifier_version": "1",
     },
+    "problem.variant.created": {
+        "problem_id": U + "01",
+        "variant_id": U + "02",
+        "kind": "SPECIALIZATION",
+        "variant": {"id": U + "02"},
+    },
     "strategy.selected": {"method": "proof.induction.natural_numbers"},
     "proof.attempt.started": attempt_started(
         UUID(U + "03"), problem_id=U + "01", formal_statement_id=U + "02"
@@ -329,6 +335,7 @@ EXTENSIONS = [
     "problem.ambiguity.recorded",  # F-03.13, ambiguity with its readings
     "problem.ambiguity.resolved",  # F-03.13, a person's choice of a reading
     "problem.classified",  # F-03.06, result of the Problem Classifier
+    "problem.variant.created",  # F-03.08, variant with origin and kind of change
 ]
 
 

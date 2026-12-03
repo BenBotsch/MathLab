@@ -27,7 +27,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.05 | Spezialtests | `ready` | P1 | M2 |
 | F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `todo` | P1 | M2 |
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
-| F-11.08 | Kontaminations- und Leakage-Kontrollen | `todo` | P0 | M2 |
+| F-11.08 | Kontaminations- und Leakage-Kontrollen | `ready` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `todo` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
@@ -159,7 +159,7 @@ Aufgaben, deren Antwort bereits in der formalen Aussage steht, werden markiert. 
 
 ### F-11.08 Kontaminations- und Leakage-Kontrollen
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-11.03, F-03.08
 - Quelle: ARCH §16.4, §21 (Train/Test-Leakage)
 - Bearbeiter: offen · Nachweise: offen

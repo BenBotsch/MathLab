@@ -10,6 +10,7 @@ status and agent status are separate types introduced by F-01.01, F-01.06 and F-
 entities are plain IDs, never embedded entities.
 """
 
+from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
@@ -39,12 +40,34 @@ class Problem(Entity):
     original: ArtifactRef | None = None
 
 
+class VariantKind(StrEnum):
+    """How a problem variant differs from its origin (F-03.08)."""
+
+    REFORMULATION = "REFORMULATION"
+    """The same statement in other words or notation."""
+    SPECIALIZATION = "SPECIALIZATION"
+    """A special case, e.g. a fixed parameter or a narrower domain."""
+    GENERALIZATION = "GENERALIZATION"
+    """A statement that implies the origin."""
+    PERTURBATION = "PERTURBATION"
+    """Changed constants or names for robustness tests; not necessarily equivalent."""
+
+
 class ProblemVariant(Entity):
-    """A reformulation, specialisation or generalisation of a problem."""
+    """A reformulation, specialisation or generalisation of a problem.
+
+    ``problem_id`` is the origin and ``description`` the change in prose. F-03.08 adds ``kind``
+    and the fingerprints of the formal statement (``mathlab.fingerprint``) for leakage checks
+    (F-11.08). They are optional so the schema stays compatible; ``problem.variant.created``
+    requires the kind, so every stored variant has one.
+    """
 
     problem_id: UUID
     description: str
     informal_statement: str = Field(min_length=1)
+    kind: VariantKind | None = None
+    structure_fingerprint: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    dependency_fingerprint: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
 
 class FormalStatement(Entity):
@@ -260,5 +283,6 @@ __all__ = [
     "SearchTrajectory",
     "SimulationRun",
     "Theorem",
+    "VariantKind",
     "VerificationResult",
 ]

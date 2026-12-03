@@ -1,11 +1,37 @@
 {
+  "$defs": {
+    "VariantKind": {
+      "description": "How a problem variant differs from its origin (F-03.08).",
+      "enum": [
+        "REFORMULATION",
+        "SPECIALIZATION",
+        "GENERALIZATION",
+        "PERTURBATION"
+      ],
+      "title": "VariantKind",
+      "type": "string"
+    }
+  },
   "additionalProperties": false,
-  "description": "A reformulation, specialisation or generalisation of a problem.",
+  "description": "A reformulation, specialisation or generalisation of a problem.\n\n``problem_id`` is the origin and ``description`` the change in prose. F-03.08 adds ``kind``\nand the fingerprints of the formal statement (``mathlab.fingerprint``) for leakage checks\n(F-11.08). They are optional so the schema stays compatible; ``problem.variant.created``\nrequires the kind, so every stored variant has one.",
   "properties": {
     "created_at": {
       "format": "date-time",
       "title": "Created At",
       "type": "string"
+    },
+    "dependency_fingerprint": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dependency Fingerprint"
     },
     "description": {
       "title": "Description",
@@ -21,10 +47,34 @@
       "title": "Informal Statement",
       "type": "string"
     },
+    "kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VariantKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "problem_id": {
       "format": "uuid",
       "title": "Problem Id",
       "type": "string"
+    },
+    "structure_fingerprint": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Structure Fingerprint"
     },
     "version": {
       "minimum": 1,

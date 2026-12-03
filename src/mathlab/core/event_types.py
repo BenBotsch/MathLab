@@ -15,7 +15,8 @@ which F-24.06 adds for early stopping at a quota (ARCH §21), and ``problem.cano
 which F-03.10 adds so every version of the canonical form (F-03.02) is stored, and
 ``statement.fidelity.reviewed``, which F-03.12 adds so every fidelity approval and rejection
 (F-03.05) is on record, and ``problem.classified``, which F-03.06 adds so the Problem
-Classifier's result is stored for the Strategy Engine. Neither source
+Classifier's result is stored for the Strategy Engine, and ``problem.variant.created``, which
+F-03.08 adds so variants are stored with origin and kind of change. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -44,6 +45,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup
 from mathlab.core.contracts import FailureCode
+from mathlab.core.entities import VariantKind
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
@@ -177,6 +179,19 @@ class ProblemClassified(Payload):
     complexity: int = Field(ge=1, le=3)
     classifier: str = Field(min_length=1)
     classifier_version: str = Field(min_length=1)
+
+
+class ProblemVariantCreated(Payload):
+    """A variant of a problem was recorded with its origin and kind of change (F-03.08).
+
+    ``variant`` is the complete ``ProblemVariant`` as JSON; ``problem_id`` and ``kind`` are
+    copied alongside for lookup. ``ProblemVariantProjection`` checks that they agree.
+    """
+
+    problem_id: UUID
+    variant_id: UUID
+    kind: VariantKind
+    variant: JsonObject
 
 
 class StrategyAlternative(Payload):
@@ -776,6 +791,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.ambiguity.resolved": ProblemAmbiguityResolved,
     "statement.fidelity.reviewed": StatementFidelityReviewed,
     "problem.classified": ProblemClassified,
+    "problem.variant.created": ProblemVariantCreated,
     "strategy.selected": StrategySelected,
     "proof.attempt.started": ProofAttemptStarted,
     "proof.attempt.finished": ProofAttemptFinished,

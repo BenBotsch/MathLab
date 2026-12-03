@@ -27,7 +27,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.05 | Prüfung der Statement Fidelity | `done` | P0 | M1 |
 | F-03.06 | Problem Classifier | `done` | P1 | M2 |
 | F-03.07 | AST-Normalisierung und Fingerprints | `done` | P1 | M2 |
-| F-03.08 | Problemvarianten | `ready` | P1 | M2 |
+| F-03.08 | Problemvarianten | `done` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
@@ -121,14 +121,14 @@ Ausdrücke werden als AST gespeichert, gebundene Variablen konsistent umbenannt 
 
 ### F-03.08 Problemvarianten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.07
 - Quelle: ARCH §18.1 (ProblemVariant), §16.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(problems): record problem variants with origin and kind` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy src tests` (nur die 13 bekannten Befunde aus F-00.10), `python -m mathlab.schema_compat --base HEAD` (0 inkompatible Änderungen), `python -m mathlab.api.openapi --check` und `uv run pytest` gegen PostgreSQL 17.6 im Container (1513 passed, 37 übersprungen). Umsetzung: `ProblemVariant` erhält `kind` (`VariantKind`: `REFORMULATION`, `SPECIALIZATION`, `GENERALIZATION`, `PERTURBATION`) und Struktur- sowie Abhängigkeits-Fingerprint aus F-03.07, optional, damit das Schema kompatibel bleibt. Neues Ereignis `problem.variant.created` (Pflichtfelder `problem_id`, `variant_id`, `kind`, `variant`) mit Schema und Referenzeintrag. `src/mathlab/problem_variants.py` enthält `new_variant`, `variant_payload` und `ProblemVariantProjection` (`variants_of`, `with_structure`). Tests in `tests/test_problem_variants.py`: Varianten sind nach dem Replay mit Ursprung, Art und Beschreibung vorhanden; alpha-äquivalente Varianten teilen den Struktur-Fingerprint; ein erneutes Replay ist idempotent, eine geänderte Variante unter bekannter ID ein Konflikt; widersprüchliche Payload-Felder und eine Variante ohne Art werden abgewiesen.
 
 Varianten eines Problems werden als `ProblemVariant` mit Verweis auf das Ursprungsproblem geführt. Das dient der Robustheitsprüfung und der Leakage-Erkennung (F-11.08).
 
-- [ ] Varianten sind mit Ursprung und Art der Änderung gespeichert.
+- [x] Varianten sind mit Ursprung und Art der Änderung gespeichert.
 
 ### F-03.09 Import von Papers und Datensätzen
 
