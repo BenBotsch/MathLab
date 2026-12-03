@@ -2,15 +2,23 @@
 
 The knowledge graph is a projection in PostgreSQL, not a separate graph database (ARCH §17.2).
 A graph database is introduced only through an ADR with a performance measurement. This module
-holds the nodes, one row per object in ``knowledge_objects``. Typed relations follow in F-10.02.
+holds the nodes in ``knowledge_objects`` and the typed, directed relations between them in
+``knowledge_edges`` (ARCH §11.2; F-10.02).
 
 An object reuses the ID of the domain entity it describes, so a lemma is found under the same ID
 in the proof graph and in the knowledge graph (F-10.03). Every entry carries ``source_id``,
 ``proof_artifact_id`` and ``verification_status`` (ARCH §18.4). ``VERIFIED`` requires a proof
 artifact, both in the model and as a database constraint (invariant "no VERIFIED without proof").
 
-Objects are immutable. Adding an identical object again is a no-op, adding different content
-under an existing ID raises ``KnowledgeObjectConflictError``. A changed object is a new object.
+Every edge carries its relation type, direction (``from_object_id`` to ``to_object_id``), source
+document, proof artifact, provenance with conditions and version context (``Provenance``),
+verification status and an optional similarity or confidence measure in [0, 1]. An edge without
+provenance or verification status is rejected by the model and by the database. Both ends must be
+stored objects, and an edge never connects an object with itself.
+
+Objects and edges are immutable. Adding an identical one again is a no-op, adding different
+content under an existing ID raises ``KnowledgeObjectConflictError`` or
+``KnowledgeEdgeConflictError``. A changed entry is a new entry.
 """
 
 from enum import Enum
@@ -21,6 +29,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.primitives import JsonObject
+from mathlab.core.provenance import Provenance
 from mathlab.core.status import VerificationStatus
 
 
@@ -44,6 +53,24 @@ class ObjectClass(Enum):
     AGENT_RUN = "AgentRun"
 
 
+class Relation(Enum):
+    """The twelve typed relations of ARCH §11.2 and UI §6.2."""
+
+    USES_THEOREM = "USES_THEOREM"
+    DEPENDS_ON = "DEPENDS_ON"
+    IS_EQUIVALENT_TO = "IS_EQUIVALENT_TO"
+    IMPLIES = "IMPLIES"
+    GENERALIZES = "GENERALIZES"
+    IS_SPECIAL_CASE_OF = "IS_SPECIAL_CASE_OF"
+    USES_PROOF_METHOD = "USES_PROOF_METHOD"
+    HAS_COUNTEREXAMPLE = "HAS_COUNTEREXAMPLE"
+    PROVEN_BY = "PROVEN_BY"
+    SIMILAR_TO = "SIMILAR_TO"
+    DERIVED_FROM = "DERIVED_FROM"
+    REQUIRES_ASSUMPTION = "REQUIRES_ASSUMPTION"
+
+
+_RELATION_VALUES = ", ".join(f"'{r.value}'" for r in Relation)
 _CLASS_VALUES = ", ".join(f"'{c.value}'" for c in ObjectClass)
 _STATUS_VALUES = ", ".join(f"'{s.value}'" for s in VerificationStatus)
 
@@ -62,11 +89,38 @@ CREATE TABLE IF NOT EXISTS knowledge_objects (
 );
 
 CREATE INDEX IF NOT EXISTS knowledge_objects_class_idx ON knowledge_objects (object_class);
+
+CREATE TABLE IF NOT EXISTS knowledge_edges (
+    edge_id uuid PRIMARY KEY,
+    relation text NOT NULL CHECK (relation IN ({_RELATION_VALUES})),
+    from_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
+    to_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
+    source_id uuid NOT NULL,
+    proof_artifact_id uuid,
+    verification_status text NOT NULL CHECK (verification_status IN ({_STATUS_VALUES})),
+    provenance jsonb NOT NULL,
+    confidence double precision CHECK (confidence BETWEEN 0 AND 1),
+    created_at timestamptz NOT NULL,
+    CONSTRAINT knowledge_edges_no_self_loop CHECK (from_object_id <> to_object_id),
+    CONSTRAINT knowledge_edges_verified_needs_proof
+        CHECK (verification_status <> 'VERIFIED' OR proof_artifact_id IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS knowledge_edges_from_idx ON knowledge_edges (from_object_id);
+CREATE INDEX IF NOT EXISTS knowledge_edges_to_idx ON knowledge_edges (to_object_id);
 """
 
 
 class KnowledgeObjectConflictError(Exception):
     """An ``object_id`` was added again with content that differs from the stored object."""
+
+
+class KnowledgeEdgeConflictError(Exception):
+    """An ``edge_id`` was added again with content that differs from the stored edge."""
+
+
+class UnknownKnowledgeObjectError(LookupError):
+    """An edge refers to an object that is not stored."""
 
 
 class KnowledgeObject(BaseModel):
@@ -91,6 +145,39 @@ class KnowledgeObject(BaseModel):
             raise ValueError("a VERIFIED knowledge object needs a proof_artifact_id")
         return self
 
+
+class KnowledgeEdge(BaseModel):
+    """One typed, directed relation of the knowledge graph."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    edge_id: UUID
+    relation: Relation
+    from_object_id: UUID
+    to_object_id: UUID
+    source_id: UUID
+    proof_artifact_id: UUID | None
+    verification_status: VerificationStatus
+    provenance: Provenance
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _check(self) -> "KnowledgeEdge":
+        if self.from_object_id == self.to_object_id:
+            raise ValueError("an edge cannot connect an object with itself")
+        if self.verification_status is VerificationStatus.VERIFIED and (
+            self.proof_artifact_id is None
+        ):
+            raise ValueError("a VERIFIED knowledge edge needs a proof_artifact_id")
+        return self
+
+
+_EDGE_COLUMNS = (
+    "edge_id, relation, from_object_id, to_object_id, source_id, proof_artifact_id,"
+    " verification_status, provenance, confidence, created_at"
+)
+_EDGE_SELECT = _EDGE_COLUMNS.replace("provenance,", "provenance::text,")
 
 _COLUMNS = (
     "object_id, object_class, name, content, source_id, proof_artifact_id,"
@@ -157,6 +244,80 @@ class PostgresKnowledgeStore:
             ).fetchall()
         return [_from_row(row) for row in rows]
 
+    def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
+        """Store ``edge``; returns the stored edge.
+
+        Raises:
+            UnknownKnowledgeObjectError: If an end of ``edge`` is not stored.
+            KnowledgeEdgeConflictError: If ``edge_id`` is stored with different content.
+        """
+        try:
+            with psycopg.connect(self._conninfo) as conn:
+                inserted = conn.execute(
+                    f"INSERT INTO knowledge_edges ({_EDGE_COLUMNS})"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                    " ON CONFLICT (edge_id) DO NOTHING",
+                    (
+                        edge.edge_id,
+                        edge.relation.value,
+                        edge.from_object_id,
+                        edge.to_object_id,
+                        edge.source_id,
+                        edge.proof_artifact_id,
+                        edge.verification_status.value,
+                        Jsonb(edge.provenance.model_dump(mode="json")),
+                        edge.confidence,
+                        edge.created_at,
+                    ),
+                ).rowcount
+        except psycopg.errors.ForeignKeyViolation as error:
+            raise UnknownKnowledgeObjectError(
+                f"edge {edge.edge_id} refers to an object that is not stored"
+            ) from error
+        if inserted:
+            return edge
+        if self.get_edge(edge.edge_id) != edge:
+            raise KnowledgeEdgeConflictError(
+                f"knowledge edge {edge.edge_id} is already stored with different content"
+            )
+        return edge
+
+    def get_edge(self, edge_id: UUID) -> KnowledgeEdge | None:
+        """The stored edge with ``edge_id``, or ``None``."""
+        rows = self._edges("edge_id = %s", edge_id)
+        return rows[0] if rows else None
+
+    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
+        """Outgoing edges of ``object_id``, ordered by ``created_at`` and ``edge_id``."""
+        return self._edges("from_object_id = %s", object_id)
+
+    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
+        """Incoming edges of ``object_id``, ordered by ``created_at`` and ``edge_id``."""
+        return self._edges("to_object_id = %s", object_id)
+
+    def _edges(self, where: str, value: UUID) -> list[KnowledgeEdge]:
+        with psycopg.connect(self._conninfo) as conn:
+            rows = conn.execute(
+                f"SELECT {_EDGE_SELECT} FROM knowledge_edges WHERE {where}"
+                " ORDER BY created_at, edge_id",
+                (value,),
+            ).fetchall()
+        return [_edge_from_row(row) for row in rows]
+
+
+def _edge_from_row(row: tuple[object, ...]) -> KnowledgeEdge:
+    names = [c.strip() for c in _EDGE_COLUMNS.split(",")]
+    values = dict(zip(names, row, strict=True))
+    assert isinstance(values["provenance"], str)
+    return KnowledgeEdge.model_validate(
+        {
+            **values,
+            "relation": Relation(values["relation"]),
+            "verification_status": VerificationStatus(values["verification_status"]),
+            "provenance": Provenance.model_validate_json(values["provenance"]),
+        }
+    )
+
 
 def _from_row(row: tuple[object, ...]) -> KnowledgeObject:
     names = [c.strip() for c in _COLUMNS.split(",")]
@@ -172,8 +333,12 @@ def _from_row(row: tuple[object, ...]) -> KnowledgeObject:
 
 __all__ = [
     "SCHEMA_SQL",
+    "KnowledgeEdge",
+    "KnowledgeEdgeConflictError",
     "KnowledgeObject",
     "KnowledgeObjectConflictError",
     "ObjectClass",
     "PostgresKnowledgeStore",
+    "Relation",
+    "UnknownKnowledgeObjectError",
 ]

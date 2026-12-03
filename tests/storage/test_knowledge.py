@@ -14,12 +14,18 @@ import psycopg
 import pytest
 from pydantic import ValidationError
 
+from mathlab.core.levels import EpistemicLevel
+from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeEdgeConflictError,
     KnowledgeObject,
     KnowledgeObjectConflictError,
     ObjectClass,
     PostgresKnowledgeStore,
+    Relation,
+    UnknownKnowledgeObjectError,
 )
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
@@ -149,3 +155,120 @@ def test_database_rejects_verified_without_proof_and_unknown_class(
     for object_class, status in (("Lemma", "VERIFIED"), ("Hunch", "OPEN")):
         with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.CheckViolation):
             conn.execute(insert, (uuid4(), object_class, uuid4(), status))
+
+
+ARCH_11_2 = [
+    "USES_THEOREM",
+    "DEPENDS_ON",
+    "IS_EQUIVALENT_TO",
+    "IMPLIES",
+    "GENERALIZES",
+    "IS_SPECIAL_CASE_OF",
+    "USES_PROOF_METHOD",
+    "HAS_COUNTEREXAMPLE",
+    "PROVEN_BY",
+    "SIMILAR_TO",
+    "DERIVED_FROM",
+    "REQUIRES_ASSUMPTION",
+]
+
+PROVENANCE = Provenance(
+    source=SourceRef(kind=SourceKind.AGENT, identifier="tactic-generator"),
+    conditions=("n : Nat",),
+    epistemic_level=EpistemicLevel.CONJECTURED,
+    version_context=VersionContext(toolchain="lean 4", library_versions={"Mathlib": "abc123"}),
+)
+
+
+def edge(relation: Relation = Relation.DEPENDS_ON, **overrides: object) -> KnowledgeEdge:
+    fields: dict[str, object] = {
+        "edge_id": uuid4(),
+        "relation": relation,
+        "from_object_id": uuid4(),
+        "to_object_id": uuid4(),
+        "source_id": uuid4(),
+        "proof_artifact_id": None,
+        "verification_status": VerificationStatus.OPEN,
+        "provenance": PROVENANCE,
+        "confidence": None,
+        "created_at": NOW,
+    }
+    fields.update(overrides)
+    return KnowledgeEdge.model_validate(fields)
+
+
+def test_relations_match_arch_and_ui() -> None:
+    assert [r.value for r in Relation] == ARCH_11_2
+
+
+def test_edge_without_provenance_or_verification_status_is_rejected() -> None:
+    for missing in ("provenance", "verification_status", "source_id", "proof_artifact_id"):
+        data = edge().model_dump()
+        del data[missing]
+        with pytest.raises(ValidationError):
+            KnowledgeEdge.model_validate(data)
+
+
+def test_edge_invariants() -> None:
+    with pytest.raises(ValidationError, match="proof_artifact_id"):
+        edge(verification_status=VerificationStatus.VERIFIED)
+    node = uuid4()
+    with pytest.raises(ValidationError, match="itself"):
+        edge(from_object_id=node, to_object_id=node)
+    for confidence in (-0.1, 1.5):
+        with pytest.raises(ValidationError):
+            edge(confidence=confidence)
+    assert edge(relation=Relation.SIMILAR_TO, confidence=0.8).confidence == 0.8
+
+
+@needs_db
+def test_every_relation_round_trips_with_direction(store: PostgresKnowledgeStore) -> None:
+    lemma, theorem = store.add(obj()), store.add(obj(ObjectClass.THEOREM))
+    for relation in Relation:
+        stored = edge(
+            relation,
+            from_object_id=lemma.object_id,
+            to_object_id=theorem.object_id,
+            proof_artifact_id=uuid4(),
+            verification_status=VerificationStatus.VERIFIED,
+            confidence=0.5,
+        )
+        assert store.add_edge(stored) == stored
+        assert store.get_edge(stored.edge_id) == stored
+        assert stored in store.edges_from(lemma.object_id)
+        assert stored in store.edges_to(theorem.object_id)
+        assert stored not in store.edges_from(theorem.object_id)
+
+
+@needs_db
+def test_add_edge_is_idempotent_and_detects_conflicts(store: PostgresKnowledgeStore) -> None:
+    a, b = store.add(obj()), store.add(obj())
+    stored = edge(from_object_id=a.object_id, to_object_id=b.object_id)
+    store.add_edge(stored)
+    assert store.add_edge(stored) == stored
+    with pytest.raises(KnowledgeEdgeConflictError):
+        store.add_edge(stored.model_copy(update={"relation": Relation.IMPLIES}))
+    assert store.get_edge(uuid4()) is None
+
+
+@needs_db
+def test_edge_to_unknown_object_is_rejected(store: PostgresKnowledgeStore) -> None:
+    a = store.add(obj())
+    with pytest.raises(UnknownKnowledgeObjectError):
+        store.add_edge(edge(from_object_id=a.object_id))
+
+
+@needs_db
+def test_database_rejects_edge_without_provenance_or_status(
+    store: PostgresKnowledgeStore,
+) -> None:
+    assert URL is not None
+    a, b = store.add(obj()), store.add(obj())
+    insert = (
+        "INSERT INTO knowledge_edges (edge_id, relation, from_object_id, to_object_id,"
+        " source_id, verification_status, provenance, created_at)"
+        " VALUES (%s, 'IMPLIES', %s, %s, %s, %s, %s, now())"
+    )
+    for status, provenance in ((None, "{}"), ("OPEN", None), ("VERIFIED", "{}")):
+        with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.IntegrityError):
+            conn.execute(insert, (uuid4(), a.object_id, b.object_id, uuid4(), status, provenance))

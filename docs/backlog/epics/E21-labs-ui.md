@@ -20,7 +20,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-21.01 | Ansicht des Wissensgraphen | `todo` | P1 | M2 |
+| F-21.01 | Ansicht des Wissensgraphen | `ready` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `todo` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
@@ -36,7 +36,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 
 ### F-21.01 Ansicht des Wissensgraphen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.01, F-10.02, F-15.02
 - Quelle: UI §6, §6.1, §6.2, §19 (Cytoscape.js), §20 (Stufe 2, Kriterium 1), §21 (Epic UI-08)
 - Bearbeiter: offen · Nachweise: offen

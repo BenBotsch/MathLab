@@ -21,9 +21,9 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-10.01 | Objektklassen und Speicherschema | `done` | P0 | M2 |
-| F-10.02 | Typisierte Relationen mit Kantenattributen | `ready` | P0 | M2 |
-| F-10.03 | Aufnahme verifizierter Ergebnisse | `todo` | P0 | M2 |
-| F-10.04 | Vertrauensebenen und Quarantäne | `todo` | P0 | M3 |
+| F-10.02 | Typisierte Relationen mit Kantenattributen | `done` | P0 | M2 |
+| F-10.03 | Aufnahme verifizierter Ergebnisse | `ready` | P0 | M2 |
+| F-10.04 | Vertrauensebenen und Quarantäne | `ready` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `todo` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
 | F-10.07 | Positive Memory | `todo` | P1 | M3 |
@@ -49,19 +49,19 @@ Die 15 Objektklassen aus ARCH §11.1: `Problem`, `FormalStatement`, `Definition`
 
 ### F-10.02 Typisierte Relationen mit Kantenattributen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-10.01
 - Quelle: ARCH §11.2, §18.4; UI §6.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): add typed relations with edge attributes` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` gegen PostgreSQL 17.6 im Container (1406 passed, 34 übersprungen) und ohne Datenbank (1370 passed, 70 übersprungen). `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den geänderten Dateien. Kanten in `src/mathlab/storage/knowledge.py` (`Relation`, `KnowledgeEdge`, Tabelle `knowledge_edges`), Tests in `tests/storage/test_knowledge.py`. Belege: `Relation` entspricht ARCH §11.2 und UI §6.2. Das Modell lehnt eine Kante ohne `provenance`, `verification_status`, `source_id` oder `proof_artifact_id` ab, ebenso `VERIFIED` ohne Beweisartefakt, eine Schleife auf dasselbe Objekt und eine Konfidenz außerhalb von [0, 1]. Die Datenbank lehnt fehlenden Status, fehlende Provenienz und `VERIFIED` ohne Artefakt mit `IntegrityError` ab. Jede der zwölf Relationen wird mit Richtung gespeichert und über `edges_from` und `edges_to` gefunden. Erneutes Hinzufügen ist idempotent, abweichender Inhalt löst `KnowledgeEdgeConflictError` aus, eine Kante zu einem nicht gespeicherten Objekt `UnknownKnowledgeObjectError`. Annahmen: Bedingungen und Versionsstand liegen in der bestehenden `Provenance` (F-01.05) und werden als JSON gespeichert. `source_id` ist das Quelldokument, `proof_artifact_id` das Beweisartefakt. Dass `SIMILAR_TO` nie als Äquivalenz gilt, bleibt F-10.11.
 
 Die zwölf Relationen `USES_THEOREM`, `DEPENDS_ON`, `IS_EQUIVALENT_TO`, `IMPLIES`, `GENERALIZES`, `IS_SPECIAL_CASE_OF`, `USES_PROOF_METHOD`, `HAS_COUNTEREXAMPLE`, `PROVEN_BY`, `SIMILAR_TO`, `DERIVED_FROM` und `REQUIRES_ASSUMPTION`. Jede Kante trägt Relationstyp, Richtung, Quelldokument oder Beweisartefakt, Bedingungen, Provenienz, Verifikationsstatus, Versionsstand und gegebenenfalls ein Ähnlichkeits- oder Konfidenzmaß.
 
-- [ ] Eine Kante ohne Provenienz oder Verifikationsstatus wird abgelehnt.
-- [ ] Jeder Eintrag hat `source_id`, `proof_artifact_id` und `verification_status`.
+- [x] Eine Kante ohne Provenienz oder Verifikationsstatus wird abgelehnt.
+- [x] Jeder Eintrag hat `source_id`, `proof_artifact_id` und `verification_status`.
 
 ### F-10.03 Aufnahme verifizierter Ergebnisse
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-10.02, F-04.07
 - Quelle: ARCH §7.2 (Schritt 6), §7.4 (Schritt 3), §18.4, §22 (Schritt 8); UI §20 (Stufe 2, erstes Kriterium)
 - Bearbeiter: offen · Nachweise: offen
@@ -73,7 +73,7 @@ Verifizierte Lemmata und Beziehungen aus einem Run werden über eine geprüfte A
 
 ### F-10.04 Vertrauensebenen und Quarantäne
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M3
+- Status: `ready` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.02
 - Quelle: ARCH §11.2 (drei Vertrauensebenen), §21 (selbstverstärkende falsche Memory); UI §6.2, §6.3
 - Bearbeiter: offen · Nachweise: offen
