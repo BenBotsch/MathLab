@@ -104,4 +104,5 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/smoke"
-          uv run python -m mathlab.golden_suite --image mathlab-lean:ci \n            --artifacts "$RUNNER_TEMP/smoke" | tee -a "$GITHUB_STEP_SUMMARY"
+          uv run python -m mathlab.golden_suite --image mathlab-lean:ci \
+            --artifacts "$RUNNER_TEMP/smoke" | tee -a "$GITHUB_STEP_SUMMARY"
