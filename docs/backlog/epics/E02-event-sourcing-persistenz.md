@@ -29,7 +29,7 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.07 | Artefaktspeicher | `done` | P0 | M1 |
 | F-02.08 | Integrationstests für Reconnect und Absturz | `done` | P0 | M1 |
 | F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
-| F-02.10 | Ereignisse für Fortsetzen und Agentenende | `ready` | P1 | M2 |
+| F-02.10 | Ereignisse für Fortsetzen und Agentenende | `done` | P1 | M2 |
 | F-02.11 | Versionierte Datenbankmigrationen | `todo` | P1 | M2 |
 
 ## Features
@@ -167,15 +167,15 @@ Regeln für kompatible und inkompatible Änderungen an Eventschemas. Alte Ereign
 
 ### F-02.10 Ereignisse für Fortsetzen und Agentenende
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-02.05
 - Quelle: ARCH §9.4; UI §10.1 (Start / Pause / Resume / Stop)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(projections): take resume and agent end from their events` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy src tests` (nur die 13 bekannten Befunde aus F-00.10) und `uv run pytest` gegen PostgreSQL 17.6 im Container (1479 passed, 37 übersprungen). Die Ereignistypen `run.resumed` und `agent.status.changed` (Endstatus `FINISHED`, `FAILED`, `CANCELLED` mit Grund) hat bereits F-07.03 in Katalog und Referenz `docs/reference/event-types.md` aufgenommen; der Orchestrator schreibt sie. Umstellung in `src/mathlab/projections.py`: Ein Run bleibt von `run.paused` bis `run.resumed` pausiert, andere Ereignisse setzen ihn nicht mehr fort. Agenten übernehmen Pause, Fortsetzen und Ende aus `agent.status.changed`; `run.resumed` setzt pausierte Agenten fort, weil die Checkpoint-Suche (F-08.05) keine Agentenereignisse schreibt. `run.completed` schließt nur Agenten ohne Ende-Ereignis, etwa nach einem Absturz. Tests in `tests/test_projections.py`: `test_pause_lasts_until_run_resumed`, `test_agent_end_comes_from_its_status_event`, `test_resume_does_not_reopen_a_terminal_run`.
 
 Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein `run.resumed`, und `agent.started`, aber kein Ende-Ereignis für Agenten. Die Projektionen leiten Fortsetzen und Agentenende deshalb ab. Die fehlenden Ereignistypen werden ergänzt und die Projektionen auf sie umgestellt.
 
-- [ ] `run.resumed` und ein Ende-Ereignis für Agenten mit Endstatus stehen im Katalog und in der Referenz.
-- [ ] Run- und Agentenprojektion verwenden die neuen Ereignisse statt der Ableitung.
+- [x] `run.resumed` und ein Ende-Ereignis für Agenten mit Endstatus stehen im Katalog und in der Referenz.
+- [x] Run- und Agentenprojektion verwenden die neuen Ereignisse statt der Ableitung.
 
 ### F-02.11 Versionierte Datenbankmigrationen
 

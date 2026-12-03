@@ -84,21 +84,57 @@ def test_views_reflect_the_scenario() -> None:
     assert sum(m.events_by_type.values()) == len(log.events)
 
 
-def test_pause_and_continue() -> None:
+def test_pause_lasts_until_run_resumed() -> None:
     log = Log()
+    execution = str(uuid4())
     log.add(
-        "agent.started",
-        {"agent_id": "prover", "agent_version": "1", "execution_id": str(uuid4())},
+        "agent.started", {"agent_id": "prover", "agent_version": "1", "execution_id": execution}
     )
     log.add("run.paused", {"reason": "budget"})
     paused = rebuild(log.events)
     assert paused.runs[log.run_id].status is RunStatus.PAUSED
     assert paused.runs[log.run_id].pause_reason == "budget"
     assert paused.agents[log.run_id]["prover"].status is AgentStatus.PAUSED
+    # Events during the pause are no resume (F-02.10).
+    log.add(
+        "agent.status.changed",
+        {"agent_id": "prover", "execution_id": execution, "status": "PAUSED"},
+        agent_id="prover",
+    )
     log.add("hypothesis.created", {"hypothesis_id": str(uuid4()), "statement": "p"})
+    still = rebuild(log.events)
+    assert still.runs[log.run_id].status is RunStatus.PAUSED
+    assert still.runs[log.run_id].pause_reason == "budget"
+    assert still.agents[log.run_id]["prover"].status is AgentStatus.PAUSED
+    log.add("run.resumed", {})
     resumed = rebuild(log.events)
     assert resumed.runs[log.run_id].status is RunStatus.RUNNING
+    assert resumed.runs[log.run_id].pause_reason is None
     assert resumed.agents[log.run_id]["prover"].status is AgentStatus.RUNNING
+
+
+def test_agent_end_comes_from_its_status_event() -> None:
+    log = Log()
+    done, open_ = str(uuid4()), str(uuid4())
+    log.add("agent.started", {"agent_id": "done", "agent_version": "1", "execution_id": done})
+    log.add("agent.started", {"agent_id": "open", "agent_version": "1", "execution_id": open_})
+    log.add(
+        "agent.status.changed",
+        {"agent_id": "done", "execution_id": done, "status": "FINISHED"},
+        agent_id="done",
+    )
+    log.add("run.completed", {"final_status": "CANCELLED"})
+    agents = rebuild(log.events).agents[log.run_id]
+    assert agents["done"].status is AgentStatus.FINISHED
+    # Without an end event, e.g. after a backend crash, run.completed closes the agent.
+    assert agents["open"].status is AgentStatus.CANCELLED
+
+
+def test_resume_does_not_reopen_a_terminal_run() -> None:
+    log = Log()
+    log.add("run.completed", {"final_status": "COMPLETED"})
+    log.add("run.resumed", {})
+    assert rebuild(log.events).runs[log.run_id].status is RunStatus.COMPLETED
 
 
 def test_terminal_run_stays_terminal() -> None:

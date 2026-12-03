@@ -9,12 +9,15 @@ Projections only read facts that events carry. A node or step becomes ``VERIFIED
 through ``proof.step.verified`` or ``proof.completed``, whose payloads require a
 ``verification_result_id`` (WORKFLOW invariant "no VERIFIED without proof").
 
-Assumptions until the event catalogue grows (F-02.10): there is no ``run.resumed`` event,
-so a later event of a paused run sets it back to ``RUNNING``. An agent that crashes or is
-cancelled reports ``agent.status.changed`` (F-07.03); the agent view keeps that status and its
-reason, together with the last event the agent wrote before, so a crash shows its last known
-activity (UI §18.2; F-14.07). Agents still running take their final status from
-``run.completed``. Projections live in memory;
+Status changes come only from the events that state them (F-02.10). A run is ``PAUSED`` from
+``run.paused`` until ``run.resumed``; other events in between, such as agents reporting their
+pause, leave it paused. An agent's status comes from ``agent.status.changed`` (F-07.03), which
+the orchestrator writes for every pause, resume and end (``FINISHED``, ``FAILED``,
+``CANCELLED``), together with its reason. ``run.paused`` and ``run.resumed`` also move the
+agents of the run, because a pause by the checkpointed search (F-08.05) has no per-agent event.
+The view keeps the last event the agent wrote, so a crash shows its last known activity (UI
+§18.2; F-14.07). ``run.completed`` closes only agents without an end event, e.g. after a
+backend crash (F-14.22). Projections live in memory;
 ``mathlab.storage.snapshots`` persists them per run (F-02.06).
 """
 
@@ -41,6 +44,7 @@ from mathlab.core.event_types import (
     RunCompleted,
     RunCreated,
     RunPaused,
+    RunResumed,
     validate_payload,
 )
 from mathlab.core.run import RunStatus
@@ -150,12 +154,14 @@ class RunStateProjection:
         payload = validate_payload(event)
         current = self._runs.get(event.run_id)
         status, reason = RunStatus.RUNNING, None
+        if current is not None:
+            status, reason = current.status, current.pause_reason
         if isinstance(payload, RunPaused):
             status, reason = RunStatus.PAUSED, payload.reason
+        elif isinstance(payload, RunResumed) and status is RunStatus.PAUSED:
+            status, reason = RunStatus.RUNNING, None
         elif isinstance(payload, RunCompleted):
-            status = payload.final_status
-        elif current is not None and current.status not in (RunStatus.RUNNING, RunStatus.PAUSED):
-            status = current.status  # terminal stays terminal
+            status, reason = payload.final_status, None
         created = payload if isinstance(payload, RunCreated) else None
         if created is None and current is not None:
             created = current.created
@@ -261,12 +267,11 @@ class AgentStateProjection:
             )
         elif isinstance(payload, RunPaused):
             agents = _move(agents, {AgentStatus.RUNNING}, AgentStatus.PAUSED)
+        elif isinstance(payload, RunResumed):
+            agents = _move(agents, {AgentStatus.PAUSED}, AgentStatus.RUNNING)
         elif isinstance(payload, RunCompleted):
             final = _FINAL_AGENT_STATUS[payload.final_status]
             agents = _move(agents, {AgentStatus.RUNNING, AgentStatus.PAUSED}, final)
-        elif any(a.status is AgentStatus.PAUSED for a in agents.values()):
-            # The run continues without a resume event, see module docstring.
-            agents = _move(agents, {AgentStatus.PAUSED}, AgentStatus.RUNNING)
         elif event.agent_id not in agents:
             return
         if event.agent_id in agents and not isinstance(payload, AgentStatusChanged):
