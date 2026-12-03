@@ -74,7 +74,7 @@ def obj(object_class: ObjectClass = ObjectClass.LEMMA, **overrides: object) -> K
         "name": "odd_add_odd",
         "content": {"lean": "theorem odd_add_odd : True := trivial"},
         "source_id": uuid4(),
-        "proof_artifact_id": uuid4(),
+        "proof_artifact_id": "sha256:" + uuid4().hex,
         "verification_status": VerificationStatus.VERIFIED,
         "created_at": NOW,
     }
@@ -229,7 +229,7 @@ def test_every_relation_round_trips_with_direction(store: PostgresKnowledgeStore
             relation,
             from_object_id=lemma.object_id,
             to_object_id=theorem.object_id,
-            proof_artifact_id=uuid4(),
+            proof_artifact_id="sha256:" + uuid4().hex,
             verification_status=VerificationStatus.VERIFIED,
             confidence=0.5,
         )

@@ -7,7 +7,9 @@ holds the nodes in ``knowledge_objects`` and the typed, directed relations betwe
 
 An object reuses the ID of the domain entity it describes, so a lemma is found under the same ID
 in the proof graph and in the knowledge graph (F-10.03). Every entry carries ``source_id``,
-``proof_artifact_id`` and ``verification_status`` (ARCH §18.4). ``VERIFIED`` requires a proof
+``proof_artifact_id`` and ``verification_status`` (ARCH §18.4). ``proof_artifact_id`` is the
+content hash of the proof artifact in the artifact store (``ArtifactRef``, ADR-0006), e.g. the
+archive manifest of the verification result (F-04.07). ``VERIFIED`` requires a proof
 artifact, both in the model and as a database constraint (invariant "no VERIFIED without proof").
 
 Every edge carries its relation type, direction (``from_object_id`` to ``to_object_id``), source
@@ -28,7 +30,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from mathlab.core.primitives import JsonObject
+from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import Provenance
 from mathlab.core.status import VerificationStatus
 
@@ -81,7 +83,7 @@ CREATE TABLE IF NOT EXISTS knowledge_objects (
     name text NOT NULL CHECK (name <> ''),
     content jsonb NOT NULL,
     source_id uuid NOT NULL,
-    proof_artifact_id uuid,
+    proof_artifact_id text CHECK (proof_artifact_id <> ''),
     verification_status text NOT NULL CHECK (verification_status IN ({_STATUS_VALUES})),
     created_at timestamptz NOT NULL,
     CONSTRAINT knowledge_objects_verified_needs_proof
@@ -96,7 +98,7 @@ CREATE TABLE IF NOT EXISTS knowledge_edges (
     from_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
     to_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
     source_id uuid NOT NULL,
-    proof_artifact_id uuid,
+    proof_artifact_id text CHECK (proof_artifact_id <> ''),
     verification_status text NOT NULL CHECK (verification_status IN ({_STATUS_VALUES})),
     provenance jsonb NOT NULL,
     confidence double precision CHECK (confidence BETWEEN 0 AND 1),
@@ -133,7 +135,7 @@ class KnowledgeObject(BaseModel):
     name: str = Field(min_length=1)
     content: JsonObject = Field(default_factory=dict)
     source_id: UUID
-    proof_artifact_id: UUID | None
+    proof_artifact_id: ArtifactRef | None = Field(min_length=1)
     verification_status: VerificationStatus
     created_at: AwareDatetime
 
@@ -156,7 +158,7 @@ class KnowledgeEdge(BaseModel):
     from_object_id: UUID
     to_object_id: UUID
     source_id: UUID
-    proof_artifact_id: UUID | None
+    proof_artifact_id: ArtifactRef | None = Field(min_length=1)
     verification_status: VerificationStatus
     provenance: Provenance
     confidence: float | None = Field(default=None, ge=0, le=1)

@@ -22,11 +22,11 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | --- | --- | --- | --- | --- |
 | F-10.01 | Objektklassen und Speicherschema | `done` | P0 | M2 |
 | F-10.02 | Typisierte Relationen mit Kantenattributen | `done` | P0 | M2 |
-| F-10.03 | Aufnahme verifizierter Ergebnisse | `ready` | P0 | M2 |
+| F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `ready` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `todo` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
-| F-10.07 | Positive Memory | `todo` | P1 | M3 |
+| F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `todo` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `todo` | P1 | M3 |
@@ -61,15 +61,15 @@ Die zwölf Relationen `USES_THEOREM`, `DEPENDS_ON`, `IS_EQUIVALENT_TO`, `IMPLIES
 
 ### F-10.03 Aufnahme verifizierter Ergebnisse
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-10.02, F-04.07
 - Quelle: ARCH §7.2 (Schritt 6), §7.4 (Schritt 3), §18.4, §22 (Schritt 8); UI §20 (Stufe 2, erstes Kriterium)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): ingest verified lemmas and dependencies from a run` auf `develop`. Am 2026-12-03 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` gegen PostgreSQL 17.6 im Container (1415 passed, 34 übersprungen) und ohne Datenbank (1378 passed, 71 übersprungen). `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den geänderten Dateien. Aufnahme in `src/mathlab/knowledge_ingest.py` (`ingest_run`), Tests in `tests/test_knowledge_ingest.py`. Belege: In einem Run mit `proof.verification.failed` und `run.completed` FAILED werden beide verifizierten Lemmata und ihre `DEPENDS_ON`-Beziehung aufgenommen, das unverifizierte Lemma nicht. Jedes Lemma steht unter derselben ID als Knoten in `ProofGraphProjection` und als Objekt im Wissensgraphen. Jeder neue Eintrag erzeugt `knowledge.updated` mit `parent_event_id` auf das auslösende Ereignis. Eine zweite Aufnahme ändert nichts, auch gegen PostgreSQL. Keine Agentenrolle darf `knowledge.updated` schreiben (`check_emit` für alle Rollen), und `AgentContext` hat keinen Zugang zum Wissensspeicher. Entscheidungen des Benutzers vom 2026-12-03: `proof_artifact_id` ist in Objekten und Kanten der Content-Hash (`ArtifactRef`, ADR-0006) statt einer UUID; die Spalten aus F-10.01 und F-10.02 sind entsprechend `text`. `lemma_id` ist die `proof_node_id` des Lemma-Zielknotens im Proof Graph. Annahmen: Ein `lemma.verified` ohne Archivmanifest (vor F-04.08) wird übersprungen und im Bericht genannt, weil `VERIFIED` ein Beweisartefakt braucht. Die Kante übernimmt das Beweisartefakt des abhängigen Lemmas, Toolchain und Bibliotheksstände übergibt der Aufrufer. Wer `ingest_run` nach einem Run aufruft, regelt F-09.06.
 
 Verifizierte Lemmata und Beziehungen aus einem Run werden über eine geprüfte API in den Graphen geschrieben, unabhängig davon, ob der Gesamtbeweis gelang. Erzeugt `knowledge.updated`.
 
-- [ ] Ein verifiziertes Lemma ist zwischen Proof Graph und Wissensgraph über dieselbe ID auffindbar.
-- [ ] Agenten können den Graphen nicht direkt beschreiben.
+- [x] Ein verifiziertes Lemma ist zwischen Proof Graph und Wissensgraph über dieselbe ID auffindbar.
+- [x] Agenten können den Graphen nicht direkt beschreiben.
 
 ### F-10.04 Vertrauensebenen und Quarantäne
 
@@ -115,7 +115,7 @@ Die fünf Stufen aus ARCH §11.3 als Pipeline.
 
 ### F-10.07 Positive Memory
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03
 - Quelle: ARCH §11.5
 - Bearbeiter: offen · Nachweise: offen

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-301 Features in 26 Epics. Erledigt sind 144 von 301.
+301 Features in 26 Epics. Erledigt sind 145 von 301.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 101 |
+| `todo` | 100 |
 | `ready` | 56 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 144 |
+| `done` | 145 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -32,7 +32,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 9/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 7 | 1 | `in-progress` | 6/13 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 4 | 1 | `in-progress` | 2/12 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 4 | 1 | `in-progress` | 3/12 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 5/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `in-progress` | 1/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-10.03](epics/E10-wissensgraph.md#f-1003-aufnahme-verifizierter-ergebnisse) | Aufnahme verifizierter Ergebnisse | P0 | M2 |
 | [F-12.01](epics/E12-metriken-lernen.md#f-1201-metrikebenen) | Metrikebenen | P0 | M2 |
 | [F-15.11](epics/E15-research-shell.md#f-1511-research-overview) | Research Overview | P0 | M2 |
 | [F-00.06](epics/E00-projektfundament.md#f-0006-fachliche-ci-gates) | Fachliche CI-Gates | P1 | M2 |
@@ -106,6 +105,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
 | [F-10.04](epics/E10-wissensgraph.md#f-1004-vertrauensebenen-und-quarantäne) | Vertrauensebenen und Quarantäne | P0 | M3 |
+| [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
@@ -126,7 +126,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 36 | 4 | 30 | 2 |
-| [M3](ROADMAP.md#m3) | 13 | 3 | 10 | 0 |
+| [M3](ROADMAP.md#m3) | 12 | 3 | 9 | 0 |
 | [M4](ROADMAP.md#m4) | 14 | 1 | 13 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |
 | [M6](ROADMAP.md#m6) | 23 | 0 | 11 | 12 |

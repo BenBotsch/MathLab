@@ -1,0 +1,184 @@
+"""Ingest verified results of a run into the knowledge graph (ARCH §7.2, §7.4, §18.4; F-10.03).
+
+``ingest_run`` reads the events of one run and writes every lemma the checker confirmed
+(``lemma.verified`` with archive manifest) as a ``Lemma`` object, plus every ``DEPENDS_ON``
+relation of the proof graph between two such lemmas as a ``DEPENDS_ON`` edge. It does so whether
+or not the main proof succeeded: a verified lemma stays verified when the main goal is open
+(ARCH §7.2 step 6). Each newly added entry is announced with ``knowledge.updated`` in the run.
+
+The lemma keeps its ID: ``lemma_id`` is the ``proof_node_id`` of the lemma's goal node in the
+proof graph, so the lemma is found under the same ID in both graphs. The proof artifact is the
+archive manifest of the verification result. A ``lemma.verified`` without manifest (payloads
+before F-04.08) is skipped and reported, because a ``VERIFIED`` entry needs a proof artifact.
+
+This module is the only writer of the knowledge graph. Agents reach it neither through
+``AgentContext`` nor through events: no agent role may write ``knowledge.updated``
+(``mathlab.permissions``), and the ingestion reads only ``lemma.verified``, which only the
+``VERIFICATION`` role writes.
+
+Re-ingesting a run changes nothing. Object and edge IDs come from the lemma and node IDs, event
+IDs are derived deterministically, and both stores are idempotent.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
+from uuid import UUID, uuid5
+
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    KnowledgeUpdated,
+    LemmaDiscovered,
+    LemmaVerified,
+    ProofRelationAdded,
+    validate_payload,
+)
+from mathlab.core.levels import EpistemicLevel
+from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
+from mathlab.core.status import VerificationStatus
+from mathlab.storage.events import EventDraft
+from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass, Relation
+
+_NAMESPACE = UUID("6f1c2a52-6a3e-4f0e-9d43-3c1b5e0f7a10")
+"""Namespace for the deterministic IDs of edges and ``knowledge.updated`` events."""
+
+
+class RunEvents(Protocol):
+    """Reading and appending side of ``PostgresEventStore``."""
+
+    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]: ...
+
+    def append(self, draft: EventDraft) -> EventEnvelope: ...
+
+
+class KnowledgeSink(Protocol):
+    """Writing side of ``PostgresKnowledgeStore``."""
+
+    def add(self, obj: KnowledgeObject) -> KnowledgeObject: ...
+
+    def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge: ...
+
+
+@dataclass(frozen=True)
+class IngestReport:
+    """What one ingestion wrote; ``skipped`` lists verified lemmas without proof artifact."""
+
+    lemma_ids: tuple[UUID, ...] = ()
+    edge_ids: tuple[UUID, ...] = ()
+    skipped: tuple[UUID, ...] = field(default=())
+
+
+def ingest_run(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    run_id: UUID,
+    version_context: VersionContext,
+) -> IngestReport:
+    """Write the verified lemmas and their dependencies of ``run_id`` into the knowledge graph.
+
+    Args:
+        events: Event store of the run; ``knowledge.updated`` is appended there.
+        knowledge: Knowledge store.
+        run_id: The run to ingest.
+        version_context: Toolchain and library versions of the checker that verified the run.
+
+    Raises:
+        KnowledgeObjectConflictError: If a lemma ID is stored with other content, e.g. from
+            another run.
+    """
+    log = events.read(run_id)
+    names: dict[UUID, str] = {}
+    verified: dict[UUID, tuple[EventEnvelope, LemmaVerified]] = {}
+    relations: list[tuple[EventEnvelope, ProofRelationAdded]] = []
+    for event in log:
+        payload = validate_payload(event)
+        if isinstance(payload, LemmaDiscovered):
+            names.setdefault(payload.lemma_id, payload.name)
+        elif isinstance(payload, LemmaVerified):
+            verified.setdefault(payload.lemma_id, (event, payload))
+        elif isinstance(payload, ProofRelationAdded) and payload.relation == "DEPENDS_ON":
+            relations.append((event, payload))
+
+    lemmas: dict[UUID, KnowledgeObject] = {}
+    announcements: list[tuple[EventEnvelope, UUID, str]] = []
+    skipped: list[UUID] = []
+    for lemma_id, (event, payload) in verified.items():
+        if payload.artifact is None:
+            skipped.append(lemma_id)
+            continue
+        lemma = knowledge.add(
+            KnowledgeObject(
+                object_id=lemma_id,
+                object_class=ObjectClass.LEMMA,
+                name=names.get(lemma_id, str(lemma_id)),
+                content={"verification_result_id": str(payload.verification_result_id)},
+                source_id=run_id,
+                proof_artifact_id=payload.artifact,
+                verification_status=VerificationStatus.VERIFIED,
+                created_at=event.timestamp,
+            )
+        )
+        lemmas[lemma_id] = lemma
+        announcements.append((event, lemma_id, ObjectClass.LEMMA.value))
+
+    edges: list[UUID] = []
+    seen: set[tuple[UUID, UUID]] = set()
+    for event, relation in relations:
+        source, target = lemmas.get(relation.source_id), lemmas.get(relation.target_node_id)
+        if source is None or target is None or source.object_id == target.object_id:
+            continue
+        if (source.object_id, target.object_id) in seen:
+            continue
+        seen.add((source.object_id, target.object_id))
+        _, source_payload = verified[source.object_id]
+        edge = knowledge.add_edge(
+            KnowledgeEdge(
+                edge_id=uuid5(_NAMESPACE, f"edge:{run_id}:{source.object_id}:{target.object_id}"),
+                relation=Relation.DEPENDS_ON,
+                from_object_id=source.object_id,
+                to_object_id=target.object_id,
+                source_id=run_id,
+                proof_artifact_id=source.proof_artifact_id,
+                verification_status=VerificationStatus.VERIFIED,
+                provenance=Provenance(
+                    source=SourceRef(
+                        kind=SourceKind.VERIFIER,
+                        identifier=str(source_payload.verification_result_id),
+                    ),
+                    epistemic_level=EpistemicLevel.FORMALLY_VERIFIED,
+                    verification_result_id=source_payload.verification_result_id,
+                    artifact=source.proof_artifact_id,
+                    version_context=version_context,
+                ),
+                created_at=max(event.timestamp, source.created_at, target.created_at),
+            )
+        )
+        edges.append(edge.edge_id)
+        announcements.append((event, edge.edge_id, "KnowledgeEdge"))
+
+    _announce(events, run_id, announcements)
+    return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped))
+
+
+def _announce(
+    events: RunEvents, run_id: UUID, entries: Sequence[tuple[EventEnvelope, UUID, str]]
+) -> None:
+    for cause, entity_id, entity_type in entries:
+        events.append(
+            EventDraft(
+                event_id=uuid5(_NAMESPACE, f"knowledge.updated:{run_id}:{entity_id}"),
+                timestamp=cause.timestamp,
+                type="knowledge.updated",
+                schema_version=1,
+                run_id=run_id,
+                trace_id=cause.trace_id,
+                problem_id=cause.problem_id,
+                parent_event_id=cause.event_id,
+                payload=KnowledgeUpdated(
+                    entity_id=entity_id, entity_type=entity_type, entity_version=1
+                ).model_dump(mode="json"),
+            )
+        )
+
+
+__all__ = ["IngestReport", "KnowledgeSink", "RunEvents", "ingest_run"]

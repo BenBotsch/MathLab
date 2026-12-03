@@ -1,0 +1,210 @@
+"""Ingest verified results into the knowledge graph (F-10.03)."""
+
+import os
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import validate_payload
+from mathlab.core.provenance import VersionContext
+from mathlab.core.status import VerificationStatus
+from mathlab.knowledge_ingest import ingest_run
+from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
+from mathlab.projections import ProofGraphProjection
+from mathlab.storage.events import EventDraft, PostgresEventStore
+from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeObject,
+    KnowledgeObjectConflictError,
+    ObjectClass,
+    PostgresKnowledgeStore,
+    Relation,
+)
+from mathlab.testing.events import Log
+
+URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
+VERSIONS = VersionContext(toolchain="lean v4.36.0", library_versions={"Mathlib": "fc4f59e5"})
+
+
+class MemoryEvents:
+    """Event store in memory with the dedup semantics of ``PostgresEventStore``."""
+
+    def __init__(self, events: list[EventEnvelope]) -> None:
+        self.events = list(events)
+
+    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]:
+        return [e for e in self.events if e.run_id == run_id and e.sequence > after_sequence]
+
+    def append(self, draft: EventDraft) -> EventEnvelope:
+        for e in self.events:
+            if e.event_id == draft.event_id:
+                assert e.model_dump(exclude={"sequence"}) == draft.model_dump()
+                return e
+        event = EventEnvelope(**dict(draft), sequence=len(self.read(draft.run_id)) + 1)
+        validate_payload(event)
+        self.events.append(event)
+        return event
+
+    def of_type(self, type_: str) -> list[EventEnvelope]:
+        return [e for e in self.events if e.type == type_]
+
+
+class MemoryKnowledge:
+    def __init__(self) -> None:
+        self.objects: dict[UUID, KnowledgeObject] = {}
+        self.edges: dict[UUID, KnowledgeEdge] = {}
+
+    def add(self, obj: KnowledgeObject) -> KnowledgeObject:
+        if self.objects.setdefault(obj.object_id, obj) != obj:
+            raise KnowledgeObjectConflictError(str(obj.object_id))
+        return obj
+
+    def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
+        assert edge.from_object_id in self.objects and edge.to_object_id in self.objects
+        assert self.edges.setdefault(edge.edge_id, edge) == edge
+        return edge
+
+
+def artifact() -> str:
+    return "sha256:" + uuid4().hex * 2
+
+
+def lemma(log: Log, name: str, *, verified: bool = True, manifest: bool = True) -> UUID:
+    """A lemma as goal node of the proof graph; its ``lemma_id`` is the node ID."""
+    lemma_id = uuid4()
+    log.add("proof.goal.created", {"proof_node_id": str(lemma_id), "goal": name})
+    log.add("lemma.discovered", {"lemma_id": str(lemma_id), "name": name})
+    if verified:
+        payload: dict[str, Any] = {
+            "lemma_id": str(lemma_id),
+            "verification_result_id": str(uuid4()),
+        }
+        if manifest:
+            payload["artifact"] = artifact()
+        log.add("lemma.verified", payload, agent_id="verifier")
+    return lemma_id
+
+
+def failed_run() -> tuple[Log, dict[str, UUID]]:
+    """Two verified lemmas, one depending on the other, an unverified one; main proof fails."""
+    log = Log()
+    ids = {
+        "base": lemma(log, "odd_add_odd"),
+        "main": lemma(log, "sum_odd_eq_sq"),
+        "open": lemma(log, "open_lemma", verified=False),
+    }
+    for source, target in (("main", "base"), ("main", "base"), ("main", "open")):
+        log.add(
+            "proof.relation.added",
+            {
+                "relation": "DEPENDS_ON",
+                "source_id": str(ids[source]),
+                "target_node_id": str(ids[target]),
+            },
+        )
+    log.add(
+        "proof.verification.failed",
+        {"attempt_id": str(uuid4()), "failure_code": "INVALID_INFERENCE", "message": "open goal"},
+    )
+    log.add("run.completed", {"final_status": "FAILED"})
+    return log, ids
+
+
+def test_verified_lemmas_are_ingested_although_the_main_proof_failed() -> None:
+    log, ids = failed_run()
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    assert set(report.lemma_ids) == {ids["base"], ids["main"]}
+    assert set(knowledge.objects) == {ids["base"], ids["main"]}
+    base = knowledge.objects[ids["base"]]
+    assert base.object_class is ObjectClass.LEMMA
+    assert base.name == "odd_add_odd"
+    assert base.verification_status is VerificationStatus.VERIFIED
+    assert base.source_id == log.run_id
+    assert base.proof_artifact_id is not None
+    [edge] = knowledge.edges.values()
+    assert (edge.relation, edge.from_object_id, edge.to_object_id) == (
+        Relation.DEPENDS_ON,
+        ids["main"],
+        ids["base"],
+    )
+    assert edge.provenance.verification_result_id is not None
+    assert edge.proof_artifact_id == knowledge.objects[ids["main"]].proof_artifact_id
+
+
+def test_lemma_is_found_under_the_same_id_in_proof_graph_and_knowledge_graph() -> None:
+    log, ids = failed_run()
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    graph = ProofGraphProjection()
+    for event in events.read(log.run_id):
+        graph.apply(event)
+    proof_nodes = graph.state()[log.run_id].nodes
+    for lemma_id in (ids["base"], ids["main"]):
+        assert lemma_id in proof_nodes
+        assert knowledge.objects[lemma_id].object_id == lemma_id
+
+
+def test_every_new_entry_is_announced_with_knowledge_updated() -> None:
+    log, ids = failed_run()
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    updates = events.of_type("knowledge.updated")
+    announced = {(e.payload["entity_id"], e.payload["entity_type"]) for e in updates}
+    assert announced == {
+        (str(ids["base"]), "Lemma"),
+        (str(ids["main"]), "Lemma"),
+        (str(report.edge_ids[0]), "KnowledgeEdge"),
+    }
+    assert all(e.agent_id is None and e.parent_event_id is not None for e in updates)
+
+
+def test_reingesting_a_run_changes_nothing() -> None:
+    log, _ = failed_run()
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    first = ingest_run(events, knowledge, log.run_id, VERSIONS)
+    count = len(events.events)
+    assert ingest_run(events, knowledge, log.run_id, VERSIONS) == first
+    assert len(events.events) == count
+
+
+def test_verified_lemma_without_manifest_is_skipped() -> None:
+    log = Log()
+    old = lemma(log, "old_payload", manifest=False)
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+    assert report.skipped == (old,)
+    assert knowledge.objects == {}
+    assert events.of_type("knowledge.updated") == []
+
+
+@pytest.mark.parametrize("role", list(AgentRole))
+def test_no_agent_role_may_write_the_knowledge_graph(role: AgentRole) -> None:
+    with pytest.raises(PermissionDeniedError):
+        check_emit(role, "any-agent", "knowledge.updated")
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_ingestion_against_postgres() -> None:
+    assert URL is not None
+    events, knowledge = PostgresEventStore(URL), PostgresKnowledgeStore(URL)
+    events.migrate()
+    knowledge.migrate()
+    log, ids = failed_run()
+    for e in log.events:
+        events.append(EventDraft(**e.model_dump(exclude={"sequence"})))
+
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+    assert ingest_run(events, knowledge, log.run_id, VERSIONS) == report
+
+    stored = knowledge.get(ids["base"])
+    assert stored is not None and stored.verification_status is VerificationStatus.VERIFIED
+    assert [e.edge_id for e in knowledge.edges_from(ids["main"])] == list(report.edge_ids)
+    updates = [e for e in events.read(log.run_id) if e.type == "knowledge.updated"]
+    assert len(updates) == 3
