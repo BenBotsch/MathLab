@@ -36,6 +36,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.14 | Reproduktion mit Nachprüfung | `ready` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
+| F-04.17 | Revalidierung beim Start des Prüfdienstes | `todo` | P1 | M2 |
 
 ## Features
 
@@ -234,3 +235,15 @@ F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufger
 
 - [x] Eine bereits geprüfte Beweispflicht wird ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
 - [x] Ein zur Revalidierung markierter Eintrag führt zu einer neuen Prüfung.
+
+### F-04.17 Revalidierung beim Start des Prüfdienstes
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.15
+- Quelle: ARCH §18.4 (abhängige Proof-Zertifikate nachprüfen)
+- Bearbeiter: offen · Nachweise: offen
+
+`revalidate` (F-04.15) markiert und prüft veraltete Cache-Einträge, wird aber noch von keinem Dienst aufgerufen, weil kein Prüfdienst mit eigenem Verifikations-Cache startet. Der Prüfdienst erhält einen Cache, liest beim Start die `Dependencies` aus `lean/lake-manifest.json` und ruft `revalidate` auf. Der Bericht wird geloggt; geänderte Urteile werden sichtbar gemeldet.
+
+- [ ] Nach einem Wechsel der Mathlib-Revision markiert und prüft der Dienststart alle betroffenen Einträge ohne manuellen Schritt.
+- [ ] Geänderte und gescheiterte Nachprüfungen erscheinen im Log des Dienststarts.
