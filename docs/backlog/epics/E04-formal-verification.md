@@ -33,7 +33,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.11 | Spike Lean-Interaktionsschicht | `done` | P0 | M1 |
 | F-04.12 | Kontrolliert äquivalente Zielform | `done` | P1 | M2 |
 | F-04.13 | Von Lean unabhängiger Kernel-Checker | `ready` | P1 | M2 |
-| F-04.14 | Reproduktion mit Nachprüfung | `ready` | P1 | M2 |
+| F-04.14 | Reproduktion mit Nachprüfung | `done` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `todo` | P1 | M2 |
@@ -202,15 +202,15 @@ Bei hohem Schutzbedarf wird ein verifizierter Beweis zusätzlich von einem Kerne
 
 ### F-04.14 Reproduktion mit Nachprüfung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.06, F-04.07
 - Quelle: ARCH §7.3 (Schritte 4 und 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `reproduce_check` in `src/mathlab/engines/verification_archive.py` wiederholt die archivierte Prüfung und, falls archiviert, die Nachprüfung mit `leanchecker` im selben Modus (`fresh` aus dem archivierten `RecheckReport`). Die `Reproduction` enthält die reproduzierte Antwort mit angewandter neuer Nachprüfung, Axiomreport, archivierten und neuen `RecheckReport` sowie `recheck_matches`. Eine gescheiterte erneute Nachprüfung verwirft den reproduzierten Beweis wie im `LeanChecker`. Eine Prüfung ohne archivierte Nachprüfung (erste Prüfung schon abgelehnt) wird ohne Nachprüfung reproduziert. `reproduce` bleibt unverändert. Tests in `tests/test_verification_archive.py` (5 neue, davon 1 gegen den Container). `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB 1535 bestanden, 40 übersprungen; Archiv- und Referenztests mit Lean-Image 13 bestanden; Schema-Prüfung ohne inkompatible Änderung.
 
 `reproduce` (F-04.07) wiederholt bisher nur die erste Lean-Prüfung. Die Reproduktion führt künftig auch die archivierte Nachprüfung mit demselben Modus (`fresh` oder nicht) erneut aus und vergleicht beide Ergebnisse.
 
-- [ ] Die Reproduktion eines archivierten Beweises meldet das Ergebnis der erneuten Nachprüfung.
-- [ ] Ein abweichendes Nachprüfergebnis ist im Rückgabewert erkennbar.
+- [x] Die Reproduktion eines archivierten Beweises meldet das Ergebnis der erneuten Nachprüfung.
+- [x] Ein abweichendes Nachprüfergebnis ist im Rückgabewert erkennbar.
 
 ### F-04.15 Revalidierungslauf nach Versionswechsel
 

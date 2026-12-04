@@ -21,9 +21,11 @@ from mathlab.engines.lean_check import (
     AxiomPolicy,
     CheckOutcome,
     LeanChecker,
+    RecheckReport,
     classify_axioms,
     lean_source,
     response_from,
+    with_recheck,
 )
 from mathlab.engines.verification_archive import (
     ArchiveError,
@@ -31,6 +33,7 @@ from mathlab.engines.verification_archive import (
     archive_check,
     load_manifest,
     reproduce,
+    reproduce_check,
 )
 from mathlab.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
@@ -187,3 +190,89 @@ def test_container_check_is_archived_and_reproduced(store: FileSystemArtifactSto
     assert result.valid_steps == 1, result.messages
     response, axioms = reproduce(store, result)
     assert response.valid_steps == 1 and axioms == checked.axioms
+
+
+def recheck_report(passed: bool = True, fresh: bool = False) -> RecheckReport:
+    return RecheckReport(
+        fresh=fresh,
+        passed=passed,
+        exit_code=0 if passed else 1,
+        timed_out=False,
+        output="" if passed else "error: kernel rejected t",
+    )
+
+
+def archived_with_recheck(
+    store: FileSystemArtifactStore, fresh: bool
+) -> tuple[CheckOutcome, VerificationResult]:
+    checked = outcome()
+    report = recheck_report(fresh=fresh)
+    checked = checked.model_copy(
+        update={"recheck": report, "response": with_recheck(checked.response, report)}
+    )
+    return checked, archive_check(store, checked, id=uuid4(), created_at=NOW)
+
+
+@pytest.mark.parametrize("fresh", [False, True])
+def test_reproduction_repeats_the_recheck_in_the_same_mode(
+    store: FileSystemArtifactStore, fresh: bool
+) -> None:
+    checked, result = archived_with_recheck(store, fresh)
+    calls: list[tuple[str, str, SandboxLimits, bool]] = []
+
+    def rechecker(image: str, source: str, limits: SandboxLimits, mode: bool) -> RecheckReport:
+        calls.append((image, source, limits, mode))
+        return recheck_report(fresh=mode)
+
+    repro = reproduce_check(store, result, runner=lambda *_: lean_output(), rechecker=rechecker)
+    assert calls == [("mathlab-lean:latest", checked.source, DEFAULT_LIMITS, fresh)]
+    assert repro.archived_recheck == checked.recheck
+    assert repro.recheck is not None and repro.recheck.passed and repro.recheck.fresh is fresh
+    assert repro.recheck_matches
+    assert repro.response == checked.response and repro.axioms == checked.axioms
+
+
+def test_diverging_recheck_is_visible(store: FileSystemArtifactStore) -> None:
+    _, result = archived_with_recheck(store, False)
+    repro = reproduce_check(
+        store,
+        result,
+        runner=lambda *_: lean_output(),
+        rechecker=lambda *_: recheck_report(passed=False),
+    )
+    assert not repro.recheck_matches
+    assert repro.response.valid_steps == 0  # a failed recheck rejects the reproduced proof
+    assert any("kernel rejected" in m for m in repro.response.messages)
+
+
+def test_check_without_archived_recheck_is_reproduced_without_one(
+    store: FileSystemArtifactStore,
+) -> None:
+    checked, result = archived(store)
+
+    def rechecker(*_: object) -> RecheckReport:
+        raise AssertionError("no recheck was archived")
+
+    repro = reproduce_check(store, result, runner=lambda *_: lean_output(), rechecker=rechecker)
+    assert repro.recheck is None and repro.archived_recheck is None and repro.recheck_matches
+    assert repro.response == checked.response
+
+
+@pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+def test_container_reproduction_repeats_the_recheck(store: FileSystemArtifactStore) -> None:
+    assert IMAGE is not None
+    goal = target()
+    checker = LeanChecker(IMAGE, targets={goal.id: goal}.get)
+    request = VerifyRequest(
+        statement_id=goal.id,
+        statement_hash=goal.statement_hash,
+        lean_code=goal.lean_code,
+        proof_code="by simp",
+    )
+    ctx = RequestContext(trace_id=uuid4(), idempotency_key="k", timeout_seconds=120)
+    checked = asyncio.run(checker.check_outcome(request, ctx))
+    assert checked.recheck is not None and checked.recheck.passed
+    result = archive_check(store, checked, id=uuid4(), created_at=NOW)
+    repro = reproduce_check(store, result)
+    assert repro.recheck is not None and repro.recheck.passed and not repro.recheck.fresh
+    assert repro.recheck_matches and repro.response.valid_steps == 1

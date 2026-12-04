@@ -21,6 +21,12 @@ against its hash when read, so a changed file is detected and never silently reu
 again in a fresh sandbox with the recorded image, limits, policy and marker, and returns the new
 ``VerifyResponse``. Matching ``valid_steps`` and axioms show that the check was reproduced. The
 run is injectable so the archive logic can be tested without Docker.
+
+``reproduce_check`` (F-04.14) additionally repeats the archived independent recheck (F-04.06)
+with the same mode (``fresh`` or not) and returns a ``Reproduction`` holding both recheck reports
+and whether their verdicts agree. A check archived without a recheck (the first check already
+rejected the proof) is reproduced without one, as the original was. The returned response applies
+the new recheck, so a failed recheck rejects the reproduced proof just as in ``LeanChecker``.
 """
 
 import json
@@ -38,10 +44,13 @@ from mathlab.engines.lean_check import (
     AxiomPolicy,
     AxiomReport,
     CheckOutcome,
+    RecheckReport,
     parse_axiom_report,
     response_from,
     run_check,
+    run_recheck,
     theorem_name,
+    with_recheck,
 )
 from mathlab.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import ArtifactStore
@@ -52,6 +61,13 @@ JSON_MEDIA_TYPE = "application/json"
 
 CheckRunner = Callable[[str, str, SandboxLimits], SandboxResult]
 """``(image, source, limits) -> SandboxResult``; the default is ``run_check``."""
+
+RecheckRunner = Callable[[str, str, SandboxLimits, bool], RecheckReport]
+"""``(image, source, limits, fresh) -> RecheckReport``; the default calls ``run_recheck``."""
+
+
+def _run_recheck(image: str, source: str, limits: SandboxLimits, fresh: bool) -> RecheckReport:
+    return run_recheck(image, source, limits, fresh=fresh)
 
 
 class ArchiveError(ValueError):
@@ -217,15 +233,68 @@ def reproduce(
     return response_from(raw, info, axioms, require_axioms=True), axioms
 
 
+class Reproduction(BaseModel):
+    """Result of repeating an archived check including its recheck (F-04.14)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    response: VerifyResponse
+    """The reproduced response, with the new recheck applied."""
+    axioms: AxiomReport | None
+    archived_recheck: RecheckReport | None
+    recheck: RecheckReport | None
+    """The repeated recheck; ``None`` exactly if none was archived."""
+
+    @property
+    def recheck_matches(self) -> bool:
+        """Both rechecks agree in verdict, or neither ran."""
+        if self.archived_recheck is None or self.recheck is None:
+            return self.archived_recheck is None and self.recheck is None
+        return self.archived_recheck.passed == self.recheck.passed
+
+
+def reproduce_check(
+    store: ArtifactStore,
+    result: VerificationResult,
+    *,
+    runner: CheckRunner = run_check,
+    rechecker: RecheckRunner = _run_recheck,
+    image: str | None = None,
+) -> Reproduction:
+    """Repeat the archived check and, if one was archived, its recheck in the same mode.
+
+    Raises:
+        ArchiveError, ArtifactNotFoundError, ArtifactIntegrityError: If the archive is incomplete.
+    """
+    manifest = load_manifest(store, result)
+    response, axioms = reproduce(store, result, runner=runner, image=image)
+    archived = (
+        None
+        if manifest.recheck is None
+        else RecheckReport.model_validate_json(store.get(manifest.recheck))
+    )
+    recheck = None
+    if archived is not None:
+        source = store.get(manifest.source).decode("utf-8")
+        recheck = rechecker(image or manifest.image, source, manifest.limits, archived.fresh)
+        response = with_recheck(response, recheck)
+    return Reproduction(
+        response=response, axioms=axioms, archived_recheck=archived, recheck=recheck
+    )
+
+
 __all__ = [
     "JSON_MEDIA_TYPE",
     "LEAN_MEDIA_TYPE",
     "MANIFEST_SCHEME_VERSION",
     "ArchiveError",
     "CheckRunner",
+    "RecheckRunner",
+    "Reproduction",
     "VerificationManifest",
     "archive_check",
     "docker_image_id",
     "load_manifest",
     "reproduce",
+    "reproduce_check",
 ]
