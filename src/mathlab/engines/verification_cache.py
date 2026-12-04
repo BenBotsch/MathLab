@@ -112,6 +112,10 @@ class CacheEntry(BaseModel):
     result: VerificationResult
     revalidate: bool = False
     """Set by ``mark_revalidation``; such an entry is not served."""
+    request: VerifyRequest | None = None
+    """The checked request, so a revalidation can repeat it; ``None`` in older entries."""
+    superseded_by: str | None = None
+    """Key of the entry that rechecked this one under new dependencies (F-04.15)."""
 
 
 class VerificationCache:
@@ -169,8 +173,10 @@ class VerificationCache:
         return marked
 
     def revalidation_due(self) -> list[CacheEntry]:
-        """Entries marked for revalidation, in key order."""
-        return [entry for entry in self.entries() if entry.revalidate]
+        """Entries marked for revalidation and not yet rechecked, in key order."""
+        return [
+            entry for entry in self.entries() if entry.revalidate and entry.superseded_by is None
+        ]
 
     @staticmethod
     def _read(path: Path) -> CacheEntry | None:
@@ -204,6 +210,18 @@ class CachedChecker:
         self._store = store
         self._cache = cache
         self._dependencies = dependencies
+
+    @property
+    def cache(self) -> VerificationCache:
+        return self._cache
+
+    @property
+    def dependencies(self) -> Dependencies:
+        return self._dependencies
+
+    @property
+    def store(self) -> ArtifactStore:
+        return self._store
 
     def key(self, request: VerifyRequest) -> str:
         return cache_key(
@@ -251,6 +269,7 @@ class CachedChecker:
                 statement_hash=request.statement_hash,
                 dependencies=self._dependencies,
                 result=result,
+                request=request,
             )
         )
         return CachedCheck(result=result, hit=False, key=key)

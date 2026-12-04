@@ -34,7 +34,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.12 | Kontrolliert äquivalente Zielform | `done` | P1 | M2 |
 | F-04.13 | Von Lean unabhängiger Kernel-Checker | `ready` | P1 | M2 |
 | F-04.14 | Reproduktion mit Nachprüfung | `ready` | P1 | M2 |
-| F-04.15 | Revalidierungslauf nach Versionswechsel | `ready` | P1 | M2 |
+| F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 
 ## Features
@@ -213,15 +213,15 @@ Bei hohem Schutzbedarf wird ein verifizierter Beweis zusätzlich von einem Kerne
 
 ### F-04.15 Revalidierungslauf nach Versionswechsel
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.09
 - Quelle: ARCH §18.4 (abhängige Proof-Zertifikate nachprüfen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `revalidate` in `src/mathlab/engines/revalidation.py` ist der Startschritt nach einem Versionswechsel. Es nimmt einen `CachedChecker` mit den aktuellen `Dependencies` (aus `lean/lake-manifest.json` per `dependencies_from_manifest`), ruft selbst `mark_revalidation` auf und prüft jeden fälligen Eintrag mit der neuen Version erneut. Der `RevalidationReport` nennt die markierten Schlüssel, je Eintrag altes und neues Ergebnis, `changed` (Urteil geändert) und `failed`. Das alte `VerificationResult` und sein Archiv bleiben erhalten, der alte Eintrag erhält nur `superseded_by` mit dem neuen Schlüssel und wird nie wieder ausgeliefert. `CacheEntry` speichert dafür die geprüfte Anfrage (`request`); ältere Einträge ohne sie werden aus dem Archivmanifest rekonstruiert. Scheitert eine Nachprüfung (Zeitlimit, Fehler), bleibt der Eintrag fällig; `EngineUnavailableError` wird nicht abgefangen. Tests in `tests/test_revalidation.py` (6, darunter ein Wechsel der Mathlib-Revision im Lake-Manifest). `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB 1531 bestanden, 39 übersprungen; Cache-, Obligation- und Revalidierungstests mit Lean-Image 27 bestanden; Schema-Prüfung ohne inkompatible Änderung. Annahme: Ein CLI-Kommando gibt es noch nicht, weil `mathlab` bisher nur die Server-API anspricht; `revalidate` ist als Startschritt aufzurufen, die Verdrahtung in einen Dienststart gibt es noch nicht, weil noch kein Prüfdienst mit eigenem Cache startet.
 
 F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufgerufen wird. Ein Kommando oder Startschritt erkennt einen Wechsel von Toolchain oder Lake-Paketen, markiert die betroffenen Einträge und prüft sie mit der neuen Version erneut. Das alte Ergebnis und sein Archiv bleiben erhalten.
 
-- [ ] Nach einem Wechsel der Mathlib-Revision werden alle betroffenen Einträge ohne manuellen Aufruf markiert.
-- [ ] Der Revalidierungslauf prüft jeden markierten Eintrag neu und meldet, welche Ergebnisse sich geändert haben.
+- [x] Nach einem Wechsel der Mathlib-Revision werden alle betroffenen Einträge ohne manuellen Aufruf markiert.
+- [x] Der Revalidierungslauf prüft jeden markierten Eintrag neu und meldet, welche Ergebnisse sich geändert haben.
 
 ### F-04.16 Cache in der Prüfung einzelner Beweispflichten
 
