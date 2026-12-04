@@ -69,15 +69,27 @@ default limits and is meant for high protection needs. A failed or aborted reche
 response into a rejection, and the ``RecheckReport`` is part of the ``CheckOutcome`` and the
 archive (F-04.07).
 
+Independent kernel (F-04.13, ARCH §7.3 step 4, §13.2, ADR-0010): with
+``protection=ProtectionLevel.HIGH`` a check that passed the recheck is also checked by ``nanoda``,
+an external type checker written in Rust independently of the Lean kernel, as the Lean reference
+"Validating a Lean Proof" recommends for high-risk cases. A third sandbox compiles the same source,
+exports the checked theorem with all its dependencies via ``leanexport`` (the exporter shipped
+with the toolchain) and lets ``nanoda_bin`` check the export, permitting only the axioms of the
+``AxiomPolicy``. Both tools ship with the pinned toolchain, so the image needs no extra download.
+If nanoda rejects or exceeds its limits, the response is a rejection, so the proof is never
+``VERIFIED``; the ``IndependentCheckReport`` is part of the ``CheckOutcome`` and the archive.
+
 The sandbox time limit equals
 ``ctx.timeout_seconds``. Cancellation through ``ctx`` returns at once; the container then ends
 at the latest with its time limit.
 """
 
 import asyncio
+import json
 import re
 import tempfile
 from collections.abc import Callable, Sequence
+from enum import StrEnum
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -107,6 +119,9 @@ TOOLCHAIN = f"leanprover/lean4:{LEAN_VERSION}"
 LEAN_CHECK = "/home/lean/bin/lean-check"
 LEAN_RECHECK = "/home/lean/bin/lean-recheck"
 RECHECK_TOOL = "leanchecker"
+LEAN_INDEPENDENT = "/home/lean/bin/lean-independent"
+INDEPENDENT_TOOL = "nanoda"
+NANODA_CONFIG = "nanoda.json"
 MODULE_NAME = "Proof"
 SOURCE_NAME = f"{MODULE_NAME}.lean"
 LEAN_USER = "1000:1000"
@@ -177,6 +192,27 @@ class RecheckReport(_Model):
     """Combined stdout and stderr, truncated to the last ``MAX_RECHECK_OUTPUT`` characters."""
 
 
+class ProtectionLevel(StrEnum):
+    """How much a verified proof must withstand (F-04.13)."""
+
+    STANDARD = "STANDARD"
+    """Lean check plus ``leanchecker`` recheck."""
+    HIGH = "HIGH"
+    """Additionally an independent external kernel (``nanoda``)."""
+
+
+class IndependentCheckReport(_Model):
+    """Result of the external kernel check of one theorem (F-04.13)."""
+
+    tool: str = INDEPENDENT_TOOL
+    theorem: str
+    passed: bool
+    exit_code: int | None
+    timed_out: bool
+    output: str
+    """Combined stdout and stderr, truncated to the last ``MAX_RECHECK_OUTPUT`` characters."""
+
+
 class CheckOutcome(_Model):
     """Everything one check saw, so it can be archived and repeated (F-04.07)."""
 
@@ -194,6 +230,8 @@ class CheckOutcome(_Model):
     axioms: AxiomReport | None
     recheck: RecheckReport | None = None
     """``None`` if the first check already rejected the proof."""
+    independent: IndependentCheckReport | None = None
+    """``None`` unless the protection level is ``HIGH`` and the recheck passed."""
     equivalence: "EquivalentForm | None" = None
     """The archived equivalence proof if ``request`` proves a controlled equivalent form."""
 
@@ -370,6 +408,58 @@ def run_recheck(
     )
 
 
+def nanoda_config(policy: AxiomPolicy) -> str:
+    """nanoda configuration: export on stdin, only the policy's axioms permitted."""
+    return json.dumps(
+        {
+            "use_stdin": True,
+            "permitted_axioms": sorted(policy.allowed),
+            "unpermitted_axiom_hard_error": True,
+            "nat_extension": True,
+            "string_extension": True,
+            "print_success_message": True,
+        },
+        sort_keys=True,
+    )
+
+
+def run_independent_check(
+    image: str, source: str, limits: SandboxLimits, theorem: str, policy: AxiomPolicy
+) -> IndependentCheckReport:
+    """Check ``theorem`` of ``source`` with nanoda in a fresh sandbox (F-04.13)."""
+    with tempfile.TemporaryDirectory(prefix="mathlab-independent-") as tmp:
+        work = Path(tmp)
+        (work / SOURCE_NAME).write_text(source, encoding="utf-8")
+        (work / NANODA_CONFIG).write_text(nanoda_config(policy), encoding="utf-8")
+        command = [LEAN_INDEPENDENT, WORKDIR, MODULE_NAME, theorem]
+        result = run_sandboxed(image, command, work, limits)
+    timed_out = result.timed_out or result.failure_class is FailureClass.RESOURCE_EXHAUSTION
+    return IndependentCheckReport(
+        theorem=theorem,
+        passed=result.exit_code == 0 and not timed_out,
+        exit_code=result.exit_code,
+        timed_out=timed_out,
+        output=(result.stdout + result.stderr)[-MAX_RECHECK_OUTPUT:],
+    )
+
+
+def with_independent_check(
+    response: VerifyResponse, report: IndependentCheckReport
+) -> VerifyResponse:
+    """``response`` with the external kernel check recorded; a failure rejects the proof."""
+    if report.passed:
+        note = f"independent check: {report.tool} passed"
+        return response.model_copy(update={"messages": (*response.messages, note)})
+    reason = "exceeded its limits" if report.timed_out else f"failed: {report.output.strip()}"
+    return response.model_copy(
+        update={
+            "valid_steps": 0,
+            "invalid_steps": response.invalid_steps + 1,
+            "messages": (*response.messages, f"error: {report.tool} independent check {reason}"),
+        }
+    )
+
+
 def with_recheck(response: VerifyResponse, recheck: RecheckReport) -> VerifyResponse:
     """``response`` with the recheck recorded; a failed recheck rejects the proof."""
     mode = "fresh " if recheck.fresh else ""
@@ -447,8 +537,10 @@ class LeanChecker:
         *,
         fresh_recheck: bool = False,
         forms: FormLookup | None = None,
+        protection: ProtectionLevel = ProtectionLevel.STANDARD,
     ) -> None:
         self._forms = forms
+        self._protection = protection
         self._image = image
         self._limits = limits or DEFAULT_LIMITS
         self._targets = targets
@@ -467,6 +559,33 @@ class LeanChecker:
     @property
     def fresh_recheck(self) -> bool:
         return self._fresh_recheck
+
+    @property
+    def protection(self) -> ProtectionLevel:
+        return self._protection
+
+    def _second_checks(
+        self,
+        response: VerifyResponse,
+        source: str,
+        limits: SandboxLimits,
+        theorem: str,
+        ctx: RequestContext,
+    ) -> tuple[VerifyResponse, RecheckReport | None, IndependentCheckReport | None]:
+        """Recheck and, with protection ``HIGH``, the independent kernel; each only if passed."""
+        recheck = independent = None
+        try:
+            if response.valid_steps > 0:
+                recheck = run_recheck(self._image, source, limits, fresh=self._fresh_recheck)
+                response = with_recheck(response, recheck)
+            if response.valid_steps > 0 and self._protection is ProtectionLevel.HIGH:
+                independent = run_independent_check(
+                    self._image, source, limits, theorem, self._policy
+                )
+                response = with_independent_check(response, independent)
+        except FileNotFoundError as error:
+            raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+        return response, recheck, independent
 
     async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
         response, _ = await self.check(request, ctx)
@@ -514,13 +633,7 @@ class LeanChecker:
             raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
         report = parse_axiom_report(result.stdout, marker, name, self._policy)
         response = response_from(result, self._info, report, require_axioms=True)
-        recheck = None
-        if response.valid_steps > 0:
-            try:
-                recheck = run_recheck(self._image, source, limits, fresh=self._fresh_recheck)
-            except FileNotFoundError as error:
-                raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
-            response = with_recheck(response, recheck)
+        response, recheck, independent = self._second_checks(response, source, limits, name, ctx)
         return CheckOutcome(
             target=target,
             request=trusted,
@@ -533,6 +646,7 @@ class LeanChecker:
             response=response,
             axioms=report,
             recheck=recheck,
+            independent=independent,
         )
 
     def _form_for(
@@ -589,13 +703,9 @@ class LeanChecker:
                     "messages": (*response.messages, "error: goal type differs from the target"),
                 }
             )
-        recheck = None
-        if response.valid_steps > 0:
-            try:
-                recheck = run_recheck(self._image, source, limits, fresh=self._fresh_recheck)
-            except FileNotFoundError as error:
-                raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
-            response = with_recheck(response, recheck)
+        response, recheck, independent = self._second_checks(
+            response, source, limits, GOAL_NAME, ctx
+        )
         if response.valid_steps > 0:
             response = response.model_copy(
                 update={"messages": (*response.messages, f"equivalence: {form.id}")}
@@ -612,6 +722,7 @@ class LeanChecker:
             response=response,
             axioms=report,
             recheck=recheck,
+            independent=independent,
             equivalence=form,
         )
 
@@ -620,6 +731,7 @@ __all__ = [
     "DEFAULT_LIMITS",
     "EXTRA_TRUST_AXIOMS",
     "IMAGE",
+    "INDEPENDENT_TOOL",
     "LEAN_VERSION",
     "MAX_RECHECK_OUTPUT",
     "STANDARD_AXIOMS",
@@ -629,7 +741,9 @@ __all__ = [
     "CheckOutcome",
     "EquivalentForm",
     "FormLookup",
+    "IndependentCheckReport",
     "LeanChecker",
+    "ProtectionLevel",
     "RecheckReport",
     "TargetLookup",
     "classify_axioms",
@@ -638,10 +752,13 @@ __all__ = [
     "goal_mismatches",
     "goal_type_matches",
     "lean_source",
+    "nanoda_config",
     "parse_axiom_report",
     "response_from",
     "run_check",
+    "run_independent_check",
     "run_recheck",
     "theorem_name",
+    "with_independent_check",
     "with_recheck",
 ]

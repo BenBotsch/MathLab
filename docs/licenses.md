@@ -108,6 +108,8 @@ Quelle: `lean/lean-toolchain`, `lean/lake-manifest.json` und die Lizenzdateien i
 | LeanSearchClient | `4fb58e74` | Apache-2.0 | Werkzeug | [leanprover-community/LeanSearchClient](https://github.com/leanprover-community/LeanSearchClient) |
 | importGraph | `8370c640` | Apache-2.0 | Werkzeug | [leanprover-community/import-graph](https://github.com/leanprover-community/import-graph) |
 | Cli | `50810f72` | MIT | Werkzeug | [leanprover/lean4-cli](https://github.com/leanprover/lean4-cli) |
+| nanoda (`nanoda_bin`) | 0.4.17, Teil der Toolchain v4.36.0 | Apache-2.0 | Werkzeug, unabhängiger Kernel-Checker (F-04.13, ADR-0010) | [ammkrn/nanoda_lib](https://github.com/ammkrn/nanoda_lib) |
+| lean4export (`leanexport`) | 3.1.0, Teil der Toolchain v4.36.0 | Apache-2.0 | Werkzeug, Export für den unabhängigen Kernel-Checker | [leanprover/lean4export](https://github.com/leanprover/lean4export) |
 
 Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, gehören die Lizenzdateien der Pakete dazu. Sie liegen im Image bereits neben den Quellen.
 

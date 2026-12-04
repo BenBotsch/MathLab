@@ -32,7 +32,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.10 | Rekonstruktion externer Ergebnisse | `ready` | P1 | M2 |
 | F-04.11 | Spike Lean-Interaktionsschicht | `done` | P0 | M1 |
 | F-04.12 | Kontrolliert äquivalente Zielform | `done` | P1 | M2 |
-| F-04.13 | Von Lean unabhängiger Kernel-Checker | `ready` | P1 | M2 |
+| F-04.13 | Von Lean unabhängiger Kernel-Checker | `done` | P1 | M2 |
 | F-04.14 | Reproduktion mit Nachprüfung | `done` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
@@ -190,15 +190,15 @@ Der Zielabgleich (F-04.04) akzeptiert bisher nur die exakt bestätigte Aussage. 
 
 ### F-04.13 Von Lean unabhängiger Kernel-Checker
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.06
 - Quelle: ARCH §7.3 (Schritt 4), §13.2; Lean-Dokumentation „Validating a Lean Proof“
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Werkzeugwahl in [ADR-0010](../../decisions/adr-0010-unabhaengiger-kernel-checker.md) nach der Lean-Referenz 4.36.0 (https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/) und https://github.com/ammkrn/nanoda_lib: `nanoda_bin` 0.4.17 und `leanexport` 3.1.0 aus der Toolchain v4.36.0. `LeanChecker(protection=ProtectionLevel.HIGH)` in `src/mathlab/engines/lean_check.py` lässt einen nach Nachprüfung akzeptierten Beweis zusätzlich über `lean-independent` (`docker/lean.Dockerfile`) exportieren und von nanoda prüfen; erlaubt sind nur die Axiome der `AxiomPolicy`. Lehnt nanoda ab oder überschreitet es die Grenzen, ist `valid_steps` 0 und der Beweis nicht `VERIFIED`. Der `IndependentCheckReport` steht in `CheckOutcome.independent` und als Artefakt `independent_check` im Archivmanifest. Annahme: Der Schutzbedarf ist eine Einstellung des Checkers, nicht des einzelnen Requests; er ist Teil des Cache-Schlüssels (`CACHE_SCHEME_VERSION` 3). Tests in `tests/test_lean_independent.py` (10, davon 3 gegen den Container, darunter Ablehnung von Kernel-Umgehung und `sorry`). `ruff format`, `ruff check` ohne Befund, `mypy` mit den 13 bekannten Fehlern aus F-00.10 und keinem neuen; `pytest` mit Test-DB 1542 bestanden, 43 übersprungen; Lean-, Nachprüfungs-, Archiv- und Cache-Tests mit Lean-Image 70 bestanden; Schema-Prüfung ohne inkompatible Änderung.
 
 Bei hohem Schutzbedarf wird ein verifizierter Beweis zusätzlich von einem Kernel geprüft, der nicht aus dem Lean-Code stammt, etwa `nanoda` oder `lean4lean`. Die Werkzeugwahl folgt der aktuellen Lean-Dokumentation und wird als ADR festgehalten. F-04.06 nutzt bisher nur `leanchecker` aus der Lean-Toolchain.
 
-- [ ] Ein Beweis mit Schutzbedarf „hoch“ wird zusätzlich vom unabhängigen Checker geprüft, das Ergebnis steht im Archiv.
-- [ ] Lehnt der unabhängige Checker ab, ist der Beweis nicht `VERIFIED`.
+- [x] Ein Beweis mit Schutzbedarf „hoch“ wird zusätzlich vom unabhängigen Checker geprüft, das Ergebnis steht im Archiv.
+- [x] Lehnt der unabhängige Checker ab, ist der Beweis nicht `VERIFIED`.
 
 ### F-04.14 Reproduktion mit Nachprüfung
 

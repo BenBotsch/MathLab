@@ -8,7 +8,8 @@ archived ``VerificationResult`` (F-04.07) instead of running Lean again. Its key
   (F-04.12) that text differs from the confirmed statement under the same statement hash,
 * the ``Dependencies``: toolchain and the revision of every Lake package (Mathlib and its
   transitive dependencies) from ``lean/lake-manifest.json``,
-* the checker version, the axiom policy and the recheck mode (F-04.05, F-04.06).
+* the checker version, the axiom policy, the recheck mode and the protection level (F-04.05,
+  F-04.06, F-04.13).
 
 A change of any of these yields a different key, so a stale result is never returned for the new
 version. ``mark_revalidation`` additionally marks every entry whose dependencies differ from the
@@ -36,12 +37,13 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.entities import VerificationResult
-from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker
+from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker, ProtectionLevel
 from mathlab.engines.verification_archive import archive_check, load_manifest
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 
-CACHE_SCHEME_VERSION = 2
-"""2: the key also covers ``lean_code``, so an equivalent form never hits the target's entry."""
+CACHE_SCHEME_VERSION = 3
+"""2: the key also covers ``lean_code``, so an equivalent form never hits the target's entry.
+3: the key also covers the protection level (F-04.13)."""
 _KEY_PREFIX = "sha256:"
 
 
@@ -81,6 +83,7 @@ def cache_key(
     checker_version: str,
     policy: AxiomPolicy,
     fresh_recheck: bool,
+    protection: ProtectionLevel = ProtectionLevel.STANDARD,
 ) -> str:
     """Deterministic ``sha256:<hex>`` over everything the check result depends on."""
     canonical = json.dumps(
@@ -93,6 +96,7 @@ def cache_key(
             "checker_version": checker_version,
             "allowed_axioms": sorted(policy.allowed),
             "fresh_recheck": fresh_recheck,
+            "protection": protection.value,
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -230,6 +234,7 @@ class CachedChecker:
             checker_version=self._checker.info.version,
             policy=self._checker.policy,
             fresh_recheck=self._checker.fresh_recheck,
+            protection=self._checker.protection,
         )
 
     async def check(

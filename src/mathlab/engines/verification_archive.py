@@ -8,6 +8,8 @@
 * ``axiom_report``: the classified ``#print axioms`` answer (JSON), absent if Lean printed none,
 * ``recheck``: the ``RecheckReport`` of the independent recheck (JSON, F-04.06), absent if the
   first check already rejected the proof,
+* ``independent_check``: the ``IndependentCheckReport`` of the external kernel (JSON, F-04.13),
+  present only with protection level ``HIGH`` after a passed recheck,
 * ``manifest``: a ``VerificationManifest`` naming the four artifacts above together with every
   fingerprint the check depends on: confirmed statement and its hash, toolchain, checker
   version, image name and optionally its Docker image ID, sandbox limits, axiom policy, marker
@@ -98,6 +100,8 @@ class VerificationManifest(BaseModel):
     axiom_report: ArtifactRef | None
     recheck: ArtifactRef | None = None
     """Report of the independent recheck (F-04.06); ``None`` if none ran."""
+    independent_check: ArtifactRef | None = None
+    """Report of the external kernel check (F-04.13); ``None`` if none ran."""
     proof_code: str = Field(
         description="The proof as submitted, for display; the source is authoritative."
     )
@@ -152,6 +156,11 @@ def archive_check(
     recheck = (
         None if outcome.recheck is None else store.put(_json(outcome.recheck), JSON_MEDIA_TYPE)
     )
+    independent = (
+        None
+        if outcome.independent is None
+        else store.put(_json(outcome.independent), JSON_MEDIA_TYPE)
+    )
     response = outcome.response
     manifest = VerificationManifest(
         verification_result_id=id,
@@ -170,6 +179,7 @@ def archive_check(
         log=log,
         axiom_report=axioms,
         recheck=recheck,
+        independent_check=independent,
         proof_code=outcome.request.proof_code,
     )
     return VerificationResult(
@@ -203,7 +213,14 @@ def load_manifest(store: ArtifactStore, result: VerificationResult) -> Verificat
         raise ArchiveError("manifest belongs to another verification result")
     if manifest.source != result.proof_artifact:
         raise ArchiveError("manifest and verification result name different sources")
-    for ref in (manifest.source, manifest.log, manifest.axiom_report, manifest.recheck):
+    refs = (
+        manifest.source,
+        manifest.log,
+        manifest.axiom_report,
+        manifest.recheck,
+        manifest.independent_check,
+    )
+    for ref in refs:
         if ref is not None:
             store.get(ref)  # raises if missing or tampered
     return manifest

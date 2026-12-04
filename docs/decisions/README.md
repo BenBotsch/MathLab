@@ -21,3 +21,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0007](adr-0007-golden-problemliste-m1.md) | Golden-Problemliste für M1 | `accepted` |
 | [ADR-0008](adr-0008-latex-zielaussage.md) | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `accepted` |
 | [ADR-0009](adr-0009-beweissuche-im-run.md) | Beweissuche in einem über `POST /runs` gestarteten Run | `accepted` |
+| [ADR-0010](adr-0010-unabhaengiger-kernel-checker.md) | Von Lean unabhängiger Kernel-Checker | `accepted` |

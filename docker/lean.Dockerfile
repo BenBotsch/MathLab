@@ -32,4 +32,11 @@ RUN printf '#!/bin/sh\nset -e\nexport LEAN_PATH=%s:"$1" PATH=%s:"$PATH"\ncd "$1"
        "$(lake env printenv LEAN_PATH)" "$(dirname "$(lake env which lean)")" \
        > /home/lean/bin/lean-recheck \
     && chmod 755 /home/lean/bin/lean-recheck
+# lean-independent DIR MODULE THEOREM: independent kernel (F-04.13, ADR-0010). Compiles
+# DIR/MODULE.lean, exports THEOREM with all dependencies via leanexport and checks the export with
+# nanoda_bin, configured by DIR/nanoda.json. Both tools ship with the toolchain.
+RUN printf '#!/bin/sh\nset -e\nexport LEAN_PATH=%s:"$1" PATH=%s:"$PATH"\ncd "$1"\nlean -o "$2.olean" "$2.lean" >&2\nleanexport "$2" -- "$3" > "$2.ndjson"\nexec nanoda_bin "$1/nanoda.json" < "$2.ndjson"\n' \
+       "$(lake env printenv LEAN_PATH)" "$(dirname "$(lake env which lean)")" \
+       > /home/lean/bin/lean-independent \
+    && chmod 755 /home/lean/bin/lean-independent
 CMD ["lake", "env", "lean", "--version"]
