@@ -45,4 +45,12 @@ Der Axiomreport sieht nur, wovon das Theorem laut Umgebung abhängt. Ein Beweis 
 
 Werkzeug ist `leanchecker`, der in die Toolchain übernommene Nachfolger von `lean4checker` (Lean-Referenz „Validating a Lean Proof“). Das Skript `/home/lean/bin/lean-recheck` kompiliert dieselbe Quelle zu `Proof.olean` und spielt jede Deklaration des Moduls erneut durch den Kern. Scheitert der Replay oder überschreitet er die Grenzen, gilt der Beweis als abgelehnt („leanchecker recheck failed“). Der `RecheckReport` steht im Archiv der Prüfung.
 
-Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-Dateien des Images geladen und nicht erneut geprüft. Mit `LeanChecker(..., fresh_recheck=True)` läuft `leanchecker --fresh` und spielt auch alle Importe durch den Kern. Das dauerte im Versuch mit Mathlib länger als sechs Minuten pro Beweis und braucht entsprechend höhere Grenzen. Es ist für hohen Schutzbedarf gedacht. Ein von Lean unabhängiger Kern, etwa `nanoda` oder `lean4lean`, ist noch nicht angebunden.
+Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-Dateien des Images geladen und nicht erneut geprüft. Mit `LeanChecker(..., fresh_recheck=True)` läuft `leanchecker --fresh` und spielt auch alle Importe durch den Kern. Das dauerte im Versuch mit Mathlib länger als sechs Minuten pro Beweis und braucht entsprechend höhere Grenzen. Es ist für hohen Schutzbedarf gedacht.
+
+## Unabhängiger Kernel-Checker
+
+Bei hohem Schutzbedarf prüft zusätzlich ein Kern, der nicht aus dem Lean-Code stammt (F-04.13, [ADR-0010](../decisions/adr-0010-unabhaengiger-kernel-checker.md)). Eingeschaltet wird er mit `LeanChecker(..., protection=ProtectionLevel.HIGH)`. Der Schutzbedarf gilt für den ganzen Checker, nicht für einzelne Anfragen, und ist Teil des Cache-Schlüssels.
+
+Das Skript `/home/lean/bin/lean-independent` kompiliert die Quelle, exportiert den geprüften Satz mit allen Abhängigkeiten per `leanexport` und lässt den Export von `nanoda_bin` prüfen. Beide Werkzeuge gehören zur Toolchain v4.36.0. Die Konfiguration `nanoda.json` erlaubt nur die Axiome der `AxiomPolicy`; ein anderes Axiom, etwa `sorryAx`, ist ein harter Fehler. Bei einer äquivalenten Form wird der Satz `_mathlab_goal` geprüft.
+
+Der Checker läuft nur, wenn Axiomprüfung und Nachprüfung den Beweis bereits akzeptiert haben, und in einer eigenen Sandbox ohne Netz. Lehnt nanoda ab oder überschreitet es die Grenzen, gilt der Beweis als abgelehnt („nanoda independent check failed“) und ist nicht `VERIFIED`. Der `IndependentCheckReport` steht im Archiv der Prüfung als Artefakt `independent_check`.

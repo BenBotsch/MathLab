@@ -19,7 +19,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/research-shell.md](reference/research-shell.md) | Weboberfläche: Start, Prüfungen, Zonen, Auswahl über Ansichten, Proof Graph, Timeline und Replay |
 | [reference/ux-rules.md](reference/ux-rules.md) | Die acht UX-Regeln der Research Shell und ihre Tests |
 | [reference/local-model-benchmark.md](reference/local-model-benchmark.md) | Speicher, Geschwindigkeit und Erfolgsquote lokaler Modelle auf der 8-GB-GPU |
-| [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung |
+| [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
 
 ## Entwicklung
