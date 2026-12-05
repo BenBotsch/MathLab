@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 98 |
-| `ready` | 50 |
+| `todo` | 99 |
+| `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 165 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-12.13](epics/E12-metriken-lernen.md#f-1213-modellregistry-und-übernahmegate) | Modellregistry und Übernahmegate | P0 | M4 |
 | [F-03.04](epics/E03-problem-engine.md#f-0304-autoformalisierung) | Autoformalisierung | P1 | M2 |
 | [F-04.10](epics/E04-formal-verification.md#f-0410-rekonstruktion-externer-ergebnisse) | Rekonstruktion externer Ergebnisse | P1 | M2 |
 | [F-05.03](epics/E05-symbolik-smt-numerik.md#f-0503-smt-adapter-für-z3-und-cvc5) | SMT-Adapter für Z3 und cvc5 | P1 | M2 |

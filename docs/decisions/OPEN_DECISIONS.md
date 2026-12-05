@@ -14,6 +14,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `open` | F-10.06 |
+| OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `open` | F-12.13 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -105,3 +106,19 @@ Optionen:
 Für jede Option sind vor der Entscheidung die Lizenz des Modells und des Images zu prüfen und in das Lizenzinventar einzutragen. Ebenso sind Speicherbedarf und Laufzeit auf der vorhandenen GPU zu messen. Ob ein allgemeines Textmodell Lean-Aussagen brauchbar einbettet, ist offen. Premise Recall@k (F-11.09) mit und ohne semantische Stufe zeigt es.
 
 A entspricht der Architektur am ehesten. D erlaubt, F-10.06 sofort zu beginnen. Die Entscheidung betrifft Abhängigkeiten, das Datenbank-Image, Lizenzen und Hardware und liegt deshalb beim Benutzer.
+
+## OD-11 Werkzeuge für Modellregistry und Datensatzversionierung
+
+Offen. Erfasst 2026-12-05 bei F-12.13.
+
+ARCH §17.1 empfiehlt MLflow für Trainingsläufe, Modellregistry und Metriken sowie DVC mit Git für reproduzierbare Datensatzstände. Keines der beiden Werkzeuge ist im Repository vorhanden. MLflow bringt zahlreiche transitive Abhängigkeiten und für die Registry einen Tracking-Server oder eine Backend-Datenbank mit. DVC braucht einen Remote-Speicher für die Datensätze. Das Akzeptanzkriterium von F-12.13 verlangt, dass ein Modellwechsel ohne bestandenes Gate technisch unmöglich ist und jedes Modell auf Trainingsdaten, Code-Commit und Evaluation zurückführbar bleibt.
+
+Zu entscheiden ist, womit Modelle, Datensätze und Trainingsläufe versioniert werden und wo das Übernahmegate durchgesetzt wird.
+
+Optionen:
+
+- A: MLflow und DVC wie in ARCH §17.1. MLflow läuft mit PostgreSQL als Backend und dem Artefaktspeicher aus ADR-0006, DVC nutzt denselben Speicher als Remote. Das Gate ist ein MathLab-Dienst, der die Stufe `Production` in MLflow nur nach bestandenem Gate setzt. Dass niemand die Stufe direkt in MLflow ändert, lässt sich nur organisatorisch oder über Rechte sichern.
+- B: Eine eigene, schlanke Registry in PostgreSQL. Ein Modelleintrag referenziert Datensatz-Split (F-11.08, mit Inhaltshash), Code-Commit und `EvaluationRun` (F-11.03). Der aktive Modellzeiger lässt sich nur über eine Gate-Funktion ändern, die Verbesserung auf unberührten Testmengen und `regressions()` prüft. Keine neue Abhängigkeit, aber keine MLflow-Oberfläche und kein Tracking von Trainingsmetriken.
+- C: B jetzt, MLflow und DVC später als Export- oder Tracking-Ziel, wenn das Training (F-12.07, F-12.09) real läuft.
+
+Bei A sind die Lizenzen (MLflow und DVC unter Apache 2.0) und die Images in das Lizenzinventar einzutragen. B und C erfüllen die Akzeptanzkriterien ohne neue Abhängigkeit, weichen aber von ARCH §17.1 ab. Die Entscheidung betrifft Abhängigkeiten, Betrieb und Architektur und liegt deshalb beim Benutzer.

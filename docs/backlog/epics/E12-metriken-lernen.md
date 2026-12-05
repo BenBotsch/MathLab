@@ -32,7 +32,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
-| F-12.13 | Modellregistry und Übernahmegate | `ready` | P0 | M4 |
+| F-12.13 | Modellregistry und Übernahmegate | `todo` | P0 | M4 |
 
 ## Features
 
@@ -185,8 +185,9 @@ Ersetzt oder ergänzt den regelbasierten Budget Controller (F-08.04) durch eine 
 
 ### F-12.13 Modellregistry und Übernahmegate
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M4
+- Status: `todo` · Priorität: P0 · Meilenstein: M4
 - Abhängigkeiten: F-11.03, F-11.08
+- Offene Entscheidung: [OD-11](../../decisions/OPEN_DECISIONS.md#od-11-werkzeuge-für-modellregistry-und-datensatzversionierung) (Werkzeuge für Modellregistry und Datensatzversionierung). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, weil MLflow und DVC neue Abhängigkeiten wären.
 - Quelle: ARCH §19 (Phase 4, Akzeptanz), §10.4 (letzter Absatz), §17.1 (MLflow, DVC); UI §13.3
 - Bearbeiter: offen · Nachweise: offen
 
