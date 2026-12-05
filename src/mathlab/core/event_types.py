@@ -694,6 +694,37 @@ class BranchInvestigationRequested(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class AgentFollowUpRequested(Payload):
+    """A person asked for a new agent run linked to an earlier one (UI §5.3, §10.1; F-20.06).
+
+    ``origin_execution_id`` is the agent execution the request refers to. The orchestrator queues
+    the task ``task_id`` with the input of the original task for ``agent_id``: the same agent for
+    a follow-up task, the agent of ``model_profile`` for an alternative model. The new execution's
+    ``agent.started`` names ``task_id``, which links it to this request and so to the original
+    run. ``instruction`` is a new versioned instruction; ``instruction_version`` counts the
+    instructions sent for the same original execution, starting at 1. The original execution and
+    its events stay as they are.
+    """
+
+    origin_execution_id: UUID
+    origin_agent_id: str = Field(min_length=1)
+    origin_task_id: str = Field(min_length=1)
+    task_id: str = Field(min_length=1)
+    agent_id: str = Field(min_length=1)
+    model_profile: str | None = Field(default=None, min_length=1)
+    instruction: str | None = Field(default=None, min_length=1)
+    instruction_version: int | None = Field(default=None, ge=1)
+    reason: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _check(self) -> "AgentFollowUpRequested":
+        if self.model_profile is None and self.instruction is None:
+            raise ValueError("a follow-up needs an instruction or a model profile")
+        if (self.instruction is None) != (self.instruction_version is None):
+            raise ValueError("instruction and instruction_version go together")
+        return self
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -830,6 +861,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "budget.updated": BudgetUpdated,
     "branch.prioritized": BranchPrioritized,
     "branch.investigation.requested": BranchInvestigationRequested,
+    "agent.follow_up.requested": AgentFollowUpRequested,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

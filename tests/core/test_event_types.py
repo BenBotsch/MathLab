@@ -239,6 +239,17 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "model_profile": "local_prover",
         "reason": "induction step stalls",
     },
+    "agent.follow_up.requested": {
+        "origin_execution_id": U + "14",
+        "origin_agent_id": "induction-agent-01",
+        "origin_task_id": "t1",
+        "task_id": "follow-up-1",
+        "agent_id": "local_prover",
+        "model_profile": "local_prover",
+        "instruction": "try strong induction",
+        "instruction_version": 1,
+        "reason": "compare models",
+    },
     "branch.prioritized": {
         "branch_id": U + "01",
         "old_priority": "NORMAL",
@@ -319,6 +330,7 @@ EXTENSIONS = [
     "run.resumed",  # F-07.03, a paused run continues
     "proof.expansion.created",  # F-08.02, AND node of the proof hypergraph
     "branch.investigation.requested",  # F-20.04, UI §10.3 new linked attempt
+    "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API

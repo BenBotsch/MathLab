@@ -25,7 +25,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.03 | Suchzweig priorisieren | `done` | P1 | M2 |
 | F-20.04 | Neuer verknüpfter Versuch | `done` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
-| F-20.06 | Folgetask und Alternativmodell | `ready` | P1 | M2 |
+| F-20.06 | Folgetask und Alternativmodell | `done` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
@@ -96,14 +96,14 @@ Ein Hinweis zu einem Teilziel oder an einen Agenten wird als versioniertes Artef
 
 ### F-20.06 Folgetask und Alternativmodell
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-07.15
 - Quelle: UI §5.3, §10.1 (Agent)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der Befehl `agent.follow_up` der Control API nennt den ursprünglichen Agenten und in `parameters.execution_id` dessen Ausführung, dazu eine neue Anweisung, ein Alternativmodell (`model_profile`) oder beides. `Orchestrator.follow_up` schreibt `agent.follow_up.requested` mit ursprünglicher Ausführung, Task und Agent, neuem Task und Agent sowie der Anweisungsversion. Danach reiht es einen neuen Task mit der Eingabe des ursprünglichen Tasks ein. Dessen `agent.started` nennt den neuen `task_id` und als `parent_task_id` den ursprünglichen Task. Bestehende Ereignisse bleiben unverändert. `tests/test_agent_follow_up.py` (12 Tests) prüft die Verknüpfung, die Versionierung, die Ablehnungsfälle und die Rechte. `ruff format --check`, `ruff check` und `mypy src tests` sind fehlerfrei. Die volle Suite lief mit PostgreSQL 17.6 grün, Schemaverträglichkeit gegen `HEAD`: 0 inkompatible Änderungen.
 
 Einen neuen versionierten Folgetask an einen Agenten senden oder einen neuen Agentenrun mit Alternativmodell starten. Die Historie bleibt unverändert.
 
-- [ ] Ein Alternativmodell-Run ist mit dem ursprünglichen Agentenrun verknüpft.
+- [x] Ein Alternativmodell-Run ist mit dem ursprünglichen Agentenrun verknüpft.
 
 ### F-20.07 Lemma erneut prüfen
 

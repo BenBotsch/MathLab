@@ -75,6 +75,8 @@ class FakeController:
     def __init__(self, status: RunStatus = RunStatus.RUNNING) -> None:
         self._run = make_run(status)
         self.calls: list[str] = []
+        self.executions: dict[UUID, str] = {}
+        """Agent per known execution."""
 
     @property
     def run(self) -> Run:
@@ -103,6 +105,13 @@ class FakeController:
     def investigate(self, parent_branch_id: UUID, **fields: Any) -> UUID:
         self.calls.append(f"investigate:{parent_branch_id}:{sorted(fields.items())}")
         return uuid4()
+
+    def execution_agent(self, execution_id: UUID) -> str | None:
+        return self.executions.get(execution_id)
+
+    def follow_up(self, origin_execution_id: UUID, **fields: Any) -> str:
+        self.calls.append(f"follow_up:{origin_execution_id}:{sorted(fields.items())}")
+        return "follow-up-1"
 
 
 def body(run_id: UUID, type_: str = "run.pause", **overrides: Any) -> dict[str, Any]:

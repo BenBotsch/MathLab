@@ -5,7 +5,8 @@ carries the run status and the new state version, or with a typed error. The rou
 separate from the read endpoints (UI §5.3); the UI shows a state such as "paused" only after
 the acknowledgement (UI §10.2).
 
-Command types; all but ``branch.investigate`` and ``branch.prioritize`` are run-wide:
+Command types; all but ``branch.investigate``, ``branch.prioritize`` and ``agent.follow_up`` are
+run-wide:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -30,6 +31,15 @@ Command types; all but ``branch.investigate`` and ``branch.prioritize`` are run-
   optional. The run shares the branch budget of its proof search anew and writes
   ``branch.prioritized`` with the old and new budget. A branch unknown to the search, an
   unchanged priority or a run without proof search is a ``CONFLICT``.
+
+* ``agent.follow_up``: needs a running or paused run and the ``agent_id`` of the original agent
+  (UI §5.3, §10.1; F-20.06). ``parameters.execution_id`` names the original agent execution,
+  ``parameters.instruction`` is a new instruction (follow-up task) and
+  ``parameters.model_profile`` an alternative model; at least one of them is given, both are
+  non-empty strings, ``parameters.reason`` is optional. The run writes
+  ``agent.follow_up.requested`` and starts a new agent run linked to the original one; the
+  original history stays as it is. An unknown execution, an execution of another agent or a
+  profile without an agent is a ``CONFLICT``.
 
 Any other type is rejected. In particular there is no command that sets a verification status:
 only the verification backend sets ``VERIFIED`` (WORKFLOW invariant).
@@ -79,7 +89,12 @@ from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
-from mathlab.orchestrator import BranchPriorityError, BudgetChangeError, InvestigationError
+from mathlab.orchestrator import (
+    BranchPriorityError,
+    BudgetChangeError,
+    FollowUpError,
+    InvestigationError,
+)
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -130,6 +145,21 @@ class RunController(Protocol):
         """Raises ``BranchPriorityError`` if the run cannot change the priority."""
         ...
 
+    def follow_up(
+        self,
+        origin_execution_id: UUID,
+        *,
+        instruction: str | None = None,
+        model_profile: str | None = None,
+        reason: str | None = None,
+    ) -> str:
+        """Raises ``FollowUpError`` if the run cannot start the new agent run."""
+        ...
+
+    def execution_agent(self, execution_id: UUID) -> str | None:
+        """The agent of an execution of this run, ``None`` if unknown."""
+        ...
+
 
 class CommandRequest(BaseModel):
     """Body of ``POST /runs/{run_id}/commands`` (UI §16.3)."""
@@ -175,7 +205,15 @@ class CommandAck(BaseModel):
 
 
 COMMAND_TYPES = frozenset(
-    {"run.pause", "run.resume", "run.stop", "run.budget", "branch.investigate", "branch.prioritize"}
+    {
+        "run.pause",
+        "run.resume",
+        "run.stop",
+        "run.budget",
+        "branch.investigate",
+        "branch.prioritize",
+        "agent.follow_up",
+    }
 )
 _REQUIRED_STATUS = {
     "run.pause": {RunStatus.RUNNING},
@@ -184,6 +222,7 @@ _REQUIRED_STATUS = {
     "run.budget": {RunStatus.RUNNING, RunStatus.PAUSED},
     "branch.investigate": {RunStatus.RUNNING, RunStatus.PAUSED},
     "branch.prioritize": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 _INTEGER_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
@@ -308,6 +347,12 @@ class CommandService:
                     ErrorType.VALIDATION_ERROR,
                     "branch.prioritize needs branch_id and no agent_id or proof_node_id",
                 )
+        elif request.type == "agent.follow_up":
+            if not request.agent_id or request.branch_id or request.proof_node_id:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR,
+                    "agent.follow_up needs agent_id and no branch_id or proof_node_id",
+                )
         elif request.branch_id or request.agent_id or request.proof_node_id:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"{request.type} applies to the whole run"
@@ -351,6 +396,17 @@ class CommandService:
             try:
                 controller.prioritize(request.branch_id, priority, reason)
             except BranchPriorityError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "agent.follow_up":
+            execution_id, fields = _follow_up(request.parameters)
+            if controller.execution_agent(execution_id) != request.agent_id:
+                raise _RejectedError(
+                    ErrorType.CONFLICT,
+                    f"agent {request.agent_id} has no execution {execution_id} in this run",
+                )
+            try:
+                controller.follow_up(execution_id, **fields)
+            except FollowUpError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         else:
             if request.parameters.get("confirm") is not True:
@@ -443,6 +499,31 @@ class CommandService:
         if self._bus is not None:
             return await self._bus.publish(draft)
         return await asyncio.to_thread(self._sink.append, draft)
+
+
+def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, str | None]]:
+    """Validate ``agent.follow_up`` parameters."""
+    raw = parameters.get("execution_id")
+    try:
+        execution_id = UUID(raw) if isinstance(raw, str) else None
+    except ValueError:
+        execution_id = None
+    if execution_id is None:
+        raise _RejectedError(ErrorType.VALIDATION_ERROR, "parameters.execution_id must be a UUID")
+    fields: dict[str, str | None] = {}
+    for name in ("instruction", "model_profile", "reason"):
+        value = parameters.get(name)
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise _RejectedError(
+                ErrorType.VALIDATION_ERROR, f"parameters.{name} must be a non-empty string"
+            )
+        fields[name] = value
+    if fields["instruction"] is None and fields["model_profile"] is None:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR,
+            "agent.follow_up needs parameters.instruction or parameters.model_profile",
+        )
+    return execution_id, fields
 
 
 def _priority(parameters: JsonObject) -> tuple[BranchPriority, str | None]:

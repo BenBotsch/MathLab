@@ -1,0 +1,93 @@
+{
+  "additionalProperties": false,
+  "description": "A person asked for a new agent run linked to an earlier one (UI §5.3, §10.1; F-20.06).\n\n``origin_execution_id`` is the agent execution the request refers to. The orchestrator queues\nthe task ``task_id`` with the input of the original task for ``agent_id``: the same agent for\na follow-up task, the agent of ``model_profile`` for an alternative model. The new execution's\n``agent.started`` names ``task_id``, which links it to this request and so to the original\nrun. ``instruction`` is a new versioned instruction; ``instruction_version`` counts the\ninstructions sent for the same original execution, starting at 1. The original execution and\nits events stay as they are.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "instruction": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Instruction"
+    },
+    "instruction_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Instruction Version"
+    },
+    "model_profile": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Profile"
+    },
+    "origin_agent_id": {
+      "minLength": 1,
+      "title": "Origin Agent Id",
+      "type": "string"
+    },
+    "origin_execution_id": {
+      "format": "uuid",
+      "title": "Origin Execution Id",
+      "type": "string"
+    },
+    "origin_task_id": {
+      "minLength": 1,
+      "title": "Origin Task Id",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "origin_execution_id",
+    "origin_agent_id",
+    "origin_task_id",
+    "task_id",
+    "agent_id"
+  ],
+  "title": "AgentFollowUpRequested",
+  "type": "object",
+  "x-schema-version": 1
+}

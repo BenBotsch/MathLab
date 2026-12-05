@@ -44,6 +44,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
+    AgentFollowUpRequested,
     AgentStarted,
     AgentStatusChanged,
     AgentToolCalled,
@@ -95,6 +96,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "quota.exceeded",
         "budget.updated",
         "branch.investigation.requested",
+        "agent.follow_up.requested",
         "branch.prioritized",
         "run.created",
         "run.paused",
@@ -334,6 +336,10 @@ class InvestigationError(ValueError):
     """A new linked attempt the run cannot take (F-20.04)."""
 
 
+class FollowUpError(ValueError):
+    """A follow-up task or alternative model run the run cannot take (F-20.06)."""
+
+
 class BudgetChangeError(ValueError):
     """A budget change the run cannot take (F-20.02)."""
 
@@ -371,6 +377,8 @@ class Orchestrator:
         self._monotonic = monotonic
         self._queue: deque[AgentTask] = deque()
         self._active: dict[UUID, _Execution] = {}
+        self._launched: dict[UUID, AgentTask] = {}
+        self._instructions: dict[UUID, int] = {}
         self._waiting: set[UUID] = set()
         self._resumed = asyncio.Event()
         self._resumed.set()
@@ -598,6 +606,82 @@ class Orchestrator:
         self._enqueue(task)
         return branch_id
 
+    def execution_agent(self, execution_id: UUID) -> str | None:
+        """The agent of an execution this orchestrator started, ``None`` if unknown."""
+        task = self._launched.get(execution_id)
+        return None if task is None else task.agent_id
+
+    def follow_up(
+        self,
+        origin_execution_id: UUID,
+        *,
+        instruction: str | None = None,
+        model_profile: str | None = None,
+        reason: str | None = None,
+    ) -> str:
+        """Queue a new agent run linked to an earlier execution (UI §5.3, §10.1; F-20.06).
+
+        With ``instruction`` the run gets a new versioned instruction (follow-up task); with
+        ``model_profile`` it runs on the agent of that profile instead of the original agent
+        (alternative model). The new task repeats the original input and adds the link fields.
+        The request is written as ``agent.follow_up.requested``; the original execution and its
+        events are not touched.
+
+        Returns:
+            The task id of the new run; its ``agent.started`` names it.
+
+        Raises:
+            FollowUpError: The run has ended, the execution is unknown, neither instruction nor
+                profile is given, or the profile has no agent.
+        """
+        if self._final is not None:
+            raise FollowUpError("run has ended")
+        if instruction is None and model_profile is None:
+            raise FollowUpError("a follow-up needs an instruction or a model profile")
+        origin = self._launched.get(origin_execution_id)
+        if origin is None:
+            raise FollowUpError(f"unknown agent execution {origin_execution_id}")
+        agent_id = origin.agent_id
+        if model_profile is not None:
+            profile_agent = self._investigators.get(model_profile)
+            if profile_agent is None or profile_agent not in self._agents:
+                raise FollowUpError(f"model profile {model_profile!r} has no agent")
+            agent_id = profile_agent
+        version = None
+        if instruction is not None:
+            version = self._instructions.get(origin_execution_id, 0) + 1
+            self._instructions[origin_execution_id] = version
+        task = AgentTask(
+            task_id=f"follow-up-{uuid4()}",
+            agent_id=agent_id,
+            workflow_step=origin.workflow_step,
+            input={
+                **origin.input,
+                "follow_up_of": str(origin_execution_id),
+                "instruction": instruction,
+                "instruction_version": version,
+                "model_profile": model_profile,
+            },
+            parent_task_id=origin.task_id,
+            max_runtime_seconds=origin.max_runtime_seconds,
+        )
+        self._emit(
+            "agent.follow_up.requested",
+            AgentFollowUpRequested(
+                origin_execution_id=origin_execution_id,
+                origin_agent_id=origin.agent_id,
+                origin_task_id=origin.task_id,
+                task_id=task.task_id,
+                agent_id=agent_id,
+                model_profile=model_profile,
+                instruction=instruction,
+                instruction_version=version,
+                reason=reason,
+            ),
+        )
+        self._enqueue(task)
+        return task.task_id
+
     def _used(self) -> dict[str, float | None]:
         """Consumption so far per changeable limit; ``None`` when not measured."""
         runtime = max(0.0, self._monotonic() - self._started) if self._started else 0.0
@@ -678,6 +762,7 @@ class Orchestrator:
         )
         handle = asyncio.create_task(self._execute_agent(agent, task, execution_id))
         self._active[execution_id] = _Execution(task, task.agent_id, handle)
+        self._launched[execution_id] = task
 
     async def _execute_agent(self, agent: Agent, task: AgentTask, execution_id: UUID) -> None:
         role = getattr(agent, "role", AgentRole.GENERAL)
