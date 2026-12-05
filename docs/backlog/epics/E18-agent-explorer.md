@@ -25,7 +25,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.03 | Agent Execution Graph | `done` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
-| F-18.06 | Agentenaktionen | `ready` | P1 | M2 |
+| F-18.06 | Agentenaktionen | `done` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
 | F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
 
@@ -109,15 +109,15 @@ Von einem Toolaufruf oder Span gelangt man zum zugehörigen Proof-Knoten, ProofA
 
 ### F-18.06 Agentenaktionen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-18.02, F-20.06, F-20.05, F-20.01
 - Quelle: UI §5.3, §21 (Epic UI-05, Agentenaufträge kontrolliert verwalten)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Backend: Neues Kommando `agent.stop` (`src/mathlab/api/control.py`, Recht `RUN_STOP`) bricht genau eine aktive Ausführung eines Agenten nach `parameters.confirm == true` ab; `Orchestrator.stop_agent` beendet sie mit `agent.status.changed` `CANCELLED` und dem Grund „stopped by a person[: Grund]“, Run und andere Agenten laufen weiter. `agent.follow_up` nimmt zusätzlich `strategy` und `max_runtime_seconds` (innerhalb der Laufzeitquote) für einen neuen Versuch; `agent.follow_up.requested` trägt beide Felder (Schema rückwärtskompatibel, `schema_compat`: 0 inkompatible Änderungen). Frontend: `AgentActions` (`web/src/components/AgentActions.tsx`) in der Agentenkarte bietet Stopp mit Bestätigung (F-20.09), Folgeanweisung, neuen Versuch mit Modellprofil, Strategie und Zeitbudget, Hinweis (`hint.add` an den Agenten) und für `FAILED`/`CANCELLED` „Erneut versuchen“ mit geändertem Kontext; jede Aktion holt den aktuellen `state_version` und sendet ein Kommando, im Replay werden keine Aktionen angeboten. Details und eigene Timeline öffnen deckt die Auswahl der Karte mit dem Inspector aus F-18.03 ab. Das Pausieren eines einzelnen Auftrags ist nicht umgesetzt, weil der Orchestrator nur ganze Runs pausiert; „kontrolliert abbrechen“ ist `agent.stop`. Tests: `tests/test_agent_stop.py` (7), `tests/test_agent_follow_up.py` (16), `web/src/agentActions.test.tsx` (8). Prüfläufe: `ruff check`, `ruff format --check`, `mypy src` sauber; `pytest` mit PostgreSQL 1621 passed, 44 skipped; `pnpm typecheck` und `pnpm format:check` sauber; `pnpm test` 362 passed, 1 failed (`src/api.test.ts`, Knowledge-Vertrag, vorbestehend seit c4a0846, als F-21.12 erfasst).
 
 Aus der Karte heraus Details und eigene Timeline öffnen, Auftrag pausieren oder kontrolliert abbrechen, Folgetask erstellen, Strategie, Modell oder Budget für einen neuen Versuch ändern, Hinweis übergeben und fehlgeschlagene Aktionen mit geändertem Kontext erneut ausführen.
 
-- [ ] Jede Aktion erzeugt ein Kommando über F-14.04 und ein Audit-Event.
-- [ ] Eine erneute Ausführung erzeugt einen neuen Versuch, der alte bleibt unverändert.
+- [x] Jede Aktion erzeugt ein Kommando über F-14.04 und ein Audit-Event.
+- [x] Eine erneute Ausführung erzeugt einen neuen Versuch, der alte bleibt unverändert.
 
 ### F-18.07 Seite Agent Explorer mit Warteschlangen
 

@@ -19,9 +19,11 @@ export const LARGE_BUDGET_FACTOR = 2;
 export function confirmationText(action: ConfirmableAction): string | null {
   switch (action.kind) {
     case "command":
-      return action.type === "run.stop"
-        ? "Run wirklich stoppen? Der Run endet als Cancelled und lässt sich nicht fortsetzen."
-        : null;
+      if (action.type === "run.stop")
+        return "Run wirklich stoppen? Der Run endet als Cancelled und lässt sich nicht fortsetzen.";
+      if (action.type === "agent.stop")
+        return "Agent wirklich stoppen? Die Ausführung endet als Cancelled; der Run läuft weiter.";
+      return null;
     case "budget":
       return action.requested >= action.current * LARGE_BUDGET_FACTOR &&
         action.requested > action.current

@@ -5,8 +5,8 @@ carries the run status and the new state version, or with a typed error. The rou
 separate from the read endpoints (UI §5.3); the UI shows a state such as "paused" only after
 the acknowledgement (UI §10.2).
 
-Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up`` and
-``hint.add`` are run-wide:
+Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up``,
+``agent.stop`` and ``hint.add`` are run-wide:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -35,11 +35,19 @@ Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.fo
 * ``agent.follow_up``: needs a running or paused run and the ``agent_id`` of the original agent
   (UI §5.3, §10.1; F-20.06). ``parameters.execution_id`` names the original agent execution,
   ``parameters.instruction`` is a new instruction (follow-up task) and
-  ``parameters.model_profile`` an alternative model; at least one of them is given, both are
-  non-empty strings, ``parameters.reason`` is optional. The run writes
+  ``parameters.model_profile`` an alternative model, ``parameters.strategy`` a changed strategy
+  and ``parameters.max_runtime_seconds`` a time budget within the runtime quota (F-18.06); at
+  least one of them is given, the strings are non-empty, ``parameters.reason`` is optional.
+  The run writes
   ``agent.follow_up.requested`` and starts a new agent run linked to the original one; the
   original history stays as it is. An unknown execution, an execution of another agent or a
   profile without an agent is a ``CONFLICT``.
+
+* ``agent.stop``: needs a running or paused run, the ``agent_id`` and
+  ``parameters.execution_id`` of one active execution of that agent and
+  ``parameters.confirm == true`` (UI §10.1; F-18.06); ``parameters.reason`` is optional. Only
+  that execution is cancelled and ends ``CANCELLED``; the run and the other agents go on. An
+  execution of another agent or one that is not active is a ``CONFLICT``.
 
 * ``hint.add``: needs a running or paused run and exactly one target, ``proof_node_id`` for a
   subgoal or ``agent_id`` for an agent (UI §5.3, §10.1; F-20.05). ``parameters.text`` is the
@@ -99,6 +107,7 @@ from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
 from mathlab.orchestrator import (
+    AgentStopError,
     BranchPriorityError,
     BudgetChangeError,
     FollowUpError,
@@ -162,9 +171,15 @@ class RunController(Protocol):
         *,
         instruction: str | None = None,
         model_profile: str | None = None,
+        strategy: str | None = None,
+        max_runtime_seconds: float | None = None,
         reason: str | None = None,
     ) -> str:
         """Raises ``FollowUpError`` if the run cannot start the new agent run."""
+        ...
+
+    def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
+        """Raises ``AgentStopError`` if the execution is not active."""
         ...
 
     def execution_agent(self, execution_id: UUID) -> str | None:
@@ -238,6 +253,7 @@ COMMAND_TYPES = frozenset(
         "branch.investigate",
         "branch.prioritize",
         "agent.follow_up",
+        "agent.stop",
         "hint.add",
     }
 )
@@ -249,6 +265,7 @@ _REQUIRED_STATUS = {
     "branch.investigate": {RunStatus.RUNNING, RunStatus.PAUSED},
     "branch.prioritize": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "agent.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
     "hint.add": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 HINT_MAX_BYTES = 16 * 1024
@@ -379,11 +396,11 @@ class CommandService:
                     ErrorType.VALIDATION_ERROR,
                     "branch.prioritize needs branch_id and no agent_id or proof_node_id",
                 )
-        elif request.type == "agent.follow_up":
+        elif request.type in {"agent.follow_up", "agent.stop"}:
             if not request.agent_id or request.branch_id or request.proof_node_id:
                 raise _RejectedError(
                     ErrorType.VALIDATION_ERROR,
-                    "agent.follow_up needs agent_id and no branch_id or proof_node_id",
+                    f"{request.type} needs agent_id and no branch_id or proof_node_id",
                 )
         elif request.type == "hint.add":
             if request.branch_id or (request.agent_id is None) == (request.proof_node_id is None):
@@ -437,6 +454,8 @@ class CommandService:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         elif request.type == "agent.follow_up":
             execution_id, fields = _follow_up(request.parameters)
+            if fields.get("max_runtime_seconds") is not None:
+                self._runtime(fields["max_runtime_seconds"])
             if controller.execution_agent(execution_id) != request.agent_id:
                 raise _RejectedError(
                     ErrorType.CONFLICT,
@@ -445,6 +464,22 @@ class CommandService:
             try:
                 controller.follow_up(execution_id, **fields)
             except FollowUpError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "agent.stop":
+            execution_id = _execution_id(request.parameters)
+            if request.parameters.get("confirm") is not True:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, "agent.stop needs parameters.confirm"
+                )
+            reason = _optional_text(request.parameters, "reason")
+            if controller.execution_agent(execution_id) != request.agent_id:
+                raise _RejectedError(
+                    ErrorType.CONFLICT,
+                    f"agent {request.agent_id} has no execution {execution_id} in this run",
+                )
+            try:
+                controller.stop_agent(execution_id, reason)
+            except AgentStopError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         elif request.type == "hint.add":
             text, hint_id = _hint(request.parameters)
@@ -487,7 +522,11 @@ class CommandService:
                 ErrorType.VALIDATION_ERROR, "parameters.reason must be a non-empty string"
             )
         fields["reason"] = reason
-        seconds = parameters.get("max_runtime_seconds")
+        fields["max_runtime_seconds"] = self._runtime(parameters.get("max_runtime_seconds"))
+        return fields
+
+    def _runtime(self, seconds: object) -> float:
+        """Validate a runtime parameter: a positive number within the runtime quota."""
         if isinstance(seconds, bool) or not isinstance(seconds, int | float) or seconds <= 0:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR,
@@ -499,8 +538,7 @@ class CommandService:
                 ErrorType.VALIDATION_ERROR,
                 f"max_runtime_seconds {seconds} exceeds the quota of {quota:g}",
             )
-        fields["max_runtime_seconds"] = seconds
-        return fields
+        return seconds
 
     def _budget_change(self, parameters: JsonObject) -> tuple[dict[str, int | float], str | None]:
         """Validate ``run.budget`` parameters against the quota; the reason names the bound."""
@@ -579,8 +617,7 @@ def _hint(parameters: JsonObject) -> tuple[str, UUID | None]:
     return text, hint_id
 
 
-def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, str | None]]:
-    """Validate ``agent.follow_up`` parameters."""
+def _execution_id(parameters: JsonObject) -> UUID:
     raw = parameters.get("execution_id")
     try:
         execution_id = UUID(raw) if isinstance(raw, str) else None
@@ -588,18 +625,40 @@ def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, str | None]]:
         execution_id = None
     if execution_id is None:
         raise _RejectedError(ErrorType.VALIDATION_ERROR, "parameters.execution_id must be a UUID")
-    fields: dict[str, str | None] = {}
-    for name in ("instruction", "model_profile", "reason"):
-        value = parameters.get(name)
-        if value is not None and (not isinstance(value, str) or not value.strip()):
-            raise _RejectedError(
-                ErrorType.VALIDATION_ERROR, f"parameters.{name} must be a non-empty string"
-            )
-        fields[name] = value
-    if fields["instruction"] is None and fields["model_profile"] is None:
+    return execution_id
+
+
+def _optional_text(parameters: JsonObject, name: str) -> str | None:
+    value = parameters.get(name)
+    if value is not None and (not isinstance(value, str) or not value.strip()):
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, f"parameters.{name} must be a non-empty string"
+        )
+    return value
+
+
+def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, Any]]:
+    """Validate ``agent.follow_up`` parameters; the runtime quota is checked by the caller."""
+    execution_id = _execution_id(parameters)
+    fields: dict[str, Any] = {
+        name: _optional_text(parameters, name)
+        for name in ("instruction", "model_profile", "strategy", "reason")
+    }
+    seconds = parameters.get("max_runtime_seconds")
+    if seconds is not None and (
+        isinstance(seconds, bool) or not isinstance(seconds, int | float) or seconds <= 0
+    ):
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.max_runtime_seconds must be a positive number"
+        )
+    fields["max_runtime_seconds"] = seconds
+    if all(fields[n] is None for n in ("instruction", "model_profile", "strategy")) and (
+        seconds is None
+    ):
         raise _RejectedError(
             ErrorType.VALIDATION_ERROR,
-            "agent.follow_up needs parameters.instruction or parameters.model_profile",
+            "agent.follow_up needs parameters.instruction, model_profile, strategy"
+            " or max_runtime_seconds",
         )
     return execution_id, fields
 

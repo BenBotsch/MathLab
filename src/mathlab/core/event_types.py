@@ -736,7 +736,8 @@ class AgentFollowUpRequested(Payload):
     ``agent.started`` names ``task_id``, which links it to this request and so to the original
     run. ``instruction`` is a new versioned instruction; ``instruction_version`` counts the
     instructions sent for the same original execution, starting at 1. The original execution and
-    its events stay as they are.
+    its events stay as they are. ``strategy`` and ``max_runtime_seconds`` change the strategy
+    and the time budget of the new attempt (UI §5.3; F-18.06).
     """
 
     origin_execution_id: UUID
@@ -747,12 +748,17 @@ class AgentFollowUpRequested(Payload):
     model_profile: str | None = Field(default=None, min_length=1)
     instruction: str | None = Field(default=None, min_length=1)
     instruction_version: int | None = Field(default=None, ge=1)
+    strategy: str | None = Field(default=None, min_length=1)
+    max_runtime_seconds: float | None = Field(default=None, gt=0)
     reason: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _check(self) -> "AgentFollowUpRequested":
-        if self.model_profile is None and self.instruction is None:
-            raise ValueError("a follow-up needs an instruction or a model profile")
+        changes = (self.model_profile, self.instruction, self.strategy, self.max_runtime_seconds)
+        if all(change is None for change in changes):
+            raise ValueError(
+                "a follow-up needs an instruction, a model profile, a strategy or a runtime"
+            )
         if (self.instruction is None) != (self.instruction_version is None):
             raise ValueError("instruction and instruction_version go together")
         return self

@@ -137,7 +137,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §5.1 | Beispiel | F-18.03 |  |
 | §5.2 | Agentenkarte | F-07.15, F-18.02 |  |
 | §5.3 | Agentenaktionen | F-14.04, F-18.06, F-20.05, F-20.06 |  |
-| §6 | Mathematical Knowledge Graph | F-21.01 |  |
+| §6 | Mathematical Knowledge Graph | F-21.01, F-21.12 |  |
 | §6.1 | Knotentypen | F-10.01, F-21.01 |  |
 | §6.2 | Beziehungstypen | F-10.02, F-10.04, F-10.11, F-21.01 |  |
 | §6.3 | Interaktionen | F-10.04, F-21.02 |  |

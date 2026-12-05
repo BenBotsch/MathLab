@@ -112,6 +112,9 @@ class FakeController:
     def add_hint(self, **fields: Any) -> None:
         self.calls.append(f"hint:{sorted(fields.items())}")
 
+    def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
+        self.calls.append(f"stop_agent:{execution_id}:{reason}")
+
     def follow_up(self, origin_execution_id: UUID, **fields: Any) -> str:
         self.calls.append(f"follow_up:{origin_execution_id}:{sorted(fields.items())}")
         return "follow-up-1"

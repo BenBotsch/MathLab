@@ -163,7 +163,16 @@ export type CommandType =
   | "run.pause"
   | "run.resume"
   | "run.stop"
-  | "run.budget";
+  | "run.budget"
+  | "agent.stop"
+  | "agent.follow_up"
+  | "hint.add";
+
+/** Target of a command that does not apply to the whole run (F-18.06). */
+export interface CommandTarget {
+  agent_id?: string;
+  proof_node_id?: string;
+}
 
 /** Acknowledgement of `POST /runs/{run_id}/commands` (F-14.04). */
 export interface CommandAck {
@@ -271,6 +280,7 @@ export function sendCommand(
   parameters: Record<string, unknown> = {},
   fetchFn: typeof fetch = fetch,
   commandId: string = crypto.randomUUID(),
+  target: CommandTarget = {},
 ): Promise<CommandAck> {
   return call(fetchFn, "POST", `/runs/${encodeURIComponent(runId)}/commands`, {
     command_id: commandId,
@@ -279,6 +289,7 @@ export function sendCommand(
     requested_by: "user",
     expected_state_version: expectedVersion,
     parameters,
+    ...target,
   });
 }
 

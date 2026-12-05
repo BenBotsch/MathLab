@@ -31,6 +31,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.09 | Problem Explorer | `ready` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
+| F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -157,3 +158,14 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz sowie der Beweismethoden mit Erfahrungsstatistik.
 
 - [ ] Jedes Lemma zeigt Verifikationsstatus und Quelle.
+
+### F-21.12 Web-Vertrag des Wissensobjekts nachziehen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-21.01
+- Quelle: UI §6
+- Bearbeiter: offen · Nachweise: offen
+
+Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die Felder `trust_level` und `quarantined`. Der Typ in `web/src/api.ts` und der Vertragstest in `web/src/api.test.ts` kennen sie nicht, deshalb schlägt `pnpm test` fehl. Beim Arbeiten an F-18.06 aufgefallen.
+
+- [ ] `pnpm test` läuft ohne Fehler, der Typ `KnowledgeObject` enthält beide Felder.

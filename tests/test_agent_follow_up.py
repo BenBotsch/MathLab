@@ -148,7 +148,7 @@ def test_unknown_execution_profile_and_ended_run_are_refused() -> None:
             orch.follow_up(uuid4(), instruction="x")
         with pytest.raises(FollowUpError, match="'cloud' has no agent"):
             orch.follow_up(origin, model_profile="cloud")
-        with pytest.raises(FollowUpError, match="instruction or a model profile"):
+        with pytest.raises(FollowUpError, match="a strategy or a runtime"):
             orch.follow_up(origin)
         orch.stop()
         await asyncio.wait_for(running, 2)
@@ -182,7 +182,8 @@ def test_the_command_reaches_the_run() -> None:
     assert response.status_code == 200, response.text
     assert controller.calls == [
         f"follow_up:{ORIGIN_EXECUTION}:"
-        "[('instruction', 'retry'), ('model_profile', None), ('reason', None)]"
+        "[('instruction', 'retry'), ('max_runtime_seconds', None), ('model_profile', None),"
+        " ('reason', None), ('strategy', None)]"
     ]
 
 
@@ -205,7 +206,16 @@ def test_the_command_reaches_the_run() -> None:
         ),
         (
             {"parameters": {"execution_id": str(ORIGIN_EXECUTION)}},
-            "agent.follow_up needs parameters.instruction or parameters.model_profile",
+            "agent.follow_up needs parameters.instruction, model_profile, strategy"
+            " or max_runtime_seconds",
+        ),
+        (
+            {"parameters": {"execution_id": str(ORIGIN_EXECUTION), "max_runtime_seconds": 0}},
+            "parameters.max_runtime_seconds must be a positive number",
+        ),
+        (
+            {"parameters": {"execution_id": str(ORIGIN_EXECUTION), "max_runtime_seconds": 1e9}},
+            "max_runtime_seconds 1000000000.0 exceeds the quota of 3600",
         ),
     ],
 )
@@ -236,3 +246,44 @@ def test_viewer_may_not_send_follow_ups() -> None:
     client, _ = client_for(controller, viewer)
     response = post(client, controller.run.id, follow_up(controller.run.id))
     assert response.status_code == 403, response.text
+
+
+def test_new_attempt_with_strategy_and_runtime() -> None:
+    async def scenario() -> tuple[MemoryStore, Worker]:
+        store = MemoryStore()
+        prover = Worker("1.0")
+        orch = orchestrator(store, prover, Worker("2.0"))
+        running = asyncio.create_task(
+            orch.execute([AgentTask(task_id="t1", agent_id="prover", input={"goal": "x"})])
+        )
+        await asyncio.sleep(0.03)
+        origin = started(store)[0].execution_id
+        orch.follow_up(origin, strategy="induction", max_runtime_seconds=30)
+        await asyncio.sleep(0.05)
+        orch.stop()
+        await asyncio.wait_for(running, 2)
+        return store, prover
+
+    store, prover = asyncio.run(scenario())
+    [requested] = requests(store)
+    assert (requested.strategy, requested.max_runtime_seconds) == ("induction", 30)
+    assert requested.agent_id == "prover" and requested.instruction is None
+    assert prover.inputs[1]["strategy"] == "induction"
+
+
+def test_strategy_and_runtime_reach_the_run() -> None:
+    controller = FakeController()
+    controller.executions = {ORIGIN_EXECUTION: "prover"}
+    client, _ = client_for(controller)
+    parameters = {
+        "execution_id": str(ORIGIN_EXECUTION),
+        "strategy": "induction",
+        "max_runtime_seconds": 30,
+    }
+    response = post(client, controller.run.id, follow_up(controller.run.id, parameters=parameters))
+    assert response.status_code == 200, response.text
+    assert controller.calls == [
+        f"follow_up:{ORIGIN_EXECUTION}:"
+        "[('instruction', None), ('max_runtime_seconds', 30), ('model_profile', None),"
+        " ('reason', None), ('strategy', 'induction')]"
+    ]

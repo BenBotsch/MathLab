@@ -9,6 +9,7 @@ import {
 } from "../agents";
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
+import { AgentActions } from "./AgentActions";
 import { AgentCard } from "./AgentCard";
 import { AgentExecutionGraph } from "./AgentExecutionGraph";
 import { AgentInspector } from "./AgentInspector";
@@ -93,8 +94,13 @@ function AgentRow({
 /** Agents of the given events in their task hierarchy (UI §3.1 Agent Explorer). */
 export function AgentExplorerView({
   events,
+  runId,
+  fetchFn = fetch,
 }: {
   events: readonly EventEnvelope[];
+  /** Set in live mode only: the card then offers the agent actions of F-18.06. */
+  runId?: string | undefined;
+  fetchFn?: typeof fetch;
 }) {
   const rows = useMemo(() => agentTree(foldAgents(events)), [events]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -120,6 +126,13 @@ export function AgentExplorerView({
       {card && (
         <>
           <AgentCard execution={card.execution} />
+          {runId !== undefined && (
+            <AgentActions
+              runId={runId}
+              execution={card.execution}
+              fetchFn={fetchFn}
+            />
+          )}
           <AgentInspector
             events={events}
             executionId={card.execution.executionId}
@@ -150,7 +163,11 @@ export function AgentExplorer({
       {state.kind === "loading" && <p>Lade Agenten …</p>}
       {state.kind === "failed" && <p role="alert">Agenten nicht ladbar</p>}
       {state.kind === "loaded" && (
-        <AgentExplorerView events={eventsUntil(state.events, at)} />
+        <AgentExplorerView
+          events={eventsUntil(state.events, at)}
+          runId={at === null ? runId : undefined}
+          fetchFn={fetchFn}
+        />
       )}
       {state.kind === "loaded" && at === null && (
         <AgentExecutionGraph

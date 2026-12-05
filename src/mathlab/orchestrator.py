@@ -326,6 +326,8 @@ class _Execution:
     agent_id: str
     handle: "asyncio.Task[None]"
     requeue: bool = False
+    stop_reason: str | None = None
+    """Set when a person stops this execution alone (F-18.06)."""
 
 
 _CHANGEABLE_LIMITS = frozenset(
@@ -357,6 +359,10 @@ class Hint(BaseModel):
     proof_node_id: UUID | None
     agent_id: str | None
     epistemic_level: EpistemicLevel
+
+
+class AgentStopError(ValueError):
+    """An agent execution the run cannot stop (F-18.06)."""
 
 
 class FollowUpError(ValueError):
@@ -500,6 +506,23 @@ class Orchestrator:
     def stop(self) -> None:
         """End the run as ``CANCELLED``; ``execute`` ends all agents within ``control_timeout``."""
         self._finish(RunStatus.CANCELLED, StopReason.STOPPED)
+
+    def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
+        """Cancel one running agent execution; the run and the other agents go on (F-18.06).
+
+        The agent ends with ``agent.status.changed`` ``CANCELLED`` and the reason "stopped by a
+        person", followed by ``reason`` if given. Its events stay; a new attempt is a follow-up.
+
+        Raises:
+            AgentStopError: The run has ended or the execution is not active.
+        """
+        if self._final is not None:
+            raise AgentStopError("run has ended")
+        execution = self._active.get(execution_id)
+        if execution is None:
+            raise AgentStopError(f"agent execution {execution_id} is not active")
+        execution.stop_reason = "stopped by a person" + (f": {reason}" if reason else "")
+        execution.handle.cancel()
 
     def change_budget(self, limits: Mapping[str, int | float], reason: str | None = None) -> None:
         """Raise or lower limits of the run budget while it runs or is paused (F-20.02).
@@ -704,27 +727,32 @@ class Orchestrator:
         *,
         instruction: str | None = None,
         model_profile: str | None = None,
+        strategy: str | None = None,
+        max_runtime_seconds: float | None = None,
         reason: str | None = None,
     ) -> str:
         """Queue a new agent run linked to an earlier execution (UI §5.3, §10.1; F-20.06).
 
         With ``instruction`` the run gets a new versioned instruction (follow-up task); with
         ``model_profile`` it runs on the agent of that profile instead of the original agent
-        (alternative model). The new task repeats the original input and adds the link fields.
-        The request is written as ``agent.follow_up.requested``; the original execution and its
-        events are not touched.
+        (alternative model). ``strategy`` and ``max_runtime_seconds`` change the strategy and the
+        time budget of the new attempt (F-18.06). The new task repeats the original input and adds
+        the link fields. The request is written as ``agent.follow_up.requested``; the original
+        execution and its events are not touched.
 
         Returns:
             The task id of the new run; its ``agent.started`` names it.
 
         Raises:
-            FollowUpError: The run has ended, the execution is unknown, neither instruction nor
-                profile is given, or the profile has no agent.
+            FollowUpError: The run has ended, the execution is unknown, nothing is changed, or
+                the profile has no agent.
         """
         if self._final is not None:
             raise FollowUpError("run has ended")
-        if instruction is None and model_profile is None:
-            raise FollowUpError("a follow-up needs an instruction or a model profile")
+        if all(c is None for c in (instruction, model_profile, strategy, max_runtime_seconds)):
+            raise FollowUpError(
+                "a follow-up needs an instruction, a model profile, a strategy or a runtime"
+            )
         origin = self._launched.get(origin_execution_id)
         if origin is None:
             raise FollowUpError(f"unknown agent execution {origin_execution_id}")
@@ -748,9 +776,12 @@ class Orchestrator:
                 "instruction": instruction,
                 "instruction_version": version,
                 "model_profile": model_profile,
+                **({} if strategy is None else {"strategy": strategy}),
             },
             parent_task_id=origin.task_id,
-            max_runtime_seconds=origin.max_runtime_seconds,
+            max_runtime_seconds=(
+                origin.max_runtime_seconds if max_runtime_seconds is None else max_runtime_seconds
+            ),
         )
         self._emit(
             "agent.follow_up.requested",
@@ -763,6 +794,8 @@ class Orchestrator:
                 model_profile=model_profile,
                 instruction=instruction,
                 instruction_version=version,
+                strategy=strategy,
+                max_runtime_seconds=max_runtime_seconds,
                 reason=reason,
             ),
         )
@@ -858,7 +891,11 @@ class Orchestrator:
             message = await _within(task.max_runtime_seconds, agent.run(task, ctx))
         except asyncio.CancelledError:
             execution = self._active[execution_id]
-            reason = "missed the pause deadline" if execution.requeue else "stopped"
+            reason = (
+                "missed the pause deadline"
+                if execution.requeue
+                else (execution.stop_reason or "stopped")
+            )
             self._status(execution_id, AgentStatus.CANCELLED, reason)
             if execution.requeue and self._final is None:
                 self._queue.appendleft(task)
