@@ -49,9 +49,10 @@ from mathlab.core.entities import VariantKind
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
+from mathlab.core.levels import EpistemicLevel
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.profile import ProfileRef
-from mathlab.core.provenance import LibraryReference, SourceRef
+from mathlab.core.provenance import LibraryReference, SourceKind, SourceRef
 from mathlab.core.run import BranchPriority, OperatingMode, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
 
@@ -694,6 +695,38 @@ class BranchInvestigationRequested(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class HintAdded(Payload):
+    """A person gave a mathematical hint to a subgoal or an agent (UI §5.3, §10.1; F-20.05).
+
+    The text lives in the artifact store under ``artifact`` (events carry only artifact ids,
+    F-02.07). ``hint_id`` stays the same across versions; a revised hint is a new event with the
+    next ``version``, earlier versions stay. Exactly one of ``proof_node_id`` (subgoal) and
+    ``agent_id`` names the target. ``author`` is the person (``SourceKind.HUMAN``) and
+    ``command_id`` the Control API command that recorded the hint, so the audit event is its
+    provenance. A hint is evidence, not proof: its ``epistemic_level`` is ``CONJECTURED`` until a
+    formal check raises it with an event of its own.
+    """
+
+    hint_id: UUID
+    version: int = Field(ge=1)
+    artifact: ArtifactRef = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    proof_node_id: UUID | None = None
+    agent_id: str | None = Field(default=None, min_length=1)
+    author: SourceRef
+    command_id: str = Field(min_length=1)
+    epistemic_level: EpistemicLevel = EpistemicLevel.CONJECTURED
+
+    @model_validator(mode="after")
+    def _check(self) -> "HintAdded":
+        if (self.proof_node_id is None) == (self.agent_id is None):
+            raise ValueError("a hint targets exactly one of proof_node_id and agent_id")
+        if self.author.kind is not SourceKind.HUMAN:
+            raise ValueError("a hint is authored by a person")
+        if self.epistemic_level is not EpistemicLevel.CONJECTURED:
+            raise ValueError("a hint is CONJECTURED until it is formally checked")
+        return self
+
+
 class AgentFollowUpRequested(Payload):
     """A person asked for a new agent run linked to an earlier one (UI §5.3, §10.1; F-20.06).
 
@@ -862,6 +895,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "branch.prioritized": BranchPrioritized,
     "branch.investigation.requested": BranchInvestigationRequested,
     "agent.follow_up.requested": AgentFollowUpRequested,
+    "hint.added": HintAdded,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

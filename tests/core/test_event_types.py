@@ -239,6 +239,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "model_profile": "local_prover",
         "reason": "induction step stalls",
     },
+    "hint.added": {
+        "hint_id": U + "15",
+        "version": 1,
+        "artifact": "sha256:" + "a" * 64,
+        "proof_node_id": U + "04",
+        "author": {"kind": "HUMAN", "identifier": "alice"},
+        "command_id": "cmd-1",
+    },
     "agent.follow_up.requested": {
         "origin_execution_id": U + "14",
         "origin_agent_id": "induction-agent-01",
@@ -330,6 +338,7 @@ EXTENSIONS = [
     "run.resumed",  # F-07.03, a paused run continues
     "proof.expansion.created",  # F-08.02, AND node of the proof hypergraph
     "branch.investigation.requested",  # F-20.04, UI §10.3 new linked attempt
+    "hint.added",  # F-20.05, UI §5.3/§10.1 mathematical hint as versioned artifact
     "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1

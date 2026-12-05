@@ -25,7 +25,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.03 | Agent Execution Graph | `done` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
-| F-18.06 | Agentenaktionen | `todo` | P1 | M2 |
+| F-18.06 | Agentenaktionen | `ready` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
 | F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
 
@@ -109,7 +109,7 @@ Von einem Toolaufruf oder Span gelangt man zum zugehörigen Proof-Knoten, ProofA
 
 ### F-18.06 Agentenaktionen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-18.02, F-20.06, F-20.05, F-20.01
 - Quelle: UI §5.3, §21 (Epic UI-05, Agentenaufträge kontrolliert verwalten)
 - Bearbeiter: offen · Nachweise: offen

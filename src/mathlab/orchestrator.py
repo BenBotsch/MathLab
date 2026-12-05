@@ -52,6 +52,7 @@ from mathlab.core.event_types import (
     BranchInvestigationRequested,
     BranchPrioritized,
     BudgetUpdated,
+    HintAdded,
     Payload,
     QuotaExceeded,
     ReferenceSolutionDenied,
@@ -64,7 +65,9 @@ from mathlab.core.event_types import (
     UsageRecorded,
 )
 from mathlab.core.event_versions import current_version
-from mathlab.core.primitives import JsonObject
+from mathlab.core.levels import EpistemicLevel
+from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.provenance import SourceRef
 from mathlab.core.run import (
     BranchPriority,
     Run,
@@ -97,6 +100,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "budget.updated",
         "branch.investigation.requested",
         "agent.follow_up.requested",
+        "hint.added",
         "branch.prioritized",
         "run.created",
         "run.paused",
@@ -172,6 +176,8 @@ class AgentContext:
         self.execution_id = execution_id
         self.role = role
         self._tokens: int | None = None
+        self.hints = orchestrator.hints_for(task.agent_id)
+        """Hints given before this attempt started (F-20.05); they are CONJECTURED."""
 
     def authorize(self, tool: Tool, **parameters: str) -> None:
         """Check the call of ``tool`` against the agent's role before the agent makes it.
@@ -336,6 +342,23 @@ class InvestigationError(ValueError):
     """A new linked attempt the run cannot take (F-20.04)."""
 
 
+class HintError(ValueError):
+    """A hint the run cannot take (F-20.05)."""
+
+
+class Hint(BaseModel):
+    """The current version of a hint as an agent sees it in its context (F-20.05)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    hint_id: UUID
+    version: int
+    text: str
+    proof_node_id: UUID | None
+    agent_id: str | None
+    epistemic_level: EpistemicLevel
+
+
 class FollowUpError(ValueError):
     """A follow-up task or alternative model run the run cannot take (F-20.06)."""
 
@@ -378,6 +401,7 @@ class Orchestrator:
         self._queue: deque[AgentTask] = deque()
         self._active: dict[UUID, _Execution] = {}
         self._launched: dict[UUID, AgentTask] = {}
+        self._hints: dict[UUID, Hint] = {}
         self._instructions: dict[UUID, int] = {}
         self._waiting: set[UUID] = set()
         self._resumed = asyncio.Event()
@@ -605,6 +629,69 @@ class Orchestrator:
         )
         self._enqueue(task)
         return branch_id
+
+    def add_hint(
+        self,
+        *,
+        text: str,
+        artifact: ArtifactRef,
+        author: SourceRef,
+        command_id: str,
+        proof_node_id: UUID | None = None,
+        agent_id: str | None = None,
+        hint_id: UUID | None = None,
+    ) -> HintAdded:
+        """Record a hint for a subgoal or an agent (UI §5.3, §10.1; F-20.05).
+
+        Without ``hint_id`` this is version 1 of a new hint; with it, the next version of that
+        hint, which must keep its target. ``hint.added`` is written first; attempts that start
+        afterwards see the current version in ``AgentContext.hints``. Running attempts and
+        earlier versions are not changed.
+
+        Raises:
+            HintError: The run has ended, the agent or the hint is unknown, or a new version
+                changes the target.
+        """
+        if self._final is not None:
+            raise HintError("run has ended")
+        if agent_id is not None and agent_id not in self._agents:
+            raise HintError(f"unknown agent {agent_id!r}")
+        version = 1
+        if hint_id is None:
+            hint_id = uuid4()
+        else:
+            previous = self._hints.get(hint_id)
+            if previous is None:
+                raise HintError(f"unknown hint {hint_id}")
+            if (previous.proof_node_id, previous.agent_id) != (proof_node_id, agent_id):
+                raise HintError("a new version of a hint keeps its target")
+            version = previous.version + 1
+        try:
+            payload = HintAdded(
+                hint_id=hint_id,
+                version=version,
+                artifact=artifact,
+                proof_node_id=proof_node_id,
+                agent_id=agent_id,
+                author=author,
+                command_id=command_id,
+            )
+        except ValidationError as error:
+            raise HintError(str(error)) from None
+        self._emit("hint.added", payload)
+        self._hints[hint_id] = Hint(
+            hint_id=hint_id,
+            version=version,
+            text=text,
+            proof_node_id=proof_node_id,
+            agent_id=agent_id,
+            epistemic_level=payload.epistemic_level,
+        )
+        return payload
+
+    def hints_for(self, agent_id: str) -> tuple[Hint, ...]:
+        """Current versions of all subgoal hints and of the hints addressed to ``agent_id``."""
+        return tuple(h for h in self._hints.values() if h.agent_id in (None, agent_id))
 
     def execution_agent(self, execution_id: UUID) -> str | None:
         """The agent of an execution this orchestrator started, ``None`` if unknown."""

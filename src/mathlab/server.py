@@ -171,7 +171,7 @@ def build_app(
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
     )
-    commands = CommandService(events, runs.controllers, bus=bus)
+    commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     return create_app(read, bus, commands, runs)

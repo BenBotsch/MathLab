@@ -24,7 +24,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.02 | Budgetänderungen | `done` | P1 | M1 |
 | F-20.03 | Suchzweig priorisieren | `done` | P1 | M2 |
 | F-20.04 | Neuer verknüpfter Versuch | `done` | P1 | M2 |
-| F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
+| F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `done` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `done` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
@@ -85,14 +85,14 @@ Kommando `branch.investigate` aus UI §16.3. Die `parameters` sind `strategy` f�
 
 ### F-20.05 Mathematischer Hinweis als versioniertes Artefakt
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-02.07, F-01.05
 - Quelle: UI §5.3, §10.1 (Teilziel, Hinweis), §21 (Epic UI-07)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der Befehl `hint.add` der Control API richtet sich entweder an ein Teilziel (`proof_node_id`) oder an einen Agenten (`agent_id`). Der Text (höchstens 16 KiB) wird als `text/markdown` im Artefaktspeicher abgelegt. `Orchestrator.add_hint` schreibt `hint.added` mit Artefakt-Hash, Version, Autor (`SourceKind.HUMAN`, Name des Absenders) und `command_id` als Provenienz zum Audit-Event. Mit `parameters.hint_id` entsteht die nächste Version desselben Hinweises, frühere Versionen bleiben unverändert. Danach gestartete Versuche erhalten die aktuelle Version in `AgentContext.hints`: Teilziel-Hinweise gehen an alle Agenten, Agenten-Hinweise nur an den genannten Agenten. `HintAdded` lässt nur `CONJECTURED` zu. Eine höhere Stufe kann nur ein eigenes Ereignis nach formaler Prüfung setzen. Annahme: Der Hinweis trägt Autor, Stufe und Befehl als Provenienz, aber kein volles `Provenance`-Objekt, weil ein menschlicher Hinweis keinen Werkzeug-Versionskontext hat. `tests/test_hints.py` (11 Tests) prüft Versionierung, Artefakt, Autor, die Weitergabe an neue Versuche, die Ablehnungsfälle, die Rechte und die Stufengrenze. `ruff format --check`, `ruff check` und `mypy src tests` sind fehlerfrei. Die volle Suite lief mit PostgreSQL 17.6 grün, Schemaverträglichkeit gegen `HEAD`: 0 inkompatible Änderungen.
 
 Ein Hinweis zu einem Teilziel oder an einen Agenten wird als versioniertes Artefakt mit Autor und Provenienz gespeichert und in den Kontext neuer Versuche gegeben.
 
-- [ ] Ein Hinweis hat höchstens die Erkenntnisstufe CONJECTURED, bis er formal geprüft ist.
+- [x] Ein Hinweis hat höchstens die Erkenntnisstufe CONJECTURED, bis er formal geprüft ist.
 
 ### F-20.06 Folgetask und Alternativmodell
 

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-315 Features in 26 Epics. Erledigt sind 169 von 315.
+315 Features in 26 Epics. Erledigt sind 170 von 315.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 97 |
+| `todo` | 96 |
 | `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 169 |
+| `done` | 170 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -42,7 +42,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 4/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
-| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 11 | 0 | `in-progress` | 10/14 |
+| E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 11 | 0 | `in-progress` | 11/14 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 10 | 0 | `in-progress` | 1/11 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 2 | 1 | `in-progress` | 2/5 |
@@ -78,11 +78,11 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-16.10](epics/E16-proof-graph-ui.md#f-1610-priorität-und-lösbarkeitsschätzung-der-proof-knoten) | Priorität und Lösbarkeitsschätzung der Proof-Knoten | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |
+| [F-18.06](epics/E18-agent-explorer.md#f-1806-agentenaktionen) | Agentenaktionen | P1 | M2 |
 | [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |
 | [F-19.03](epics/E19-timeline-replay.md#f-1903-timeline-ansichten-und-swimlanes) | Timeline-Ansichten und Swimlanes | P1 | M2 |
 | [F-19.08](epics/E19-timeline-replay.md#f-1908-fork-from-here) | Fork from Here | P1 | M2 |
 | [F-19.10](epics/E19-timeline-replay.md#f-1910-experiment-explorer) | Experiment Explorer | P1 | M2 |
-| [F-20.05](epics/E20-human-in-the-loop.md#f-2005-mathematischer-hinweis-als-versioniertes-artefakt) | Mathematischer Hinweis als versioniertes Artefakt | P1 | M2 |
 | [F-20.07](epics/E20-human-in-the-loop.md#f-2007-lemma-erneut-prüfen) | Lemma erneut prüfen | P1 | M2 |
 | [F-20.11](epics/E20-human-in-the-loop.md#f-2011-eskalation-an-einen-menschen) | Eskalation an einen Menschen | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |

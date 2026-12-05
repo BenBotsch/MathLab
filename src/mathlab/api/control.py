@@ -5,8 +5,8 @@ carries the run status and the new state version, or with a typed error. The rou
 separate from the read endpoints (UI §5.3); the UI shows a state such as "paused" only after
 the acknowledgement (UI §10.2).
 
-Command types; all but ``branch.investigate``, ``branch.prioritize`` and ``agent.follow_up`` are
-run-wide:
+Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up`` and
+``hint.add`` are run-wide:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -40,6 +40,14 @@ run-wide:
   ``agent.follow_up.requested`` and starts a new agent run linked to the original one; the
   original history stays as it is. An unknown execution, an execution of another agent or a
   profile without an agent is a ``CONFLICT``.
+
+* ``hint.add``: needs a running or paused run and exactly one target, ``proof_node_id`` for a
+  subgoal or ``agent_id`` for an agent (UI §5.3, §10.1; F-20.05). ``parameters.text`` is the
+  non-empty hint of at most ``HINT_MAX_BYTES`` bytes, ``parameters.hint_id`` optionally names an
+  earlier hint to revise. The text goes to the artifact store as ``text/markdown``; the run
+  writes ``hint.added`` with the artifact, the next version, the sender as author and the
+  ``command_id``, at level ``CONJECTURED``. An unknown agent or hint, a changed target or a
+  service without artifact store is a ``CONFLICT``.
 
 Any other type is rejected. In particular there is no command that sets a verification status:
 only the verification backend sets ``VERIFIED`` (WORKFLOW invariant).
@@ -86,15 +94,18 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import CommandAccepted, CommandRecord, CommandRejected
 from mathlab.core.event_versions import current_version
-from mathlab.core.primitives import JsonObject
+from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
 from mathlab.orchestrator import (
     BranchPriorityError,
     BudgetChangeError,
     FollowUpError,
+    HintError,
     InvestigationError,
 )
+from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 
 COMMAND_NAMESPACE = uuid5(NAMESPACE_URL, "urn:mathlab:command")
@@ -160,6 +171,20 @@ class RunController(Protocol):
         """The agent of an execution of this run, ``None`` if unknown."""
         ...
 
+    def add_hint(
+        self,
+        *,
+        text: str,
+        artifact: ArtifactRef,
+        author: SourceRef,
+        command_id: str,
+        proof_node_id: UUID | None = None,
+        agent_id: str | None = None,
+        hint_id: UUID | None = None,
+    ) -> object:
+        """Raises ``HintError`` if the run cannot take the hint."""
+        ...
+
 
 class CommandRequest(BaseModel):
     """Body of ``POST /runs/{run_id}/commands`` (UI §16.3)."""
@@ -213,6 +238,7 @@ COMMAND_TYPES = frozenset(
         "branch.investigate",
         "branch.prioritize",
         "agent.follow_up",
+        "hint.add",
     }
 )
 _REQUIRED_STATUS = {
@@ -223,7 +249,10 @@ _REQUIRED_STATUS = {
     "branch.investigate": {RunStatus.RUNNING, RunStatus.PAUSED},
     "branch.prioritize": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "hint.add": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
+HINT_MAX_BYTES = 16 * 1024
+"""Upper bound of a hint text, the inline limit of the artifact store (F-02.07)."""
 _INTEGER_LIMITS = frozenset({"max_model_calls", "max_tokens", "max_runtime_seconds"})
 
 
@@ -247,12 +276,15 @@ class CommandService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         bus: ResearchEventBus | None = None,
         quota: BudgetQuota = DEFAULT_BUDGET_QUOTA,
+        artifacts: ArtifactStore | None = None,
     ) -> None:
         """Audit events go through ``bus`` if given, so the live stream shows them.
 
-        ``quota`` bounds every ``run.budget`` change (F-20.02).
+        ``quota`` bounds every ``run.budget`` change (F-20.02). ``artifacts`` stores hint texts
+        (F-20.05); without it ``hint.add`` is refused.
         """
         self._quota = quota
+        self._artifacts = artifacts
         self._sink = sink
         self._bus = bus
         self._controllers = controllers
@@ -353,6 +385,12 @@ class CommandService:
                     ErrorType.VALIDATION_ERROR,
                     "agent.follow_up needs agent_id and no branch_id or proof_node_id",
                 )
+        elif request.type == "hint.add":
+            if request.branch_id or (request.agent_id is None) == (request.proof_node_id is None):
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR,
+                    "hint.add needs exactly one of proof_node_id and agent_id and no branch_id",
+                )
         elif request.branch_id or request.agent_id or request.proof_node_id:
             raise _RejectedError(
                 ErrorType.VALIDATION_ERROR, f"{request.type} applies to the whole run"
@@ -407,6 +445,23 @@ class CommandService:
             try:
                 controller.follow_up(execution_id, **fields)
             except FollowUpError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "hint.add":
+            text, hint_id = _hint(request.parameters)
+            if self._artifacts is None:
+                raise _RejectedError(ErrorType.CONFLICT, "no artifact store for hints")
+            artifact = self._artifacts.put(text.encode(), "text/markdown")
+            try:
+                controller.add_hint(
+                    text=text,
+                    artifact=artifact,
+                    author=SourceRef(kind=SourceKind.HUMAN, identifier=principal.name),
+                    command_id=request.command_id,
+                    proof_node_id=request.proof_node_id,
+                    agent_id=request.agent_id,
+                    hint_id=hint_id,
+                )
+            except HintError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         else:
             if request.parameters.get("confirm") is not True:
@@ -499,6 +554,29 @@ class CommandService:
         if self._bus is not None:
             return await self._bus.publish(draft)
         return await asyncio.to_thread(self._sink.append, draft)
+
+
+def _hint(parameters: JsonObject) -> tuple[str, UUID | None]:
+    """Validate ``hint.add`` parameters."""
+    text = parameters.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.text must be a non-empty string"
+        )
+    if len(text.encode()) > HINT_MAX_BYTES:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, f"parameters.text exceeds {HINT_MAX_BYTES} bytes"
+        )
+    raw = parameters.get("hint_id")
+    if raw is None:
+        return text, None
+    try:
+        hint_id = UUID(raw) if isinstance(raw, str) else None
+    except ValueError:
+        hint_id = None
+    if hint_id is None:
+        raise _RejectedError(ErrorType.VALIDATION_ERROR, "parameters.hint_id must be a UUID")
+    return text, hint_id
 
 
 def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, str | None]]:

@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "EpistemicLevel": {
+      "description": "The seven epistemic levels of ARCH §1.2.",
+      "enum": [
+        "CONJECTURED",
+        "NUMERICALLY_SUPPORTED",
+        "SYMBOLICALLY_DERIVED",
+        "PARTIALLY_PROVEN",
+        "FORMALLY_VERIFIED",
+        "REFUTED",
+        "UNRESOLVED"
+      ],
+      "title": "EpistemicLevel",
+      "type": "string"
+    },
+    "SourceKind": {
+      "description": "Where a claim comes from.",
+      "enum": [
+        "AGENT",
+        "VERIFIER",
+        "LIBRARY",
+        "PUBLICATION",
+        "HUMAN",
+        "SIMULATION",
+        "SYMBOLIC_ENGINE"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "The origin of a claim: a kind plus an identifier within that kind.",
+      "properties": {
+        "identifier": {
+          "description": "e.g. agent id, entity UUID, Mathlib name",
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "required": [
+        "kind",
+        "identifier"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A person gave a mathematical hint to a subgoal or an agent (UI §5.3, §10.1; F-20.05).\n\nThe text lives in the artifact store under ``artifact`` (events carry only artifact ids,\nF-02.07). ``hint_id`` stays the same across versions; a revised hint is a new event with the\nnext ``version``, earlier versions stay. Exactly one of ``proof_node_id`` (subgoal) and\n``agent_id`` names the target. ``author`` is the person (``SourceKind.HUMAN``) and\n``command_id`` the Control API command that recorded the hint, so the audit event is its\nprovenance. A hint is evidence, not proof: its ``epistemic_level`` is ``CONJECTURED`` until a\nformal check raises it with an event of its own.",
+  "properties": {
+    "agent_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent Id"
+    },
+    "artifact": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Artifact",
+      "type": "string"
+    },
+    "author": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "command_id": {
+      "minLength": 1,
+      "title": "Command Id",
+      "type": "string"
+    },
+    "epistemic_level": {
+      "$ref": "#/$defs/EpistemicLevel",
+      "default": "CONJECTURED"
+    },
+    "hint_id": {
+      "format": "uuid",
+      "title": "Hint Id",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Proof Node Id"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "hint_id",
+    "version",
+    "artifact",
+    "author",
+    "command_id"
+  ],
+  "title": "HintAdded",
+  "type": "object",
+  "x-schema-version": 1
+}
