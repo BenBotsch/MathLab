@@ -110,7 +110,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E00](epics/E00-projektfundament.md) | keine | F-00.06, F-00.11 | keine |
+| [E00](epics/E00-projektfundament.md) | keine | F-00.11 | keine |
 | [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.11 | keine |
 | [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.11 | keine |
 | [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.18 | keine |
