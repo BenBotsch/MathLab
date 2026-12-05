@@ -24,18 +24,20 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.02 | Typisierte Relationen mit Kantenattributen | `done` | P0 | M2 |
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
-| F-10.05 | Exakte und strukturelle Suche | `ready` | P0 | M3 |
-| F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
+| F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
+| F-10.06 | Hybride Retrieval-Pipeline | `ready` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `todo` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
-| F-10.10 | Premise-Index für Mathlib | `todo` | P1 | M3 |
+| F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
 | F-10.12 | Transfer Model | `todo` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `todo` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
+| F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `todo` | P1 | M3 |
+| F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `todo` | P1 | M3 |
 
 ## Features
 
@@ -89,18 +91,18 @@ Drei Ebenen: verifiziert oder abgeleitet, unverifiziert aber plausibel (agentisc
 
 ### F-10.05 Exakte und strukturelle Suche
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M3
+- Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.01, F-03.07
 - Quelle: ARCH §11.3 (Schritt 1), §11.4, §3.1 (exakte AST-Suche)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/storage/knowledge.py` erhält die Tabelle `knowledge_statements` (Struktur- und Abhängigkeits-Fingerprint aus F-03.07, Fingerprint-Schema-Version, Symbole des normalisierten Baums, GIN-Index auf den Symbolen). `add_statement` parst und indexiert die formale Aussage eines gespeicherten Objekts; eine abweichende zweite Aussage ergibt `KnowledgeStatementConflictError`, ein unbekanntes Objekt `UnknownKnowledgeObjectError`, eine nicht parsebare Aussage `ValueError`. `search` sucht exakt nach Theoremnamen (auch ohne Namespace, `LIKE`-Platzhalter werden maskiert), nach Aussage über den Struktur-Fingerprint, also gleich bis auf Alpha-Umbenennung und AC-Umordnung in kommutativen Strukturen, nach Symbolen (Operatoren, Quantoren und Binder, Konstanten, Typen) und nach Objektklasse. Die Kriterien gelten zusammen; jeder Treffer trägt seine Vertrauensebene aus F-10.04. Nicht umgesetzt: AST-Muster mit Platzhaltern und Geltungsbereiche (F-10.18); die Aufnahme verifizierter Lemmata schreibt noch keine Aussage (F-10.17). Tests in `tests/storage/test_knowledge.py`: Alpha-äquivalente Aussagen haben denselben Index, eine alpha-äquivalente Umbenennung mit vertauschten Summanden findet mit PostgreSQL dasselbe Lemma und kein anderes, Suche nach Name mit und ohne Namespace, Symbolen und Klasse, maskierte Platzhalter, Fehlerpfade. Gesamt am 2026-12-05: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (207 Dateien), `pytest` mit PostgreSQL 17.6 1558 passed und 44 skipped; OpenAPI unverändert, Schemavergleich ohne inkompatible Änderung. Ein erster Lauf zeigte eine reihenfolgeabhängige Assertion im neuen Test (gleiches `created_at`), sie vergleicht jetzt ohne Reihenfolge; danach fünf Läufe der Datei grün.
 
 Suche nach Theoremnamen, Typen, Operatoren, Quantoren, AST-Mustern und Geltungsbereichen über normalisierte Fingerprints.
 
-- [ ] Eine alpha-äquivalente Umbenennung findet dasselbe Lemma.
+- [x] Eine alpha-äquivalente Umbenennung findet dasselbe Lemma.
 
 ### F-10.06 Hybride Retrieval-Pipeline
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M3
+- Status: `ready` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-10.04
 - Quelle: ARCH §11.3, §6.1 (Premise Retriever), §17.1 (pgvector), §19 (Phase 3)
 - Bearbeiter: offen · Nachweise: offen
@@ -154,7 +156,7 @@ Ein Lemma aus einem früheren Run wird bei einem zweiten Problem gefunden und an
 
 ### F-10.10 Premise-Index für Mathlib
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-04.01
 - Quelle: ARCH §11.3; LeanSearch v2, LeanGraphSearch, TheoremGraph und DAPS in ARCH §2.3
 - Bearbeiter: offen · Nachweise: offen
@@ -233,3 +235,26 @@ F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validie
 
 - [ ] Ein bestätigter Eintrag wird nicht mehr als in Quarantäne ausgegeben und bleibt unterhalb von `VERIFIED` (Test).
 - [ ] Ein verworfener Eintrag bleibt gespeichert und wird als verworfen ausgegeben (Test).
+
+### F-10.17 Aussagen verifizierter Lemmata bei der Aufnahme indexieren
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.05, F-10.13
+- Quelle: ARCH §11.3, §11.4. Angelegt am 2026-12-05 bei F-10.05.
+- Bearbeiter: offen · Nachweise: offen
+
+`ingest_run` legt verifizierte Lemmata ohne formale Aussage an, weil `LemmaDiscovered` und `LemmaVerified` keine tragen. Die exakte Suche aus F-10.05 findet solche Lemmata nur über Name und Klasse. Die Aufnahme soll die geprüfte Lean-Aussage mit `add_statement` indexieren.
+
+- [ ] Nach einem Run findet `search(statement=...)` ein darin verifiziertes Lemma über eine alpha-äquivalente Aussage (Test).
+
+### F-10.18 AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.05
+- Quelle: ARCH §11.3 (Schritt 1: AST-Muster und Geltungsbereiche). Angelegt am 2026-12-05 bei F-10.05.
+- Bearbeiter: offen · Nachweise: offen
+
+F-10.05 sucht über ganze Aussagen und einzelne Symbole. Es fehlen Teilbaum-Muster mit Platzhaltern, etwa `?a + ?b = ?b + ?a`, und die Einschränkung auf Geltungsbereiche wie Scope und Ausnahmen einer `CanonicalForm`.
+
+- [ ] Ein Muster mit Platzhaltern findet jede Aussage, die einen passenden Teilbaum enthält, und keine andere (Test).
+- [ ] Eine Suche mit Geltungsbereich liefert nur Aussagen dieses Bereichs (Test).

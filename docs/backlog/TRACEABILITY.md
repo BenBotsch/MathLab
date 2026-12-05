@@ -56,8 +56,8 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |
 | §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 |  |
-| §11.3 | Hybrides Retrieval | F-10.05, F-10.06, F-10.10 |  |
-| §11.4 | Mathematische Normalisierung und Fingerprints | F-03.07, F-10.05, F-10.11 |  |
+| §11.3 | Hybrides Retrieval | F-10.05, F-10.06, F-10.10, F-10.17, F-10.18 |  |
+| §11.4 | Mathematische Normalisierung und Fingerprints | F-03.07, F-10.05, F-10.11, F-10.17 |  |
 | §11.5 | Positive und negative Memory | F-09.04, F-10.07, F-10.08 |  |
 | §12 | Symbolische Berechnung, Simulation und Gegenbeispiele | keine | Oberabschnitt, siehe Unterabschnitte |
 | §12.1 | Werkzeuglandschaft | F-05.01, F-05.02, F-05.03, F-05.04, F-05.08, F-05.09 |  |

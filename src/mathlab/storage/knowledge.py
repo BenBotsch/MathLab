@@ -31,6 +31,20 @@ Every entry below ``VERIFIED`` is quarantined (ARCH §21, "selbstverstärkende f
 Only the verification backend can lift the quarantine, by storing a new ``VERIFIED`` entry; a
 validation workflow that confirms or discards quarantined entries without a proof is F-10.16.
 
+A stored object can get a formal statement (``add_statement``, F-10.05). The store parses it
+(``mathlab.fingerprint``), normalizes it and keeps its structure fingerprint, dependency
+fingerprint and the symbols of the normalized tree in ``knowledge_statements``. ``search`` finds
+objects exactly, by
+
+* theorem name, also without its namespace (``odd_add_odd`` finds ``Nat.odd_add_odd``),
+* statement: the same structure fingerprint, so an alpha-equivalent renaming or an AC reordering
+  within a commutative structure finds the same lemma (ARCH §11.4),
+* symbols: operators, quantifiers and binders, constants and types that the statement must use,
+* object class.
+
+Criteria combine with AND. Every hit is a ``KnowledgeObject`` and so carries its trust level.
+Semantic and graph-based retrieval follow in F-10.06.
+
 Objects and edges are immutable. Adding an identical one again is a no-op, adding different
 content under an existing ID raises ``KnowledgeObjectConflictError`` or
 ``KnowledgeEdgeConflictError``. A changed entry is a new entry.
@@ -46,6 +60,14 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import Provenance
 from mathlab.core.status import VerificationStatus
+from mathlab.fingerprint import (
+    FINGERPRINT_SCHEME_VERSION,
+    Term,
+    TermKind,
+    fingerprint,
+    normalize,
+    parse_term,
+)
 
 
 class ObjectClass(Enum):
@@ -139,6 +161,20 @@ CREATE TABLE IF NOT EXISTS knowledge_edges (
 
 CREATE INDEX IF NOT EXISTS knowledge_edges_from_idx ON knowledge_edges (from_object_id);
 CREATE INDEX IF NOT EXISTS knowledge_edges_to_idx ON knowledge_edges (to_object_id);
+
+CREATE TABLE IF NOT EXISTS knowledge_statements (
+    object_id uuid PRIMARY KEY REFERENCES knowledge_objects (object_id),
+    statement text NOT NULL CHECK (statement <> ''),
+    scheme integer NOT NULL,
+    structure text NOT NULL,
+    dependencies text NOT NULL,
+    symbols text[] NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS knowledge_statements_structure_idx
+    ON knowledge_statements (scheme, structure);
+CREATE INDEX IF NOT EXISTS knowledge_statements_symbols_idx
+    ON knowledge_statements USING gin (symbols);
 """
 
 
@@ -150,8 +186,47 @@ class KnowledgeEdgeConflictError(Exception):
     """An ``edge_id`` was added again with content that differs from the stored edge."""
 
 
+class KnowledgeStatementConflictError(Exception):
+    """An object got a statement although a different statement is stored for it."""
+
+
 class UnknownKnowledgeObjectError(LookupError):
-    """An edge refers to an object that is not stored."""
+    """An edge or statement refers to an object that is not stored."""
+
+
+class StatementIndex(BaseModel):
+    """What ``search`` matches of one statement."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    scheme: int
+    structure: str
+    dependencies: str
+    symbols: tuple[str, ...]
+    """Sorted operators, binders, constants and types of the normalized tree."""
+
+
+def index_statement(statement: str) -> StatementIndex:
+    """Parse and fingerprint ``statement``.
+
+    Raises:
+        ValueError: If ``statement`` is outside the Lean subset of ``parse_term``.
+    """
+    term = parse_term(statement)
+    found = fingerprint(term)
+    return StatementIndex(
+        scheme=FINGERPRINT_SCHEME_VERSION,
+        structure=found.structure,
+        dependencies=found.dependencies,
+        symbols=tuple(sorted(_symbols(normalize(term)[0]))),
+    )
+
+
+def _symbols(term: Term) -> set[str]:
+    found = {term.name} if term.kind in (TermKind.CONST, TermKind.OP, TermKind.BIND) else set()
+    for arg in term.args:
+        found |= _symbols(arg)
+    return found
 
 
 class KnowledgeObject(BaseModel):
@@ -362,6 +437,90 @@ class PostgresKnowledgeStore:
         """Incoming edges of ``object_id``, ordered by ``created_at`` and ``edge_id``."""
         return self._edges("to_object_id = %s", object_id)
 
+    def add_statement(self, object_id: UUID, statement: str) -> StatementIndex:
+        """Index the formal ``statement`` of a stored object; adding it again is a no-op.
+
+        Raises:
+            ValueError: If ``statement`` cannot be parsed.
+            UnknownKnowledgeObjectError: If ``object_id`` is not stored.
+            KnowledgeStatementConflictError: If a different statement is stored for it.
+        """
+        index = index_statement(statement)
+        try:
+            with psycopg.connect(self._conninfo) as conn:
+                conn.execute(
+                    "INSERT INTO knowledge_statements"
+                    " (object_id, statement, scheme, structure, dependencies, symbols)"
+                    " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (object_id) DO NOTHING",
+                    (
+                        object_id,
+                        statement,
+                        index.scheme,
+                        index.structure,
+                        index.dependencies,
+                        list(index.symbols),
+                    ),
+                )
+                row = conn.execute(
+                    "SELECT statement FROM knowledge_statements WHERE object_id = %s",
+                    (object_id,),
+                ).fetchone()
+        except psycopg.errors.ForeignKeyViolation as error:
+            raise UnknownKnowledgeObjectError(
+                f"knowledge object {object_id} is not stored"
+            ) from error
+        if row is None or row[0] != statement:
+            raise KnowledgeStatementConflictError(
+                f"knowledge object {object_id} already has a different statement"
+            )
+        return index
+
+    def search(
+        self,
+        *,
+        name: str | None = None,
+        statement: str | None = None,
+        symbols: tuple[str, ...] = (),
+        object_class: ObjectClass | None = None,
+        limit: int = 50,
+    ) -> list[KnowledgeObject]:
+        """Objects matching every given criterion, ordered by ``created_at`` and ``object_id``.
+
+        Raises:
+            ValueError: If no criterion is given, ``limit`` is not positive or ``statement``
+                cannot be parsed.
+        """
+        if name is None and statement is None and not symbols and object_class is None:
+            raise ValueError("search needs at least one criterion")
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        where: list[str] = []
+        params: list[object] = []
+        if name is not None:
+            where.append("(o.name = %s OR o.name LIKE %s ESCAPE '\\')")
+            escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            params += [name, "%." + escaped]
+        if statement is not None:
+            index = index_statement(statement)
+            where.append("s.scheme = %s AND s.structure = %s")
+            params += [index.scheme, index.structure]
+        if symbols:
+            where.append("s.symbols @> %s")
+            params.append(list(symbols))
+        if object_class is not None:
+            where.append("o.object_class = %s")
+            params.append(object_class.value)
+        join = "JOIN" if statement is not None or symbols else "LEFT JOIN"
+        columns = ", ".join(f"o.{c.strip()}" for c in _COLUMNS.split(","))
+        with psycopg.connect(self._conninfo) as conn:
+            rows = conn.execute(
+                f"SELECT {columns} FROM knowledge_objects o"
+                f" {join} knowledge_statements s ON s.object_id = o.object_id"
+                f" WHERE {' AND '.join(where)} ORDER BY o.created_at, o.object_id LIMIT %s",
+                (*params, limit),
+            ).fetchall()
+        return [_from_row(row) for row in rows]
+
     def _edges(self, where: str, value: UUID | None = None) -> list[KnowledgeEdge]:
         with psycopg.connect(self._conninfo) as conn:
             rows = conn.execute(
@@ -404,9 +563,12 @@ __all__ = [
     "KnowledgeEdgeConflictError",
     "KnowledgeObject",
     "KnowledgeObjectConflictError",
+    "KnowledgeStatementConflictError",
     "ObjectClass",
     "PostgresKnowledgeStore",
     "Relation",
+    "StatementIndex",
     "TrustLevel",
     "UnknownKnowledgeObjectError",
+    "index_statement",
 ]

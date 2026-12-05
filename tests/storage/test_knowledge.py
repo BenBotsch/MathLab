@@ -22,11 +22,13 @@ from mathlab.storage.knowledge import (
     KnowledgeEdgeConflictError,
     KnowledgeObject,
     KnowledgeObjectConflictError,
+    KnowledgeStatementConflictError,
     ObjectClass,
     PostgresKnowledgeStore,
     Relation,
     TrustLevel,
     UnknownKnowledgeObjectError,
+    index_statement,
 )
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
@@ -96,6 +98,8 @@ def test_verified_object_without_proof_artifact_is_rejected() -> None:
 
 
 DERIVED = {"trust_level", "quarantined"}
+NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
+DVD = "\N{DIVIDES}"
 
 
 def test_entry_requires_source_and_verification_status() -> None:
@@ -346,3 +350,82 @@ def test_queries_return_the_trust_level_of_every_hit(store: PostgresKnowledgeSto
     [found] = store.edges_from(hypothesis.object_id)
     assert found == similar
     assert found.trust_level is TrustLevel.SIMILAR and found.quarantined
+
+
+def test_alpha_equivalent_statements_share_their_index() -> None:
+    left = index_statement(f"∀ x : {NAT}, ∀ y : {NAT}, x + y = y + x")
+    right = index_statement(f"∀ a : {NAT}, ∀ b : {NAT}, a + b = b + a")
+    assert left == right
+    assert {"∀", "+", "=", NAT} <= set(left.symbols)
+    assert "x" not in left.symbols  # bound names are not symbols
+    assert index_statement(f"∀ x : {NAT}, x - 1 = 1 - x") != index_statement(
+        f"∀ x : {NAT}, 1 - x = x - 1"
+    )
+
+
+def test_unparsable_statement_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        index_statement("theorem foo := by simp")
+
+
+def _unique() -> str:
+    return "c" + uuid4().hex
+
+
+@needs_db
+def test_alpha_equivalent_renaming_finds_the_same_lemma(store: PostgresKnowledgeStore) -> None:
+    c = _unique()
+    lemma = store.add(obj(name=f"Nat.{c}_comm"))
+    other = store.add(obj(name=f"{c}_sub"))
+    store.add_statement(lemma.object_id, f"∀ x : {NAT}, ∀ y : {NAT}, {c} (x + y) = {c} (y + x)")
+    store.add_statement(other.object_id, f"∀ x : {NAT}, {c} (x - 1) = {c} x")
+
+    renamed = f"∀ m : {NAT}, ∀ n : {NAT}, {c} (n + m) = {c} (m + n)"
+    assert store.search(statement=renamed) == [lemma]
+    [hit] = store.search(statement=renamed)
+    assert hit.trust_level is TrustLevel.VERIFIED
+    assert store.search(statement=f"∀ x : {NAT}, ∀ y : {NAT}, {c} (x - y) = {c} (y - x)") == []
+
+
+@needs_db
+def test_search_by_name_symbols_and_class(store: PostgresKnowledgeStore) -> None:
+    c = _unique()
+    lemma = store.add(obj(name=f"Nat.{c}"))
+    theorem = store.add(obj(ObjectClass.THEOREM, name=f"{c}_prime"))
+    store.add_statement(lemma.object_id, f"∀ n : {NAT}, {c} n {DVD} n")
+    store.add_statement(theorem.object_id, f"∃ p, {c} p ∧ Nat.Prime p")
+
+    assert store.search(name=c) == [lemma]  # without namespace
+    assert store.search(name=f"Nat.{c}") == [lemma]
+    assert store.search(name=c[:-1]) == []  # exact, not a substring
+    assert sorted(store.search(symbols=(c,)), key=lambda o: o.object_id) == sorted(
+        [lemma, theorem], key=lambda o: o.object_id
+    )
+    assert store.search(symbols=(c, "∃", "Nat.Prime")) == [theorem]
+    assert store.search(symbols=(c, DVD, NAT)) == [lemma]
+    assert store.search(symbols=(c,), object_class=ObjectClass.THEOREM) == [theorem]
+    assert store.search(name=f"{c}_prime", object_class=ObjectClass.LEMMA) == []
+
+
+@needs_db
+def test_name_wildcards_are_literal(store: PostgresKnowledgeStore) -> None:
+    c = _unique()
+    store.add(obj(name=f"A.{c}xy"))
+    assert store.search(name=f"{c}_y") == []
+    assert store.search(name=f"{c}%") == []
+
+
+@needs_db
+def test_statement_errors(store: PostgresKnowledgeStore) -> None:
+    c = _unique()
+    lemma = store.add(obj(name=c))
+    first = store.add_statement(lemma.object_id, f"∀ x : {NAT}, {c} x = x")
+    assert store.add_statement(lemma.object_id, f"∀ x : {NAT}, {c} x = x") == first
+    with pytest.raises(KnowledgeStatementConflictError):
+        store.add_statement(lemma.object_id, f"∀ y : {NAT}, {c} y = y")
+    with pytest.raises(UnknownKnowledgeObjectError):
+        store.add_statement(uuid4(), f"∀ x : {NAT}, x = x")
+    with pytest.raises(ValueError, match="criterion"):
+        store.search()
+    with pytest.raises(ValueError, match="limit"):
+        store.search(name=c, limit=0)

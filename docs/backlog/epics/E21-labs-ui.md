@@ -30,7 +30,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `ready` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
-| F-21.11 | Seiten Theorems & Lemmas und Methods | `todo` | P1 | M3 |
+| F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
 
 ## Features
 
@@ -149,7 +149,7 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 
 ### F-21.11 Seiten Theorems & Lemmas und Methods
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-06.05, F-15.02
 - Quelle: UI §2.2 (Knowledge)
 - Bearbeiter: offen · Nachweise: offen
