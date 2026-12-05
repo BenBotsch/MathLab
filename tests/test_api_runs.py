@@ -321,8 +321,9 @@ def proof_graph_of(tmp_path: Path, model: Any = None) -> dict[str, Any]:
         run_id = UUID(r.json()["run_id"])
         assert client.portal is not None
         client.portal.call(runs.wait, run_id)
-        graph: dict[str, Any] = client.get(f"{API_PREFIX}/runs/{run_id}/proof-graph").json()
-        return graph["graph"]
+        body: dict[str, Any] = client.get(f"{API_PREFIX}/runs/{run_id}/proof-graph").json()
+        graph: dict[str, Any] = body["graph"]
+        return graph
 
 
 def test_odd_sum_run_has_a_proof_graph_rooted_at_the_target(tmp_path: Path) -> None:

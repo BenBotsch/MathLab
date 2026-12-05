@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from mathlab.access import HumanRole, Principal
+from mathlab.access import LOCAL_PROFILE, HumanRole, Principal
 from mathlab.api import create_app
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.api.errors import ApiError, ErrorType
@@ -102,8 +102,7 @@ def client_for(
 ) -> tuple[TestClient, MemoryStore]:
     store = MemoryStore()
     service = CommandService(store, {controller.run.id: controller}, clock=lambda: NOW)
-    extra = {} if principal is None else {"principal": principal}
-    app = create_app(command_service=service, **extra)
+    app = create_app(command_service=service, principal=principal or LOCAL_PROFILE)
     return TestClient(app, raise_server_exceptions=False), store
 
 

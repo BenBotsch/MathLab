@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from mathlab.access import BudgetQuota, HumanRole, Principal
+from mathlab.access import LOCAL_PROFILE, BudgetQuota, HumanRole, Principal
 from mathlab.api import create_app
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.attempts import rebuild_attempts
@@ -144,7 +144,8 @@ def test_ui_example_creates_a_new_auditable_attempt_and_keeps_the_history() -> N
     attempts = rebuild_attempts(store.events)
     [new] = attempts.children(ORIGIN_ATTEMPT)
     assert (new.agent.id, new.strategy.id) == ("local_prover", "algebraic_lemmas")
-    assert attempts.get(ORIGIN_ATTEMPT).parent_attempt_id is None
+    origin = attempts.get(ORIGIN_ATTEMPT)
+    assert origin is not None and origin.parent_attempt_id is None
     branches = [e.payload for e in store.events if e.type == "proof.branch.created"]
     assert branches[-1] == {
         "branch_id": str(requested.branch_id),
@@ -204,9 +205,9 @@ def client_for(
         clock=lambda: NOW,
         quota=BudgetQuota(max_runtime_seconds=1800),
     )
-    extra = {} if principal is None else {"principal": principal}
     return TestClient(
-        create_app(command_service=service, **extra), raise_server_exceptions=False
+        create_app(command_service=service, principal=principal or LOCAL_PROFILE),
+        raise_server_exceptions=False,
     ), store
 
 

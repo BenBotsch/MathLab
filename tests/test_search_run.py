@@ -38,7 +38,7 @@ async def until(condition: Any, seconds: float = 2.0) -> None:
 
 
 def test_prioritize_and_investigate_act_on_a_started_run(tmp_path: Path) -> None:
-    async def scenario() -> tuple[Any, UUID, UUID, UUID]:
+    async def scenario() -> tuple[Any, UUID, int, UUID]:
         gate = asyncio.Event()
         # The first proof fails, so the root branch has been charged; the retry waits.
         model = SecondCallWaits(["by sorry", REPLIES[ODD_SUM][-1]], gate)
@@ -78,7 +78,7 @@ def test_prioritize_and_investigate_act_on_a_started_run(tmp_path: Path) -> None
         gate.set()
         await asyncio.wait_for(runs.wait(run_id), 5)
         [requested] = [e for e in store.events if e.type == "branch.investigation.requested"]
-        return store, root, investigated.state_version, UUID(requested.payload["branch_id"])
+        return store, root, investigated.state_version, UUID(str(requested.payload["branch_id"]))
 
     store, root, _, branch = asyncio.run(scenario())
     run_events = [e for e in store.events if e.type != "command.accepted"]

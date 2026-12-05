@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 
-from mathlab.core.event_types import BudgetUpdated
+from mathlab.core.event_types import BranchPrioritized, BudgetUpdated
 from mathlab.search_budget import (
     ControlAction,
     SearchBudgetController,
@@ -20,7 +20,13 @@ ONE = Usage(iterations=1, model_calls=1, tokens=10, cpu_seconds=0.5)
 def controller(**limits: object) -> tuple[SearchBudgetController, list[BudgetUpdated]]:
     events: list[BudgetUpdated] = []
     settings: dict[str, object] = {"max_iterations": 100} | limits
-    return SearchBudgetController(SearchLimits.model_validate(settings), events.append), events
+
+    def record(event: BudgetUpdated | BranchPrioritized) -> None:
+        # These tests never reprioritize, so only budget updates may arrive.
+        assert isinstance(event, BudgetUpdated)
+        events.append(event)
+
+    return SearchBudgetController(SearchLimits.model_validate(settings), record), events
 
 
 def spend(c: SearchBudgetController, branch: UUID, times: int) -> None:
