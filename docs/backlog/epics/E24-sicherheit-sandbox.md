@@ -24,7 +24,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.02 | Toolrechte pro Agentenrolle | `done` | P0 | M1 |
 | F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
-| F-24.05 | Externe Daten als nicht vertrauenswürdig | `todo` | P1 | M3 |
+| F-24.05 | Externe Daten als nicht vertrauenswürdig | `ready` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `done` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
@@ -81,7 +81,7 @@ Secrets kommen nur aus Umgebung oder Secret Store und erscheinen nie in Events, 
 
 ### F-24.05 Externe Daten als nicht vertrauenswürdig
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.04
 - Quelle: UI §18.3; ARCH §21 (halluzinierte Quellen, falsche Memory)
 - Bearbeiter: offen · Nachweise: offen

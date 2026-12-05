@@ -25,6 +25,7 @@ from mathlab.storage.knowledge import (
     ObjectClass,
     PostgresKnowledgeStore,
     Relation,
+    TrustLevel,
     UnknownKnowledgeObjectError,
 )
 
@@ -94,9 +95,12 @@ def test_verified_object_without_proof_artifact_is_rejected() -> None:
     assert obj(proof_artifact_id=None, verification_status=VerificationStatus.OPEN)
 
 
+DERIVED = {"trust_level", "quarantined"}
+
+
 def test_entry_requires_source_and_verification_status() -> None:
     for missing in ("source_id", "verification_status", "proof_artifact_id"):
-        data = obj().model_dump()
+        data = obj().model_dump(exclude=DERIVED)
         del data[missing]
         with pytest.raises(ValidationError):
             KnowledgeObject.model_validate(data)
@@ -203,7 +207,7 @@ def test_relations_match_arch_and_ui() -> None:
 
 def test_edge_without_provenance_or_verification_status_is_rejected() -> None:
     for missing in ("provenance", "verification_status", "source_id", "proof_artifact_id"):
-        data = edge().model_dump()
+        data = edge().model_dump(exclude=DERIVED)
         del data[missing]
         with pytest.raises(ValidationError):
             KnowledgeEdge.model_validate(data)
@@ -272,3 +276,73 @@ def test_database_rejects_edge_without_provenance_or_status(
     for status, provenance in ((None, "{}"), ("OPEN", None), ("VERIFIED", "{}")):
         with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.IntegrityError):
             conn.execute(insert, (uuid4(), a.object_id, b.object_id, uuid4(), status, provenance))
+
+
+def test_trust_level_follows_status_and_relation() -> None:
+    proof = "sha256:" + uuid4().hex
+    verified: dict[str, object] = {
+        "verification_status": VerificationStatus.VERIFIED,
+        "proof_artifact_id": proof,
+    }
+    assert obj().trust_level is TrustLevel.VERIFIED
+    for status in (VerificationStatus.OPEN, VerificationStatus.REJECTED):
+        assert obj(verification_status=status, proof_artifact_id=None).trust_level is (
+            TrustLevel.PLAUSIBLE
+        )
+        assert edge(verification_status=status).trust_level is TrustLevel.PLAUSIBLE
+    assert edge(Relation.DEPENDS_ON, **verified).trust_level is TrustLevel.VERIFIED
+    # Similarity is never read as equivalence, not even with a verified status (ARCH §11.2).
+    assert edge(Relation.SIMILAR_TO).trust_level is TrustLevel.SIMILAR
+    assert edge(Relation.SIMILAR_TO, **verified).trust_level is TrustLevel.SIMILAR
+
+
+def test_quarantined_entries_are_never_reported_as_verified() -> None:
+    proof = "sha256:" + uuid4().hex
+    entries: list[KnowledgeObject | KnowledgeEdge] = [
+        obj(verification_status=status, proof_artifact_id=p)
+        for status in VerificationStatus
+        for p in (None, proof)
+        if not (status is VerificationStatus.VERIFIED and p is None)
+    ]
+    entries += [
+        edge(relation, verification_status=status, proof_artifact_id=p)
+        for relation in Relation
+        for status in VerificationStatus
+        for p in (None, proof)
+        if not (status is VerificationStatus.VERIFIED and p is None)
+    ]
+    for entry in entries:
+        dumped = entry.model_dump(mode="json")
+        assert dumped["quarantined"] is (dumped["trust_level"] != "VERIFIED")
+        if entry.quarantined:
+            assert entry.trust_level is not TrustLevel.VERIFIED
+    assert any(e.quarantined for e in entries)
+    assert any(not e.quarantined for e in entries)
+
+
+def test_trust_level_cannot_be_supplied_by_a_caller() -> None:
+    data = obj(verification_status=VerificationStatus.OPEN, proof_artifact_id=None).model_dump(
+        exclude=DERIVED
+    )
+    with pytest.raises(ValidationError):
+        KnowledgeObject.model_validate({**data, "trust_level": TrustLevel.VERIFIED})
+    with pytest.raises(ValidationError):
+        KnowledgeObject.model_validate({**data, "quarantined": False})
+
+
+@needs_db
+def test_queries_return_the_trust_level_of_every_hit(store: PostgresKnowledgeStore) -> None:
+    hypothesis = store.add(obj(verification_status=VerificationStatus.OPEN, proof_artifact_id=None))
+    lemma = store.add(obj())
+    similar = store.add_edge(
+        edge(Relation.SIMILAR_TO, from_object_id=hypothesis.object_id, to_object_id=lemma.object_id)
+    )
+    stored = store.get(hypothesis.object_id)
+    assert stored is not None
+    assert stored.trust_level is TrustLevel.PLAUSIBLE and stored.quarantined
+    assert next(o for o in store.objects() if o.object_id == lemma.object_id).trust_level is (
+        TrustLevel.VERIFIED
+    )
+    [found] = store.edges_from(hypothesis.object_id)
+    assert found == similar
+    assert found.trust_level is TrustLevel.SIMILAR and found.quarantined

@@ -228,10 +228,12 @@ def test_knowledge_graph_endpoint_finds_lemma_under_its_proof_node_id(tmp_path: 
     for key in ("base", "main"):
         lemma = by_id[str(ids[key])]
         assert lemma["verification_status"] == "VERIFIED"
+        assert lemma["trust_level"] == "VERIFIED" and lemma["quarantined"] is False
         assert lemma["source_id"] == str(log.run_id)  # way back: run and node of the lemma
         assert lemma["object_id"] in proof["nodes"]  # way there: same ID as the proof node
     [edge] = graph["edges"]
     assert edge["relation"] == "DEPENDS_ON"
+    assert edge["trust_level"] == "VERIFIED" and edge["quarantined"] is False
     assert edge["provenance"]["epistemic_level"] == "FORMALLY_VERIFIED"
 
 

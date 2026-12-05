@@ -20,7 +20,8 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
 * ``GET /knowledge-graph`` returns every object and edge of the knowledge graph (F-21.01). It
   answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
   verification status and, for edges, its provenance, so the client can mark everything below
-  ``VERIFIED``; the API adds no status of its own.
+  ``VERIFIED``; the API adds no status of its own. ``trust_level`` and ``quarantined`` are
+  derived by the storage models from status and relation (F-10.04).
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
   recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).

@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-309 Features in 26 Epics. Erledigt sind 163 von 309.
+310 Features in 26 Epics. Erledigt sind 164 von 310.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 163 |
+| `done` | 164 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -32,7 +32,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 9/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 8 | 1 | `in-progress` | 7/14 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 7 | 1 | `in-progress` | 4/15 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 8 | 1 | `in-progress` | 5/16 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 6/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 10 | 1 | `in-progress` | 2/13 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
@@ -93,10 +93,10 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
-| [F-10.04](epics/E10-wissensgraph.md#f-1004-vertrauensebenen-und-quarantäne) | Vertrauensebenen und Quarantäne | P0 | M3 |
 | [F-10.05](epics/E10-wissensgraph.md#f-1005-exakte-und-strukturelle-suche) | Exakte und strukturelle Suche | P0 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
 | [F-10.11](epics/E10-wissensgraph.md#f-1011-äquivalenz-und-ähnlichkeit-trennen) | Äquivalenz und Ähnlichkeit trennen | P1 | M3 |
+| [F-24.05](epics/E24-sicherheit-sandbox.md#f-2405-externe-daten-als-nicht-vertrauenswürdig) | Externe Daten als nicht vertrauenswürdig | P1 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |

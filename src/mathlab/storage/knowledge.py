@@ -18,6 +18,19 @@ verification status and an optional similarity or confidence measure in [0, 1]. 
 provenance or verification status is rejected by the model and by the database. Both ends must be
 stored objects, and an edge never connects an object with itself.
 
+Every object and edge reports its trust level (``TrustLevel``, ARCH §11.2; F-10.04) and whether
+it is quarantined. Both are derived from the stored fields, so no query can return an entry
+without them and no caller can set them:
+
+* ``VERIFIED``: the entry is ``VERIFIED``, i.e. it carries a proof artifact.
+* ``PLAUSIBLE``: an unverified entry, typically an agentic hypothesis.
+* ``SIMILAR``: a ``SIMILAR_TO`` edge. Statistical similarity is never read as mathematical
+  equivalence, so such an edge stays ``SIMILAR`` even when its status is ``VERIFIED``.
+
+Every entry below ``VERIFIED`` is quarantined (ARCH §21, "selbstverstärkende falsche Memory").
+Only the verification backend can lift the quarantine, by storing a new ``VERIFIED`` entry; a
+validation workflow that confirms or discards quarantined entries without a proof is F-10.16.
+
 Objects and edges are immutable. Adding an identical one again is a no-op, adding different
 content under an existing ID raises ``KnowledgeObjectConflictError`` or
 ``KnowledgeEdgeConflictError``. A changed entry is a new entry.
@@ -28,7 +41,7 @@ from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import Provenance
@@ -70,6 +83,22 @@ class Relation(Enum):
     SIMILAR_TO = "SIMILAR_TO"
     DERIVED_FROM = "DERIVED_FROM"
     REQUIRES_ASSUMPTION = "REQUIRES_ASSUMPTION"
+
+
+class TrustLevel(Enum):
+    """The three trust levels of a knowledge entry (ARCH §11.2; F-10.04)."""
+
+    VERIFIED = "VERIFIED"
+    PLAUSIBLE = "PLAUSIBLE"
+    SIMILAR = "SIMILAR"
+
+
+def _trust(status: VerificationStatus, relation: Relation | None = None) -> TrustLevel:
+    if relation is Relation.SIMILAR_TO:
+        return TrustLevel.SIMILAR
+    if status is VerificationStatus.VERIFIED:
+        return TrustLevel.VERIFIED
+    return TrustLevel.PLAUSIBLE
 
 
 _RELATION_VALUES = ", ".join(f"'{r.value}'" for r in Relation)
@@ -147,6 +176,18 @@ class KnowledgeObject(BaseModel):
             raise ValueError("a VERIFIED knowledge object needs a proof_artifact_id")
         return self
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def trust_level(self) -> TrustLevel:
+        """``VERIFIED`` for a verified object, ``PLAUSIBLE`` otherwise."""
+        return _trust(self.verification_status)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def quarantined(self) -> bool:
+        """True for every object below ``VERIFIED``."""
+        return self.trust_level is not TrustLevel.VERIFIED
+
 
 class KnowledgeEdge(BaseModel):
     """One typed, directed relation of the knowledge graph."""
@@ -173,6 +214,18 @@ class KnowledgeEdge(BaseModel):
         ):
             raise ValueError("a VERIFIED knowledge edge needs a proof_artifact_id")
         return self
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def trust_level(self) -> TrustLevel:
+        """``SIMILAR`` for ``SIMILAR_TO``, else ``VERIFIED`` or ``PLAUSIBLE`` by status."""
+        return _trust(self.verification_status, self.relation)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def quarantined(self) -> bool:
+        """True for every edge below ``VERIFIED``, including every ``SIMILAR_TO`` edge."""
+        return self.trust_level is not TrustLevel.VERIFIED
 
 
 _EDGE_COLUMNS = (
@@ -354,5 +407,6 @@ __all__ = [
     "ObjectClass",
     "PostgresKnowledgeStore",
     "Relation",
+    "TrustLevel",
     "UnknownKnowledgeObjectError",
 ]

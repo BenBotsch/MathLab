@@ -1183,6 +1183,12 @@
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           },
+          "quarantined": {
+            "description": "True for every edge below ``VERIFIED``, including every ``SIMILAR_TO`` edge.",
+            "readOnly": true,
+            "title": "Quarantined",
+            "type": "boolean"
+          },
           "relation": {
             "$ref": "#/components/schemas/Relation"
           },
@@ -1195,6 +1201,11 @@
             "format": "uuid",
             "title": "To Object Id",
             "type": "string"
+          },
+          "trust_level": {
+            "$ref": "#/components/schemas/TrustLevel",
+            "description": "``SIMILAR`` for ``SIMILAR_TO``, else ``VERIFIED`` or ``PLAUSIBLE`` by status.",
+            "readOnly": true
           },
           "verification_status": {
             "$ref": "#/components/schemas/VerificationStatus"
@@ -1209,7 +1220,9 @@
           "proof_artifact_id",
           "verification_status",
           "provenance",
-          "created_at"
+          "created_at",
+          "trust_level",
+          "quarantined"
         ],
         "title": "KnowledgeEdge",
         "type": "object"
@@ -1281,10 +1294,21 @@
             ],
             "title": "Proof Artifact Id"
           },
+          "quarantined": {
+            "description": "True for every object below ``VERIFIED``.",
+            "readOnly": true,
+            "title": "Quarantined",
+            "type": "boolean"
+          },
           "source_id": {
             "format": "uuid",
             "title": "Source Id",
             "type": "string"
+          },
+          "trust_level": {
+            "$ref": "#/components/schemas/TrustLevel",
+            "description": "``VERIFIED`` for a verified object, ``PLAUSIBLE`` otherwise.",
+            "readOnly": true
           },
           "verification_status": {
             "$ref": "#/components/schemas/VerificationStatus"
@@ -1297,7 +1321,9 @@
           "source_id",
           "proof_artifact_id",
           "verification_status",
-          "created_at"
+          "created_at",
+          "trust_level",
+          "quarantined"
         ],
         "title": "KnowledgeObject",
         "type": "object"
@@ -2810,6 +2836,16 @@
         ],
         "title": "SuiteResult",
         "type": "object"
+      },
+      "TrustLevel": {
+        "description": "The three trust levels of a knowledge entry (ARCH §11.2; F-10.04).",
+        "enum": [
+          "VERIFIED",
+          "PLAUSIBLE",
+          "SIMILAR"
+        ],
+        "title": "TrustLevel",
+        "type": "string"
       },
       "Usage": {
         "additionalProperties": false,

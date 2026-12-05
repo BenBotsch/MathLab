@@ -23,7 +23,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.01 | Objektklassen und Speicherschema | `done` | P0 | M2 |
 | F-10.02 | Typisierte Relationen mit Kantenattributen | `done` | P0 | M2 |
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
-| F-10.04 | Vertrauensebenen und Quarantäne | `ready` | P0 | M3 |
+| F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `ready` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
@@ -35,6 +35,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `todo` | P1 | M2 |
+| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 
 ## Features
 
@@ -76,15 +77,15 @@ Verifizierte Lemmata und Beziehungen aus einem Run werden über eine geprüfte A
 
 ### F-10.04 Vertrauensebenen und Quarantäne
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M3
+- Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.02
 - Quelle: ARCH §11.2 (drei Vertrauensebenen), §21 (selbstverstärkende falsche Memory); UI §6.2, §6.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/storage/knowledge.py` führt `TrustLevel` mit `VERIFIED`, `PLAUSIBLE` und `SIMILAR` ein. `KnowledgeObject` und `KnowledgeEdge` leiten `trust_level` und `quarantined` als berechnete Felder aus Verifikationsstatus und Relation ab. Jede Abfrage des Stores (`get`, `by_class`, `objects`, `get_edge`, `edges`, `edges_from`, `edges_to`) und `GET /knowledge-graph` liefern beide Felder deshalb bei jedem Treffer mit; ein Aufrufer kann sie nicht setzen (`extra="forbid"`). `SIMILAR_TO`-Kanten bleiben `SIMILAR`, auch mit Status `VERIFIED` (ARCH §11.2). Jeder Eintrag unterhalb von `VERIFIED` liegt in Quarantäne; aufheben kann sie bisher nur ein neuer `VERIFIED`-Eintrag des Verifikations-Backends. Der Validierungsworkflow, der Einträge ohne Beweis bestätigt oder verwirft, ist als F-10.16 erfasst. Tests: `tests/storage/test_knowledge.py` prüft die Ableitung für jede Kombination aus Relation, Status und Beweisartefakt, dass kein Eintrag in Quarantäne als `VERIFIED` ausgegeben wird, dass ein Aufrufer die Felder nicht vorgeben kann, und mit PostgreSQL die Felder in den Abfrageergebnissen; `tests/test_knowledge_ingest.py` prüft sie in der API-Antwort. `docs/reference/openapi-v1.json` neu erzeugt, Schemavergleich gegen `HEAD` ohne inkompatible Änderung. Gesamt am 2026-12-05: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (207 Dateien), `pytest` mit PostgreSQL 17.6 1552 passed und 44 skipped, `pnpm typecheck` ohne Befund.
 
 Drei Ebenen: verifiziert oder abgeleitet, unverifiziert aber plausibel (agentische Hypothese), statistisch ähnlich. Neue unverifizierte Einträge liegen in Quarantäne, bis ein Validierungsworkflow sie bestätigt oder verwirft.
 
-- [ ] Abfragen liefern die Vertrauensebene bei jedem Treffer mit.
-- [ ] Einträge in Quarantäne werden nie als verifiziert ausgegeben (Test).
+- [x] Abfragen liefern die Vertrauensebene bei jedem Treffer mit.
+- [x] Einträge in Quarantäne werden nie als verifiziert ausgegeben (Test).
 
 ### F-10.05 Exakte und strukturelle Suche
 
@@ -220,3 +221,15 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 `ingest_on_end` schreibt `knowledge.updated` direkt in den Event Store. Der Research Event Bus sieht diese Ereignisse nicht, deshalb erscheinen sie nicht in `/runs/{id}/stream`. Die Aufnahme soll ihre Ereignisse über den Bus schreiben.
 
 - [ ] Ein Client am Live-Stream eines Runs erhält dessen `knowledge.updated`-Ereignisse, ohne neu zu laden.
+
+### F-10.16 Validierungsworkflow für Einträge in Quarantäne
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.04
+- Quelle: ARCH §11.2, §21 (Validierungsworkflow, Quarantäne). Angelegt am 2026-12-05 bei F-10.04.
+- Bearbeiter: offen · Nachweise: offen
+
+F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validierungsworkflow soll unverifizierte Einträge ohne formalen Beweis bestätigen oder verwerfen, etwa durch Review eines Menschen oder des Critic Agent. Die Entscheidung ist ein neues, append-only festgehaltenes Ereignis und ändert den Eintrag nicht. Eine Bestätigung hebt die Quarantäne auf, macht den Eintrag aber nie `VERIFIED`. Offen ist, wer bestätigen darf und ob eine Bestätigung Retrieval-Ergebnisse beeinflusst; das wird vor `ready` geklärt.
+
+- [ ] Ein bestätigter Eintrag wird nicht mehr als in Quarantäne ausgegeben und bleibt unterhalb von `VERIFIED` (Test).
+- [ ] Ein verworfener Eintrag bleibt gespeichert und wird als verworfen ausgegeben (Test).
