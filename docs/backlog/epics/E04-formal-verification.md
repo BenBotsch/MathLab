@@ -36,7 +36,8 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.14 | Reproduktion mit Nachprüfung | `done` | P1 | M2 |
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
-| F-04.17 | Revalidierung beim Start des Prüfdienstes | `todo` | P1 | M2 |
+| F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
+| F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `todo` | P1 | M2 |
 
 ## Features
 
@@ -238,12 +239,24 @@ F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufger
 
 ### F-04.17 Revalidierung beim Start des Prüfdienstes
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.15
 - Quelle: ARCH §18.4 (abhängige Proof-Zertifikate nachprüfen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Der Prüfdienst ist der API-Server (`src/mathlab/server.py`). `ServerConfig.cache_dir` ist `<MATHLAB_DATA_DIR>/verification-cache`. `build_app` liest die `Dependencies` mit `current_dependencies` aus `lean/lake-manifest.json` und ruft vor dem Ausliefern `revalidate_on_start` auf. Dort wird `revalidate` (F-04.15) mit einem `CachedChecker` aufgerufen. Die Ziele für die Nachprüfung liefert `archived_targets` aus den Archivmanifesten der Cache-Einträge, weil der Server keine andere Kopie des bestätigten Ziels hält. `log_revalidation` schreibt eine Zusammenfassung (`revalidation: n marked, n rechecked, n changed, n failed`) und je geändertem Urteil und je gescheiterter Nachprüfung eine Warnung mit Schlüssel, Zielhash und Fehler. Ist der Prüfer nicht verfügbar (`EngineUnavailableError`), startet der Server trotzdem, warnt, und die Einträge bleiben für den nächsten Start fällig. Ohne lesbares Manifest ist der Cache aus. Damit der Cache befüllt wird, prüft `RunLauncher` Vorschläge über `POST /runs/{id}/proposals` jetzt über `CachedChecker` (neuer Parameter `cache`). Ein wiederholter Vorschlag wird ohne Lean-Lauf beantwortet. Tests: `tests/test_server.py` (5 neue, davon 1 mit PostgreSQL über `build_app` mit einem Lake-Manifest mit neuer Mathlib-Revision), `tests/test_api_runs.py` (1 neuer, Cache-Treffer bei einem Vorschlag). Am 2026-12-05: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (208 Dateien), `pytest` mit PostgreSQL 1548 passed und 43 skipped, Cache-, Revalidierungs- und Obligation-Tests mit Lean-Image 27 passed, OpenAPI-Check unverändert, Schemavergleich ohne inkompatible Änderung. Annahme: Nach einem Wechsel der Toolchain scheitert die Nachprüfung mit `SEMANTIC_MISMATCH`, weil das bestätigte Ziel seine Toolchain behält (unveränderliche Zielaussage). Sie erscheint dann als `failed` im Log. Die Beweissuche in Runs (Tactic Generator, Lemma-Prüfer) nutzt den Cache noch nicht und ist als F-04.18 erfasst.
 
 `revalidate` (F-04.15) markiert und prüft veraltete Cache-Einträge, wird aber noch von keinem Dienst aufgerufen, weil kein Prüfdienst mit eigenem Verifikations-Cache startet. Der Prüfdienst erhält einen Cache, liest beim Start die `Dependencies` aus `lean/lake-manifest.json` und ruft `revalidate` auf. Der Bericht wird geloggt; geänderte Urteile werden sichtbar gemeldet.
 
-- [ ] Nach einem Wechsel der Mathlib-Revision markiert und prüft der Dienststart alle betroffenen Einträge ohne manuellen Schritt.
-- [ ] Geänderte und gescheiterte Nachprüfungen erscheinen im Log des Dienststarts.
+- [x] Nach einem Wechsel der Mathlib-Revision markiert und prüft der Dienststart alle betroffenen Einträge ohne manuellen Schritt.
+- [x] Geänderte und gescheiterte Nachprüfungen erscheinen im Log des Dienststarts.
+
+### F-04.18 Verifikations-Cache in der Beweissuche der Runs
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.17
+- Quelle: ARCH §18.4; ARCH §7.2 (Schritt 6)
+- Bearbeiter: offen · Nachweise: offen
+
+Seit F-04.17 nutzt der Server den Verifikations-Cache nur für Vorschläge über `POST /runs/{id}/proposals`. Die Beweissuche eines Runs (Tactic Generator, Lemma-Prüfer, Golden Suite) prüft weiter mit dem `LeanChecker` ohne Cache. Sie soll denselben Cache und dieselben `Dependencies` nutzen.
+
+- [ ] Ein in einem Run schon geprüfter Beweis wird in einem späteren Run ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
+- [ ] Ein zur Revalidierung markierter Eintrag führt in der Beweissuche zu einer neuen Prüfung.

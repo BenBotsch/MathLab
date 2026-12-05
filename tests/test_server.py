@@ -4,6 +4,7 @@ The restart test needs PostgreSQL and runs when ``MATHLAB_TEST_DATABASE_URL`` is
 """
 
 import asyncio
+import logging
 import os
 import time
 from pathlib import Path
@@ -15,12 +16,16 @@ from fastapi.testclient import TestClient
 
 from mathlab import server
 from mathlab.api import API_PREFIX
+from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
 from mathlab.engines.lean_check import TOOLCHAIN
+from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
+from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
+from test_verification_cache import NEW, OLD, TARGET, CountingChecker, cached, request
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
@@ -32,6 +37,7 @@ def test_config_reads_the_environment() -> None:
     )
     assert config.database_url == "postgresql://db"
     assert config.artifacts_dir == Path("E:/data") / "artifacts"
+    assert config.cache_dir == Path("E:/data") / "verification-cache"
     assert config.lean_image == "mathlab-lean:latest"
     assert config.cli_version is None and config.model is None
 
@@ -191,3 +197,106 @@ def test_checker_versions_come_from_toolchain_and_lake_manifest(tmp_path: Path) 
     versions = server.checker_versions(tmp_path)
     assert versions.toolchain == TOOLCHAIN
     assert versions.library_versions == {"Mathlib": "abc123"}
+
+
+def lake_manifest(path: Path, mathlib: str) -> Path:
+    path.write_text(
+        '{"version": "1.1.0", "packages": [{"name": "mathlib", "rev": "' + mathlib + '"}]}',
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_start_rechecks_entries_of_an_older_mathlib_and_logs_the_report(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    cache = VerificationCache(tmp_path / "cache")
+    before = dependencies_from_manifest(lake_manifest(tmp_path / "old.json", "a" * 40))
+    after = dependencies_from_manifest(lake_manifest(tmp_path / "new.json", "c" * 40))
+    old = cached(CountingChecker(), store, cache, request(), before)
+    lookups: list[Any] = []
+
+    def factory(targets: Any) -> CountingChecker:
+        lookups.append(targets(TARGET.id))
+        return CountingChecker()
+
+    with caplog.at_level(logging.INFO, logger="mathlab.server"):
+        report = server.revalidate_on_start(cache, store, factory, after)
+    assert report is not None and report.marked == (old.key,)
+    [item] = report.rechecked
+    assert item.new_result is not None and report.failed == ()
+    assert lookups == [TARGET]  # the target comes from the archive of the old check
+    assert cache.revalidation_due() == []
+    assert "revalidation: 1 marked, 1 rechecked, 0 changed, 0 failed" in caplog.text
+    # The next start finds nothing to do.
+    again = server.revalidate_on_start(cache, store, factory, after)
+    assert again is not None and again.marked == () and again.rechecked == ()
+
+
+def test_start_logs_changed_and_failed_rechecks_as_warnings(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    cache = VerificationCache(tmp_path / "cache")
+    changed = cached(CountingChecker(), store, cache, request("by simp"), OLD)
+    failing = cached(CountingChecker(), store, cache, request("by omega"), OLD)
+
+    class NewVersion(CountingChecker):
+        """Rejects ``by simp`` and cannot elaborate ``by omega`` any more."""
+
+        async def check_outcome(self, request: Any, ctx: Any) -> Any:
+            if "omega" in request.proof_code:
+                raise EngineFailureError("elaboration failed", failure_code=FailureCode.TYPE_ERROR)
+            return await super().check_outcome(
+                request.model_copy(update={"proof_code": "by sorry"}), ctx
+            )
+
+    with caplog.at_level(logging.INFO, logger="mathlab.server"):
+        report = server.revalidate_on_start(cache, store, lambda targets: NewVersion(), NEW)
+    assert report is not None
+    assert [r.old_key for r in report.changed] == [changed.key]
+    assert [r.old_key for r in report.failed] == [failing.key]
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any(f"changed verdict of {changed.key}" in w for w in warnings)
+    assert any("complete -> incomplete" in w for w in warnings)
+    assert any(f"failed for {failing.key}" in w and "elaboration failed" in w for w in warnings)
+    assert [e.key for e in cache.revalidation_due()] == [failing.key]  # retried next start
+
+
+def test_start_without_a_checker_keeps_the_entries_due(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    cache = VerificationCache(tmp_path / "cache")
+    old = cached(CountingChecker(), store, cache, request(), OLD)
+    down = CountingChecker(EngineUnavailableError("docker is not running"))
+    with caplog.at_level(logging.WARNING, logger="mathlab.server"):
+        assert server.revalidate_on_start(cache, store, lambda targets: down, NEW) is None
+    assert "revalidation postponed" in caplog.text and "docker is not running" in caplog.text
+    assert [e.key for e in cache.revalidation_due()] == [old.key]
+
+
+def test_cache_is_off_without_a_readable_lake_manifest(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="mathlab.server"):
+        assert server.current_dependencies(tmp_path / "missing.json") is None
+    assert "verification cache off" in caplog.text
+    deps = server.current_dependencies(lake_manifest(tmp_path / "lake.json", "a" * 40))
+    assert deps is not None and deps.packages == {"mathlib": "a" * 40}
+
+
+@needs_db
+def test_server_start_revalidates_the_cache_after_a_mathlib_change(tmp_path: Path) -> None:
+    settings = config(tmp_path)
+    store = FileSystemArtifactStore(settings.artifacts_dir)
+    cache = VerificationCache(settings.cache_dir)
+    old = cached(CountingChecker(), store, cache, request(), OLD)
+    manifest = lake_manifest(tmp_path / "lake.json", "c" * 40)
+    checker = CountingChecker()
+    build_app(settings, checker=lambda targets: checker, lake_manifest=manifest)
+    assert checker.calls == 1
+    [entry] = [e for e in cache.entries() if e.key == old.key]
+    assert entry.revalidate and entry.superseded_by is not None
+    assert cache.revalidation_due() == []

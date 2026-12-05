@@ -54,6 +54,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
+from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.lemmas import LemmaTargets
@@ -155,6 +156,8 @@ class RunLauncher:
             the profile ``default`` names the run's search agent.
         on_run_end: Called with the run id after a run started here has ended; it must not
             raise, see ``mathlab.knowledge_ingest.ingest_on_end``.
+        cache: Verification cache and current dependencies; with it a proposal already checked
+            under the same versions is answered from the cache (F-04.17).
     """
 
     def __init__(
@@ -170,6 +173,7 @@ class RunLauncher:
         control_timeout: float = 5.0,
         investigators: Mapping[str, str] | None = None,
         on_run_end: Callable[[UUID], None] | None = None,
+        cache: tuple[VerificationCache, Dependencies] | None = None,
     ) -> None:
         self._bus = bus
         self._on_run_end = on_run_end
@@ -183,6 +187,9 @@ class RunLauncher:
         self._lemmas = LemmaTargets(TOOLCHAIN)
         self._lemma_checker = checker(self._lemmas.get)
         self._checker_factory = checker
+        self._proposal_checker: LeanChecker | CachedChecker = (
+            self._checker if cache is None else CachedChecker(self._checker, artifacts, *cache)
+        )
         self._model = model
         self._artifacts = artifacts
         self._model_name = model_name
@@ -324,7 +331,7 @@ class RunLauncher:
         )
         try:
             outcome = await check_obligation(
-                self._checker,
+                self._proposal_checker,
                 self._artifacts,
                 obligation,
                 RequestContext(

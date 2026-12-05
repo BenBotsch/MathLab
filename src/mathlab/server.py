@@ -14,13 +14,23 @@ Configuration:
   then answers with an ``EngineUnavailableError`` before any event is written.
 
 Runs that were active when the previous server stopped are closed at start (F-14.13).
+
+Verification cache (F-04.17): checks of proposals are cached in ``<data dir>/verification-cache``
+under the toolchain and the Lake package revisions of ``lean/lake-manifest.json``. At start the
+server reads these dependencies and calls ``revalidate`` (F-04.15) before it serves: entries
+checked under other versions are marked and checked again, and the report goes to the log, a
+changed verdict or a failed recheck as a warning. Without a readable manifest the cache is off.
+If the checker is unavailable the server still starts and the entries stay due for the next start.
 """
 
 import argparse
+import asyncio
 import logging
 import os
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
+from uuid import UUID, uuid4
 
 import uvicorn
 from fastapi import FastAPI
@@ -31,17 +41,33 @@ from mathlab.api.control import CommandService
 from mathlab.api.read import ReadBackend
 from mathlab.api.runs import RunLauncher
 from mathlab.bus import ResearchEventBus
-from mathlab.core.contracts import EngineUnavailableError
+from mathlab.core.contracts import EngineUnavailableError, RequestContext
+from mathlab.core.entities import VerificationResult
+from mathlab.core.epistemic import is_complete
 from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
+from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
+from mathlab.engines.revalidation import RevalidationReport, revalidate
+from mathlab.engines.verification_archive import load_manifest
+from mathlab.engines.verification_cache import (
+    CachedChecker,
+    Dependencies,
+    VerificationCache,
+    dependencies_from_manifest,
+)
 from mathlab.environment import mathlib_version
 from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.run_recovery import close_orphaned_runs
-from mathlab.storage.artifacts import FileSystemArtifactStore, data_dir
+from mathlab.storage.artifacts import (
+    ArtifactError,
+    ArtifactStore,
+    FileSystemArtifactStore,
+    data_dir,
+)
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
@@ -52,6 +78,9 @@ DEFAULT_PORT = 8000
 LEAN_IMAGE_ENV = "MATHLAB_LEAN_IMAGE"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
+LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
+REVALIDATION_TIMEOUT_SECONDS = 300.0
+"""Time limit of each recheck at start, as for a proposal."""
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +92,7 @@ class ServerConfig(BaseModel):
 
     database_url: str = Field(min_length=1)
     artifacts_dir: Path
+    cache_dir: Path
     lean_image: str = Field(min_length=1)
     cli_version: str | None
     model: str | None
@@ -78,6 +108,7 @@ class ServerConfig(BaseModel):
         return cls(
             database_url=url,
             artifacts_dir=data_dir(env) / "artifacts",
+            cache_dir=data_dir(env) / "verification-cache",
             lean_image=env.get(LEAN_IMAGE_ENV) or DEFAULT_LEAN_IMAGE,
             cli_version=env.get(CLI_VERSION_ENV) or None,
             model=env.get(MODEL_ENV) or None,
@@ -89,13 +120,18 @@ def build_app(
     *,
     checker: Callable[[TargetLookup], LeanChecker] | None = None,
     model: Callable[[GoldenTask], ModelAdapter] | None = None,
+    lake_manifest: Path = LAKE_MANIFEST,
 ) -> FastAPI:
     """Wire the API to PostgreSQL and the file system artifact store.
+
+    Before the app is returned, the verification cache is revalidated against the dependencies
+    of ``lake_manifest`` (F-04.17).
 
     Args:
         config: Stores and engines from the environment.
         checker: Replaces the Lean checker; tests use it to run without the Lean image.
         model: Replaces the Claude CLI adapter; tests use it to replay fixed replies.
+        lake_manifest: Source of the dependencies the cache is keyed under.
     """
     events = PostgresEventStore(config.database_url)
     events.migrate()
@@ -116,6 +152,10 @@ def build_app(
             )
         return ClaudeCliAdapter(config.cli_version)
 
+    cache = VerificationCache(config.cache_dir)
+    dependencies = current_dependencies(lake_manifest)
+    if dependencies is not None:
+        revalidate_on_start(cache, artifacts, checker or lean, dependencies)
     runs = RunLauncher(
         bus,
         checker or lean,
@@ -123,11 +163,101 @@ def build_app(
         artifacts,
         model_name=config.model or "unconfigured",
         on_run_end=ingest_on_end(events, knowledge, checker_versions()),
+        cache=None if dependencies is None else (cache, dependencies),
     )
     commands = CommandService(events, runs.controllers, bus=bus)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     return create_app(read, bus, commands, runs)
+
+
+def current_dependencies(manifest: Path) -> Dependencies | None:
+    """Dependencies the cache is keyed under; ``None`` (cache off) if ``manifest`` is unreadable."""
+    try:
+        return dependencies_from_manifest(manifest)
+    except ValueError as error:
+        log.warning("verification cache off: %s", error)
+        return None
+
+
+def archived_targets(
+    cache: VerificationCache, store: ArtifactStore
+) -> dict[UUID, ConfirmedStatement]:
+    """Confirmed targets of the cache entries that may be rechecked, from their archives.
+
+    A recheck has to run against the target the entry was checked against; the server keeps no
+    other copy of it. An entry whose archive cannot be read is left out, its recheck then fails
+    with a semantic mismatch and is reported.
+    """
+    targets: dict[UUID, ConfirmedStatement] = {}
+    for entry in cache.entries():
+        if entry.superseded_by is not None:
+            continue
+        try:
+            target = load_manifest(store, entry.result).target
+        except (ArtifactError, ValueError):
+            continue
+        targets[target.id] = target
+    return targets
+
+
+def revalidate_on_start(
+    cache: VerificationCache,
+    store: ArtifactStore,
+    checker: Callable[[TargetLookup], LeanChecker],
+    dependencies: Dependencies,
+    *,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> RevalidationReport | None:
+    """Recheck the cache entries of other dependency versions and log the report (F-04.17).
+
+    Returns ``None`` if the checker is unavailable; the remaining entries stay due.
+    """
+    front = CachedChecker(checker(archived_targets(cache, store).get), store, cache, dependencies)
+    ctx = RequestContext(
+        trace_id=uuid4(),
+        idempotency_key=f"revalidation:{uuid4()}",
+        timeout_seconds=REVALIDATION_TIMEOUT_SECONDS,
+    )
+    try:
+        report = asyncio.run(revalidate(front, ctx, created_at=clock()))
+    except EngineUnavailableError as error:
+        log.warning("revalidation postponed, checker unavailable: %s", error)
+        return None
+    log_revalidation(report)
+    return report
+
+
+def _verdict(result: VerificationResult) -> str:
+    return "complete" if is_complete(result) else "incomplete"
+
+
+def log_revalidation(report: RevalidationReport) -> None:
+    """One summary line; every changed verdict and every failed recheck as a warning."""
+    log.info(
+        "revalidation: %d marked, %d rechecked, %d changed, %d failed",
+        len(report.marked),
+        len(report.rechecked),
+        len(report.changed),
+        len(report.failed),
+    )
+    for item in report.changed:
+        assert item.new_result is not None  # changed implies a new result
+        log.warning(
+            "revalidation changed verdict of %s (statement %s): %s -> %s, new entry %s",
+            item.old_key,
+            item.statement_hash,
+            _verdict(item.old_result),
+            _verdict(item.new_result),
+            item.new_key,
+        )
+    for item in report.failed:
+        log.warning(
+            "revalidation failed for %s (statement %s): %s",
+            item.old_key,
+            item.statement_hash,
+            item.error,
+        )
 
 
 def checker_versions(repo_root: Path = REPO_ROOT) -> VersionContext:

@@ -24,6 +24,7 @@ from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
 from mathlab.knowledge_ingest import ingest_on_end
@@ -549,3 +550,37 @@ def test_lemma_is_verified_although_the_main_proof_fails(tmp_path: Path) -> None
 
 def final_status(log: list[EventEnvelope]) -> list[JsonValue]:
     return [e.payload["final_status"] for e in log if e.type == "run.completed"]
+
+
+class CountingSorryRejecting(SorryRejecting):
+    """``SorryRejecting`` that counts the Lean runs."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls = 0
+
+    async def check_outcome(self, request: Any, ctx: RequestContext) -> Any:
+        self.calls += 1
+        return await super().check_outcome(request, ctx)
+
+
+def test_a_repeated_proposal_is_answered_from_the_verification_cache(tmp_path: Path) -> None:
+    checker = CountingSorryRejecting()
+    deps = Dependencies(toolchain="leanprover/lean4:v4.36.0", packages={"mathlib": "a" * 40})
+    cache = VerificationCache(tmp_path / "cache")
+    _, bus, runs, commands, backend = system(tmp_path, checker=checker, cache=(cache, deps))
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        run_id = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()[
+            "run_id"
+        ]
+        assert client.portal is not None
+        client.portal.call(runs.wait, UUID(run_id))
+        before = checker.calls
+        verdicts = [
+            client.post(f"{API_PREFIX}/runs/{run_id}/proposals", json={"proof": "by omega"}).json()
+            for _ in range(2)
+        ]
+    assert [v["status"] for v in verdicts] == ["VERIFIED", "VERIFIED"]
+    assert checker.calls == before + 1  # the second proposal ran no Lean check
+    [entry] = cache.entries()
+    assert entry.dependencies == deps
