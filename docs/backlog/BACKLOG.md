@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 97 |
-| `ready` | 51 |
+| `todo` | 98 |
+| `ready` | 50 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 165 |
@@ -93,7 +93,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |
 | [F-24.10](epics/E24-sicherheit-sandbox.md#f-2410-quoten-pro-benutzer-und-über-die-control-api) | Quoten pro Benutzer und über die Control API | P1 | M2 |
 | [F-14.16](epics/E14-backend-api.md#f-1416-begrenzter-speicher-für-bus-und-run-starter) | Begrenzter Speicher für Bus und Run-Starter | P2 | M2 |
-| [F-10.06](epics/E10-wissensgraph.md#f-1006-hybride-retrieval-pipeline) | Hybride Retrieval-Pipeline | P0 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |
 | [F-10.11](epics/E10-wissensgraph.md#f-1011-äquivalenz-und-ähnlichkeit-trennen) | Äquivalenz und Ähnlichkeit trennen | P1 | M3 |

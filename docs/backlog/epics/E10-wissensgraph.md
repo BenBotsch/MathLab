@@ -25,7 +25,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
-| F-10.06 | Hybride Retrieval-Pipeline | `ready` | P0 | M3 |
+| F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `todo` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
@@ -102,8 +102,9 @@ Suche nach Theoremnamen, Typen, Operatoren, Quantoren, AST-Mustern und Geltungsb
 
 ### F-10.06 Hybride Retrieval-Pipeline
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M3
+- Status: `todo` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-10.04
+- Offene Entscheidung: [OD-10](../../decisions/OPEN_DECISIONS.md#od-10-embedding-modell-und-vektorspeicher-für-das-semantische-retrieval) (Embedding-Modell und Vektorspeicher). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, weil die semantische Stufe ohne diese Entscheidung nicht umsetzbar ist.
 - Quelle: ARCH §11.3, §6.1 (Premise Retriever), §17.1 (pgvector), §19 (Phase 3)
 - Bearbeiter: offen · Nachweise: offen
 

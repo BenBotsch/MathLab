@@ -13,6 +13,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-07 | Golden-Problemliste für M1 | `decided` ([ADR-0007](adr-0007-golden-problemliste-m1.md)) | F-11.03, F-11.04 |
 | OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
+| OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `open` | F-10.06 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -85,3 +86,22 @@ Optionen:
 - C: F-20.14 wartet auf die Suchstrategien aus F-08.08 und F-08.12 und baut darauf auf.
 
 A entspricht ARCH §8 und UI §10.1 am ehesten, ist aber ein eigener Agent mit Modellanbindung. Die Entscheidung betrifft Agentenaufbau, Eventschreibrechte und den Ablauf jedes Runs und liegt deshalb beim Benutzer.
+
+## OD-10 Embedding-Modell und Vektorspeicher für das semantische Retrieval
+
+Offen. Erfasst 2026-12-05 bei F-10.06.
+
+ARCH §11.3 verlangt als zweite Stufe des hybriden Retrievals Embeddings für natürliche Sprache, LaTeX und normalisierte Formalisierungen. ARCH §17.1 und §17.2 nennen pgvector als Speicher, legen aber kein Embedding-Modell fest. Im Repository gibt es bisher weder ein Embedding-Modell noch pgvector. Die Datenbank läuft als `postgres:17.6-bookworm` ohne die Erweiterung. Nach ADR-0003 gibt es keinen API-Zugang zu einem externen Provider. Lokal stehen Ollama und eine GPU mit 8 GB VRAM zur Verfügung (ARCH §17.3).
+
+Zu entscheiden sind das Embedding-Modell, die Laufzeit, die das Modell ausführt, und der Ort, an dem die Vektoren gespeichert werden.
+
+Optionen:
+
+- A: Ein lokales Embedding-Modell über Ollama, zum Beispiel `nomic-embed-text`, `mxbai-embed-large` oder `bge-m3`, und pgvector in PostgreSQL. Dafür wechselt das Datenbank-Image auf ein Image mit pgvector, etwa `pgvector/pgvector` mit PostgreSQL 17, in CI, Compose und README. Das entspricht ARCH §17.2. Die Abfrage läuft in derselben Datenbank wie die exakte Suche aus F-10.05.
+- B: Ein lokales Embedding-Modell über Ollama, die Vektoren in einer Tabelle ohne pgvector und die Ähnlichkeitssuche in Python. Das Datenbank-Image bleibt unverändert. Der Ansatz trägt nur bei kleinen Wissensgraphen und weicht von ARCH §17.2 ab.
+- C: Ein Embedding-Modell in Python, etwa über `sentence-transformers`. Das bringt PyTorch als schwere Abhängigkeit in das Backend, ohne dass Ollama nötig ist.
+- D: F-10.06 startet ohne die semantische Stufe. Die Pipeline enthält die exakte und die graphbasierte Stufe, das Reranking und die Validierung, und die semantische Stufe bleibt abgeschaltet, bis diese Entscheidung fällt. Das Akzeptanzkriterium „jede Stufe einzeln abschaltbar“ bleibt prüfbar.
+
+Für jede Option sind vor der Entscheidung die Lizenz des Modells und des Images zu prüfen und in das Lizenzinventar einzutragen. Ebenso sind Speicherbedarf und Laufzeit auf der vorhandenen GPU zu messen. Ob ein allgemeines Textmodell Lean-Aussagen brauchbar einbettet, ist offen. Premise Recall@k (F-11.09) mit und ohne semantische Stufe zeigt es.
+
+A entspricht der Architektur am ehesten. D erlaubt, F-10.06 sofort zu beginnen. Die Entscheidung betrifft Abhängigkeiten, das Datenbank-Image, Lizenzen und Hardware und liegt deshalb beim Benutzer.
