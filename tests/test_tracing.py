@@ -91,7 +91,7 @@ def test_bound_trace_restores_the_outer_id_and_the_filter_marks_untraced_records
     assert current_trace_id() is None
 
 
-SECRET = "sk-test-0123456789"
+SECRET = "sk-test-0123456789"  # gitleaks:allow (dummy key for the redaction test)
 
 
 def test_json_logs_carry_the_trace_id_and_never_a_known_secret() -> None:
