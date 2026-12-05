@@ -101,3 +101,22 @@ def test_memory_limit_and_failures_are_classified(tmp_path: Path) -> None:
     assert r.failure_class is FailureClass.RESOURCE_EXHAUSTION
     r = python("raise SystemExit(3)", tmp_path)
     assert (r.exit_code, r.failure_class) == (3, FailureClass.UNCLASSIFIED)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="file modes are POSIX-specific")
+def test_workdir_is_opened_for_the_container_user(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    work = tmp_path / "work"
+    work.mkdir(mode=0o700)
+    modes: list[int] = []
+
+    def fake_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        modes.append(work.stat().st_mode & 0o777)
+        return subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr("mathlab.sandbox.subprocess.run", fake_run)
+    run_sandboxed("image", ["true"], work)
+    assert modes == [0o777]

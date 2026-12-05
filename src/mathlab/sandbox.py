@@ -16,6 +16,7 @@ A run that exceeds its time limit is killed and classified as ``RESOURCE_EXHAUST
 §9.3), as is a run the kernel kills for exceeding the memory limit (exit code 137).
 """
 
+import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -109,6 +110,12 @@ def run_sandboxed(
         raise ValueError("empty command")
     if not workdir.is_dir():
         raise ValueError(f"{workdir} is not a directory")
+    if os.name == "posix":
+        # The container runs under its own uid (``--user``), which differs from the host uid.
+        # ``tempfile.TemporaryDirectory`` creates the directory with mode 0700, so the container
+        # could neither read the source nor write its outputs. The host keeps ownership and can
+        # still delete everything the container creates in the directory.
+        workdir.chmod(0o777)
     limits = limits or SandboxLimits()
     name = f"mathlab-sandbox-{uuid4().hex}"
     argv = docker_command(image, command, workdir, limits, name)
