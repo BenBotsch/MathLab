@@ -50,6 +50,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.profile import ProfileRef
 from mathlab.core.provenance import LibraryReference, SourceRef
 from mathlab.core.run import BranchPriority, OperatingMode, RunStatus, StopReason, WorkflowStep
 from mathlab.core.status import AgentStatus
@@ -712,6 +713,8 @@ class RunCreated(Payload):
     lean_code: str = Field(min_length=1)
     latex: str | None = Field(default=None, min_length=1)
     """Optional LaTeX rendering of the target statement (ADR-0008); not part of the hash."""
+    profile: ProfileRef | None = None
+    """Agent and model profile version the run uses (F-07.15); ``None`` for runs without one."""
 
 
 class RunPaused(Payload):

@@ -20,7 +20,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-22.01 | Workflow-Modell und Versionierung | `todo` | P1 | M6 |
+| F-22.01 | Workflow-Modell und Versionierung | `ready` | P1 | M6 |
 | F-22.02 | Visueller Workflow-Editor | `todo` | P2 | M6 |
 | F-22.03 | Validierung von Workflows | `todo` | P1 | M6 |
 | F-22.04 | Reproduzierbare Ausführung | `todo` | P1 | M6 |
@@ -33,7 +33,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 
 ### F-22.01 Workflow-Modell und Versionierung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-07.03, F-07.15, F-06.02
 - Quelle: UI §13.5, §20 (Stufe 3)
 - Bearbeiter: offen · Nachweise: offen

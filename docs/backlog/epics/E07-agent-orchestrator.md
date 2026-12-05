@@ -46,7 +46,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
 | F-07.14 | Geometry Agent | `todo` | P2 | M5 |
-| F-07.15 | Versionierte Agenten- und Modellprofile | `ready` | P1 | M2 |
+| F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
@@ -282,14 +282,14 @@ Spezialisierter Agent für den geometrischen Beweisweg, also die Darstellung von
 
 ### F-07.15 Versionierte Agenten- und Modellprofile
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.01
 - Quelle: UI §2.1 (System Configuration), §5.2; ARCH §9.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/core/profile.py`: `AgentProfile` bündelt Provider, Modell und Modellversion, Parameter, Promptversion, Methoden, optionales `RunBudget` und Rechte; `profile_hash` ist der SHA-256 des kanonischen JSON. `src/mathlab/storage/profiles.py`: `PostgresProfileStore.save` legt nur bei geändertem Inhalt die nächste Version an, gleicher Inhalt liefert die bestehende Version, die Rückkehr zu altem Inhalt ist eine neue Version. `profile_versions` ist per Trigger append-only, `resolve` prüft Version und Inhaltshash. `run.created` trägt das optionale Feld `profile` (`ProfileRef`), Schema, Eventreferenz und OpenAPI sind neu erzeugt, `schema_compat` meldet keine inkompatible Änderung. Der Server speichert beim Start das Profil `default` aus dem konfigurierten Modell, `RunLauncher` schreibt dessen Referenz in jedes `run.created`. `tests/storage/test_profiles.py`: 4 bestanden; `tests/test_server.py::test_runs_reference_the_profile_version_they_started_with`: nach Modellwechsel und Neustart zeigt der alte Run weiter Version n mit dem alten Modell, der neue Run Version n+1. `ruff format`, `ruff check` ohne Befund, `mypy` ohne Befund; `pytest` mit Test-DB 1581 bestanden, 44 übersprungen.
 
 Backend für Provider, Modelle, Prompts, Methoden, Budgets und Rechte als versionierte Profile. Jeder Run referenziert die verwendete Profilversion.
 
-- [ ] Eine Profiländerung erzeugt eine neue Version, alte Runs zeigen weiter ihre ursprüngliche Version.
+- [x] Eine Profiländerung erzeugt eine neue Version, alte Runs zeigen weiter ihre ursprüngliche Version.
 
 ### F-07.16 Bedienung aus Claude Code über MCP und CLI
 

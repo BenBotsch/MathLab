@@ -11,6 +11,34 @@
       ],
       "title": "OperatingMode",
       "type": "string"
+    },
+    "ProfileRef": {
+      "additionalProperties": false,
+      "description": "The profile version a run used.",
+      "properties": {
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "content_hash"
+      ],
+      "title": "ProfileRef",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -76,6 +104,17 @@
       "format": "uuid",
       "title": "Problem Id",
       "type": "string"
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProfileRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "statement_hash": {
       "minLength": 1,

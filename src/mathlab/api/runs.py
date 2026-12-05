@@ -50,6 +50,7 @@ from mathlab.core.contracts import EngineUnavailableError, RequestContext, Verif
 from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
+from mathlab.core.profile import ProfileRef
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
@@ -158,6 +159,7 @@ class RunLauncher:
             raise, see ``mathlab.knowledge_ingest.ingest_on_end``.
         cache: Verification cache and current dependencies; with it a proposal already checked
             under the same versions is answered from the cache (F-04.17).
+        profile: Profile version every run started here references in ``run.created`` (F-07.15).
     """
 
     def __init__(
@@ -174,6 +176,7 @@ class RunLauncher:
         investigators: Mapping[str, str] | None = None,
         on_run_end: Callable[[UUID], None] | None = None,
         cache: tuple[VerificationCache, Dependencies] | None = None,
+        profile: ProfileRef | None = None,
     ) -> None:
         self._bus = bus
         self._on_run_end = on_run_end
@@ -193,6 +196,7 @@ class RunLauncher:
         self._model = model
         self._artifacts = artifacts
         self._model_name = model_name
+        self._profile = profile
         self._golden = golden or load_golden()
         self._clock = clock
         self.controllers: dict[UUID, Orchestrator] = {}
@@ -246,6 +250,7 @@ class RunLauncher:
             statement_id=target.id,
             statement_hash=target.statement_hash,
             lean_code=target.lean_code,
+            profile=self._profile,
         )
         orchestrator = Orchestrator(
             run,

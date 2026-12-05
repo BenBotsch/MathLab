@@ -25,7 +25,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.03 | Suchzweig priorisieren | `done` | P1 | M2 |
 | F-20.04 | Neuer verknüpfter Versuch | `done` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `ready` | P1 | M2 |
-| F-20.06 | Folgetask und Alternativmodell | `todo` | P1 | M2 |
+| F-20.06 | Folgetask und Alternativmodell | `ready` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
@@ -96,7 +96,7 @@ Ein Hinweis zu einem Teilziel oder an einen Agenten wird als versioniertes Artef
 
 ### F-20.06 Folgetask und Alternativmodell
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-07.15
 - Quelle: UI §5.3, §10.1 (Agent)
 - Bearbeiter: offen · Nachweise: offen

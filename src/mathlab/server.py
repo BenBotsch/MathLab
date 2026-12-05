@@ -44,6 +44,7 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
+from mathlab.core.profile import AgentProfile
 from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
 from mathlab.core.target import ConfirmedStatement
@@ -70,6 +71,7 @@ from mathlab.storage.artifacts import (
 )
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
+from mathlab.storage.profiles import PostgresProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.tracing import JsonLogFormatter, TraceIdFilter
 
@@ -139,6 +141,9 @@ def build_app(
     snapshots.migrate()
     knowledge = PostgresKnowledgeStore(config.database_url)
     knowledge.migrate()
+    profiles = PostgresProfileStore(config.database_url)
+    profiles.migrate()
+    profile = profiles.save(DEFAULT_PROFILE, server_profile(config), datetime.now(UTC)).ref
     artifacts = FileSystemArtifactStore(config.artifacts_dir)
     bus = ResearchEventBus(events)
 
@@ -164,11 +169,25 @@ def build_app(
         model_name=config.model or "unconfigured",
         on_run_end=ingest_on_end(events, knowledge, checker_versions()),
         cache=None if dependencies is None else (cache, dependencies),
+        profile=profile,
     )
     commands = CommandService(events, runs.controllers, bus=bus)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     return create_app(read, bus, commands, runs)
+
+
+DEFAULT_PROFILE = "default"
+"""Name of the profile the server's runs use (F-07.15)."""
+
+
+def server_profile(config: ServerConfig) -> AgentProfile:
+    """The agent profile of the configured model; a changed model makes a new profile version."""
+    return AgentProfile(
+        provider="claude-cli",
+        model=config.model or "unconfigured",
+        model_version=config.cli_version or "unconfigured",
+    )
 
 
 def current_dependencies(manifest: Path) -> Dependencies | None:

@@ -1682,6 +1682,34 @@
         "title": "ProblemStatus",
         "type": "string"
       },
+      "ProfileRef": {
+        "additionalProperties": false,
+        "description": "The profile version a run used.",
+        "properties": {
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "content_hash"
+        ],
+        "title": "ProfileRef",
+        "type": "object"
+      },
       "ProofGraph": {
         "additionalProperties": false,
         "properties": {
@@ -2147,6 +2175,16 @@
             "format": "uuid",
             "title": "Problem Id",
             "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "statement_hash": {
             "minLength": 1,

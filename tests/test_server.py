@@ -17,12 +17,14 @@ from fastapi.testclient import TestClient
 from mathlab import server
 from mathlab.api import API_PREFIX
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
+from mathlab.core.profile import ProfileRef
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
+from mathlab.storage.profiles import PostgresProfileStore
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
 from test_verification_cache import NEW, OLD, TARGET, CountingChecker, cached, request
@@ -300,3 +302,39 @@ def test_server_start_revalidates_the_cache_after_a_mathlib_change(tmp_path: Pat
     [entry] = [e for e in cache.entries() if e.key == old.key]
     assert entry.revalidate and entry.superseded_by is not None
     assert cache.revalidation_due() == []
+
+
+@needs_db
+def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) -> None:
+    assert URL is not None
+    models = (f"model-{uuid4()}", f"model-{uuid4()}")
+
+    def start(model: str) -> dict[str, Any]:
+        cfg = config(tmp_path).model_copy(update={"model": model, "cli_version": "1.0"})
+        app = build_app(
+            cfg,
+            checker=lambda targets: SorryRejecting(),
+            model=lambda task: FakeModelAdapter(REPLIES[task.id]),
+        )
+        with TestClient(app) as client:
+            run_id = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()[
+                "run_id"
+            ]
+            deadline = time.monotonic() + 30
+            while client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] != "COMPLETED":
+                assert time.monotonic() < deadline, "run did not complete"
+                time.sleep(0.1)
+            return {"run_id": run_id, "created": client.get(f"{API_PREFIX}/runs/{run_id}").json()}
+
+    first = start(models[0])
+    second = start(models[1])
+    old, new = first["created"]["created"]["profile"], second["created"]["created"]["profile"]
+    assert old["name"] == new["name"] == server.DEFAULT_PROFILE
+    assert new["version"] == old["version"] + 1
+
+    with TestClient(replaying(tmp_path)) as client:
+        again = client.get(f"{API_PREFIX}/runs/{first['run_id']}").json()
+    assert again["created"]["profile"] == old
+    profiles = PostgresProfileStore(URL)
+    assert profiles.resolve(ProfileRef.model_validate(old)).profile.model == models[0]
+    assert profiles.resolve(ProfileRef.model_validate(new)).profile.model == models[1]

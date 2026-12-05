@@ -31,7 +31,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
 | F-15.11 | Research Overview | `done` | P0 | M2 |
-| F-15.12 | System Configuration | `todo` | P1 | M2 |
+| F-15.12 | System Configuration | `ready` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `ready` | P1 | M2 |
@@ -185,7 +185,7 @@ Globale Liste aller Projekte und Probleme mit Status, Datum, Agentenaktivität, 
 
 ### F-15.12 System Configuration
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-07.15, F-24.03
 - Quelle: UI §2.1 (System Configuration), §20 (Stufe 3, Agenten- und Modellkonfiguration)
 - Bearbeiter: offen · Nachweise: offen
