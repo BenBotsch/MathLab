@@ -31,7 +31,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `todo` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
-| F-11.12 | Seeds, Streuung und Konfidenzintervalle | `ready` | P1 | M2 |
+| F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `todo` | P1 | M2 |
 | F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `todo` | P1 | M2 |
@@ -205,14 +205,14 @@ Ablationen ohne Graph, ohne Memory, ohne Critic, ohne RL, nur symbolisch, nur LL
 
 ### F-11.12 Seeds, Streuung und Konfidenzintervalle
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.03
 - Quelle: ARCH §16.4 (letzter Punkt)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/comparison.py`: `compare` vergleicht zwei Konfigurationen über ihre `SeededReport`s. Je Seite sind mindestens zwei verschiedene Seeds und ein gemeinsames Budget nötig, sonst `ValueError` oder `BudgetMismatchError`. `MetricSummary` enthält Seed-Anzahl, Mittelwert, Stichproben-Standardabweichung und ein Student-t-Intervall, die Differenz ein Welch-Intervall. `ComparisonReport` lässt sich ohne Seed-Anzahl (mindestens 2) und Intervalle nicht bilden, weil alle Felder Pflicht sind und validiert werden. Das t-Quantil ist ohne neue Abhängigkeit über die unvollständige Betafunktion berechnet und gegen Tabellenwerte getestet. `compare_pass_at_k` verweist für Vergleichsberichte auf `compare`. `tests/test_comparison.py`: 9 bestanden. `ruff format`, `ruff check` ohne Befund, `mypy` ohne Befund; `pytest` mit Test-DB 1576 bestanden, 44 übersprungen.
 
 Wiederholungen mit mehreren Seeds, statistische Streuung und Konfidenzintervalle in jedem Vergleichsbericht.
 
-- [ ] Kein Vergleichsbericht ohne Seed-Anzahl und Konfidenzintervall.
+- [x] Kein Vergleichsbericht ohne Seed-Anzahl und Konfidenzintervall.
 
 ### F-11.13 Forschungsnahe Benchmarks
 

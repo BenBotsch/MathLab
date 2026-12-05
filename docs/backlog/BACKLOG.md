@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-314 Features in 26 Epics. Erledigt sind 166 von 314.
+315 Features in 26 Epics. Erledigt sind 167 von 315.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 99 |
-| `ready` | 49 |
+| `todo` | 100 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 166 |
+| `done` | 167 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -33,8 +33,8 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 8 | 1 | `in-progress` | 7/14 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 10 | 1 | `in-progress` | 6/18 |
-| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 6/16 |
-| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 11 | 1 | `in-progress` | 3/14 |
+| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 7/16 |
+| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 3/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 6 | 2 | `in-progress` | 10/16 |
@@ -68,7 +68,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
-| [F-11.12](epics/E11-benchmarks-evaluation.md#f-1112-seeds-streuung-und-konfidenzintervalle) | Seeds, Streuung und Konfidenzintervalle | P1 | M2 |
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
 | [F-14.15](epics/E14-backend-api.md#f-1415-nicht-blockierendes-schreiben-des-orchestrators) | Nicht blockierendes Schreiben des Orchestrators | P1 | M2 |
 | [F-14.17](epics/E14-backend-api.md#f-1417-abstürze-von-hintergrund-runs-protokollieren) | Abstürze von Hintergrund-Runs protokollieren | P1 | M2 |

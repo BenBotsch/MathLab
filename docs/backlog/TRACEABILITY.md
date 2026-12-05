@@ -52,7 +52,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §10.1 | Harte und weiche Metriken getrennt halten | F-09.05, F-09.07, F-09.08, F-11.09, F-11.14, F-12.01, F-13.11 |  |
 | §10.2 | Value-Modell | F-12.03 |  |
 | §10.3 | Reward-Vorschlag | F-12.04, F-12.05 |  |
-| §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13 |  |
+| §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15 |  |
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |
 | §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 |  |
@@ -80,7 +80,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §16.1 | Wichtige Datensätze | F-03.04, F-11.06, F-11.07, F-11.13 |  |
 | §16.2 | Golden-Test-Suite | F-11.01, F-11.03, F-11.05, F-11.13 |  |
 | §16.3 | Metriken und Vergleichbarkeit | F-11.09, F-13.11 |  |
-| §16.4 | Datenkontamination und Reproduzierbarkeit | F-03.08, F-11.02, F-11.08, F-11.10, F-11.11, F-11.12 |  |
+| §16.4 | Datenkontamination und Reproduzierbarkeit | F-03.08, F-11.02, F-11.08, F-11.10, F-11.11, F-11.12, F-12.15 |  |
 | §17 | Technologie- und Infrastrukturentscheidungen | keine | Oberabschnitt, siehe Unterabschnitte |
 | §17.1 | Konkrete Empfehlungen | F-00.01, F-00.04, F-00.05, F-02.07, F-04.01, F-04.02, F-05.01, F-05.08, F-07.01, F-10.06, F-12.13, F-12.14, F-15.01, F-15.13, F-23.02, F-23.03 | Plattformwahl offen in OD-01, Lean-Interaktion in OD-02, Modelle in OD-03 |
 | §17.2 | Speicherarchitektur | F-02.03, F-02.07, F-02.11, F-10.01 |  |
