@@ -32,7 +32,8 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
-| F-12.13 | Modellregistry und Übernahmegate | `todo` | P0 | M4 |
+| F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
+| F-12.14 | Anbindung von MLflow und DVC | `todo` | P1 | M4 |
 
 ## Features
 
@@ -185,13 +186,26 @@ Ersetzt oder ergänzt den regelbasierten Budget Controller (F-08.04) durch eine 
 
 ### F-12.13 Modellregistry und Übernahmegate
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M4
+- Status: `done` · Priorität: P0 · Meilenstein: M4
 - Abhängigkeiten: F-11.03, F-11.08
-- Offene Entscheidung: [OD-11](../../decisions/OPEN_DECISIONS.md#od-11-werkzeuge-für-modellregistry-und-datensatzversionierung) (Werkzeuge für Modellregistry und Datensatzversionierung). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, weil MLflow und DVC neue Abhängigkeiten wären.
+- Entscheidung: [ADR-0011](../../decisions/adr-0011-modellregistry.md) (OD-11, Option C): eigene Registry in PostgreSQL, MLflow und DVC folgen mit F-12.14.
 - Quelle: ARCH §19 (Phase 4, Akzeptanz), §10.4 (letzter Absatz), §17.1 (MLflow, DVC); UI §13.3
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/storage/model_registry.py`: `RegisteredModel` ist unveränderlich und trägt Name, Version und Inhaltshash des `DatasetSplit` (F-11.08), den vollständigen Git-Commit (40 Hex-Zeichen, Modell und Datenbank prüfen das Format) und die `ModelEvaluation` mit `EvaluationRun`-ID, Test-Split-Hash und Benchmarkbericht (F-11.03). `adoption_gate` lehnt ab, wenn die Evaluation nicht auf dem Test-Split der Trainingsdaten lief, `find_leaks` Lecks meldet, `regressions` gegen die Baseline anschlägt oder der Kandidat gegenüber dem aktiven Modell bei gleichem Split und Budget nicht messbar besser ist. `PostgresModelRegistry.adopt` führt das Gate selbst aus und speichert jede Entscheidung. Eine Übernahme verweist über `(decision_id, passed)` auf eine Entscheidung und muss `passed` wahr haben, die Tabellen sind per Trigger append-only. `tests/storage/test_model_registry.py`: 9 bestanden, darunter direkte SQL-Versuche, eine abgelehnte Entscheidung als Übernahme einzutragen oder zu ändern, die die Datenbank abweist. `ruff format`, `ruff check` ohne Befund, `mypy` ohne Befund; `pytest` mit Test-DB 1567 bestanden, 44 übersprungen.
+
+Modelle, Datensätze und Trainingsläufe werden versioniert, zunächst in PostgreSQL (ADR-0011). Ein neues Modell wird nur übernommen, wenn es auf unberührten Testmengen messbar besser ist und keine Regressionsregel verletzt.
+
+- [x] Abnahme M4: Ein Modellwechsel ohne bestandenes Gate ist technisch nicht möglich.
+- [x] Jedes Modell ist auf Trainingsdaten, Code-Commit und Evaluation zurückführbar.
+
+### F-12.14 Anbindung von MLflow und DVC
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.13, F-12.09
+- Quelle: ARCH §17.1 (MLflow, DVC); ADR-0011
 - Bearbeiter: offen · Nachweise: offen
 
-Modelle, Datensätze und Trainingsläufe werden in MLflow und DVC versioniert. Ein neues Modell wird nur übernommen, wenn es auf unberührten Testmengen messbar besser ist und keine Regressionsregel verletzt.
+Sobald das Training läuft, werden Trainingsläufe und Metriken in MLflow erfasst und Datensatzstände mit DVC versioniert. Die Registry aus F-12.13 bleibt die Instanz, die Übernahmen entscheidet.
 
-- [ ] Abnahme M4: Ein Modellwechsel ohne bestandenes Gate ist technisch nicht möglich.
-- [ ] Jedes Modell ist auf Trainingsdaten, Code-Commit und Evaluation zurückführbar.
+- [ ] Ein Trainingslauf ist in MLflow mit Parametern, Metriken und dem Registry-Eintrag verknüpft.
+- [ ] Ein Datensatzstand ist über DVC reproduzierbar und mit dem Split-Hash aus F-11.08 verknüpft.
+- [ ] MLflow und DVC stehen im Lizenzinventar.

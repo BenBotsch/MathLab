@@ -14,7 +14,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `open` | F-10.06 |
-| OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `open` | F-12.13 |
+| OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -109,7 +109,7 @@ A entspricht der Architektur am ehesten. D erlaubt, F-10.06 sofort zu beginnen. 
 
 ## OD-11 Werkzeuge für Modellregistry und Datensatzversionierung
 
-Offen. Erfasst 2026-12-05 bei F-12.13.
+Entschieden am 2026-12-05 für Option C, siehe [ADR-0011](adr-0011-modellregistry.md). Erfasst 2026-12-05 bei F-12.13.
 
 ARCH §17.1 empfiehlt MLflow für Trainingsläufe, Modellregistry und Metriken sowie DVC mit Git für reproduzierbare Datensatzstände. Keines der beiden Werkzeuge ist im Repository vorhanden. MLflow bringt zahlreiche transitive Abhängigkeiten und für die Registry einen Tracking-Server oder eine Backend-Datenbank mit. DVC braucht einen Remote-Speicher für die Datensätze. Das Akzeptanzkriterium von F-12.13 verlangt, dass ein Modellwechsel ohne bestandenes Gate technisch unmöglich ist und jedes Modell auf Trainingsdaten, Code-Commit und Evaluation zurückführbar bleibt.
 

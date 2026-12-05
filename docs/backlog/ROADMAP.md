@@ -169,7 +169,7 @@ Exit-Kriterium aus ARCH §19, Phase 4:
 | [E08](epics/E08-proof-search.md) | keine | F-08.09 | keine |
 | [E09](epics/E09-trial-and-error-tracking.md) | keine | F-09.07 | keine |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | F-11.11 | keine |
-| [E12](epics/E12-metriken-lernen.md) | F-12.13 | F-12.02, F-12.03, F-12.04, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11 | keine |
+| [E12](epics/E12-metriken-lernen.md) | F-12.13 | F-12.02, F-12.03, F-12.04, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.14 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.06 | keine |
 
 ## M5
