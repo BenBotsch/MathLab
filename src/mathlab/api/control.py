@@ -6,7 +6,8 @@ separate from the read endpoints (UI §5.3); the UI shows a state such as "pause
 the acknowledgement (UI §10.2).
 
 Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up``,
-``agent.stop`` and ``hint.add`` are run-wide:
+``agent.stop`` and ``hint.add`` are run-wide; ``lemma.recheck`` names its lemma in the
+parameters:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -48,6 +49,12 @@ Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.fo
   ``parameters.confirm == true`` (UI §10.1; F-18.06); ``parameters.reason`` is optional. Only
   that execution is cancelled and ends ``CANCELLED``; the run and the other agents go on. An
   execution of another agent or one that is not active is a ``CONFLICT``.
+
+* ``lemma.recheck``: needs a running or paused run; ``parameters.lemma_id`` names a lemma this
+  run has verified, ``parameters.reason`` is optional (UI §10.1; F-20.07). The run writes
+  ``lemma.recheck.requested`` and checks the lemma again with the original verification task;
+  the new check archives its own verification result, the earlier one stays. A lemma without
+  verification in this run is a ``CONFLICT``.
 
 * ``hint.add``: needs a running or paused run and exactly one target, ``proof_node_id`` for a
   subgoal or ``agent_id`` for an agent (UI §5.3, §10.1; F-20.05). ``parameters.text`` is the
@@ -113,6 +120,7 @@ from mathlab.orchestrator import (
     FollowUpError,
     HintError,
     InvestigationError,
+    LemmaRecheckError,
 )
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
@@ -176,6 +184,10 @@ class RunController(Protocol):
         reason: str | None = None,
     ) -> str:
         """Raises ``FollowUpError`` if the run cannot start the new agent run."""
+        ...
+
+    def recheck_lemma(self, lemma_id: UUID, reason: str | None = None) -> str:
+        """Raises ``LemmaRecheckError`` if the run has no verified lemma ``lemma_id``."""
         ...
 
     def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
@@ -255,6 +267,7 @@ COMMAND_TYPES = frozenset(
         "agent.follow_up",
         "agent.stop",
         "hint.add",
+        "lemma.recheck",
     }
 )
 _REQUIRED_STATUS = {
@@ -266,6 +279,7 @@ _REQUIRED_STATUS = {
     "branch.prioritize": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "lemma.recheck": {RunStatus.RUNNING, RunStatus.PAUSED},
     "hint.add": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 HINT_MAX_BYTES = 16 * 1024
@@ -465,6 +479,13 @@ class CommandService:
                 controller.follow_up(execution_id, **fields)
             except FollowUpError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "lemma.recheck":
+            lemma_id = _uuid(request.parameters, "lemma_id")
+            reason = _optional_text(request.parameters, "reason")
+            try:
+                controller.recheck_lemma(lemma_id, reason)
+            except LemmaRecheckError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         elif request.type == "agent.stop":
             execution_id = _execution_id(request.parameters)
             if request.parameters.get("confirm") is not True:
@@ -617,15 +638,19 @@ def _hint(parameters: JsonObject) -> tuple[str, UUID | None]:
     return text, hint_id
 
 
-def _execution_id(parameters: JsonObject) -> UUID:
-    raw = parameters.get("execution_id")
+def _uuid(parameters: JsonObject, name: str) -> UUID:
+    raw = parameters.get(name)
     try:
-        execution_id = UUID(raw) if isinstance(raw, str) else None
+        value = UUID(raw) if isinstance(raw, str) else None
     except ValueError:
-        execution_id = None
-    if execution_id is None:
-        raise _RejectedError(ErrorType.VALIDATION_ERROR, "parameters.execution_id must be a UUID")
-    return execution_id
+        value = None
+    if value is None:
+        raise _RejectedError(ErrorType.VALIDATION_ERROR, f"parameters.{name} must be a UUID")
+    return value
+
+
+def _execution_id(parameters: JsonObject) -> UUID:
+    return _uuid(parameters, "execution_id")
 
 
 def _optional_text(parameters: JsonObject, name: str) -> str | None:

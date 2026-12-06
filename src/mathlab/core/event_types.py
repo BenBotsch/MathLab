@@ -764,6 +764,24 @@ class AgentFollowUpRequested(Payload):
         return self
 
 
+class LemmaRecheckRequested(Payload):
+    """A person asked for a new verification run of a lemma (UI §10.1; F-20.07).
+
+    ``origin_execution_id`` is the agent execution whose ``lemma.verified`` with
+    ``origin_verification_result_id`` is checked again, e.g. after a Mathlib change. The
+    orchestrator queues ``task_id`` for ``agent_id`` with the input of the original task. The new
+    check writes its own ``lemma.verified`` or ``proof.step.rejected`` with a new verification
+    result and archive; the earlier result, its archive and its events stay as they are.
+    """
+
+    lemma_id: UUID
+    origin_execution_id: UUID
+    origin_verification_result_id: UUID
+    task_id: str = Field(min_length=1)
+    agent_id: str = Field(min_length=1)
+    reason: str | None = Field(default=None, min_length=1)
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -902,6 +920,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "branch.investigation.requested": BranchInvestigationRequested,
     "agent.follow_up.requested": AgentFollowUpRequested,
     "hint.added": HintAdded,
+    "lemma.recheck.requested": LemmaRecheckRequested,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

@@ -26,7 +26,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.04 | Neuer verknüpfter Versuch | `done` | P1 | M2 |
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `done` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `done` | P1 | M2 |
-| F-20.07 | Lemma erneut prüfen | `ready` | P1 | M2 |
+| F-20.07 | Lemma erneut prüfen | `done` | P1 | M2 |
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
@@ -34,6 +34,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
 | F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
+| F-20.15 | Lemma erneut prüfen in der Oberfläche | `ready` | P1 | M2 |
 
 ## Features
 
@@ -107,14 +108,14 @@ Einen neuen versionierten Folgetask an einen Agenten senden oder einen neuen Age
 
 ### F-20.07 Lemma erneut prüfen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-04.06
 - Quelle: UI §10.1 (Lemma, Erneut überprüfen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Kommando `lemma.recheck` (`src/mathlab/api/control.py`, Recht `RUN_CONTROL`) mit `parameters.lemma_id` und optionalem Grund. Der Orchestrator merkt sich pro Lemma die Ausführung und das Verifikationsergebnis des letzten `lemma.verified` (`AgentContext.emit`). `Orchestrator.recheck_lemma` schreibt `lemma.recheck.requested` (neues Event, nur vom Orchestrator geschrieben) und stellt die ursprüngliche Verifikationsaufgabe mit `recheck_of` erneut für denselben Agenten ein. Der Verification Agent prüft ohne Cache und archiviert ein neues `VerificationResult` mit eigenem Manifest; das alte Ergebnis, sein Archiv und seine Events bleiben unverändert. Ein Lemma ohne Verifikation in diesem Run und ein beendeter Run sind `CONFLICT`. Annahme: Erneut geprüft wird ein Lemma des laufenden Runs; ein Lemma aus einem beendeten Run braucht einen neuen Run. Die Schaltfläche in der Oberfläche ist als F-20.15 erfasst. Tests: `tests/test_lemma_recheck.py` (9), darunter ein Durchlauf mit dem echten `VerificationAgent` und einem Fake-Checker, der zwei verschiedene Archivmanifeste zeigt, die beide lesbar bleiben. Schemaprüfung: 0 inkompatible Änderungen. Prüfläufe: `ruff check`, `ruff format --check`, `mypy src`, `openapi --check` sauber; `pytest` mit PostgreSQL 1633 passed, 44 skipped.
 
 Ein neuer Verifikationslauf für ein Lemma, etwa nach einem Mathlib-Wechsel.
 
-- [ ] Der neue Lauf erzeugt ein eigenes Verifikationsartefakt, das alte bleibt erhalten.
+- [x] Der neue Lauf erzeugt ein eigenes Verifikationsartefakt, das alte bleibt erhalten.
 
 ### F-20.08 Experimentparameter als neue Version
 
@@ -200,3 +201,14 @@ Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren 
 
 - [x] `branch.prioritize` und `branch.investigate` wirken auf einen über `POST /runs` gestarteten Run.
 - [x] Jede Prioritätsänderung steht genau einmal im Run-Log.
+
+### F-20.15 Lemma erneut prüfen in der Oberfläche
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.07
+- Quelle: UI §10.1 (Lemma, Erneut überprüfen)
+- Bearbeiter: offen · Nachweise: offen
+
+Eine Schaltfläche „Erneut überprüfen“ an verifizierten Lemmata sendet `lemma.recheck` über F-14.04 und zeigt beide Verifikationsergebnisse. Beim Arbeiten an F-20.07 aufgefallen.
+
+- [ ] Nach der Bestätigung des Backends erscheinen altes und neues Ergebnis nebeneinander.

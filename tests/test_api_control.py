@@ -112,6 +112,10 @@ class FakeController:
     def add_hint(self, **fields: Any) -> None:
         self.calls.append(f"hint:{sorted(fields.items())}")
 
+    def recheck_lemma(self, lemma_id: UUID, reason: str | None = None) -> str:
+        self.calls.append(f"recheck_lemma:{lemma_id}:{reason}")
+        return "recheck-1"
+
     def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
         self.calls.append(f"stop_agent:{execution_id}:{reason}")
 

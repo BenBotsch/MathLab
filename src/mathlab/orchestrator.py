@@ -53,6 +53,8 @@ from mathlab.core.event_types import (
     BranchPrioritized,
     BudgetUpdated,
     HintAdded,
+    LemmaRecheckRequested,
+    LemmaVerified,
     Payload,
     QuotaExceeded,
     ReferenceSolutionDenied,
@@ -101,6 +103,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "branch.investigation.requested",
         "agent.follow_up.requested",
         "hint.added",
+        "lemma.recheck.requested",
         "branch.prioritized",
         "run.created",
         "run.paused",
@@ -293,6 +296,11 @@ class AgentContext:
         self._orchestrator._emit(
             type_, payload, agent_id=self.task.agent_id, proof_node_id=proof_node_id
         )
+        if isinstance(payload, LemmaVerified):
+            self._orchestrator._verified_lemmas[payload.lemma_id] = (
+                self.execution_id,
+                payload.verification_result_id,
+            )
 
     def record_usage(self, operation: str, **measured: float | int | str | None) -> None:
         """Write ``usage.recorded`` for one call of this agent (F-23.05).
@@ -369,6 +377,10 @@ class FollowUpError(ValueError):
     """A follow-up task or alternative model run the run cannot take (F-20.06)."""
 
 
+class LemmaRecheckError(ValueError):
+    """A lemma the run cannot verify again (F-20.07)."""
+
+
 class BudgetChangeError(ValueError):
     """A budget change the run cannot take (F-20.02)."""
 
@@ -409,6 +421,8 @@ class Orchestrator:
         self._launched: dict[UUID, AgentTask] = {}
         self._hints: dict[UUID, Hint] = {}
         self._instructions: dict[UUID, int] = {}
+        self._verified_lemmas: dict[UUID, tuple[UUID, UUID]] = {}
+        """Per lemma the execution and verification result of its latest ``lemma.verified``."""
         self._waiting: set[UUID] = set()
         self._resumed = asyncio.Event()
         self._resumed.set()
@@ -796,6 +810,49 @@ class Orchestrator:
                 instruction_version=version,
                 strategy=strategy,
                 max_runtime_seconds=max_runtime_seconds,
+                reason=reason,
+            ),
+        )
+        self._enqueue(task)
+        return task.task_id
+
+    def recheck_lemma(self, lemma_id: UUID, reason: str | None = None) -> str:
+        """Queue a new verification run of a lemma verified in this run (UI §10.1; F-20.07).
+
+        The task of the execution that wrote the latest ``lemma.verified`` for ``lemma_id`` runs
+        again on the same agent, with ``recheck_of`` naming the earlier verification result. The
+        request is written as ``lemma.recheck.requested``. The new check archives its own result;
+        the earlier result, its archive and its events are not touched.
+
+        Returns:
+            The task id of the new run; its ``agent.started`` names it.
+
+        Raises:
+            LemmaRecheckError: The run has ended or has no verified lemma ``lemma_id``.
+        """
+        if self._final is not None:
+            raise LemmaRecheckError("run has ended")
+        verified = self._verified_lemmas.get(lemma_id)
+        if verified is None:
+            raise LemmaRecheckError(f"lemma {lemma_id} has no verification in this run")
+        execution_id, result_id = verified
+        origin = self._launched[execution_id]
+        task = AgentTask(
+            task_id=f"lemma-recheck-{uuid4()}",
+            agent_id=origin.agent_id,
+            workflow_step=origin.workflow_step,
+            input={**origin.input, "recheck_of": str(result_id)},
+            parent_task_id=origin.task_id,
+            max_runtime_seconds=origin.max_runtime_seconds,
+        )
+        self._emit(
+            "lemma.recheck.requested",
+            LemmaRecheckRequested(
+                lemma_id=lemma_id,
+                origin_execution_id=execution_id,
+                origin_verification_result_id=result_id,
+                task_id=task.task_id,
+                agent_id=origin.agent_id,
                 reason=reason,
             ),
         )

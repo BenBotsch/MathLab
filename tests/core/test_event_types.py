@@ -247,6 +247,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "author": {"kind": "HUMAN", "identifier": "alice"},
         "command_id": "cmd-1",
     },
+    "lemma.recheck.requested": {
+        "lemma_id": U + "05",
+        "origin_execution_id": U + "14",
+        "origin_verification_result_id": U + "06",
+        "task_id": "lemma-recheck-1",
+        "agent_id": "verifier",
+        "reason": "Mathlib update",
+    },
     "agent.follow_up.requested": {
         "origin_execution_id": U + "14",
         "origin_agent_id": "induction-agent-01",
@@ -340,6 +348,7 @@ EXTENSIONS = [
     "branch.investigation.requested",  # F-20.04, UI §10.3 new linked attempt
     "hint.added",  # F-20.05, UI §5.3/§10.1 mathematical hint as versioned artifact
     "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
+    "lemma.recheck.requested",  # F-20.07, UI §10.1 new verification run of a lemma
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
