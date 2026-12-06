@@ -29,7 +29,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.07 | Archiv der Verifikationsartefakte | `done` | P0 | M1 |
 | F-04.08 | Prüfung einzelner Beweispflichten | `done` | P0 | M1 |
 | F-04.09 | Verifikations-Cache und Revalidierung | `done` | P1 | M2 |
-| F-04.10 | Rekonstruktion externer Ergebnisse | `ready` | P1 | M2 |
+| F-04.10 | Rekonstruktion externer Ergebnisse | `done` | P1 | M2 |
 | F-04.11 | Spike Lean-Interaktionsschicht | `done` | P0 | M1 |
 | F-04.12 | Kontrolliert äquivalente Zielform | `done` | P1 | M2 |
 | F-04.13 | Von Lean unabhängiger Kernel-Checker | `done` | P1 | M2 |
@@ -152,15 +152,15 @@ Cache über den Hash von Aussage, Beweis, Toolchain und Abhängigkeiten. Wechsel
 
 ### F-04.10 Rekonstruktion externer Ergebnisse
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.08, F-05.02
 - Quelle: ARCH §13.2 (numerische und externe symbolische Ergebnisse)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/reconstruction.py`: `identity_statement` leitet aus einem `symbolic.calculation.completed` mit `simplify`, `expand` oder `factor` mechanisch das Lean-Theorem `Eingabe = Ausgabe` ab. Variablentypen kommen aus den Definitionsbereichen der Annahmen (`real` → `ℝ`, `integer` → `ℤ`, `natural` → `ℕ`, `rational` → `ℚ`, ohne Annahme `ℂ` wie bei SymPy), Bedingungen werden Voraussetzungen. `reconstruction_target` bindet es als `ConfirmedStatement` an die Formalisierung, `reconstruct` lässt den vertrauenswürdigen Prüfer (F-04.08, mit Zielabgleich aus F-04.04) nacheinander `ring`, `ring_nf`, `field_simp; ring` und `norm_num` versuchen. Nur eine vollständige Prüfung hebt die Stufe über `transition` auf `FORMALLY_VERIFIED`. Ohne Identität (`solve`, `evaluate`), außerhalb der übersetzten Teilmenge (z. B. `sin`) oder ohne erfolgreiche Taktik bleibt sie `SYMBOLICALLY_DERIVED`. Tests: `tests/test_reconstruction.py` (8 Tests: Lean-Ziel mit Typen und Voraussetzung, keine Rekonstruktion ohne Identität, mit Funktion oder unbekanntem Bereich, Einschleusung abgewiesen, geprüfte Rekonstruktion erreicht `FORMALLY_VERIFIED`, ohne Erfolg bleibt `SYMBOLICALLY_DERIVED`, gegen echtes Lean wird `(x + 1)^2 = x^2 + 2*x + 1` bewiesen und eine falsche Ausgabe abgelehnt). Annahmen: Die Treue des Lean-Ziels folgt aus der mechanischen Ableitung, daher keine Fidelity-Prüfung nach F-03.05. Zertifikatsprüfung für SMT-Ergebnisse gehört zu F-05.03. `ruff check`, `ruff format --check`, `mypy src` ohne Befund, Test mit `mathlab-lean:latest` bestanden, `pytest` mit PostgreSQL 1678 bestanden, 46 übersprungen.
 
 Ergebnisse aus SymPy, SMT oder Numerik werden erst nach Rekonstruktion in Lean oder nach Zertifikatsprüfung als formal gültig übernommen.
 
-- [ ] Eine SymPy-Identität wird als Lean-Ziel rekonstruiert und geprüft.
-- [ ] Ohne Rekonstruktion bleibt die Erkenntnisstufe `SYMBOLICALLY_DERIVED`.
+- [x] Eine SymPy-Identität wird als Lean-Ziel rekonstruiert und geprüft.
+- [x] Ohne Rekonstruktion bleibt die Erkenntnisstufe `SYMBOLICALLY_DERIVED`.
 
 ### F-04.11 Spike Lean-Interaktionsschicht
 
