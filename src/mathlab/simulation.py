@@ -54,7 +54,7 @@ from mathlab.storage.artifacts import ArtifactStore
 IMAGE = "mathlab-numeric:latest"
 NUMPY_VERSION = "2.3.4"
 """Pinned in ``docker/numeric.Dockerfile``."""
-EXPERIMENTS = ("sample", "real_root_count")
+EXPERIMENTS = ("sample", "real_root_count", "scan")
 _RUNNER = Path(__file__).parent / "engines" / "numeric_runner.py"
 
 
@@ -80,7 +80,7 @@ class SimulationSpec(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    experiment: Literal["sample", "real_root_count"]
+    experiment: Literal["sample", "real_root_count", "scan"]
     parameters: dict[str, Any] = Field(default_factory=dict)
     seed: int
     precision: Literal["float32", "float64"] = "float64"

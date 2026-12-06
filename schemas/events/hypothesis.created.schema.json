@@ -1,11 +1,39 @@
 {
+  "$defs": {
+    "JsonValue": {}
+  },
   "additionalProperties": false,
-  "description": "A hypothesis was formulated.",
+  "description": "A hypothesis was formulated.\n\nF-05.05 adds level, generating simulation runs and findings with defaults, so earlier\npayloads stay valid. A hypothesis is never above ``NUMERICALLY_SUPPORTED``.",
   "properties": {
+    "epistemic_level": {
+      "default": "CONJECTURED",
+      "enum": [
+        "CONJECTURED",
+        "NUMERICALLY_SUPPORTED"
+      ],
+      "title": "Epistemic Level",
+      "type": "string"
+    },
+    "findings": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Findings",
+      "type": "object"
+    },
     "hypothesis_id": {
       "format": "uuid",
       "title": "Hypothesis Id",
       "type": "string"
+    },
+    "simulation_run_ids": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Simulation Run Ids",
+      "type": "array"
     },
     "statement": {
       "minLength": 1,

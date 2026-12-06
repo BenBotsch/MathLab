@@ -24,8 +24,8 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.02 | Symbolische Schrittpipeline | `done` | P0 | M1 |
 | F-05.03 | SMT-Adapter für Z3 und cvc5 | `done` | P1 | M2 |
 | F-05.04 | Simulationsworkflow mit Seed und Präzision | `done` | P1 | M2 |
-| F-05.05 | Parameterstudien | `ready` | P1 | M2 |
-| F-05.06 | Workflow E Widerlegungen | `todo` | P1 | M2 |
+| F-05.05 | Parameterstudien | `done` | P1 | M2 |
+| F-05.06 | Workflow E Widerlegungen | `ready` | P1 | M2 |
 | F-05.07 | Gegenbeispiel-Objekt | `done` | P0 | M1 |
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
@@ -92,19 +92,19 @@ Jeder Lauf ist ein `SimulationRun` mit Seed, Präzision, Toleranz, Parametern, T
 
 ### F-05.05 Parameterstudien
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.04
 - Quelle: ARCH §12.2 (Beispiel x³−αx+1), §3.1; UI §11.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/parameter_study.py`: `study_root_count` tastet die Anzahl reeller Nullstellen eines Polynoms mit parameterabhängigen Koeffizienten grob ab. Jeden Wechsel engt ein zweiter, feiner Lauf über das einschließende Intervall ein (kritischer Wert). Zwischen den kritischen Werten ergeben sich die Parameterbereiche mit konstanter Anzahl. `study_sign_changes` findet und verengt Vorzeichenwechsel eines Ausdrucks über das neue Experiment `scan` in `engines/numeric_runner.py`. Jeder Befund wird zu einem `hypothesis.created`-Payload mit `epistemic_level` `NUMERICALLY_SUPPORTED`, den IDs der erzeugenden `SimulationRun`s und dem Intervall. Das Event ist abwärtskompatibel erweitert (Standard `CONJECTURED`), Schema und Eventreferenz sind neu erzeugt. Tests: `tests/test_parameter_study.py`, 5 Tests: Verfeinerung zur Hypothese mit beiden Läufen und Parameterbereichen, alte Payloads bleiben gültig, ohne Wechsel keine Hypothese. Mit `mathlab-numeric:latest` wird für x³ − αx + 1 der Übergang von 1 auf 3 Nullstellen bei α ≈ 1,88988 = 3/∛4 in einem Intervall unter 10⁻⁵ gefunden und als Hypothese gespeichert. Für x² − 2 werden beide Vorzeichenwechsel bei ±√2 gefunden. Annahme: Die Hypothese wird als Event-Payload geführt, eine eigene Hypothesen-Entität gibt es bisher nicht. Der allgemeine Satz bleibt zu beweisen. `ruff check`, `ruff format --check` und `mypy src` ohne Befund. `pytest` mit PostgreSQL, SMT- und Numerik-Image: 1702 bestanden, 46 übersprungen. Der eine Fehlschlag (Eventreferenz nicht neu erzeugt) ist behoben.
 
 Systematische Variation von Parametern mit Erkennung von Nullstellenanzahl, kritischen Werten, Vorzeichenwechseln und Parameterbereichen. Aus Befunden entstehen Hypothesen mit Stufe `NUMERICALLY_SUPPORTED`.
 
-- [ ] Für x³−αx+1 wird der Übergang der reellen Nullstellenanzahl bei α = 3/∛4 numerisch gefunden und als Hypothese gespeichert.
-- [ ] Die Hypothese verweist auf die erzeugenden SimulationRuns.
+- [x] Für x³−αx+1 wird der Übergang der reellen Nullstellenanzahl bei α = 3/∛4 numerisch gefunden und als Hypothese gespeichert.
+- [x] Die Hypothese verweist auf die erzeugenden SimulationRuns.
 
 ### F-05.06 Workflow E Widerlegungen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.03, F-05.04, F-05.07
 - Quelle: ARCH §7.5, §12.3
 - Bearbeiter: offen · Nachweise: offen

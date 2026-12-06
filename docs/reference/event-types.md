@@ -37,7 +37,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.step.rejected` | 1 | `ProofStepRejected` | `step_id`, `failure_code`, `message`, `state_after_fingerprint` | A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified. |
 | `lemma.discovered` | 1 | `LemmaDiscovered` | `lemma_id`, `name` | A candidate lemma was found. |
 | `lemma.verified` | 1 | `LemmaVerified` | `lemma_id`, `verification_result_id`, `artifact`? | The checker confirmed a lemma. |
-| `hypothesis.created` | 1 | `HypothesisCreated` | `hypothesis_id`, `statement` | A hypothesis was formulated. |
+| `hypothesis.created` | 1 | `HypothesisCreated` | `hypothesis_id`, `statement`, `epistemic_level`?, `simulation_run_ids`?, `findings`? | A hypothesis was formulated. |
 | `counterexample.found` | 1 | `CounterexampleFound` | `counterexample_id`, `formal_statement_id`, `assignment`?, `description`?, `source`?, `artifact`? | A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07). |
 | `counterexample.checked` | 1 | `CounterexampleChecked` | `counterexample_id`, `verification_status`, `verification_result_id` | An exact re-check of a counterexample finished (ARCH §7.5 step 4; F-05.07). |
 | `symbolic.calculation.completed` | 1 | `SymbolicCalculationCompleted` | `operation`, `expression`, `result`, `steps`?, `source`?, `source_version`?, `assumptions`?, `formal_statement_id`?, `evidence_id`?, `epistemic_level`? | A symbolic computation finished. Evidence only, never a proof (ARCH §13.2). |

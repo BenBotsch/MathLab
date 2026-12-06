@@ -16,10 +16,15 @@ Experiments:
     ``parameter``), ``parameter``, ``range`` (``[low, high]``) and ``steps``. Counts the real
     roots on an even grid and reports where the count changes.
 
+``scan``
+    ``expression`` in ``variable`` over ``range`` with ``steps`` even grid points. Reports the
+    intervals where the value changes sign.
+
 Common parameters: ``precision`` (``float32`` or ``float64``) and ``tolerance``.
 """
 
 import ast
+import itertools
 import json
 import math
 from pathlib import Path
@@ -202,6 +207,29 @@ def real_root_count(p: dict[str, Any], dtype: Any, tolerance: float) -> dict[str
     return {"samples": thin(rows), "count": steps, "transitions": transitions}
 
 
+def scan(p: dict[str, Any], dtype: Any) -> dict[str, Any]:
+    tree = parse(p["expression"])
+    name = str(p["variable"])
+    low, high = (float(v) for v in p["range"])
+    steps = int(p.get("steps", 1000))
+    if not (2 <= steps <= MAX_SAMPLES and low < high):
+        raise RequestError("invalid range or steps")
+    grid = np.linspace(low, high, steps, dtype=dtype)
+    with np.errstate(all="ignore"):
+        values = np.broadcast_to(
+            np.asarray(evaluate(tree, {name: grid}, dtype), dtype=dtype), (steps,)
+        )
+    rows: list[dict[str, Any]] = [
+        {"index": i, "point": {name: float(grid[i])}, "value": number(values[i])}
+        for i in range(steps)
+    ]
+    changes: list[dict[str, Any]] = []
+    for a, b in itertools.pairwise(rows):
+        if a["value"] is not None and b["value"] is not None and a["value"] * b["value"] < 0:
+            changes.append({"between": [a["point"][name], b["point"][name]]})
+    return {"samples": thin(rows), "count": steps, "sign_changes": changes}
+
+
 def run(request: dict[str, Any]) -> dict[str, Any]:
     p = request.get("parameters") or {}
     try:
@@ -213,6 +241,8 @@ def run(request: dict[str, Any]) -> dict[str, Any]:
         if request["experiment"] == "sample":
             rng = np.random.default_rng(int(request["seed"]))
             result = sample(p, rng, dtype, tolerance)
+        elif request["experiment"] == "scan":
+            result = scan(p, dtype)
         elif request["experiment"] == "real_root_count":
             result = real_root_count(p, dtype, tolerance)
         else:

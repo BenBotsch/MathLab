@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-322 Features in 26 Epics. Erledigt sind 181 von 322.
+322 Features in 26 Epics. Erledigt sind 182 von 322.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 96 |
+| `todo` | 95 |
 | `ready` | 44 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 181 |
+| `done` | 182 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -27,7 +27,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 3 | 0 | `in-progress` | 10/11 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 9 | 1 | `in-progress` | 12/14 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 10 | 0 | `in-progress` | 17/18 |
-| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 5/9 |
+| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 6/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 4/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 10/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 8 | 1 | `in-progress` | 7/14 |
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-05.05](epics/E05-symbolik-smt-numerik.md#f-0505-parameterstudien) | Parameterstudien | P1 | M2 |
+| [F-05.06](epics/E05-symbolik-smt-numerik.md#f-0506-workflow-e-widerlegungen) | Workflow E Widerlegungen | P1 | M2 |
 | [F-07.06](epics/E07-agent-orchestrator.md#f-0706-proof-planner) | Proof Planner | P1 | M2 |
 | [F-07.10](epics/E07-agent-orchestrator.md#f-0710-critic-agent-und-unabhängige-review) | Critic Agent und unabhängige Review | P1 | M2 |
 | [F-08.07](epics/E08-proof-search.md#f-0807-reparatur-und-strategiewechsel) | Reparatur und Strategiewechsel | P1 | M2 |

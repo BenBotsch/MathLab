@@ -381,10 +381,18 @@ class LemmaVerified(Payload):
 
 
 class HypothesisCreated(Payload):
-    """A hypothesis was formulated."""
+    """A hypothesis was formulated.
+
+    F-05.05 adds level, generating simulation runs and findings with defaults, so earlier
+    payloads stay valid. A hypothesis is never above ``NUMERICALLY_SUPPORTED``.
+    """
 
     hypothesis_id: UUID
     statement: str = Field(min_length=1)
+    epistemic_level: Literal["CONJECTURED", "NUMERICALLY_SUPPORTED"] = "CONJECTURED"
+    simulation_run_ids: tuple[UUID, ...] = ()
+    """The ``SimulationRun`` entities whose findings motivated the hypothesis."""
+    findings: JsonObject = Field(default_factory=dict)
 
 
 class CounterexampleFound(Payload):
