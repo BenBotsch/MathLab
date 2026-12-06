@@ -303,6 +303,10 @@ class AgentContext:
         """An open escalation names ``proof_node_id`` (F-20.11)."""
         return proof_node_id in self._orchestrator._escalated.values()
 
+    def resolution(self, escalation_id: UUID) -> str | None:
+        """The person's answer to ``escalation_id``, ``None`` while it is open (F-03.14)."""
+        return self._orchestrator._answers.get(escalation_id)
+
     async def wait_for_resolution(self) -> None:
         """Block until an escalation of the run is resolved or the run ends (F-20.11).
 
@@ -463,6 +467,8 @@ class Orchestrator:
         self._escalated: dict[UUID, UUID] = {}
         """Open escalations (F-20.11): escalation id to the affected proof node."""
         self._resolved = asyncio.Event()
+        self._answers: dict[UUID, str] = {}
+        """Answers of resolved escalations, so the asking agent can read them (F-03.14)."""
         self._waiting: set[UUID] = set()
         self._resumed = asyncio.Event()
         self._resumed.set()
@@ -921,6 +927,7 @@ class Orchestrator:
             proof_node_id=node_id,
         )
         del self._escalated[escalation_id]
+        self._answers[escalation_id] = resolution
         self._resolved.set()
 
     def _escalate(

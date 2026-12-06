@@ -11,20 +11,37 @@ tasks with a type-checked candidate and the Semantic Formalization Accuracy (ARC
 A candidate counts as semantically correct only if its structure fingerprint (F-03.07) equals
 the reference statement's. The metric is a lower bound: an equivalent candidate in another
 form counts as wrong until an automatic fidelity check (F-03.11) can decide more.
+
+``FormalizationAgent`` runs the autoformalizer in a run (F-03.14). Before it formalizes, the
+ambiguity gate (F-03.03) must pass: each open relevant ambiguity becomes a
+``human.escalation.requested`` with ``AMBIGUOUS_FORMALIZATION``, and the agent waits for the
+answer. An answer that names a reading resolves the ambiguity; any other answer is asked again.
+The chosen readings go into the prompt.
 """
 
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.ambiguity import (
+    Ambiguity,
+    AmbiguityPendingError,
+    AmbiguityResolution,
+    Reading,
+    require_unambiguous,
+)
 from mathlab.canonical import CanonicalContent, Quantifier, parse_lean
+from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import EngineFailureError, RequestContext
 from mathlab.fingerprint import fingerprint
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
+from mathlab.orchestrator import AgentContext, AgentTask
 
 PROMPT_VERSION = "autoformalizer-v1"
 SYSTEM_PROMPT = (
@@ -80,8 +97,8 @@ def extract_statement(text: str) -> str:
     return body.split(":=", 1)[0].strip()
 
 
-def describe(content: CanonicalContent) -> str:
-    """Plain text of the canonical content for the prompt."""
+def describe(content: CanonicalContent, readings: Sequence[Reading] = ()) -> str:
+    """Plain text of the canonical content and the chosen readings for the prompt."""
     lines: list[str] = []
     for v in content.variables:
         kind = "for all" if v.quantifier == Quantifier.UNIVERSAL else "there exists"
@@ -91,6 +108,7 @@ def describe(content: CanonicalContent) -> str:
     lines += [f"Scope: {s}" for s in content.scope]
     lines += [f"Exception: {e}" for e in content.exceptions]
     lines += [f"Context: {c}" for c in content.context]
+    lines += [f"Confirmed reading: {r.interpretation}" for r in readings]
     return "\n".join(lines)
 
 
@@ -111,14 +129,23 @@ class Autoformalizer:
         self._max_attempts = max_attempts
 
     async def formalize(
-        self, content: CanonicalContent, ctx: RequestContext
+        self,
+        content: CanonicalContent,
+        ctx: RequestContext,
+        readings: Sequence[Reading] = (),
     ) -> FormalizationOutcome:
-        """Candidates until one elaborates in Lean or ``max_attempts`` is reached."""
+        """Candidates until one elaborates in Lean or ``max_attempts`` is reached.
+
+        ``readings`` are the readings a person chose for ambiguities; the model must follow them.
+        """
         candidates: list[Candidate] = []
         calls: list[ModelCall] = []
         for _ in range(self._max_attempts):
             call = await self._model.complete(
-                ModelRequest(prompt=self._prompt(content, candidates), config=self._config), ctx
+                ModelRequest(
+                    prompt=self._prompt(content, readings, candidates), config=self._config
+                ),
+                ctx,
             )
             calls.append(call)
             statement = extract_statement(call.text)
@@ -136,8 +163,10 @@ class Autoformalizer:
             break
         return FormalizationOutcome(candidates=tuple(candidates), calls=tuple(calls))
 
-    def _prompt(self, content: CanonicalContent, earlier: Sequence[Candidate]) -> str:
-        prompt = f"Statement:\n{describe(content)}"
+    def _prompt(
+        self, content: CanonicalContent, readings: Sequence[Reading], earlier: Sequence[Candidate]
+    ) -> str:
+        prompt = f"Statement:\n{describe(content, readings)}"
         if earlier:
             last = earlier[-1]
             prompt += (
@@ -218,9 +247,103 @@ async def measure(
     return FormalizationReport(tasks=tuple(results))
 
 
+class FormalizationInput(_Frozen):
+    """Validated ``AgentTask.input`` of a formalization task."""
+
+    problem_id: UUID
+    proof_node_id: UUID
+    """Node the escalation names; the branch below it waits for the answer."""
+    content: CanonicalContent
+    ambiguities: tuple[Ambiguity, ...] = ()
+    resolutions: tuple[AmbiguityResolution, ...] = ()
+
+
+class FormalizationAgent:
+    """Orchestrator agent: ambiguity gate with escalation, then autoformalization (F-03.14)."""
+
+    version = "0.1.0"
+
+    def __init__(
+        self,
+        formalizer: Autoformalizer,
+        *,
+        timeout_seconds: float = 120.0,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._formalizer = formalizer
+        self.timeout_seconds = timeout_seconds
+        self._clock = clock
+        self.outcome: FormalizationOutcome | None = None
+        """Outcome of the last task, for the caller that hands the statement to F-03.05."""
+
+    async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
+        data = FormalizationInput.model_validate_json(json.dumps(task.input))
+        resolutions = list(data.resolutions)
+        while True:
+            try:
+                readings = require_unambiguous(data.ambiguities, resolutions)
+                break
+            except AmbiguityPendingError as pending:
+                question = pending.questions[0]
+                labels = [r.label for r in question.readings]
+                options = "; ".join(f"{r.label}: {r.interpretation}" for r in question.readings)
+                escalation_id = ctx.escalate(
+                    data.proof_node_id,
+                    "AMBIGUOUS_FORMALIZATION",
+                    f"{question.question} Antwort mit einer Lesart: {options}",
+                )
+                answer = await self._answer(ctx, escalation_id)
+                if answer in labels:
+                    resolutions.append(
+                        AmbiguityResolution(
+                            id=uuid4(),
+                            version=1,
+                            created_at=self._clock(),
+                            ambiguity_id=question.ambiguity_id,
+                            chosen=answer,
+                            reviewer=f"escalation:{escalation_id}",
+                        )
+                    )
+        request = RequestContext(
+            trace_id=ctx.trace_id,
+            idempotency_key=f"{task.task_id}:{ctx.execution_id}",
+            timeout_seconds=self.timeout_seconds,
+        )
+        outcome = await self._formalizer.formalize(data.content, request, list(readings.values()))
+        self.outcome = outcome
+        for call in outcome.calls:
+            ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
+        ok = outcome.statement is not None
+        return AgentResultMessage(
+            task_id=task.task_id,
+            agent=task.agent_id,
+            status=AgentResultStatus.SUCCESS if ok else AgentResultStatus.FAILURE,
+            method="autoformalization",
+            verification={"statement": PartVerification.UNRESOLVED},
+            evidence_ids=(),
+            generated_lemmas=(),
+            remaining_goals=0 if ok else 1,
+            recommended_next_action="statement fidelity review" if ok else "revise formalization",
+        )
+
+    @staticmethod
+    async def _answer(ctx: AgentContext, escalation_id: UUID) -> str:
+        while (answer := ctx.resolution(escalation_id)) is None:
+            await ctx.wait_for_resolution()
+        return answer.strip()
+
+
+def _tokens(input_tokens: int | None, output_tokens: int | None) -> int | None:
+    if input_tokens is None and output_tokens is None:
+        return None
+    return (input_tokens or 0) + (output_tokens or 0)
+
+
 __all__ = [
     "Autoformalizer",
     "Candidate",
+    "FormalizationAgent",
+    "FormalizationInput",
     "FormalizationOutcome",
     "FormalizationReport",
     "FormalizationTask",

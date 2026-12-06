@@ -9,9 +9,9 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 96 |
-| `ready` | 48 |
+| `ready` | 47 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 177 |
 | `blocked` | 0 |
 | `dropped` | 0 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
 | [F-03.11](epics/E03-problem-engine.md#f-0311-automatische-fidelity-prüfung) | Automatische Fidelity-Prüfung | P1 | M2 |
-| [F-03.14](epics/E03-problem-engine.md#f-0314-autoformalisierung-im-run-mit-mehrdeutigkeits-tor-und-eskalation) | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | P1 | M2 |
 | [F-04.10](epics/E04-formal-verification.md#f-0410-rekonstruktion-externer-ergebnisse) | Rekonstruktion externer Ergebnisse | P1 | M2 |
 | [F-05.03](epics/E05-symbolik-smt-numerik.md#f-0503-smt-adapter-für-z3-und-cvc5) | SMT-Adapter für Z3 und cvc5 | P1 | M2 |
 | [F-05.04](epics/E05-symbolik-smt-numerik.md#f-0504-simulationsworkflow-mit-seed-und-präzision) | Simulationsworkflow mit Seed und Präzision | P1 | M2 |
