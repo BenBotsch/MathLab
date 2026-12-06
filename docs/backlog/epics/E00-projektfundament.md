@@ -233,5 +233,7 @@ Bei F-00.06 fiel am 2026-12-03 auf, dass `.github/workflows/ci.yml` das Frontend
 
 Bei F-05.04 fiel am 2026-12-06 auf, dass die volle Suite mit PostgreSQL in einzelnen Läufen an `tests/test_lean_independent.py::test_independent_report_is_archived` (zwei Tests) oder `tests/storage/test_snapshots.py::test_postgres_snapshots_replay_like_live` scheitert. Einzeln laufen beide Dateien dreimal hintereinander fehlerfrei. Die Ursache ist offen, vermutlich Zeit- oder Reihenfolgeabhängigkeit.
 
+Bei F-07.06 scheiterte am 2026-12-06 `tests/test_server.py` mit `psycopg.OperationalError: Address already in use` (WSA 10048). Zu diesem Zeitpunkt standen 11.682 Verbindungen zu Port 55432 in TIME_WAIT, die dynamischen Ports (16.384) waren nahezu erschöpft. Nach Abbau der Verbindungen lief die Datei fehlerfrei. Ein Kandidat für die Ursache sind Tests, die pro Fall eine neue Datenbankverbindung öffnen.
+
 - [ ] Ursache ist benannt und behoben.
 - [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.

@@ -37,7 +37,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.03 | Orchestrator-Kern | `done` | P0 | M1 |
 | F-07.04 | Tactic Generator | `done` | P0 | M1 |
 | F-07.05 | Koordination und Isolation | `done` | P0 | M1 |
-| F-07.06 | Proof Planner | `ready` | P1 | M2 |
+| F-07.06 | Proof Planner | `done` | P1 | M2 |
 | F-07.07 | Strategy Agents | `todo` | P1 | M2 |
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
@@ -180,14 +180,14 @@ Die sechs Regeln aus ARCH §6.4 werden technisch durchgesetzt.
 
 ### F-07.06 Proof Planner
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.04, F-08.02
 - Quelle: ARCH §6.1 (Proof Planner)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/proof_planner.py` mit `ProofPlanner` als Agent des Orchestrators (Rolle `GENERAL`, Eingabe wie beim Tactic Generator). Das Modell antwortet mit einem Teilziel pro Zeile als `have name : Aussage`; `parse_plan` liest diese Zeilen, schneidet angehängte Beweise ab und ignoriert Prosa. Der Plan wird in den AND-OR-Graphen übertragen: Wurzelknoten per `proof.goal.created`, falls kein `proof_node_id` übergeben ist, ein `proof.expansion.created` mit `action_kind` `PLAN` als UND-Knoten und je Teilziel ein `proof.goal.created` mit dieser Expansion als `parent_node_id`. Eine Antwort ohne Teilziel wird nicht geschrieben und mit Rückmeldung bis `max_plans` erneut angefragt. Der Planer schlägt keine Beweise vor und prüft nichts; das Ergebnis meldet die offenen Teilziele als `remaining_goals`. Modellaufrufe werden mit Budget und `usage.recorded` gebucht. `tests/test_proof_planner.py`: 5 Tests, darunter drei Teilziele unter einer Expansion, Status `WAITING` im Graphen und Wiederholung bei unbrauchbarer Antwort. Eine Messung mit echtem Modell entfällt wie bei F-03.14 mangels verfügbarem Modell. Volltestlauf mit allen Images 1755 passed, 11 skipped, 1 failed (`tests/test_server.py`, `Address already in use` beim Verbinden zu PostgreSQL bei 11.682 Verbindungen in TIME_WAIT, siehe F-00.12); nach Abbau der Verbindungen `tests/test_server.py` 17 passed. ruff, ruff format und mypy (strict) ohne Befund.
 
 Reasoning-LLM, das das Theorem in Teilziele zerlegt und den Plan in den AND-OR-Graphen überträgt.
 
-- [ ] Ein Plan erzeugt `proof.goal.created` für jedes Teilziel.
+- [x] Ein Plan erzeugt `proof.goal.created` für jedes Teilziel.
 
 ### F-07.07 Strategy Agents
 

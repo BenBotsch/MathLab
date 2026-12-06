@@ -25,7 +25,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.03 | Tiefen-, Breiten-, Best-First- und A*-Suche | `done` | P0 | M1 |
 | F-08.04 | Search Budget Controller | `done` | P0 | M1 |
 | F-08.05 | Checkpoint und Resume | `done` | P0 | M1 |
-| F-08.06 | Zerlegung und Backtracking | `todo` | P1 | M2 |
+| F-08.06 | Zerlegung und Backtracking | `ready` | P1 | M2 |
 | F-08.07 | Reparatur und Strategiewechsel | `ready` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `ready` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
@@ -106,7 +106,7 @@ Suche kann pausiert und aus einem Snapshot fortgesetzt werden, ohne Zustand zu v
 
 ### F-08.06 Zerlegung und Backtracking
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.03, F-07.06
 - Quelle: ARCH §3.1, §7.2 (Schritt 5)
 - Bearbeiter: offen · Nachweise: offen
