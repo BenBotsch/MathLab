@@ -48,5 +48,12 @@ services:
       context: .
       dockerfile: docker/sympy.Dockerfile
 
+  smt:
+    profiles: ["engines"]
+    image: mathlab-smt:latest
+    build:
+      context: .
+      dockerfile: docker/smt.Dockerfile
+
 volumes:
   db-data:

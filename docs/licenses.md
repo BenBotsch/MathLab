@@ -123,6 +123,8 @@ Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, 
 | PostgreSQL | 17.6 (`postgres:17.6-bookworm`) | PostgreSQL License | Werkzeug | [postgresql.org](https://www.postgresql.org/about/licence/) |
 | SymPy | 1.13.3 | BSD-3-Clause | Werkzeug | [sympy/sympy](https://github.com/sympy/sympy) |
 | mpmath | 1.3.0 | BSD-3-Clause | Werkzeug | [mpmath/mpmath](https://github.com/mpmath/mpmath) |
+| Z3 (`z3-solver`) | 4.15.4.0 | MIT | Werkzeug | [Z3Prover/z3](https://github.com/Z3Prover/z3) |
+| cvc5 | 1.3.1 | BSD-3-Clause | Werkzeug | [cvc5/cvc5](https://github.com/cvc5/cvc5) |
 | Node.js | 22 | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
 | pnpm | 12.16.1 | MIT | Entwicklung | [pnpm/pnpm](https://github.com/pnpm/pnpm) |
 | Ollama | 0.40.16 | MIT | Werkzeug | [ollama/ollama](https://github.com/ollama/ollama) |

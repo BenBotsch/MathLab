@@ -22,7 +22,7 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | --- | --- | --- | --- | --- |
 | F-05.01 | SymPy-Adapter | `done` | P0 | M1 |
 | F-05.02 | Symbolische Schrittpipeline | `done` | P0 | M1 |
-| F-05.03 | SMT-Adapter für Z3 und cvc5 | `ready` | P1 | M2 |
+| F-05.03 | SMT-Adapter für Z3 und cvc5 | `done` | P1 | M2 |
 | F-05.04 | Simulationsworkflow mit Seed und Präzision | `ready` | P1 | M2 |
 | F-05.05 | Parameterstudien | `todo` | P1 | M2 |
 | F-05.06 | Workflow E Widerlegungen | `todo` | P1 | M2 |
@@ -58,15 +58,15 @@ Symbolische Ergebnisse werden als Ereignis `symbolic.calculation.completed` mit 
 
 ### F-05.03 SMT-Adapter für Z3 und cvc5
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-01.04, F-24.01
 - Quelle: ARCH §12.1, §7.5 (Schritt 3), §12.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `docker/smt.Dockerfile` (Compose-Dienst `smt`, Profil `engines`) enthält `z3-solver` 4.15.4.0 und `cvc5` 1.3.1, beide im Lizenzinventar. `src/mathlab/engines/smt_engine.py`: `SmtEngine.check` führt ein SMT-LIB-Skript aus Deklarationen und Annahmen über `smt_runner.py` in der Sandbox aus. Befehle wie `check-sat`, `get-*`, `set-option` oder `exit` werden vor dem Start abgewiesen. `SmtResult` führt `sat` (mit Modell), `unsat` (bei cvc5 mit ungeprüftem Beweis) und `unknown` (mit Grund) getrennt. `supports_statement` ist nur für `unsat` wahr, `unknown` zählt nie als Bestätigung. `counterexample_candidate` erzeugt nur bei `sat` ein `Counterexample` mit `counterexample.found`-Payload und der Quelle `SYMBOLIC_ENGINE` (`z3@4.15.4.0`). Tests: `tests/test_smt_engine.py`, 11 Tests: `unknown` ohne Bestätigung und ohne Kandidat, `sat`-Modell wird Kandidat, `unsat` stützt die Aussage ohne Kandidat, Solver-Befehle werden ohne Container abgewiesen, ein Runner-Fehler wird `SYNTAX_ERROR`. Mit dem Image trennen Z3 und cvc5 `sat` und `unsat`, das Modell widerlegt x·x > x, und ein Skriptfehler wird gemeldet. Annahme: Ein `unsat` bleibt Evidenz. Die Prüfung des cvc5-Beweises ist nicht Teil dieses Features. `ruff check`, `ruff format --check` und `mypy src` ohne Befund. Die Tests mit `mathlab-smt:latest` sind bestanden, `pytest` mit PostgreSQL und SMT-Image: 1689 bestanden, 46 übersprungen.
 
 Z3 dient der Modell- und Gegenbeispielsuche, cvc5 ist alternatives Backend mit Proof-Produktion. Ergebnisse `sat`, `unsat` und `unknown` werden getrennt geführt, Modelle bei `sat` als Gegenbeispielkandidat gespeichert.
 
-- [ ] `unknown` wird nie als Bestätigung gewertet.
-- [ ] Ein `sat`-Modell erzeugt einen Gegenbeispielkandidaten (F-05.07).
+- [x] `unknown` wird nie als Bestätigung gewertet.
+- [x] Ein `sat`-Modell erzeugt einen Gegenbeispielkandidaten (F-05.07).
 
 ### F-05.04 Simulationsworkflow mit Seed und Präzision
 

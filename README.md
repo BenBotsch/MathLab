@@ -48,6 +48,7 @@ Diese Tests laufen nur, wenn die jeweilige Variable gesetzt ist.
 | `MATHLAB_TEST_DATABASE_URL` | `postgresql://postgres@127.0.0.1:55432/postgres` nach `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.6-bookworm` | Event Store |
 | `MATHLAB_TEST_LEAN_IMAGE` | `mathlab-lean:latest` nach `docker compose --profile engines build lean` (lädt mehrere GB) | Lean-Prüfung |
 | `MATHLAB_TEST_SYMPY_IMAGE` | `mathlab-sympy:latest` nach `docker compose --profile engines build sympy` | SymPy-Adapter |
+| `MATHLAB_TEST_SMT_IMAGE` | `mathlab-smt:latest` nach `docker compose --profile engines build smt` | SMT-Adapter (Z3, cvc5) |
 | `MATHLAB_TEST_SANDBOX_IMAGE` | `python:3.12-slim` | Sandbox |
 | `MATHLAB_TEST_CLAUDE_CLI` | gepinnte Version der Claude-Code-CLI | Echter Modellaufruf, verbraucht Kontingent |
 
