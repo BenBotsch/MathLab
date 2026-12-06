@@ -38,11 +38,11 @@ BUDGET = AttemptBudget(model_calls=2, tokens=None, runtime_seconds=60)
 
 
 class SorryRejecting(FakeChecker):
-    """Accepts every proof except ``sorry``, which fails like a Lean error."""
+    """Accepts every proof except ``sorry``, which fails like a repairable Lean error (F-08.07)."""
 
     async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         bad = "sorry" in request.proof_code
-        self.stdout = "/work/Proof.lean:3:1: error: unknown identifier 'sorry'\n" if bad else ""
+        self.stdout = "/work/Proof.lean:3:1: error: linarith failed\n" if bad else ""
         self.exit_code = 1 if bad else 0
         return await super().check_outcome(request, ctx)
 
@@ -93,7 +93,7 @@ def test_run_produces_a_versioned_evaluation_run(tmp_path: Path) -> None:
     assert metrics["pass_at_k"] == {"1": 0.5}
     assert metrics["total_cost"]["model_calls"] == 3
     assert metrics["cost_per_proof"]["model_calls"] == 3
-    assert metrics["failures_by_class"] == {"MISSING_LEMMA": 1}
+    assert metrics["failures_by_class"] == {"INVALID_INFERENCE": 1}
     # Round trip: the stored run is valid JSON of the entity.
     assert EvaluationRun.model_validate_json(run.model_dump_json()) == run
 
@@ -103,7 +103,7 @@ def test_outcomes_per_sample(tmp_path: Path) -> None:
     solved, failed = result.samples
     assert solved.outcome is SampleOutcome.SOLVED and solved.cost.model_calls == 1
     assert failed.outcome is SampleOutcome.FAILED
-    assert failed.failure_class is FailureClass.MISSING_LEMMA
+    assert failed.failure_class is FailureClass.INVALID_INFERENCE
 
 
 def test_pass_at_k_over_samples(tmp_path: Path) -> None:

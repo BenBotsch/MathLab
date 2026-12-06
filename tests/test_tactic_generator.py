@@ -267,3 +267,55 @@ def test_real_model_solves_a_golden_task() -> None:
     assert status is RunStatus.COMPLETED
     assert checker.responses[-1].valid_steps == 1, checker.responses
     assert len(stub.tasks) == 1
+
+
+# Repair and strategy change (F-08.07)
+
+
+def test_the_generator_keeps_to_the_repair_limit() -> None:
+    model = FakeModelAdapter(["by simp"] * 6)
+    verifier = ScriptedVerifier()
+    _, sink, stub = solve(model, verifier, TARGET, max_proposals=3)
+    assert model.calls == 3 and len(verifier.requests) == 3 and not stub.tasks
+    message = sink.of("agent.result.reported")[0]["message"]
+    assert message["status"] == "FAILURE"
+    assert message["recommended_next_action"] == "change strategy"
+
+
+class Failing(ScriptedVerifier):
+    def __init__(self, message: str) -> None:
+        super().__init__()
+        self.message = message
+
+    async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
+        response = await super().verify(request, ctx)
+        return response.model_copy(update={"messages": (self.message,)})
+
+
+@pytest.mark.parametrize(
+    ("message", "action"),
+    [
+        ("error: unknown identifier 'foo_lemma'", "retrieve or generate lemma"),
+        ("error: (deterministic) timeout at whnf", "change strategy"),
+        ("error: aesop: failed to prove the goal after exhaustive search", "change strategy"),
+    ],
+)
+def test_a_non_repairable_failure_ends_the_task_at_once(message: str, action: str) -> None:
+    model = FakeModelAdapter(["by foo_lemma"] * 3)
+    _, sink, _ = solve(model, Failing(message), TARGET, max_proposals=3)
+    assert model.calls == 1
+    assert sink.of("agent.result.reported")[0]["message"]["recommended_next_action"] == action
+
+
+@pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+def test_a_proof_with_a_typo_in_a_tactic_is_verified_after_repair() -> None:
+    target = golden("g01")
+    assert IMAGE is not None
+    checker = Recording(LeanChecker(IMAGE, targets={target.id: target}.get))
+    _, sink, stub = solve(FakeModelAdapter(["by rign", "by ring"]), checker, target)
+    first, second = checker.responses
+    assert "unknown tactic" in "\n".join(first.messages)
+    (rejected,) = sink.of("proof.step.rejected")
+    assert rejected["failure_code"] == "SYNTAX_ERROR"
+    assert (second.valid_steps, second.invalid_steps, second.unresolved_goals) == (1, 0, 0)
+    assert stub.tasks[0].input["proof_code"] == "by ring"

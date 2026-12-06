@@ -83,7 +83,10 @@ _TYPE_MISMATCH = r"[Tt]ype mismatch|failed to synthesize|application type mismat
 RULES: tuple[tuple[FailureClass, re.Pattern[str]], ...] = tuple(
     (cls, re.compile(pattern))
     for cls, pattern in (
-        (FailureClass.SYNTAX_ERROR, r"unexpected token|unterminated comment|expected term"),
+        (
+            FailureClass.SYNTAX_ERROR,
+            r"unexpected token|unterminated comment|expected term|unknown tactic",
+        ),
         (
             FailureClass.RESOURCE_EXHAUSTION,
             r"timeout at|maximum number of heartbeats|maximum recursion depth|out of memory",

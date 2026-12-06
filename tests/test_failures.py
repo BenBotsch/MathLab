@@ -51,6 +51,12 @@ def test_reaction_follows_class() -> None:
     assert classify("").reaction is Reaction.REVIEW_MANUALLY
 
 
+def test_a_misspelled_tactic_is_a_syntax_error_not_an_invalid_inference() -> None:
+    # Real Lean v4.36.0 output for `by rign`: the parser error comes with "unsolved goals".
+    output = "error: unknown tactic\nerror: unsolved goals\na b : Nat\n⊢ a = a"
+    assert classify(output).failure_class is FailureClass.SYNTAX_ERROR
+
+
 def test_type_mismatch_outside_target_check_is_type_error() -> None:
     output = lean_output("semantic_mismatch")
     assert classify(output).failure_class is FailureClass.TYPE_ERROR

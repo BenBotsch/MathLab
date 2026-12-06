@@ -26,7 +26,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.04 | Search Budget Controller | `done` | P0 | M1 |
 | F-08.05 | Checkpoint und Resume | `done` | P0 | M1 |
 | F-08.06 | Zerlegung und Backtracking | `done` | P1 | M2 |
-| F-08.07 | Reparatur und Strategiewechsel | `ready` | P1 | M2 |
+| F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `ready` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `todo` | P1 | M2 |
@@ -117,16 +117,16 @@ Zielzerlegung in Teilziele und Rückkehr zu früheren Zuständen, wenn ein Zweig
 
 ### F-08.07 Reparatur und Strategiewechsel
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.09, F-09.03
 - Quelle: ARCH §7.2 (Schritt 5), §9.3 (Spalte Reaktion); Kimina in ARCH §2.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Modul `src/mathlab/repair.py` ordnet jeder Reaktion aus F-09.03 eine Antwort zu: `REPAIR` bei `SYNTAX_ERROR`, `TYPE_ERROR`, `INVALID_INFERENCE` und `UNCLASSIFIED`, `RETRIEVE_LEMMA` bei `MISSING_LEMMA`, `CHANGE_STRATEGY` bei `SEARCH_EXHAUSTED`, `CIRCULAR_DEPENDENCY` und `RESOURCE_EXHAUSTION`, `ABORT` bei `COUNTEREXAMPLE_FOUND` und `SEMANTIC_MISMATCH`. Nach `max_repairs` Reparaturen wird aus `REPAIR` ein Strategiewechsel. Der `TacticGenerator` repariert höchstens `max_proposals - 1`-mal und beendet den Auftrag bei nicht reparierbaren Klassen sofort mit passender `recommended_next_action`. Der Klassifikator erkennt `unknown tactic` jetzt als `SYNTAX_ERROR` (vorher `INVALID_INFERENCE` über die Begleitmeldung „unsolved goals“). Tests: `tests/test_repair.py` (2), `tests/test_tactic_generator.py` (5 neue, darunter `by rign` → `SYNTAX_ERROR` → `by ring` mit echtem Lean-Nachweis), `tests/test_failures.py` (1 neuer). In `tests/test_golden_suite.py` meldet die Prüfattrappe für `sorry` jetzt einen reparierbaren Fehler, weil `unknown identifier` als `MISSING_LEMMA` den Auftrag nun sofort beendet. ruff format/check, mypy grün; pytest 1780 passed, 11 skipped, 4 failed, davon 1 TIME_WAIT in `test_server` und 3 wegen der Attrappe; nach der Anpassung liefen `test_golden_suite.py` und `test_server.py` grün (30 passed).
 
 Lean-Fehler werden klassifiziert und je nach Fehlerklasse mit der Reaktion aus ARCH §9.3 beantwortet, also Reparaturversuch, Lemma-Abruf, Strategiewechsel oder Abbruch. Die Anzahl der Reparaturen ist begrenzt.
 
-- [ ] Ein Beweis mit Tippfehler in einer Taktik wird nach Reparatur verifiziert.
-- [ ] Die Reparaturgrenze wird eingehalten.
-- [ ] Jede Fehlerklasse aus F-09.03 hat eine zugeordnete Reaktion.
+- [x] Ein Beweis mit Tippfehler in einer Taktik wird nach Reparatur verifiziert.
+- [x] Die Reparaturgrenze wird eingehalten.
+- [x] Jede Fehlerklasse aus F-09.03 hat eine zugeordnete Reaktion.
 
 ### F-08.08 Parallele Kandidaten und Beam Search
 

@@ -3,8 +3,10 @@
 The generator is an ``Agent`` of the orchestrator (F-07.03). For one task it asks the model for
 a complete tactic proof (``by ...``), records every proposal as ``proof.step.proposed`` and hands
 it to the verification engine. A failed check becomes ``proof.step.rejected`` with the
-F-09.03 classification, and the checker's message goes into the next prompt, up to
-``max_proposals`` proposals.
+F-09.03 classification. What follows depends on the failure class (F-08.07, ``repair``): a
+repairable error puts the checker's message into the next prompt, at most ``max_proposals - 1``
+repairs; a missing lemma, an exhausted or circular approach, a refuted conjecture or a wrong
+formalisation ends the task at once with the matching ``recommended_next_action``.
 
 The generator never claims verification. A proof the checker accepted is reported as part
 ``proof`` with ``UNRESOLVED`` and handed back as a task for the Verification Agent (F-07.09),
@@ -39,6 +41,7 @@ from mathlab.failures import classify
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
+from mathlab.repair import Response, decide
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "tactic-generator-v1"
@@ -225,19 +228,31 @@ class TacticGenerator:
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
             progress.feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            failure_class = classify(progress.feedback).failure_class
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
                     step_id=step_id,
-                    failure_code=classify(progress.feedback).failure_class.failure_code,
+                    failure_code=failure_class.failure_code,
                     message=progress.feedback,
                     state_after_fingerprint=None,
                 ),
                 proof_node_id=node,
             )
+            decision = decide(failure_class, progress.proposals - 1, self.max_proposals - 1)
+            if decision.response is not Response.REPAIR:
+                del self._progress[task.task_id]
+                reason = (
+                    "proposals_exhausted"
+                    if progress.proposals >= self.max_proposals
+                    else decision.response.value.lower()
+                )
+                self._finish(ctx, data.attempt_id, reason, 1)
+                return self._message(task, AgentResultStatus.FAILURE, 1, decision.next_action)
+        # Only reached by a rerun after a pause that hit the limit with nothing pending.
         del self._progress[task.task_id]
         self._finish(ctx, data.attempt_id, "proposals_exhausted", 1)
-        return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+        return self._message(task, AgentResultStatus.FAILURE, 1, "change strategy")
 
     def _finish(self, ctx: AgentContext, attempt_id: UUID, reason: str, remaining: int) -> None:
         if self._attempts is not None:
