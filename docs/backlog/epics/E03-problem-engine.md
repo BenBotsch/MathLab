@@ -30,7 +30,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.08 | Problemvarianten | `done` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
-| F-03.11 | Automatische Fidelity-Prüfung | `ready` | P1 | M2 |
+| F-03.11 | Automatische Fidelity-Prüfung | `done` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `review` | P1 | M2 |
@@ -155,15 +155,15 @@ F-03.02 versioniert die kanonische Darstellung im Modell. Damit Versionen im Eve
 
 ### F-03.11 Automatische Fidelity-Prüfung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.05, F-03.04
 - Quelle: ARCH §7.1 (Schritt 5), §13.2, §21; SemantEq in ARCH §2.3; aus F-03.05 abgetrennt
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/fidelity_check.py`: `check_fidelity` vergleicht eine Lean-Signatur mit der kanonischen Form des Originals. Gleicher Struktur-Fingerprint (F-03.07) ergibt `MATCH`. Lässt sich der Kandidat durch genau eine bekannte Änderung in das Original überführen, ergibt sich `SEMANTIC_MISMATCH` mit dem verletzten Checklistenpunkt aus F-03.05: zusätzliche Voraussetzung (Abschwächung), fehlende Voraussetzung, abgeschwächte Relation im Ziel (`≤` statt `<` oder `=`), geänderter Variablentyp oder geänderter Quantor. Alles andere bleibt `UNKNOWN` und damit der menschlichen Prüfung überlassen. `compare_formalizations` prüft zwei unabhängige Formalisierungen; weichen ihre Fingerprints ab, nennt `for_review` beide Aussagen und alle Befunde für die Prüfung. Tests: `tests/test_fidelity_check.py` (9 Tests: Umbenennung passt, zusätzliche und fehlende Voraussetzung, abgeschwächtes Ziel, geänderter Typ und Quantor als `SEMANTIC_MISMATCH`, unerklärte Abweichung und nicht lesbare Aussage als `UNKNOWN`, abweichende und übereinstimmende Formalisierungen). Annahme: Die Prüfung ergänzt die Checkliste aus F-03.05 und gibt nichts frei; die Übergabe als Ereignis ist F-03.12. `ruff check`, `ruff format --check`, `mypy src` ohne Befund, `pytest` mit PostgreSQL 1671 bestanden, 45 übersprungen.
 
 F-03.05 deckt in M1 die menschliche Freigabe mit Checkliste ab. In M2 kommen eine zweite unabhängige Formalisierung und eine automatische Prüfung auf Abschwächung hinzu. Ihr Ergebnis ergänzt die menschliche Prüfung und ersetzt sie nicht.
 
-- [ ] Eine abgeschwächte Testformalisierung wird als `SEMANTIC_MISMATCH` erkannt.
-- [ ] Weichen zwei unabhängige Formalisierungen voneinander ab, wird die Abweichung der Prüfung vorgelegt.
+- [x] Eine abgeschwächte Testformalisierung wird als `SEMANTIC_MISMATCH` erkannt.
+- [x] Weichen zwei unabhängige Formalisierungen voneinander ab, wird die Abweichung der Prüfung vorgelegt.
 
 ### F-03.12 Ereignis für die Fidelity-Prüfung
 
