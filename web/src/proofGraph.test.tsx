@@ -26,6 +26,7 @@ import {
   passesFilter,
   toFlow,
   verificationGrades,
+  waitingNodes,
   type FlowNodeData,
   type GraphNode,
   type ProofGraphModel,
@@ -717,5 +718,48 @@ describe("graph filter", () => {
       target: { value: "" },
     });
     expect(screen.getByText("Haupttheorem")).toBeDefined();
+  });
+});
+
+describe("waiting branches (F-20.17)", () => {
+  const escalate = (node: string) =>
+    event("human.escalation.requested", {
+      escalation_id: "esc-1",
+      proof_node_id: node,
+      agent_id: "a1",
+      execution_id: "x",
+      reason_code: "AMBIGUOUS_FORMALIZATION",
+      reason: "unclear",
+    });
+
+  it("marks the escalated node and its descendants only", () => {
+    const model = buildProofGraph(reference());
+    const waiting = waitingNodes(model, ["B"]);
+    const { nodes } = toFlow(model, new Map(), { waiting });
+    const marked = nodes.filter((n) => n.data.waiting).map((n) => n.id);
+    expect(marked).toContain("B");
+    expect(marked).toContain("E");
+    expect(marked).not.toContain("P");
+    expect(marked).not.toContain("A");
+    expect(marked).not.toContain("D");
+  });
+
+  it("removes the mark after human.escalation.resolved", () => {
+    const evs = [...reference(), escalate("E")];
+    const { rerender } = render(<ProofGraphView events={evs} />);
+    expect(screen.getAllByText("Wartet auf Antwort")).toHaveLength(1);
+    rerender(
+      <ProofGraphView
+        events={[
+          ...evs,
+          event("human.escalation.resolved", {
+            escalation_id: "esc-1",
+            proof_node_id: "E",
+            resolution: "natural",
+          }),
+        ]}
+      />,
+    );
+    expect(screen.queryByText("Wartet auf Antwort")).toBeNull();
   });
 });

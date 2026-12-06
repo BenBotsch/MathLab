@@ -20,10 +20,12 @@ import {
   SUMMARY_STYLE,
   toFlow,
   verificationGrades,
+  waitingNodes,
   type GraphFilter,
   type ProofGraphModel,
   type VerificationGrade,
 } from "../proofGraph";
+import { openEscalations } from "../escalations";
 import { NODE_STATUSES, type NodeStatus } from "../theme/tokens";
 import { STATUS_LABEL } from "./NodeStatusBadge";
 import { loadProjection, project, type EventProjection } from "../state";
@@ -190,6 +192,14 @@ export function ProofGraphView({
   const [focus, setFocus] = useState<string | null>(null);
   const [filter, setFilter] = useState<GraphFilter>({});
   const model = useMemo(() => buildProofGraph(events), [events]);
+  const waiting = useMemo(
+    () =>
+      waitingNodes(
+        model,
+        openEscalations(events).map((e) => e.nodeId),
+      ),
+    [model, events],
+  );
   const collapsed = useMemo(
     () => chosen ?? defaultCollapsed(model),
     [chosen, model],
@@ -214,8 +224,9 @@ export function ProofGraphView({
         selected: selectedNodeId,
         filter,
         grades: verificationGrades(server),
+        waiting,
       }),
-    [model, server, collapsed, focus, selectedNodeId, filter],
+    [model, server, collapsed, focus, selectedNodeId, filter, waiting],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   return (

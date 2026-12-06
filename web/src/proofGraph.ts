@@ -234,6 +234,23 @@ export function hierarchicalLayout(
   return placed;
 }
 
+/**
+ * Escalated nodes and everything below them: the branch the search skips until the escalation
+ * is resolved (F-20.11, F-20.17).
+ */
+export function waitingNodes(
+  model: ProofGraphModel,
+  escalatedNodeIds: Iterable<string>,
+): Set<string> {
+  const children = childrenOf(model.nodes);
+  const waiting = new Set<string>();
+  for (const id of escalatedNodeIds) {
+    waiting.add(id);
+    for (const below of descendants(model, id, children)) waiting.add(below);
+  }
+  return waiting;
+}
+
 /** All nodes below `id` in the tree of `parent` links, without `id` itself. */
 export function descendants(
   model: ProofGraphModel,
@@ -432,6 +449,8 @@ export interface FlowNodeData extends Record<string, unknown> {
   childCount: number;
   /** Set while the node is collapsed: what it hides. */
   hidden: HiddenSummary | null;
+  /** The node or an ancestor has an open escalation; its branch waits for an answer (F-20.17). */
+  waiting?: boolean;
 }
 
 export interface FlowOptions {
@@ -444,6 +463,8 @@ export interface FlowOptions {
   /** Hide nodes that fail the filter and summarise the paths through them (F-16.04). */
   readonly filter?: GraphFilter;
   readonly grades?: ReadonlyMap<string, VerificationGrade>;
+  /** Nodes whose branch waits for the answer to an escalation (F-20.17). */
+  readonly waiting?: ReadonlySet<string>;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
@@ -456,6 +477,7 @@ export function toFlow(
     selected = null,
     filter = {},
     grades = new Map(),
+    waiting = new Set(),
   }: FlowOptions = {},
 ): {
   nodes: Node<FlowNodeData>[];
@@ -547,6 +569,7 @@ export function toFlow(
         hidden: hiddenBy.has(node.id)
           ? summarizeHidden(model, hiddenBy.get(node.id)!, status, byId)
           : null,
+        waiting: waiting.has(node.id),
       },
       className: `proof-node proof-node-${node.kind.toLowerCase()}`,
     }),

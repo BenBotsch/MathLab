@@ -36,7 +36,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
 | F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
 | F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `done` | P1 | M2 |
-| F-20.17 | Wartende Zweige im Proof Graph markieren | `ready` | P1 | M2 |
+| F-20.17 | Wartende Zweige im Proof Graph markieren | `done` | P1 | M2 |
 
 ## Features
 
@@ -229,12 +229,12 @@ Offene `human.escalation.requested` erscheinen in der Research Shell als Aufgabe
 
 ### F-20.17 Wartende Zweige im Proof Graph markieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.16
 - Quelle: UI §10, UI §4.2. Angelegt am 2026-12-06 bei F-20.16.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `waitingNodes` in `web/src/proofGraph.ts` bestimmt die eskalierten Knoten aus `openEscalations` und alles darunter. `toFlow` setzt `waiting`, die Knotenkarte zeigt „Wartet auf Antwort“. Tests: `web/src/proofGraph.test.tsx` (2 Tests: nur der eskalierte Zweig ist markiert, die Markierung verschwindet mit `human.escalation.resolved`). `prettier --check` und `tsc --noEmit` ohne Befund, `vitest` 371 bestanden, 1 fehlgeschlagen (bekannter Vertragstest, F-21.12).
 
 Ein Zielknoten mit offener Eskalation und alle Knoten darunter tragen im Proof Graph die Markierung „wartet auf Antwort“. Die Markierung verschwindet mit `human.escalation.resolved`.
 
-- [ ] Der eskalierte Knoten und seine Nachfahren sind markiert, andere Knoten nicht (Test).
-- [ ] Nach `human.escalation.resolved` ist die Markierung weg (Test).
+- [x] Der eskalierte Knoten und seine Nachfahren sind markiert, andere Knoten nicht (Test).
+- [x] Nach `human.escalation.resolved` ist die Markierung weg (Test).

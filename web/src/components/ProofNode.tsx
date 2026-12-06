@@ -87,6 +87,11 @@ export function ProofNodeCard({
           Als verifiziert gemeldet, aber ohne Prüfnachweis
         </div>
       )}
+      {data.waiting && (
+        <div className="proof-node-waiting" role="note">
+          Wartet auf Antwort
+        </div>
+      )}
       <CollapseControl id={id} data={data} />
       {!compact && (
         <dl className="proof-node-meta">
