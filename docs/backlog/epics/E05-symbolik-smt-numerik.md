@@ -23,8 +23,8 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.01 | SymPy-Adapter | `done` | P0 | M1 |
 | F-05.02 | Symbolische Schrittpipeline | `done` | P0 | M1 |
 | F-05.03 | SMT-Adapter für Z3 und cvc5 | `done` | P1 | M2 |
-| F-05.04 | Simulationsworkflow mit Seed und Präzision | `ready` | P1 | M2 |
-| F-05.05 | Parameterstudien | `todo` | P1 | M2 |
+| F-05.04 | Simulationsworkflow mit Seed und Präzision | `done` | P1 | M2 |
+| F-05.05 | Parameterstudien | `ready` | P1 | M2 |
 | F-05.06 | Workflow E Widerlegungen | `todo` | P1 | M2 |
 | F-05.07 | Gegenbeispiel-Objekt | `done` | P0 | M1 |
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
@@ -70,10 +70,10 @@ Z3 dient der Modell- und Gegenbeispielsuche, cvc5 ist alternatives Backend mit P
 
 ### F-05.04 Simulationsworkflow mit Seed und Präzision
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-01.04, F-02.07
 - Quelle: ARCH §12.2, §12.1 (NumPy, SciPy); UI §11.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `docker/numeric.Dockerfile` (Compose-Dienst `numeric`, Profil `engines`) enthält NumPy 2.3.4 und SciPy 1.16.3, beide im Lizenzinventar. `src/mathlab/simulation.py`: `NumericEngine` erfüllt den `SimulationEngine`-Contract und führt `engines/numeric_runner.py` in der Sandbox aus. Ausdrücke wertet eine Positivliste über `ast` aus, ohne `eval`. `SimulationSpec` legt Experiment (`sample` oder `real_root_count`), Parameter mit Bereichen, Seed, Präzision (`float32` oder `float64`) und Toleranz fest (Schritt 1). Die Punkte zieht `numpy.random.default_rng(seed)` (Schritt 2). Das Ergebnis nennt Minimum, Maximum, Ausreißer (nicht endlich oder mehr als vier Standardabweichungen vom Mittel), Verletzungen einer optionalen Behauptung als Gegenbeispielkandidaten und bei `real_root_count` die Intervalle, in denen sich die Anzahl reeller Nullstellen ändert (Schritt 3). `simulate` hält den Lauf als `SimulationRun` fest. Die Entität ist um `experiment`, `tolerance`, `tool_version` und `model_version` erweitert, das Schema ist neu erzeugt. Das Ergebnis liegt als Artefakt vor, und bis zu 50 gleichmäßig verteilte Zwischenergebnisse werden zu `simulation.sample.received`-Payloads. `classify` ordnet jedem Ergebnis eine der Klassen `EXPERIMENTAL`, `SYMBOLIC` oder `FORMALLY_VERIFIED` zu (Schritt 6). Ein reines Simulationsergebnis ist `EXPERIMENTAL`. Tests: `tests/test_simulation.py`, 9 Tests: Klassenzuordnung, Lauf mit Seed, Präzision, Toleranz, Tool- und Modellversion und Artefakt, Zwischenergebnisse als Events, unbekanntes Experiment ohne Container abgewiesen. Mit dem Image liefert der gleiche Seed identische Ergebnisse und ein anderer Seed andere. Verletzungen von x² − x > 0 liegen in [0, 1], Ausreißer und Präzision werden gemeldet, der Übergang von x³ − αx + 1 von einer zu drei reellen Nullstellen wird bei α = 3/∛4 gefunden, und eingeschleuster Code wird zum `SYNTAX_ERROR`. Annahme: Die Schritte 4 und 5 (Vermutung, symbolischer Kandidat, formaler Versuch) übernehmen SymPy-Adapter, Rekonstruktion (F-04.10) und Prüfer, Hypothesen aus Parameterstudien entstehen in F-05.05. `ruff check`, `ruff format --check` und `mypy src` ohne Befund. Die Tests mit `mathlab-numeric:latest` sind bestanden. `pytest` mit PostgreSQL, SMT- und Numerik-Image: 1697 bestanden, 46 übersprungen. Unter Volllast schlugen sporadisch und jeweils einzeln reproduzierbar grün `test_lean_independent.py` und `test_snapshots.py` fehl, erfasst als F-00.12.
 
 Implementiert den `SimulationEngine`-Contract und die sechs Schritte aus ARCH §12.2.
 
@@ -86,13 +86,13 @@ Implementiert den `SimulationEngine`-Contract und die sechs Schritte aus ARCH §
 
 Jeder Lauf ist ein `SimulationRun` mit Seed, Präzision, Toleranz, Parametern, Toolversion, erzeugender Modellversion und Ergebnisartefakt.
 
-- [ ] Wiederholung mit gleichem Seed liefert identische Ergebnisse.
-- [ ] Ereignis `simulation.sample.received` wird für Zwischenergebnisse erzeugt.
-- [ ] Jedes Ergebnis trägt eine der drei Klassen aus Schritt 6.
+- [x] Wiederholung mit gleichem Seed liefert identische Ergebnisse.
+- [x] Ereignis `simulation.sample.received` wird für Zwischenergebnisse erzeugt.
+- [x] Jedes Ergebnis trägt eine der drei Klassen aus Schritt 6.
 
 ### F-05.05 Parameterstudien
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.04
 - Quelle: ARCH §12.2 (Beispiel x³−αx+1), §3.1; UI §11.3
 - Bearbeiter: offen · Nachweise: offen

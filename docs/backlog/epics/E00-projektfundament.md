@@ -31,6 +31,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
+| F-00.12 | Sporadische Testfehler unter Volllast | `todo` | P1 | M2 |
 
 ## Features
 
@@ -222,3 +223,15 @@ Bei F-10.01 fiel am 2026-12-03 auf, dass `uv run mypy` 13 Fehler in `tests/test_
 Bei F-00.06 fiel am 2026-12-03 auf, dass `.github/workflows/ci.yml` das Frontend unter `web/` nicht prüft. Tests, Typprüfung, Formatprüfung, Build und Pin-Prüfung (`pnpm test`, `typecheck`, `format:check`, `build`, `check-pins`) laufen bisher nur lokal.
 
 - [ ] Ein fehlschlagender Frontend-Test oder Typfehler lässt den CI-Lauf fehlschlagen.
+
+### F-00.12 Sporadische Testfehler unter Volllast
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: keine
+- Quelle: ARCH §21.1
+- Bearbeiter: offen · Nachweise: offen
+
+Bei F-05.04 fiel am 2026-12-06 auf, dass die volle Suite mit PostgreSQL in einzelnen Läufen an `tests/test_lean_independent.py::test_independent_report_is_archived` (zwei Tests) oder `tests/storage/test_snapshots.py::test_postgres_snapshots_replay_like_live` scheitert. Einzeln laufen beide Dateien dreimal hintereinander fehlerfrei. Die Ursache ist offen, vermutlich Zeit- oder Reihenfolgeabhängigkeit.
+
+- [ ] Ursache ist benannt und behoben.
+- [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.

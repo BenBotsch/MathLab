@@ -55,5 +55,12 @@ services:
       context: .
       dockerfile: docker/smt.Dockerfile
 
+  numeric:
+    profiles: ["engines"]
+    image: mathlab-numeric:latest
+    build:
+      context: .
+      dockerfile: docker/numeric.Dockerfile
+
 volumes:
   db-data:

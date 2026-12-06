@@ -178,6 +178,12 @@ class SimulationRun(Entity):
     seed: int | None = None
     precision: str | None = None
     result_artifact: ArtifactRef | None = None
+    experiment: str | None = None
+    tolerance: float | None = None
+    tool_version: str | None = None
+    """Engine name and pinned version, e.g. ``numpy@2.3.4``."""
+    model_version: str | None = None
+    """Version of the model that requested the run (UI §11.2); ``None`` for a person."""
 
 
 class Evidence(Entity):

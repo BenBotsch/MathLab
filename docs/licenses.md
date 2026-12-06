@@ -125,6 +125,8 @@ Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, 
 | mpmath | 1.3.0 | BSD-3-Clause | Werkzeug | [mpmath/mpmath](https://github.com/mpmath/mpmath) |
 | Z3 (`z3-solver`) | 4.15.4.0 | MIT | Werkzeug | [Z3Prover/z3](https://github.com/Z3Prover/z3) |
 | cvc5 | 1.3.1 | BSD-3-Clause | Werkzeug | [cvc5/cvc5](https://github.com/cvc5/cvc5) |
+| NumPy | 2.3.4 | BSD-3-Clause | Werkzeug | [numpy/numpy](https://github.com/numpy/numpy) |
+| SciPy | 1.16.3 | BSD-3-Clause | Werkzeug | [scipy/scipy](https://github.com/scipy/scipy) |
 | Node.js | 22 | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
 | pnpm | 12.16.1 | MIT | Entwicklung | [pnpm/pnpm](https://github.com/pnpm/pnpm) |
 | Ollama | 0.40.16 | MIT | Werkzeug | [ollama/ollama](https://github.com/ollama/ollama) |
