@@ -23,3 +23,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0009](adr-0009-beweissuche-im-run.md) | Beweissuche in einem über `POST /runs` gestarteten Run | `accepted` |
 | [ADR-0010](adr-0010-unabhaengiger-kernel-checker.md) | Von Lean unabhängiger Kernel-Checker | `accepted` |
 | [ADR-0011](adr-0011-modellregistry.md) | Werkzeuge für Modellregistry und Datensatzversionierung | `accepted` |
+| [ADR-0012](adr-0012-embedding-retrieval.md) | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `accepted` |

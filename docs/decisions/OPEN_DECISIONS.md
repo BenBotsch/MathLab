@@ -13,7 +13,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-07 | Golden-Problemliste für M1 | `decided` ([ADR-0007](adr-0007-golden-problemliste-m1.md)) | F-11.03, F-11.04 |
 | OD-08 | Herkunft der LaTeX-Zielaussage pro Beweisknoten | `decided` ([ADR-0008](adr-0008-latex-zielaussage.md)) | F-17.01 |
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
-| OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `open` | F-10.06 |
+| OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `decided` ([ADR-0012](adr-0012-embedding-retrieval.md)) | F-10.06 |
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 
 ## OD-01 Client-Plattform der Oberfläche
@@ -90,7 +90,7 @@ A entspricht ARCH §8 und UI §10.1 am ehesten, ist aber ein eigener Agent mit M
 
 ## OD-10 Embedding-Modell und Vektorspeicher für das semantische Retrieval
 
-Offen. Erfasst 2026-12-05 bei F-10.06.
+Entschieden am 2026-12-06 in [ADR-0012](adr-0012-embedding-retrieval.md): zuerst D, danach A (F-10.19). Erfasst 2026-12-05 bei F-10.06.
 
 ARCH §11.3 verlangt als zweite Stufe des hybriden Retrievals Embeddings für natürliche Sprache, LaTeX und normalisierte Formalisierungen. ARCH §17.1 und §17.2 nennen pgvector als Speicher, legen aber kein Embedding-Modell fest. Im Repository gibt es bisher weder ein Embedding-Modell noch pgvector. Die Datenbank läuft als `postgres:17.6-bookworm` ohne die Erweiterung. Nach ADR-0003 gibt es keinen API-Zugang zu einem externen Provider. Lokal stehen Ollama und eine GPU mit 8 GB VRAM zur Verfügung (ARCH §17.3).
 

@@ -25,7 +25,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
-| F-10.06 | Hybride Retrieval-Pipeline | `todo` | P0 | M3 |
+| F-10.06 | Hybride Retrieval-Pipeline | `ready` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `todo` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
@@ -38,6 +38,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `todo` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `todo` | P1 | M3 |
+| F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `todo` | P1 | M3 |
 
 ## Features
 
@@ -102,9 +103,9 @@ Suche nach Theoremnamen, Typen, Operatoren, Quantoren, AST-Mustern und Geltungsb
 
 ### F-10.06 Hybride Retrieval-Pipeline
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M3
+- Status: `ready` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-10.04
-- Offene Entscheidung: [OD-10](../../decisions/OPEN_DECISIONS.md#od-10-embedding-modell-und-vektorspeicher-für-das-semantische-retrieval) (Embedding-Modell und Vektorspeicher). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, weil die semantische Stufe ohne diese Entscheidung nicht umsetzbar ist.
+- Offene Entscheidung: [OD-10](../../decisions/OPEN_DECISIONS.md#od-10-embedding-modell-und-vektorspeicher-für-das-semantische-retrieval) (Embedding-Modell und Vektorspeicher). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, am 2026-12-06 durch [ADR-0012](../../decisions/adr-0012-embedding-retrieval.md) entschieden: Die semantische Stufe ist vorgesehen, bleibt aber abgeschaltet, bis F-10.19 sie ergänzt.
 - Quelle: ARCH §11.3, §6.1 (Premise Retriever), §17.1 (pgvector), §19 (Phase 3)
 - Bearbeiter: offen · Nachweise: offen
 
@@ -259,3 +260,17 @@ F-10.05 sucht über ganze Aussagen und einzelne Symbole. Es fehlen Teilbaum-Must
 
 - [ ] Ein Muster mit Platzhaltern findet jede Aussage, die einen passenden Teilbaum enthält, und keine andere (Test).
 - [ ] Eine Suche mit Geltungsbereich liefert nur Aussagen dieses Bereichs (Test).
+
+### F-10.19 Semantische Retrieval-Stufe mit Ollama und pgvector
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.06
+- Quelle: ARCH §11.3 (Schritt 2), §17.1, §17.2, §17.3; [ADR-0012](../../decisions/adr-0012-embedding-retrieval.md). Angelegt am 2026-12-06 bei der Entscheidung von OD-10.
+- Bearbeiter: offen · Nachweise: offen
+
+Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, LaTeX und normalisierte Formalisierungen, erzeugt von einem lokalen Modell über Ollama und gespeichert in pgvector. Das Datenbank-Image wechselt auf PostgreSQL 17 mit pgvector in CI, Compose und README.
+
+- [ ] Modell und Image stehen mit Lizenz und Version im Lizenzinventar (`tests/test_license_inventory.py`).
+- [ ] Speicherbedarf und Laufzeit des Modells auf der vorhandenen GPU sind gemessen und dokumentiert.
+- [ ] Premise Recall@k (F-11.09) ist mit und ohne semantische Stufe gemessen.
+- [ ] Ohne erreichbares Modell bleibt die Stufe abgeschaltet und die übrigen Stufen liefern weiter (Test).
