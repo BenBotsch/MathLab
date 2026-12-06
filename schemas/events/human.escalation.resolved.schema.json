@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "description": "A person answered an escalation; its branch is searched again (F-20.11).",
+  "properties": {
+    "escalation_id": {
+      "format": "uuid",
+      "title": "Escalation Id",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "format": "uuid",
+      "title": "Proof Node Id",
+      "type": "string"
+    },
+    "resolution": {
+      "minLength": 1,
+      "title": "Resolution",
+      "type": "string"
+    }
+  },
+  "required": [
+    "escalation_id",
+    "proof_node_id",
+    "resolution"
+  ],
+  "title": "HumanEscalationResolved",
+  "type": "object",
+  "x-schema-version": 1
+}

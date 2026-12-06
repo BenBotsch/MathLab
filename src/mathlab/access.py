@@ -50,6 +50,7 @@ COMMAND_RIGHTS: Mapping[str, Right] = {
     "agent.follow_up": Right.RUN_CONTROL,
     "agent.stop": Right.RUN_STOP,
     "lemma.recheck": Right.RUN_CONTROL,
+    "escalation.resolve": Right.RUN_CONTROL,
     "hint.add": Right.RUN_CONTROL,
     "branch.prioritize": Right.RUN_CONTROL,
 }

@@ -203,8 +203,12 @@ class SearchAgent:
                     if self.budget.exhausted() is not None:
                         stop_reason = "budget_exhausted"
                         break
-                    search.current = session.take()
+                    search.current = session.take(ctx.blocked)
                     if search.current is None:
+                        if session.frontier:
+                            # Every open goal waits for a person (F-20.11).
+                            await ctx.wait_for_resolution()
+                            continue
                         stop_reason = "frontier_empty"
                         break
                 await ctx.checkpoint()

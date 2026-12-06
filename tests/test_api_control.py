@@ -116,6 +116,9 @@ class FakeController:
         self.calls.append(f"recheck_lemma:{lemma_id}:{reason}")
         return "recheck-1"
 
+    def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
+        self.calls.append(f"resolve_escalation:{escalation_id}:{resolution}")
+
     def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
         self.calls.append(f"stop_agent:{execution_id}:{reason}")
 

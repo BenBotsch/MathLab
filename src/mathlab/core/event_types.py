@@ -782,6 +782,33 @@ class LemmaRecheckRequested(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+EscalationReason = Literal["AMBIGUOUS_FORMALIZATION", "DIVERGENT_FORMALIZATIONS", "OTHER"]
+"""Why an agent asks for a person (ARCH §21, UI §10; F-20.11)."""
+
+
+class HumanEscalationRequested(Payload):
+    """An agent asks a person to decide, e.g. on an ambiguous formalization (F-20.11).
+
+    ``proof_node_id`` is the affected node; the search does not expand it or any goal below it
+    until ``human.escalation.resolved`` names ``escalation_id``. The rest of the run goes on.
+    """
+
+    escalation_id: UUID
+    proof_node_id: UUID
+    agent_id: str = Field(min_length=1)
+    execution_id: UUID
+    reason_code: EscalationReason
+    reason: str = Field(min_length=1)
+
+
+class HumanEscalationResolved(Payload):
+    """A person answered an escalation; its branch is searched again (F-20.11)."""
+
+    escalation_id: UUID
+    proof_node_id: UUID
+    resolution: str = Field(min_length=1)
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -921,6 +948,8 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.follow_up.requested": AgentFollowUpRequested,
     "hint.added": HintAdded,
     "lemma.recheck.requested": LemmaRecheckRequested,
+    "human.escalation.requested": HumanEscalationRequested,
+    "human.escalation.resolved": HumanEscalationResolved,
     "run.created": RunCreated,
     "run.paused": RunPaused,
     "run.resumed": RunResumed,

@@ -247,6 +247,19 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "author": {"kind": "HUMAN", "identifier": "alice"},
         "command_id": "cmd-1",
     },
+    "human.escalation.requested": {
+        "escalation_id": U + "07",
+        "proof_node_id": U + "04",
+        "agent_id": "formalizer",
+        "execution_id": U + "14",
+        "reason_code": "AMBIGUOUS_FORMALIZATION",
+        "reason": "n - 1 < n holds over Int but not as stated over Nat",
+    },
+    "human.escalation.resolved": {
+        "escalation_id": U + "07",
+        "proof_node_id": U + "04",
+        "resolution": "Read n as an integer.",
+    },
     "lemma.recheck.requested": {
         "lemma_id": U + "05",
         "origin_execution_id": U + "14",
@@ -349,6 +362,8 @@ EXTENSIONS = [
     "hint.added",  # F-20.05, UI §5.3/§10.1 mathematical hint as versioned artifact
     "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
     "lemma.recheck.requested",  # F-20.07, UI §10.1 new verification run of a lemma
+    "human.escalation.requested",  # F-20.11, ARCH §21 an agent asks a person
+    "human.escalation.resolved",  # F-20.11, UI §10 a person answers an escalation
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API

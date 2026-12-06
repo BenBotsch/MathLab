@@ -30,11 +30,12 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
-| F-20.11 | Eskalation an einen Menschen | `ready` | P1 | M2 |
+| F-20.11 | Eskalation an einen Menschen | `done` | P1 | M2 |
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
 | F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
 | F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
+| F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `ready` | P1 | M2 |
 
 ## Features
 
@@ -155,14 +156,14 @@ Jedes Kommando wird gegen die Rolle des Absenders geprüft. Audit-Events enthalt
 
 ### F-20.11 Eskalation an einen Menschen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.03, F-03.03
 - Quelle: ARCH §21 (menschliches Review bei Formalisierung), UI §10
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neue Events `human.escalation.requested` (Eskalations-ID, betroffener Knoten auch im Envelope, Agent, Ausführung, `reason_code` aus `AMBIGUOUS_FORMALIZATION`, `DIVERGENT_FORMALIZATIONS`, `OTHER` und Begründung) und `human.escalation.resolved` (Eskalations-ID, Knoten, Antwort). Beide schreibt nur der Orchestrator. Agenten rufen `AgentContext.escalate`, prüfen `blocked` und warten mit `wait_for_resolution`. Der neue Befehl `escalation.resolve` (Recht `RUN_CONTROL`, Lauf läuft oder ist pausiert) beantwortet eine offene Eskalation. Eine unbekannte oder schon beantwortete ist ein `CONFLICT`. `SearchSession.take` überspringt Ziele, deren Knoten oder Vorfahre eskaliert ist (`OpenGoal.ancestors`, alte Checkpoints laden weiter). Der Such-Agent wartet, wenn nur noch blockierte Ziele offen sind. Tests: `tests/test_human_escalation.py` (12 Tests: Event mit Grund und Knoten, Antwort über die Control API, Agent kann die Events nicht selbst schreiben, die Suche überspringt nur den eskalierten Zweig und nimmt ihn nach der Antwort wieder auf, ungültige Befehle, Konflikt, fehlendes Recht), dazu `tests/core/test_event_types.py`. Annahmen: Ein Zweig ist ein Zielknoten mit allem darunter. Noch ruft kein Agent `escalate` auf, das übernimmt die Autoformalisierung (F-03.04). Die Anzeige als Aufgabe in der Oberfläche ist F-20.16. `ruff check`, `ruff format --check`, `mypy src`, `openapi --check` und `schema_compat` (0 inkompatible Änderungen) ohne Befund, `pytest` mit PostgreSQL 1651 bestanden, 44 übersprungen.
 
 Das System kann einen Menschen anfordern, etwa bei mehrdeutiger Formalisierung oder abweichenden unabhängigen Formalisierungen. Die Anfrage erscheint als Aufgabe in der Oberfläche und blockiert nur den betroffenen Zweig.
 
-- [ ] Eine Eskalation ist als Event mit Grund und betroffenem Knoten sichtbar.
+- [x] Eine Eskalation ist als Event mit Grund und betroffenem Knoten sichtbar.
 
 ### F-20.12 Budgetänderung in der Research Shell
 
@@ -212,3 +213,15 @@ Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren 
 Eine Schaltfläche „Erneut überprüfen“ an verifizierten Lemmata sendet `lemma.recheck` über F-14.04 und zeigt beide Verifikationsergebnisse. Beim Arbeiten an F-20.07 aufgefallen.
 
 - [x] Nach der Bestätigung des Backends erscheinen altes und neues Ergebnis nebeneinander.
+
+### F-20.16 Eskalationen als Aufgaben in der Oberfläche
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.11
+- Quelle: UI §10, ARCH §21. Angelegt am 2026-12-06 bei F-20.11.
+- Bearbeiter: offen · Nachweise: offen
+
+Offene `human.escalation.requested` erscheinen in der Research Shell als Aufgaben mit Grund und Knoten und führen zum Knoten im Proof Graph. Eine Antwort sendet `escalation.resolve` über F-14.04. Der blockierte Zweig ist im Proof Graph als wartend markiert.
+
+- [ ] Eine offene Eskalation erscheint als Aufgabe und verschwindet erst nach `human.escalation.resolved` (Test).
+- [ ] Die Antwort sendet `escalation.resolve` mit `state_version`, eine Ablehnung des Backends ist sichtbar (Test).

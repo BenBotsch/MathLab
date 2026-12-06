@@ -62,6 +62,8 @@ Payload-Schemas nur mit höherer Version zu.
 | `agent.follow_up.requested` | 1 | `AgentFollowUpRequested` | `origin_execution_id`, `origin_agent_id`, `origin_task_id`, `task_id`, `agent_id`, `model_profile`?, `instruction`?, `instruction_version`?, `strategy`?, `max_runtime_seconds`?, `reason`? | A person asked for a new agent run linked to an earlier one (UI §5.3, §10.1; F-20.06). |
 | `hint.added` | 1 | `HintAdded` | `hint_id`, `version`, `artifact`, `proof_node_id`?, `agent_id`?, `author`, `command_id`, `epistemic_level`? | A person gave a mathematical hint to a subgoal or an agent (UI §5.3, §10.1; F-20.05). |
 | `lemma.recheck.requested` | 1 | `LemmaRecheckRequested` | `lemma_id`, `origin_execution_id`, `origin_verification_result_id`, `task_id`, `agent_id`, `reason`? | A person asked for a new verification run of a lemma (UI §10.1; F-20.07). |
+| `human.escalation.requested` | 1 | `HumanEscalationRequested` | `escalation_id`, `proof_node_id`, `agent_id`, `execution_id`, `reason_code`, `reason` | An agent asks a person to decide, e.g. on an ambiguous formalization (F-20.11). |
+| `human.escalation.resolved` | 1 | `HumanEscalationResolved` | `escalation_id`, `proof_node_id`, `resolution` | A person answered an escalation; its branch is searched again (F-20.11). |
 | `run.created` | 1 | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code`, `latex`?, `profile`? | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | 1 | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | 1 | `RunResumed` |  | A paused run continues (F-07.03). |

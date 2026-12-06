@@ -52,7 +52,10 @@ from mathlab.core.event_types import (
     BranchInvestigationRequested,
     BranchPrioritized,
     BudgetUpdated,
+    EscalationReason,
     HintAdded,
+    HumanEscalationRequested,
+    HumanEscalationResolved,
     LemmaRecheckRequested,
     LemmaVerified,
     Payload,
@@ -104,6 +107,8 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.follow_up.requested",
         "hint.added",
         "lemma.recheck.requested",
+        "human.escalation.requested",
+        "human.escalation.resolved",
         "branch.prioritized",
         "run.created",
         "run.paused",
@@ -278,6 +283,34 @@ class AgentContext:
             agent_id=agent_id,
         )
 
+    def escalate(self, proof_node_id: UUID, reason_code: EscalationReason, reason: str) -> UUID:
+        """Ask a person to decide on ``proof_node_id`` (ARCH §21, UI §10; F-20.11).
+
+        Writes ``human.escalation.requested``. Until a person resolves it, ``blocked`` holds for
+        the node, and the search skips it and the goals below it, so only that branch waits.
+
+        Returns:
+            The escalation id that ``escalation.resolve`` names.
+
+        Raises:
+            ValueError: If ``reason`` is empty.
+        """
+        if not reason:
+            raise ValueError("an escalation needs a reason")
+        return self._orchestrator._escalate(self, proof_node_id, reason_code, reason)
+
+    def blocked(self, proof_node_id: UUID) -> bool:
+        """An open escalation names ``proof_node_id`` (F-20.11)."""
+        return proof_node_id in self._orchestrator._escalated.values()
+
+    async def wait_for_resolution(self) -> None:
+        """Block until an escalation of the run is resolved or the run ends (F-20.11).
+
+        Raises:
+            AgentStoppedError: If the run is stopping.
+        """
+        await self._orchestrator._wait_for_resolution()
+
     def hand_back(self, task: AgentTask) -> None:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
         self._orchestrator._enqueue(task.model_copy(update={"parent_task_id": self.task.task_id}))
@@ -381,6 +414,10 @@ class LemmaRecheckError(ValueError):
     """A lemma the run cannot verify again (F-20.07)."""
 
 
+class EscalationError(ValueError):
+    """An escalation the run cannot resolve (F-20.11)."""
+
+
 class BudgetChangeError(ValueError):
     """A budget change the run cannot take (F-20.02)."""
 
@@ -423,6 +460,9 @@ class Orchestrator:
         self._instructions: dict[UUID, int] = {}
         self._verified_lemmas: dict[UUID, tuple[UUID, UUID]] = {}
         """Per lemma the execution and verification result of its latest ``lemma.verified``."""
+        self._escalated: dict[UUID, UUID] = {}
+        """Open escalations (F-20.11): escalation id to the affected proof node."""
+        self._resolved = asyncio.Event()
         self._waiting: set[UUID] = set()
         self._resumed = asyncio.Event()
         self._resumed.set()
@@ -859,6 +899,63 @@ class Orchestrator:
         self._enqueue(task)
         return task.task_id
 
+    def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
+        """Answer an open escalation; its branch is searched again (UI §10; F-20.11).
+
+        Writes ``human.escalation.resolved`` and wakes agents waiting in
+        ``AgentContext.wait_for_resolution``.
+
+        Raises:
+            EscalationError: The run has ended or ``escalation_id`` is not open.
+        """
+        if self._final is not None:
+            raise EscalationError("run has ended")
+        node_id = self._escalated.get(escalation_id)
+        if node_id is None:
+            raise EscalationError(f"escalation {escalation_id} is not open")
+        self._emit(
+            "human.escalation.resolved",
+            HumanEscalationResolved(
+                escalation_id=escalation_id, proof_node_id=node_id, resolution=resolution
+            ),
+            proof_node_id=node_id,
+        )
+        del self._escalated[escalation_id]
+        self._resolved.set()
+
+    def _escalate(
+        self,
+        ctx: AgentContext,
+        proof_node_id: UUID,
+        reason_code: EscalationReason,
+        reason: str,
+    ) -> UUID:
+        escalation_id = uuid4()
+        agent_id = ctx.task.agent_id
+        self._emit(
+            "human.escalation.requested",
+            HumanEscalationRequested(
+                escalation_id=escalation_id,
+                proof_node_id=proof_node_id,
+                agent_id=agent_id,
+                execution_id=ctx.execution_id,
+                reason_code=reason_code,
+                reason=reason,
+            ),
+            agent_id=agent_id,
+            proof_node_id=proof_node_id,
+        )
+        self._escalated[escalation_id] = proof_node_id
+        return escalation_id
+
+    async def _wait_for_resolution(self) -> None:
+        if self._final is not None:
+            raise AgentStoppedError
+        self._resolved.clear()
+        await self._resolved.wait()
+        if self._final is not None:
+            raise AgentStoppedError
+
     def _used(self) -> dict[str, float | None]:
         """Consumption so far per changeable limit; ``None`` when not measured."""
         runtime = max(0.0, self._monotonic() - self._started) if self._started else 0.0
@@ -1096,6 +1193,7 @@ class Orchestrator:
             self._final = status
             self._stop_reason = reason
         self._resumed.set()
+        self._resolved.set()
         self._wakeup.set()
 
     def _status(self, execution_id: UUID, status: AgentStatus, reason: str | None = None) -> None:

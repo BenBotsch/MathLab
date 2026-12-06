@@ -6,8 +6,8 @@ separate from the read endpoints (UI §5.3); the UI shows a state such as "pause
 the acknowledgement (UI §10.2).
 
 Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up``,
-``agent.stop`` and ``hint.add`` are run-wide; ``lemma.recheck`` names its lemma in the
-parameters:
+``agent.stop`` and ``hint.add`` are run-wide; ``lemma.recheck`` and ``escalation.resolve`` name
+their lemma or escalation in the parameters:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -55,6 +55,11 @@ parameters:
   ``lemma.recheck.requested`` and checks the lemma again with the original verification task;
   the new check archives its own verification result, the earlier one stays. A lemma without
   verification in this run is a ``CONFLICT``.
+
+* ``escalation.resolve``: needs a running or paused run; ``parameters.escalation_id`` names an
+  open ``human.escalation.requested``, ``parameters.resolution`` is the person's non-empty answer
+  (ARCH §21, UI §10; F-20.11). The run writes ``human.escalation.resolved`` and searches the
+  blocked branch again. An escalation that is not open is a ``CONFLICT``.
 
 * ``hint.add``: needs a running or paused run and exactly one target, ``proof_node_id`` for a
   subgoal or ``agent_id`` for an agent (UI §5.3, §10.1; F-20.05). ``parameters.text`` is the
@@ -117,6 +122,7 @@ from mathlab.orchestrator import (
     AgentStopError,
     BranchPriorityError,
     BudgetChangeError,
+    EscalationError,
     FollowUpError,
     HintError,
     InvestigationError,
@@ -188,6 +194,10 @@ class RunController(Protocol):
 
     def recheck_lemma(self, lemma_id: UUID, reason: str | None = None) -> str:
         """Raises ``LemmaRecheckError`` if the run has no verified lemma ``lemma_id``."""
+        ...
+
+    def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
+        """Raises ``EscalationError`` if ``escalation_id`` is not open."""
         ...
 
     def stop_agent(self, execution_id: UUID, reason: str | None = None) -> None:
@@ -268,6 +278,7 @@ COMMAND_TYPES = frozenset(
         "agent.stop",
         "hint.add",
         "lemma.recheck",
+        "escalation.resolve",
     }
 )
 _REQUIRED_STATUS = {
@@ -280,6 +291,7 @@ _REQUIRED_STATUS = {
     "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
     "lemma.recheck": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "escalation.resolve": {RunStatus.RUNNING, RunStatus.PAUSED},
     "hint.add": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
 HINT_MAX_BYTES = 16 * 1024
@@ -485,6 +497,22 @@ class CommandService:
             try:
                 controller.recheck_lemma(lemma_id, reason)
             except LemmaRecheckError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "escalation.resolve":
+            escalation_id = _uuid(request.parameters, "escalation_id")
+            resolution = _optional_text(request.parameters, "resolution")
+            if resolution is None:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR, "parameters.resolution must be a non-empty string"
+                )
+            if len(resolution.encode()) > HINT_MAX_BYTES:
+                raise _RejectedError(
+                    ErrorType.VALIDATION_ERROR,
+                    f"parameters.resolution exceeds {HINT_MAX_BYTES} bytes",
+                )
+            try:
+                controller.resolve_escalation(escalation_id, resolution)
+            except EscalationError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         elif request.type == "agent.stop":
             execution_id = _execution_id(request.parameters)

@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "description": "An agent asks a person to decide, e.g. on an ambiguous formalization (F-20.11).\n\n``proof_node_id`` is the affected node; the search does not expand it or any goal below it\nuntil ``human.escalation.resolved`` names ``escalation_id``. The rest of the run goes on.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "escalation_id": {
+      "format": "uuid",
+      "title": "Escalation Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "format": "uuid",
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "format": "uuid",
+      "title": "Proof Node Id",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "reason_code": {
+      "enum": [
+        "AMBIGUOUS_FORMALIZATION",
+        "DIVERGENT_FORMALIZATIONS",
+        "OTHER"
+      ],
+      "title": "Reason Code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "escalation_id",
+    "proof_node_id",
+    "agent_id",
+    "execution_id",
+    "reason_code",
+    "reason"
+  ],
+  "title": "HumanEscalationRequested",
+  "type": "object",
+  "x-schema-version": 1
+}

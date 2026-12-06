@@ -86,6 +86,13 @@ class OpenGoal(_Frozen):
     """Expansions between the root and this goal."""
     order: int = Field(default=0, ge=0)
     """Insertion counter; breaks ties and orders depth- and breadth-first."""
+    ancestors: tuple[UUID, ...] = ()
+    """Goal nodes between the root and this goal, root first; an escalation of any of them
+    blocks this goal (F-20.11). Empty in checkpoints written before F-20.11."""
+
+    def within(self, blocked: Callable[[UUID], bool]) -> bool:
+        """This goal or one of its ancestors is ``blocked``."""
+        return blocked(self.node_id) or any(blocked(a) for a in self.ancestors)
 
 
 class SearchCheckpoint(_Frozen):
@@ -224,15 +231,18 @@ class SearchSession:
         self.apply(current, self._expander(current.goal, self._rng))
         return True
 
-    def take(self) -> OpenGoal | None:
-        """Remove the next goal from the frontier; ``None`` if it is empty.
+    def take(self, blocked: Callable[[UUID], bool] = lambda _: False) -> OpenGoal | None:
+        """Remove the next goal from the frontier; ``None`` if no goal is free.
 
         ``take`` and ``apply`` split ``step`` for an expander that has to wait, such as a model
-        and a checker behind an agent (F-20.14).
+        and a checker behind an agent (F-20.14). Goals in a ``blocked`` branch, e.g. one waiting
+        for a person (F-20.11), stay in the frontier and are not taken.
         """
-        if not self.frontier:
+        free = [i for i, g in enumerate(self.frontier) if not g.within(blocked)]
+        if not free:
             return None
-        return self.frontier.pop(pick(self.strategy, self.frontier, self._heuristic, self._rng))
+        chosen = pick(self.strategy, [self.frontier[i] for i in free], self._heuristic, self._rng)
+        return self.frontier.pop(free[chosen])
 
     def apply(self, current: OpenGoal, outcomes: Sequence[Outcome]) -> None:
         """Write the alternatives of a taken goal and charge one iteration to its branch."""
@@ -256,7 +266,11 @@ class SearchSession:
         )
         for text in outcome.subgoals:
             child = OpenGoal(
-                node_id=_uuid(self._rng), goal=text, depth=goal.depth + 1, order=self._next_order
+                node_id=_uuid(self._rng),
+                goal=text,
+                depth=goal.depth + 1,
+                order=self._next_order,
+                ancestors=(*goal.ancestors, goal.node_id),
             )
             self._next_order += 1
             self._emit(
