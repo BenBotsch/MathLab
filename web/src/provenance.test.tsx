@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
 import type { EventEnvelope } from "./api";
 import { NodeInspectorView } from "./components/NodeInspector";
 import { nodeLemmas } from "./provenance";
@@ -101,7 +102,9 @@ describe("LemmaProvenanceView", () => {
     const section = screen.getByRole("region", {
       name: "Lemmata und Provenienz",
     });
-    const items = within(section).getAllByRole("listitem");
+    const items = within(section)
+      .getAllByRole("listitem")
+      .filter((li) => li.parentElement?.classList.contains("lemma-list"));
     expect(items).toHaveLength(3);
     for (const item of items)
       expect(/Quelle |ohne Quelle/.test(item.textContent ?? "")).toBe(true);
@@ -109,5 +112,124 @@ describe("LemmaProvenanceView", () => {
     expect(within(section).getByText("Mathlib@v4.9.0")).toBeTruthy();
     fireEvent.click(within(items[2]!).getByRole("button"));
     expect(onSeek).toHaveBeenCalledWith(4);
+  });
+});
+
+describe("lemma recheck (F-20.15)", () => {
+  function server() {
+    const sent: Record<string, unknown>[] = [];
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        sent.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return new Response(JSON.stringify({ state_version: 8 }), {
+          status: 200,
+        });
+      }
+      return new Response(JSON.stringify({ state_version: 7 }), {
+        status: 200,
+      });
+    }) as typeof fetch;
+    return { sent, fetchFn };
+  }
+
+  const section = () =>
+    screen.getByRole("region", { name: "Lemmata und Provenienz" });
+
+  it("sends lemma.recheck and shows old and new result side by side after the event", async () => {
+    const { sent, fetchFn } = server();
+    const evs = events();
+    const { rerender } = render(
+      <NodeInspectorView
+        events={evs}
+        nodeId="x1"
+        runId="run-1"
+        fetchFn={fetchFn}
+      />,
+    );
+    fireEvent.click(
+      within(section()).getByRole("button", { name: "Erneut überprüfen" }),
+    );
+    await waitFor(() =>
+      expect(within(section()).getByRole("status").textContent).toContain(
+        "angefordert",
+      ),
+    );
+    expect(sent).toEqual([
+      expect.objectContaining({
+        type: "lemma.recheck",
+        expected_state_version: 7,
+        parameters: { lemma_id: "l1" },
+      }),
+    ]);
+    // The acknowledgement alone adds no result; only the following event does.
+    expect(
+      within(
+        within(section()).getByRole("list", { name: "Prüfergebnisse" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(1);
+    rerender(
+      <NodeInspectorView
+        events={[
+          ...evs,
+          envelope("lemma.recheck.requested", { lemma_id: "l1" }),
+          envelope("lemma.verified", {
+            lemma_id: "l1",
+            verification_result_id: "vr2",
+          }),
+        ]}
+        nodeId="x1"
+        runId="run-1"
+        fetchFn={fetchFn}
+      />,
+    );
+    const results = within(
+      within(section()).getByRole("list", { name: "Prüfergebnisse" }),
+    ).getAllByRole("listitem");
+    expect(results.map((r) => r.textContent)).toEqual([
+      "✓ Prüfergebnis vr (#7)",
+      "✓ Prüfergebnis vr2 (#9)",
+    ]);
+  });
+
+  it("shows a rejection and offers no recheck without run or verification", async () => {
+    const fetchFn = (async (_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? new Response(
+            JSON.stringify({ type: "CONFLICT", detail: "run has ended" }),
+            { status: 409 },
+          )
+        : new Response(JSON.stringify({ state_version: 7 }), {
+            status: 200,
+          })) as typeof fetch;
+    render(
+      <NodeInspectorView
+        events={events()}
+        nodeId="x1"
+        runId="run-1"
+        fetchFn={fetchFn}
+      />,
+    );
+    fireEvent.click(
+      within(section()).getByRole("button", { name: "Erneut überprüfen" }),
+    );
+    await waitFor(() =>
+      expect(within(section()).getByRole("alert")).toBeTruthy(),
+    );
+    cleanup();
+    render(<NodeInspectorView events={events()} nodeId="x1" />);
+    expect(
+      within(section()).queryByRole("button", { name: "Erneut überprüfen" }),
+    ).toBeNull();
+    cleanup();
+    render(
+      <NodeInspectorView
+        events={eventsUntil(events(), 6)}
+        nodeId="x1"
+        runId="run-1"
+      />,
+    );
+    expect(
+      within(section()).queryByRole("button", { name: "Erneut überprüfen" }),
+    ).toBeNull();
   });
 });

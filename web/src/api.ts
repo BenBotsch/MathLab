@@ -166,7 +166,8 @@ export type CommandType =
   | "run.budget"
   | "agent.stop"
   | "agent.follow_up"
-  | "hint.add";
+  | "hint.add"
+  | "lemma.recheck";
 
 /** Target of a command that does not apply to the whole run (F-18.06). */
 export interface CommandTarget {

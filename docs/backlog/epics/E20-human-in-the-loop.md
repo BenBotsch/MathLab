@@ -34,7 +34,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.12 | Budgetänderung in der Research Shell | `done` | P1 | M1 |
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
 | F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
-| F-20.15 | Lemma erneut prüfen in der Oberfläche | `ready` | P1 | M2 |
+| F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
 
 ## Features
 
@@ -204,11 +204,11 @@ Ein Run der App startet seine Beweissuche (`SearchSession`) und übergibt deren 
 
 ### F-20.15 Lemma erneut prüfen in der Oberfläche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.07
 - Quelle: UI §10.1 (Lemma, Erneut überprüfen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/provenance.test.tsx` (`lemma recheck (F-20.15)`: Befehl `lemma.recheck` mit `state_version`, nach der Bestätigung kein neues Ergebnis ohne Event, nach dem folgenden `lemma.verified` beide Prüfergebnisse nebeneinander; Ablehnung sichtbar; kein Button ohne Run, im Replay oder ohne Verifikation). `pnpm exec vitest run`: 364 bestanden, 1 fehlgeschlagen (vorbestehend, F-21.12). `tsc --noEmit` und `prettier --check` ohne Befund; ein Lint-Skript hat das Frontend nicht.
 
 Eine Schaltfläche „Erneut überprüfen“ an verifizierten Lemmata sendet `lemma.recheck` über F-14.04 und zeigt beide Verifikationsergebnisse. Beim Arbeiten an F-20.07 aufgefallen.
 
-- [ ] Nach der Bestätigung des Backends erscheinen altes und neues Ergebnis nebeneinander.
+- [x] Nach der Bestätigung des Backends erscheinen altes und neues Ergebnis nebeneinander.

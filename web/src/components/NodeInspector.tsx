@@ -1,7 +1,13 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { useMemo, useState } from "react";
-import { getArtifactText, type EventEnvelope } from "../api";
+import {
+  getArtifactText,
+  getRun,
+  sendCommand,
+  type EventEnvelope,
+} from "../api";
+import { errorText } from "./RunHeader";
 import {
   nodeDetails,
   stateDiff,
@@ -294,13 +300,69 @@ const LEMMA_KIND: Record<LemmaEntry["kind"], string> = {
   SOURCE: "Quelle",
 };
 
+/**
+ * "Erneut überprüfen" for a verified lemma (UI §10.1; F-20.15). Sends `lemma.recheck` with the
+ * current `state_version`. The new result appears only through the `lemma.verified` event that
+ * follows the acknowledgement (UI §10.2); the earlier result stays in the list.
+ */
+export function LemmaRecheck({
+  runId,
+  lemmaId,
+  fetchFn = fetch,
+}: {
+  runId: string;
+  lemmaId: string;
+  fetchFn?: typeof fetch;
+}) {
+  const [state, setState] = useState<
+    { kind: "idle" | "sending" | "sent" } | { kind: "failed"; message: string }
+  >({ kind: "idle" });
+  const recheck = async () => {
+    setState({ kind: "sending" });
+    try {
+      const { state_version } = await getRun(runId, fetchFn);
+      await sendCommand(
+        runId,
+        "lemma.recheck",
+        state_version,
+        { lemma_id: lemmaId },
+        fetchFn,
+      );
+      setState({ kind: "sent" });
+    } catch (err) {
+      setState({ kind: "failed", message: errorText(err) });
+    }
+  };
+  return (
+    <>
+      {" "}
+      <button
+        type="button"
+        disabled={state.kind === "sending"}
+        onClick={() => void recheck()}
+      >
+        Erneut überprüfen
+      </button>
+      {state.kind === "sending" && <span> Warte auf Bestätigung …</span>}
+      {state.kind === "sent" && (
+        <span role="status"> Erneute Prüfung angefordert.</span>
+      )}
+      {state.kind === "failed" && <span role="alert"> {state.message}</span>}
+    </>
+  );
+}
+
 /** Lemmas of the node with source, version and status (UI §7.1 points 5 and 10; F-17.05). */
 export function LemmaProvenanceView({
   entries,
   onSeek,
+  runId,
+  fetchFn = fetch,
 }: {
   entries: readonly LemmaEntry[];
   onSeek?: ((sequence: number) => void) | undefined;
+  runId?: string | undefined;
+  fetchFn?: typeof fetch;
 }) {
   return (
     <section aria-label="Lemmata und Provenienz">
@@ -330,6 +392,22 @@ export function LemmaProvenanceView({
                     In Timeline zeigen (#{entry.sequence})
                   </button>
                 </>
+              )}
+              {runId && entry.lemmaId && entry.status === "VERIFIED" && (
+                <LemmaRecheck
+                  runId={runId}
+                  lemmaId={entry.lemmaId}
+                  fetchFn={fetchFn}
+                />
+              )}
+              {entry.results.length > 0 && (
+                <ol className="lemma-results" aria-label="Prüfergebnisse">
+                  {entry.results.map((r) => (
+                    <li key={r.resultId}>
+                      ✓ Prüfergebnis <code>{r.resultId}</code> (#{r.sequence})
+                    </li>
+                  ))}
+                </ol>
               )}
             </li>
           ))}
@@ -439,11 +517,14 @@ export function NodeInspectorView({
   nodeId,
   fetchFn = fetch,
   onSeek,
+  runId,
 }: {
   events: readonly EventEnvelope[];
   nodeId: string;
   fetchFn?: typeof fetch;
   onSeek?: ((sequence: number) => void) | undefined;
+  /** Enables "Erneut überprüfen" on verified lemmas; absent in read-only views. */
+  runId?: string | undefined;
 }) {
   const details = nodeDetails(events, nodeId);
   const diff = stateDiff(events, nodeId);
@@ -515,6 +596,8 @@ export function NodeInspectorView({
       <LemmaProvenanceView
         entries={nodeLemmas(events, nodeId)}
         onSeek={onSeek}
+        runId={runId}
+        fetchFn={fetchFn}
       />
     </div>
   );
@@ -543,6 +626,7 @@ export function NodeInspector({
       nodeId={nodeId}
       fetchFn={fetchFn}
       onSeek={onSeek}
+      runId={at === null ? runId : undefined}
     />
   );
 }
