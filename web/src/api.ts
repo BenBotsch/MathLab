@@ -167,7 +167,8 @@ export type CommandType =
   | "agent.stop"
   | "agent.follow_up"
   | "hint.add"
-  | "lemma.recheck";
+  | "lemma.recheck"
+  | "escalation.resolve";
 
 /** Target of a command that does not apply to the whole run (F-18.06). */
 export interface CommandTarget {

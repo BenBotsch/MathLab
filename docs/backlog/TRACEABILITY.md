@@ -153,7 +153,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §9.1 | Interaktiver Zeitregler | F-19.06 |  |
 | §9.2 | Replay-Verhalten | F-19.06 |  |
 | §9.3 | Technische Umsetzung | F-02.03, F-02.06, F-19.06, F-19.07, F-19.08 |  |
-| §10 | Aktive Steuerung und Human-in-the-Loop | F-20.11, F-20.16 |  |
+| §10 | Aktive Steuerung und Human-in-the-Loop | F-20.11, F-20.16, F-20.17 |  |
 | §10.1 | Aktionen | F-08.05, F-19.08, F-20.01, F-20.03, F-20.04, F-20.05, F-20.06, F-20.07, F-20.08, F-20.15 |  |
 | §10.2 | Kontrollierte Kommandos | F-14.04, F-14.05, F-20.09 |  |
 | §10.3 | Beispielinteraktion | F-20.04 |  |

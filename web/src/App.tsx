@@ -7,6 +7,7 @@ import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
+import { EscalationTasks } from "./components/EscalationTasks";
 import { StatusCards } from "./components/StatusCards";
 import { Timeline } from "./components/Timeline";
 import { ThemeSelect } from "./components/ThemeSelect";
@@ -235,6 +236,13 @@ function RunsPage({
         <>
           <RunHeader runId={selected} fetchFn={fetchFn} replayAt={at} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
+          <EscalationTasks
+            runId={selected}
+            fetchFn={fetchFn}
+            onSelectNode={(nodeId) =>
+              dispatch({ kind: "view/select-node", nodeId })
+            }
+          />
           <ProofGraph
             runId={selected}
             fetchFn={fetchFn}

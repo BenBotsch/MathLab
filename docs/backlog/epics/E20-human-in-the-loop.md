@@ -35,7 +35,8 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.13 | Suchzweig über die Control API priorisieren | `done` | P1 | M2 |
 | F-20.14 | Beweissuche im laufenden Run anbinden | `done` | P1 | M2 |
 | F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
-| F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `ready` | P1 | M2 |
+| F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `done` | P1 | M2 |
+| F-20.17 | Wartende Zweige im Proof Graph markieren | `ready` | P1 | M2 |
 
 ## Features
 
@@ -216,12 +217,24 @@ Eine Schaltfläche „Erneut überprüfen“ an verifizierten Lemmata sendet `le
 
 ### F-20.16 Eskalationen als Aufgaben in der Oberfläche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.11
 - Quelle: UI §10, ARCH §21. Angelegt am 2026-12-06 bei F-20.11.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/escalations.ts` leitet offene Eskalationen aus den Events ab, nur `human.escalation.resolved` schließt eine Aufgabe. `EscalationTasks` in der Runs-Seite zeigt Grund, Begründung und Knoten, wählt den Knoten im Proof Graph aus (`view/select-node`), meldet den wartenden Zweig und sendet die Antwort als `escalation.resolve` mit der `state_version` aus `GET /runs/{run_id}`. Tests: `web/src/escalations.test.tsx` (3 Tests: Ableitung, Aufgabe bleibt nach der Bestätigung und verschwindet erst mit dem Event, sichtbare Ablehnung). Abweichung: Die Markierung als wartend steht in der Aufgabe, nicht im Proof Graph; die Markierung im Graphen ist F-20.17. `prettier --check` und `tsc --noEmit` ohne Befund, `vitest` 369 bestanden, 1 fehlgeschlagen (bekannter Vertragstest, F-21.12).
 
 Offene `human.escalation.requested` erscheinen in der Research Shell als Aufgaben mit Grund und Knoten und führen zum Knoten im Proof Graph. Eine Antwort sendet `escalation.resolve` über F-14.04. Der blockierte Zweig ist im Proof Graph als wartend markiert.
 
-- [ ] Eine offene Eskalation erscheint als Aufgabe und verschwindet erst nach `human.escalation.resolved` (Test).
-- [ ] Die Antwort sendet `escalation.resolve` mit `state_version`, eine Ablehnung des Backends ist sichtbar (Test).
+- [x] Eine offene Eskalation erscheint als Aufgabe und verschwindet erst nach `human.escalation.resolved` (Test).
+- [x] Die Antwort sendet `escalation.resolve` mit `state_version`, eine Ablehnung des Backends ist sichtbar (Test).
+
+### F-20.17 Wartende Zweige im Proof Graph markieren
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.16
+- Quelle: UI §10, UI §4.2. Angelegt am 2026-12-06 bei F-20.16.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein Zielknoten mit offener Eskalation und alle Knoten darunter tragen im Proof Graph die Markierung „wartet auf Antwort“. Die Markierung verschwindet mit `human.escalation.resolved`.
+
+- [ ] Der eskalierte Knoten und seine Nachfahren sind markiert, andere Knoten nicht (Test).
+- [ ] Nach `human.escalation.resolved` ist die Markierung weg (Test).
