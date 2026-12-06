@@ -25,7 +25,7 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.03 | SMT-Adapter für Z3 und cvc5 | `done` | P1 | M2 |
 | F-05.04 | Simulationsworkflow mit Seed und Präzision | `done` | P1 | M2 |
 | F-05.05 | Parameterstudien | `done` | P1 | M2 |
-| F-05.06 | Workflow E Widerlegungen | `ready` | P1 | M2 |
+| F-05.06 | Workflow E Widerlegungen | `done` | P1 | M2 |
 | F-05.07 | Gegenbeispiel-Objekt | `done` | P0 | M1 |
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
@@ -104,10 +104,10 @@ Systematische Variation von Parametern mit Erkennung von Nullstellenanzahl, krit
 
 ### F-05.06 Workflow E Widerlegungen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.03, F-05.04, F-05.07
 - Quelle: ARCH §7.5, §12.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/refutation.py` mit `refute()`. Schritt 1: `Conjecture` mit Variablen und Definitionsbereichen (real, rational, integer), `check_domains` parst Voraussetzungen und Behauptung (+ − · / und natürliche Exponenten) und weist unbekannte Variablen und ungültige Ausdrücke mit `RefutationError` ab. Schritt 2: exakte Spezialfälle mit `Fraction` (0, ±1/2, ±1, ±2, Grenzen ±1/2 und ±1) und Zufallsfälle über die Simulation (F-05.04), jede numerische Verletzung wird exakt nachgerechnet. Schritt 3: SMT-Skript der negierten Aussage; ein `sat`-Modell wird Kandidat (F-05.03). Schritt 4: der Kandidat wird als Lean-Ziel `∃ x, Voraussetzung ∧ ¬Behauptung` mit Zeugen und `norm_num` über `check_obligation` geprüft. Schritt 5: `REFUTED` nur nach `VERIFIED` über `epistemic.transition` mit `Counterexample`; die eingeschränkte Vermutung (untere Schranke über die größte Verletzung, nur wenn SMT `unsat` liefert) wird `hypothesis.created` auf `CONJECTURED`. Ohne bestätigten Check bleibt der Kandidat auf `CONJECTURED`. Annahme: die Formalisierung kommt explizit herein; die Einschränkungsheuristik deckt eine Variable mit unterer Schranke ab. `tests/test_refutation.py`: 12 Tests, darunter x² > x für x > 0 mit Gegenbeispiel 1/2, `REFUTED` und neuer Vermutung x > 1 echt mit SMT-, Numerik- und Lean-Image. Volltestlauf mit allen Images 1751 passed, 11 skipped. ruff, ruff format und mypy (strict) ohne Befund.
 
 Die fünf Schritte aus ARCH §7.5 als ausführbarer Workflow.
 
@@ -117,8 +117,8 @@ Die fünf Schritte aus ARCH §7.5 als ausführbarer Workflow.
 4. Ein gefundenes Gegenbeispiel exakt nachvollziehen und verifizieren.
 5. Aussage als `REFUTED` markieren und falls sinnvoll neue eingeschränkte Vermutungen aufstellen.
 
-- [ ] Die Aussage x² > x für alle x > 0 wird durch x = 0,5 widerlegt, als `REFUTED` markiert und die eingeschränkte Behauptung für x > 1 als neue Vermutung angelegt (ARCH §12.3).
-- [ ] Ohne exakte Nachprüfung in Schritt 4 bleibt der Kandidat unbestätigt.
+- [x] Die Aussage x² > x für alle x > 0 wird durch x = 0,5 widerlegt, als `REFUTED` markiert und die eingeschränkte Behauptung für x > 1 als neue Vermutung angelegt (ARCH §12.3).
+- [x] Ohne exakte Nachprüfung in Schritt 4 bleibt der Kandidat unbestätigt.
 
 ### F-05.07 Gegenbeispiel-Objekt
 
