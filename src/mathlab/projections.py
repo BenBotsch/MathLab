@@ -35,6 +35,7 @@ from mathlab.core.event_types import (
     BudgetUpdated,
     CommandAccepted,
     ProofCompleted,
+    ProofGoalAbandoned,
     ProofGoalCreated,
     ProofStepAccepted,
     ProofStepProposed,
@@ -194,6 +195,12 @@ class ProofGraphProjection:
             nodes[payload.proof_node_id] = NodeView(
                 goal=payload.goal, parent_node_id=payload.parent_node_id
             )
+        elif isinstance(payload, ProofGoalAbandoned) and payload.proof_node_id in nodes:
+            node = nodes[payload.proof_node_id]
+            if node.status is not ProofNodeStatus.VERIFIED:
+                nodes[payload.proof_node_id] = node.model_copy(
+                    update={"status": ProofNodeStatus.ABANDONED}
+                )
         elif isinstance(payload, ProofStepProposed):
             steps[payload.step_id] = StepView(
                 attempt_id=payload.attempt_id,

@@ -165,6 +165,20 @@ def test_steps_without_proposal_are_ignored() -> None:
     assert state.metrics[log.run_id].steps_verified == 1
 
 
+def test_an_abandoned_goal_is_shown_as_abandoned() -> None:
+    log = Log()
+    node, other = uuid4(), uuid4()
+    for n in (node, other):
+        log.add("proof.goal.created", {"proof_node_id": str(n), "goal": "b = c"})
+    log.add(
+        "proof.goal.abandoned",
+        {"proof_node_id": str(node), "failed_node_id": str(uuid4()), "reason": "sibling failed"},
+    )
+    nodes = rebuild(log.events).proof_graphs[log.run_id].nodes
+    assert nodes[node].status is ProofNodeStatus.ABANDONED
+    assert nodes[other].status is ProofNodeStatus.WAITING
+
+
 def interleave(*logs: Log) -> list[EventEnvelope]:
     """Merge logs of several runs, keeping each run's order."""
     queues = [list(log.events) for log in logs]

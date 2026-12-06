@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "description": "An open goal is no longer pursued (backtracking, F-08.06).\n\n``failed_node_id`` is the expansion whose failure made the goal pointless: one of its\nsibling subgoals failed, so the AND node can no longer be proven. The goal stays in the\ngraph as ``ABANDONED``; an abandoned goal is never ``VERIFIED`` by this event.",
+  "properties": {
+    "failed_node_id": {
+      "format": "uuid",
+      "title": "Failed Node Id",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "format": "uuid",
+      "title": "Proof Node Id",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proof_node_id",
+    "failed_node_id",
+    "reason"
+  ],
+  "title": "ProofGoalAbandoned",
+  "type": "object",
+  "x-schema-version": 1
+}

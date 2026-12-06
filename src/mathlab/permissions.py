@@ -67,6 +67,7 @@ _AGENT_EVENTS = frozenset(
         "proof.attempt.finished",
         "proof.branch.created",
         "proof.goal.created",
+        "proof.goal.abandoned",
         "proof.expansion.created",
         "proof.relation.added",
         "proof.step.proposed",

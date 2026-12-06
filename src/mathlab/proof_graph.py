@@ -11,6 +11,7 @@ The graph is a projection of the event log and holds no state of its own:
 ========================  ==================================================================
 ``proof.goal.created``    OR node; ``parent_node_id`` is the expansion it is a subgoal of
 ``proof.expansion.created``  AND node below ``goal_node_id``
+``proof.goal.abandoned``  the goal is no longer pursued (backtracking, F-08.06)
 ``proof.relation.added``  cross edge
 ``proof.step.verified``   closes an expansion whose ``step_id`` it names
 ``proof.step.rejected``   fails that expansion
@@ -24,6 +25,10 @@ Status flows from the leaves upwards and is derived on every query, never stored
   subgoals, if its step was verified by the checker. Otherwise it is ``WAITING``.
 * A node of either kind that ``DEPENDS_ON`` a goal stays ``WAITING`` instead of ``VERIFIED``
   until that goal is ``VERIFIED``.
+* An abandoned goal is ``ABANDONED`` unless it is already ``VERIFIED`` or ``REFUTED``. An
+  expansion with an ``ABANDONED`` subgoal and no ``FAILED`` one is ``ABANDONED``; a goal whose
+  expansions are all ``FAILED`` or ``ABANDONED``, at least one of them ``ABANDONED``, is
+  ``ABANDONED`` as well. Abandoning never makes a node ``VERIFIED``.
 * A goal is ``REFUTED`` if a checked counterexample refutes it. An unchecked counterexample is
   evidence, not proof, and changes nothing. A goal is ``VERIFIED`` if one expansion is
   ``VERIFIED``; ``FAILED`` if it has
@@ -45,6 +50,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     CounterexampleChecked,
     ProofExpansionCreated,
+    ProofGoalAbandoned,
     ProofGoalCreated,
     ProofRelationAdded,
     ProofStepRejected,
@@ -100,6 +106,7 @@ class ProofHypergraph:
         self.edges: list[Edge] = []
         self._verified_steps: set[UUID] = set()
         self._rejected_steps: set[UUID] = set()
+        self._abandoned: set[UUID] = set()
         self._refuting: set[UUID] = set()
         """Counterexamples whose exact re-check confirmed them."""
 
@@ -113,6 +120,8 @@ class ProofHypergraph:
                 payload.proof_node_id,
                 GoalNode(id=payload.proof_node_id, goal=payload.goal, parent_expansion_id=parent),
             )
+        elif isinstance(payload, ProofGoalAbandoned):
+            self._abandoned.add(payload.proof_node_id)
         elif isinstance(payload, ProofExpansionCreated):
             if payload.goal_node_id in self.goals:
                 self.expansions.setdefault(
@@ -200,6 +209,8 @@ class ProofHypergraph:
         children = [self._status(g.id, visiting) for g in self.subgoals_of(expansion.id)]
         if any(s in (ProofNodeStatus.FAILED, ProofNodeStatus.REFUTED) for s in children):
             return ProofNodeStatus.FAILED
+        if ProofNodeStatus.ABANDONED in children:
+            return ProofNodeStatus.ABANDONED
         if children:
             done = all(s is ProofNodeStatus.VERIFIED for s in children)
         else:
@@ -213,7 +224,12 @@ class ProofHypergraph:
         options = [self._status(e.id, visiting) for e in self.expansions_of(goal_id)]
         if ProofNodeStatus.VERIFIED in options:
             return ProofNodeStatus.VERIFIED
-        if options and all(s is ProofNodeStatus.FAILED for s in options):
+        if goal_id in self._abandoned:
+            return ProofNodeStatus.ABANDONED
+        closed = (ProofNodeStatus.FAILED, ProofNodeStatus.ABANDONED)
+        if options and all(s in closed for s in options):
+            if ProofNodeStatus.ABANDONED in options:
+                return ProofNodeStatus.ABANDONED
             return ProofNodeStatus.FAILED
         return ProofNodeStatus.WAITING
 

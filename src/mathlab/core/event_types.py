@@ -292,6 +292,19 @@ class ProofGoalCreated(Payload):
     latex: str | None = Field(default=None, min_length=1)
 
 
+class ProofGoalAbandoned(Payload):
+    """An open goal is no longer pursued (backtracking, F-08.06).
+
+    ``failed_node_id`` is the expansion whose failure made the goal pointless: one of its
+    sibling subgoals failed, so the AND node can no longer be proven. The goal stays in the
+    graph as ``ABANDONED``; an abandoned goal is never ``VERIFIED`` by this event.
+    """
+
+    proof_node_id: UUID
+    failed_node_id: UUID
+    reason: str = Field(min_length=1)
+
+
 class ProofExpansionCreated(Payload):
     """An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).
 
@@ -923,6 +936,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.attempt.finished": ProofAttemptFinished,
     "proof.branch.created": ProofBranchCreated,
     "proof.goal.created": ProofGoalCreated,
+    "proof.goal.abandoned": ProofGoalAbandoned,
     "proof.expansion.created": ProofExpansionCreated,
     "proof.relation.added": ProofRelationAdded,
     "proof.step.proposed": ProofStepProposed,

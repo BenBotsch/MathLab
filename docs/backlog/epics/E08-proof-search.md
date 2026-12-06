@@ -25,7 +25,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.03 | Tiefen-, Breiten-, Best-First- und A*-Suche | `done` | P0 | M1 |
 | F-08.04 | Search Budget Controller | `done` | P0 | M1 |
 | F-08.05 | Checkpoint und Resume | `done` | P0 | M1 |
-| F-08.06 | Zerlegung und Backtracking | `ready` | P1 | M2 |
+| F-08.06 | Zerlegung und Backtracking | `done` | P1 | M2 |
 | F-08.07 | Reparatur und Strategiewechsel | `ready` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `ready` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
@@ -106,14 +106,14 @@ Suche kann pausiert und aus einem Snapshot fortgesetzt werden, ohne Zustand zu v
 
 ### F-08.06 Zerlegung und Backtracking
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.03, F-07.06
 - Quelle: ARCH §3.1, §7.2 (Schritt 5)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Zerlegung: Teilziele entstehen als UND-Knoten über `Outcome.subgoals` in `SearchSession` (F-08.05) oder über den Proof Planner (F-07.06). Backtracking in `src/mathlab/search_checkpoint.py`: die Session führt einen `SearchTree` (Alternativen je Ziel, Ziel je Expansion, Expansion über jedem Teilziel, gescheiterte Knoten), der Teil des Checkpoints ist. Ein Ziel scheitert, wenn alle seine Alternativen gescheitert sind (vom Prüfer abgelehntes Blatt oder UND-Knoten mit gescheitertem Teilziel). Dann scheitert die Expansion darüber, ihre noch offenen Teilziele werden aus der Frontier genommen und als neues Event `proof.goal.abandoned` (mit `failed_node_id` und Grund) geschrieben, und das Scheitern wandert zum nächsthöheren Ziel. Die Suche fährt mit den übrigen Alternativen fort. `OpenGoal.expansions` enthält dafür den Expansionspfad; alte Checkpoints laden mit leeren Defaults. Im Hypergraphen (`proof_graph.py`) sind verworfene Ziele `ABANDONED`, eine Expansion mit verworfenem und ohne gescheitertes Teilziel ebenso; `ProofGraphProjection` zeigt den Knoten als `ABANDONED`. Rechte: `proof.goal.abandoned` für die Rolle `GENERAL`. `docs/reference/event-types.md` und `schemas/events/proof.goal.abandoned.schema.json` neu erzeugt. Tests in `tests/test_search_checkpoint.py` (4 neue): gescheiterter Zweig wird verworfen und die Alternative beweist die Wurzel, ohne Alternative erreicht das Scheitern die Wurzel, eine offene Alternative verhindert das Scheitern, der Zustand übersteht Pause und Resume; dazu `tests/test_projections.py` und Beispiel in `tests/core/test_event_types.py`. Volltestlauf mit allen Images 1764 passed, 11 skipped. ruff, ruff format und mypy (strict) ohne Befund.
 
 Zielzerlegung in Teilziele und Rückkehr zu früheren Zuständen, wenn ein Zweig scheitert. Gescheiterte Zweige bleiben im Graphen als `FAILED` oder `ABANDONED` sichtbar.
 
-- [ ] Ein gescheiterter Zweig wird aufgegeben und ein alternativer Zweig verfolgt.
+- [x] Ein gescheiterter Zweig wird aufgegeben und ein alternativer Zweig verfolgt.
 
 ### F-08.07 Reparatur und Strategiewechsel
 

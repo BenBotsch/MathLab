@@ -189,6 +189,11 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "action_kind": "CASE_SPLIT",
         "action": "rcases h with h | h",
     },
+    "proof.goal.abandoned": {
+        "proof_node_id": U + "05",
+        "failed_node_id": U + "06",
+        "reason": "a sibling subgoal failed",
+    },
     "proof.relation.added": {
         "relation": "REFUTES",
         "source_id": U + "07",
@@ -365,6 +370,7 @@ EXTENSIONS = [
     "human.escalation.requested",  # F-20.11, ARCH §21 an agent asks a person
     "human.escalation.resolved",  # F-20.11, UI §10 a person answers an escalation
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
+    "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
     "command.rejected",  # F-14.04, audit event of the Control API

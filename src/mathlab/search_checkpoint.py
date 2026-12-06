@@ -19,6 +19,13 @@ uninterrupted search with the same seed, provided the expander is deterministic 
 goal and generator state. That is the contract of ``Expander``; a model adapter meets it with
 its recorded replay (F-07.03), a checker with its cache (F-04.07).
 
+Backtracking (F-08.06): the session keeps the tree of goals and expansions it wrote. A goal
+fails when every alternative it was given has failed: a leaf the checker rejected, or an AND
+node with a failed subgoal. Then the expansion above it fails as well, its subgoals still in the
+frontier are removed and written as ``proof.goal.abandoned``, and the failure is propagated to
+the goal above. The search goes on with the remaining alternatives in the frontier; the failed
+and abandoned nodes stay in the graph. The tree is part of the checkpoint.
+
 The next goal is chosen by a ``Strategy`` (F-08.03, ``mathlab.search_strategies``); the
 strategy and the insertion counter are part of the checkpoint, the heuristic is passed again on
 resume like the expander. ``run`` stops when the budget controller reports an exhausted budget
@@ -37,6 +44,7 @@ from mathlab.core.event_types import (
     BudgetUpdated,
     Payload,
     ProofExpansionCreated,
+    ProofGoalAbandoned,
     ProofGoalCreated,
     ProofStepRejected,
     ProofStepVerified,
@@ -89,10 +97,26 @@ class OpenGoal(_Frozen):
     ancestors: tuple[UUID, ...] = ()
     """Goal nodes between the root and this goal, root first; an escalation of any of them
     blocks this goal (F-20.11). Empty in checkpoints written before F-20.11."""
+    expansions: tuple[UUID, ...] = ()
+    """Expansions between the root and this goal, root first; a failure of any of them makes
+    this goal pointless (F-08.06). Empty in checkpoints written before F-08.06."""
 
     def within(self, blocked: Callable[[UUID], bool]) -> bool:
         """This goal or one of its ancestors is ``blocked``."""
         return blocked(self.node_id) or any(blocked(a) for a in self.ancestors)
+
+
+class SearchTree(_Frozen):
+    """The structure the session needs for backtracking; the graph itself stays a projection."""
+
+    alternatives: dict[UUID, tuple[UUID, ...]] = Field(default_factory=dict)
+    """Expansions per goal."""
+    expansion_goal: dict[UUID, UUID] = Field(default_factory=dict)
+    """Goal of each expansion."""
+    goal_parent: dict[UUID, UUID] = Field(default_factory=dict)
+    """Expansion above each subgoal."""
+    failed: frozenset[UUID] = frozenset()
+    """Failed goals and expansions."""
 
 
 class SearchCheckpoint(_Frozen):
@@ -106,6 +130,8 @@ class SearchCheckpoint(_Frozen):
     frontier: tuple[OpenGoal, ...]
     rng_state: tuple[int, tuple[int, ...], float | None]
     budget: BudgetState
+    tree: SearchTree = Field(default_factory=SearchTree)
+    """Goals, expansions and failures written so far (F-08.06)."""
 
 
 class CheckpointVersionError(ValueError):
@@ -128,7 +154,13 @@ class SearchSession:
         strategy: Strategy,
         next_order: int,
         heuristic: Heuristic,
+        tree: SearchTree | None = None,
     ) -> None:
+        tree = tree or SearchTree()
+        self._alternatives = {g: list(e) for g, e in tree.alternatives.items()}
+        self._expansion_goal = dict(tree.expansion_goal)
+        self._goal_parent = dict(tree.goal_parent)
+        self.failed = set(tree.failed)
         self.root_id = root_id
         self.strategy = strategy
         self._next_order = next_order
@@ -205,6 +237,7 @@ class SearchSession:
             strategy=checkpoint.strategy,
             next_order=checkpoint.next_order,
             heuristic=heuristic,
+            tree=checkpoint.tree,
         )
         emit("run.resumed", RunResumed())
         return session
@@ -248,12 +281,15 @@ class SearchSession:
         """Write the alternatives of a taken goal and charge one iteration to its branch."""
         for outcome in outcomes:
             self._expand(current, outcome)
+        self._backtrack(current.node_id)
         self.steps += 1
         self.budget.charge(current.node_id, Usage(iterations=1))
 
     def _expand(self, goal: OpenGoal, outcome: Outcome) -> None:
         expansion_id = _uuid(self._rng)
         step_id = None if outcome.subgoals else _uuid(self._rng)
+        self._alternatives.setdefault(goal.node_id, []).append(expansion_id)
+        self._expansion_goal[expansion_id] = goal.node_id
         self._emit(
             "proof.expansion.created",
             ProofExpansionCreated(
@@ -271,7 +307,9 @@ class SearchSession:
                 depth=goal.depth + 1,
                 order=self._next_order,
                 ancestors=(*goal.ancestors, goal.node_id),
+                expansions=(*goal.expansions, expansion_id),
             )
+            self._goal_parent[child.node_id] = expansion_id
             self._next_order += 1
             self._emit(
                 "proof.goal.created",
@@ -301,6 +339,30 @@ class SearchSession:
                     state_after_fingerprint=None,
                 ),
             )
+            self.failed.add(expansion_id)
+
+    def _backtrack(self, goal_id: UUID) -> None:
+        """Propagate failures upwards from ``goal_id`` and abandon pointless open goals."""
+        while goal_id not in self.failed:
+            options = self._alternatives.get(goal_id, [])
+            if not options or not all(e in self.failed for e in options):
+                return
+            self.failed.add(goal_id)
+            expansion = self._goal_parent.get(goal_id)
+            if expansion is None or expansion in self.failed:
+                return
+            self.failed.add(expansion)
+            for open_goal in [g for g in self.frontier if expansion in g.expansions]:
+                self.frontier.remove(open_goal)
+                self._emit(
+                    "proof.goal.abandoned",
+                    ProofGoalAbandoned(
+                        proof_node_id=open_goal.node_id,
+                        failed_node_id=expansion,
+                        reason="a sibling subgoal failed",
+                    ),
+                )
+            goal_id = self._expansion_goal[expansion]
 
     def checkpoint(self) -> SearchCheckpoint:
         version, internal, gauss = self._rng.getstate()
@@ -312,6 +374,12 @@ class SearchSession:
             frontier=tuple(self.frontier),
             rng_state=(version, tuple(internal), gauss),
             budget=self.budget.snapshot(),
+            tree=SearchTree(
+                alternatives={g: tuple(e) for g, e in self._alternatives.items()},
+                expansion_goal=dict(self._expansion_goal),
+                goal_parent=dict(self._goal_parent),
+                failed=frozenset(self.failed),
+            ),
         )
 
     def pause(self, reason: str | None = None) -> SearchCheckpoint:
@@ -344,4 +412,5 @@ __all__ = [
     "Outcome",
     "SearchCheckpoint",
     "SearchSession",
+    "SearchTree",
 ]

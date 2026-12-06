@@ -1,4 +1,4 @@
-"""Checkpoint and resume of a proof search (F-08.05)."""
+"""Checkpoint and resume of a proof search (F-08.05); decomposition and backtracking (F-08.06)."""
 
 import random
 from collections.abc import Sequence
@@ -9,6 +9,7 @@ import pytest
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import Payload
+from mathlab.core.status import ProofNodeStatus
 from mathlab.proof_graph import ProofHypergraph, rebuild_hypergraph
 from mathlab.proof_state import ActionKind
 from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals, Usage
@@ -173,3 +174,113 @@ def test_resume_keeps_the_strategy_and_its_order(strategy: Strategy) -> None:
     assert stored.strategy is strategy
     SearchSession.resume(stored, expander=expander, emit=log).run(10_000)
     assert log.search_events() == reference.search_events()
+
+
+# Decomposition and backtracking (F-08.06)
+
+PLAN = {
+    # Two ways to prove the root: a split into A and B, or a split into C.
+    "root": [
+        Outcome(action_kind=ActionKind.CASE_SPLIT, action="split-ab", subgoals=("A", "B")),
+        Outcome(action_kind=ActionKind.CASE_SPLIT, action="split-c", subgoals=("C",)),
+    ],
+    # A cannot be proven; its only alternative is rejected by the checker.
+    "A": [Outcome(action_kind=ActionKind.TACTIC, action="bad", rejection="linarith failed")],
+    "B": [Outcome(action_kind=ActionKind.CASE_SPLIT, action="split-b", subgoals=("B1",))],
+    "C": [
+        Outcome(action_kind=ActionKind.TACTIC, action="simp", verification_result_id=UUID(int=1))
+    ],
+}
+
+
+def plan_expand(goal: str, rng: random.Random) -> Sequence[Outcome]:
+    return PLAN.get(goal, [])
+
+
+def backtracking_search(strategy: Strategy = Strategy.BREADTH_FIRST) -> tuple[SearchSession, Log]:
+    log = Log()
+    session = SearchSession.start(
+        "root", seed=3, limits=LIMITS, expander=plan_expand, emit=log, strategy=strategy
+    )
+    return session, log
+
+
+def node(log: Log, goal: str) -> UUID:
+    graph = log.graph()
+    return next(g.id for g in graph.goals.values() if g.goal == goal)
+
+
+def test_a_failed_branch_is_abandoned_and_the_alternative_is_pursued() -> None:
+    session, log = backtracking_search()
+    # root, then A (breadth first, first subgoal): A fails, so split-ab cannot succeed.
+    session.run(2)
+    assert [g.goal for g in session.frontier] == ["C"]
+    (abandoned,) = [e.payload for e in log.events if e.type == "proof.goal.abandoned"]
+    assert abandoned["proof_node_id"] == str(node(log, "B"))
+    graph = log.graph()
+    split_ab, split_c = graph.expansions_of(session.root_id)
+    assert abandoned["failed_node_id"] == str(split_ab.id)
+    assert graph.status(node(log, "A")) is ProofNodeStatus.FAILED
+    assert graph.status(node(log, "B")) is ProofNodeStatus.ABANDONED
+    assert graph.status(split_ab.id) is ProofNodeStatus.FAILED
+    # The alternative is searched next and proves the root.
+    session.run(10)
+    assert session.done
+    graph = log.graph()
+    assert graph.status(split_c.id) is ProofNodeStatus.VERIFIED
+    assert graph.status(session.root_id) is ProofNodeStatus.VERIFIED
+    # Failed and abandoned nodes stay visible.
+    assert graph.status(node(log, "B")) is ProofNodeStatus.ABANDONED
+    assert not any(g.goal == "B1" for g in graph.goals.values())
+
+
+def test_without_alternatives_the_failure_reaches_the_root() -> None:
+    log = Log()
+    plan = {
+        "root": [Outcome(action_kind=ActionKind.CASE_SPLIT, action="s", subgoals=("A", "B"))],
+        "A": [Outcome(action_kind=ActionKind.TACTIC, action="bad", rejection="no")],
+    }
+    session = SearchSession.start(
+        "root",
+        seed=1,
+        limits=LIMITS,
+        expander=lambda g, _: plan.get(g, []),
+        emit=log,
+        strategy=Strategy.BREADTH_FIRST,
+    )
+    session.run(5)
+    assert session.done
+    assert session.root_id in session.failed
+    assert log.graph().status(session.root_id) is ProofNodeStatus.FAILED
+
+
+def test_a_goal_with_an_open_alternative_does_not_fail() -> None:
+    log = Log()
+    plan = {
+        "root": [
+            Outcome(action_kind=ActionKind.TACTIC, action="bad", rejection="no"),
+            Outcome(action_kind=ActionKind.CASE_SPLIT, action="s", subgoals=("A",)),
+        ],
+    }
+    session = SearchSession.start(
+        "root", seed=1, limits=LIMITS, expander=lambda g, _: plan.get(g, []), emit=log
+    )
+    session.step()
+    assert session.root_id not in session.failed
+    assert [g.goal for g in session.frontier] == ["A"]
+    assert not [e for e in log.events if e.type == "proof.goal.abandoned"]
+
+
+def test_backtracking_state_survives_pause_and_resume() -> None:
+    session, log = backtracking_search()
+    session.step()
+    checkpoint = session.pause()
+    resumed = SearchSession.resume(checkpoint, expander=plan_expand, emit=log)
+    resumed.step()
+    assert [g.goal for g in resumed.frontier] == ["C"]
+    uninterrupted, other = backtracking_search()
+    uninterrupted.run(2)
+    assert uninterrupted.checkpoint().tree == resumed.checkpoint().tree
+    assert [e.type for e in other.events] == [
+        e.type for e in log.events if e.type not in ("run.paused", "run.resumed")
+    ]
