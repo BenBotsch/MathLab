@@ -41,7 +41,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.07 | Strategy Agents | `todo` | P1 | M2 |
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
-| F-07.10 | Critic Agent und unabhängige Review | `ready` | P1 | M2 |
+| F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `todo` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
@@ -225,15 +225,15 @@ Formuliert Beweispflichten, reicht sie an die Verification Engine weiter und lei
 
 ### F-07.10 Critic Agent und unabhängige Review
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.04
 - Quelle: ARCH §6.1 (Proof Critic), §6.2 (Critic Agent), §6.4 (unabhängiger Reviewer)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/critic_agent.py` mit neuer Rolle `CRITIC` (nur `model.complete` und `proof.critique.reported`) und neuem Event `proof.critique.reported`. `tests/test_critic_agent.py` (8 Tests): Kreisschluss und fehlende Voraussetzung werden markiert, ein korrekter Beweis bleibt ohne Regelbefund, der Prompt enthält nur Aussage und Beweis und keine Begründung des Erzeugers, die Rolle kann weder verifizieren noch vorschlagen. ruff format/check, mypy grün; pytest 1776 passed, 11 skipped.
 
 Sucht gezielt Annahmefehler, Lücken, Kreisbeweise und problematische Schritte, mit eigenem Kontext und ohne Zugriff auf die Begründung des Erzeugers. Erste Implementierung aus Regeln und LLM.
 
-- [ ] Ein Testbeweis mit Kreisschluss wird markiert.
-- [ ] Ein Testbeweis mit fehlender Voraussetzung wird markiert.
+- [x] Ein Testbeweis mit Kreisschluss wird markiert.
+- [x] Ein Testbeweis mit fehlender Voraussetzung wird markiert.
 
 ### F-07.11 Knowledge Agent und Premise Retriever
 

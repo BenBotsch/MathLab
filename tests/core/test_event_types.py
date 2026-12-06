@@ -194,6 +194,10 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "failed_node_id": U + "06",
         "reason": "a sibling subgoal failed",
     },
+    "proof.critique.reported": {
+        "statement_id": U + "02",
+        "findings": [{"kind": "GAP", "message": "the proof contains sorry", "source": "rule"}],
+    },
     "proof.relation.added": {
         "relation": "REFUTES",
         "source_id": U + "07",
@@ -371,6 +375,7 @@ EXTENSIONS = [
     "human.escalation.resolved",  # F-20.11, UI §10 a person answers an escalation
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
+    "proof.critique.reported",  # F-07.10, independent review by the Critic Agent
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
     "command.rejected",  # F-14.04, audit event of the Control API

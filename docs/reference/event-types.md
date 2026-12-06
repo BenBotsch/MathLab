@@ -30,6 +30,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.branch.created` | 1 | `ProofBranchCreated` | `branch_id`, `parent_branch_id`? | The search branched. |
 | `proof.goal.created` | 1 | `ProofGoalCreated` | `proof_node_id`, `goal`, `parent_node_id`?, `latex`? | A new (sub)goal appeared in the proof graph. |
 | `proof.goal.abandoned` | 1 | `ProofGoalAbandoned` | `proof_node_id`, `failed_node_id`, `reason` | An open goal is no longer pursued (backtracking, F-08.06). |
+| `proof.critique.reported` | 1 | `ProofCritiqueReported` | `statement_id`, `step_id`?, `findings`, `model_version`? | An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
 | `proof.relation.added` | 1 | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |
 | `proof.step.proposed` | 1 | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references` | A tactic or tool call was proposed. Not yet checked. |

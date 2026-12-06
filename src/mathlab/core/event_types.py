@@ -305,6 +305,30 @@ class ProofGoalAbandoned(Payload):
     reason: str = Field(min_length=1)
 
 
+class CritiqueFinding(BaseModel):
+    """One problem a critic found in a proof (F-07.10)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: Literal["CIRCULAR_REASONING", "MISSING_ASSUMPTION", "GAP", "PROBLEMATIC_STEP"]
+    message: str = Field(min_length=1)
+    source: Literal["rule", "model"]
+    """``rule`` for a deterministic check, ``model`` for an LLM finding."""
+
+
+class ProofCritiqueReported(Payload):
+    """An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10).
+
+    A critique is a warning, not a verdict: it changes no verification status and no epistemic
+    level. ``findings`` is empty when the critic found nothing.
+    """
+
+    statement_id: UUID
+    step_id: UUID | None = None
+    findings: tuple[CritiqueFinding, ...]
+    model_version: str | None = None
+
+
 class ProofExpansionCreated(Payload):
     """An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).
 
@@ -937,6 +961,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.branch.created": ProofBranchCreated,
     "proof.goal.created": ProofGoalCreated,
     "proof.goal.abandoned": ProofGoalAbandoned,
+    "proof.critique.reported": ProofCritiqueReported,
     "proof.expansion.created": ProofExpansionCreated,
     "proof.relation.added": ProofRelationAdded,
     "proof.step.proposed": ProofStepProposed,

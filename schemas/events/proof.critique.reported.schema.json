@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "CritiqueFinding": {
+      "additionalProperties": false,
+      "description": "One problem a critic found in a proof (F-07.10).",
+      "properties": {
+        "kind": {
+          "enum": [
+            "CIRCULAR_REASONING",
+            "MISSING_ASSUMPTION",
+            "GAP",
+            "PROBLEMATIC_STEP"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "rule",
+            "model"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message",
+        "source"
+      ],
+      "title": "CritiqueFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10).\n\nA critique is a warning, not a verdict: it changes no verification status and no epistemic\nlevel. ``findings`` is empty when the critic found nothing.",
+  "properties": {
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/CritiqueFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "model_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Version"
+    },
+    "statement_id": {
+      "format": "uuid",
+      "title": "Statement Id",
+      "type": "string"
+    },
+    "step_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Step Id"
+    }
+  },
+  "required": [
+    "statement_id",
+    "findings"
+  ],
+  "title": "ProofCritiqueReported",
+  "type": "object",
+  "x-schema-version": 1
+}
