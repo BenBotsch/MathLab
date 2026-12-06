@@ -23,16 +23,17 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.01 | Import von Text, LaTeX und Lean | `done` | P0 | M1 |
 | F-03.02 | Kanonische Darstellung | `done` | P0 | M1 |
 | F-03.03 | Mehrdeutigkeit protokollieren | `done` | P1 | M1 |
-| F-03.04 | Autoformalisierung | `ready` | P1 | M2 |
+| F-03.04 | Autoformalisierung | `done` | P1 | M2 |
 | F-03.05 | Prüfung der Statement Fidelity | `done` | P0 | M1 |
 | F-03.06 | Problem Classifier | `done` | P1 | M2 |
 | F-03.07 | AST-Normalisierung und Fingerprints | `done` | P1 | M2 |
 | F-03.08 | Problemvarianten | `done` | P1 | M2 |
 | F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
-| F-03.11 | Automatische Fidelity-Prüfung | `todo` | P1 | M2 |
+| F-03.11 | Automatische Fidelity-Prüfung | `ready` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
+| F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `ready` | P1 | M2 |
 
 ## Features
 
@@ -73,15 +74,15 @@ Erkannte Mehrdeutigkeiten werden mit Lesarten gespeichert. Ist sie relevant, war
 
 ### F-03.04 Autoformalisierung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.02, F-07.01, F-04.03
 - Quelle: ARCH §7.1 (Schritt 4); ProofNet in ARCH §16.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/autoformalization.py`: `Autoformalizer.formalize` fragt das Modell mit der kanonischen Darstellung nach einer Lean-Signatur ohne Beweis und elaboriert jeden Kandidaten mit `sorry` über `open_goal` des Lean-REPL (F-04.02). Ein abgelehnter Kandidat geht mit der Lean-Meldung zurück an das Modell, höchstens `max_attempts` Kandidaten. Nur ein `FormalizationOutcome` mit gesetztem `statement` darf zur Treueprüfung. Geprüft wird mit `set_option autoImplicit false`, weil Lean sonst einen unbekannten Namen still als implizite Variable bindet; das hat der Test gegen echtes Lean gezeigt. `measure` misst auf dem festen Satz `benchmarks/formalization/tasks-v1.json` (5 Aufgaben, Lizenzinventar ergänzt) Typprüfungsquote und Semantic Formalization Accuracy. Tests: `tests/test_autoformalization.py` (8 Tests: Typprüfung vor Annahme mit Rückmeldung an das Modell, kein Ergebnis ohne Typprüfung, Antwort ohne Signatur geht nicht an Lean, Messung mit Umbenennung, falschem Typ und nicht elaborierendem Kandidaten, Aufgabensatz lädt, gegen echtes Lean typprüfen alle Referenzen und ein Kandidat mit unbekanntem Namen wird abgelehnt). Annahmen: Semantisch korrekt heißt gleicher Struktur-Fingerprint wie die Referenz (F-03.07), die Kennzahl ist damit eine untere Schranke, bis F-03.11 mehr entscheiden kann. Die Messung mit einem echten Modell und die Einbindung in den Run mit Mehrdeutigkeits-Tor und Eskalation sind F-03.14. `ruff check`, `ruff format --check`, `mypy src` ohne Befund, Test mit `mathlab-lean:latest` bestanden, `pytest` mit PostgreSQL 1658 bestanden, 45 übersprungen.
 
 Ein Modell erzeugt aus der kanonischen Darstellung eine Lean-Kandidatenaussage, die kompiliert.
 
-- [ ] Kandidaten werden in Lean typgeprüft, bevor sie zur Treueprüfung gehen.
-- [ ] Erfolgsquote auf einem festen Satz von Aufgaben wird gemessen (Semantic Formalization Accuracy, ARCH §16.3).
+- [x] Kandidaten werden in Lean typgeprüft, bevor sie zur Treueprüfung gehen.
+- [x] Erfolgsquote auf einem festen Satz von Aufgaben wird gemessen (Semantic Formalization Accuracy, ARCH §16.3).
 
 ### F-03.05 Prüfung der Statement Fidelity
 
@@ -154,7 +155,7 @@ F-03.02 versioniert die kanonische Darstellung im Modell. Damit Versionen im Eve
 
 ### F-03.11 Automatische Fidelity-Prüfung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.05, F-03.04
 - Quelle: ARCH §7.1 (Schritt 5), §13.2, §21; SemantEq in ARCH §2.3; aus F-03.05 abgetrennt
 - Bearbeiter: offen · Nachweise: offen
@@ -187,3 +188,15 @@ F-03.03 hält Mehrdeutigkeiten und ihre Auflösung nur im Modell fest (`Ambiguit
 
 - [x] Jede erkannte Mehrdeutigkeit und jede Entscheidung erzeugt ein Ereignis mit Problem-ID, Lesarten und pseudonymer Prüfer-ID.
 - [x] Aus der Eventfolge lassen sich die offenen Rückfragen eines Problems rekonstruieren.
+
+### F-03.14 Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-03.04, F-03.03, F-20.11
+- Quelle: ARCH §7.1 (Schritte 3 und 4), ARCH §21. Angelegt am 2026-12-06 bei F-03.04.
+- Bearbeiter: offen · Nachweise: offen
+
+F-03.04 liefert den `Autoformalizer` als Baustein ohne Run. Ein Agent im Orchestrator ruft vor der Formalisierung `require_unambiguous` auf und eskaliert eine offene relevante Mehrdeutigkeit mit `AMBIGUOUS_FORMALIZATION` an einen Menschen. Die Messung auf `benchmarks/formalization/` läuft einmal mit einem echten Modell, das Ergebnis wird festgehalten.
+
+- [ ] Eine offene relevante Mehrdeutigkeit erzeugt `human.escalation.requested`, nach der Antwort formalisiert der Agent mit der gewählten Lesart (Test).
+- [ ] Typprüfungsquote und Semantic Formalization Accuracy eines echten Modells auf dem festen Aufgabensatz sind mit Modellversion dokumentiert (Prüfung).
