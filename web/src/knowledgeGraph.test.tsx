@@ -34,6 +34,8 @@ const lemma = (id: string, name: string) => ({
   proof_artifact_id: `sha256:${id}`,
   verification_status: "VERIFIED" as const,
   created_at: "2026-12-03T12:00:00Z",
+  trust_level: "VERIFIED" as const,
+  quarantined: false,
 });
 
 const edge = (overrides: Partial<KnowledgeEdge> = {}): KnowledgeEdge => ({
@@ -47,6 +49,8 @@ const edge = (overrides: Partial<KnowledgeEdge> = {}): KnowledgeEdge => ({
   provenance: { epistemic_level: "FORMALLY_VERIFIED" },
   confidence: null,
   created_at: "2026-12-03T12:00:00Z",
+  trust_level: "VERIFIED",
+  quarantined: false,
   ...overrides,
 });
 

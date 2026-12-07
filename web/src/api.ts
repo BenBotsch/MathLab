@@ -406,7 +406,14 @@ export interface KnowledgeObject {
   proof_artifact_id: string | null;
   verification_status: VerificationStatus;
   created_at: string;
+  /** Server-derived trust level (F-10.04): `VERIFIED` for verified objects, else `PLAUSIBLE`. */
+  trust_level: TrustLevel;
+  /** True for every object below `VERIFIED`; set by the server, never by the client. */
+  quarantined: boolean;
 }
+
+/** The three trust levels of a knowledge entry (`TrustLevel`, ARCH §11.2, F-10.04). */
+export type TrustLevel = "VERIFIED" | "PLAUSIBLE" | "SIMILAR";
 
 /** One typed relation (`KnowledgeEdge`, ARCH §11.2, F-10.02); only the fields the view shows. */
 export interface KnowledgeEdge {
@@ -420,6 +427,10 @@ export interface KnowledgeEdge {
   provenance: { epistemic_level: string };
   confidence?: number | null;
   created_at: string;
+  /** `SIMILAR` for `SIMILAR_TO`, else `VERIFIED` or `PLAUSIBLE` by status; set by the server. */
+  trust_level: TrustLevel;
+  /** True for every edge below `VERIFIED`, including every `SIMILAR_TO` edge. */
+  quarantined: boolean;
 }
 
 /** `GET /knowledge-graph` (`KnowledgeGraph`, F-21.01). */

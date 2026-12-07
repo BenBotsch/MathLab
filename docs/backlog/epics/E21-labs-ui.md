@@ -31,7 +31,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.09 | Problem Explorer | `ready` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
-| F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `todo` | P1 | M2 |
+| F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 
 ## Features
 
@@ -161,11 +161,11 @@ Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz
 
 ### F-21.12 Web-Vertrag des Wissensobjekts nachziehen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-21.01
 - Quelle: UI §6
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/api.ts`: neuer Typ `TrustLevel` (`VERIFIED`, `PLAUSIBLE`, `SIMILAR`). `KnowledgeObject` und `KnowledgeEdge` enthalten `trust_level` und `quarantined` wie in `docs/reference/openapi-v1.json`, beide werden nur vom Server gesetzt. `KnowledgeEdge` war von derselben Abweichung betroffen und ist mit nachgezogen, sonst bliebe der Vertragstest rot. `web/src/api.test.ts` prüft beide Felder für Objekt und Kante, die Fixtures in `web/src/knowledgeGraph.test.tsx` enthalten sie. Die Ansicht zeigt die Felder noch nicht an, das gehört nicht zum Kriterium. `pnpm format:check`, `pnpm typecheck`, `pnpm build` und `pnpm check-pins` grün. `pnpm test`: 34 Dateien, 389 passed. Python unverändert.
 
 Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die Felder `trust_level` und `quarantined`. Der Typ in `web/src/api.ts` und der Vertragstest in `web/src/api.test.ts` kennen sie nicht, deshalb schlägt `pnpm test` fehl. Beim Arbeiten an F-18.06 aufgefallen.
 
-- [ ] `pnpm test` läuft ohne Fehler, der Typ `KnowledgeObject` enthält beide Felder.
+- [x] `pnpm test` läuft ohne Fehler, der Typ `KnowledgeObject` enthält beide Felder.

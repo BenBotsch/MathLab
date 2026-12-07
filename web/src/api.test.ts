@@ -70,6 +70,8 @@ describe("contract with openapi-v1.json", () => {
       "proof_artifact_id",
       "verification_status",
       "created_at",
+      "trust_level",
+      "quarantined",
     ];
     expect(fields("KnowledgeObject").sort()).toEqual([...object].sort());
     const edge: (keyof KnowledgeEdge)[] = [
@@ -83,6 +85,8 @@ describe("contract with openapi-v1.json", () => {
       "provenance",
       "confidence",
       "created_at",
+      "trust_level",
+      "quarantined",
     ];
     expect(fields("KnowledgeEdge").sort()).toEqual([...edge].sort());
     expect(fields("Provenance")).toContain("epistemic_level");
