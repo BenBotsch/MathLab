@@ -1,6 +1,6 @@
 # ruff: noqa: RUF001  (Lean notation)
 
-"""Strategy Agents (F-07.07).
+"""Strategy Agents (F-07.07) and executable method strategies (F-06.03).
 
 The Lean test needs the Lean image (``MATHLAB_TEST_LEAN_IMAGE``).
 """
@@ -25,10 +25,15 @@ from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.strategy_agents import (
     ACTION_KIND,
+    ALGEBRA_METHOD,
+    CONTRADICTION_METHOD,
+    INDUCTION_METHOD,
+    PORTFOLIOS,
     InductionAgent,
     StrategyAgent,
     UnsupportedStatementError,
     induction_obligations,
+    strategy_agents,
 )
 from mathlab.tactic_generator import VERIFICATION_AGENT
 from mathlab.verification_agent import VerificationAgent
@@ -318,3 +323,131 @@ def test_induction_agent_proves_the_reference_example_in_lean(tmp_path: Path) ->
     assert not sink.of("proof.step.rejected")
     discovered = [d["lemma_id"] for d in sink.of("lemma.discovered")]
     assert sorted(v["lemma_id"] for v in sink.of("lemma.verified")) == sorted(discovered)
+
+
+class Prompts:
+    """Model that answers ``by ring`` and keeps every prompt."""
+
+    def __init__(self) -> None:
+        self._inner = FakeModelAdapter(["by ring"])
+        self.prompts: list[str] = []
+
+    @property
+    def info(self) -> EngineInfo:
+        return self._inner.info
+
+    async def complete(self, request: ModelRequest, ctx: RequestContext) -> ModelCall:
+        self.prompts.append(request.prompt)
+        return await self._inner.complete(request, ctx)
+
+
+def test_portfolio_candidates_are_tried_before_the_model_without_feedback() -> None:
+    verifier, stub = ScriptedVerifier("by ring"), VerificationStub()
+    model = Prompts()
+    agent = StrategyAgent(
+        method("proof.algebra.manipulation"),
+        model,
+        verifier,
+        model_name="claude-haiku-5-5",
+        max_proposals=1,
+        tactics={"proof": ("by simp", "by norm_num")},
+        clock=lambda: NOW,
+    )
+    status, sink = execute({"algebra": agent, VERIFICATION_AGENT: stub}, task("a1", "algebra"))
+    assert status is RunStatus.COMPLETED
+    proposed = sink.of("proof.step.proposed")
+    assert [p["tactic"] for p in proposed] == ["by simp", "by norm_num", "by ring"]
+    # Candidates cost no model call; the model still gets its full proposal budget.
+    assert [p["raw_response"] for p in proposed[:2]] == ["", ""]
+    assert len(sink.of("proof.step.rejected")) == 2
+    (prompt,) = model.prompts
+    assert "failed with" not in prompt
+    assert [t.input["proof_code"] for t in stub.tasks] == ["by ring"]
+    assert "candidates" not in stub.tasks[0].input
+
+
+def test_an_accepted_candidate_skips_the_model() -> None:
+    stub = VerificationStub()
+    model = BothStarted()
+    agent = StrategyAgent(
+        method("proof.algebra.manipulation"),
+        model,
+        ScriptedVerifier("by ring"),
+        model_name="claude-haiku-5-5",
+        tactics={"proof": ("by ring",)},
+        clock=lambda: NOW,
+    )
+    status, sink = execute({"algebra": agent, VERIFICATION_AGENT: stub}, task("a2", "algebra"))
+    assert status is RunStatus.COMPLETED
+    assert [p["raw_response"] for p in sink.of("proof.step.proposed")] == [""]
+    assert model.started == 0
+
+
+def test_strategy_agents_builds_the_three_executable_methods() -> None:
+    registry = MethodRegistry()
+    registry.load_directory(Path(__file__).parents[1] / "src" / "mathlab" / "methods")
+    agents = strategy_agents(
+        registry,
+        FakeModelAdapter(["by rfl"]),
+        ScriptedVerifier(),
+        model_name="claude-haiku-5-5",
+        lemmas=(LemmaTargets(TOOLCHAIN), ScriptedVerifier()),
+    )
+    assert set(agents) == {INDUCTION_METHOD, ALGEBRA_METHOD, CONTRADICTION_METHOD}
+    assert isinstance(agents[INDUCTION_METHOD], InductionAgent)
+    assert {a.method.category for a in agents.values()} == {
+        "induction",
+        "algebra",
+        "contradiction",
+    }
+    assert set(PORTFOLIOS[INDUCTION_METHOD]) == {"base_case", "induction_step"}
+
+
+@pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+@pytest.mark.parametrize(
+    ("method_id", "golden_id"),
+    [(INDUCTION_METHOD, "g09"), (ALGEBRA_METHOD, "g01"), (CONTRADICTION_METHOD, "g20")],
+)
+def test_each_strategy_proves_its_golden_task_in_lean(
+    tmp_path: Path, method_id: str, golden_id: str
+) -> None:
+    """F-06.03: each method closes one golden task from its portfolio, checked by Lean."""
+    assert IMAGE is not None
+    statement = next(t for t in load_golden().tasks if t.id == golden_id).lean_statement
+    target = confirmed(statement)
+    lemmas = LemmaTargets(TOOLCHAIN)
+    lemma_checker = LeanChecker(IMAGE, targets=lemmas.get)
+    main_checker = LeanChecker(IMAGE, targets={target.id: target}.get)
+    registry = MethodRegistry()
+    registry.load_directory(Path(__file__).parents[1] / "src" / "mathlab" / "methods")
+    agent = strategy_agents(
+        registry,
+        FakeModelAdapter(["by rfl"]),
+        main_checker,
+        model_name="claude-haiku-5-5",
+        lemmas=(lemmas, lemma_checker),
+        max_proposals=1,
+        clock=lambda: NOW,
+    )[method_id]
+    verifier = VerificationAgent(
+        main_checker,
+        FileSystemArtifactStore(tmp_path / "artifacts"),
+        lemma_checker=lemma_checker,
+        clock=lambda: NOW,
+    )
+    status, sink = execute(
+        {"strategy": agent, VERIFICATION_AGENT: verifier}, task(golden_id, "strategy", statement)
+    )
+    assert status is RunStatus.COMPLETED
+    (message,) = (
+        p["message"]
+        for p in sink.of("agent.result.reported")
+        if p["message"]["agent"] == "strategy"
+    )
+    assert message["status"] == "PARTIAL_SUCCESS", message
+    assert all(p["raw_response"] == "" for p in sink.of("proof.step.proposed"))
+    if method_id == INDUCTION_METHOD:
+        discovered = [d["lemma_id"] for d in sink.of("lemma.discovered")]
+        assert sorted(v["lemma_id"] for v in sink.of("lemma.verified")) == sorted(discovered)
+    else:
+        assert sink.of("proof.step.verified")

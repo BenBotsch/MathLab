@@ -1,0 +1,23 @@
+method:
+  id: proof.contradiction
+  version: 1.0
+  category: contradiction
+  applicable_to:
+    - existence_statements
+    - negated_statements
+    - irrationality_statements
+  preconditions:
+    - classical_logic_available
+  strategy:
+    - assume_negation
+    - push_negation_inward
+    - derive_contradiction
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - no_contradiction_found
+    - negation_not_usable
+  feedback:
+    - remaining_obligations
+    - proof_depth

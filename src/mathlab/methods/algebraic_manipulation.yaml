@@ -1,0 +1,21 @@
+method:
+  id: proof.algebra.manipulation
+  version: 1.0
+  category: algebra
+  applicable_to:
+    - polynomial_identities
+    - ring_equations
+  preconditions:
+    - commutative_ring_available
+  strategy:
+    - normalize_both_sides
+    - compare_normal_forms
+  tools:
+    - lean4
+    - sympy
+  failure_types:
+    - normal_forms_differ
+    - not_a_ring_identity
+  feedback:
+    - remaining_obligations
+    - computational_cost

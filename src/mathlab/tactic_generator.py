@@ -75,6 +75,8 @@ class TacticInput(BaseModel):
     goal: str | None = None
     proof_node_id: UUID | None = None
     kind: ObligationKind = ObligationKind.STEP
+    candidates: tuple[str, ...] = ()
+    """Fixed Lean proofs tried first, without a model call and outside ``max_proposals``."""
 
 
 def extract_proof(text: str) -> str:
@@ -103,6 +105,10 @@ class _Progress:
     feedback: str | None = None
     pending: tuple[UUID, str] | None = None
     """A proposal already written as ``proof.step.proposed`` but not yet judged."""
+    tried: int = 0
+    """How many portfolio candidates were proposed."""
+    candidate: bool = False
+    """Whether ``pending`` is a portfolio candidate rather than a model reply."""
     node: UUID | None = None
     """The proof node the task works on, once known or written."""
 
@@ -171,8 +177,34 @@ class TacticGenerator:
         node = progress.node
         if self._attempts is not None:
             self._attempts.start(ctx, data.attempt_id, data.statement_id, self._config)
-        while progress.proposals < self.max_proposals or progress.pending is not None:
-            if progress.pending is None:
+        while (
+            progress.proposals < self.max_proposals
+            or progress.pending is not None
+            or progress.tried < len(data.candidates)
+        ):
+            if progress.pending is None and progress.tried < len(data.candidates):
+                # A portfolio candidate costs no model call; a rejection moves on to the
+                # next one without feedback and without spending a proposal.
+                await ctx.checkpoint()
+                proof = data.candidates[progress.tried]
+                step_id = uuid4()
+                ctx.emit(
+                    "proof.step.proposed",
+                    ProofStepProposed(
+                        step_id=step_id,
+                        attempt_id=data.attempt_id,
+                        tactic=proof,
+                        state_before_fingerprint=fingerprint(goal),
+                        raw_response="",
+                        sources=(),
+                        library_references=(),
+                    ),
+                    proof_node_id=node,
+                )
+                progress.tried += 1
+                progress.candidate = True
+                progress.pending = (step_id, proof)
+            elif progress.pending is None:
                 await ctx.checkpoint()
                 with ctx.tool(Tool.MODEL_COMPLETE):
                     call = await self._model.complete(
@@ -208,6 +240,7 @@ class TacticGenerator:
                     proof_node_id=node,
                 )
                 progress.proposals += 1
+                progress.candidate = False
                 progress.pending = (step_id, proof)
             step_id, proof = progress.pending
             await ctx.checkpoint()
@@ -231,7 +264,7 @@ class TacticGenerator:
                         agent_id=VERIFICATION_AGENT,
                         workflow_step=WorkflowStep.RECORD_PROGRESS,
                         input={
-                            **task.input,
+                            **{k: v for k, v in task.input.items() if k != "candidates"},
                             # A lemma is identified by its node (F-08.14), a step by its id.
                             "step_id": str(node if data.kind is ObligationKind.LEMMA else step_id),
                             "proof_code": proof,
@@ -253,6 +286,9 @@ class TacticGenerator:
                 ),
                 proof_node_id=node,
             )
+            if progress.candidate:
+                progress.feedback = None
+                continue
             decision = decide(failure_class, progress.proposals - 1, self.max_proposals - 1)
             if decision.response is not Response.REPAIR:
                 del self._progress[task.task_id]
@@ -263,7 +299,7 @@ class TacticGenerator:
                 )
                 self._finish(ctx, data.attempt_id, reason, 1)
                 return self._message(task, AgentResultStatus.FAILURE, 1, decision.next_action)
-        # Only reached by a rerun after a pause that hit the limit with nothing pending.
+        # Reached when the candidates ran out and the proposal limit was already spent.
         del self._progress[task.task_id]
         self._finish(ctx, data.attempt_id, "proposals_exhausted", 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "change strategy")

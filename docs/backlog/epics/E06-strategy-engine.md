@@ -22,8 +22,8 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | --- | --- | --- | --- | --- |
 | F-06.01 | Schema für Methodendefinitionen | `done` | P0 | M2 |
 | F-06.02 | Methodenregistry | `done` | P0 | M2 |
-| F-06.03 | Drei ausführbare Methodenstrategien | `ready` | P0 | M2 |
-| F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
+| F-06.03 | Drei ausführbare Methodenstrategien | `done` | P0 | M2 |
+| F-06.04 | Vollständiger Methodenkatalog | `ready` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
 | F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `todo` | P1 | M4 |
@@ -92,20 +92,20 @@ Laden, Versionieren und Abfragen von Methoden nach Kategorie, Anwendbarkeit und 
 
 ### F-06.03 Drei ausführbare Methodenstrategien
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-06.02, F-07.07
 - Quelle: ARCH §19 (Phase 2, „mindestens drei unterschiedliche Methodenstrategien“), §22 (Schritt 7)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Auswahl vom Benutzer bestätigt: Induktion, algebraische Umformung, Widerspruch. Neue Katalogdefinitionen `src/mathlab/methods/algebraic_manipulation.yaml` (`proof.algebra.manipulation`) und `contradiction.yaml` (`proof.contradiction`). Der `TacticGenerator` nimmt im Eingang `candidates` an: ein festes Taktikportfolio, das vor dem Modell geprüft wird. Kandidaten kosten keinen Modellaufruf (`raw_response` leer), zählen nicht gegen `max_proposals`, und ihre Ablehnung geht nicht als Rückmeldung in den Modellprompt ein. `StrategyAgent` erhält `tactics` (Teil → Kandidaten). `PORTFOLIOS` und `strategy_agents(registry, …)` in `src/mathlab/strategy_agents.py` bauen die drei Strategien aus dem Katalog. Tests in `tests/test_strategy_agents.py`: Portfolio vor dem Modell ohne Rückmeldung, angenommener Kandidat ohne Modellaufruf, Fabrik mit drei Methoden, außerdem `test_each_strategy_proves_its_golden_task_in_lean` mit Lean-Image für g09 (Induktion, Anfang und Schritt als `lemma.verified`), g01 (Algebra, `by ring`) und g20 (Widerspruch über `Nat.exists_infinite_primes`): 4 bestanden in 200 s, zusammen mit dem Odd-Sum-Test aus F-07.07. `tests/test_method_registry.py` erwartet jetzt drei Katalogeinträge. `ruff format`, `ruff check`, `mypy src` grün, `pytest` 1766 bestanden, 111 übersprungen ohne Lean-Image. Kriterium 3 ist Gegenstand von F-11.10, das von F-06.03 abhängt. Es wird hier nicht abgehakt, sondern ist mit F-11.10 jetzt `ready`.
 
 Drei Methoden werden als ausführbare Strategien mit Lean-Taktiken umgesetzt. Die Quelle legt die drei Methoden nicht fest. Vorschlag des Backlogs ist vollständige Induktion, algebraische Umformung und Widerspruchsbeweis, weil die ersten beiden das Referenzbeispiel aus ARCH §15 abdecken.
 
-- [ ] Die Auswahl der drei Methoden ist vor Beginn bestätigt oder geändert.
-- [ ] Jede der drei Methoden löst mindestens eine Golden-Aufgabe.
+- [x] Die Auswahl der drei Methoden ist vor Beginn bestätigt oder geändert.
+- [x] Jede der drei Methoden löst mindestens eine Golden-Aufgabe.
 - [ ] Die drei Strategien werden bei festem Budget verglichen (F-11.10).
 
 ### F-06.04 Vollständiger Methodenkatalog
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-06.03
 - Quelle: ARCH §5.1
 - Bearbeiter: offen · Nachweise: offen

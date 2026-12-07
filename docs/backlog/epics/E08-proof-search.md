@@ -29,7 +29,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
-| F-08.10 | Alternative Beweise und Methodendiversität | `todo` | P1 | M2 |
+| F-08.10 | Alternative Beweise und Methodendiversität | `ready` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
@@ -155,7 +155,7 @@ Monte-Carlo-Baumsuche und HyperTree Proof Search mit gelernter Policy und Value-
 
 ### F-08.10 Alternative Beweise und Methodendiversität
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.06, F-06.03
 - Quelle: ARCH §3.1, §3.3 (`ALTERNATIVE_PROOF`), §7.4 (Schritt 2), §15
 - Bearbeiter: offen · Nachweise: offen

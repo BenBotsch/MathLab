@@ -29,12 +29,17 @@ kept per task, so a rerun opens no second branch and proves no part again.
 
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement`` and
 ``attempt_id``; optional ``branch_id`` and ``parent_branch_id``.
+
+Executable strategies (F-06.03): :func:`strategy_agents` builds induction, algebraic manipulation
+and contradiction from the method catalogue. Each part first tries a fixed tactic portfolio
+(:data:`PORTFOLIOS`) without a model call; only when every candidate fails does the model propose.
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -50,6 +55,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.engines.obligations import ObligationKind
 from mathlab.lemmas import LemmaTargets
+from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask
@@ -58,6 +64,9 @@ from mathlab.tactic_generator import SYSTEM_PROMPT, TacticGenerator
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "strategy-agent-v1"
+INDUCTION_METHOD = "proof.induction.natural_numbers"
+ALGEBRA_METHOD = "proof.algebra.manipulation"
+CONTRADICTION_METHOD = "proof.contradiction"
 ACTION_KIND = "METHOD"
 """``action_kind`` of the expansion that holds a method's obligations."""
 
@@ -245,11 +254,14 @@ class StrategyAgent:
         timeout_seconds: float = 300.0,
         lemmas: tuple[LemmaTargets, VerificationEngine] | None = None,
         imports: Sequence[str] = ("Mathlib",),
+        tactics: Mapping[str, Sequence[str]] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.method = method
         self._lemmas = None if lemmas is None else lemmas[0]
         self._imports = tuple(imports)
+        self._tactics = {part: tuple(proofs) for part, proofs in (tactics or {}).items()}
+        """Portfolio per part (``proof`` or an obligation's part), tried before the model."""
         self._clock = clock
         prompt = (
             f"{SYSTEM_PROMPT} Use the proof method {method.id} ({method.category}) with the "
@@ -401,7 +413,12 @@ class StrategyAgent:
                 task_id=f"{task.task_id}-{suffix}",
                 agent_id=task.agent_id,
                 workflow_step=task.workflow_step,
-                input={**target, "attempt_id": str(data.attempt_id), "proof_node_id": str(node)},
+                input={
+                    **target,
+                    "attempt_id": str(data.attempt_id),
+                    "proof_node_id": str(node),
+                    "candidates": list(self._tactics.get(suffix, ())),
+                },
             ),
             ctx,
         )
@@ -415,8 +432,63 @@ class InductionAgent(StrategyAgent):
         return (split.base, split.step)
 
 
+PORTFOLIOS: dict[str, dict[str, tuple[str, ...]]] = {
+    INDUCTION_METHOD: {
+        "base_case": ("by simp", "by norm_num", "by decide"),
+        "induction_step": (
+            "by\n  rw [Finset.sum_range_succ, mul_add, ih]\n  ring",
+            "by\n  rw [Finset.sum_Icc_succ_top (by omega), ih,"
+            " show 2 * (m + 1) - 1 = 2 * m + 1 by omega]\n  ring",
+        ),
+    },
+    ALGEBRA_METHOD: {"proof": ("by ring", "by ring_nf", "by\n  field_simp\n  ring")},
+    CONTRADICTION_METHOD: {
+        "proof": (
+            "by\n  intro n\n  by_contra h\n  push_neg at h\n"
+            "  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes n\n"
+            "  exact h p hp hprime",
+            "by\n  by_contra h\n  push_neg at h\n  simp_all",
+        ),
+    },
+}
+"""Fixed tactic portfolios per method and part, tried before the model is asked."""
+
+
+def strategy_agents(
+    registry: MethodRegistry,
+    model: ModelAdapter,
+    verifier: VerificationEngine,
+    *,
+    model_name: str,
+    lemmas: tuple[LemmaTargets, VerificationEngine],
+    **options: Any,
+) -> dict[str, StrategyAgent]:
+    """The three executable method strategies, keyed by method id (F-06.03)."""
+    kinds: dict[str, type[StrategyAgent]] = {
+        INDUCTION_METHOD: InductionAgent,
+        ALGEBRA_METHOD: StrategyAgent,
+        CONTRADICTION_METHOD: StrategyAgent,
+    }
+    return {
+        method_id: kind(
+            registry.get(method_id),
+            model,
+            verifier,
+            model_name=model_name,
+            lemmas=lemmas,
+            tactics=PORTFOLIOS[method_id],
+            **options,
+        )
+        for method_id, kind in kinds.items()
+    }
+
+
 __all__ = [
     "ACTION_KIND",
+    "ALGEBRA_METHOD",
+    "CONTRADICTION_METHOD",
+    "INDUCTION_METHOD",
+    "PORTFOLIOS",
     "InductionAgent",
     "InductionObligations",
     "Obligation",
@@ -424,4 +496,5 @@ __all__ = [
     "StrategyInput",
     "UnsupportedStatementError",
     "induction_obligations",
+    "strategy_agents",
 ]

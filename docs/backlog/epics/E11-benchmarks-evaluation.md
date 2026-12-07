@@ -29,7 +29,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
-| F-11.10 | Strategievergleich bei festem Budget | `todo` | P0 | M2 |
+| F-11.10 | Strategievergleich bei festem Budget | `ready` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
@@ -183,7 +183,7 @@ CostPerProof als gesamter Rechenaufwand geteilt durch die Zahl formal gelöster 
 
 ### F-11.10 Strategievergleich bei festem Budget
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-11.03, F-06.03
 - Quelle: ARCH §19 (Phase 2, Akzeptanz), §16.4, §22 (Schritt 7)
 - Bearbeiter: offen · Nachweise: offen
