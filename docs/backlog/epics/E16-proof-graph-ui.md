@@ -27,7 +27,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `ready` | P1 | M2 |
-| F-16.08 | Vergleich alternativer Beweise | `todo` | P1 | M2 |
+| F-16.08 | Vergleich alternativer Beweise | `ready` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
@@ -138,7 +138,7 @@ Kontextmenü mit neuer Strategie, Priorität ändern, Agent zuweisen und neuer E
 
 ### F-16.08 Vergleich alternativer Beweise
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.03, F-08.10
 - Quelle: UI §4.4 (Vergleich), §20 (Stufe 2, Kriterium 2)
 - Bearbeiter: offen · Nachweise: offen

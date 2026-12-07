@@ -220,13 +220,28 @@ def _sample(
     clock: Callable[[], datetime],
     monotonic: Callable[[], float],
 ) -> Sample:
+    return execute(agent, target, verifier, budget, label, attempt_id, clock, monotonic)[0]
+
+
+def execute(
+    agent: StrategyAgent,
+    target: ConfirmedStatement,
+    verifier: Agent,
+    budget: AttemptBudget,
+    label: str,
+    attempt_id: UUID,
+    clock: Callable[[], datetime],
+    monotonic: Callable[[], float],
+    mode: OperatingMode = OperatingMode.BLIND_REDISCOVERY,
+) -> tuple[Sample, list[EventEnvelope]]:
+    """One orchestrator run of ``agent`` with ``verifier`` in ``mode``: its sample and events."""
     # Two parts of an induction each get the proposal limit, so the run limit allows both.
     run = Run(
         id=uuid4(),
         version=1,
         created_at=clock(),
         problem_id=target.problem_id,
-        mode=OperatingMode.BLIND_REDISCOVERY,
+        mode=mode,
         budget=RunBudget(
             max_model_calls=2 * budget.model_calls + 1,
             max_tokens=budget.tokens,
@@ -248,7 +263,7 @@ def _sample(
     began = monotonic()
     asyncio.run(Orchestrator(run, sink, agents, clock=clock).execute([start]))
     base = sample_from_events(target.problem_id, budget, sink.events, monotonic() - began)
-    return outcome(sink.events, base)
+    return outcome(sink.events, base), list(sink.events)
 
 
 _SYMBOL = {SampleOutcome.SOLVED: "gelöst", SampleOutcome.FAILED: "—"}

@@ -1,0 +1,53 @@
+{
+  "problem_id": "72a8af8f-a0a1-4368-9d93-d4f3e89378cd",
+  "statement_hash": "sha256:580ff2171156a8a2317e0ca5b92f169e397536a0471bc354e5253f19b61244db",
+  "created_at": "2026-12-07T20:30:34.088363Z",
+  "mode": "ALTERNATIVE_PROOF",
+  "first_method": null,
+  "routes": [
+    {
+      "method": "proof.algebra.manipulation",
+      "proofs": [
+        "by\n  have split : ∑ k ∈ Finset.Icc 1 n, (2 * k - 1) + ∑ k ∈ Finset.Icc 1 n, 1 =\n      2 * ∑ k ∈ Finset.Icc 1 n, k := by\n    rw [← Finset.sum_add_distrib, Finset.mul_sum]\n    exact Finset.sum_congr rfl fun k hk => by\n      have := (Finset.mem_Icc.mp hk).1\n      omega\n  have gauss := Finset.sum_range_id_mul_two (n + 1)\n  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)] at gauss\n  simp at gauss split\n  have e : Finset.Icc 1 n = Finset.Ico 1 (n + 1) := rfl\n  rw [e] at split ⊢\n  nlinarith"
+      ],
+      "structure": [
+        "have",
+        "rw",
+        "exact",
+        "have",
+        "omega",
+        "have",
+        "rw",
+        "omega",
+        "simp",
+        "have",
+        "rw",
+        "nlinarith"
+      ]
+    },
+    {
+      "method": "proof.induction.natural_numbers",
+      "proofs": [
+        "by simp",
+        "by\n  rw [Finset.sum_Icc_succ_top (by omega), ih, show 2 * (m + 1) - 1 = 2 * m + 1 by omega]\n  ring"
+      ],
+      "structure": [
+        "simp",
+        "rw",
+        "omega",
+        "omega",
+        "ring"
+      ]
+    }
+  ],
+  "unproved": [
+    "proof.contradiction"
+  ],
+  "diversity": {
+    "version": "method-structure-v1",
+    "routes": 2,
+    "methods": 2,
+    "structures": 2,
+    "mean_distance": 1.0
+  }
+}

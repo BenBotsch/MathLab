@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-324 Features in 26 Epics. Erledigt sind 190 von 324.
+324 Features in 26 Epics. Erledigt sind 195 von 324.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 88 |
-| `ready` | 41 |
+| `todo` | 84 |
+| `ready` | 44 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 194 |
+| `done` | 195 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -30,7 +30,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 7/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
-| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 10 | 1 | `in-progress` | 13/16 |
+| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 10 | 1 | `in-progress` | 14/16 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 8/16 |
@@ -55,7 +55,10 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-08.10](epics/E08-proof-search.md#f-0810-alternative-beweise-und-methodendiversität) | Alternative Beweise und Methodendiversität | P1 | M2 |
+| [F-11.14](epics/E11-benchmarks-evaluation.md#f-1114-evaluation-engine-für-beweisvergleiche) | Evaluation Engine für Beweisvergleiche | P1 | M2 |
+| [F-11.15](epics/E11-benchmarks-evaluation.md#f-1115-referenzbeispiel-getrennte-beweiswege-und-beobachtung) | Referenzbeispiel: getrennte Beweiswege und Beobachtung | P1 | M2 |
+| [F-16.08](epics/E16-proof-graph-ui.md#f-1608-vergleich-alternativer-beweise) | Vergleich alternativer Beweise | P1 | M2 |
+| [F-17.07](epics/E17-inspector.md#f-1707-alternative-fortsetzungen-und-methoden) | Alternative Fortsetzungen und Methoden | P1 | M2 |
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
@@ -110,7 +113,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 32 | 2 | 28 | 2 |
+| [M2](ROADMAP.md#m2) | 28 | 2 | 24 | 2 |
 | [M3](ROADMAP.md#m3) | 9 | 2 | 7 | 0 |
 | [M4](ROADMAP.md#m4) | 11 | 0 | 11 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

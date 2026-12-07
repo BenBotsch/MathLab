@@ -29,7 +29,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
-| F-08.10 | Alternative Beweise und Methodendiversität | `ready` | P1 | M2 |
+| F-08.10 | Alternative Beweise und Methodendiversität | `done` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
@@ -155,15 +155,15 @@ Monte-Carlo-Baumsuche und HyperTree Proof Search mit gelernter Policy und Value-
 
 ### F-08.10 Alternative Beweise und Methodendiversität
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.06, F-06.03
 - Quelle: ARCH §3.1, §3.3 (`ALTERNATIVE_PROOF`), §7.4 (Schritt 2), §15
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/alternative_proofs.py`: `find_alternatives` lässt nach einem ersten Beweis jede andere ausführbare Methodenstrategie (F-06.03) in einem eigenen Orchestrator-Run im Modus `ALTERNATIVE_PROOF` mit dem Verification Agent laufen. Ein Beweisweg zählt nur, wenn E04 das Ziel (`proof.step.verified`) oder jedes Teilziel der Methode (`lemma.verified` zu jedem `lemma.discovered`) bestätigt hat. Diversitätsmaß `method-structure-v1`: Ein Weg hat eine Methode und eine Struktur, die Folge der Taktiknamen der verifizierten Skripte ohne Bezeichner, Terme, Lemmanamen und Layout. Der Abstand zweier Wege ist 0, wenn beide gleich sind, 0,5 bei einem Unterschied und 1 bei zwei. Ein reiner Textunterschied ergibt also 0 (ARCH §3.3). `DiversityMeasure` speichert die Anzahl der Wege, Methoden und Strukturen sowie den mittleren paarweisen Abstand. `AlternativeProofReport` wird als JSON gespeichert. `src/mathlab/strategy_agents.py`: Das Algebra-Portfolio enthält den algebraischen Odd-Sum-Beweis nach ARCH §15.2 (∑(2k−1) + n = 2∑k, Gauß-Summe über `Finset.sum_range_id_mul_two`). `strategy_comparison.execute` liefert Sample und Events und nimmt den Betriebsmodus entgegen. Bericht: `benchmarks/reports/alternative-proofs-m2/g08.json` mit Lean v4.36.0. Für g08 sind ein algebraischer Weg (Struktur `have, rw, exact, …, nlinarith`) und ein induktiver Weg (`simp` | `rw, omega, omega, ring`) verifiziert, der Widerspruch bleibt ohne Weg. Ergebnis: 2 Methoden, 2 Strukturen, mittlerer Abstand 1,0. Tests: `tests/test_alternative_proofs.py` deckt Struktur unter Umbenennung und Umformatierung, Abstand, Maß für 0, 1 und 3 Wege, beide g08-Wege, den JSON-Roundtrip, das Auslassen der ersten Methode und eine nur halb verifizierte Induktion ab, die kein Weg ist. Dazu kommt der Lean-Test `test_both_odd_sum_routes_are_verified_in_lean` (1 passed, 182 s). `ruff format`, `ruff check` und `mypy src` ohne Befund. `pytest`: 1777 passed, 112 skipped. Abgrenzung: Das Maß wird als Bericht gespeichert, nicht als Event; F-11.14 und F-16.08 bauen darauf auf.
 
 Nach einem ersten Beweis werden weitere unabhängige Beweise mit anderen Methoden gesucht. Diversität wird über Methoden und Struktur gemessen, unterschiedliche Texte gelten nicht automatisch als andere Beweise (UI §12.2).
 
-- [ ] Für die Odd-Sum-Aufgabe werden der algebraische und der induktive Beweisweg gefunden und verifiziert (F-11.15).
-- [ ] Ein Diversitätsmaß ist definiert und wird gespeichert.
+- [x] Für die Odd-Sum-Aufgabe werden der algebraische und der induktive Beweisweg gefunden und verifiziert (F-11.15).
+- [x] Ein Diversitätsmaß ist definiert und wird gespeichert.
 
 ### F-08.11 Evolutionäre Suche und Counterexample-Guided Search
 

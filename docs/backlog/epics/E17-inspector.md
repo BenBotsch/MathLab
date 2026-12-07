@@ -26,7 +26,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.04 | Verifikations- und Axiomreport | `done` | P0 | M1 |
 | F-17.05 | Lemma-Provenienz und Crosslinks | `done` | P0 | M1 |
 | F-17.06 | Versionen, Ressourcen und Retries | `done` | P1 | M1 |
-| F-17.07 | Alternative Fortsetzungen und Methoden | `todo` | P1 | M2 |
+| F-17.07 | Alternative Fortsetzungen und Methoden | `ready` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
@@ -104,7 +104,7 @@ Agent, Modell und Toolversionen, verbrauchte Ressourcen und Anzahl lokaler Retri
 
 ### F-17.07 Alternative Fortsetzungen und Methoden
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.01, F-08.10
 - Quelle: UI §7.1 (Punkt 9), §21 (Epic UI-04)
 - Bearbeiter: offen · Nachweise: offen

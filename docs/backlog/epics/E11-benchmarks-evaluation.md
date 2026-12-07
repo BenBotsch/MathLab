@@ -33,8 +33,8 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
-| F-11.14 | Evaluation Engine für Beweisvergleiche | `todo` | P1 | M2 |
-| F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `todo` | P1 | M2 |
+| F-11.14 | Evaluation Engine für Beweisvergleiche | `ready` | P1 | M2 |
+| F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `ready` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
 
 ## Features
@@ -228,7 +228,7 @@ TheoremBench für Hilfssatzabhängigkeiten, MathAdv für Robustheit gegenüber U
 
 ### F-11.14 Evaluation Engine für Beweisvergleiche
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.10, F-09.05
 - Quelle: ARCH §4.1 (Experiment/Evaluation Engine), §15.5 (Schritt 7), §7.4 (Schritt 2), §10.1 (Beweisqualität); ProofRank in ARCH §2.4
 - Bearbeiter: offen · Nachweise: offen
@@ -240,7 +240,7 @@ Vergleicht mehrere Beweise derselben Aussage nach Korrektheit, Beweislänge, Rec
 
 ### F-11.15 Referenzbeispiel: getrennte Beweiswege und Beobachtung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.04, F-08.10, F-05.04
 - Quelle: ARCH §15.1 bis §15.3, §19 (Phase 2)
 - Bearbeiter: offen · Nachweise: offen

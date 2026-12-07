@@ -441,7 +441,27 @@ PORTFOLIOS: dict[str, dict[str, tuple[str, ...]]] = {
             " show 2 * (m + 1) - 1 = 2 * m + 1 by omega]\n  ring",
         ),
     },
-    ALGEBRA_METHOD: {"proof": ("by ring", "by ring_nf", "by\n  field_simp\n  ring")},
+    ALGEBRA_METHOD: {
+        "proof": (
+            "by ring",
+            "by ring_nf",
+            "by\n  field_simp\n  ring",
+            # ARCH §15.2: sum (2k - 1) = 2 * sum k - n = n(n + 1) - n = n^2 (Gauss sum).
+            "by\n"
+            "  have split : ∑ k ∈ Finset.Icc 1 n, (2 * k - 1) + ∑ k ∈ Finset.Icc 1 n, 1 =\n"
+            "      2 * ∑ k ∈ Finset.Icc 1 n, k := by\n"
+            "    rw [← Finset.sum_add_distrib, Finset.mul_sum]\n"
+            "    exact Finset.sum_congr rfl fun k hk => by\n"
+            "      have := (Finset.mem_Icc.mp hk).1\n"
+            "      omega\n"
+            "  have gauss := Finset.sum_range_id_mul_two (n + 1)\n"
+            "  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)] at gauss\n"
+            "  simp at gauss split\n"
+            "  have e : Finset.Icc 1 n = Finset.Ico 1 (n + 1) := rfl\n"
+            "  rw [e] at split ⊢\n"
+            "  nlinarith",
+        )
+    },
     CONTRADICTION_METHOD: {
         "proof": (
             "by\n  intro n\n  by_contra h\n  push_neg at h\n"
