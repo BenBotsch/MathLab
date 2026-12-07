@@ -27,7 +27,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.05 | Checkpoint und Resume | `done` | P0 | M1 |
 | F-08.06 | Zerlegung und Backtracking | `done` | P1 | M2 |
 | F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
-| F-08.08 | Parallele Kandidaten und Beam Search | `ready` | P1 | M2 |
+| F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `todo` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
@@ -35,6 +35,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
 | F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
+| F-08.16 | Parallele Kandidaten im Search Agent | `ready` | P1 | M2 |
 
 ## Features
 
@@ -131,15 +132,15 @@ Lean-Fehler werden klassifiziert und je nach Fehlerklasse mit der Reaktion aus A
 
 ### F-08.08 Parallele Kandidaten und Beam Search
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.03
 - Quelle: ARCH §8.1, §8.2, §7.2 (Schritt 3); Seed-Prover in ARCH §2.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/parallel_candidates.py`: `ParallelConfig` mit `width` (gleichzeitige Kandidaten, Standard 1 = sequenziell) und `beam_width`. `run_round(produce, config, budget, branch_id)` erzeugt und prüft bis zu `width` Kandidaten gleichzeitig über eine vom Aufrufer gelieferte Funktion (Modellaufruf und Checker). Budget: Es startet nie mehr Kandidaten, als Iterationen im `SearchBudgetController` übrig sind, und ohne Budget keinen. Jeder gestartete Kandidat wird dem Zweig als eine Iteration plus gemeldetem Verbrauch (Modellaufrufe, Tokens) gebucht, ein abgebrochener mit einer Iteration. Jede Buchung erzeugt `budget.updated`. Stoppregel: Sobald der Checker einen Kandidaten annimmt, werden die laufenden abgebrochen. Angenommen heißt nur vom Checker akzeptiert, `VERIFIED` bleibt beim Verification Agent. Beam: Ohne angenommenen Kandidaten behält die Runde die `beam_width` besten abgelehnten nach `score` (niedriger ist besser, Gleichstand nach Index). Diversität: Anteil verschiedener Beweise nach Normalisierung der Leerzeichen. Ergebnisse sind nach Index geordnet und damit unabhängig vom Scheduling. Ein fehlschlagender Kandidat bricht die übrigen ab. Tests: `tests/test_parallel_candidates.py` (9 Tests: Parallelität bis zur Breite mit Zeitnachweis, Stoppregel mit Abbruch, Beam, Budgetbuchung je Kandidat mit `budget.updated`, Begrenzung durch Restbudget und Budgetende, Breite 1, Diversität, falscher Index, Fehler eines Kandidaten). `ruff check`, `ruff format --check` und `mypy src` ohne Befund, `pytest` 1747 bestanden, 107 übersprungen. Abgrenzung: Der `SearchAgent` erzeugt weiterhin einen Kandidaten pro Schritt. Die Einbindung mit Pause, Abbruch und Events je Kandidat ist als F-08.16 erfasst.
 
 Mehrere Kandidaten pro Zustand werden parallel erzeugt und geprüft. Beam Search behält die k besten Zustände. Wegen des Risikos geringer Methodenvielfalt wird die Diversität mitgemessen.
 
-- [ ] Parallelität ist konfigurierbar und im Budget berücksichtigt.
-- [ ] Eine Stoppregel beendet parallele Kandidaten, sobald einer verifiziert ist.
+- [x] Parallelität ist konfigurierbar und im Budget berücksichtigt.
+- [x] Eine Stoppregel beendet parallele Kandidaten, sobald einer verifiziert ist.
 
 ### F-08.09 MCTS und HyperTree Proof Search
 
@@ -224,3 +225,15 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 - [x] Der abgebrochene Modellaufruf und seine Wiederholung nach dem Resume enthalten die Rückmeldung des abgelehnten Beweises.
 - [x] Der genannte Test ist grün.
+
+### F-08.16 Parallele Kandidaten im Search Agent
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-08.08
+- Quelle: ARCH §8.1, §8.2, §7.2 (Schritt 3). Angelegt am 2026-12-07 bei F-08.08.
+- Bearbeiter: offen · Nachweise: offen
+
+`run_round` aus `src/mathlab/parallel_candidates.py` ist noch nicht an den `SearchAgent` angebunden, der pro Schritt einen Kandidaten erzeugt. Die Anbindung muss die Pause- und Abbruchlogik des Agents (F-20.01) erhalten, jeden Kandidaten als eigenen Schritt mit `proof.step.proposed` und gegebenenfalls `proof.step.rejected` schreiben und die Beam-Kandidaten als Rückmeldung in die nächsten Prompts geben. Dabei ist auch eine `SearchPolicy` über `take_ranked` (F-08.12) im Agent einsetzbar zu machen.
+
+- [ ] Ein Run mit `width` > 1 erzeugt parallele Kandidaten; der erste vom Checker angenommene beendet die übrigen.
+- [ ] Pause und Resume während einer parallelen Runde verlieren keinen geschriebenen Schritt und wiederholen keinen bereits geprüften Kandidaten.
