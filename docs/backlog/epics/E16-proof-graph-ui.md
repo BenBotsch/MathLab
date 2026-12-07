@@ -29,7 +29,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.07 | Kontextmenü und Detailaufrufe | `done` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `done` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
-| F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
+| F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `done` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
 | F-16.12 | Aggregierte Updates und Layout im Hintergrund | `todo` | P1 | M2 |
 
@@ -160,14 +160,14 @@ Nur sichtbare Knoten rendern, Teilgraphen standardmäßig zusammenfassen, Level 
 
 ### F-16.10 Priorität und Lösbarkeitsschätzung der Proof-Knoten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.02, F-08.02
 - Quelle: UI §4.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Event `proof.node.assessed` (`ProofNodeAssessed` in `src/mathlab/core/event_types.py`). Es trägt `proof_node_id`, `estimated_solvability` (0..1), `estimator` (wer geschätzt hat, nicht leer) und `basis` (`MODEL_ESTIMATE` oder `HEURISTIC`) und ändert weder Status noch Erkenntnisstufe. Schema `schemas/events/proof.node.assessed.schema.json` und `docs/reference/event-types.md` sind neu generiert. Die Priorität kommt aus dem bestehenden `branch.prioritized` (F-20.03) mit Begründung. `web/src/proofGraph.ts`: `buildProofGraph` sammelt je bekanntem Knoten die letzte Priorität und Schätzung (`assessments`), ungültige Werte und unbekannte Knoten werden ignoriert. `toFlow` übernimmt beide in `FlowNodeData`. `ProofNode.tsx` zeigt „Priorität: hoch/normal/niedrig“ mit Begründung als Tooltip und „Lösbarkeit (Schätzung): ca. N %“ mit Herkunft „(Modell: …)“ bzw. „(Heuristik: …)“. Tests: `tests/core/test_event_types.py` (Beispielpayload, Grenzen 0..1, Schätzer nicht leer), `web/src/proofGraph.test.tsx` (Übernahme aus Events bis in den gerenderten Graphen, letzte Schätzung gilt, Status bleibt unverändert, ungültige Events ignoriert; Anzeige mit Herkunft). `uv run ruff format/check`, `mypy src` ohne Befund, `pytest` 1791 bestanden, 115 übersprungen. `pnpm format:check`, `pnpm typecheck`, `pnpm test` (35 Dateien, 400 Tests), `pnpm build` und `pnpm check-pins` grün. Kein Backend-Teil schreibt das Event bisher; das ist als F-08.17 erfasst. Keine Sichtprüfung im Browser.
 
 Kein Event trägt bisher Priorität oder geschätzte Lösbarkeit eines Knotens. Der Knoten aus F-16.02 zeigt beide Felder, sobald sie geliefert werden. Benötigt wird ein Event oder ein Feld der Projektion, das beide Werte mit Herkunft liefert, und ihre Übernahme in das Viewmodell.
 
-- [ ] Priorität und Lösbarkeit eines Knotens erscheinen nach einem Event im Graphen, die Lösbarkeit als Schätzung gekennzeichnet.
+- [x] Priorität und Lösbarkeit eines Knotens erscheinen nach einem Event im Graphen, die Lösbarkeit als Schätzung gekennzeichnet.
 
 ### F-16.11 Layouts nach Methode, Zeit und Abhängigkeit
 

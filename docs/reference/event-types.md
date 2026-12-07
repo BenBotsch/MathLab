@@ -29,6 +29,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.attempt.finished` | 1 | `ProofAttemptFinished` | `attempt_id`, `state_before_id`?, `state_after_id`?, `generated_lemma_ids`?, `unresolved_goals`?, `duration_ms`, `model_calls`, `input_tokens`, `output_tokens`, `peak_memory_bytes`, `retries`, `stop_reason`, `remaining_budget`, `recommended_next_experiment`, `verified_progress`?, `novelty`?, `estimated_solvability`?, `next_actions`? | An attempt ended; search, resources, stop reason and estimates (ARCH §9.1, §9.2). |
 | `proof.branch.created` | 1 | `ProofBranchCreated` | `branch_id`, `parent_branch_id`? | The search branched. |
 | `proof.goal.created` | 1 | `ProofGoalCreated` | `proof_node_id`, `goal`, `parent_node_id`?, `latex`? | A new (sub)goal appeared in the proof graph. |
+| `proof.node.assessed` | 1 | `ProofNodeAssessed` | `proof_node_id`, `estimated_solvability`, `estimator`, `basis` | Someone estimated how solvable a proof node is (UI §4.2; F-16.10). |
 | `proof.goal.abandoned` | 1 | `ProofGoalAbandoned` | `proof_node_id`, `failed_node_id`, `reason` | An open goal is no longer pursued (backtracking, F-08.06). |
 | `proof.critique.reported` | 1 | `ProofCritiqueReported` | `statement_id`, `step_id`?, `findings`, `model_version`? | An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |

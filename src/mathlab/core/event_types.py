@@ -279,6 +279,21 @@ class ProofBranchCreated(Payload):
     parent_branch_id: UUID | None = None
 
 
+class ProofNodeAssessed(Payload):
+    """Someone estimated how solvable a proof node is (UI §4.2; F-16.10).
+
+    ``estimated_solvability`` is an estimate in ``0..1``, never evidence: it changes no status
+    and no epistemic level. ``estimator`` names who estimated (a model profile, a heuristic or
+    an agent), ``basis`` whether a model or a fixed heuristic produced the value. A later
+    assessment of the same node replaces the earlier one in the view; both stay in the log.
+    """
+
+    proof_node_id: UUID
+    estimated_solvability: float = Field(ge=0, le=1)
+    estimator: str = Field(min_length=1)
+    basis: Literal["MODEL_ESTIMATE", "HEURISTIC"]
+
+
 class ProofGoalCreated(Payload):
     """A new (sub)goal appeared in the proof graph.
 
@@ -960,6 +975,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.attempt.finished": ProofAttemptFinished,
     "proof.branch.created": ProofBranchCreated,
     "proof.goal.created": ProofGoalCreated,
+    "proof.node.assessed": ProofNodeAssessed,
     "proof.goal.abandoned": ProofGoalAbandoned,
     "proof.critique.reported": ProofCritiqueReported,
     "proof.expansion.created": ProofExpansionCreated,

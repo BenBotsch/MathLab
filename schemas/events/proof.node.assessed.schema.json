@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "description": "Someone estimated how solvable a proof node is (UI §4.2; F-16.10).\n\n``estimated_solvability`` is an estimate in ``0..1``, never evidence: it changes no status\nand no epistemic level. ``estimator`` names who estimated (a model profile, a heuristic or\nan agent), ``basis`` whether a model or a fixed heuristic produced the value. A later\nassessment of the same node replaces the earlier one in the view; both stay in the log.",
+  "properties": {
+    "basis": {
+      "enum": [
+        "MODEL_ESTIMATE",
+        "HEURISTIC"
+      ],
+      "title": "Basis",
+      "type": "string"
+    },
+    "estimated_solvability": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Estimated Solvability",
+      "type": "number"
+    },
+    "estimator": {
+      "minLength": 1,
+      "title": "Estimator",
+      "type": "string"
+    },
+    "proof_node_id": {
+      "format": "uuid",
+      "title": "Proof Node Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proof_node_id",
+    "estimated_solvability",
+    "estimator",
+    "basis"
+  ],
+  "title": "ProofNodeAssessed",
+  "type": "object",
+  "x-schema-version": 1
+}

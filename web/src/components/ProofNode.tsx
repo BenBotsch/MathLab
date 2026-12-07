@@ -10,6 +10,18 @@ import { createContext, memo, useContext } from "react";
 import type { FlowNodeData, GraphNodeKind } from "../proofGraph";
 import { NodeStatusBadge, STATUS_LABEL } from "./NodeStatusBadge";
 
+const PRIORITY_LABEL = {
+  LOW: "niedrig",
+  NORMAL: "normal",
+  HIGH: "hoch",
+} as const;
+
+/** Where an estimate comes from; it stays an estimate either way (F-16.10). */
+const BASIS_LABEL = {
+  MODEL_ESTIMATE: "Modell",
+  HEURISTIC: "Heuristik",
+} as const;
+
 /** Below this zoom a node shows only title, kind and status (UI §4.2). */
 export const COMPACT_ZOOM = 0.6;
 
@@ -110,13 +122,21 @@ export function ProofNodeCard({
           {data.priority !== null && (
             <>
               <dt>Priorität</dt>
-              <dd>{data.priority}</dd>
+              <dd title={data.priority.reason ?? undefined}>
+                {PRIORITY_LABEL[data.priority.level]}
+              </dd>
             </>
           )}
           {data.estimate !== null && (
             <>
               <dt>Lösbarkeit (Schätzung)</dt>
-              <dd>ca. {Math.round(data.estimate * 100)} %</dd>
+              <dd>
+                ca. {Math.round(data.estimate.value * 100)} %{" "}
+                <span className="proof-node-source">
+                  ({BASIS_LABEL[data.estimate.basis]}: {data.estimate.estimator}
+                  )
+                </span>
+              </dd>
             </>
           )}
           {data.agent && (

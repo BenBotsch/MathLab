@@ -288,6 +288,12 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "instruction_version": 1,
         "reason": "compare models",
     },
+    "proof.node.assessed": {
+        "proof_node_id": U + "01",
+        "estimated_solvability": 0.7,
+        "estimator": "fake-model",
+        "basis": "MODEL_ESTIMATE",
+    },
     "branch.prioritized": {
         "branch_id": U + "01",
         "old_priority": "NORMAL",
@@ -373,6 +379,7 @@ EXTENSIONS = [
     "lemma.recheck.requested",  # F-20.07, UI §10.1 new verification run of a lemma
     "human.escalation.requested",  # F-20.11, ARCH §21 an agent asks a person
     "human.escalation.resolved",  # F-20.11, UI §10 a person answers an escalation
+    "proof.node.assessed",  # F-16.10, UI §4.2 estimated solvability of a proof node
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
     "proof.critique.reported",  # F-07.10, independent review by the Critic Agent
@@ -488,3 +495,26 @@ def test_a_goal_statement_may_carry_an_optional_latex_rendering(event_type: str)
     )
     with pytest.raises(ValidationError):
         validate_payload(envelope(event_type, EXAMPLES[event_type] | {"latex": ""}))
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.5])
+def test_node_assessment_is_bounded(value: float) -> None:
+    payload = {
+        "proof_node_id": str(uuid4()),
+        "estimated_solvability": value,
+        "estimator": "fake-model",
+        "basis": "MODEL_ESTIMATE",
+    }
+    with pytest.raises(ValidationError):
+        EVENT_PAYLOADS["proof.node.assessed"].model_validate(payload)
+
+
+def test_node_assessment_names_its_estimator() -> None:
+    payload = {
+        "proof_node_id": str(uuid4()),
+        "estimated_solvability": 0.5,
+        "estimator": "",
+        "basis": "HEURISTIC",
+    }
+    with pytest.raises(ValidationError):
+        EVENT_PAYLOADS["proof.node.assessed"].model_validate(payload)

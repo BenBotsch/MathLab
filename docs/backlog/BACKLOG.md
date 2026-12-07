@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-324 Features in 26 Epics. Erledigt sind 201 von 324.
+325 Features in 26 Epics. Erledigt sind 202 von 325.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 41 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 201 |
+| `done` | 202 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -30,7 +30,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 7/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
-| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 10 | 1 | `in-progress` | 14/16 |
+| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 14/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 10/16 |
@@ -38,7 +38,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 6 | 2 | `in-progress` | 10/16 |
-| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 9/12 |
+| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 5/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
@@ -66,7 +66,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.22](epics/E14-backend-api.md#f-1422-agentenstatus-nach-einem-backend-absturz) | Agentenstatus nach einem Backend-Absturz | P1 | M2 |
 | [F-15.08](epics/E15-research-shell.md#f-1508-adaptive-detailtiefe) | Adaptive Detailtiefe | P1 | M2 |
 | [F-15.15](epics/E15-research-shell.md#f-1515-komponenten-auf-die-zustandsschicht-umstellen) | Komponenten auf die Zustandsschicht umstellen | P1 | M2 |
-| [F-16.10](epics/E16-proof-graph-ui.md#f-1610-priorität-und-lösbarkeitsschätzung-der-proof-knoten) | Priorität und Lösbarkeitsschätzung der Proof-Knoten | P1 | M2 |
+| [F-08.17](epics/E08-proof-search.md#f-0817-lösbarkeitsschätzung-der-proof-knoten-aus-der-suche-schreiben) | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |
 | [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |

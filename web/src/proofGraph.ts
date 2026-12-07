@@ -48,7 +48,35 @@ export interface GraphEdge {
 export interface ProofGraphModel {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
+  /** Latest priority and solvability estimate per node, from events (F-16.10). */
+  readonly assessments?: ReadonlyMap<string, NodeAssessment>;
 }
+
+export type PriorityLevel = "LOW" | "NORMAL" | "HIGH";
+
+/** Priority of a search branch from `branch.prioritized` (F-20.03), with its reason. */
+export interface NodePriority {
+  readonly level: PriorityLevel;
+  readonly reason: string | null;
+}
+
+/**
+ * Estimated solvability from `proof.node.assessed`: an estimate in 0..1 with who made it,
+ * never evidence and never a status.
+ */
+export interface NodeEstimate {
+  readonly value: number;
+  readonly estimator: string;
+  readonly basis: "MODEL_ESTIMATE" | "HEURISTIC";
+}
+
+export interface NodeAssessment {
+  readonly priority: NodePriority | null;
+  readonly estimate: NodeEstimate | null;
+}
+
+const PRIORITY_LEVELS = new Set<string>(["LOW", "NORMAL", "HIGH"]);
+const BASES = new Set<string>(["MODEL_ESTIMATE", "HEURISTIC"]);
 
 /**
  * How each edge kind looks. Every kind differs in line pattern and label, not only in colour
@@ -112,6 +140,14 @@ export function buildProofGraph(
 ): ProofGraphModel {
   const nodes = new Map<string, GraphNode>();
   const edges: GraphEdge[] = [];
+  const assessments = new Map<string, NodeAssessment>();
+  const assess = (id: string, change: Partial<NodeAssessment>) =>
+    assessments.set(id, {
+      priority: null,
+      estimate: null,
+      ...assessments.get(id),
+      ...change,
+    });
   const add = (kind: EdgeKind, source: string, target: string) =>
     edges.push({ id: `${kind}:${source}->${target}`, kind, source, target });
 
@@ -158,6 +194,32 @@ export function buildProofGraph(
       });
       touch(goal, timestamp);
       add("OR", goal, id);
+    } else if (type === "branch.prioritized") {
+      const id = text(payload, "branch_id");
+      const level = text(payload, "new_priority");
+      if (id === null || !nodes.has(id) || level === null) continue;
+      if (!PRIORITY_LEVELS.has(level)) continue;
+      assess(id, {
+        priority: {
+          level: level as PriorityLevel,
+          reason: text(payload, "reason"),
+        },
+      });
+    } else if (type === "proof.node.assessed") {
+      const id = text(payload, "proof_node_id");
+      const value = payload.estimated_solvability;
+      const estimator = text(payload, "estimator");
+      const basis = text(payload, "basis");
+      if (id === null || !nodes.has(id) || estimator === null) continue;
+      if (typeof value !== "number" || !(value >= 0 && value <= 1)) continue;
+      if (basis === null || !BASES.has(basis)) continue;
+      assess(id, {
+        estimate: {
+          value,
+          estimator,
+          basis: basis as NodeEstimate["basis"],
+        },
+      });
     } else if (type === "proof.relation.added") {
       const relation = text(payload, "relation");
       const source = text(payload, "source_id");
@@ -186,7 +248,7 @@ export function buildProofGraph(
       touch(target, timestamp);
     }
   }
-  return { nodes: [...nodes.values()], edges };
+  return { nodes: [...nodes.values()], edges, assessments };
 }
 
 export const COLUMN = 260;
@@ -440,11 +502,11 @@ export interface FlowNodeData extends Record<string, unknown> {
   /** Goals only: direct subgoals (below any expansion) that are not verified. */
   openSubgoals: number | null;
   /**
-   * Priority and estimated solvability (0..1) of UI §4.2. No event carries them yet (F-16.10),
-   * so they stay `null`; the node shows the estimate only as an estimate.
+   * Priority and estimated solvability of UI §4.2 from `branch.prioritized` and
+   * `proof.node.assessed` (F-16.10); the node shows the estimate only as an estimate.
    */
-  priority: number | null;
-  estimate: number | null;
+  priority: NodePriority | null;
+  estimate: NodeEstimate | null;
   /** Number of direct children, so the node can offer to collapse them. */
   childCount: number;
   /** Set while the node is collapsed: what it hides. */
@@ -563,8 +625,8 @@ export function toFlow(
         status: node.kind === "GOAL" ? (status.get(node.id) ?? null) : null,
         openSubgoals:
           node.kind === "GOAL" ? (openBelow.get(node.id) ?? 0) : null,
-        priority: null,
-        estimate: null,
+        priority: model.assessments?.get(node.id)?.priority ?? null,
+        estimate: model.assessments?.get(node.id)?.estimate ?? null,
         childCount: childCount.get(node.id) ?? 0,
         hidden: hiddenBy.has(node.id)
           ? summarizeHidden(model, hiddenBy.get(node.id)!, status, byId)

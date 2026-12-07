@@ -36,6 +36,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
 | F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
 | F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
+| F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `ready` | P1 | M2 |
 
 ## Features
 
@@ -237,3 +238,15 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 - [x] Ein Run mit `width` > 1 erzeugt parallele Kandidaten; der erste vom Checker angenommene beendet die übrigen.
 - [x] Pause und Resume während einer parallelen Runde verlieren keinen geschriebenen Schritt und wiederholen keinen bereits geprüften Kandidaten.
+
+### F-08.17 Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-16.10
+- Quelle: UI §4.2, ARCH §8.2 (Wertschätzung). Angelegt am 2026-12-07 bei F-16.10.
+- Bearbeiter: offen · Nachweise: offen
+
+F-16.10 hat das Event `proof.node.assessed` (Knoten, Schätzwert 0..1, Schätzer, Grundlage `MODEL_ESTIMATE` oder `HEURISTIC`) und seine Anzeige im Graphen eingeführt. Bisher schreibt kein Teil des Backends dieses Event. `Signals.value_estimate` des Budget Controllers wird ebenfalls nirgends befüllt. Die Beweissuche soll für expandierte Ziele eine Schätzung mit benanntem Schätzer schreiben und denselben Wert dem Budget Controller übergeben.
+
+- [ ] Ein Run der Beweissuche schreibt für ein expandiertes Ziel `proof.node.assessed` mit Schätzer und Grundlage.
+- [ ] Die Schätzung ändert weder Verifikationsstatus noch Erkenntnisstufe des Knotens.

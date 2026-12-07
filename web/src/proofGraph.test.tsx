@@ -269,7 +269,12 @@ describe("node status", () => {
   });
 
   it("shows every node field with label and status icon", () => {
-    render(<ProofNodeCard data={data({ priority: 3 })} compact={false} />);
+    render(
+      <ProofNodeCard
+        data={data({ priority: { level: "HIGH", reason: null } })}
+        compact={false}
+      />,
+    );
     expect(screen.getByText("Lemma: Summenformel")).toBeDefined();
     expect(screen.getByText("Verifiziert", BADGE)).toBeDefined();
     expect(document.querySelector(".status-icon")).not.toBeNull();
@@ -279,14 +284,87 @@ describe("node status", () => {
     expect(screen.queryByText(/Schätzung/)).toBeNull();
   });
 
-  it("marks the solvability as an estimate", () => {
-    render(<ProofNodeCard data={data({ estimate: 0.4 })} compact={false} />);
+  const ESTIMATE = {
+    value: 0.4,
+    estimator: "fake-model",
+    basis: "MODEL_ESTIMATE",
+  } as const;
+
+  it("marks the solvability as an estimate with its source", () => {
+    render(
+      <ProofNodeCard data={data({ estimate: ESTIMATE })} compact={false} />,
+    );
     expect(screen.getByText("Lösbarkeit (Schätzung)")).toBeDefined();
-    expect(screen.getByText("ca. 40 %")).toBeDefined();
+    expect(screen.getByText(/ca\. 40 %/)).toBeDefined();
+    expect(screen.getByText("(Modell: fake-model)")).toBeDefined();
+  });
+
+  it("takes priority and estimate from events into the graph", () => {
+    const events = [
+      ...reference(),
+      event("branch.prioritized", {
+        branch_id: "D",
+        old_priority: "NORMAL",
+        new_priority: "HIGH",
+        reason: "promising",
+      }),
+      event("proof.node.assessed", {
+        proof_node_id: "D",
+        estimated_solvability: 0.2,
+        estimator: "goal_size",
+        basis: "HEURISTIC",
+      }),
+      event("proof.node.assessed", {
+        proof_node_id: "D",
+        estimated_solvability: 0.7,
+        estimator: "fake-model",
+        basis: "MODEL_ESTIMATE",
+      }),
+      // Ignored: unknown node, value out of range, missing estimator.
+      event("proof.node.assessed", {
+        proof_node_id: "nope",
+        estimated_solvability: 0.5,
+        estimator: "x",
+        basis: "HEURISTIC",
+      }),
+      event("proof.node.assessed", {
+        proof_node_id: "P",
+        estimated_solvability: 1.5,
+        estimator: "x",
+        basis: "HEURISTIC",
+      }),
+      event("proof.node.assessed", {
+        proof_node_id: "P",
+        estimated_solvability: 0.5,
+        basis: "HEURISTIC",
+      }),
+    ];
+    const byId = new Map(
+      toFlow(buildProofGraph(events), new Map()).nodes.map((n) => [
+        n.id,
+        n.data,
+      ]),
+    );
+    expect(byId.get("D")?.priority).toEqual({
+      level: "HIGH",
+      reason: "promising",
+    });
+    expect(byId.get("D")?.estimate).toEqual({
+      value: 0.7,
+      estimator: "fake-model",
+      basis: "MODEL_ESTIMATE",
+    });
+    expect(byId.get("P")?.priority).toBeNull();
+    expect(byId.get("P")?.estimate).toBeNull();
+    // The estimate changes no status.
+    expect(byId.get("D")?.status).toBeNull();
+    render(<ProofGraphView events={events} />);
+    expect(screen.getByText("hoch")).toBeDefined();
+    expect(screen.getByText("(Modell: fake-model)")).toBeDefined();
   });
 
   it("shows only title, kind and status when zoomed out", () => {
-    render(<ProofNodeCard data={data({ estimate: 0.4 })} compact />);
+    render(<ProofNodeCard data={data({ estimate: ESTIMATE })} compact />);
     expect(screen.getByText("Ziel")).toBeDefined();
     expect(screen.getByText("Verifiziert", BADGE)).toBeDefined();
     expect(screen.queryByText("Methode")).toBeNull();
