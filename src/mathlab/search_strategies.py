@@ -23,6 +23,12 @@ guaranteed to find the shallowest proof first. ``unit_cost`` (``h = 1``: every o
 at least one more step) never overestimates and turns A* into a search by proof depth. A better
 estimate, e.g. a learned value function (F-12.03), plugs in as another ``Heuristic``. ``depth``
 is the cost so far: the number of expansions from the root.
+
+``StrategyPolicy`` offers every strategy through the ``SearchPolicy`` contract (F-01.04, F-08.12).
+It ranks the ``frontier`` of a ``SelectRequest``; its first entry is the goal ``pick`` chooses
+for the same frontier, with ``random.Random(request.seed)`` as generator for ``RANDOM``. Any
+other ``SearchPolicy``, e.g. a model or a learned value function, can rank the frontier in its
+place (``SearchSession.take_ranked``).
 """
 
 import random
@@ -30,6 +36,14 @@ import re
 from collections.abc import Callable, Sequence
 from enum import StrEnum
 from typing import Protocol
+
+from mathlab.core.contracts import (
+    EngineInfo,
+    FrontierEntry,
+    RequestContext,
+    SelectRequest,
+    SelectResponse,
+)
 
 
 class Strategy(StrEnum):
@@ -88,4 +102,57 @@ def pick(
     return min(indexed, key=lambda p: (p[1].depth + heuristic(p[1].goal), p[1].order))[0]
 
 
-__all__ = ["Candidate", "Heuristic", "Strategy", "goal_size", "pick", "unit_cost"]
+def rank(
+    strategy: Strategy,
+    frontier: Sequence[Candidate],
+    heuristic: Heuristic,
+    rng: random.Random,
+) -> tuple[int, ...]:
+    """All indices of ``frontier``, best first; the first is ``pick`` with the same ``rng``."""
+    if not frontier:
+        return ()
+    first = pick(strategy, frontier, heuristic, rng)
+    rest = [i for i in range(len(frontier)) if i != first]
+    if strategy is Strategy.RANDOM:
+        rng.shuffle(rest)
+    elif strategy is Strategy.DEPTH_FIRST:
+        rest.sort(key=lambda i: -frontier[i].order)
+    elif strategy is Strategy.BREADTH_FIRST:
+        rest.sort(key=lambda i: frontier[i].order)
+    elif strategy is Strategy.BEST_FIRST:
+        rest.sort(key=lambda i: (heuristic(frontier[i].goal), frontier[i].order))
+    else:
+        rest.sort(
+            key=lambda i: (frontier[i].depth + heuristic(frontier[i].goal), frontier[i].order)
+        )
+    return (first, *rest)
+
+
+class StrategyPolicy:
+    """A built-in ``Strategy`` as ``SearchPolicy``; ranks the frontier, selects no actions."""
+
+    def __init__(self, strategy: Strategy, heuristic: Heuristic = goal_size) -> None:
+        self.strategy = strategy
+        self._heuristic = heuristic
+
+    @property
+    def info(self) -> EngineInfo:
+        return EngineInfo(name=f"strategy-{self.strategy.value.lower()}", version="1")
+
+    def order(self, frontier: Sequence[FrontierEntry], seed: int | None) -> tuple[int, ...]:
+        return rank(self.strategy, frontier, self._heuristic, random.Random(seed))
+
+    async def select_actions(self, request: SelectRequest, ctx: RequestContext) -> SelectResponse:
+        return SelectResponse(actions=(), frontier_order=self.order(request.frontier, request.seed))
+
+
+__all__ = [
+    "Candidate",
+    "Heuristic",
+    "Strategy",
+    "StrategyPolicy",
+    "goal_size",
+    "pick",
+    "rank",
+    "unit_cost",
+]

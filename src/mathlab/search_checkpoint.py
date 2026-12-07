@@ -30,6 +30,13 @@ The next goal is chosen by a ``Strategy`` (F-08.03, ``mathlab.search_strategies`
 strategy and the insertion counter are part of the checkpoint, the heuristic is passed again on
 resume like the expander. ``run`` stops when the budget controller reports an exhausted budget
 or when the ``until`` predicate holds, e.g. the root goal is ``VERIFIED`` in the graph.
+
+Instead of the strategy, any ``SearchPolicy`` (F-01.04) can choose the next goal through
+``take_ranked`` (F-08.12): the session sends the free part of the frontier with depth and
+insertion order and a seed derived from its generator without advancing it, and expands the
+first goal of the returned ranking. Like the expander and the heuristic, the policy is passed
+again after a resume; a deterministic policy therefore keeps pause and resume deterministic.
+``StrategyPolicy`` wraps the built-in strategies and ranks the same goal first as ``take``.
 """
 
 import random
@@ -39,6 +46,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.core.contracts import (
+    FrontierEntry,
+    RequestContext,
+    SearchPolicy,
+    SelectRequest,
+    call_engine,
+)
 from mathlab.core.event_types import (
     BranchPrioritized,
     BudgetUpdated,
@@ -276,6 +290,44 @@ class SearchSession:
             return None
         chosen = pick(self.strategy, [self.frontier[i] for i in free], self._heuristic, self._rng)
         return self.frontier.pop(free[chosen])
+
+    async def take_ranked(
+        self,
+        policy: SearchPolicy,
+        ctx: RequestContext,
+        blocked: Callable[[UUID], bool] = lambda _: False,
+        *,
+        remaining_model_calls: int = 0,
+    ) -> OpenGoal | None:
+        """Like ``take``, but ``policy`` chooses the goal by ranking the free frontier.
+
+        Raises:
+            ValueError: If the ranking is empty or names a goal outside the frontier.
+        """
+        free = [i for i, g in enumerate(self.frontier) if not g.within(blocked)]
+        if not free:
+            return None
+        goals = [self.frontier[i] for i in free]
+        request = SelectRequest(
+            goals=tuple(g.goal for g in goals),
+            candidates=(),
+            remaining_model_calls=remaining_model_calls,
+            frontier=tuple(FrontierEntry(goal=g.goal, depth=g.depth, order=g.order) for g in goals),
+            seed=self._policy_seed(),
+        )
+        response = await call_engine(policy.select_actions(request, ctx), ctx)
+        if not response.frontier_order or not 0 <= response.frontier_order[0] < len(goals):
+            raise ValueError(
+                f"policy {policy.info.name} returned no valid frontier index: "
+                f"{response.frontier_order!r} for {len(goals)} goals"
+            )
+        return self.frontier.pop(free[response.frontier_order[0]])
+
+    def _policy_seed(self) -> int:
+        """Seed from a copy of the generator, so the search's own draws stay unchanged."""
+        copy = random.Random()
+        copy.setstate(self._rng.getstate())
+        return copy.getrandbits(64) ^ self.steps
 
     def apply(self, current: OpenGoal, outcomes: Sequence[Outcome]) -> None:
         """Write the alternatives of a taken goal and charge one iteration to its branch."""

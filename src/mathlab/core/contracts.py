@@ -225,22 +225,45 @@ class RetrieveResponse(BaseModel):
     hits: tuple[RetrievalHit, ...]
 
 
+class FrontierEntry(BaseModel):
+    """One open goal of the search frontier (F-08.12)."""
+
+    model_config = _DTO
+
+    goal: str
+    depth: int = Field(ge=0)
+    """Expansions between the root and this goal."""
+    order: int = Field(ge=0)
+    """Insertion counter of the search; lower is older."""
+
+
 class SelectRequest(BaseModel):
-    """Choose next actions for a search state."""
+    """Choose next actions for a search state, or rank the open goals of its frontier.
+
+    ``frontier`` and ``seed`` are set when a search asks which goal to expand next (F-08.12).
+    ``seed`` is drawn by the search, so a randomised policy stays reproducible on replay.
+    """
 
     model_config = _DTO
 
     goals: tuple[str, ...]
     candidates: tuple[str, ...]
     remaining_model_calls: int = Field(ge=0)
+    frontier: tuple[FrontierEntry, ...] = ()
+    seed: int | None = None
 
 
 class SelectResponse(BaseModel):
-    """Chosen actions, a subset of the candidates in priority order."""
+    """Chosen actions, a subset of the candidates in priority order.
+
+    ``frontier_order`` ranks the request's ``frontier`` by index, best first; a search expands the
+    first entry. It may be shorter than the frontier.
+    """
 
     model_config = _DTO
 
     actions: tuple[str, ...]
+    frontier_order: tuple[int, ...] = ()
 
 
 class SymbolicRequest(BaseModel):
@@ -364,6 +387,7 @@ __all__ = [
     "EngineTimeoutError",
     "EngineUnavailableError",
     "FailureCode",
+    "FrontierEntry",
     "MathematicalRetriever",
     "ProofEngine",
     "ProveRequest",

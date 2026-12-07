@@ -31,9 +31,10 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `todo` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
-| F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `ready` | P1 | M2 |
+| F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
+| F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `todo` | P1 | M2 |
 
 ## Features
 
@@ -177,15 +178,15 @@ Evolutionäre Suche für breite Variation von Strategien und Konstruktionen sowi
 
 ### F-08.12 Frontier-Strategien über den SearchPolicy-Contract
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.03
 - Quelle: ARCH §8.1; F-01.04
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/core/contracts.py`: `SelectRequest` hat die optionalen Felder `frontier` (`FrontierEntry` mit Ziel, Tiefe und Einfügereihenfolge) und `seed`, `SelectResponse` das optionale Feld `frontier_order` (Indizes, bestes Ziel zuerst). Bestehende Aufrufe bleiben gültig. `src/mathlab/search_strategies.py`: `rank()` ordnet die ganze Frontier, `StrategyPolicy` stellt jede `Strategy` als `SearchPolicy` bereit. Ihr erster Eintrag ist das Ziel, das `pick()` wählt, bei `RANDOM` mit `random.Random(seed)`. `src/mathlab/search_checkpoint.py`: `SearchSession.take_ranked(policy, ctx, blocked)` schickt den freien Teil der Frontier an die Policy und expandiert den ersten Eintrag der Rangfolge. Eine leere oder ungültige Rangfolge löst `ValueError` aus und lässt die Frontier unverändert. Der Seed wird aus einer Kopie des Generators abgeleitet, sodass die Policy die Ziehungen der Suche nicht verschiebt. Tests: `tests/test_search_policy.py` (erster Rang gleich `pick()` für alle Strategien und beide Heuristiken über 200 zufällige Frontiers; Rangfolge gleich wiederholtem `pick()`; Session mit `StrategyPolicy` schreibt dieselben Events wie mit der Strategie; Pause und Resume mit Policy deterministisch für alle Strategien; eigene Policy, blockierte Ziele, ungültige Rangfolgen). `ruff check`, `ruff format --check` und `mypy src` ohne Befund. `pytest`: 1737 bestanden, 107 übersprungen, 1 fehlgeschlagen. Der Fehlschlag `tests/test_api_runs.py::test_resume_continues_the_search_from_its_checkpoint` tritt auch ohne diese Änderung auf und ist als F-08.15 erfasst. Abgrenzung: Der Search Agent (`search_agent.py`) wählt weiterhin über `take`; eine Policy im Run einzusetzen gehört zu F-08.08 oder einer späteren Anbindung.
 
 Beim Umsetzen von F-08.03 aufgefallen: `SelectRequest` enthält nur Zieltexte und Kandidaten. Tiefe, Einfügereihenfolge und Heuristikwerte fehlen, daher wählen die Strategien bisher direkt in `SearchSession`. Der Contract wird so erweitert, dass eine `SearchPolicy`, etwa ein Modell oder eine gelernte Value-Funktion, die Frontier ordnen kann, ohne dass sich die Ergebnisse der eingebauten Strategien ändern.
 
-- [ ] Die eingebauten Strategien sind als `SearchPolicy` verfügbar und liefern dieselbe Reihenfolge wie `pick()`.
-- [ ] Eine `SearchPolicy` lässt sich in `SearchSession` einsetzen; Pause und Resume bleiben deterministisch.
+- [x] Die eingebauten Strategien sind als `SearchPolicy` verfügbar und liefern dieselbe Reihenfolge wie `pick()`.
+- [x] Eine `SearchPolicy` lässt sich in `SearchSession` einsetzen; Pause und Resume bleiben deterministisch.
 
 ### F-08.13 Proof-Node-Events aus dem Agentenablauf
 
@@ -211,3 +212,15 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 - [x] Ein Run, dessen Modellantwort ein Hilfslemma enthält, schreibt `lemma.discovered` und nach erfolgreicher Prüfung `lemma.verified` mit Archivmanifest.
 - [x] Nach dem Run-Ende steht das Lemma ohne Handaufruf im Wissensgraphen.
+
+### F-08.15 Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-08.07
+- Quelle: ARCH §8.2. Angelegt am 2026-12-07 bei F-08.12.
+- Bearbeiter: offen · Nachweise: offen
+
+`tests/test_api_runs.py::test_resume_continues_the_search_from_its_checkpoint` schlägt auf `develop` auch ohne die Änderungen aus F-08.12 fehl. Nach Pause und Resume enthalten nicht alle weiteren Prompts die Rückmeldung `unknown identifier 'sorry'` des abgelehnten ersten Beweises. Vermutlich hängt das mit der Reparaturlogik aus F-08.07 zusammen.
+
+- [ ] Der abgebrochene Modellaufruf und seine Wiederholung nach dem Resume enthalten die Rückmeldung des abgelehnten Beweises.
+- [ ] Der genannte Test ist grün.
