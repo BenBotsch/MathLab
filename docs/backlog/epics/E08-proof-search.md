@@ -34,7 +34,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
-| F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `todo` | P1 | M2 |
+| F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
 
 ## Features
 
@@ -215,12 +215,12 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 ### F-08.15 Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.07
 - Quelle: ARCH §8.2. Angelegt am 2026-12-07 bei F-08.12.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Ursache ist eine veraltete Testerwartung, kein Produktfehler. Seit Commit `3797e56` (F-08.07) meldet der Fake-Checker `SorryRejecting` aus `tests/test_golden_suite.py` für `sorry` den reparierbaren Fehler `linarith failed` statt `unknown identifier 'sorry'`. Der Test prüfte weiter auf den alten Text. Mit Ausgabe der Prompts nachgewiesen: Der abgebrochene Aufruf und seine Wiederholung nach dem Resume enthalten beide `Your previous proof failed with: error: linarith failed`. Korrektur in `tests/test_api_runs.py`: Die Erwartung prüft jetzt `linarith failed` in beiden späteren Prompts und dessen Fehlen im ersten Prompt. Der Test erkennt so weiterhin eine fehlende Rückmeldung. `ruff check`, `ruff format --check` und `mypy src` ohne Befund, `pytest` 1738 bestanden, 107 übersprungen, kein Fehlschlag.
 
-`tests/test_api_runs.py::test_resume_continues_the_search_from_its_checkpoint` schlägt auf `develop` auch ohne die Änderungen aus F-08.12 fehl. Nach Pause und Resume enthalten nicht alle weiteren Prompts die Rückmeldung `unknown identifier 'sorry'` des abgelehnten ersten Beweises. Vermutlich hängt das mit der Reparaturlogik aus F-08.07 zusammen.
+`tests/test_api_runs.py::test_resume_continues_the_search_from_its_checkpoint` schlägt auf `develop` auch ohne die Änderungen aus F-08.12 fehl. Nach Pause und Resume enthalten nicht alle weiteren Prompts die Rückmeldung `unknown identifier 'sorry'` des abgelehnten ersten Beweises. Die Untersuchung zeigte, dass nur die Testerwartung veraltet war, siehe Nachweise.
 
-- [ ] Der abgebrochene Modellaufruf und seine Wiederholung nach dem Resume enthalten die Rückmeldung des abgelehnten Beweises.
-- [ ] Der genannte Test ist grün.
+- [x] Der abgebrochene Modellaufruf und seine Wiederholung nach dem Resume enthalten die Rückmeldung des abgelehnten Beweises.
+- [x] Der genannte Test ist grün.

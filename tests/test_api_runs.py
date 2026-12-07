@@ -252,9 +252,11 @@ def test_resume_continues_the_search_from_its_checkpoint(tmp_path: Path) -> None
     assert proposed == ["sorry", "by simp"]
     assert "proof.step.verified" in types
     assert store.events[-1].payload["final_status"] == "COMPLETED"
-    # The cancelled call and its rerun both carry the feedback of the rejected first proof.
+    # The cancelled call and its rerun both carry the feedback of the rejected first proof;
+    # ``SorryRejecting`` reports it as the repairable ``linarith failed`` (F-08.07).
     assert len(model.prompts) == 3
-    assert all("unknown identifier 'sorry'" in p for p in model.prompts[1:])
+    assert "linarith failed" not in model.prompts[0]
+    assert all("linarith failed" in p for p in model.prompts[1:])
 
 
 def test_unknown_task_and_missing_launcher(tmp_path: Path) -> None:
