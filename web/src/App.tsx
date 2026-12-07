@@ -6,6 +6,7 @@ import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
 import { ProofComparison } from "./components/ProofComparison";
+import { ProofExplorer } from "./components/ProofExplorer";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { EscalationTasks } from "./components/EscalationTasks";
@@ -53,6 +54,8 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
                 setPage(DEFAULT_PAGE);
               }}
             />
+          ) : page === "proof-explorer" ? (
+            <ProofExplorer fetchFn={fetchFn} />
           ) : page === "knowledge-graph" ? (
             <KnowledgeGraph
               fetchFn={fetchFn}

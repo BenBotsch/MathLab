@@ -24,7 +24,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `todo` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
-| F-21.05 | Proof Explorer | `ready` | P0 | M2 |
+| F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `ready` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
@@ -83,14 +83,14 @@ Live-Plots mit wählbaren Parametern, Zeitreihen, Parameterflächen, Nullstellen
 
 ### F-21.05 Proof Explorer
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-16.08, F-11.14
 - Quelle: UI §2.1 (Proof Explorer, P0), §13.2; ARCH §14.1 (Proof Tree)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/proofExplorer.ts`: `groupByStatement` gruppiert die Runs nach `statement_hash` aus `run.created`. Runs ohne Zielaussage (vor F-14.18) werden nicht gruppiert. `proofState` unterscheidet fertige (verifizierter Beweis), partielle (nur verifizierte Hilfssätze) und Runs ohne geprüften Teil anhand der Run-Metriken. `dimensions` liefert je Beweis die Dimensionen aus UI §13.2 getrennt: formale Prüfung, Methoden, verwendete Hilfssätze, Länge in geprüften Schritten und Zeichen ohne Leerraum (nur verifizierte Schritte), Laufzeit aus dem Budgetverbrauch und Wiederverwendbarkeit als Zahl geprüfter Hilfssätze. Verständlichkeit ist nicht messbar und wird als „nicht gemessen“ angezeigt. `web/src/components/ProofExplorer.tsx`: Die Seite Proof Explorer (Navigation, bisher Platzhalter) listet je Zielaussage die Runs mit Modus und Beweisstand. „Beweise vergleichen“ ist ab zwei Runs aktiv und zeigt die Beweise nebeneinander (F-16.08) und die Dimensionstabelle ohne Gesamtnote. Gemeinsame Odd-Sum-Fixtures liegen in `web/src/fixtures/oddSumProofs.ts`. Tests: `web/src/proofExplorer.test.tsx`, 6 Tests (Gruppierung, Beweisstand, Länge nur aus geprüften Schritten, Dimensionstabelle ohne Gesamtnote, Vergleich zweier Odd-Sum-Beweise derselben Aussage über die API, Erreichbarkeit aus der Navigation). `pnpm format:check`, `pnpm typecheck`, `pnpm build` und `pnpm check-pins` grün. `pnpm test`: 388 passed, 1 failed. Der Fehlschlag in `api.test.ts` ist der bekannte Altfehler aus F-21.12. Keine Sichtprüfung im Browser. Python unverändert.
 
 Fertige und partielle Beweise mit Varianten und Prüfstatus. Vergleich formal geprüfter Beweise desselben Theorems nach Hilfssätzen, Methoden, Länge, Laufzeit, Verständlichkeit und Wiederverwendbarkeit.
 
-- [ ] Zwei unterschiedliche Beweise desselben Zielstatements sind vergleichbar (UI §20, Stufe 2).
+- [x] Zwei unterschiedliche Beweise desselben Zielstatements sind vergleichbar (UI §20, Stufe 2).
 
 ### F-21.06 Model and Benchmark Laboratory
 
