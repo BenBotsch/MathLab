@@ -36,6 +36,11 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `ready` | P1 | M2 |
 | F-15.16 | Projekte in der Research Overview | `todo` | P1 | M2 |
+| F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
+| F-15.18 | Komponenten nach Panelbreite | `todo` | P1 | M2 |
+| F-15.19 | Flächenebenen, Schatten und Radien | `todo` | P2 | M2 |
+| F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
+| F-15.21 | Befehlspalette und Breadcrumbs | `todo` | P2 | M2 |
 
 ## Features
 
@@ -238,3 +243,63 @@ Die bestehenden Komponenten lesen Server State, Event Projection und View State 
 Die Research Overview gruppiert Probleme nach Forschungsprojekt. Vor `ready` ist zu klären, wie ein Projekt entsteht und welche Ereignisse es trägt.
 
 - [ ] Jede Zeile der Research Overview nennt ihr Projekt, und die Spalte ist filterbar.
+
+### F-15.17 Navigation und Panels auf schmalen Bildschirmen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.07
+- Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil `styles.css` außer `prefers-reduced-motion` keine Media Query enthält und die globale Navigation fest `14rem` breit ist. F-15.07 deckt nur 1280 Pixel ab.
+- Bearbeiter: offen · Nachweise: offen
+
+Unter festgelegten Breakpoints klappt die globale Navigation zu einer Icon-Leiste und danach zu einem Drawer ein. Agent Explorer und Detail Inspector öffnen dort als Overlay statt als Spalte. Resize-Handles erhalten eine Trefferfläche von mindestens 44 Pixel.
+
+- [ ] Bei 1024, 768 und 375 Pixel Breite ist die Shell ohne horizontales Scrollen bedienbar; ein Test belegt es.
+- [ ] Der Drawer ist per Tastatur erreichbar und schließt mit Escape; ein Test belegt es.
+- [ ] Vor `ready` sind die Breakpoints als Tokens festgelegt.
+
+### F-15.18 Komponenten nach Panelbreite
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.03
+- Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Timeline und Listen feste Spaltenbreiten nutzen (`6rem 5rem 14rem 10rem 1fr`, `3rem 12rem 1fr`) und Panels in der Breite verstellbar sind.
+- Bearbeiter: offen · Nachweise: offen
+
+Timeline-Zeilen, Agentenkarten und Statuskarten richten sich über Container Queries nach der Breite ihres Panels. In schmalen Panels stapeln sich Zeilen zu Karten.
+
+- [ ] Kein Element mit fester Spaltenbreite überläuft ein Panel mit Mindestbreite; ein Test oder eine dokumentierte manuelle Prüfung belegt es.
+
+### F-15.19 Flächenebenen, Schatten und Radien
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.06
+- Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil die Palette nur `background` und `surface` kennt, der Rand hart ist und der Radius `0.25rem` beträgt.
+- Bearbeiter: offen · Nachweise: offen
+
+Die Tokens erhalten `surface-raised`, `surface-sunken`, `border-subtle`, Schattenstufen und eine Radiusskala. Karten, Popover, Kontextmenü und Dialog nutzen sie.
+
+- [ ] Die neuen Tokens existieren in Hell- und Dunkelmodus, und der Kontrasttest prüft Text auf jeder Fläche gegen WCAG AA.
+- [ ] Der Token-Test weist weiterhin literale Werte in `styles.css` zurück.
+
+### F-15.20 Getönte Statusflächen und Typografie
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.19
+- Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Statusbadges nur farbigen Text mit Rand zeigen und Zahlen nicht tabellarisch gesetzt sind.
+- Bearbeiter: offen · Nachweise: offen
+
+Statusbadges erhalten eine getönte Hintergrundfläche je Rolle. Zahlen, Budgets und Zeitstempel nutzen `tabular-nums`. Die Schriftskala erhält `xs` und `2xl`, große Stufen skalieren mit `clamp()`. Eine eingebettete Schrift ist optional und braucht einen Eintrag im Lizenzinventar.
+
+- [ ] Der Kontrasttest prüft Statustext auf der getönten Fläche in beiden Modi gegen WCAG AA.
+- [ ] Label und Icon tragen den Status weiterhin ohne Farbe.
+
+### F-15.21 Befehlspalette und Breadcrumbs
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.02, F-15.10
+- Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil der Header nur Titel und Theme-Auswahl enthält.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspalette für Navigation und Knotensuche. Vor `ready` ist die Abgrenzung zur Suche aus F-15.10 zu klären.
+
+- [ ] Ctrl+K öffnet die Palette, Enter navigiert, Escape schließt; ein Test belegt es.
+- [ ] Die Breadcrumbs folgen der Auswahl im View State; ein Test belegt es.

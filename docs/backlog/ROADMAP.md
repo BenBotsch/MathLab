@@ -124,7 +124,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E12](epics/E12-metriken-lernen.md) | F-12.01 | F-12.08 | keine |
 | [E13](epics/E13-explanation-reports.md) | keine | F-13.01, F-13.04 | keine |
 | [E14](epics/E14-backend-api.md) | keine | F-14.15, F-14.17, F-14.21, F-14.22 | F-14.16 |
-| [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16 | keine |
+| [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.19, F-15.20, F-15.21 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | keine | F-16.07, F-16.08, F-16.10, F-16.11, F-16.12 | keine |
 | [E17](epics/E17-inspector.md) | keine | F-17.07, F-17.08, F-17.12 | keine |
 | [E18](epics/E18-agent-explorer.md) | keine | F-18.05, F-18.06, F-18.07 | F-18.08 |
