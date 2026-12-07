@@ -1,0 +1,107 @@
+{
+  "problem_id": "886e4267-ac17-498c-b921-3f8c8ead1fd2",
+  "statement_hash": "sha256:580ff2171156a8a2317e0ca5b92f169e397536a0471bc354e5253f19b61244db",
+  "created_at": "2026-12-07T21:09:12.513087Z",
+  "profiles": [
+    {
+      "method": "proof.algebra.manipulation",
+      "structure": [
+        "have",
+        "rw",
+        "exact",
+        "have",
+        "omega",
+        "have",
+        "rw",
+        "omega",
+        "simp",
+        "have",
+        "rw",
+        "nlinarith"
+      ],
+      "correctness": {
+        "verified": true,
+        "checks": 4,
+        "failed_checks": 3
+      },
+      "length": {
+        "tactics": 12,
+        "parts": 1,
+        "characters": 378
+      },
+      "cost": {
+        "checks": 4,
+        "model_calls": 0,
+        "tokens": 0,
+        "time_to_result_seconds": null
+      },
+      "reusability": {
+        "verified_lemmas": 0,
+        "intermediate_claims": 4
+      }
+    },
+    {
+      "method": "proof.induction.natural_numbers",
+      "structure": [
+        "simp",
+        "rw",
+        "omega",
+        "omega",
+        "ring"
+      ],
+      "correctness": {
+        "verified": true,
+        "checks": 1,
+        "failed_checks": 1
+      },
+      "length": {
+        "tactics": 5,
+        "parts": 2,
+        "characters": 78
+      },
+      "cost": {
+        "checks": 1,
+        "model_calls": 0,
+        "tokens": 0,
+        "time_to_result_seconds": 52.015464
+      },
+      "reusability": {
+        "verified_lemmas": 2,
+        "intermediate_claims": 0
+      }
+    }
+  ],
+  "diversity": {
+    "version": "method-structure-v1",
+    "routes": 2,
+    "methods": 2,
+    "structures": 2,
+    "mean_distance": 1.0
+  },
+  "rankings": {
+    "length.tactics": [
+      "proof.induction.natural_numbers",
+      "proof.algebra.manipulation"
+    ],
+    "length.characters": [
+      "proof.induction.natural_numbers",
+      "proof.algebra.manipulation"
+    ],
+    "cost.checks": [
+      "proof.induction.natural_numbers",
+      "proof.algebra.manipulation"
+    ],
+    "cost.model_calls": [
+      "proof.algebra.manipulation",
+      "proof.induction.natural_numbers"
+    ],
+    "reusability.verified_lemmas": [
+      "proof.induction.natural_numbers",
+      "proof.algebra.manipulation"
+    ]
+  },
+  "unproved": [
+    "proof.contradiction"
+  ],
+  "note": "Beweislänge ist kein Wahrheitskriterium: Alle verglichenen Beweise sind formal verifiziert, die Rangfolge nach Länge ändert daran nichts."
+}

@@ -38,6 +38,7 @@ from mathlab.core.target import ConfirmedStatement
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.golden_suite import confirm_task
 from mathlab.orchestrator import Agent
+from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.strategy_agents import StrategyAgent
 from mathlab.strategy_comparison import _applicable, execute
 
@@ -60,6 +61,8 @@ class ProofRoute(BaseModel):
     """Verified proof scripts in the order they were proposed (one per part)."""
     structure: tuple[str, ...]
     """Tactic names of ``proofs`` (see :func:`structure`)."""
+    metrics: RunMetrics | None = None
+    """Metrics of the run that found the route (F-09.05); ``None`` if not taken from a run."""
 
 
 class DiversityMeasure(BaseModel):
@@ -139,7 +142,8 @@ def verified_route(method: str, events: Sequence[EventEnvelope]) -> ProofRoute |
     )
     if not proofs:
         return None
-    return ProofRoute(method=method, proofs=proofs, structure=structure(proofs))
+    metrics = rebuild_run_metrics(events).get(events[0].run_id)
+    return ProofRoute(method=method, proofs=proofs, structure=structure(proofs), metrics=metrics)
 
 
 def find_alternatives(

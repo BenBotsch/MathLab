@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-324 Features in 26 Epics. Erledigt sind 196 von 324.
+324 Features in 26 Epics. Erledigt sind 197 von 324.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 84 |
+| `todo` | 83 |
 | `ready` | 43 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 196 |
+| `done` | 197 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -33,7 +33,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 10 | 1 | `in-progress` | 14/16 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
-| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 9/16 |
+| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 10/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 3/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-11.14](epics/E11-benchmarks-evaluation.md#f-1114-evaluation-engine-für-beweisvergleiche) | Evaluation Engine für Beweisvergleiche | P1 | M2 |
 | [F-16.08](epics/E16-proof-graph-ui.md#f-1608-vergleich-alternativer-beweise) | Vergleich alternativer Beweise | P1 | M2 |
 | [F-17.07](epics/E17-inspector.md#f-1707-alternative-fortsetzungen-und-methoden) | Alternative Fortsetzungen und Methoden | P1 | M2 |
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
@@ -98,6 +97,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
+| [F-25.05](epics/E25-forschungsbeitraege.md#f-2505-beitrag-d-proof-diversity-optimization) | Beitrag D Proof Diversity Optimization | P2 | M6 |
 
 ## Next
 
@@ -116,4 +116,4 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M3](ROADMAP.md#m3) | 9 | 2 | 7 | 0 |
 | [M4](ROADMAP.md#m4) | 11 | 0 | 11 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |
-| [M6](ROADMAP.md#m6) | 23 | 0 | 11 | 12 |
+| [M6](ROADMAP.md#m6) | 22 | 0 | 11 | 11 |

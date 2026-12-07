@@ -33,7 +33,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
-| F-11.14 | Evaluation Engine für Beweisvergleiche | `ready` | P1 | M2 |
+| F-11.14 | Evaluation Engine für Beweisvergleiche | `done` | P1 | M2 |
 | F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `done` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
 
@@ -228,15 +228,15 @@ TheoremBench für Hilfssatzabhängigkeiten, MathAdv für Robustheit gegenüber U
 
 ### F-11.14 Evaluation Engine für Beweisvergleiche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.10, F-09.05
 - Quelle: ARCH §4.1 (Experiment/Evaluation Engine), §15.5 (Schritt 7), §7.4 (Schritt 2), §10.1 (Beweisqualität); ProofRank in ARCH §2.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/alternative_proofs.py`: Jeder Beweisweg trägt die Run-Metriken seines Runs (F-09.05). `src/mathlab/proof_comparison.py`: `compare` bildet aus einem `AlternativeProofReport` je verifiziertem Weg ein `ProofProfile` mit getrennten Dimensionen: Korrektheit (verifiziert, Prüfungen, fehlgeschlagene Prüfungen), Länge (Taktiken, Teilbeweise, Zeichen ohne Leerraum), Rechenkosten (Prüfungen, Modellaufrufe, Tokens, Zeit bis zum ersten verifizierten Ergebnis), Methode, Struktur und Wiederverwendbarkeit (verifizierte Lemmata, `have`-Zwischenaussagen). `ProofComparison` enthält Rangfolgen je Dimension und bewusst keine Gesamtnote. Nur verifizierte Wege werden verglichen, ein kürzeres unverifiziertes Skript erscheint nicht, und die Rangfolgen ändern keinen Verifikationsstatus. Der Hinweis `LENGTH_IS_NOT_TRUTH` steht im Bericht. Bericht: `benchmarks/reports/proof-comparison-m2/g08.json` und `README.md` mit Lean v4.36.0. Algebraischer Weg: 12 Taktiken, 378 Zeichen, 4 Prüfungen, 4 Zwischenaussagen. Induktiver Weg: 5 Taktiken, 78 Zeichen, 1 Zielprüfung, 2 verifizierte Lemmata. Tests: `tests/test_proof_comparison.py`, 6 Tests (Profile je Dimension, keine Gesamtnote und nur verifizierte Wege, leerer Bericht, Weg ohne Metriken, JSON-Roundtrip und Markdown, End-to-End mit Lean: 6 passed, 344 s). `ruff format`, `ruff check` und `mypy src` ohne Befund. `pytest` ohne Images: 1785 passed, 115 skipped. Abgrenzung: Lemmaprüfungen zählen nicht in `checks` der Run-Metriken. Modellaufrufe sind 0, weil die Portfolios ohne Modell laufen.
 
 Vergleicht mehrere Beweise derselben Aussage nach Korrektheit, Beweislänge, Rechenkosten, Methoden, Struktur und Wiederverwendbarkeit. Beweisqualität bleibt mehrdimensional und wird nicht zu einer Zahl verdichtet.
 
-- [ ] Für die Odd-Sum-Aufgabe liegt ein Vergleich der gefundenen Beweise vor.
-- [ ] Beweislänge wird nicht als Wahrheitskriterium verwendet (UI §12.2).
+- [x] Für die Odd-Sum-Aufgabe liegt ein Vergleich der gefundenen Beweise vor.
+- [x] Beweislänge wird nicht als Wahrheitskriterium verwendet (UI §12.2).
 
 ### F-11.15 Referenzbeispiel: getrennte Beweiswege und Beobachtung
 
