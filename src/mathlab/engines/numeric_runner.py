@@ -19,6 +19,10 @@ Experiments:
 ``scan``
     ``expression`` in ``variable`` over ``range`` with ``steps`` even grid points. Reports the
     intervals where the value changes sign.
+``series``
+    Partial sums of ``term`` in ``index`` (default ``k``) from ``start`` (default 1) up to every
+    integer ``variable`` (default ``n``) in ``range``, compared with ``compare`` in ``variable``.
+    Rows whose relative difference exceeds ``tolerance`` are counterexample candidates.
 
 Common parameters: ``precision`` (``float32`` or ``float64``) and ``tolerance``.
 """
@@ -53,6 +57,7 @@ BINARY = {
 RELATIONS = {">", ">=", "<", "<=", "=="}
 PRECISIONS = {"float32": np.float32, "float64": np.float64}
 MAX_SAMPLES = 100_000
+MAX_SERIES = 100_000
 MAX_REPORTED = 50
 OUTLIER_Z = 4.0
 
@@ -230,6 +235,44 @@ def scan(p: dict[str, Any], dtype: Any) -> dict[str, Any]:
     return {"samples": thin(rows), "count": steps, "sign_changes": changes}
 
 
+def series(p: dict[str, Any], dtype: Any, tolerance: float) -> dict[str, Any]:
+    term = parse(p["term"])
+    compare = parse(p["compare"])
+    index, variable = str(p.get("index", "k")), str(p.get("variable", "n"))
+    start = int(p.get("start", 1))
+    low, high = (int(v) for v in p["range"])
+    if not (start <= low <= high and high - start < MAX_SERIES):
+        raise RequestError("invalid range or start")
+    ks = np.arange(start, high + 1).astype(dtype)
+    with np.errstate(all="ignore"):
+        terms = np.broadcast_to(
+            np.asarray(evaluate(term, {index: ks}, dtype), dtype=dtype), ks.shape
+        )
+        partial = np.cumsum(terms, dtype=dtype)
+        ns = np.arange(low, high + 1).astype(dtype)
+        expected = np.broadcast_to(
+            np.asarray(evaluate(compare, {variable: ns}, dtype), dtype=dtype), ns.shape
+        )
+    rows: list[dict[str, Any]] = []
+    for i, n in enumerate(range(low, high + 1)):
+        value, other = number(partial[n - start]), number(expected[i])
+        match = (
+            value is not None
+            and other is not None
+            and abs(value - other) <= tolerance * max(1.0, abs(other))
+        )
+        rows.append(
+            {"index": i, "point": {variable: n}, "value": value, "compare": other, "match": match}
+        )
+    violations = [r for r in rows if not r["match"]]
+    return {
+        "samples": thin(rows),
+        "count": len(rows),
+        "violations": len(violations),
+        "counterexamples": thin(violations),
+    }
+
+
 def run(request: dict[str, Any]) -> dict[str, Any]:
     p = request.get("parameters") or {}
     try:
@@ -245,6 +288,8 @@ def run(request: dict[str, Any]) -> dict[str, Any]:
             result = scan(p, dtype)
         elif request["experiment"] == "real_root_count":
             result = real_root_count(p, dtype, tolerance)
+        elif request["experiment"] == "series":
+            result = series(p, dtype, tolerance)
         else:
             raise RequestError(f"unknown experiment {request['experiment']}")
     except (RequestError, KeyError, TypeError, ValueError, np.linalg.LinAlgError) as error:

@@ -34,7 +34,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `ready` | P1 | M2 |
-| F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `ready` | P1 | M2 |
+| F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `done` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
 
 ## Features
@@ -240,14 +240,14 @@ Vergleicht mehrere Beweise derselben Aussage nach Korrektheit, Beweislänge, Rec
 
 ### F-11.15 Referenzbeispiel: getrennte Beweiswege und Beobachtung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.04, F-08.10, F-05.04
 - Quelle: ARCH §15.1 bis §15.3, §19 (Phase 2)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/engines/numeric_runner.py`: Das neue Simulationsexperiment `series` bildet Partialsummen eines Terms in `k` für jedes ganzzahlige `n` eines Bereichs und vergleicht sie mit einer Formel in `n`. Abweichende Zeilen sind Gegenbeispielkandidaten (`SimulationSpec` und `EXPERIMENTS` in `simulation.py` ergänzt). `src/mathlab/reference_example.py`: `observe` rechnet die Tabelle aus ARCH §15.1 (∑(2k−1) gegen n² für n = 1 bis 5) im Numerik-Sandbox-Image. Stimmen alle Zeilen, entsteht ein `HypothesisCreated` mit `NUMERICALLY_SUPPORTED`, der Tabelle in `findings`, dem Hinweis „kein allgemeiner Beweis“ und dem `SimulationRun` als Herkunft. Weicht eine Zeile ab, entsteht keine Hypothese. `separate_routes` lässt die Algebra- und die Induktionsstrategie das Ziel g08 in je einem eigenen Run mit dem Verification Agent beweisen (F-08.10). `ReferenceReport` fasst Simulationslauf, Hypothese und Beweiswege zusammen und wird als JSON gespeichert: `benchmarks/reports/reference-odd-sum-m2/g08.json`, erzeugt mit `mathlab-lean:latest` (Lean v4.36.0) und `mathlab-numeric:latest`. Ergebnis: Tabelle 1, 4, 9, 16, 25 übereinstimmend, Hypothese `NUMERICALLY_SUPPORTED`, algebraischer und induktiver Weg jeweils von Lean verifiziert, mittlerer Diversitätsabstand 1,0. Tests: `tests/test_reference_example.py`, 5 Tests: Tabelle wird Hypothese und ist ein gültiger `hypothesis.created`-Payload, abweichende Zeile ergibt keine Hypothese, getrennte Runs für beide Wege, `series` im Sandbox-Image (übereinstimmende und abweichende Reihe), End-to-End mit beiden Images (5 passed, 95 s). `ruff format`, `ruff check` und `mypy src` ohne Befund. `pytest` ohne Images: 1780 passed, 114 skipped. Abgrenzung: Hypothese und Tabelle werden im Bericht gespeichert, nicht in einen laufenden Event-Store geschrieben. Geometrischer Weg und vollständiger Systemworkflow folgen in F-11.16.
 
 M2-Ausbau des Referenzbeispiels F-11.04: der algebraische und der induktive Beweisweg sowie die experimentelle Beobachtung als Hypothese.
 
-- [ ] Algebraischer und induktiver Beweis sind getrennt verifiziert, die Tabelle aus ARCH §15.1 ist als `NUMERICALLY_SUPPORTED` gespeichert.
+- [x] Algebraischer und induktiver Beweis sind getrennt verifiziert, die Tabelle aus ARCH §15.1 ist als `NUMERICALLY_SUPPORTED` gespeichert.
 
 ### F-11.16 Referenzbeispiel: Systemworkflow vollständig
 
