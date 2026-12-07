@@ -45,6 +45,7 @@ from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.parallel_candidates import ParallelConfig
 from mathlab.search_agent import SearchAgent, SearchTarget
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.artifacts import ArtifactStore
@@ -219,6 +220,7 @@ def prepare_run(
     search: SearchBudgetController | None = None,
     environment: EnvironmentInfo | None = None,
     lemmas: tuple[LemmaTargets, LeanChecker] | None = None,
+    parallel: ParallelConfig | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
@@ -229,6 +231,7 @@ def prepare_run(
     (F-07.17) under ``environment``, by default the environment of this process. With
     ``lemmas``, the lemma targets and a checker that looks up only those, the search agent
     collects auxiliary lemmas and the Verification Agent checks them with that checker (F-08.14).
+    ``parallel`` sets the parallel candidates of the search agent (F-08.16).
     """
     attempts = AttemptSpec(
         problem_id=target.problem_id,
@@ -278,6 +281,7 @@ def prepare_run(
             lemmas=None if lemmas is None else lemmas[0],
             imports=target.imports,
             clock=clock,
+            parallel=parallel or ParallelConfig(),
         )
     start = AgentTask(
         task_id=task_label,

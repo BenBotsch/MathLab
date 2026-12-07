@@ -30,8 +30,24 @@ the goal. Each lemma not seen before in this run gets its own goal node with
 task for the Verification Agent against the lemma's target from ``LemmaTargets``. The lemma is
 checked whether or not the main proof succeeds; its ``lemma.verified`` comes from the
 Verification Agent only.
+
+With ``parallel.width`` > 1 the agent asks for several proofs of the taken goal at once in a
+round of ``mathlab.parallel_candidates`` (F-08.08, F-08.16). Each candidate is written as its
+own waiting step with ``proof.step.proposed`` as soon as the model answers, and is checked on its
+own; a rejection is written as ``proof.step.rejected``. The first proof the checker accepts ends
+the round: the others are cancelled, and steps already proposed for them stay waiting in the
+log. Without an accepted proof the feedback of the ``beam_width`` rejections with the fewest
+checker messages goes into the next prompts. Each candidate counts as one proposal against
+``max_proposals`` and one iteration against the shared budget; a round never starts more
+candidates than either allows. A pause cancels the running round; the candidates written and
+checked so far are kept, so the resumed round neither loses a written step nor checks a
+candidate again.
+
+With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
+``SearchSession.take_ranked`` (F-08.12); without, the session's strategy does.
 """
 
+import functools
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -42,7 +58,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
-from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest
+from mathlab.core.contracts import (
+    RequestContext,
+    SearchPolicy,
+    VerificationEngine,
+    VerifyRequest,
+)
 from mathlab.core.event_types import (
     LemmaDiscovered,
     Payload,
@@ -57,6 +78,7 @@ from mathlab.failures import classify
 from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
 from mathlab.proof_state import ActionKind
 from mathlab.search_budget import SearchBudgetController
@@ -103,6 +125,16 @@ class SearchInput(BaseModel):
 
 
 @dataclass
+class _Candidate:
+    """A candidate of the running round, kept across a pause."""
+
+    step_id: UUID
+    proof: str
+    result: CandidateResult | None = None
+    """Set once the checker answered."""
+
+
+@dataclass
 class _Search:
     """One task's search, kept across a cancel-and-requeue by a pause (F-20.01)."""
 
@@ -120,6 +152,10 @@ class _Search:
     """Model reply of the proposal being written."""
     records_attempt: bool = False
     """True if this task writes the attempt events of the run (F-07.17)."""
+    round: dict[int, _Candidate] = field(default_factory=dict)
+    """Candidates of the running parallel round by index (F-08.16)."""
+    round_width: int = 0
+    """Width of the running round; a resumed round keeps it."""
 
 
 class SearchAgent:
@@ -143,11 +179,15 @@ class SearchAgent:
         lemmas: LemmaTargets | None = None,
         imports: tuple[str, ...] = ("Mathlib",),
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        parallel: ParallelConfig | None = None,
+        policy: SearchPolicy | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
         self._model = model
         self._verifier = verifier
+        self.parallel = parallel or ParallelConfig()
+        self._policy = policy
         self._lemmas = lemmas
         self._imports = imports
         self._clock = clock
@@ -195,6 +235,8 @@ class SearchAgent:
                     ctx, self.target.attempt_id, self.target.statement_id, self._config, seed
                 )
         session = search.session
+        if self.parallel.width > 1:
+            return await self._run_parallel(search, session, task, ctx)
         stop_reason = "proposals_exhausted"
         while search.proposals < self.max_proposals or search.pending is not None:
             if search.pending is None:
@@ -203,7 +245,7 @@ class SearchAgent:
                     if self.budget.exhausted() is not None:
                         stop_reason = "budget_exhausted"
                         break
-                    search.current = session.take(ctx.blocked)
+                    search.current = await self._take(session, ctx, task)
                     if search.current is None:
                         if session.frontier:
                             # Every open goal waits for a person (F-20.11).
@@ -260,6 +302,122 @@ class SearchAgent:
         del self._searches[task.task_id]
         self._finish(search, stop_reason, 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+
+    async def _take(
+        self, session: SearchSession, ctx: AgentContext, task: AgentTask
+    ) -> OpenGoal | None:
+        if self._policy is None:
+            return session.take(ctx.blocked)
+        return await session.take_ranked(self._policy, self._ctx(ctx, task), ctx.blocked)
+
+    async def _run_parallel(
+        self, search: _Search, session: SearchSession, task: AgentTask, ctx: AgentContext
+    ) -> AgentResultMessage:
+        """The search loop with rounds of parallel candidates (F-08.16)."""
+        stop_reason = "proposals_exhausted"
+        while search.proposals < self.max_proposals or search.round:
+            if search.current is None:
+                await ctx.checkpoint()
+                if self.budget.exhausted() is not None:
+                    stop_reason = "budget_exhausted"
+                    break
+                search.current = await self._take(session, ctx, task)
+                if search.current is None:
+                    if session.frontier:
+                        await ctx.wait_for_resolution()
+                        continue
+                    stop_reason = "frontier_empty"
+                    break
+            current = search.current
+            if not search.round:
+                search.round_width = min(self.parallel.width, self.max_proposals - search.proposals)
+            config = self.parallel.model_copy(update={"width": search.round_width})
+            result = await run_round(
+                functools.partial(self._candidate, search, session, current, task=task, ctx=ctx),
+                config,
+                self.budget,
+                current.node_id,
+            )
+            steps = {i: c.step_id for i, c in search.round.items()}
+            search.round, search.current = {}, None
+            if result.winner is not None:
+                del self._searches[task.task_id]
+                self._finish(search, "proof_accepted", 0)
+                step_id = steps[result.winner.index]
+                ctx.hand_back(self._verification(task, step_id, result.winner.proof))
+                return self._message(
+                    task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
+                )
+            session.frontier.append(current)
+            if result.launched == 0:
+                stop_reason = "budget_exhausted"
+                break
+            search.feedback = "\n\n".join(r.feedback or "" for r in result.beam) or None
+        del self._searches[task.task_id]
+        self._finish(search, stop_reason, 1)
+        return self._message(task, AgentResultStatus.FAILURE, 1, "repair or change strategy")
+
+    async def _candidate(
+        self,
+        search: _Search,
+        session: SearchSession,
+        current: OpenGoal,
+        index: int,
+        task: AgentTask,
+        ctx: AgentContext,
+    ) -> CandidateResult:
+        """Propose and check candidate ``index``; reuse what an interrupted round did."""
+        candidate = search.round.get(index)
+        if candidate is not None and candidate.result is not None:
+            return candidate.result.model_copy(update={"charged": True})
+        if candidate is None:
+            await ctx.checkpoint()
+            raw, proof, lemmas = await self._ask(search, current.goal, task, ctx)
+            # No await between writing the step and reading its id: candidates run
+            # concurrently, but each writes its proposal in one piece.
+            search.raw = raw
+            session.apply(
+                current,
+                [Outcome(action_kind=ActionKind.TACTIC, action=proof or "<empty>")],
+                charge=False,
+            )
+            assert search.last_step is not None
+            candidate = search.round[index] = _Candidate(search.last_step, proof)
+            self._discover(lemmas, task, ctx)
+            search.proposals += 1
+        await ctx.checkpoint()
+        with ctx.tool(Tool.LEAN_VERIFY):
+            response = await self._verifier.verify(
+                VerifyRequest(
+                    statement_id=self.target.statement_id,
+                    statement_hash=self.target.statement_hash,
+                    lean_code=self.target.lean_statement,
+                    proof_code=candidate.proof,
+                ),
+                self._ctx(ctx, task),
+            )
+        ok = accepted(response)
+        feedback = None
+        if not ok:
+            feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            ctx.emit(
+                "proof.step.rejected",
+                ProofStepRejected(
+                    step_id=candidate.step_id,
+                    failure_code=classify(feedback).failure_class.failure_code,
+                    message=feedback,
+                    state_after_fingerprint=None,
+                ),
+                proof_node_id=search.step_nodes[candidate.step_id],
+            )
+        candidate.result = CandidateResult(
+            index=index,
+            proof=candidate.proof,
+            accepted=ok,
+            feedback=feedback,
+            score=float(len(response.messages)),
+        )
+        return candidate.result
 
     def _discover(
         self, lemmas: tuple[LemmaCandidate, ...], task: AgentTask, ctx: AgentContext

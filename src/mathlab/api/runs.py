@@ -61,6 +61,7 @@ from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepar
 from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
+from mathlab.parallel_candidates import ParallelConfig
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -160,6 +161,7 @@ class RunLauncher:
         cache: Verification cache and current dependencies; with it a proposal already checked
             under the same versions is answered from the cache (F-04.17).
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
+        parallel: Parallel candidates of the search agent in every run (F-08.16).
     """
 
     def __init__(
@@ -177,8 +179,10 @@ class RunLauncher:
         on_run_end: Callable[[UUID], None] | None = None,
         cache: tuple[VerificationCache, Dependencies] | None = None,
         profile: ProfileRef | None = None,
+        parallel: ParallelConfig | None = None,
     ) -> None:
         self._bus = bus
+        self._parallel = parallel
         self._on_run_end = on_run_end
         self._investigators = dict(
             {"default": SEARCH_AGENT} if investigators is None else investigators
@@ -237,6 +241,7 @@ class RunLauncher:
             self._clock,
             search=search,
             lemmas=(self._lemmas, self._lemma_checker),
+            parallel=self._parallel,
         )
         self._runs[run.id] = (target, attempt_id)
         created = RunCreated(

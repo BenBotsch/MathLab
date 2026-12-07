@@ -9,7 +9,8 @@ is the checker's answer only; ``VERIFIED`` stays with the Verification Agent.
 Budget: a round never launches more candidates than iterations are left in the budget of the
 ``SearchBudgetController`` (F-08.04). Every launched candidate is charged to the branch as one
 iteration, plus the usage it reports; a cancelled candidate is charged one iteration, because
-its work was started. With no budget left the round launches nothing.
+its work was started. With no budget left the round launches nothing. A result marked
+``charged`` was charged before, in a round a pause interrupted, and is not charged again.
 
 Beam search: if no candidate is accepted, the round keeps the ``beam_width`` best rejected
 candidates by ``score`` (lower is better, ties by index). They are the states the next round
@@ -56,6 +57,8 @@ class CandidateResult(_Frozen):
     """Estimated distance to a proof; lower is better. Orders the beam."""
     usage: Usage = Field(default_factory=Usage)
     """Model calls and tokens of this candidate; the round adds one iteration."""
+    charged: bool = False
+    """Already charged in an earlier round that a pause interrupted; not charged again."""
 
 
 Produce = Callable[[int], Awaitable[CandidateResult]]
@@ -106,7 +109,8 @@ async def run_round(
                 if result.index != tasks[task]:
                     raise ValueError(f"candidate {tasks[task]} returned index {result.index}")
                 done.append(result)
-                budget.charge(branch_id, Usage(iterations=1) + result.usage)
+                if not result.charged:
+                    budget.charge(branch_id, Usage(iterations=1) + result.usage)
                 if result.accepted and winner is None:
                     winner = result
     finally:

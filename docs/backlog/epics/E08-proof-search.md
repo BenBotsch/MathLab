@@ -35,7 +35,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
 | F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
-| F-08.16 | Parallele Kandidaten im Search Agent | `ready` | P1 | M2 |
+| F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
 
 ## Features
 
@@ -228,12 +228,12 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 ### F-08.16 Parallele Kandidaten im Search Agent
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.08
 - Quelle: ARCH §8.1, §8.2, §7.2 (Schritt 3). Angelegt am 2026-12-07 bei F-08.08.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `SearchAgent(parallel=ParallelConfig(width>1))` führt die Suche über `run_round` aus; `RunLauncher` und `prepare_run` reichen `parallel` durch. Jeder Kandidat ist ein eigener Schritt mit `proof.step.proposed` und bei Ablehnung `proof.step.rejected`. Die Rundenbreite ist durch `width` und die verbleibenden Vorschläge begrenzt. Der erste angenommene Kandidat beendet die Runde und geht an den Verification Agent; sonst geht die Rückmeldung der Beam-Kandidaten in die Prompts der nächsten Runde. Pause: Kandidaten werden in `_Search.round` gehalten; geschriebene Schritte und geprüfte Ergebnisse überleben den Abbruch und werden nicht erneut gebucht (`CandidateResult.charged`, `SearchSession.apply(charge=False)`). Eine `SearchPolicy` kann dem Agent übergeben werden und wählt das Ziel über `take_ranked`; diese Anbindung ist nur durch `mypy` und die bestehenden `take_ranked`-Tests abgedeckt, nicht durch einen eigenen Agent-Test. Tests: `tests/test_search_parallel.py` (4 Tests: Stoppregel mit Abbruch der übrigen Kandidaten, Beam-Rückmeldung in der nächsten Runde, Begrenzung durch Vorschlagsbudget, Pause und Resume mitten in einer Runde ohne Verlust oder Wiederholung). `ruff check`, `ruff format`, `mypy src` ohne Befund, `pytest` 1751 bestanden, 107 übersprungen.
 
 `run_round` aus `src/mathlab/parallel_candidates.py` ist noch nicht an den `SearchAgent` angebunden, der pro Schritt einen Kandidaten erzeugt. Die Anbindung muss die Pause- und Abbruchlogik des Agents (F-20.01) erhalten, jeden Kandidaten als eigenen Schritt mit `proof.step.proposed` und gegebenenfalls `proof.step.rejected` schreiben und die Beam-Kandidaten als Rückmeldung in die nächsten Prompts geben. Dabei ist auch eine `SearchPolicy` über `take_ranked` (F-08.12) im Agent einsetzbar zu machen.
 
-- [ ] Ein Run mit `width` > 1 erzeugt parallele Kandidaten; der erste vom Checker angenommene beendet die übrigen.
-- [ ] Pause und Resume während einer parallelen Runde verlieren keinen geschriebenen Schritt und wiederholen keinen bereits geprüften Kandidaten.
+- [x] Ein Run mit `width` > 1 erzeugt parallele Kandidaten; der erste vom Checker angenommene beendet die übrigen.
+- [x] Pause und Resume während einer parallelen Runde verlieren keinen geschriebenen Schritt und wiederholen keinen bereits geprüften Kandidaten.

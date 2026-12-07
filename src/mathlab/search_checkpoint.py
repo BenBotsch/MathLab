@@ -329,13 +329,18 @@ class SearchSession:
         copy.setstate(self._rng.getstate())
         return copy.getrandbits(64) ^ self.steps
 
-    def apply(self, current: OpenGoal, outcomes: Sequence[Outcome]) -> None:
-        """Write the alternatives of a taken goal and charge one iteration to its branch."""
+    def apply(self, current: OpenGoal, outcomes: Sequence[Outcome], *, charge: bool = True) -> None:
+        """Write the alternatives of a taken goal and charge one iteration to its branch.
+
+        ``charge=False`` leaves the charge to the caller, e.g. a round of parallel candidates
+        that charges each candidate itself (F-08.16).
+        """
         for outcome in outcomes:
             self._expand(current, outcome)
         self._backtrack(current.node_id)
         self.steps += 1
-        self.budget.charge(current.node_id, Usage(iterations=1))
+        if charge:
+            self.budget.charge(current.node_id, Usage(iterations=1))
 
     def _expand(self, goal: OpenGoal, outcome: Outcome) -> None:
         expansion_id = _uuid(self._rng)
