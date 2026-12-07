@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-324 Features in 26 Epics. Erledigt sind 197 von 324.
+324 Features in 26 Epics. Erledigt sind 198 von 324.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 83 |
+| `todo` | 82 |
 | `ready` | 43 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 197 |
+| `done` | 198 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -38,7 +38,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 6 | 2 | `in-progress` | 10/16 |
-| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 7/12 |
+| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 8/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 5/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-16.08](epics/E16-proof-graph-ui.md#f-1608-vergleich-alternativer-beweise) | Vergleich alternativer Beweise | P1 | M2 |
+| [F-21.05](epics/E21-labs-ui.md#f-2105-proof-explorer) | Proof Explorer | P0 | M2 |
 | [F-17.07](epics/E17-inspector.md#f-1707-alternative-fortsetzungen-und-methoden) | Alternative Fortsetzungen und Methoden | P1 | M2 |
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
@@ -112,7 +112,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 28 | 2 | 24 | 2 |
+| [M2](ROADMAP.md#m2) | 27 | 1 | 24 | 2 |
 | [M3](ROADMAP.md#m3) | 9 | 2 | 7 | 0 |
 | [M4](ROADMAP.md#m4) | 11 | 0 | 11 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

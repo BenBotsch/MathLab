@@ -24,7 +24,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `todo` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
-| F-21.05 | Proof Explorer | `todo` | P0 | M2 |
+| F-21.05 | Proof Explorer | `ready` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `ready` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
@@ -83,7 +83,7 @@ Live-Plots mit wählbaren Parametern, Zeitreihen, Parameterflächen, Nullstellen
 
 ### F-21.05 Proof Explorer
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-16.08, F-11.14
 - Quelle: UI §2.1 (Proof Explorer, P0), §13.2; ARCH §14.1 (Proof Tree)
 - Bearbeiter: offen · Nachweise: offen

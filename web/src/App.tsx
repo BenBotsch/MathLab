@@ -5,6 +5,7 @@ import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
+import { ProofComparison } from "./components/ProofComparison";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { EscalationTasks } from "./components/EscalationTasks";
@@ -212,6 +213,11 @@ function RunsPage({
 }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const selected = view.selectedRunId;
+  const [compared, setCompared] = useState<string[]>([]);
+  const toggleCompared = (runId: string) =>
+    setCompared((ids) =>
+      ids.includes(runId) ? ids.filter((id) => id !== runId) : [...ids, runId],
+    );
 
   useEffect(() => {
     let active = true;
@@ -254,6 +260,9 @@ function RunsPage({
           />
         </>
       )}
+      {compared.length >= 2 && (
+        <ProofComparison runIds={compared} fetchFn={fetchFn} />
+      )}
       <h2>Runs</h2>
       {state.kind === "loading" && <p>Lade Runs …</p>}
       {state.kind === "failed" && <p role="alert">{state.message}</p>}
@@ -267,6 +276,7 @@ function RunsPage({
               <th scope="col">Run</th>
               <th scope="col">Status</th>
               <th scope="col">Letzte Sequenz</th>
+              <th scope="col">Vergleichen</th>
             </tr>
           </thead>
           <tbody>
@@ -286,6 +296,14 @@ function RunsPage({
                 </td>
                 <td>{run.status}</td>
                 <td>{run.last_sequence}</td>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Run ${run.run_id} vergleichen`}
+                    checked={compared.includes(run.run_id)}
+                    onChange={() => toggleCompared(run.run_id)}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>

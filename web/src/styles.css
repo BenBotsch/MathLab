@@ -1021,3 +1021,21 @@ th {
   width: 100%;
   min-width: 6rem;
 }
+
+/* Alternative proofs side by side (F-16.08); columns wrap on narrow screens. */
+.proof-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.proof-route ol {
+  padding-left: var(--space-4);
+}
+
+.proof-route pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-1) 0 var(--space-2);
+}

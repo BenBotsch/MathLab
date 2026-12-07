@@ -27,7 +27,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
 | F-16.07 | Kontextmenü und Detailaufrufe | `ready` | P1 | M2 |
-| F-16.08 | Vergleich alternativer Beweise | `ready` | P1 | M2 |
+| F-16.08 | Vergleich alternativer Beweise | `done` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
@@ -138,14 +138,14 @@ Kontextmenü mit neuer Strategie, Priorität ändern, Agent zuweisen und neuer E
 
 ### F-16.08 Vergleich alternativer Beweise
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.03, F-08.10
 - Quelle: UI §4.4 (Vergleich), §20 (Stufe 2, Kriterium 2)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/proofComparison.ts`: `proofRoute` baut aus den Events eines Runs einen Beweisweg: Methode aus `strategy.selected`, Zielaussage und `statement_hash` aus `run.created`, Schritte aus `proof.step.proposed` mit Teilziel aus `lemma.discovered`. Status je Schritt kommt nur aus `proof.step.verified` mit `verification_result_id` oder `proof.step.rejected`, das erste Prüfergebnis gilt. Ein Weg ist verifiziert, wenn das Hauptziel einen verifizierten Schritt hat oder jedes entdeckte Teilziel ein `lemma.verified` mit Prüfergebnis (wie `verified_route`, F-08.10). Eine Verifikationsbehauptung ohne Prüfergebnis bleibt offen. `comparisonProblem` lässt nur zwei oder mehr Runs mit gleichem `statement_hash` zu. `web/src/components/ProofComparison.tsx`: Die Ansicht lädt die Events jedes Runs (`loadProjection`) und zeigt die Wege nebeneinander in Spalten mit Methode, Status-Badge (Label und Icon), Schritten samt Teilziel und dem Hinweis, dass Länge kein Wahrheitskriterium ist. Sie ist nur lesend. In Active Runs wählt eine Spalte „Vergleichen“ die Runs aus, ab zwei erscheint der Vergleich. Tests: `web/src/proofComparison.test.tsx`, 7 Tests (algebraischer Weg mit verworfenem Versuch, Induktion nur mit allen Teilzielen, Behauptung ohne Prüfergebnis, Vergleichbarkeit, algebraischer und induktiver Odd-Sum-Beweis nebeneinander, verschiedene Zielaussagen, Laden über die API). `pnpm format:check`, `pnpm typecheck`, `pnpm build` und `pnpm check-pins` grün. `pnpm test`: 380 passed, 1 failed. Der Fehlschlag `api.test.ts` (Felder von `KnowledgeObject`) besteht schon ohne diese Änderung seit `c4a0846` und ist als F-21.12 erfasst. Keine Sichtprüfung im Browser. Python unverändert.
 
 Alternative Beweise desselben Ziels nebeneinander.
 
-- [ ] Algebraischer und induktiver Odd-Sum-Beweis sind nebeneinander darstellbar.
+- [x] Algebraischer und induktiver Odd-Sum-Beweis sind nebeneinander darstellbar.
 
 ### F-16.09 Performance bei großen Graphen
 
