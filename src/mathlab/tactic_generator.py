@@ -14,7 +14,12 @@ which records the checker result; only then can the proof count as ``VERIFIED``.
 
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement`` and
 ``attempt_id``; optional ``goal`` (the current proof state, default the statement) and
-``proof_node_id`` (the node of the proof graph the task works on).
+``proof_node_id`` (the node of the proof graph the task works on); ``kind`` ``LEMMA`` for a
+statement confirmed through ``mathlab.lemmas.LemmaTargets``, whose accepted proof is handed to the
+Verification Agent as a ``LEMMA`` obligation with the node as its id (F-07.07).
+
+``system_prompt`` and ``prompt_version`` let a Strategy Agent steer the generator towards its
+method (F-07.07).
 
 Without ``proof_node_id`` the generator opens a root node with ``proof.goal.created`` for
 the goal. Every proposal and rejection carries that node in the envelope, so the proof graph
@@ -37,6 +42,7 @@ from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, P
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
 from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
 from mathlab.core.run import WorkflowStep
+from mathlab.engines.obligations import ObligationKind
 from mathlab.failures import classify
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
@@ -68,6 +74,7 @@ class TacticInput(BaseModel):
     attempt_id: UUID
     goal: str | None = None
     proof_node_id: UUID | None = None
+    kind: ObligationKind = ObligationKind.STEP
 
 
 def extract_proof(text: str) -> str:
@@ -112,6 +119,8 @@ class TacticGenerator:
         max_proposals: int = 3,
         timeout_seconds: float = 300.0,
         attempts: AttemptSpec | None = None,
+        system_prompt: str = SYSTEM_PROMPT,
+        prompt_version: str = PROMPT_VERSION,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -123,7 +132,7 @@ class TacticGenerator:
             else AttemptLog(attempts, agent_version=VERSION, strategy_id=STRATEGY)
         )
         self._config = InferenceConfig(
-            model=model_name, system_prompt=SYSTEM_PROMPT, prompt_version=PROMPT_VERSION
+            model=model_name, system_prompt=system_prompt, prompt_version=prompt_version
         )
         self.max_proposals = max_proposals
         self.timeout_seconds = timeout_seconds
@@ -221,7 +230,12 @@ class TacticGenerator:
                         task_id=f"{task.task_id}-verify-{step_id}",
                         agent_id=VERIFICATION_AGENT,
                         workflow_step=WorkflowStep.RECORD_PROGRESS,
-                        input={**task.input, "step_id": str(step_id), "proof_code": proof},
+                        input={
+                            **task.input,
+                            # A lemma is identified by its node (F-08.14), a step by its id.
+                            "step_id": str(node if data.kind is ObligationKind.LEMMA else step_id),
+                            "proof_code": proof,
+                        },
                     )
                 )
                 return self._message(

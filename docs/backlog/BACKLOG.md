@@ -8,11 +8,11 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 94 |
-| `ready` | 38 |
+| `todo` | 91 |
+| `ready` | 40 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 191 |
+| `done` | 192 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -29,7 +29,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 10 | 0 | `in-progress` | 17/18 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 7/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 4/7 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 12/18 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 10 | 1 | `in-progress` | 13/16 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
@@ -55,6 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-06.03](epics/E06-strategy-engine.md#f-0603-drei-ausführbare-methodenstrategien) | Drei ausführbare Methodenstrategien | P0 | M2 |
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
@@ -87,6 +88,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-24.05](epics/E24-sicherheit-sandbox.md#f-2405-externe-daten-als-nicht-vertrauenswürdig) | Externe Daten als nicht vertrauenswürdig | P1 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
+| [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
@@ -107,7 +109,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 35 | 3 | 30 | 2 |
+| [M2](ROADMAP.md#m2) | 34 | 3 | 29 | 2 |
 | [M3](ROADMAP.md#m3) | 10 | 2 | 8 | 0 |
 | [M4](ROADMAP.md#m4) | 11 | 0 | 11 | 0 |
 | [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |

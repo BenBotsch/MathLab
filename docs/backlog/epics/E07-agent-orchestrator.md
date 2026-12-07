@@ -38,14 +38,14 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.04 | Tactic Generator | `done` | P0 | M1 |
 | F-07.05 | Koordination und Isolation | `done` | P0 | M1 |
 | F-07.06 | Proof Planner | `done` | P1 | M2 |
-| F-07.07 | Strategy Agents | `todo` | P1 | M2 |
+| F-07.07 | Strategy Agents | `done` | P1 | M2 |
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `todo` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
-| F-07.14 | Geometry Agent | `todo` | P2 | M5 |
+| F-07.14 | Geometry Agent | `ready` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
@@ -191,15 +191,15 @@ Reasoning-LLM, das das Theorem in Teilziele zerlegt und den Plan in den AND-OR-G
 
 ### F-07.07 Strategy Agents
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.04, F-06.02
 - Quelle: ARCH §6.2, §7.2 (Schritt 3), §15.5
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/strategy_agents.py`: `StrategyAgent` verfolgt genau eine Methode aus der Methodenregistry (F-06.02) auf einem eigenen Zweig. Jede Aufgabe schreibt `strategy.selected` mit Methode und Version, `proof.branch.created` mit neuer oder übergebener `branch_id` und einen Wurzelknoten für die Zielaussage. Die Beweispflichten beweist je ein `TacticGenerator` mit methodenspezifischem Systemprompt (neue Parameter `system_prompt`, `prompt_version`; `TacticInput.kind` für `LEMMA`-Pflichten, deren angenommener Beweis mit dem Knoten als Id an den Verification Agent geht). `InductionAgent` zerlegt eine Aussage über eine natürliche Zahl mit `induction_obligations` in Induktionsanfang und Induktionsschritt (Startwert aus `c ≤ n`, `n ≥ c`, `c < n`, `n > c`, `n ≠ 0`; andere Hypothesen über die Variable werden abgelehnt). Beide Teile werden Ziele unter einer Expansion `METHOD`, mit `lemma.discovered` angekündigt und als `LEMMA`-Pflichten gegen eigene `LemmaTargets` mit dem Lemma-Checker geprüft, nie gegen das Hauptziel. Der Agent setzt keinen Verifikationsstatus; sein Ergebnis meldet `base_case` und `induction_step` als `UNRESOLVED` oder `REJECTED`. Tests: `tests/test_strategy_agents.py` (13 Tests: Zerlegung des Referenzbeispiels, Startwerte, behaltene Binder und frische Namen, nicht unterstützte Aussagen, Induction Agent auf eigenem Zweig mit Lemma-Zielen, Reparatur und gescheiterter Teil, zwei Strategy Agents gleichzeitig auf getrennten Zweigen mit Nachweis der Überlappung, übergebene `branch_id`, fehlende Lemma-Ziele, Lean-Test). Der Lean-Test mit `mathlab-lean:latest` beweist Induktionsanfang (`by simp`) und Induktionsschritt aus ARCH §15.3; der Verification Agent schreibt für beide `lemma.verified` (1 bestanden in 107 s; ein erster, kalter Lauf brauchte 418 s und endete ohne `lemma.verified`, vermutlich durch den Prüf-Timeout). `ruff check`, `ruff format`, `mypy` ohne Befund, `pytest` 1763 bestanden, 108 übersprungen. Nicht abgedeckt: Pause und Resume während einer Strategieaufgabe sind nur über den gehaltenen Zweigzustand und die bestehende Pause-Logik des Tactic Generators gesichert, nicht durch einen eigenen Test. Die Zielknoten der Teilpflichten werden im Beweisgraphen nicht `VERIFIED`, weil `lemma.verified` dort nicht ausgewertet wird, wie bei den Hilfslemmata aus F-08.14.
 
 Agenten, die unabhängig je eine Methode verfolgen, etwa Induktion, Widerspruch, Algebra oder Konstruktion. Der Induction Agent aus ARCH §15.5 ist das erste Beispiel.
 
-- [ ] Mehrere Strategy Agents laufen parallel auf getrennten Zweigen.
-- [ ] Der Induction Agent beweist Induktionsanfang und Induktionsschritt des Referenzbeispiels aus ARCH §15.3.
+- [x] Mehrere Strategy Agents laufen parallel auf getrennten Zweigen.
+- [x] Der Induction Agent beweist Induktionsanfang und Induktionsschritt des Referenzbeispiels aus ARCH §15.3.
 
 ### F-07.08 Symbolic Agent und Experimental Agent
 
@@ -270,7 +270,7 @@ Der Conjecture Generator formuliert neue Aussagen aus LLM und Regeln. Der Counte
 
 ### F-07.14 Geometry Agent
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-07.07
 - Quelle: ARCH §15.4, §15.5 (Schritt 4)
 - Bearbeiter: offen · Nachweise: offen

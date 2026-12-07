@@ -22,7 +22,7 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | --- | --- | --- | --- | --- |
 | F-06.01 | Schema für Methodendefinitionen | `done` | P0 | M2 |
 | F-06.02 | Methodenregistry | `done` | P0 | M2 |
-| F-06.03 | Drei ausführbare Methodenstrategien | `todo` | P0 | M2 |
+| F-06.03 | Drei ausführbare Methodenstrategien | `ready` | P0 | M2 |
 | F-06.04 | Vollständiger Methodenkatalog | `todo` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
@@ -92,7 +92,7 @@ Laden, Versionieren und Abfragen von Methoden nach Kategorie, Anwendbarkeit und 
 
 ### F-06.03 Drei ausführbare Methodenstrategien
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M2
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-06.02, F-07.07
 - Quelle: ARCH §19 (Phase 2, „mindestens drei unterschiedliche Methodenstrategien“), §22 (Schritt 7)
 - Bearbeiter: offen · Nachweise: offen
