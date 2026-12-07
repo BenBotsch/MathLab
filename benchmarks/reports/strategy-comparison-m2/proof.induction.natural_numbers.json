@@ -1,0 +1,68 @@
+{
+  "id": "75b448ee-3b8c-4689-a515-a2f370b4b5fc",
+  "version": 1,
+  "created_at": "2026-12-07T20:01:46.629887Z",
+  "benchmark_id": "golden-m1-strategies",
+  "benchmark_version": "v1",
+  "attempt_ids": [
+    "1a39c2ba-3a83-43ef-b9b9-6d376acd2115",
+    "943fc590-6371-41cd-8cb3-19fcd7413d60",
+    "ce9b8818-a98e-45e7-98b2-effff91656d1",
+    "ff84b443-b326-4f7e-ae84-58a5f344ab61",
+    "554dbabf-d4d6-4882-b99f-4e8ec51f662d",
+    "09cb871c-26fe-433b-8cac-63acf11dcffd",
+    "0eb82bcc-4865-4ec4-b2d0-744a302a1c04"
+  ],
+  "configuration": {
+    "method": "proof.induction.natural_numbers",
+    "tasks": [
+      "g01",
+      "g02",
+      "g06",
+      "g08",
+      "g09",
+      "g19",
+      "g20"
+    ],
+    "samples": 1,
+    "budget": {
+      "model_calls": 1,
+      "tokens": null,
+      "runtime_seconds": 1800.0
+    },
+    "model": "replay",
+    "checker": {
+      "name": "lean",
+      "version": "v4.36.0"
+    }
+  },
+  "metrics": {
+    "budget": {
+      "model_calls": 1,
+      "tokens": null,
+      "runtime_seconds": 1800.0
+    },
+    "problems": 7,
+    "samples": 7,
+    "solved_problems": 2,
+    "pass_at_k": {
+      "1": 0.2857142857142857
+    },
+    "times_to_proof_seconds": [
+      44.68700000003446,
+      49.18799999996554
+    ],
+    "censored_runtimes_seconds": [],
+    "total_cost": {
+      "model_calls": 0.0,
+      "tokens": null,
+      "runtime_seconds": 93.875
+    },
+    "cost_per_proof": {
+      "model_calls": 0.0,
+      "tokens": null,
+      "runtime_seconds": 46.9375
+    },
+    "failures_by_class": {}
+  }
+}

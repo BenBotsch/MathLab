@@ -29,7 +29,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
-| F-11.10 | Strategievergleich bei festem Budget | `ready` | P0 | M2 |
+| F-11.10 | Strategievergleich bei festem Budget | `done` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
@@ -183,14 +183,14 @@ CostPerProof als gesamter Rechenaufwand geteilt durch die Zahl formal gelöster 
 
 ### F-11.10 Strategievergleich bei festem Budget
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-11.03, F-06.03
 - Quelle: ARCH §19 (Phase 2, Akzeptanz), §16.4, §22 (Schritt 7)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/strategy_comparison.py`: `compare_strategies` lässt die drei Strategien aus F-06.03 auf denselben Golden-Aufgaben mit demselben `AttemptBudget`, demselben Lean-Prüfer und einem frischen Modell je Stichprobe laufen, jede Stichprobe als eigener Run in `BLIND_REDISCOVERY`. Gelöst zählt nur, was E04 verifiziert hat (`proof.step.verified`, bei der Induktion `lemma.verified` für jede Teilverpflichtung). Eine nicht anwendbare Methode zählt als nicht gelöst ohne Kosten. Je Strategie entstehen ein `BenchmarkReport` und ein `EvaluationRun`, `markdown` erzeugt den Bericht. Bericht `benchmarks/reports/strategy-comparison-m2/README.md` mit den drei `EvaluationRun`s als JSON, erzeugt mit `python -m mathlab.strategy_comparison --image mathlab-lean:latest` auf g01, g02, g06, g08, g09, g19 und g20, 1 Modellaufruf je Teilziel, Lean v4.36.0: Algebra 3/7, Induktion 2/7, Widerspruch 1/7, g19 von keiner Strategie gelöst. Annahmen: Ersatzmodell mit festem Vorschlag `by rfl`, verglichen werden Methoden und Portfolios. Eine Stichprobe je Aufgabe, weil die Konfiguration deterministisch ist. Seeds mit echtem Modell bleiben F-11.12 überlassen. Die Zusammensetzung von Induktionsanfang und Induktionsschritt zum Ziel prüft E04 nicht erneut, der Bericht nennt das. Tests `tests/test_strategy_comparison.py` (5 bestanden: gleiches Budget für alle Strategien, nicht anwendbare Methode ohne Kosten, Induktion nur mit beiden Teilen gelöst, Berichtsinhalt, Budget ohne Modellaufruf abgelehnt, Bericht eingecheckt). `ruff format`, `ruff check`, `mypy src` grün, `pytest` 1771 bestanden, 111 übersprungen ohne Lean-Image.
 
 Unterschiedliche Strategien und Suchverfahren werden auf derselben Aufgabenmenge mit identischem Budget, identischer Toolchain und identischen Solverlimits verglichen.
 
-- [ ] Abnahme M2: Ein Vergleichsbericht für mindestens drei Strategien mit festem Budget liegt vor.
+- [x] Abnahme M2: Ein Vergleichsbericht für mindestens drei Strategien mit festem Budget liegt vor.
 
 ### F-11.11 Ablationsstudien
 

@@ -101,7 +101,7 @@ Drei Methoden werden als ausführbare Strategien mit Lean-Taktiken umgesetzt. Di
 
 - [x] Die Auswahl der drei Methoden ist vor Beginn bestätigt oder geändert.
 - [x] Jede der drei Methoden löst mindestens eine Golden-Aufgabe.
-- [ ] Die drei Strategien werden bei festem Budget verglichen (F-11.10).
+- [x] Die drei Strategien werden bei festem Budget verglichen (F-11.10, `benchmarks/reports/strategy-comparison-m2/`).
 
 ### F-06.04 Vollständiger Methodenkatalog
 
