@@ -28,6 +28,8 @@ import {
 import { openEscalations } from "../escalations";
 import { NODE_STATUSES, type NodeStatus } from "../theme/tokens";
 import { STATUS_LABEL } from "./NodeStatusBadge";
+import { ProofGraphMenu } from "./ProofGraphMenu";
+import type { DetailSection } from "../proofGraphMenu";
 import { loadProjection, project, type EventProjection } from "../state";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
 
@@ -179,8 +181,15 @@ export function ProofGraphView({
   server = null,
   selectedNodeId = null,
   onSelectNode,
+  runId = null,
+  fetchFn = fetch,
+  onOpenDetail,
 }: {
   events: readonly EventEnvelope[];
+  /** Run the context menu sends commands to; `null` offers only the detail views (F-16.07). */
+  runId?: string | null;
+  fetchFn?: typeof fetch;
+  onOpenDetail?: ((nodeId: string, section: DetailSection) => void) | undefined;
   server?: ProofGraphResponse | null;
   /** Node selected in any view (F-16.06); the graph marks it. */
   selectedNodeId?: string | null;
@@ -191,6 +200,10 @@ export function ProofGraphView({
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [filter, setFilter] = useState<GraphFilter>({});
+  const [menu, setMenu] = useState<{
+    nodeId: string;
+    position: { x: number; y: number } | null;
+  } | null>(null);
   const model = useMemo(() => buildProofGraph(events), [events]);
   const waiting = useMemo(
     () =>
@@ -229,6 +242,12 @@ export function ProofGraphView({
     [model, server, collapsed, focus, selectedNodeId, filter, waiting],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
+  const menuNode =
+    menu === null ? undefined : model.nodes.find((n) => n.id === menu.nodeId);
+  const selectedNode =
+    selectedNodeId === null
+      ? undefined
+      : model.nodes.find((n) => n.id === selectedNodeId);
   return (
     <section className="proof-graph" aria-label="Proof Search Graph">
       <h3>Beweisgraph</h3>
@@ -267,12 +286,40 @@ export function ProofGraphView({
               onNodeClick={(_, node) => onSelectNode?.(node.id)}
               onPaneClick={() => onSelectNode?.(null)}
               onNodeDoubleClick={(_, node) => setFocus(node.id)}
+              onNodeContextMenu={(event, node) => {
+                event.preventDefault();
+                setMenu({
+                  nodeId: node.id,
+                  position: { x: event.clientX, y: event.clientY },
+                });
+              }}
             >
               <Background />
               <Controls />
             </ReactFlow>
           </ToggleCollapse.Provider>
         </div>
+      )}
+      {selectedNode && menuNode === undefined && (
+        // Keyboard path to the context menu of the selected node (F-16.07).
+        <button
+          type="button"
+          className="proof-graph-menu-open"
+          onClick={() => setMenu({ nodeId: selectedNode.id, position: null })}
+        >
+          Aktionen für Knoten
+        </button>
+      )}
+      {menuNode && (
+        <ProofGraphMenu
+          key={menuNode.id}
+          node={menuNode}
+          runId={runId}
+          fetchFn={fetchFn}
+          position={menu?.position ?? null}
+          onOpenDetail={onOpenDetail}
+          onClose={() => setMenu(null)}
+        />
       )}
     </section>
   );
@@ -310,8 +357,10 @@ export function ProofGraph({
   retryMs,
   selectedNodeId = null,
   onSelectNode,
+  onOpenDetail,
   at = null,
 }: {
+  onOpenDetail?: ((nodeId: string, section: DetailSection) => void) | undefined;
   runId: string;
   fetchFn?: typeof fetch;
   retryMs?: number;
@@ -381,6 +430,10 @@ export function ProofGraph({
       server={at === null ? data.server : replayGraph(runId, events)}
       selectedNodeId={selectedNodeId}
       onSelectNode={onSelectNode}
+      // Commands act on the live run, never on a replayed state.
+      runId={at === null ? runId : null}
+      fetchFn={fetchFn}
+      onOpenDetail={onOpenDetail}
     />
   );
 }

@@ -26,7 +26,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.04 | Graphfilter | `done` | P1 | M1 |
 | F-16.05 | Graph-Deltas aus dem Eventstrom | `done` | P0 | M1 |
 | F-16.06 | Auswahl-Synchronisierung | `done` | P0 | M1 |
-| F-16.07 | Kontextmenü und Detailaufrufe | `ready` | P1 | M2 |
+| F-16.07 | Kontextmenü und Detailaufrufe | `done` | P1 | M2 |
 | F-16.08 | Vergleich alternativer Beweise | `done` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `ready` | P1 | M2 |
@@ -127,14 +127,14 @@ Ein Klick öffnet den Knoten im Inspector. Eine Auswahl in Timeline, Inspector o
 
 ### F-16.07 Kontextmenü und Detailaufrufe
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.06, F-20.03, F-20.04
 - Quelle: UI §4.4 (Kontextmenü, Rechtsklick)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/proofGraphMenu.ts`: `nodeMenu` liefert je Knoten die Einträge „Neue Strategie“, „Priorität erhöhen“, „Priorität senken“, „Agent zuweisen“ und „Neue Exploration“ sowie die Detailaufrufe Tactic-Log, Proof State, Lean-Code, Quellen und Axiome. Der Suchzweig ist der Zielknoten, bei einer Expansion das expandierte Ziel. Ein Gegenbeispiel und ein Replay-Stand erhalten nur Detailaufrufe. `menuCommand` bildet Einträge ausschließlich auf `branch.prioritize` (`priority` HIGH oder LOW, F-20.03) und `branch.investigate` (Strategie, Modellprofil, Zeitbudget, optional Begründung, F-20.04) ab; Detailaufrufe senden nichts. Der Typ `MenuAction` kennt keine Variante, die einen Verifikationsstatus setzt. `web/src/components/ProofGraphMenu.tsx`: Rechtsklick auf einen Knoten (`onNodeContextMenu`) oder die Schaltfläche „Aktionen für Knoten“ für den ausgewählten Knoten öffnet das Menü. Priorität wird sofort gesendet, ein neuer verknüpfter Versuch erst nach Formular und `ConfirmDialog`. Detailaufrufe wählen den Knoten aus und scrollen zur passenden Inspector-Sektion. `api.ts` kennt die Kommandotypen `branch.prioritize` und `branch.investigate` und das Ziel `branch_id`. Tests: `web/src/proofGraphMenu.test.tsx`, 8 Tests (Einträge eines Ziels, Zweig einer Expansion, nur Details bei Gegenbeispiel und Replay, kein Eintrag mit Verifikationsstatus, unvollständiges Formular, Priorität senden, Exploration erst nach Bestätigung, Detailaufruf ohne Kommando). `pnpm format:check`, `pnpm typecheck`, `pnpm test` (35 Dateien, 399 Tests), `pnpm build` und `pnpm check-pins` grün. Keine Sichtprüfung im Browser. Python unverändert.
 
 Kontextmenü mit neuer Strategie, Priorität ändern, Agent zuweisen und neuer Exploration als Kommandos. Detailaufruf für Tactic-Log, Proof State, Lean-Code, Quellen und Axiome im Inspector.
 
-- [ ] Kein Menüeintrag setzt einen Verifikationsstatus.
+- [x] Kein Menüeintrag setzt einen Verifikationsstatus.
 
 ### F-16.08 Vergleich alternativer Beweise
 

@@ -166,6 +166,8 @@ export type CommandType =
   | "run.budget"
   | "agent.stop"
   | "agent.follow_up"
+  | "branch.prioritize"
+  | "branch.investigate"
   | "hint.add"
   | "lemma.recheck"
   | "escalation.resolve";
@@ -173,6 +175,8 @@ export type CommandType =
 /** Target of a command that does not apply to the whole run (F-18.06). */
 export interface CommandTarget {
   agent_id?: string;
+  /** Search branch, a goal node's id (F-20.03, F-20.04). */
+  branch_id?: string;
   proof_node_id?: string;
 }
 

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-324 Features in 26 Epics. Erledigt sind 200 von 324.
+324 Features in 26 Epics. Erledigt sind 201 von 324.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 81 |
-| `ready` | 42 |
+| `ready` | 41 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 200 |
+| `done` | 201 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -38,7 +38,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 6 | 2 | `in-progress` | 10/16 |
-| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 8/12 |
+| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 9/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 5/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
@@ -66,7 +66,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.22](epics/E14-backend-api.md#f-1422-agentenstatus-nach-einem-backend-absturz) | Agentenstatus nach einem Backend-Absturz | P1 | M2 |
 | [F-15.08](epics/E15-research-shell.md#f-1508-adaptive-detailtiefe) | Adaptive Detailtiefe | P1 | M2 |
 | [F-15.15](epics/E15-research-shell.md#f-1515-komponenten-auf-die-zustandsschicht-umstellen) | Komponenten auf die Zustandsschicht umstellen | P1 | M2 |
-| [F-16.07](epics/E16-proof-graph-ui.md#f-1607-kontextmenü-und-detailaufrufe) | Kontextmenü und Detailaufrufe | P1 | M2 |
 | [F-16.10](epics/E16-proof-graph-ui.md#f-1610-priorität-und-lösbarkeitsschätzung-der-proof-knoten) | Priorität und Lösbarkeitsschätzung der Proof-Knoten | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |

@@ -15,6 +15,7 @@ import { Timeline } from "./components/Timeline";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
+import { DETAIL_SECTION } from "./proofGraphMenu";
 import {
   initialState,
   reduce,
@@ -149,6 +150,19 @@ function Pending({ zone }: { zone: string }) {
 }
 
 /**
+ * Scroll the inspector section with this `aria-label` into view once it has rendered; the
+ * inspector loads its sections after the selection, so a few frames are tried (F-16.07).
+ */
+function scrollToInspector(label: string, tries = 30) {
+  const target = document.querySelector(
+    `.selection-inspector [aria-label="${label}"]`,
+  );
+  if (target) target.scrollIntoView?.({ block: "start" });
+  else if (tries > 0)
+    requestAnimationFrame(() => scrollToInspector(label, tries - 1));
+}
+
+/**
  * Detail inspector zone: statement, Lean goal and method of the selected node (F-17.01). Further
  * inspector sections follow with the features of E17.
  */
@@ -260,6 +274,10 @@ function RunsPage({
             onSelectNode={(nodeId) =>
               dispatch({ kind: "view/select-node", nodeId })
             }
+            onOpenDetail={(nodeId, section) => {
+              dispatch({ kind: "view/select-node", nodeId });
+              scrollToInspector(DETAIL_SECTION[section].inspector);
+            }}
           />
         </>
       )}
