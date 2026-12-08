@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-331 Features in 26 Epics. Erledigt sind 210 von 331.
+332 Features in 26 Epics. Erledigt sind 211 von 332.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 87 |
-| `ready` | 33 |
+| `todo` | 88 |
+| `ready` | 32 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 210 |
+| `done` | 211 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -39,7 +39,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 3 | `in-progress` | 19/23 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 8 | 5 | `in-progress` | 12/21 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
-| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
+| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 10/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 5/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 5 | 0 | `in-progress` | 7/10 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 14 | 0 | `in-progress` | 16/17 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
-| [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |
 | [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |
 | [F-19.03](epics/E19-timeline-replay.md#f-1903-timeline-ansichten-und-swimlanes) | Timeline-Ansichten und Swimlanes | P1 | M2 |
 | [F-19.08](epics/E19-timeline-replay.md#f-1908-fork-from-here) | Fork from Here | P1 | M2 |

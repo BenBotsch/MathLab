@@ -27,12 +27,13 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.05 | Lemma-Provenienz und Crosslinks | `done` | P0 | M1 |
 | F-17.06 | Versionen, Ressourcen und Retries | `done` | P1 | M1 |
 | F-17.07 | Alternative Fortsetzungen und Methoden | `ready` | P1 | M2 |
-| F-17.08 | Hypothesen-Inspector | `ready` | P1 | M2 |
+| F-17.08 | Hypothesen-Inspector | `done` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
+| F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -115,14 +116,14 @@ Bekannte alternative Fortsetzungen und alternative Beweise des Ziels.
 
 ### F-17.08 Hypothesen-Inspector
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.01, F-05.07
 - Quelle: UI §7.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/hypothesis.ts::hypothesesOf` liest Hypothesen aus `hypothesis.created` (Wortlaut, Erkenntnisstufe, Simulationsläufe, Befunde) und zählt die Fälle je Simulationslauf aus `simulation.sample.received`. `web/src/components/HypothesisInspector.tsx` zeigt sie im Detail Inspector des gewählten Runs, auch im Replay bis zur gewählten Sequenz. Jede Hypothese hat zwei getrennte, benannte Abschnitte: „Empirische Evidenz“ mit dem Hinweis „Evidenz ist kein Beweis“, Erkenntnisstufe, Simulationsläufen, Fällen und Befunden, und „Formale Beweispflichten“ mit Formalisierung und formalem Beweis als offen. Beide Pflichten folgen aus der Invariante, dass eine Hypothese höchstens `NUMERICALLY_SUPPORTED` ist. Formale Version, Definitionsbereiche, Gegenbeispiele und verwandte Theoreme haben noch keine Ereignisquelle und stehen als „nicht erfasst“; die Verknüpfung ist als F-17.14 erfasst. `web/src/hypothesis.test.tsx` belegt, dass Evidenz und Beweispflichten getrennte Bereiche sind, keiner den Inhalt des anderen trägt und nichts als verifiziert erscheint; dazu fehlerhafte Ereignisse und den Leerzustand. Am 2026-12-08 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (38 Dateien, 426 Tests), `pnpm build` und `pnpm check-pins`, alle ohne Befund. Nicht geprüft: Darstellung in einem echten Browser.
 
 Ursprünglicher Wortlaut und formale Version, Definitionsbereiche und Voraussetzungen, experimentelle Evidenz und Fälle, Gegenbeispiele, fehlende Beweispflichten und verwandte Theoreme.
 
-- [ ] Empirische Evidenz ist klar von Beweispflichten getrennt dargestellt.
+- [x] Empirische Evidenz ist klar von Beweispflichten getrennt dargestellt.
 
 ### F-17.09 Agenten-Inspector
 
@@ -181,3 +182,15 @@ Die Toolrechte einer Agentenausführung (`ToolGrant` aus `mathlab.permissions`) 
 
 - [x] Der Inspector zeigt die Toolrechte aus dem Ereignis derselben Ausführung.
 - [x] Ohne erfasste Toolrechte bleibt die Anzeige „nicht erfasst“.
+
+### F-17.14 Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-17.08
+- Quelle: UI §7.2. Angelegt am 2026-12-08 bei der Arbeit an F-17.08, weil `hypothesis.created` weder eine formale Aussage noch Definitionsbereiche, Gegenbeispiele oder verwandte Theoreme nennt.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein Ereignis verknüpft eine Hypothese mit ihrer formalen Aussage, ihren Definitionsbereichen und Voraussetzungen, gefundenen Gegenbeispielen und verwandten Theoremen. Der Hypothesen-Inspector zeigt diese Angaben statt „nicht erfasst“.
+
+- [ ] Eine formalisierte Hypothese zeigt ihre formale Aussage und deren offene Beweispflichten aus Ereignissen.
+- [ ] Ein Gegenbeispiel zur formalen Aussage einer Hypothese erscheint bei dieser Hypothese.

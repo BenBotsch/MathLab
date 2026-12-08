@@ -1070,3 +1070,19 @@ th {
 .proof-graph-menu form label {
   display: block;
 }
+
+.hypothesis-evidence,
+.hypothesis-obligations {
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--size-radius);
+  padding: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.hypothesis-evidence {
+  border-left: 4px dashed var(--color-discovery);
+}
+
+.hypothesis-obligations {
+  border-left: 4px solid var(--color-text);
+}

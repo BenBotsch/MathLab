@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
+import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { NodeInspector } from "./components/NodeInspector";
@@ -225,6 +226,13 @@ function SelectionInspector({
             Auswahl aufheben
           </button>
         </>
+      )}
+      {view.selectedRunId !== null && (
+        <HypothesisInspector
+          runId={view.selectedRunId}
+          at={at}
+          fetchFn={fetchFn}
+        />
       )}
     </div>
   );
