@@ -27,9 +27,10 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.05 | Console | `done` | P1 | M1 |
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
 | F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
-| F-19.08 | Fork from Here | `ready` | P1 | M2 |
+| F-19.08 | Fork from Here | `done` | P1 | M2 |
 | F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `ready` | P1 | M2 |
+| F-19.11 | Fork mit Suchzustand der Quelle | `todo` | P1 | M2 |
 
 ## Features
 
@@ -114,14 +115,14 @@ Im Replay sind alle mutierenden Aktionen deaktiviert. Der Modus ist im Run-Heade
 
 ### F-19.08 Fork from Here
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.07, F-08.05, F-14.04
 - Quelle: UI §9.3, §10.1 (Historischer Zustand), §21 (Epic UI-06)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der neue Endpunkt `POST /runs/{run_id}/fork` (`RunLauncher.fork` in `src/mathlab/api/runs.py`) braucht das Recht `RUN_START`. Er liest die gespeicherten Events des Quell-Runs über `history` und startet einen neuen Run auf derselben Golden-Aufgabe. Grenzen, die der Body nicht nennt, übernimmt er aus dem `run.created` der Quelle. `run.created` hat das neue optionale Feld `forked_from` (`RunFork`: `run_id`, `sequence`). `sequence` ist `null` bei einem Re-Run mit gleicher Konfiguration. In den Quell-Run wird nichts geschrieben. Ein unbekannter Run ergibt `404`, eine Sequenz nach dem letzten Event `422`, ein Server ohne Historie `503`. `server.py` übergibt `events.read`. Die UI hat `forkRun` in `web/src/api.ts` und `ForkControl` in der Timeline: Im Replay heißt der Knopf „Fork ab Sequenz n“, live „Re-Run“. Danach öffnet die Shell den neuen Run live. `RunHeader` zeigt die „Herkunft“. `docs/reference/event-types.md`, `schemas/events/run.created.schema.json` und `docs/reference/openapi-v1.json` sind neu erzeugt, `openapi --against` meldet keine brechende Änderung. Tests: `tests/test_api_runs.py` (3 neue Tests). Der Fork nennt Quell-Run und Sequenz und übernimmt Grenzen und Zielhash. Die Events des Quell-Runs sind danach unverändert. Re-Run, `404`, `422` und `503` sind abgedeckt. `web/src/components/ForkControl.test.tsx` (5 Tests): Fork-Request mit Sequenz, Re-Run ohne Sequenz, Ablehnung als Alert, Herkunft im Header. ruff, ruff format und mypy (strict) ohne Befund. pytest: 1828 passed, 116 skipped (geprüft auf dem Commit-Stand ohne fremde, nicht festgehaltene Änderungen). Im Web sind prettier, tsc, vite build und check-pins grün, vitest 442 passed. Annahme: Der Fork startet die Suche auf demselben bestätigten Ziel neu. Den Suchzustand der Quelle bis `sequence` baut er noch nicht nach. Das ist als F-19.11 erfasst.
 
 Aus einem historischen Zustand wird ein neuer Run mit Provenienz auf Sequenznummer und konkreter Konfiguration erzeugt. Auch ein Re-Run mit gleicher Konfiguration ist möglich.
 
-- [ ] Der neue Run verweist auf Quell-Run und Sequenz, der Quell-Run bleibt unverändert.
+- [x] Der neue Run verweist auf Quell-Run und Sequenz, der Quell-Run bleibt unverändert.
 
 ### F-19.09 Deterministische Replay-Tests
 
@@ -144,3 +145,14 @@ Tests vergleichen den UI-Zustand aus Snapshot plus Eventfolge mit dem Live-Zusta
 Durchsuchbare Ansicht aller ProofAttempts und Experimente mit Prompt, Werkzeugen, Fehlern und Ergebnissen über Runs hinweg.
 
 - [ ] Ein Versuch lässt sich über seine ID finden und mit allen Pflichtfeldern aus F-09.02 anzeigen.
+
+### F-19.11 Fork mit Suchzustand der Quelle
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-19.08, F-08.05
+- Quelle: UI §9.3, §10.1 (Historischer Zustand)
+- Bearbeiter: offen · Nachweise: offen
+
+Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll den Suchzustand der Quelle bis zur Fork-Sequenz übernehmen, also Frontier, Beweisgraph und Budgetverbrauch, etwa über einen Checkpoint aus F-08.05.
+
+- [ ] Ein Fork ab Sequenz n zeigt im Beweisgraphen die Knoten der Quelle bis n, der Quell-Run bleibt unverändert.

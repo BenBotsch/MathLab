@@ -39,11 +39,51 @@
       ],
       "title": "ProfileRef",
       "type": "object"
+    },
+    "RunFork": {
+      "additionalProperties": false,
+      "description": "Provenance of a run forked from a historical state of another run (UI §9.3; F-19.08).\n\n``sequence`` is the last event of ``run_id`` the fork starts from; ``None`` marks a re-run\nwith the same configuration from the start. The source run stays as it is.",
+      "properties": {
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "RunFork",
+      "type": "object"
     }
   },
   "additionalProperties": false,
   "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
   "properties": {
+    "forked_from": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunFork"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "latex": {
       "anyOf": [
         {

@@ -18,6 +18,7 @@ import { eventsUntil } from "../replay";
 import { lanes, TIMELINE_VIEWS, type TimelineViewKind } from "../timelineViews";
 import { useRunEvents } from "../useRunEvents";
 import { ConsoleView } from "./Console";
+import { ForkControl } from "./ForkControl";
 import { ReplayControl } from "./ReplayControl";
 import { VirtualList } from "./VirtualList";
 
@@ -305,6 +306,7 @@ export function Timeline({
   onSeek,
   selectedNodeId = null,
   onSelectNode,
+  onForked,
 }: {
   runId: string;
   fetchFn?: typeof fetch;
@@ -313,6 +315,8 @@ export function Timeline({
   onSeek?: (sequence: number | null) => void;
   selectedNodeId?: string | null;
   onSelectNode?: ((nodeId: string) => void) | undefined;
+  /** With it, a fork or re-run of this run can be started from the replay (F-19.08). */
+  onForked?: ((runId: string) => void) | undefined;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
   const [tab, setTab] = useState<"events" | "console">("events");
@@ -350,6 +354,14 @@ export function Timeline({
               events={state.events}
               at={at}
               onSeek={onSeek}
+            />
+          )}
+          {onForked && (
+            <ForkControl
+              runId={runId}
+              at={at}
+              fetchFn={fetchFn}
+              onForked={onForked}
             />
           )}
           <TimelineView

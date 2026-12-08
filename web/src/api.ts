@@ -53,6 +53,22 @@ export interface RunCreated {
   statement_id: string;
   statement_hash: string;
   lean_code: string;
+  /** Source of a fork or re-run (F-19.08); missing or `null` for a new run. */
+  forked_from?: RunFork | null;
+}
+
+/** Provenance of a forked run: source run and last source event; `null` for a re-run. */
+export interface RunFork {
+  run_id: string;
+  sequence: number | null;
+}
+
+/** Answer of `POST /runs` and `POST /runs/{id}/fork`. */
+export interface StartedRun {
+  run_id: string;
+  problem_id: string;
+  statement_id: string;
+  golden_task_id: string;
 }
 
 /** Current limits after budget changes (`RunLimits`, F-20.12). */
@@ -251,6 +267,23 @@ export async function getArtifactText(
 
 export function listRuns(fetchFn: typeof fetch = fetch): Promise<RunList> {
   return call(fetchFn, "GET", "/runs");
+}
+
+/**
+ * Start a new run from the state of `runId` after `sequence`, or re-run it with the same
+ * configuration when `sequence` is `null` (F-19.08). The source run stays unchanged.
+ */
+export function forkRun(
+  runId: string,
+  sequence: number | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<StartedRun> {
+  return call(
+    fetchFn,
+    "POST",
+    `/runs/${encodeURIComponent(runId)}/fork`,
+    sequence === null ? {} : { sequence },
+  );
 }
 
 export function getRun(

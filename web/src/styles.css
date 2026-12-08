@@ -894,6 +894,11 @@ th {
   font-size: var(--font-size-sm);
 }
 
+.fork-control {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
 .replay-bar {
   display: flex;
   flex-wrap: wrap;

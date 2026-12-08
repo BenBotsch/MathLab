@@ -157,6 +157,17 @@ export function RunHeader({
             <code>{run.run_id}</code>
           </dd>
         </div>
+        {created?.forked_from && (
+          <div>
+            <dt>Herkunft</dt>
+            <dd>
+              {created.forked_from.sequence === null
+                ? "Re-Run von "
+                : `Fork ab Sequenz ${created.forked_from.sequence} von `}
+              <code>{created.forked_from.run_id}</code>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Modus</dt>
           <dd>{created ? MODE_LABELS[created.mode] : "unbekannt"}</dd>

@@ -868,6 +868,19 @@ class HumanEscalationResolved(Payload):
     resolution: str = Field(min_length=1)
 
 
+class RunFork(BaseModel):
+    """Provenance of a run forked from a historical state of another run (UI §9.3; F-19.08).
+
+    ``sequence`` is the last event of ``run_id`` the fork starts from; ``None`` marks a re-run
+    with the same configuration from the start. The source run stays as it is.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    run_id: UUID
+    sequence: int | None = Field(default=None, ge=1)
+
+
 class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
@@ -889,6 +902,8 @@ class RunCreated(Payload):
     """Optional LaTeX rendering of the target statement (ADR-0008); not part of the hash."""
     profile: ProfileRef | None = None
     """Agent and model profile version the run uses (F-07.15); ``None`` for runs without one."""
+    forked_from: RunFork | None = None
+    """Source run and sequence of a fork or re-run (F-19.08); ``None`` for a new run."""
 
 
 class RunPaused(Payload):
@@ -1115,6 +1130,7 @@ __all__ = [
     "EVENT_PAYLOADS",
     "TERMINAL_RUN_STATUSES",
     "Payload",
+    "RunFork",
     "UnknownEventTypeError",
     "render_reference",
     "validate_payload",

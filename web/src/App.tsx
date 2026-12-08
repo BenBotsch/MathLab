@@ -139,6 +139,11 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
                             : { kind: "replay/seek", sequence },
                         )
                       }
+                      onForked={(runId) => {
+                        // The new run is live; the replay point belonged to the source run.
+                        dispatch({ kind: "replay/live" });
+                        dispatch({ kind: "view/select-run", runId });
+                      }}
                     />
                   )
                 }

@@ -27,6 +27,7 @@ backend alone decides ``VERIFIED``.
 
 import asyncio
 import contextlib
+import json
 import logging
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
@@ -49,7 +50,14 @@ from mathlab.api.principal import current_principal
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
-from mathlab.core.event_types import Payload, ProofStepProposed, RunCompleted, RunCreated
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    Payload,
+    ProofStepProposed,
+    RunCompleted,
+    RunCreated,
+    RunFork,
+)
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.profile import ProfileRef
@@ -93,6 +101,16 @@ class StartRunRequest(_Body):
     golden_task_id: str = Field(min_length=1, description="Task id of the golden list.")
     model_calls: int = Field(default=4, ge=1, le=MAX_RUN_MODEL_CALLS)
     runtime_seconds: int = Field(default=300, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
+
+
+class ForkRunRequest(_Body):
+    """Body of ``POST /runs/{id}/fork``; without a value the source run's limit applies."""
+
+    sequence: int | None = Field(
+        default=None, ge=1, description="Last source event of the fork; empty for a re-run."
+    )
+    model_calls: int | None = Field(default=None, ge=1, le=MAX_RUN_MODEL_CALLS)
+    runtime_seconds: int | None = Field(default=None, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
 
 
 class StartedRun(_Body):
@@ -168,6 +186,7 @@ class RunLauncher:
             under the same versions is answered from the cache (F-04.17).
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
         parallel: Parallel candidates of the search agent in every run (F-08.16).
+        history: Stored events of a run; ``fork`` reads the source run from it (F-19.08).
     """
 
     def __init__(
@@ -186,8 +205,10 @@ class RunLauncher:
         cache: tuple[VerificationCache, Dependencies] | None = None,
         profile: ProfileRef | None = None,
         parallel: ParallelConfig | None = None,
+        history: Callable[[UUID], list[EventEnvelope]] | None = None,
     ) -> None:
         self._bus = bus
+        self._history = history
         self._parallel = parallel
         self._on_run_end = on_run_end
         self._investigators = dict(
@@ -221,7 +242,41 @@ class RunLauncher:
                 return task
         raise ApiError(ErrorType.NOT_FOUND, f"unknown golden task {task_id!r}")
 
-    async def start(self, request: StartRunRequest) -> StartedRun:
+    async def fork(self, source_id: UUID, request: ForkRunRequest) -> StartedRun:
+        """Start a new run on the source run's task with provenance on source and sequence.
+
+        The new run names ``source_id`` and ``request.sequence`` in ``run.created``. Limits the
+        request leaves out come from the source's ``run.created``. Nothing is written to the
+        source run. The search starts afresh on the same confirmed target; it does not yet
+        rebuild the source's search state up to ``sequence``.
+        """
+        if self._history is None:
+            raise ApiError(ErrorType.UNAVAILABLE, "run history not configured")
+        events = self._history(source_id)
+        created = next((e for e in events if e.type == "run.created"), None)
+        if created is None:
+            raise ApiError(ErrorType.NOT_FOUND, f"run {source_id} has no run.created")
+        last = max(e.sequence for e in events)
+        if request.sequence is not None and request.sequence > last:
+            raise ApiError(
+                ErrorType.VALIDATION_ERROR,
+                f"sequence {request.sequence} is after the last event {last} of run {source_id}",
+            )
+        source = RunCreated.model_validate_json(json.dumps(created.payload))
+        return await self.start(
+            StartRunRequest(
+                golden_task_id=source.title,
+                model_calls=request.model_calls
+                # prepare_run sets the run limit one call above the requested calls.
+                or max(source.max_model_calls - 1, 1),
+                runtime_seconds=request.runtime_seconds or source.max_runtime_seconds,
+            ),
+            forked_from=RunFork(run_id=source_id, sequence=request.sequence),
+        )
+
+    async def start(
+        self, request: StartRunRequest, *, forked_from: RunFork | None = None
+    ) -> StartedRun:
         """Start an attempt on ``request.golden_task_id``; it runs until it ends by itself."""
         task = self._task(request.golden_task_id)
         target = confirm_task(task, self._clock())
@@ -262,6 +317,7 @@ class RunLauncher:
             statement_hash=target.statement_hash,
             lean_code=target.lean_code,
             profile=self._profile,
+            forked_from=forked_from,
         )
         orchestrator = Orchestrator(
             run,
@@ -526,6 +582,15 @@ async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) ->
     return await runs.start(body)
 
 
+@router.post("/runs/{run_id}/fork", status_code=202)
+async def fork_run(
+    runs: Launcher, principal: Caller, run_id: UUID, body: ForkRunRequest
+) -> StartedRun:
+    """Fork a new run from a historical state of ``run_id``, or re-run it (F-19.08)."""
+    _may_start(principal)
+    return await runs.fork(run_id, body)
+
+
 @router.post("/problems", status_code=201)
 async def import_problem_endpoint(
     runs: Launcher, principal: Caller, body: ImportProblemRequest
@@ -557,6 +622,7 @@ async def start_golden_suite(
 
 __all__ = [
     "PROPOSAL_AGENT",
+    "ForkRunRequest",
     "GoldenSuiteRequest",
     "ImportProblemRequest",
     "ImportedProblem",

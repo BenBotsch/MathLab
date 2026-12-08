@@ -717,3 +717,63 @@ def test_a_search_run_assesses_its_goals_without_changing_their_status(tmp_path:
         if event.type == "proof.node.assessed":  # no status or level changes with an estimate
             assert rebuild(events[: i + 1]).proof_graphs == rebuild(events[:i]).proof_graphs
     assert rebuild(events).proof_graphs[run_id].nodes  # the graph is not empty
+
+
+def test_fork_names_source_run_and_sequence_and_leaves_the_source_unchanged(
+    tmp_path: Path,
+) -> None:
+    store = StoreWithRunIds()
+    _, bus, runs, commands, backend = system(tmp_path, store=store, history=store.read)
+    app = create_app(backend, bus, commands, runs)
+    with TestClient(app) as client:
+        assert client.portal is not None
+        started = client.post(
+            f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM, "model_calls": 3}
+        )
+        source = UUID(started.json()["run_id"])
+        client.portal.call(runs.wait, source)
+        before = client.get(f"{API_PREFIX}/runs/{source}/events").json()
+        r = client.post(f"{API_PREFIX}/runs/{source}/fork", json={"sequence": 2})
+        assert r.status_code == 202
+        fork = UUID(r.json()["run_id"])
+        assert fork != source and r.json()["golden_task_id"] == ODD_SUM
+        client.portal.call(runs.wait, fork)
+        created = client.get(f"{API_PREFIX}/runs/{fork}").json()["created"]
+        assert created["forked_from"] == {"run_id": str(source), "sequence": 2}
+        source_created = client.get(f"{API_PREFIX}/runs/{source}").json()["created"]
+        for limit in ("max_model_calls", "max_runtime_seconds", "statement_hash"):
+            assert created[limit] == source_created[limit]  # the source's configuration
+        assert client.get(f"{API_PREFIX}/runs/{source}/events").json() == before
+        # A re-run keeps the configuration and names no sequence; a new run names no source.
+        rerun = client.post(f"{API_PREFIX}/runs/{source}/fork", json={})
+        rerun_id = UUID(rerun.json()["run_id"])
+        client.portal.call(runs.wait, rerun_id)
+        again = client.get(f"{API_PREFIX}/runs/{rerun_id}").json()["created"]
+        assert again["forked_from"] == {"run_id": str(source), "sequence": None}
+        assert again["max_model_calls"] == source_created["max_model_calls"]
+        assert client.get(f"{API_PREFIX}/runs/{source}").json()["created"]["forked_from"] is None
+
+
+def test_fork_rejects_unknown_runs_and_sequences_after_the_last_event(tmp_path: Path) -> None:
+    store = StoreWithRunIds()
+    _, bus, runs, commands, backend = system(tmp_path, store=store, history=store.read)
+    app = create_app(backend, bus, commands, runs)
+    with TestClient(app) as client:
+        assert client.portal is not None
+        missing = client.post(f"{API_PREFIX}/runs/{uuid4()}/fork", json={})
+        assert missing.status_code == 404
+        source = UUID(
+            client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()["run_id"]
+        )
+        client.portal.call(runs.wait, source)
+        last = len(client.get(f"{API_PREFIX}/runs/{source}/events").json())
+        late = client.post(f"{API_PREFIX}/runs/{source}/fork", json={"sequence": last + 1})
+        assert late.status_code == 422
+        assert len(client.get(f"{API_PREFIX}/runs/{source}/events").json()) == last
+
+
+def test_fork_without_history_is_unavailable(tmp_path: Path) -> None:
+    _, bus, runs, commands, backend = system(tmp_path)
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        r = client.post(f"{API_PREFIX}/runs/{uuid4()}/fork", json={})
+        assert r.status_code == 503
