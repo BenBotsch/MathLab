@@ -201,6 +201,123 @@
         "title": "AgentGraph",
         "type": "object"
       },
+      "AgentProfile": {
+        "additionalProperties": false,
+        "description": "The content of one profile version; the name and version live in the store.",
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methods": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "model_version": {
+            "minLength": 1,
+            "title": "Model Version",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "permissions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "provider": {
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "model_version"
+        ],
+        "title": "AgentProfile",
+        "type": "object"
+      },
+      "AgentQuota": {
+        "additionalProperties": false,
+        "description": "Limits of each agent execution of a run (F-24.06); ``None`` means unlimited.",
+        "properties": {
+          "max_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_model_calls": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Model Calls"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          }
+        },
+        "title": "AgentQuota",
+        "type": "object"
+      },
       "AgentStatus": {
         "description": "Technical process state of an agent or task. Says nothing about mathematical validity.",
         "enum": [
@@ -1757,6 +1874,55 @@
         "title": "ProfileRef",
         "type": "object"
       },
+      "ProfileSummary": {
+        "additionalProperties": false,
+        "description": "A configured profile with its latest version.",
+        "properties": {
+          "applies_to": {
+            "const": "NEW_RUNS",
+            "default": "NEW_RUNS",
+            "title": "Applies To",
+            "type": "string"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ProfileVersion"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "latest"
+        ],
+        "title": "ProfileSummary",
+        "type": "object"
+      },
+      "ProfileVersion": {
+        "additionalProperties": false,
+        "description": "One stored version of a profile.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/AgentProfile"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/ProfileRef"
+          }
+        },
+        "required": [
+          "ref",
+          "profile",
+          "created_at"
+        ],
+        "title": "ProfileVersion",
+        "type": "object"
+      },
       "ProofGraph": {
         "additionalProperties": false,
         "properties": {
@@ -2159,6 +2325,86 @@
           "metrics"
         ],
         "title": "ResearchState",
+        "type": "object"
+      },
+      "RunBudget": {
+        "additionalProperties": false,
+        "description": "Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time.\n\nF-24.06 adds optional quotas for reported costs, CPU and GPU seconds and per agent. ADR-0003\nsets no USD budget, so ``max_cost`` is ``None`` by default; it only acts on costs a\nprovider actually reports, never on unmeasured calls.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_cpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cpu Seconds"
+          },
+          "max_gpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gpu Seconds"
+          },
+          "max_model_calls": {
+            "minimum": 0.0,
+            "title": "Max Model Calls",
+            "type": "integer"
+          },
+          "max_runtime_seconds": {
+            "minimum": 1.0,
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          }
+        },
+        "required": [
+          "max_model_calls",
+          "max_runtime_seconds"
+        ],
+        "title": "RunBudget",
         "type": "object"
       },
       "RunCreated": {
@@ -2743,6 +2989,31 @@
         ],
         "title": "SampleOutcome",
         "type": "string"
+      },
+      "SavedProfile": {
+        "additionalProperties": false,
+        "description": "Result of saving a configuration.",
+        "properties": {
+          "applies_to": {
+            "const": "NEW_RUNS",
+            "default": "NEW_RUNS",
+            "title": "Applies To",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/components/schemas/ProfileVersion"
+          }
+        },
+        "required": [
+          "version",
+          "created"
+        ],
+        "title": "SavedProfile",
+        "type": "object"
       },
       "SourceKind": {
         "description": "Where a claim comes from.",
@@ -3376,6 +3647,172 @@
           }
         },
         "summary": "Import Problem Endpoint",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/profiles": {
+      "get": {
+        "description": "All configured profiles with their latest version (F-15.12).",
+        "operationId": "list_profiles_api_v1_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileSummary"
+                  },
+                  "title": "Response List Profiles Api V1 Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/profiles/{name}": {
+      "put": {
+        "description": "Save a new version of a profile; running runs keep the version they started with.",
+        "operationId": "save_profile_endpoint_api_v1_profiles__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Save Profile Endpoint",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/profiles/{name}/versions": {
+      "get": {
+        "description": "All versions of a profile, oldest first.",
+        "operationId": "list_profile_versions_api_v1_profiles__name__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileVersion"
+                  },
+                  "title": "Response List Profile Versions Api V1 Profiles  Name  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Profile Versions",
         "tags": [
           "runs"
         ]

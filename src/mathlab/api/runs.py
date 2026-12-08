@@ -48,6 +48,7 @@ from mathlab.access import (
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
+from mathlab.configuration import save_profile
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.core.event import EventEnvelope
@@ -60,7 +61,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
-from mathlab.core.profile import ProfileRef
+from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
@@ -78,6 +79,7 @@ from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
+from mathlab.storage.profiles import ProfileStore, ProfileVersion
 from mathlab.tactic_generator import fingerprint
 from mathlab.tracing import bound_trace
 
@@ -188,6 +190,9 @@ class RunLauncher:
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
         parallel: Parallel candidates of the search agent in every run (F-08.16).
         history: Stored events of a run; ``fork`` reads the source run from it (F-19.08).
+        profiles: Profile store and name of the system configuration (F-15.12). Every run start
+            references the latest version of that name, so a change applies only to new runs;
+            without a stored version ``profile`` is used.
     """
 
     def __init__(
@@ -207,7 +212,10 @@ class RunLauncher:
         profile: ProfileRef | None = None,
         parallel: ParallelConfig | None = None,
         history: Callable[[UUID], list[EventEnvelope]] | None = None,
+        profiles: tuple[ProfileStore, str] | None = None,
     ) -> None:
+        self.profiles = profiles
+        """Store and name of the configured profile; the configuration endpoints use it."""
         self._bus = bus
         self._history = history
         self._parallel = parallel
@@ -236,6 +244,39 @@ class RunLauncher:
         self._tasks: dict[UUID, asyncio.Task[object]] = {}
         self._runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
         """Target and attempt of every run started here; proposals check against them."""
+
+    def current_profile(self) -> ProfileRef | None:
+        """The profile version a run started now references (F-15.12)."""
+        if self.profiles is None:
+            return self._profile
+        store, name = self.profiles
+        versions = store.versions(name)
+        return versions[-1].ref if versions else self._profile
+
+    def save_profile(
+        self, name: str, profile: AgentProfile, principal: Principal
+    ) -> tuple[ProfileVersion, bool]:
+        """Save a new configuration version with its audit event (F-15.12).
+
+        Raises:
+            ApiError: ``UNAVAILABLE`` without a profile store, ``VALIDATION_ERROR`` if the
+                profile contains a secret.
+        """
+        store = self.profile_store()
+        try:
+            return save_profile(store, self._bus, name, profile, principal, self._clock())
+        except ValueError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+
+    def profile_store(self) -> ProfileStore:
+        """The configured profile store.
+
+        Raises:
+            ApiError: ``UNAVAILABLE`` if none is configured.
+        """
+        if self.profiles is None:
+            raise ApiError(ErrorType.UNAVAILABLE, "profile store not configured")
+        return self.profiles[0]
 
     def _task(self, task_id: str) -> GoldenTask:
         for task in self._golden.tasks:
@@ -337,7 +378,7 @@ class RunLauncher:
             statement_id=target.id,
             statement_hash=target.statement_hash,
             lean_code=target.lean_code,
-            profile=self._profile,
+            profile=self.current_profile(),
             forked_from=forked_from,
         )
         orchestrator = Orchestrator(
@@ -633,6 +674,56 @@ async def propose(
     return await runs.propose(run_id, body)
 
 
+class ProfileSummary(_Body):
+    """A configured profile with its latest version."""
+
+    name: str
+    latest: ProfileVersion
+    applies_to: Literal["NEW_RUNS"] = "NEW_RUNS"
+
+
+class SavedProfile(_Body):
+    """Result of saving a configuration."""
+
+    version: ProfileVersion
+    created: bool
+    """``False`` if the content equals the latest version; no event was written then."""
+    applies_to: Literal["NEW_RUNS"] = "NEW_RUNS"
+
+
+def _may_configure(principal: Principal) -> None:
+    try:
+        authorize(principal, Right.CONFIGURATION)
+    except AccessDeniedError as denied:
+        raise ApiError(ErrorType.FORBIDDEN, str(denied)) from None
+
+
+@router.get("/profiles")
+async def list_profiles(runs: Launcher) -> list[ProfileSummary]:
+    """All configured profiles with their latest version (F-15.12)."""
+    store = runs.profile_store()
+    return [ProfileSummary(name=n, latest=store.versions(n)[-1]) for n in store.names()]
+
+
+@router.get("/profiles/{name}/versions")
+async def list_profile_versions(runs: Launcher, name: str) -> list[ProfileVersion]:
+    """All versions of a profile, oldest first."""
+    versions = runs.profile_store().versions(name)
+    if not versions:
+        raise ApiError(ErrorType.NOT_FOUND, f"unknown profile {name!r}")
+    return versions
+
+
+@router.put("/profiles/{name}")
+async def save_profile_endpoint(
+    runs: Launcher, principal: Caller, name: str, body: AgentProfile
+) -> SavedProfile:
+    """Save a new version of a profile; running runs keep the version they started with."""
+    _may_configure(principal)
+    version, created = runs.save_profile(name, body, principal)
+    return SavedProfile(version=version, created=created)
+
+
 @router.post("/golden-suite/runs")
 async def start_golden_suite(
     runs: Launcher, principal: Caller, body: GoldenSuiteRequest
@@ -647,9 +738,11 @@ __all__ = [
     "GoldenSuiteRequest",
     "ImportProblemRequest",
     "ImportedProblem",
+    "ProfileSummary",
     "ProposalRequest",
     "ProposalResult",
     "RunLauncher",
+    "SavedProfile",
     "StartRunRequest",
     "StartedRun",
     "router",

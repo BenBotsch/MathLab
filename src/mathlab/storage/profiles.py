@@ -6,6 +6,8 @@ creates the next version only if the content differs from the latest one; concur
 one name are serialized by an advisory lock. See ``mathlab.core.profile``.
 """
 
+from typing import Protocol
+
 import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict
@@ -48,6 +50,62 @@ class ProfileVersion(BaseModel):
 
 class UnknownProfileError(LookupError):
     """The profile or version does not exist."""
+
+
+class ProfileStore(Protocol):
+    """Versioned profiles; implemented in PostgreSQL and in memory."""
+
+    def save(
+        self, name: str, profile: AgentProfile, created_at: AwareDatetime
+    ) -> ProfileVersion: ...
+
+    def get(self, name: str, version: int) -> ProfileVersion: ...
+
+    def versions(self, name: str) -> list[ProfileVersion]: ...
+
+    def names(self) -> list[str]: ...
+
+
+class InMemoryProfileStore:
+    """Profile versions in memory, for tests and a server without a database (F-15.12)."""
+
+    def __init__(self) -> None:
+        self._versions: dict[str, list[ProfileVersion]] = {}
+
+    def save(self, name: str, profile: AgentProfile, created_at: AwareDatetime) -> ProfileVersion:
+        """Same contract as ``PostgresProfileStore.save``."""
+        if not name:
+            raise ValueError("profile name must not be empty")
+        digest = profile_hash(profile)
+        stored = self._versions.setdefault(name, [])
+        if stored and stored[-1].ref.content_hash == digest:
+            return stored[-1]
+        version = ProfileVersion(
+            ref=ProfileRef(name=name, version=len(stored) + 1, content_hash=digest),
+            profile=profile,
+            created_at=created_at,
+        )
+        stored.append(version)
+        return version
+
+    def get(self, name: str, version: int) -> ProfileVersion:
+        """The stored version.
+
+        Raises:
+            UnknownProfileError: If it does not exist.
+        """
+        stored = self._versions.get(name, [])
+        if not 1 <= version <= len(stored):
+            raise UnknownProfileError(f"profile {name!r} has no version {version}")
+        return stored[version - 1]
+
+    def versions(self, name: str) -> list[ProfileVersion]:
+        """All versions of ``name``, oldest first."""
+        return list(self._versions.get(name, []))
+
+    def names(self) -> list[str]:
+        """All profile names, sorted."""
+        return sorted(self._versions)
 
 
 class PostgresProfileStore:
@@ -127,6 +185,14 @@ class PostgresProfileStore:
                 (name,),
             ).fetchall()
         return [_version(name, r) for r in rows]
+
+    def names(self) -> list[str]:
+        """All profile names, sorted."""
+        with psycopg.connect(self._conninfo) as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT name FROM profile_versions ORDER BY name"
+            ).fetchall()
+        return [r[0] for r in rows]
 
 
 def _version(name: str, row: tuple[object, ...]) -> ProfileVersion:

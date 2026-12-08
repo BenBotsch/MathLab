@@ -41,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.agent_graph import AgentEdge, AgentExecutionNode, build_agent_graph
 from mathlab.api.errors import ApiError, ErrorType
+from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
@@ -197,7 +198,9 @@ router = APIRouter(tags=["read"])
 @router.get("/runs")
 def list_runs(read: Backend, status: RunStatus | None = None) -> RunList:
     # The register of imported problems is a stream, not a run (F-07.18).
-    run_ids = [r for r in read.events.run_ids() if r != PROBLEM_STREAM_ID]
+    run_ids = [
+        r for r in read.events.run_ids() if r not in (PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID)
+    ]
     summaries = [_summary(r, _replay(read, r)) for r in run_ids]
     return RunList(runs=[s for s in summaries if status is None or s.status is status])
 
@@ -304,7 +307,9 @@ def get_proof_node(read: Backend, run_id: UUID, node_id: UUID) -> ProofNodeDetai
 
 @router.get("/overview")
 def get_overview(read: Backend) -> Overview:
-    run_ids = [r for r in read.events.run_ids() if r != PROBLEM_STREAM_ID]
+    run_ids = [
+        r for r in read.events.run_ids() if r not in (PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID)
+    ]
     runs = [RunInput(r, _summary(r, _replay(read, r)).status, read.events.read(r)) for r in run_ids]
     golden = load_golden()
     return build_overview(

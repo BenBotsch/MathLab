@@ -1057,8 +1057,26 @@ class CommandRejected(Payload):
     sender_role: str | None = Field(default=None, min_length=1)
 
 
+class ConfigurationChanged(Payload):
+    """A new version of a system configuration was saved (F-15.12, UI §2.1).
+
+    ``changed_by`` and ``changed_by_role`` name the principal the rights check ran for. The
+    event carries only name, version and content hash; the content lives in the versioned store,
+    so a configuration never puts a secret into the event log.
+    """
+
+    kind: Literal["PROFILE"]
+    name: str = Field(min_length=1)
+    version: int = Field(ge=1)
+    content_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    previous_version: int | None = Field(default=None, ge=1)
+    changed_by: str = Field(min_length=1)
+    changed_by_role: str = Field(min_length=1)
+
+
 EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
+    "configuration.changed": ConfigurationChanged,
     "problem.formalized": ProblemFormalized,
     "problem.canonicalized": ProblemCanonicalized,
     "problem.ambiguity.recorded": ProblemAmbiguityRecorded,

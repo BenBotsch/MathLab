@@ -17,6 +17,7 @@ Payload-Schemas nur mit höherer Version zu.
 | Eventtyp | Version | Payload | Felder | Beschreibung |
 | --- | --- | --- | --- | --- |
 | `problem.created` | 1 | `ProblemCreated` | `problem_id`, `title`, `input_format`?, `original`? | A problem was registered. |
+| `configuration.changed` | 1 | `ConfigurationChanged` | `kind`, `name`, `version`, `content_hash`, `previous_version`?, `changed_by`, `changed_by_role` | A new version of a system configuration was saved (F-15.12, UI §2.1). |
 | `problem.formalized` | 1 | `ProblemFormalized` | `problem_id`, `formal_statement_id`, `statement_hash` | A formal statement was produced for a problem. |
 | `problem.canonicalized` | 1 | `ProblemCanonicalized` | `problem_id`, `canonical_form_id`, `version`, `content_hash`, `supersedes_id`?, `form` | A new version of the canonical form of a problem was created (F-03.10). |
 | `problem.ambiguity.recorded` | 1 | `ProblemAmbiguityRecorded` | `ambiguity_id`, `problem_id`, `canonical_form_id`?, `excerpt`, `readings`, `relevant`, `rationale` | An ambiguity in a problem statement was found, with its readings (F-03.13). |

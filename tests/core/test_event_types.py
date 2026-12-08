@@ -124,6 +124,15 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "configuration.changed": {
+        "kind": "PROFILE",
+        "name": "default",
+        "version": 2,
+        "content_hash": "sha256:" + "0" * 64,
+        "previous_version": 1,
+        "changed_by": "local",
+        "changed_by_role": "ADMIN",
+    },
     "problem.ambiguity.recorded": {
         "ambiguity_id": U + "05",
         "problem_id": U + "01",
@@ -431,6 +440,7 @@ EXTENSIONS = [
     "problem.ambiguity.resolved",  # F-03.13, a person's choice of a reading
     "problem.classified",  # F-03.06, result of the Problem Classifier
     "problem.variant.created",  # F-03.08, variant with origin and kind of change
+    "configuration.changed",  # F-15.12, audit event of the system configuration
 ]
 
 

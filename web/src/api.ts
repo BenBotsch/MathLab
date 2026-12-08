@@ -225,7 +225,7 @@ export interface CommandAck {
 
 async function call<T>(
   fetchFn: typeof fetch,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -604,4 +604,56 @@ export function importProblem(
   fetchFn: typeof fetch = fetch,
 ): Promise<ImportedProblem> {
   return call(fetchFn, "POST", "/problems", body);
+}
+
+/** Content of one profile version (F-07.15); secrets are never part of it (F-15.12). */
+export interface AgentProfile {
+  provider: string;
+  model: string;
+  model_version: string;
+  parameters?: Record<string, unknown>;
+  prompt_version?: string | null;
+  methods?: string[];
+  budget?: Record<string, unknown> | null;
+  permissions?: string[];
+}
+
+export interface ProfileVersion {
+  ref: { name: string; version: number; content_hash: string };
+  profile: AgentProfile;
+  created_at: string;
+}
+
+export interface ProfileSummary {
+  name: string;
+  latest: ProfileVersion;
+  applies_to: "NEW_RUNS";
+}
+
+export interface SavedProfile {
+  version: ProfileVersion;
+  created: boolean;
+  applies_to: "NEW_RUNS";
+}
+
+export function listProfiles(
+  fetchFn: typeof fetch = fetch,
+): Promise<ProfileSummary[]> {
+  return call(fetchFn, "GET", "/profiles");
+}
+
+export function listProfileVersions(
+  name: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<ProfileVersion[]> {
+  return call(fetchFn, "GET", `/profiles/${encodeURIComponent(name)}/versions`);
+}
+
+/** Saves a new version; running runs keep the version they started with (F-15.12). */
+export function saveProfile(
+  name: string,
+  profile: AgentProfile,
+  fetchFn: typeof fetch = fetch,
+): Promise<SavedProfile> {
+  return call(fetchFn, "PUT", `/profiles/${encodeURIComponent(name)}`, profile);
 }

@@ -31,7 +31,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
 | F-15.11 | Research Overview | `done` | P0 | M2 |
-| F-15.12 | System Configuration | `ready` | P1 | M2 |
+| F-15.12 | System Configuration | `done` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
@@ -41,6 +41,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.19 | Flächenebenen, Schatten und Radien | `todo` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `todo` | P2 | M2 |
+| F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -190,14 +191,14 @@ Globale Liste aller Projekte und Probleme mit Status, Datum, Agentenaktivität, 
 
 ### F-15.12 System Configuration
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-07.15, F-24.03
 - Quelle: UI §2.1 (System Configuration), §20 (Stufe 3, Agenten- und Modellkonfiguration)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `GET /profiles`, `GET /profiles/{name}/versions` und `PUT /profiles/{name}` in `src/mathlab/api/runs.py`. `PUT` verlangt `Right.CONFIGURATION`, ein Observer erhält 403. `mathlab.configuration.save_profile` speichert die nächste Version im `ProfileStore` (neu `InMemoryProfileStore`, `PostgresProfileStore.names`) und hängt das Audit-Event `configuration.changed` an den Stream `CONFIGURATION_STREAM_ID` an. Das Event trägt Name, Version, Hash, Vorversion und Rolle, aber keinen Inhalt. Gleicher Inhalt erzeugt weder Version noch Event. Parameterschlüssel, die ein Secret benennen (`api_key`, `password`, `access_token` usw.), werden mit 422 abgewiesen, so kann kein Secret gespeichert oder angezeigt werden. `RunLauncher` löst bei jedem Start die neueste Version auf und schreibt sie in `run.created`. Die Seite „Settings“ (`web/src/components/SystemConfiguration.tsx`) zeigt Profile und Versionen, bearbeitet ein Profil und weist darauf hin, dass die Änderung nur für neue Runs gilt. `tests/test_configuration.py` (7 passed, darunter alter Run v1 und neuer Run v2), `web/src/configuration.test.tsx` (4 passed). ruff format/check sauber, `openapi --check` sauber, pytest 1880 passed, 118 skipped. mypy meldet 4 Fehler in unveränderten Testdateien (`test_replay_marks`, `test_search_policy`, `test_post_run`, `test_run_fork`), die aus den nicht committeten Abhängigkeitsänderungen eines parallelen Agenten stammen. Web: format:check, typecheck, vitest 479 passed, build, check-pins.
 
 Verwaltung von Providern, Methoden, Prompts, Budgets und Berechtigungen. Jede Änderung erzeugt eine neue Version und ein Audit-Event. Secrets werden nie angezeigt.
 
-- [ ] Eine geänderte Konfiguration gilt nur für neue Runs, laufende Runs behalten ihre Version.
+- [x] Eine geänderte Konfiguration gilt nur für neue Runs, laufende Runs behalten ihre Version.
 
 ### F-15.13 Desktop-Verteilung
 
@@ -303,3 +304,14 @@ Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspa
 
 - [ ] Ctrl+K öffnet die Palette, Enter navigiert, Escape schließt; ein Test belegt es.
 - [ ] Die Breadcrumbs folgen der Auswahl im View State; ein Test belegt es.
+
+### F-15.22 Konfiguration beim Serverstart nicht zurücksetzen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.12
+- Quelle: UI §2.1 (System Configuration). Angelegt am 2026-12-08 bei F-15.12, weil `build_app` in `src/mathlab/server.py` bei jedem Start das Profil aus der Umgebung als neue Version von `default` speichert und damit eine Änderung aus der Oberfläche überdeckt.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Version gibt, oder unter einem eigenen Namen. Eine Änderung aus der Oberfläche bleibt nach einem Neustart die aktuelle Version.
+
+- [ ] Ein Test belegt, dass nach einem Neustart die über `PUT /profiles/default` gespeicherte Version für neue Runs gilt.

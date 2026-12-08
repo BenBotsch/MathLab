@@ -16,6 +16,7 @@ import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { EscalationTasks } from "./components/EscalationTasks";
 import { StatusCards } from "./components/StatusCards";
+import { SystemConfiguration } from "./components/SystemConfiguration";
 import { Timeline } from "./components/Timeline";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
@@ -71,6 +72,8 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
             <AgentsPage fetchFn={fetchFn} />
           ) : page === "problems" ? (
             <ProblemExplorer fetchFn={fetchFn} />
+          ) : page === "settings" ? (
+            <SystemConfiguration fetchFn={fetchFn} />
           ) : page === "proof-explorer" ? (
             <ProofExplorer fetchFn={fetchFn} />
           ) : page === "knowledge-graph" ? (

@@ -170,6 +170,7 @@ def build_app(
         on_run_end=post_process_on_end(events, knowledge, checker_versions()),
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
+        profiles=(profiles, DEFAULT_PROFILE),
         history=events.read,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)

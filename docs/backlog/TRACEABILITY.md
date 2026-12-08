@@ -122,7 +122,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §1.2 | Fünf UX-Prinzipien | F-15.08 |  |
 | §1.3 | Wichtige fachliche Grenze | F-01.07 | Zusätzlich Glossar und Invariante in AGENTS.md |
 | §2 | Informationsarchitektur und Navigation | keine | Oberabschnitt, siehe Unterabschnitte |
-| §2.1 | Hauptseiten | F-07.15, F-15.11, F-15.12, F-18.07, F-21.05, F-21.06, F-21.08, F-21.10, F-24.03 |  |
+| §2.1 | Hauptseiten | F-07.15, F-15.11, F-15.12, F-15.22, F-18.07, F-21.05, F-21.06, F-21.08, F-21.10, F-24.03 |  |
 | §2.2 | Linke globale Navigation | F-15.02, F-18.07, F-21.09, F-21.11 |  |
 | §3 | Live Research Workspace und Layout | keine | Oberabschnitt, siehe Unterabschnitte |
 | §3.1 | Bildschirmkomposition | F-15.03, F-15.07, F-18.01, F-19.01, F-19.05 |  |
