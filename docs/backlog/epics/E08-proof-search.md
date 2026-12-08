@@ -36,7 +36,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
 | F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
 | F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
-| F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `ready` | P1 | M2 |
+| F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `done` | P1 | M2 |
 
 ## Features
 
@@ -241,12 +241,12 @@ Nur `engines/obligations.py` schreibt `lemma.verified`, und zwar für Obligation
 
 ### F-08.17 Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.10
 - Quelle: UI §4.2, ARCH §8.2 (Wertschätzung). Angelegt am 2026-12-07 bei F-16.10.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `SolvabilityEstimator` und `GoalSizeEstimator` in `src/mathlab/search_checkpoint.py`. `SearchSession` schreibt mit einem Schätzer bei der ersten Expansion eines Ziels `proof.node.assessed` und übergibt denselben Wert mit `SearchBudgetController.assess` dem Budget Controller. `decide` füllt `Signals.value_estimate` daraus, wenn der Aufrufer keinen Wert mitgibt. Die Schätzung steht in `BranchUsage.value_estimate` und übersteht damit einen Checkpoint. Der Search Agent nutzt standardmäßig `GoalSizeEstimator` (Grundlage `HEURISTIC`, Schätzer `goal-size-heuristic/1 (scale 40)`) und darf das Event schreiben (`src/mathlab/permissions.py`). Am 2026-12-08 liefen `ruff format --check`, `ruff check`, `mypy` (strict), `python -m mathlab.api.openapi --check` und `python -m mathlab.schema_compat --base HEAD` (0 inkompatible Änderungen) ohne Befund, `pytest` mit 1808 passed und 115 skipped (Postgres-, Lean- und Engine-Images nicht konfiguriert). Belege: `test_a_search_run_assesses_its_goals_without_changing_their_status` (`tests/test_api_runs.py`) startet einen Odd-Sum-Run über den Run-Starter. Er findet `proof.node.assessed` mit Schätzer und Grundlage für Ziele des Runs und zeigt, dass jedes dieser Events den projizierten Proof-Graphen nicht ändert. `test_each_expanded_goal_is_assessed_once_and_the_controller_gets_the_value` und `test_assessments_survive_pause_and_resume` (`tests/test_search_checkpoint.py`) belegen genau eine Schätzung pro expandiertem Ziel, den Wert im Controller, den unveränderten Hypergraphen und gleiche Events über Pause und Fortsetzung. `test_an_assessed_estimate_feeds_the_decision_and_the_checkpoint` (`tests/test_search_budget.py`) zeigt, dass die Schätzung bei erschöpftem Budget `INCREASE_BUDGET` auslöst und ein Wert des Aufrufers Vorrang hat. Festlegung: Die Formel `exp(-goal_size / 40)` ist eine Annahme ohne Quelle. Sie ordnet Ziele nur und ist keine Wahrscheinlichkeit. Eine kalibrierte Schätzung bleibt F-12.03.
 
 F-16.10 hat das Event `proof.node.assessed` (Knoten, Schätzwert 0..1, Schätzer, Grundlage `MODEL_ESTIMATE` oder `HEURISTIC`) und seine Anzeige im Graphen eingeführt. Bisher schreibt kein Teil des Backends dieses Event. `Signals.value_estimate` des Budget Controllers wird ebenfalls nirgends befüllt. Die Beweissuche soll für expandierte Ziele eine Schätzung mit benanntem Schätzer schreiben und denselben Wert dem Budget Controller übergeben.
 
-- [ ] Ein Run der Beweissuche schreibt für ein expandiertes Ziel `proof.node.assessed` mit Schätzer und Grundlage.
-- [ ] Die Schätzung ändert weder Verifikationsstatus noch Erkenntnisstufe des Knotens.
+- [x] Ein Run der Beweissuche schreibt für ein expandiertes Ziel `proof.node.assessed` mit Schätzer und Grundlage.
+- [x] Die Schätzung ändert weder Verifikationsstatus noch Erkenntnisstufe des Knotens.

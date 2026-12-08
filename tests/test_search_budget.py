@@ -134,3 +134,23 @@ def test_usage_per_branch_is_queryable() -> None:
 
 def test_all_eight_actions_are_covered() -> None:
     assert len(ControlAction) == 8
+
+
+def test_an_assessed_estimate_feeds_the_decision_and_the_checkpoint() -> None:
+    c, events = controller(max_iterations=4, max_increases=1)
+    spend(c, A, 4)
+    c.assess(A, 0.9)
+    count = len(events)
+    assert c.value_estimate(A) == 0.9 and c.value_estimate(B) is None
+    assert len(events) == count  # assessing writes no budget event
+    restored = SearchBudgetController.restore(c.snapshot())
+    assert restored.value_estimate(A) == 0.9
+    # A promising estimate raises the exhausted budget; signals of the caller win.
+    assert c.decide(A, Signals(value_estimate=0.1)).action is ControlAction.STOP
+    assert c.decide(A, Signals()).action is ControlAction.INCREASE_BUDGET
+
+
+def test_an_estimate_outside_the_unit_interval_is_refused() -> None:
+    c, _ = controller()
+    with pytest.raises(ValueError, match="outside"):
+        c.assess(A, 1.5)

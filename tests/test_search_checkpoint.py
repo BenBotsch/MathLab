@@ -3,18 +3,25 @@
 import random
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 import pytest
 
 from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import Payload
+from mathlab.core.event_types import (
+    Payload,
+    ProofExpansionCreated,
+    ProofNodeAssessed,
+    validate_payload,
+)
 from mathlab.core.status import ProofNodeStatus
 from mathlab.proof_graph import ProofHypergraph, rebuild_hypergraph
 from mathlab.proof_state import ActionKind
 from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals, Usage
 from mathlab.search_checkpoint import (
     CheckpointVersionError,
+    GoalSizeEstimator,
     Outcome,
     SearchCheckpoint,
     SearchSession,
@@ -284,3 +291,75 @@ def test_backtracking_state_survives_pause_and_resume() -> None:
     assert [e.type for e in other.events] == [
         e.type for e in log.events if e.type not in ("run.paused", "run.resumed")
     ]
+
+
+class FixedEstimator:
+    name = "fixed/1"
+    basis: Literal["MODEL_ESTIMATE", "HEURISTIC"] = "MODEL_ESTIMATE"
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def __call__(self, goal: str) -> float:
+        self.calls.append(goal)
+        return 0.75
+
+
+def test_each_expanded_goal_is_assessed_once_and_the_controller_gets_the_value() -> None:
+    log = Log()
+    estimator = FixedEstimator()
+    session = SearchSession.start(
+        "g", seed=4, limits=LIMITS, expander=expander, emit=log, estimator=estimator
+    )
+    session.run(10_000)
+    assessed = [e for e in log.events if e.type == "proof.node.assessed"]
+    expanded = {
+        p.goal_node_id
+        for e in log.events
+        if isinstance(p := validate_payload(e), ProofExpansionCreated)
+    }
+    payloads = [p for e in assessed if isinstance(p := validate_payload(e), ProofNodeAssessed)]
+    assert len(payloads) == len(assessed)
+    nodes = [p.proof_node_id for p in payloads]
+    assert len(nodes) == len(set(nodes)) == session.steps  # one per expanded goal, never twice
+    assert set(nodes) == expanded
+    for p in payloads:
+        assert (p.estimated_solvability, p.estimator, p.basis) == (
+            0.75,
+            "fixed/1",
+            "MODEL_ESTIMATE",
+        )
+        assert session.budget.value_estimate(p.proof_node_id) == 0.75
+    # The estimate is no evidence: without the assessments the graph is the same.
+    without = [e for e in log.events if e.type != "proof.node.assessed"]
+    assert_same_graph(rebuild_hypergraph(without), log.graph())
+
+
+def test_assessments_survive_pause_and_resume() -> None:
+    reference = Log()
+    SearchSession.start(
+        "g", seed=5, limits=LIMITS, expander=expander, emit=reference, estimator=FixedEstimator()
+    ).run(10_000)
+    log = Log()
+    session = SearchSession.start(
+        "g", seed=5, limits=LIMITS, expander=expander, emit=log, estimator=FixedEstimator()
+    )
+    while not session.done:
+        session.run(1)
+        stored = session.pause().model_dump_json()
+        session = SearchSession.resume(
+            SearchCheckpoint.model_validate_json(stored),
+            expander=expander,
+            emit=log,
+            estimator=FixedEstimator(),
+        )
+    assert log.search_events() == reference.search_events()
+
+
+def test_goal_size_estimator_prefers_short_goals() -> None:
+    estimator = GoalSizeEstimator()
+    short, long = estimator("a = a"), estimator(" + ".join(f"x{i}" for i in range(30)) + " = 0")
+    assert 0 < long < short <= 1
+    assert estimator.basis == "HEURISTIC" and estimator.name.startswith("goal-size-heuristic/1")
+    with pytest.raises(ValueError, match="scale"):
+        GoalSizeEstimator(scale=0)

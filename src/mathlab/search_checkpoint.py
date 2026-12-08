@@ -37,11 +37,18 @@ insertion order and a seed derived from its generator without advancing it, and 
 first goal of the returned ranking. Like the expander and the heuristic, the policy is passed
 again after a resume; a deterministic policy therefore keeps pause and resume deterministic.
 ``StrategyPolicy`` wraps the built-in strategies and ranks the same goal first as ``take``.
+
+Solvability estimates (UI §4.2; F-08.17): with a ``SolvabilityEstimator`` the session writes
+``proof.node.assessed`` the first time it expands a goal, naming the estimator and its basis,
+and passes the same value to the budget controller (``assess``). The estimate is never
+evidence: it changes no verification status and no epistemic level. Whether a goal was
+assessed is kept by the controller and therefore survives a checkpoint.
 """
 
+import math
 import random
 from collections.abc import Callable, Sequence
-from typing import Protocol, Self
+from typing import Literal, Protocol, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -60,6 +67,7 @@ from mathlab.core.event_types import (
     ProofExpansionCreated,
     ProofGoalAbandoned,
     ProofGoalCreated,
+    ProofNodeAssessed,
     ProofStepRejected,
     ProofStepVerified,
     RunPaused,
@@ -99,6 +107,42 @@ class Expander(Protocol):
     def __call__(self, goal: str, rng: random.Random) -> Sequence[Outcome]:
         """Alternatives for ``goal``; must depend only on ``goal`` and ``rng``."""
         ...
+
+
+class SolvabilityEstimator(Protocol):
+    """Estimates how solvable a goal is, in ``0..1``; deterministic for the same goal."""
+
+    @property
+    def name(self) -> str:
+        """Who estimates, written as ``estimator``; includes a version."""
+        ...
+
+    @property
+    def basis(self) -> Literal["MODEL_ESTIMATE", "HEURISTIC"]: ...
+
+    def __call__(self, goal: str) -> float: ...
+
+
+class GoalSizeEstimator:
+    """Heuristic: a shorter goal is more likely solvable, ``exp(-size / scale)``.
+
+    ``size`` is ``goal_size`` (symbols of the goal). The scale is an assumption, the source names
+    no formula; the value only orders goals and feeds the budget rules, it is no probability.
+    """
+
+    basis: Literal["HEURISTIC"] = "HEURISTIC"
+
+    def __init__(self, scale: float = 40.0) -> None:
+        if scale <= 0:
+            raise ValueError(f"scale must be positive, got {scale}")
+        self._scale = scale
+
+    @property
+    def name(self) -> str:
+        return f"goal-size-heuristic/1 (scale {self._scale:g})"
+
+    def __call__(self, goal: str) -> float:
+        return math.exp(-goal_size(goal) / self._scale)
 
 
 class OpenGoal(_Frozen):
@@ -169,6 +213,7 @@ class SearchSession:
         next_order: int,
         heuristic: Heuristic,
         tree: SearchTree | None = None,
+        estimator: SolvabilityEstimator | None = None,
     ) -> None:
         tree = tree or SearchTree()
         self._alternatives = {g: list(e) for g, e in tree.alternatives.items()}
@@ -185,6 +230,7 @@ class SearchSession:
         self._rng = rng
         self._expander = expander
         self._emit = emit
+        self._estimator = estimator
 
     @classmethod
     def start(
@@ -199,12 +245,14 @@ class SearchSession:
         heuristic: Heuristic = goal_size,
         budget: SearchBudgetController | None = None,
         root_id: UUID | None = None,
+        estimator: SolvabilityEstimator | None = None,
     ) -> Self:
         """A new search for ``goal``; writes the root ``proof.goal.created``.
 
         ``budget`` is a controller shared with others, e.g. the orchestrator of a run, which then
         writes the budget events itself (F-20.14); its limits replace ``limits``. ``root_id``
-        names the root node, e.g. after a new branch was requested for it.
+        names the root node, e.g. after a new branch was requested for it. ``estimator`` assesses
+        each goal when it is first expanded (F-08.17).
         """
         rng = random.Random(seed)
         root = OpenGoal(node_id=_uuid(rng) if root_id is None else root_id, goal=goal)
@@ -219,6 +267,7 @@ class SearchSession:
             strategy=strategy,
             next_order=1,
             heuristic=heuristic,
+            estimator=estimator,
         )
         emit("proof.goal.created", ProofGoalCreated(proof_node_id=root.node_id, goal=goal))
         return session
@@ -231,6 +280,7 @@ class SearchSession:
         expander: Expander,
         emit: Emit,
         heuristic: Heuristic = goal_size,
+        estimator: SolvabilityEstimator | None = None,
     ) -> Self:
         """Continue the search of ``checkpoint``; writes ``run.resumed``."""
         if checkpoint.format_version != CHECKPOINT_FORMAT_VERSION:
@@ -252,6 +302,7 @@ class SearchSession:
             next_order=checkpoint.next_order,
             heuristic=heuristic,
             tree=checkpoint.tree,
+            estimator=estimator,
         )
         emit("run.resumed", RunResumed())
         return session
@@ -335,12 +386,30 @@ class SearchSession:
         ``charge=False`` leaves the charge to the caller, e.g. a round of parallel candidates
         that charges each candidate itself (F-08.16).
         """
+        self._assess(current)
         for outcome in outcomes:
             self._expand(current, outcome)
         self._backtrack(current.node_id)
         self.steps += 1
         if charge:
             self.budget.charge(current.node_id, Usage(iterations=1))
+
+    def _assess(self, goal: OpenGoal) -> None:
+        """Write the estimate of a goal on its first expansion and hand it to the controller."""
+        estimator = self._estimator
+        if estimator is None or self.budget.value_estimate(goal.node_id) is not None:
+            return
+        value = estimator(goal.goal)
+        self._emit(
+            "proof.node.assessed",
+            ProofNodeAssessed(
+                proof_node_id=goal.node_id,
+                estimated_solvability=value,
+                estimator=estimator.name,
+                basis=estimator.basis,
+            ),
+        )
+        self.budget.assess(goal.node_id, value)
 
     def _expand(self, goal: OpenGoal, outcome: Outcome) -> None:
         expansion_id = _uuid(self._rng)
@@ -465,9 +534,11 @@ __all__ = [
     "CheckpointVersionError",
     "Emit",
     "Expander",
+    "GoalSizeEstimator",
     "OpenGoal",
     "Outcome",
     "SearchCheckpoint",
     "SearchSession",
     "SearchTree",
+    "SolvabilityEstimator",
 ]

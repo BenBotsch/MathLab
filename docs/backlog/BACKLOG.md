@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-331 Features in 26 Epics. Erledigt sind 208 von 331.
+331 Features in 26 Epics. Erledigt sind 209 von 331.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 87 |
-| `ready` | 35 |
+| `ready` | 34 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 208 |
+| `done` | 209 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -30,7 +30,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 7/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
-| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 14/17 |
+| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 10/16 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
-| [F-08.17](epics/E08-proof-search.md#f-0817-lösbarkeitsschätzung-der-proof-knoten-aus-der-suche-schreiben) | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |
 | [F-18.07](epics/E18-agent-explorer.md#f-1807-seite-agent-explorer-mit-warteschlangen) | Seite Agent Explorer mit Warteschlangen | P1 | M2 |

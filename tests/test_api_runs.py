@@ -25,6 +25,7 @@ from mathlab.api.stream import event_stream
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import ProofNodeAssessed, validate_payload
 from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
@@ -33,6 +34,7 @@ from mathlab.golden_suite import SMOKE_DIR
 from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
+from mathlab.projections import rebuild
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
@@ -697,3 +699,21 @@ def test_a_crashing_orchestrator_ends_the_run_failed_and_logs_the_cause(
     assert get_run(read, run_id).status.value == "FAILED"
     crashed = [r for r in caplog.records if r.getMessage() == f"run {run_id} crashed"]
     assert crashed and "orchestrator bug" in str(crashed[0].exc_info[1])  # type: ignore[index]
+
+
+def test_a_search_run_assesses_its_goals_without_changing_their_status(tmp_path: Path) -> None:
+    """F-08.17: the search writes a named estimate per expanded goal; it is no evidence."""
+    store, _, run_id = run_to_end(tmp_path)
+    events = store.read(run_id)
+    assessed = [validate_payload(e) for e in events if e.type == "proof.node.assessed"]
+    assert assessed
+    goals = {e.payload["proof_node_id"] for e in events if e.type == "proof.goal.created"}
+    for payload in assessed:
+        assert isinstance(payload, ProofNodeAssessed)
+        assert payload.proof_node_id in {UUID(str(g)) for g in goals}
+        assert payload.estimator.startswith("goal-size-heuristic/1")
+        assert payload.basis == "HEURISTIC" and 0 < payload.estimated_solvability <= 1
+    for i, event in enumerate(events):
+        if event.type == "proof.node.assessed":  # no status or level changes with an estimate
+            assert rebuild(events[: i + 1]).proof_graphs == rebuild(events[:i]).proof_graphs
+    assert rebuild(events).proof_graphs[run_id].nodes  # the graph is not empty

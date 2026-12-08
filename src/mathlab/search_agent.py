@@ -70,6 +70,7 @@ from mathlab.core.event_types import (
     ProofBranchCreated,
     ProofExpansionCreated,
     ProofGoalCreated,
+    ProofNodeAssessed,
     ProofStepProposed,
     ProofStepRejected,
 )
@@ -82,7 +83,13 @@ from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_rou
 from mathlab.permissions import AgentRole, Tool
 from mathlab.proof_state import ActionKind
 from mathlab.search_budget import SearchBudgetController
-from mathlab.search_checkpoint import OpenGoal, Outcome, SearchSession
+from mathlab.search_checkpoint import (
+    GoalSizeEstimator,
+    OpenGoal,
+    Outcome,
+    SearchSession,
+    SolvabilityEstimator,
+)
 from mathlab.tactic_generator import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -181,6 +188,7 @@ class SearchAgent:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         parallel: ParallelConfig | None = None,
         policy: SearchPolicy | None = None,
+        estimator: SolvabilityEstimator | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -188,6 +196,8 @@ class SearchAgent:
         self._verifier = verifier
         self.parallel = parallel or ParallelConfig()
         self._policy = policy
+        self._estimator: SolvabilityEstimator = estimator or GoalSizeEstimator()
+        """Assesses each goal on its first expansion (F-08.17)."""
         self._lemmas = lemmas
         self._imports = imports
         self._clock = clock
@@ -482,6 +492,7 @@ class SearchAgent:
             emit=lambda type_, payload: self._write(search, type_, payload),
             budget=self.budget,
             root_id=data.branch_id,
+            estimator=self._estimator,
         )
 
     def _write(self, search: _Search, type_: str, payload: Payload) -> None:
@@ -509,6 +520,8 @@ class SearchAgent:
                     ),
                     proof_node_id=node,
                 )
+        elif isinstance(payload, ProofNodeAssessed):
+            ctx.emit(type_, payload, proof_node_id=payload.proof_node_id)
         else:
             raise ValueError(f"{type_} is not written by the search agent")
 

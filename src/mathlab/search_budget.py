@@ -14,6 +14,11 @@ the weights in ``PRIORITY_WEIGHTS``; with every branch at ``NORMAL`` each gets
 ``branch_iterations``, as before. A change emits ``BranchPrioritized`` with the budget of every
 known branch before and after it.
 
+Value estimates (F-08.17): ``assess`` records the solvability estimate the search wrote for a
+branch as ``proof.node.assessed``. ``decide`` fills ``Signals.value_estimate`` from it when the
+caller passes none, so the event and the controller use the same value. Estimates are part of
+the checkpoint.
+
 Rules, checked in this order; the first that holds decides:
 
 1. ``PAUSE``: the compute resources are not available (``resources_available``). The search
@@ -161,6 +166,8 @@ class BranchUsage(_Frozen):
     method_switches: int = Field(default=0, ge=0)
     lemmas_retrieved: bool = False
     priority: BranchPriority = BranchPriority.NORMAL
+    value_estimate: float | None = Field(default=None, ge=0, le=1)
+    """Last solvability estimate of the branch's goal (F-08.17); ``None`` if never assessed."""
 
 
 class BudgetState(_Frozen):
@@ -186,9 +193,13 @@ class SearchBudgetController:
         self._switches: dict[UUID, int] = {}
         self._retrieved: set[UUID] = set()
         self._priorities: dict[UUID, BranchPriority] = {}
+        self._estimates: dict[UUID, float] = {}
 
     def snapshot(self) -> BudgetState:
-        ids = sorted(self._known() | self._switches.keys() | self._retrieved, key=str)
+        ids = sorted(
+            self._known() | self._switches.keys() | self._retrieved | self._estimates.keys(),
+            key=str,
+        )
         return BudgetState(
             limits=self.limits,
             branches=tuple(
@@ -198,6 +209,7 @@ class SearchBudgetController:
                     method_switches=self._switches.get(b, 0),
                     lemmas_retrieved=b in self._retrieved,
                     priority=self.priority(b),
+                    value_estimate=self._estimates.get(b),
                 )
                 for b in ids
             ),
@@ -219,6 +231,8 @@ class SearchBudgetController:
                 c._retrieved.add(b.branch_id)
             if b.priority is not BranchPriority.NORMAL:
                 c._priorities[b.branch_id] = b.priority
+            if b.value_estimate is not None:
+                c._estimates[b.branch_id] = b.value_estimate
         c._total, c._runtime, c.increases = state.total, state.runtime_seconds, state.increases
         return c
 
@@ -241,6 +255,23 @@ class SearchBudgetController:
     @property
     def total(self) -> Usage:
         return self._total
+
+    # -- estimates -----------------------------------------------------------------------------
+
+    def assess(self, branch_id: UUID, value: float) -> None:
+        """Record the solvability estimate of ``branch_id`` (F-08.17); emits nothing.
+
+        ``decide`` uses it when its signals carry no ``value_estimate`` of their own.
+
+        Raises:
+            ValueError: If ``value`` is outside ``0..1``.
+        """
+        if not 0 <= value <= 1:
+            raise ValueError(f"value estimate {value} outside 0..1")
+        self._estimates[branch_id] = value
+
+    def value_estimate(self, branch_id: UUID) -> float | None:
+        return self._estimates.get(branch_id)
 
     # -- priorities ----------------------------------------------------------------------------
 
@@ -296,6 +327,8 @@ class SearchBudgetController:
 
     def decide(self, branch_id: UUID, signals: Signals) -> Decision:
         """The next action for ``branch_id``; applies budget increases and method switches."""
+        if signals.value_estimate is None and branch_id in self._estimates:
+            signals = signals.model_copy(update={"value_estimate": self._estimates[branch_id]})
         action, reason = self._rule(branch_id, signals)
         if action is ControlAction.INCREASE_BUDGET:
             self.increases += 1
