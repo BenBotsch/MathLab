@@ -1,6 +1,6 @@
 # E19 Timeline, Console und Replay
 
-- Status: `todo` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §14.1 (Experiment Explorer); UI §3.1, §8, §9, §10.1 (Fork / Re-Run), §17.2, §18.2, §20 (Stufe 1), §21 (Epic UI-06)
 - Abhängige Epics: E02, E14, E15, E16
 
@@ -30,7 +30,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.08 | Fork from Here | `done` | P1 | M2 |
 | F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `done` | P1 | M2 |
-| F-19.11 | Fork mit Suchzustand der Quelle | `todo` | P1 | M2 |
+| F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
 
 ## Features
 
@@ -148,11 +148,11 @@ Durchsuchbare Ansicht aller ProofAttempts und Experimente mit Prompt, Werkzeugen
 
 ### F-19.11 Fork mit Suchzustand der Quelle
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.08, F-08.05
 - Quelle: UI §9.3, §10.1 (Historischer Zustand)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Modul `src/mathlab/run_fork.py`: `fork_state` liest die Events der Quelle bis zur Fork-Sequenz und liefert die Graph-Events, die der Fork mit den Knoten-IDs der Quelle in sein eigenes Log schreibt (`proof.goal.created`, `proof.expansion.created`, `proof.goal.abandoned`, `proof.node.assessed`, `proof.relation.added`, `proof.step.proposed` mit der Attempt-ID der Quelle, `proof.step.rejected`), dazu Frontier, Suchbaum, verbrauchte Iterationen je Ziel und die Vorschläge des Quellversuchs. `SearchAgent` hat den Parameter `fork`: Die Startaufgabe schreibt die kopierten Events, belastet den geteilten Budget Controller mit dem Verbrauch der Quelle, zählt die Vorschläge weiter und setzt die Suche mit einer `SearchSession` auf dieser Frontier fort. `prepare_run` und `RunLauncher.start` reichen den Zustand durch, `RunLauncher.fork` baut ihn bei gesetzter `sequence`; ein Re-Run ohne Sequenz startet weiter neu. `proof.step.verified` wird nie kopiert (nur der Prüfer setzt `VERIFIED`); ein Fork hinter einem verifizierten Schritt wird mit `422` abgewiesen. Tests in `tests/test_run_fork.py` (7): Frontier, Pfade, Baum und Verbrauch bis zur Sequenz, aufgegebene Ziele, Ablehnung bei verifiziertem Schritt, Zählung der Vorschläge nur des Quellversuchs, Events mehrerer Runs. Über die API: Ein Fork ab dem zweiten abgelehnten Schritt zeigt im Beweisgraphen denselben Wurzelknoten und beide Schritte der Quelle, macht nur noch den dritten von drei Vorschlägen unter eigener Attempt-ID, und die Events der Quelle sind unverändert. Am 2026-12-08 liefen `ruff format --check`, `ruff check`, `mypy` (strict), `python -m mathlab.api.openapi --check` und `pytest` (1852 passed, 116 skipped; geprüft auf dem Commit-Stand ohne fremde, nicht festgehaltene Änderungen) ohne Befund. Annahme: Abgelehnte Schritte gelten im Baum nicht als gescheitert, wie beim Suchagenten selbst; nur aufgegebene Ziele. Geprüfte Gegenbeispiele werden nicht kopiert.
 
 Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll den Suchzustand der Quelle bis zur Fork-Sequenz übernehmen, also Frontier, Beweisgraph und Budgetverbrauch, etwa über einen Checkpoint aus F-08.05.
 
-- [ ] Ein Fork ab Sequenz n zeigt im Beweisgraphen die Knoten der Quelle bis n, der Quell-Run bleibt unverändert.
+- [x] Ein Fork ab Sequenz n zeigt im Beweisgraphen die Knoten der Quelle bis n, der Quell-Run bleibt unverändert.

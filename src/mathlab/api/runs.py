@@ -74,6 +74,7 @@ from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
+from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
@@ -263,6 +264,17 @@ class RunLauncher:
                 f"sequence {request.sequence} is after the last event {last} of run {source_id}",
             )
         source = RunCreated.model_validate_json(json.dumps(created.payload))
+        state = None
+        if request.sequence is not None:
+            started = next((e for e in events if e.type == "proof.attempt.started"), None)
+            attempt = None if started is None else UUID(str(started.payload["attempt_id"]))
+            try:
+                state = fork_state(events, request.sequence, attempt)
+            except VerifiedPrefixError as error:
+                raise ApiError(
+                    ErrorType.VALIDATION_ERROR,
+                    f"run {source_id} {error}; its search ended with an accepted proof",
+                ) from error
         return await self.start(
             StartRunRequest(
                 golden_task_id=source.title,
@@ -272,12 +284,20 @@ class RunLauncher:
                 runtime_seconds=request.runtime_seconds or source.max_runtime_seconds,
             ),
             forked_from=RunFork(run_id=source_id, sequence=request.sequence),
+            fork=state,
         )
 
     async def start(
-        self, request: StartRunRequest, *, forked_from: RunFork | None = None
+        self,
+        request: StartRunRequest,
+        *,
+        forked_from: RunFork | None = None,
+        fork: ForkState | None = None,
     ) -> StartedRun:
-        """Start an attempt on ``request.golden_task_id``; it runs until it ends by itself."""
+        """Start an attempt on ``request.golden_task_id``; it runs until it ends by itself.
+
+        With ``fork`` the search continues from the source's state (F-19.11).
+        """
         task = self._task(request.golden_task_id)
         target = confirm_task(task, self._clock())
         self._targets[target.id] = target
@@ -303,6 +323,7 @@ class RunLauncher:
             search=search,
             lemmas=(self._lemmas, self._lemma_checker),
             parallel=self._parallel,
+            fork=fork,
         )
         self._runs[run.id] = (target, attempt_id)
         created = RunCreated(

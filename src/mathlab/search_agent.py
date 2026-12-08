@@ -48,6 +48,7 @@ With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
 """
 
 import functools
+import random
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -82,7 +83,8 @@ from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
 from mathlab.proof_state import ActionKind
-from mathlab.search_budget import SearchBudgetController
+from mathlab.run_fork import ForkState
+from mathlab.search_budget import SearchBudgetController, Usage
 from mathlab.search_checkpoint import (
     GoalSizeEstimator,
     OpenGoal,
@@ -90,6 +92,7 @@ from mathlab.search_checkpoint import (
     SearchSession,
     SolvabilityEstimator,
 )
+from mathlab.search_strategies import Strategy, goal_size
 from mathlab.tactic_generator import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -190,6 +193,7 @@ class SearchAgent:
         parallel: ParallelConfig | None = None,
         policy: SearchPolicy | None = None,
         estimator: SolvabilityEstimator | None = None,
+        fork: ForkState | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -220,6 +224,8 @@ class SearchAgent:
         )
         self._searches: dict[str, _Search] = {}
         self._goals: dict[UUID, str] = {}
+        self._fork = fork
+        """Search state of the source run the start task continues from (F-19.11)."""
 
     @property
     def inference(self) -> InferenceConfig:
@@ -237,7 +243,12 @@ class SearchAgent:
         if search.session is None:
             data = SearchInput.model_validate(task.input)
             seed = self._seed()
-            search.session = self._start(data, search, seed)
+            fork, self._fork = (self._fork, None) if data.branch_id is None else (None, self._fork)
+            search.session = (
+                self._start(data, search, seed)
+                if fork is None
+                else self._continue(fork, search, seed)
+            )
             # Branch tasks continue the run's attempt; only the start task opens and closes it.
             search.records_attempt = self._attempts is not None and data.branch_id is None
             if search.records_attempt:
@@ -495,6 +506,36 @@ class SearchAgent:
             emit=lambda type_, payload: self._write(search, type_, payload),
             budget=self.budget,
             root_id=data.branch_id,
+            estimator=self._estimator,
+        )
+
+    def _continue(self, fork: ForkState, search: _Search, seed: int) -> SearchSession:
+        """Write the source's graph up to the fork point and continue its search (F-19.11).
+
+        The copied events keep the source's node IDs; the budget controller is charged with the
+        source's iterations and the proposals count on from the source's.
+        """
+        for event in fork.events:
+            if isinstance(event.payload, ProofGoalCreated):
+                self._goals[event.payload.proof_node_id] = event.payload.goal
+            search.ctx.emit(event.type, event.payload, proof_node_id=event.proof_node_id)
+        if fork.root_id is None:
+            return self._start(SearchInput(), search, seed)
+        for goal, iterations in fork.charged.items():
+            self.budget.charge(goal, Usage(iterations=iterations))
+        search.proposals = fork.proposals
+        return SearchSession(
+            root_id=fork.root_id,
+            frontier=list(fork.frontier),
+            rng=random.Random(seed),
+            steps=fork.steps,
+            budget=self.budget,
+            expander=_no_expander,
+            emit=lambda type_, payload: self._write(search, type_, payload),
+            strategy=Strategy.RANDOM,
+            next_order=fork.next_order,
+            heuristic=goal_size,
+            tree=fork.tree,
             estimator=self._estimator,
         )
 
