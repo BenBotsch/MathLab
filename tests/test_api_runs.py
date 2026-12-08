@@ -1,4 +1,4 @@
-"""Starting runs and the golden suite over the API (F-14.12).
+"""Starting runs and the golden suite over the API (F-14.12, F-14.15).
 
 The checker is the fake from the golden-suite tests: it accepts every proof except ``sorry``.
 """
@@ -7,10 +7,12 @@ import asyncio
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import JsonValue
@@ -19,6 +21,7 @@ from mathlab.api import API_PREFIX, create_app
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
+from mathlab.api.stream import event_stream
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
@@ -586,3 +589,54 @@ def test_a_repeated_proposal_is_answered_from_the_verification_cache(tmp_path: P
     assert checker.calls == before + 1  # the second proposal ran no Lean check
     [entry] = cache.entries()
     assert entry.dependencies == deps
+
+
+class BlockingFirstWrite(StoreWithRunIds):
+    """Store whose first write of ``type_`` waits for ``release`` in the writer's thread."""
+
+    def __init__(self, type_: str) -> None:
+        super().__init__()
+        self._type = type_
+        self.writing = threading.Event()
+        self.release = threading.Event()
+
+    def append(self, d: EventDraft) -> EventEnvelope:
+        if d.type == self._type and not self.writing.is_set():
+            self.writing.set()
+            self.release.wait(5)  # bounded, so a blocked loop fails the test instead of hanging
+        return super().append(d)
+
+
+def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: Path) -> None:
+    """F-14.15: a slow store write of the orchestrator does not stall the event loop."""
+
+    async def scenario() -> None:
+        store = BlockingFirstWrite("run.created")
+        _, bus, runs, commands, read = system(tmp_path, store=store)
+        app = create_app(read, bus, commands, runs, keepalive_seconds=0.01)
+        live = bus.subscribe()
+        started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM))
+        run_id = started.run_id
+        assert await asyncio.to_thread(store.writing.wait, 2)
+
+        stream = event_stream(run_id, 0, events=store, bus=bus, keepalive_seconds=0.01)
+        assert await asyncio.wait_for(anext(stream), 1) == ": keep-alive\n\n"
+        await stream.aclose()
+        assert await asyncio.wait_for(commands.state_version(run_id), 1) == 0
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            answer = await asyncio.wait_for(client.get(f"{API_PREFIX}/runs/{run_id}/events"), 1)
+        assert answer.status_code == 200 and answer.json() == []
+        assert store.events == []  # the delayed write is still pending
+
+        store.release.set()
+        await asyncio.wait_for(runs.wait(run_id), 5)
+        bus.close()
+        delivered = [e async for e in live if e.run_id == run_id]
+        stored = store.read(run_id)
+        assert [e.sequence for e in stored] == list(range(1, len(stored) + 1))
+        assert len({e.event_id for e in stored}) == len(stored)
+        assert delivered == stored
+        assert stored[0].type == "run.created" and stored[-1].type == "run.completed"
+
+    asyncio.run(scenario())

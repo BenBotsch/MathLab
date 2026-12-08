@@ -26,6 +26,7 @@ backend alone decides ``VERIFIED``.
 """
 
 import asyncio
+import contextlib
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Literal
@@ -44,7 +45,7 @@ from mathlab.access import (
 )
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
-from mathlab.bus import ResearchEventBus
+from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
@@ -259,7 +260,7 @@ class RunLauncher:
         )
         orchestrator = Orchestrator(
             run,
-            self._bus,
+            DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)
             agents,
             clock=self._clock,
             control_timeout=self._control_timeout,
@@ -289,6 +290,10 @@ class RunLauncher:
         try:
             return await orchestrator.execute([start])
         finally:
+            # The run has ended only once its queued events are stored (F-14.15). A failed
+            # write is already logged by the bus and must not skip the run-end hook.
+            with contextlib.suppress(EventWriteError):
+                await self._bus.flush(run_id)
             if self._on_run_end is not None:
                 await asyncio.to_thread(self._on_run_end, run_id)
 

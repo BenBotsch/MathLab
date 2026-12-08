@@ -42,7 +42,6 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mathlab.core.agent_messages import AgentResultMessage
-from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     AgentFollowUpRequested,
     AgentStarted,
@@ -120,9 +119,13 @@ ORCHESTRATOR_EVENTS = frozenset(
 
 
 class EventSink(Protocol):
-    """Where the orchestrator writes events; ``PostgresEventStore`` satisfies it."""
+    """Where the orchestrator writes events; ``PostgresEventStore`` satisfies it.
 
-    def append(self, draft: EventDraft) -> EventEnvelope: ...
+    The return value is ignored, so a write-behind sink such as ``bus.DeferredSink`` that stores
+    later also satisfies it (F-14.15).
+    """
+
+    def append(self, draft: EventDraft) -> object: ...
 
 
 class AgentTask(BaseModel):
@@ -1221,21 +1224,20 @@ class Orchestrator:
         agent_id: str | None = None,
         proof_node_id: UUID | None = None,
     ) -> None:
-        event = self._sink.append(
-            EventDraft(
-                event_id=uuid4(),
-                timestamp=self._clock(),
-                type=type_,
-                schema_version=current_version(type_),
-                run_id=self.run.id,
-                trace_id=self._trace_id,
-                payload=payload.model_dump(mode="json"),
-                problem_id=self.run.problem_id,
-                agent_id=agent_id,
-                proof_node_id=proof_node_id,
-            )
+        draft = EventDraft(
+            event_id=uuid4(),
+            timestamp=self._clock(),
+            type=type_,
+            schema_version=current_version(type_),
+            run_id=self.run.id,
+            trace_id=self._trace_id,
+            payload=payload.model_dump(mode="json"),
+            problem_id=self.run.problem_id,
+            agent_id=agent_id,
+            proof_node_id=proof_node_id,
         )
-        self._results.apply(event)
+        self._sink.append(draft)
+        self._results.apply(draft)
 
 
 async def _within(seconds: float | None, run: Awaitable[AgentResultMessage]) -> AgentResultMessage:

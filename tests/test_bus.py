@@ -1,13 +1,20 @@
-"""Internal research event bus (F-14.11)."""
+"""Internal research event bus (F-14.11) and its write-behind path (F-14.15)."""
 
 import asyncio
 import os
+import threading
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
 
-from mathlab.bus import ResearchEventBus, SubscriberOverflowError, Subscription
+from mathlab.bus import (
+    DeferredSink,
+    EventWriteError,
+    ResearchEventBus,
+    SubscriberOverflowError,
+    Subscription,
+)
 from mathlab.core.event import EventEnvelope
 from mathlab.storage.events import EventDraft, EventIdConflictError, PostgresEventStore
 
@@ -178,5 +185,139 @@ def test_sync_append_persists_and_fans_out_once() -> None:
         assert bus.append(d) == first and await bus.publish(d) == first
         assert len(sink.events) == 1
         assert await drain(live) == [first]
+
+    asyncio.run(scenario())
+
+
+class GatedSink(MemorySink):
+    """Blocks the first write until ``release`` is set; ``failing`` event ids raise instead."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.writing = threading.Event()
+        self.release = threading.Event()
+        self.failing: set[UUID] = set()
+
+    def append(self, d: EventDraft) -> EventEnvelope:
+        if not self.writing.is_set():
+            self.writing.set()
+            self.release.wait(2)
+        if d.event_id in self.failing:
+            raise OSError("database unavailable")
+        return super().append(d)
+
+
+def test_enqueue_returns_while_the_store_is_blocked_and_keeps_order() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink)
+        live = bus.subscribe()
+        run_id = uuid4()
+        drafts = [draft(run_id) for _ in range(3)]
+        for d in drafts:
+            DeferredSink(bus).append(d)  # returns at once although the first write blocks
+        await asyncio.to_thread(sink.writing.wait, 2)
+        ticked = await asyncio.wait_for(asyncio.sleep(0, "loop runs"), 0.5)
+        assert ticked == "loop runs" and sink.events == {}
+        sink.release.set()
+        await asyncio.wait_for(bus.flush(run_id), 2)
+        stored = [sink.events[d.event_id] for d in drafts]
+        assert [e.sequence for e in stored] == [1, 2, 3]
+        assert await drain(live) == stored
+
+    asyncio.run(scenario())
+
+
+def test_publish_does_not_overtake_an_enqueued_draft() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        queued = draft(run_id)
+        bus.enqueue(queued)
+        published = asyncio.ensure_future(bus.publish(draft(run_id)))
+        await asyncio.to_thread(sink.writing.wait, 2)
+        sink.release.set()
+        assert (await asyncio.wait_for(published, 2)).sequence == 2
+        assert sink.events[queued.event_id].sequence == 1
+
+    asyncio.run(scenario())
+
+
+def test_a_redelivered_enqueued_draft_is_stored_and_delivered_once() -> None:
+    async def scenario() -> None:
+        sink = MemorySink()
+        bus = ResearchEventBus(sink)
+        live = bus.subscribe()
+        d = draft(uuid4())
+        bus.enqueue(d)
+        bus.enqueue(d)
+        await bus.flush()
+        assert len(sink.events) == 1
+        assert await drain(live) == [sink.events[d.event_id]]
+
+    asyncio.run(scenario())
+
+
+def test_failed_write_drops_later_drafts_of_the_run_and_stops_enqueue() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        sink.writing.set()  # no blocking, only the failure
+        bus = ResearchEventBus(sink)
+        run_id, other_run = uuid4(), uuid4()
+        broken, later, unrelated = draft(run_id), draft(run_id), draft(other_run)
+        sink.failing.add(broken.event_id)
+        for d in (broken, later, unrelated):
+            bus.enqueue(d)
+        with pytest.raises(EventWriteError):
+            await bus.flush(run_id)
+        assert set(sink.events) == {unrelated.event_id}
+        with pytest.raises(EventWriteError):
+            bus.enqueue(draft(run_id))
+        bus.enqueue(draft(other_run))
+        await bus.flush(other_run)
+
+    asyncio.run(scenario())
+
+
+def test_publish_failure_reaches_the_caller_and_does_not_mark_the_run() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        sink.writing.set()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        broken = draft(run_id)
+        sink.failing.add(broken.event_id)
+        with pytest.raises(OSError, match="database unavailable"):
+            await bus.publish(broken)
+        bus.enqueue(draft(run_id))
+        await bus.flush(run_id)
+
+    asyncio.run(scenario())
+
+
+def test_enqueue_rejects_an_invalid_payload_at_once() -> None:
+    async def scenario() -> None:
+        bus = ResearchEventBus(MemorySink())
+        with pytest.raises(ValueError, match="problem_id"):
+            bus.enqueue(draft(uuid4(), payload={"title": "missing id"}))
+        await bus.flush()
+
+    asyncio.run(scenario())
+
+
+def test_a_cancelled_publish_does_not_break_the_writer() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        cancelled = asyncio.ensure_future(bus.publish(draft(run_id)))
+        await asyncio.to_thread(sink.writing.wait, 2)
+        cancelled.cancel()
+        later = draft(run_id)
+        bus.enqueue(later)
+        sink.release.set()
+        await asyncio.wait_for(bus.flush(run_id), 2)
+        assert sink.events[later.event_id].sequence == 2
 
     asyncio.run(scenario())

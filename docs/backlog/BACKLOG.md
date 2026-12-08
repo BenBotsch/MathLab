@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-325 Features in 26 Epics. Erledigt sind 202 von 325.
+325 Features in 26 Epics. Erledigt sind 203 von 325.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 81 |
-| `ready` | 41 |
+| `ready` | 40 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 202 |
+| `done` | 203 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 10/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 3/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 15/22 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 16/22 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 8 | 5 | `in-progress` | 10/21 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
-| [F-14.15](epics/E14-backend-api.md#f-1415-nicht-blockierendes-schreiben-des-orchestrators) | Nicht blockierendes Schreiben des Orchestrators | P1 | M2 |
 | [F-14.17](epics/E14-backend-api.md#f-1417-abstürze-von-hintergrund-runs-protokollieren) | Abstürze von Hintergrund-Runs protokollieren | P1 | M2 |
 | [F-14.21](epics/E14-backend-api.md#f-1421-api-server-im-compose-dienst-backend) | API-Server im Compose-Dienst `backend` | P1 | M2 |
 | [F-14.22](epics/E14-backend-api.md#f-1422-agentenstatus-nach-einem-backend-absturz) | Agentenstatus nach einem Backend-Absturz | P1 | M2 |

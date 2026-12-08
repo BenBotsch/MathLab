@@ -37,7 +37,7 @@ Run ``uv run python -m mathlab.core.event_types`` to regenerate ``docs/reference
 import json
 import sys
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -46,7 +46,6 @@ from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup
 from mathlab.core.contracts import FailureCode
 from mathlab.core.entities import VariantKind
-from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.levels import EpistemicLevel
@@ -1027,7 +1026,20 @@ class UnknownEventTypeError(ValueError):
     """The event type is not in the catalogue."""
 
 
-def validate_payload(event: EventEnvelope) -> Payload:
+class TypedPayload(Protocol):
+    """What ``validate_payload`` reads: an ``EventEnvelope`` or a not yet stored ``EventDraft``."""
+
+    @property
+    def type(self) -> str: ...
+
+    @property
+    def schema_version(self) -> int: ...
+
+    @property
+    def payload(self) -> JsonObject: ...
+
+
+def validate_payload(event: TypedPayload) -> Payload:
     """Validate the payload of ``event`` against the current schema of its type.
 
     A payload with an older ``schema_version`` is migrated first (``event_versions.upcast``);

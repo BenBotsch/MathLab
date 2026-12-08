@@ -34,7 +34,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.12 | Endpunkte zum Starten von Runs und der Golden Suite | `done` | P0 | M1 |
 | F-14.13 | Runs nach einem Backend-Neustart | `done` | P0 | M1 |
 | F-14.14 | Server-Einstiegspunkt | `done` | P0 | M1 |
-| F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `ready` | P1 | M2 |
+| F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `done` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
@@ -218,15 +218,15 @@ Ein Befehl startet die API mit gepinntem ASGI-Server, verdrahtet Event-, Snapsho
 
 ### F-14.15 Nicht blockierendes Schreiben des Orchestrators
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.12
 - Quelle: ADR-0004; UI §15.1. Angelegt am 2026-11-28 beim Review von F-14.11: `ResearchEventBus.append` schreibt synchron im Thread des Event-Loops in den Event Store, jeder Postgres-Zugriff des Orchestrators hält damit Stream und Control API an.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Entscheidung des Benutzers für Write-behind. `src/mathlab/bus.py`: `ResearchEventBus.enqueue` prüft die Payload sofort gegen ihr Schema, reiht den Entwurf ein und kehrt zurück. Eine einzige Writer-Task speichert die Warteschlange der Reihe nach, jeden Entwurf in einem Worker-Thread, und verteilt das gespeicherte Event erst danach. `publish` reiht sich in dieselbe Warteschlange ein, ein Audit-Event der Control API überholt also kein vorher eingereihtes Orchestrator-Event. Schlägt das Speichern eines eingereihten Entwurfs fehl, gilt sein Run als gescheitert: spätere Entwürfe dieses Runs werden verworfen und protokolliert, `enqueue` wirft `EventWriteError`, damit kein Event hinter einem fehlenden Vorgänger gespeichert wird. `flush(run_id)` wartet, bis die Warteschlange gespeichert ist. `DeferredSink` ist die Write-behind-Sicht für den Orchestrator; `RunLauncher` übergibt sie und wartet am Run-Ende mit `flush`, bevor der Run als beendet gilt. Der Orchestrator wertet Prüferergebnisse aus dem Entwurf statt aus dem gespeicherten Event aus (`VerificationResults.apply`, `validate_payload` nimmt dafür auch einen Entwurf an). `append` bleibt synchron für Aufrufer, die das gespeicherte Event sofort brauchen. Tests: `tests/test_api_runs.py::test_stream_and_api_answer_while_an_orchestrator_write_is_delayed` (Schreiben von `run.created` hängt im Store; währenddessen liefert der Stream Keep-alive, `state_version` und `GET /runs/{id}/events` antworten; danach lückenlose Sequenzen, jedes Event einmal gespeichert und in Sequenzreihenfolge gestreamt). Mit dem alten synchronen Pfad schlägt dieser Test fehl. `tests/test_bus.py`: 7 neue Tests (Rückkehr bei blockiertem Store mit Reihenfolge, `publish` überholt nicht, doppelte Zustellung einmal gespeichert, Fehler verwirft spätere Entwürfe des Runs, Fehler bei `publish` geht an den Aufrufer, abgebrochenes `publish` stört den Writer nicht, ungültige Payload sofort abgelehnt). `ruff format --check`, `ruff check` und `mypy src` ohne Befund, `pytest` 1799 bestanden, 115 übersprungen. Ein Schreibfehler beim abschließenden `flush` überspringt den Run-End-Hook nicht. PostgreSQL und Docker-Images waren nicht verfügbar; der Store selbst ist unverändert. Annahme: Stürzt der Prozess ab, gehen noch nicht gespeicherte Events verloren; ADR-0004 nimmt diesen Verlust in Schrittgranularität hin. Die Warteschlange ist unbegrenzt, ihre Begrenzung gehört zu F-14.16.
 
 Der Orchestrator schreibt über den Bus, ohne den Event-Loop für die Dauer des Speicherzugriffs zu blockieren. Reihenfolge und Exactly-once-Persistenz bleiben erhalten.
 
-- [ ] Während ein Schreibzugriff künstlich verzögert wird, antworten Stream und Control API weiter.
-- [ ] Ein Event wird weiterhin genau einmal persistiert und in Sequenzreihenfolge gestreamt.
+- [x] Während ein Schreibzugriff künstlich verzögert wird, antworten Stream und Control API weiter.
+- [x] Ein Event wird weiterhin genau einmal persistiert und in Sequenzreihenfolge gestreamt.
 
 ### F-14.16 Begrenzter Speicher für Bus und Run-Starter
 

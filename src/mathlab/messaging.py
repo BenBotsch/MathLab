@@ -35,7 +35,8 @@ class VerificationResults:
     def __init__(self) -> None:
         self._ids: set[UUID] = set()
 
-    def apply(self, event: EventEnvelope) -> None:
+    def apply(self, event: EventEnvelope | EventDraft) -> None:
+        """Note checker results; a draft counts once its writer has queued it for the store."""
         payload = validate_payload(event)
         if isinstance(payload, ProofStepVerified | LemmaVerified | ProofCompleted):
             self._ids.add(payload.verification_result_id)

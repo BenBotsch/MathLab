@@ -11,8 +11,17 @@ remembers which ``event_id`` values it has already fanned out, so subscribers se
 event only once. That memory lives in the process; after a restart subscribers catch up from
 the store by ``sequence`` instead (F-14.03).
 
-The orchestrator writes synchronously; ``append`` serves it from the event loop's thread. It
-persists and fans out in one step without the publish lock, so its events can reach subscribers
+The orchestrator emits synchronously but must not stall the loop while the store writes
+(F-14.15). It writes through ``DeferredSink``: ``enqueue`` validates the payload at once, queues
+the draft and returns. One writer task stores the queue in order, each draft in a worker thread,
+and fans the stored event out afterwards. ``publish`` joins the same queue, so persist-then-publish
+holds and a command's audit event cannot overtake an orchestrator event queued before it. If
+storing a queued draft fails, the bus marks its run as failed: later drafts of that run are
+dropped and ``enqueue`` raises ``EventWriteError``, so no event is stored after a missing
+predecessor. ``flush`` waits until the queue is stored.
+
+``append`` stays synchronous for callers that need the stored event at once; it blocks the loop
+for the store call and bypasses the writer queue, so its events can reach subscribers
 before an earlier sequence that ``publish`` is still storing. Consumers that need gap-free order,
 such as the live stream, fill a gap from the store (F-14.12).
 
@@ -25,11 +34,13 @@ ends with ``SubscriberOverflowError``, so one slow consumer cannot block publish
 """
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Callable
 from typing import Protocol
 from uuid import UUID
 
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import validate_payload
 from mathlab.storage.artifacts import (
     DEFAULT_MAX_INLINE_BYTES,
     ArtifactStore,
@@ -38,6 +49,8 @@ from mathlab.storage.artifacts import (
 from mathlab.storage.events import EventDraft
 
 DEFAULT_QUEUE_SIZE = 1000
+
+log = logging.getLogger(__name__)
 
 
 class EventSink(Protocol):
@@ -48,6 +61,10 @@ class EventSink(Protocol):
 
 class SubscriberOverflowError(Exception):
     """A subscriber's queue was full; it was dropped and must resubscribe and catch up."""
+
+
+class EventWriteError(Exception):
+    """A queued draft of this run could not be stored; the run's later drafts are dropped."""
 
 
 class _Closed:
@@ -123,8 +140,12 @@ class ResearchEventBus:
         self._queue_size = queue_size
         self._subscriptions: list[Subscription] = []
         self._delivered: set[UUID] = set()
-        self._lock = asyncio.Lock()
         self._closed = False
+        self._pending: asyncio.Queue[tuple[EventDraft, asyncio.Future[EventEnvelope] | None]] = (
+            asyncio.Queue()
+        )
+        self._writer: asyncio.Task[None] | None = None
+        self._failed: dict[UUID, BaseException] = {}
 
     def subscribe(self, *, run_id: UUID | None = None, maxsize: int | None = None) -> Subscription:
         """Receive events published from now on, optionally only those of ``run_id``."""
@@ -147,22 +168,76 @@ class ResearchEventBus:
     async def publish(self, draft: EventDraft) -> EventEnvelope:
         """Persist ``draft`` and deliver the stored event to matching subscribers once.
 
-        The lock keeps fan-out in store order. Errors from the sink, such as schema violations
-        or ``EventIdConflictError``, propagate and nothing is delivered.
+        The draft joins the writer queue behind the drafts already enqueued, so fan-out stays
+        in store order. Errors from the sink, such as schema violations or
+        ``EventIdConflictError``, propagate and nothing is delivered.
         """
-        async with self._lock:
-            event = await asyncio.to_thread(self._store, draft)
-            self._fan_out(event)
-            return event
+        done: asyncio.Future[EventEnvelope] = asyncio.get_running_loop().create_future()
+        self._put(draft, done)
+        return await done
 
     def append(self, draft: EventDraft) -> EventEnvelope:
         """Persist and deliver ``draft`` synchronously; call it only from the loop's thread.
 
-        This makes the bus an ``EventSink`` for the orchestrator, which writes synchronously.
+        It blocks the loop for the store call; the orchestrator uses ``DeferredSink`` instead.
         """
         event = self._store(draft)
         self._fan_out(event)
         return event
+
+    def enqueue(self, draft: EventDraft) -> None:
+        """Queue ``draft`` for the writer task and return without waiting for the store.
+
+        Call it only from the loop's thread. The payload is validated before queueing, so a
+        schema violation raises here like with ``append``.
+
+        Raises:
+            EventWriteError: If an earlier draft of the same run could not be stored.
+            UnknownEventTypeError, pydantic.ValidationError: If the payload is invalid.
+        """
+        if draft.run_id in self._failed:
+            raise EventWriteError(f"an earlier event of run {draft.run_id} was not stored")
+        validate_payload(EventEnvelope(**dict(draft), sequence=1))
+        self._put(draft, None)
+
+    async def flush(self, run_id: UUID | None = None) -> None:
+        """Wait until every queued draft is stored and fanned out.
+
+        Raises:
+            EventWriteError: If a queued draft of ``run_id`` could not be stored.
+        """
+        await self._pending.join()
+        if run_id is not None and run_id in self._failed:
+            failure = self._failed[run_id]
+            raise EventWriteError(f"an event of run {run_id} was not stored") from failure
+
+    def _put(self, draft: EventDraft, done: "asyncio.Future[EventEnvelope] | None") -> None:
+        self._pending.put_nowait((draft, done))
+        if self._writer is None or self._writer.done():
+            self._writer = asyncio.get_running_loop().create_task(self._write_pending())
+
+    async def _write_pending(self) -> None:
+        """Store the queue in order; ``publish`` gets its error, a queued draft marks its run."""
+        while not self._pending.empty():
+            draft, done = self._pending.get_nowait()
+            try:
+                if done is None and draft.run_id in self._failed:
+                    log.error("dropped event %s of failed run %s", draft.event_id, draft.run_id)
+                    continue
+                event = await asyncio.to_thread(self._store, draft)
+                self._fan_out(event)
+            except Exception as error:
+                if done is not None:
+                    if not done.done():  # the publisher may have been cancelled
+                        done.set_exception(error)
+                    continue
+                self._failed[draft.run_id] = error
+                log.exception("could not store event %s of run %s", draft.event_id, draft.run_id)
+            else:
+                if done is not None and not done.done():
+                    done.set_result(event)
+            finally:
+                self._pending.task_done()
 
     def _store(self, draft: EventDraft) -> EventEnvelope:
         if self._artifacts is not None:
@@ -186,9 +261,21 @@ class ResearchEventBus:
             self._unsubscribe(subscription)
 
 
+class DeferredSink:
+    """Write-behind view of a bus for the orchestrator; ``append`` queues and returns ``None``."""
+
+    def __init__(self, bus: ResearchEventBus) -> None:
+        self._bus = bus
+
+    def append(self, draft: EventDraft) -> None:
+        self._bus.enqueue(draft)
+
+
 __all__ = [
     "DEFAULT_QUEUE_SIZE",
+    "DeferredSink",
     "EventSink",
+    "EventWriteError",
     "ResearchEventBus",
     "SubscriberOverflowError",
     "Subscription",
