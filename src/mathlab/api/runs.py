@@ -29,7 +29,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -62,7 +62,7 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.profile import AgentProfile, ProfileRef
-from mathlab.core.run import RunStatus, StopReason
+from mathlab.core.run import AgentQuota, RunStatus, StopReason
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
@@ -82,6 +82,7 @@ from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
 from mathlab.tactic_generator import fingerprint
 from mathlab.tracing import bound_trace
+from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 
 PROPOSAL_AGENT = "claude-code"
 """Provenance of proposals over the API: an outside agent without special rights."""
@@ -104,6 +105,13 @@ class StartRunRequest(_Body):
     golden_task_id: str = Field(min_length=1, description="Task id of the golden list.")
     model_calls: int = Field(default=4, ge=1, le=MAX_RUN_MODEL_CALLS)
     runtime_seconds: int = Field(default=300, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
+    max_tokens: int | None = Field(default=None, ge=0, description="Token limit of the run.")
+    max_cost: float | None = Field(
+        default=None, ge=0, description="Limit of reported costs (F-24.06); empty is unlimited."
+    )
+    max_cpu_seconds: float | None = Field(default=None, ge=0)
+    max_gpu_seconds: float | None = Field(default=None, ge=0)
+    agent: AgentQuota | None = Field(default=None, description="Quota of every agent execution.")
 
 
 class ForkRunRequest(_Body):
@@ -190,6 +198,10 @@ class RunLauncher:
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
         parallel: Parallel candidates of the search agent in every run (F-08.16).
         history: Stored events of a run; ``fork`` reads the source run from it (F-19.08).
+        user_quota: Quota of a person over all runs they started (F-24.10); ``None`` or a
+            missing quota means unlimited.
+        run_ids: Ids of the stored runs; with ``history`` the user quota counts runs started
+            before this launcher existed.
         profiles: Profile store and name of the system configuration (F-15.12). Every run start
             references the latest version of that name, so a change applies only to new runs;
             without a stored version ``profile`` is used.
@@ -213,7 +225,13 @@ class RunLauncher:
         parallel: ParallelConfig | None = None,
         history: Callable[[UUID], list[EventEnvelope]] | None = None,
         profiles: tuple[ProfileStore, str] | None = None,
+        user_quota: Callable[[Principal], UserQuota | None] | None = None,
+        run_ids: Callable[[], Iterable[UUID]] | None = None,
     ) -> None:
+        self._user_quota = user_quota
+        self._run_ids = run_ids
+        self._created: dict[UUID, RunCreated] = {}
+        """``run.created`` of every run started here, before the deferred sink stores it."""
         self.profiles = profiles
         """Store and name of the configured profile; the configuration endpoints use it."""
         self._bus = bus
@@ -244,6 +262,35 @@ class RunLauncher:
         self._tasks: dict[UUID, asyncio.Task[object]] = {}
         self._runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
         """Target and attempt of every run started here; proposals check against them."""
+
+    def _runs_of(self, name: str) -> list[RunCreated]:
+        """``run.created`` of every run ``name`` started, stored or started here."""
+        found = dict(self._created)
+        if self._run_ids is not None and self._history is not None:
+            for run_id in self._run_ids():
+                if run_id in found:
+                    continue
+                created = next((e for e in self._history(run_id) if e.type == "run.created"), None)
+                if created is not None:
+                    found[run_id] = RunCreated.model_validate_json(json.dumps(created.payload))
+        return [c for c in found.values() if c.started_by == name]
+
+    def _check_user_quota(self, principal: Principal | None, created: RunCreated) -> None:
+        """Refuse and audit a start that would exceed the user quota (F-24.10).
+
+        Raises:
+            ApiError: ``FORBIDDEN`` with the resource and the reserved amounts.
+        """
+        if principal is None or self._user_quota is None:
+            return
+        quota = self._user_quota(principal)
+        if quota is None:
+            return
+        violation = check_user_quota(quota, self._runs_of(principal.name), created)
+        if violation is None:
+            return
+        record_rejection(self._bus, principal, created.title, violation, self._clock())
+        raise ApiError(ErrorType.FORBIDDEN, violation.reason)
 
     def current_profile(self) -> ProfileRef | None:
         """The profile version a run started now references (F-15.12)."""
@@ -284,7 +331,9 @@ class RunLauncher:
                 return task
         raise ApiError(ErrorType.NOT_FOUND, f"unknown golden task {task_id!r}")
 
-    async def fork(self, source_id: UUID, request: ForkRunRequest) -> StartedRun:
+    async def fork(
+        self, source_id: UUID, request: ForkRunRequest, principal: Principal | None = None
+    ) -> StartedRun:
         """Start a new run on the source run's task with provenance on source and sequence.
 
         The new run names ``source_id`` and ``request.sequence`` in ``run.created``. Limits the
@@ -323,9 +372,15 @@ class RunLauncher:
                 # prepare_run sets the run limit one call above the requested calls.
                 or max(source.max_model_calls - 1, 1),
                 runtime_seconds=request.runtime_seconds or source.max_runtime_seconds,
+                max_tokens=source.max_tokens,
+                max_cost=source.max_cost,
+                max_cpu_seconds=source.max_cpu_seconds,
+                max_gpu_seconds=source.max_gpu_seconds,
+                agent=source.agent_quota,
             ),
             forked_from=RunFork(run_id=source_id, sequence=request.sequence),
             fork=state,
+            principal=principal,
         )
 
     async def start(
@@ -334,16 +389,24 @@ class RunLauncher:
         *,
         forked_from: RunFork | None = None,
         fork: ForkState | None = None,
+        principal: Principal | None = None,
     ) -> StartedRun:
         """Start an attempt on ``request.golden_task_id``; it runs until it ends by itself.
 
-        With ``fork`` the search continues from the source's state (F-19.11).
+        With ``fork`` the search continues from the source's state (F-19.11). The run quotas of
+        the request go into the run budget and ``run.created``; ``principal`` is recorded as
+        ``started_by`` and checked against its user quota (F-24.10).
+
+        Raises:
+            ApiError: ``FORBIDDEN`` if the start would exceed the user quota.
         """
         task = self._task(request.golden_task_id)
         target = confirm_task(task, self._clock())
         self._targets[target.id] = target
         budget = AttemptBudget(
-            model_calls=request.model_calls, tokens=None, runtime_seconds=request.runtime_seconds
+            model_calls=request.model_calls,
+            tokens=request.max_tokens,
+            runtime_seconds=request.runtime_seconds,
         )
         attempt_id = uuid4()
         # The proof search shares its budget controller with the orchestrator, which writes
@@ -366,7 +429,18 @@ class RunLauncher:
             parallel=self._parallel,
             fork=fork,
         )
-        self._runs[run.id] = (target, attempt_id)
+        run = run.model_copy(
+            update={
+                "budget": run.budget.model_copy(
+                    update={
+                        "max_cost": request.max_cost,
+                        "max_cpu_seconds": request.max_cpu_seconds,
+                        "max_gpu_seconds": request.max_gpu_seconds,
+                        "agent": request.agent,
+                    }
+                )
+            }
+        )
         created = RunCreated(
             problem_id=target.problem_id,
             title=task.id,
@@ -380,7 +454,17 @@ class RunLauncher:
             lean_code=target.lean_code,
             profile=self.current_profile(),
             forked_from=forked_from,
+            max_cost=run.budget.max_cost,
+            max_cpu_seconds=run.budget.max_cpu_seconds,
+            max_gpu_seconds=run.budget.max_gpu_seconds,
+            agent_quota=run.budget.agent,
+            started_by=None if principal is None else principal.name,
         )
+        # No await lies between the check and the ledger entry, so concurrent starts of one user
+        # cannot both pass on the same remaining quota.
+        self._check_user_quota(principal, created)
+        self._created[run.id] = created
+        self._runs[run.id] = (target, attempt_id)
         orchestrator = Orchestrator(
             run,
             DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)
@@ -641,7 +725,7 @@ def _may_start(principal: Principal) -> None:
 @router.post("/runs", status_code=202)
 async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) -> StartedRun:
     _may_start(principal)
-    return await runs.start(body)
+    return await runs.start(body, principal=principal)
 
 
 @router.post("/runs/{run_id}/fork", status_code=202)
@@ -650,7 +734,7 @@ async def fork_run(
 ) -> StartedRun:
     """Fork a new run from a historical state of ``run_id``, or re-run it (F-19.08)."""
     _may_start(principal)
-    return await runs.fork(run_id, body)
+    return await runs.fork(run_id, body, principal)
 
 
 @router.post("/problems", status_code=201)

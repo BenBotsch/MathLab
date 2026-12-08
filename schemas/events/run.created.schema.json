@@ -1,5 +1,52 @@
 {
   "$defs": {
+    "AgentQuota": {
+      "additionalProperties": false,
+      "description": "Limits of each agent execution of a run (F-24.06); ``None`` means unlimited.",
+      "properties": {
+        "max_cost": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost"
+        },
+        "max_model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Model Calls"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        }
+      },
+      "title": "AgentQuota",
+      "type": "object"
+    },
     "OperatingMode": {
       "description": "The five operating modes of a run (ARCH §3.3).",
       "enum": [
@@ -73,6 +120,17 @@
   "additionalProperties": false,
   "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
   "properties": {
+    "agent_quota": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentQuota"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "forked_from": {
       "anyOf": [
         {
@@ -101,6 +159,45 @@
       "minLength": 1,
       "title": "Lean Code",
       "type": "string"
+    },
+    "max_cost": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Cost"
+    },
+    "max_cpu_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Cpu Seconds"
+    },
+    "max_gpu_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Gpu Seconds"
     },
     "max_model_calls": {
       "minimum": 0,
@@ -155,6 +252,19 @@
         }
       ],
       "default": null
+    },
+    "started_by": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started By"
     },
     "statement_hash": {
       "minLength": 1,

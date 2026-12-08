@@ -32,6 +32,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `todo` | P1 | M2 |
+| F-00.13 | Erneute Mypy-Fehler in Testdateien | `todo` | P1 | M2 |
 
 ## Features
 
@@ -237,3 +238,14 @@ Bei F-07.06 scheiterte am 2026-12-06 `tests/test_server.py` mit `psycopg.Operati
 
 - [ ] Ursache ist benannt und behoben.
 - [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
+
+### F-00.13 Erneute Mypy-Fehler in Testdateien
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: keine
+- Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-08 bei F-24.10.
+- Bearbeiter: offen · Nachweise: offen
+
+Nach F-00.10 meldet `uv run mypy` auf `develop` (HEAD `41d80e7`, gelockte Versionen, mypy 2.4.1, pydantic 2.14.4) wieder 4 Fehler: `tests/test_replay_marks.py:93` (truthy-function), `tests/test_search_policy.py:91` (misc), `tests/test_post_run.py:85` (arg-type) und `tests/test_run_fork.py:137` (no-any-return). Sie betreffen nur Testhilfen.
+
+- [ ] `uv run mypy` läuft ohne Befund.

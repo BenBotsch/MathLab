@@ -52,7 +52,14 @@ from mathlab.core.levels import EpistemicLevel
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.profile import ProfileRef
 from mathlab.core.provenance import LibraryReference, SourceKind, SourceRef
-from mathlab.core.run import BranchPriority, OperatingMode, RunStatus, StopReason, WorkflowStep
+from mathlab.core.run import (
+    AgentQuota,
+    BranchPriority,
+    OperatingMode,
+    RunStatus,
+    StopReason,
+    WorkflowStep,
+)
 from mathlab.core.status import AgentStatus, VerificationStatus
 
 
@@ -938,6 +945,30 @@ class RunCreated(Payload):
     """Agent and model profile version the run uses (F-07.15); ``None`` for runs without one."""
     forked_from: RunFork | None = None
     """Source run and sequence of a fork or re-run (F-19.08); ``None`` for a new run."""
+    max_cost: float | None = Field(default=None, ge=0)
+    """Run quotas of F-24.06 set at the start (F-24.10); ``None`` is unlimited."""
+    max_cpu_seconds: float | None = Field(default=None, ge=0)
+    max_gpu_seconds: float | None = Field(default=None, ge=0)
+    agent_quota: AgentQuota | None = None
+    started_by: str | None = Field(default=None, min_length=1)
+    """Principal who started the run; user quotas sum over it (F-24.10)."""
+
+
+class RunStartRejected(Payload):
+    """A run start was refused because it would exceed a user quota (F-24.10; ARCH §21).
+
+    ``reserved`` is the sum the user's earlier runs reserved; ``requested`` is the new run's
+    limit, ``None`` if it sets none for a resource the quota covers. No run was created.
+    """
+
+    title: str = Field(min_length=1)
+    resource: Literal["cost", "tokens", "runtime_seconds"]
+    limit: float = Field(ge=0)
+    reserved: float = Field(ge=0)
+    requested: float | None = Field(default=None, ge=0)
+    reason: str = Field(min_length=1)
+    started_by: str = Field(min_length=1)
+    started_by_role: str = Field(min_length=1)
 
 
 class RunPaused(Payload):
@@ -1077,6 +1108,7 @@ class ConfigurationChanged(Payload):
 EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
     "configuration.changed": ConfigurationChanged,
+    "run.start.rejected": RunStartRejected,
     "problem.formalized": ProblemFormalized,
     "problem.canonicalized": ProblemCanonicalized,
     "problem.ambiguity.recorded": ProblemAmbiguityRecorded,

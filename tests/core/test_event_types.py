@@ -124,6 +124,16 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "run.start.rejected": {
+        "title": "g08",
+        "resource": "cost",
+        "limit": 1.0,
+        "reserved": 0.8,
+        "requested": 0.5,
+        "reason": "user quota for cost is 1",
+        "started_by": "local",
+        "started_by_role": "ADMIN",
+    },
     "configuration.changed": {
         "kind": "PROFILE",
         "name": "default",
@@ -441,6 +451,7 @@ EXTENSIONS = [
     "problem.classified",  # F-03.06, result of the Problem Classifier
     "problem.variant.created",  # F-03.08, variant with origin and kind of change
     "configuration.changed",  # F-15.12, audit event of the system configuration
+    "run.start.rejected",  # F-24.10, run start refused by a user quota
 ]
 
 

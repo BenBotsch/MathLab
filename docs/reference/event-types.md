@@ -18,6 +18,7 @@ Payload-Schemas nur mit höherer Version zu.
 | --- | --- | --- | --- | --- |
 | `problem.created` | 1 | `ProblemCreated` | `problem_id`, `title`, `input_format`?, `original`? | A problem was registered. |
 | `configuration.changed` | 1 | `ConfigurationChanged` | `kind`, `name`, `version`, `content_hash`, `previous_version`?, `changed_by`, `changed_by_role` | A new version of a system configuration was saved (F-15.12, UI §2.1). |
+| `run.start.rejected` | 1 | `RunStartRejected` | `title`, `resource`, `limit`, `reserved`, `requested`?, `reason`, `started_by`, `started_by_role` | A run start was refused because it would exceed a user quota (F-24.10; ARCH §21). |
 | `problem.formalized` | 1 | `ProblemFormalized` | `problem_id`, `formal_statement_id`, `statement_hash` | A formal statement was produced for a problem. |
 | `problem.canonicalized` | 1 | `ProblemCanonicalized` | `problem_id`, `canonical_form_id`, `version`, `content_hash`, `supersedes_id`?, `form` | A new version of the canonical form of a problem was created (F-03.10). |
 | `problem.ambiguity.recorded` | 1 | `ProblemAmbiguityRecorded` | `ambiguity_id`, `problem_id`, `canonical_form_id`?, `excerpt`, `readings`, `relevant`, `rationale` | An ambiguity in a problem statement was found, with its readings (F-03.13). |
@@ -69,7 +70,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `lemma.recheck.requested` | 1 | `LemmaRecheckRequested` | `lemma_id`, `origin_execution_id`, `origin_verification_result_id`, `task_id`, `agent_id`, `reason`? | A person asked for a new verification run of a lemma (UI §10.1; F-20.07). |
 | `human.escalation.requested` | 1 | `HumanEscalationRequested` | `escalation_id`, `proof_node_id`, `agent_id`, `execution_id`, `reason_code`, `reason` | An agent asks a person to decide, e.g. on an ambiguous formalization (F-20.11). |
 | `human.escalation.resolved` | 1 | `HumanEscalationResolved` | `escalation_id`, `proof_node_id`, `resolution` | A person answered an escalation; its branch is searched again (F-20.11). |
-| `run.created` | 1 | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code`, `latex`?, `profile`?, `forked_from`? | First event of a run: what it works on and under which limits (F-14.18). |
+| `run.created` | 1 | `RunCreated` | `problem_id`, `title`, `mode`, `max_model_calls`, `max_tokens`?, `max_runtime_seconds`, `natural_statement`?, `statement_id`, `statement_hash`, `lean_code`, `latex`?, `profile`?, `forked_from`?, `max_cost`?, `max_cpu_seconds`?, `max_gpu_seconds`?, `agent_quota`?, `started_by`? | First event of a run: what it works on and under which limits (F-14.18). |
 | `run.paused` | 1 | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | 1 | `RunResumed` |  | A paused run continues (F-07.03). |
 | `run.completed` | 1 | `RunCompleted` | `final_status`, `stop_reason`? | The run ended in a terminal status; ``stop_reason`` says why (F-08.04). |

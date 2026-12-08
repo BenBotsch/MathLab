@@ -1,0 +1,70 @@
+{
+  "additionalProperties": false,
+  "description": "A run start was refused because it would exceed a user quota (F-24.10; ARCH §21).\n\n``reserved`` is the sum the user's earlier runs reserved; ``requested`` is the new run's\nlimit, ``None`` if it sets none for a resource the quota covers. No run was created.",
+  "properties": {
+    "limit": {
+      "minimum": 0,
+      "title": "Limit",
+      "type": "number"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "requested": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requested"
+    },
+    "reserved": {
+      "minimum": 0,
+      "title": "Reserved",
+      "type": "number"
+    },
+    "resource": {
+      "enum": [
+        "cost",
+        "tokens",
+        "runtime_seconds"
+      ],
+      "title": "Resource",
+      "type": "string"
+    },
+    "started_by": {
+      "minLength": 1,
+      "title": "Started By",
+      "type": "string"
+    },
+    "started_by_role": {
+      "minLength": 1,
+      "title": "Started By Role",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "resource",
+    "limit",
+    "reserved",
+    "reason",
+    "started_by",
+    "started_by_role"
+  ],
+  "title": "RunStartRejected",
+  "type": "object",
+  "x-schema-version": 1
+}

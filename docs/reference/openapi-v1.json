@@ -2411,6 +2411,16 @@
         "additionalProperties": false,
         "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
         "properties": {
+          "agent_quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "forked_from": {
             "anyOf": [
               {
@@ -2437,6 +2447,42 @@
             "minLength": 1,
             "title": "Lean Code",
             "type": "string"
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_cpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cpu Seconds"
+          },
+          "max_gpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gpu Seconds"
           },
           "max_model_calls": {
             "minimum": 0.0,
@@ -2488,6 +2534,18 @@
                 "type": "null"
               }
             ]
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
           },
           "statement_hash": {
             "minLength": 1,
@@ -3054,11 +3112,72 @@
         "additionalProperties": false,
         "description": "Body of ``POST /runs``.",
         "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentQuota"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quota of every agent execution."
+          },
           "golden_task_id": {
             "description": "Task id of the golden list.",
             "minLength": 1,
             "title": "Golden Task Id",
             "type": "string"
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Limit of reported costs (F-24.06); empty is unlimited.",
+            "title": "Max Cost"
+          },
+          "max_cpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cpu Seconds"
+          },
+          "max_gpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gpu Seconds"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Token limit of the run.",
+            "title": "Max Tokens"
           },
           "model_calls": {
             "default": 4,

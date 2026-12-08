@@ -58,9 +58,13 @@ from mathlab.storage.artifacts import (
 )
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.snapshots import ReplayedState, SnapshotStore, replay
+from mathlab.user_quota import QUOTA_STREAM_ID
 
 LATEST = 2**63 - 1
 """``until`` that covers every stored sequence (``bigint``)."""
+
+NON_RUN_STREAMS = frozenset({PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID, QUOTA_STREAM_ID})
+"""Streams of problems and audit events; they are no runs and do not appear as such."""
 
 
 class EventLog(Protocol):
@@ -198,9 +202,7 @@ router = APIRouter(tags=["read"])
 @router.get("/runs")
 def list_runs(read: Backend, status: RunStatus | None = None) -> RunList:
     # The register of imported problems is a stream, not a run (F-07.18).
-    run_ids = [
-        r for r in read.events.run_ids() if r not in (PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID)
-    ]
+    run_ids = [r for r in read.events.run_ids() if r not in NON_RUN_STREAMS]
     summaries = [_summary(r, _replay(read, r)) for r in run_ids]
     return RunList(runs=[s for s in summaries if status is None or s.status is status])
 
@@ -307,9 +309,7 @@ def get_proof_node(read: Backend, run_id: UUID, node_id: UUID) -> ProofNodeDetai
 
 @router.get("/overview")
 def get_overview(read: Backend) -> Overview:
-    run_ids = [
-        r for r in read.events.run_ids() if r not in (PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID)
-    ]
+    run_ids = [r for r in read.events.run_ids() if r not in NON_RUN_STREAMS]
     runs = [RunInput(r, _summary(r, _replay(read, r)).status, read.events.read(r)) for r in run_ids]
     golden = load_golden()
     return build_overview(

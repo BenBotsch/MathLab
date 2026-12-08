@@ -29,7 +29,8 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
-| F-24.10 | Quoten pro Benutzer und über die Control API | `ready` | P1 | M2 |
+| F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
+| F-24.11 | Benutzerquoten im Server konfigurieren | `todo` | P1 | M2 |
 
 ## Features
 
@@ -167,12 +168,23 @@ Die 13 Risiken aus ARCH §21 sind auf Features abgebildet. Ein Risiko gilt als b
 
 ### F-24.10 Quoten pro Benutzer und über die Control API
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-24.06, F-24.03
 - Quelle: ARCH §21 (unkontrollierte Rechenkosten); UI §18.3 (Ressourcenverbrauch durch Benutzeraktionen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `mathlab.user_quota` mit `UserQuota` (Kosten, Tokens, Rechenzeit), `check_user_quota` und `record_rejection`. Geprüft wird gegen die Summe der Limits, die frühere Runs derselben Person in `run.created` reserviert haben, plus die Limits des neuen Runs. Reservierte Limits sind eine obere Schranke des Verbrauchs, die Quote hält also auch bei laufenden Runs. Deckt die Quote eine Ressource ab, muss der Run sie ebenfalls begrenzen. Ein abgelehnter Start antwortet mit 403, erzeugt keinen Run und hängt `run.start.rejected` an den Stream `QUOTA_STREAM_ID` an, der nicht als Run erscheint. `RunLauncher` zählt Runs aus diesem Prozess und aus dem Store (`run_ids`, `history`), Prüfung und Eintrag liegen ohne `await` dazwischen. `POST /runs` nimmt `max_tokens`, `max_cost`, `max_cpu_seconds`, `max_gpu_seconds` und `agent` entgegen. Sie gehen in das `RunBudget` und stehen mit `started_by` in `run.created`; ein Fork übernimmt die Quoten der Quelle. `tests/test_user_quota.py` (6 passed). In einem Worktree aus HEAD plus dieser Änderung: ruff format/check sauber, `openapi --check` sauber, pytest 1889 passed, 118 skipped. mypy meldet 4 Fehler in Testdateien, die diese Änderung nicht berührt (`test_replay_marks`, `test_search_policy`, `test_post_run`, `test_run_fork`); sie treten auch auf dem unveränderten HEAD mit gelockten Versionen auf und sind als F-00.13 erfasst. Der Server konfiguriert noch keine Benutzerquoten, siehe F-24.11.
 
 Ergänzung des Backlogs aus F-24.06. Quoten pro Run und pro Agent setzt `RunBudget`, Quoten pro Benutzer fehlen, weil M1 nur das lokale Einbenutzer-Profil kennt. Ein Benutzer erhält Quoten für Kosten, Tokens und Rechenzeit über alle seine Runs. `POST /runs` nimmt die neuen Run- und Agentenquoten aus F-24.06 entgegen und `run.created` nennt sie.
 
-- [ ] Ein Run-Start, der die Benutzerquote überschreiten würde, wird abgelehnt und auditiert.
-- [ ] Kosten-, CPU-, GPU- und Agentenquoten lassen sich beim Run-Start setzen und stehen in `run.created`.
+- [x] Ein Run-Start, der die Benutzerquote überschreiten würde, wird abgelehnt und auditiert.
+- [x] Kosten-, CPU-, GPU- und Agentenquoten lassen sich beim Run-Start setzen und stehen in `run.created`.
+
+### F-24.11 Benutzerquoten im Server konfigurieren
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-24.10
+- Quelle: ARCH §21 (unkontrollierte Rechenkosten). Angelegt am 2026-12-08 bei F-24.10, weil `build_app` in `src/mathlab/server.py` dem `RunLauncher` weder `user_quota` noch `run_ids` übergibt; die Prüfung ist im Server damit wirkungslos.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebungsvariablen oder einem versionierten Profil aus F-15.12, und übergibt sie mit `events.run_ids` an den `RunLauncher`.
+
+- [ ] Ein Servertest belegt, dass ein Run-Start über der konfigurierten Quote mit 403 abgelehnt wird.
