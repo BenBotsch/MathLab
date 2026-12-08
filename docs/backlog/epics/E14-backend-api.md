@@ -41,7 +41,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
-| F-14.22 | Agentenstatus nach einem Backend-Absturz | `ready` | P1 | M2 |
+| F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
 
 ## Features
 
@@ -302,15 +302,15 @@ Der Dienst `backend` startet `mathlab-server` mit `MATHLAB_DATABASE_URL` auf den
 
 ### F-14.22 Agentenstatus nach einem Backend-Absturz
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.13
 - Quelle: UI §18.2 (Backend-Neustart). Angelegt am 2026-11-29 bei der Arbeit an F-14.13: Beim regulären Beenden setzt der Orchestrator laufende Agenten auf `CANCELLED`. Bricht der Prozess hart ab, fehlt dieses Event. Dann schließt `close_orphaned_runs` den Run mit `FAILED`, der Agent Execution Graph zeigt seine Agenten aber weiter als aktiv. Mit einem harten Abbruch ist das noch nicht nachgestellt.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `close_orphaned_runs` in `src/mathlab/run_recovery.py` schreibt vor `run.completed` für jeden Agenten, dessen letzter Status `RUNNING` oder `PAUSED` ist oder der nach `agent.started` keinen Status mehr gemeldet hat, ein `agent.status.changed` mit `CANCELLED`, seiner `execution_id` und der Begründung „backend restarted while the agent was active“. Am 2026-12-08 liefen `ruff format --check`, `ruff check` und `mypy` (strict) ohne Befund, `pytest` mit 1802 passed und 115 skipped (Postgres und Docker nicht verfügbar). Beleg: `test_agents_left_active_by_a_crash_are_cancelled_with_their_own_events` legt einen Run mit drei Agenten ohne Abmeldung an (einer aktiv, einer beendet, einer pausiert), schließt ihn und zeigt im Agent Execution Graph (`get_agent_graph`) keinen aktiven Agenten. Die alten Events sind unverändert, die zwei Statusereignisse und `run.completed` haben lückenlose Sequenzen. Gegen die vorherige Implementierung schlägt der Test fehl.
 
 Beim Schließen eines verwaisten Runs erhält jeder Agent, dessen letzter Status nicht terminal ist, ein eigenes Statusereignis mit Status `CANCELLED` und Begründung. Die Historie bleibt unverändert.
 
-- [ ] Ein Test bricht einen Run ohne Abmeldung der Agenten ab und zeigt nach dem Neustart keinen aktiven Agenten im Agent Execution Graph.
-- [ ] Jeder Übergang ist als neues Event mit lückenloser Sequenz protokolliert.
+- [x] Ein Test bricht einen Run ohne Abmeldung der Agenten ab und zeigt nach dem Neustart keinen aktiven Agenten im Agent Execution Graph.
+- [x] Jeder Übergang ist als neues Event mit lückenloser Sequenz protokolliert.
 
 ### F-14.11 Interner Research Event Bus
 

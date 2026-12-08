@@ -8,25 +8,39 @@ At start, before it serves requests, the server appends one ``run.completed`` wi
 ``final_status=FAILED`` and ``stop_reason=BACKEND_RESTART`` to each such run. The history stays
 untouched; the store gives the new event the next sequence number of the run.
 
+Before that event, every agent whose last status is not terminal gets its own
+``agent.status.changed`` to ``CANCELLED`` with a reason (F-14.22). A regular stop writes these
+events itself; after a hard crash they are missing and the agent graph would show the agents
+as active.
+
 Resuming instead would need the in-flight state of every agent (open tasks, pending model calls,
 the tactic generator's position), which the events do not yet carry completely. A person can
 start a new run on the same task; that is a new attempt, not a mutation of the old one.
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from mathlab.api.read import ReadBackend, list_runs
-from mathlab.core.event_types import RunCompleted
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    AgentStarted,
+    AgentStatusChanged,
+    RunCompleted,
+    validate_payload,
+)
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import RunStatus, StopReason
+from mathlab.core.status import AgentStatus
 from mathlab.orchestrator import EventSink
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace
 
 ACTIVE = (RunStatus.RUNNING, RunStatus.PAUSED)
+ACTIVE_AGENT = (AgentStatus.RUNNING, AgentStatus.PAUSED)
+RESTART_REASON = "backend restarted while the agent was active"
 
 log = logging.getLogger(__name__)
 
@@ -46,9 +60,29 @@ def close_orphaned_runs(
     for summary in list_runs(read).runs:
         if summary.status not in ACTIVE:
             continue
-        first = read.events.read(summary.run_id)[0]
+        events = read.events.read(summary.run_id)
+        first = events[0]
         trace = uuid4()  # closing is an operation of its own; its event and log share the id
         with bound_trace(trace):
+            for agent_id, execution_id in _active_agents(events):
+                sink.append(
+                    EventDraft(
+                        event_id=uuid4(),
+                        timestamp=clock(),
+                        type="agent.status.changed",
+                        schema_version=current_version("agent.status.changed"),
+                        run_id=summary.run_id,
+                        trace_id=trace,
+                        payload=AgentStatusChanged(
+                            agent_id=agent_id,
+                            execution_id=execution_id,
+                            status=AgentStatus.CANCELLED,
+                            reason=RESTART_REASON,
+                        ).model_dump(mode="json"),
+                        problem_id=first.problem_id,
+                        agent_id=agent_id,
+                    )
+                )
             sink.append(
                 EventDraft(
                     event_id=uuid4(),
@@ -70,3 +104,15 @@ def close_orphaned_runs(
             )
         closed.append(summary.run_id)
     return closed
+
+
+def _active_agents(events: Sequence[EventEnvelope]) -> list[tuple[str, UUID]]:
+    """Agents whose last status is not terminal, as ``(agent_id, execution_id)`` in start order."""
+    last: dict[str, tuple[UUID, AgentStatus]] = {}
+    for event in events:
+        payload = validate_payload(event)
+        if isinstance(payload, AgentStarted):
+            last[payload.agent_id] = (payload.execution_id, AgentStatus.RUNNING)
+        elif isinstance(payload, AgentStatusChanged) and payload.agent_id in last:
+            last[payload.agent_id] = (last[payload.agent_id][0], payload.status)
+    return [(agent, ex) for agent, (ex, status) in last.items() if status in ACTIVE_AGENT]
