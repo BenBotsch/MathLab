@@ -43,8 +43,10 @@ from mathlab.api.runs import RunLauncher
 from mathlab.api.runs import router as runs_router
 from mathlab.api.stream import DEFAULT_KEEPALIVE_SECONDS
 from mathlab.api.stream import router as stream_router
+from mathlab.api.traces import router as traces_router
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineError, FailureCode
+from mathlab.span_archive import SpanArchive
 from mathlab.tracing import bound_trace, span
 
 API_VERSION = "1"
@@ -113,6 +115,7 @@ def create_app(
     *,
     keepalive_seconds: float = DEFAULT_KEEPALIVE_SECONDS,
     principal: Principal = LOCAL_PROFILE,
+    span_archive: SpanArchive | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="MathLab API",
@@ -180,10 +183,12 @@ def create_app(
     app.state.run_launcher = run_launcher
     app.state.keepalive_seconds = keepalive_seconds
     app.state.principal = principal
+    app.state.span_archive = span_archive
     app.include_router(read_router, prefix=API_PREFIX)
     app.include_router(stream_router, prefix=API_PREFIX)
     app.include_router(control_router, prefix=API_PREFIX)
     app.include_router(runs_router, prefix=API_PREFIX)
+    app.include_router(traces_router, prefix=API_PREFIX)
     return app
 
 

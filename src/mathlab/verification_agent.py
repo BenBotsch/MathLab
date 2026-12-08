@@ -104,7 +104,10 @@ class VerificationAgent:
         await ctx.checkpoint()
         node = None if data.proof_node_id is None else str(data.proof_node_id)
         with (
-            bound_span_attributes(proof_node_id=node),
+            bound_span_attributes(
+                proof_node_id=node,
+                attempt_id=None if data.attempt_id is None else str(data.attempt_id),
+            ),
             ctx.tool(Tool.LEAN_VERIFY, kind=data.kind.value),
         ):
             outcome = await check_obligation(

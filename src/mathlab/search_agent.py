@@ -293,7 +293,9 @@ class SearchAgent:
             assert current is not None
             await ctx.checkpoint()
             with (
-                bound_span_attributes(proof_node_id=str(current.node_id)),
+                bound_span_attributes(
+                    proof_node_id=str(current.node_id), attempt_id=str(self.target.attempt_id)
+                ),
                 ctx.tool(Tool.LEAN_VERIFY),
             ):
                 response = await self._verifier.verify(
@@ -415,7 +417,12 @@ class SearchAgent:
             self._discover(lemmas, task, ctx)
             search.proposals += 1
         await ctx.checkpoint()
-        with bound_span_attributes(proof_node_id=str(current.node_id)), ctx.tool(Tool.LEAN_VERIFY):
+        with (
+            bound_span_attributes(
+                proof_node_id=str(current.node_id), attempt_id=str(self.target.attempt_id)
+            ),
+            ctx.tool(Tool.LEAN_VERIFY),
+        ):
             response = await self._verifier.verify(
                 VerifyRequest(
                     statement_id=self.target.statement_id,

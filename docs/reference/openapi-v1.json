@@ -375,6 +375,81 @@
         "title": "AgentView",
         "type": "object"
       },
+      "ArchivedSpan": {
+        "additionalProperties": false,
+        "description": "One finished span as the archive stores and the API returns it.",
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "otel_trace_id": {
+            "title": "Otel Trace Id",
+            "type": "string"
+          },
+          "parent_span_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Span Id"
+          },
+          "span_id": {
+            "title": "Span Id",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "otel_trace_id",
+          "span_id",
+          "parent_span_id",
+          "start",
+          "end",
+          "status",
+          "attributes"
+        ],
+        "title": "ArchivedSpan",
+        "type": "object"
+      },
       "AttemptBudget": {
         "additionalProperties": false,
         "description": "Limits per ADR-0003: model calls, tokens (``None``: not limited) and runtime.",
@@ -3350,6 +3425,43 @@
         "title": "SuiteResult",
         "type": "object"
       },
+      "TraceView": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventEnvelope"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivedSpan"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "trace_id",
+          "events",
+          "spans"
+        ],
+        "title": "TraceView",
+        "type": "object"
+      },
       "TrustLevel": {
         "description": "The three trust levels of a knowledge entry (ARCH §11.2; F-10.04).",
         "enum": [
@@ -4151,6 +4263,74 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}/attempts/{attempt_id}/spans": {
+      "get": {
+        "description": "Spans of one proof attempt in export order; ``404`` if the run has no such attempt.",
+        "operationId": "get_attempt_spans_api_v1_runs__run_id__attempts__attempt_id__spans_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArchivedSpan"
+                  },
+                  "title": "Response Get Attempt Spans Api V1 Runs  Run Id  Attempts  Attempt Id  Spans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Attempt Spans",
+        "tags": [
+          "traces"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/commands": {
       "post": {
         "operationId": "post_command_api_v1_runs__run_id__commands_post",
@@ -4683,6 +4863,70 @@
         "summary": "Stream",
         "tags": [
           "stream"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/traces/{trace_id}": {
+      "get": {
+        "description": "Events of ``run_id`` with ``trace_id`` and the spans of that trace id in the run.",
+        "operationId": "get_trace_api_v1_runs__run_id__traces__trace_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Trace",
+        "tags": [
+          "traces"
         ]
       }
     }

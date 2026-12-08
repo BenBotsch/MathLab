@@ -87,7 +87,7 @@ from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.events import EventDraft
-from mathlab.tracing import bound_trace, current_trace_id, span
+from mathlab.tracing import bound_span_attributes, bound_trace, current_trace_id, span
 
 log = logging.getLogger(__name__)
 
@@ -226,11 +226,20 @@ class AgentContext:
         ok = False
         try:
             # Parameters stay in the event log; the span names only the call (F-23.02).
-            with span(
-                f"tool.{tool.value}",
-                agent_id=str(agent_id),
-                execution_id=str(self.execution_id),
-                call_id=str(call_id),
+            # run_id and branch_id link this span and the ones inside it, e.g. the Lean
+            # check, to the mathematical trace (F-23.04).
+            branch = self.task.input.get("branch_id")
+            with (
+                bound_span_attributes(
+                    run_id=str(self._orchestrator.run.id),
+                    branch_id=None if branch is None else str(branch),
+                ),
+                span(
+                    f"tool.{tool.value}",
+                    agent_id=str(agent_id),
+                    execution_id=str(self.execution_id),
+                    call_id=str(call_id),
+                ),
             ):
                 yield
             ok = True

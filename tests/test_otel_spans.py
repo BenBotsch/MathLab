@@ -5,6 +5,7 @@ the agent's ``tool.lean.verify`` span, which runs inside the API request span.
 """
 
 import asyncio
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -20,9 +21,9 @@ from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
 from mathlab.core.contracts import EngineFailureError, RequestContext, VerifyRequest
 from mathlab.engines.lean_check import CheckOutcome, LeanChecker
 from mathlab.tracing import (
+    add_span_exporter,
     bound_span_attributes,
     bound_trace,
-    configure_spans,
     exporter_from_env,
     span,
 )
@@ -30,15 +31,13 @@ from test_api_runs import ODD_SUM, system
 from test_golden_suite import SorryRejecting
 from test_lean_check import checker, ctx, needs_image, request
 
-# The global provider can be set once per process; this module owns it.
-EXPORTER = InMemorySpanExporter()
-configure_spans(EXPORTER, batch=False)
-
 
 @pytest.fixture(autouse=True)
-def spans() -> InMemorySpanExporter:
-    EXPORTER.clear()
-    return EXPORTER
+def spans() -> Iterator[InMemorySpanExporter]:
+    exporter = InMemorySpanExporter()
+    stop = add_span_exporter(exporter, batch=False)
+    yield exporter
+    stop()
 
 
 class SpanChecker(SorryRejecting):

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-339 Features in 26 Epics. Erledigt sind 228 von 339.
+339 Features in 26 Epics. Erledigt sind 229 von 339.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 88 |
+| `todo` | 87 |
 | `ready` | 22 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 228 |
+| `done` | 229 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -45,7 +45,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 14 | 0 | `in-progress` | 16/17 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 11 | 0 | `in-progress` | 5/12 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
-| E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `in-progress` | 3/6 |
+| E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `in-progress` | 4/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 0 | `in-progress` | 8/11 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-23.04](epics/E23-observability.md#f-2304-verknüpfung-technischer-und-mathematischer-traces) | Verknüpfung technischer und mathematischer Traces | P1 | M2 |
+| [F-18.05](epics/E18-agent-explorer.md#f-1805-technischen-trace-mit-mathematischem-task-verbinden) | Technischen Trace mit mathematischem Task verbinden | P1 | M2 |
 | [F-23.03](epics/E23-observability.md#f-2303-langfuse-anbindung) | Langfuse-Anbindung | P2 | M2 |
 | [F-10.06](epics/E10-wissensgraph.md#f-1006-hybride-retrieval-pipeline) | Hybride Retrieval-Pipeline | P0 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |

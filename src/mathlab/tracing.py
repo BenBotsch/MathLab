@@ -7,19 +7,20 @@ written on their behalf carry the same id. :class:`TraceIdFilter` writes it into
 OpenTelemetry spans (F-23.02; UI §17.1, ARCH §17.1) complement the mathematical event log and do
 not replace it. :func:`span` opens a span that carries the bound trace id and the attributes bound
 with :func:`bound_span_attributes`, e.g. the ``proof_node_id`` of the goal being checked. Without
-:func:`configure_spans` the OpenTelemetry API is a no-op, so nothing is exported. Span
+:func:`add_span_exporter` the OpenTelemetry API is a no-op, so nothing is exported. Span
 attributes hold ids, names and counts only, never prompts, proofs or secrets (UI §18.3).
 """
 
 import json
 import logging
-from collections.abc import Iterable, Iterator, Mapping
+import threading
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from uuid import UUID
 
 from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import (
     BatchSpanProcessor,
     ConsoleSpanExporter,
@@ -93,13 +94,55 @@ def span(name: str, **attributes: AttributeValue) -> Iterator[Span]:
             raise
 
 
-def configure_spans(exporter: SpanExporter, *, batch: bool = True) -> TracerProvider:
-    """Install a tracer provider that sends every finished span to ``exporter``."""
-    provider = TracerProvider()
+class _Fanout(SpanProcessor):
+    """Forwards finished spans to a changeable set of processors.
+
+    OpenTelemetry accepts one global tracer provider per process; the archive of the server,
+    the console export and tests each add and remove their own exporter behind it.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._processors: tuple[SpanProcessor, ...] = ()
+
+    def add(self, processor: SpanProcessor) -> None:
+        with self._lock:
+            self._processors = (*self._processors, processor)
+
+    def remove(self, processor: SpanProcessor) -> None:
+        with self._lock:
+            self._processors = tuple(p for p in self._processors if p is not processor)
+        processor.shutdown()
+
+    def on_end(self, span: ReadableSpan) -> None:
+        for processor in self._processors:
+            processor.on_end(span)
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return all(p.force_flush(timeout_millis) for p in self._processors)
+
+
+_fanout: _Fanout | None = None
+_fanout_lock = threading.Lock()
+
+
+def add_span_exporter(exporter: SpanExporter, *, batch: bool = True) -> Callable[[], None]:
+    """Send every finished span to ``exporter`` from now on; returns the function to stop it.
+
+    The first call installs the global tracer provider. ``batch=False`` exports each span when
+    it ends, which tests use to read spans right after the call.
+    """
+    global _fanout
+    with _fanout_lock:
+        if _fanout is None:
+            _fanout = _Fanout()
+            provider = TracerProvider()
+            provider.add_span_processor(_fanout)
+            trace.set_tracer_provider(provider)
+    fanout = _fanout
     processor = BatchSpanProcessor(exporter) if batch else SimpleSpanProcessor(exporter)
-    provider.add_span_processor(processor)
-    trace.set_tracer_provider(provider)
-    return provider
+    fanout.add(processor)
+    return lambda: fanout.remove(processor)
 
 
 def exporter_from_env(env: Mapping[str, str]) -> SpanExporter | None:
@@ -153,9 +196,9 @@ __all__ = [
     "EXPORTER_ENV",
     "JsonLogFormatter",
     "TraceIdFilter",
+    "add_span_exporter",
     "bound_span_attributes",
     "bound_trace",
-    "configure_spans",
     "current_trace_id",
     "exporter_from_env",
     "span",

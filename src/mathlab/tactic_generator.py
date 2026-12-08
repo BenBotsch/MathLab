@@ -254,7 +254,10 @@ class TacticGenerator:
                 progress.pending = (step_id, proof)
             step_id, proof = progress.pending
             await ctx.checkpoint()
-            with bound_span_attributes(proof_node_id=str(node)), ctx.tool(Tool.LEAN_VERIFY):
+            with (
+                bound_span_attributes(proof_node_id=str(node), attempt_id=str(data.attempt_id)),
+                ctx.tool(Tool.LEAN_VERIFY),
+            ):
                 response = await self._verifier.verify(
                     VerifyRequest(
                         statement_id=data.statement_id,

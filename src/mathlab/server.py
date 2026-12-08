@@ -63,6 +63,7 @@ from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.run_recovery import close_orphaned_runs
+from mathlab.span_archive import SpanArchive
 from mathlab.storage.artifacts import (
     ArtifactError,
     ArtifactStore,
@@ -76,7 +77,7 @@ from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.tracing import (
     JsonLogFormatter,
     TraceIdFilter,
-    configure_spans,
+    add_span_exporter,
     exporter_from_env,
 )
 
@@ -103,6 +104,8 @@ class ServerConfig(BaseModel):
     lean_image: str = Field(min_length=1)
     cli_version: str | None
     model: str | None
+    spans_path: Path | None = None
+    """JSON-lines archive of finished spans (F-23.04); ``None`` keeps no archive."""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
@@ -119,6 +122,7 @@ class ServerConfig(BaseModel):
             lean_image=env.get(LEAN_IMAGE_ENV) or DEFAULT_LEAN_IMAGE,
             cli_version=env.get(CLI_VERSION_ENV) or None,
             model=env.get(MODEL_ENV) or None,
+            spans_path=data_dir(env) / "spans" / "spans.jsonl",
         )
 
 
@@ -181,7 +185,11 @@ def build_app(
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
-    return create_app(read, bus, commands, runs)
+    archive = None
+    if config.spans_path is not None:
+        archive = SpanArchive(config.spans_path)
+        add_span_exporter(archive)
+    return create_app(read, bus, commands, runs, span_archive=archive)
 
 
 DEFAULT_PROFILE = "default"
@@ -323,7 +331,7 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     configure_logging(source)
     exporter = exporter_from_env(source)
     if exporter is not None:
-        configure_spans(exporter)
+        add_span_exporter(exporter)
     config = ServerConfig.from_env(source)
     if args.host != DEFAULT_HOST:
         log.warning("binding to %s; the API has no authentication yet", args.host)

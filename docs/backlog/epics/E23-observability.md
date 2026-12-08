@@ -23,7 +23,7 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | F-23.01 | Trace-ID-Propagation | `done` | P0 | M1 |
 | F-23.02 | OpenTelemetry-Spans | `done` | P1 | M2 |
 | F-23.03 | Langfuse-Anbindung | `ready` | P2 | M2 |
-| F-23.04 | Verknüpfung technischer und mathematischer Traces | `ready` | P1 | M2 |
+| F-23.04 | Verknüpfung technischer und mathematischer Traces | `done` | P1 | M2 |
 | F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
 | F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `todo` | P1 | M2 |
 
@@ -64,14 +64,14 @@ Optionale Anbindung für Agenten-, Session-, Graph- und Timeline-Ansichten von L
 
 ### F-23.04 Verknüpfung technischer und mathematischer Traces
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.02, F-09.01
 - Quelle: UI §17.1, §21 (Epic UI-05)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Spans tragen `run_id` und, wenn der Auftrag eine hat, `branch_id`. `AgentContext.tool` bindet beide, sodass auch der Lean-Span darunter sie erhält. Tactic Generator, Search Agent und Verification Agent binden zusätzlich `attempt_id` und `proof_node_id`. Die Events tragen die Trace-ID seit F-23.01, die Spans tragen sie als `mathlab.trace_id`. Neu ist `src/mathlab/span_archive.py`: `SpanArchive` ist ein OTel-Exporter, der jeden Span als JSON-Zeile mit Name, IDs, Eltern-Span, Start, Ende, Status und Attributen speichert und mit `for_attempt` und `for_trace` abfragbar macht. Der Server schreibt nach `MATHLAB_DATA_DIR/spans/spans.jsonl`. `tracing.add_span_exporter` ersetzt `configure_spans` und verteilt die Spans hinter dem einen globalen Provider auf mehrere Exporter: Archiv, Konsole und Tests. Ebenfalls neu ist `src/mathlab/api/traces.py` mit zwei Endpunkten. `GET /runs/{run_id}/attempts/{attempt_id}/spans` liefert `404`, wenn der Run den Versuch nicht kennt. `GET /runs/{run_id}/traces/{trace_id}` liefert die Events und Spans einer Trace-ID. Ohne Archiv antworten beide mit `503`. `docs/reference/openapi-v1.json` ist neu erzeugt. `tests/test_trace_links.py` prüft drei Dinge. Erstens: Nach einem Odd-Sum-Run liefert der Endpunkt für jeden Versuch aus `proof.attempt.started` Spans mit `lean.check` und `tool.lean.verify`. Sie tragen `run_id`, `attempt_id` und die Trace-ID, und ihre `proof_node_id` stammt aus `proof.goal.created`. Über die Trace-ID kommen alle Events und Spans zurück, unbekannte IDs liefern `404`. Zweitens: Ohne Archiv antworten die Endpunkte mit `503`. Drittens: Das Archiv bewahrt Status, Eltern-Span, Sequenzattribute und Reihenfolge. `ruff format --check`, `ruff check`, `mypy` (strict), `openapi --check` und `schema_compat` (0 inkompatible Änderungen) sind grün. `pytest` mit Lean-Image: 1936 bestanden, 74 übersprungen.
 
 Spans tragen `run_id`, `branch_id`, `proof_node_id` und `attempt_id`. Mathematische Events tragen die Trace-ID. Beide Richtungen sind abfragbar.
 
-- [ ] Zu jedem ProofAttempt sind die zugehörigen Spans abrufbar.
+- [x] Zu jedem ProofAttempt sind die zugehörigen Spans abrufbar.
 
 ### F-23.05 Strukturiertes Logging, Ressourcen- und Kostenerfassung
 
