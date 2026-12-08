@@ -296,6 +296,135 @@ export function hierarchicalLayout(
   return placed;
 }
 
+export const LAYOUTS = [
+  { id: "hierarchical", label: "Hierarchisch" },
+  { id: "method", label: "Nach Methode" },
+  { id: "time", label: "Nach Zeit" },
+  { id: "dependency", label: "Nach Abhängigkeit" },
+] as const;
+export type LayoutKind = (typeof LAYOUTS)[number]["id"];
+
+/** Label of the method column for nodes without a method. */
+export const NO_METHOD = "ohne Methode";
+
+/**
+ * Layout by method (UI §4.4, F-16.11): one column per method in order of first appearance, the
+ * nodes of a method stacked in event order. Every node has its own cell, so nothing overlaps.
+ */
+export function methodLayout(
+  nodes: readonly GraphNode[],
+): Map<string, { x: number; y: number }> {
+  const columns = new Map<string, number>();
+  const filled = new Map<string, number>();
+  const placed = new Map<string, { x: number; y: number }>();
+  for (const node of nodes) {
+    const key = node.method ?? NO_METHOD;
+    if (!columns.has(key)) columns.set(key, columns.size);
+    const row = filled.get(key) ?? 0;
+    filled.set(key, row + 1);
+    placed.set(node.id, { x: columns.get(key)! * COLUMN, y: row * ROW });
+  }
+  return placed;
+}
+
+/**
+ * Layout by time (F-16.11): the column is the rank of the node's last update, ties in event
+ * order; the row is the depth in the tree, so the structure stays readable. Every node has its
+ * own column, so nothing overlaps.
+ */
+export function timeLayout(
+  nodes: readonly GraphNode[],
+): Map<string, { x: number; y: number }> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const depth = (node: GraphNode): number => {
+    let d = 0;
+    // The bound stops at a parent cycle, which a well-formed graph never has.
+    for (let p = node.parent; p !== null && d < nodes.length; d += 1) {
+      const parent = byId.get(p);
+      if (parent === undefined) break;
+      p = parent.parent;
+    }
+    return d;
+  };
+  const order = nodes
+    .map((node, index) => ({ node, index, t: Date.parse(node.updatedAt) }))
+    .sort(
+      (a, b) =>
+        (Number.isNaN(a.t) || Number.isNaN(b.t) ? 0 : a.t - b.t) ||
+        a.index - b.index,
+    );
+  return new Map(
+    order.map(({ node }, rank) => [
+      node.id,
+      { x: rank * COLUMN, y: depth(node) * ROW },
+    ]),
+  );
+}
+
+/**
+ * Layout by dependency (F-16.11): prerequisites sit above what needs them. A node needs its
+ * children (a goal is proven from its expansions, an expansion from its subgoals) and the
+ * targets of its `DEPENDS_ON` and `REUSES` edges. The row is the longest chain of
+ * prerequisites, so leaves and lemmas form the top row; within a row nodes keep event order in
+ * their own columns. A cycle is cut at the node where it is found again.
+ */
+export function dependencyLayout(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+): Map<string, { x: number; y: number }> {
+  const ids = new Set(nodes.map((n) => n.id));
+  const needs = new Map<string, string[]>();
+  const add = (from: string, to: string) => {
+    if (from !== to && ids.has(from) && ids.has(to))
+      needs.set(from, [...(needs.get(from) ?? []), to]);
+  };
+  for (const node of nodes) if (node.parent !== null) add(node.parent, node.id);
+  for (const edge of edges)
+    if (edge.kind === "DEPENDS_ON" || edge.kind === "REUSES")
+      add(edge.source, edge.target);
+  const layer = new Map<string, number>();
+  const active = new Set<string>();
+  const visit = (id: string): number => {
+    const known = layer.get(id);
+    if (known !== undefined) return known;
+    if (active.has(id)) return -1;
+    active.add(id);
+    let value = 0;
+    for (const next of needs.get(id) ?? [])
+      value = Math.max(value, visit(next) + 1);
+    active.delete(id);
+    layer.set(id, value);
+    return value;
+  };
+  const filled = new Map<number, number>();
+  const placed = new Map<string, { x: number; y: number }>();
+  for (const node of nodes) {
+    const row = visit(node.id);
+    const column = filled.get(row) ?? 0;
+    filled.set(row, column + 1);
+    placed.set(node.id, { x: column * COLUMN, y: row * ROW });
+  }
+  return placed;
+}
+
+/** Positions of the shown nodes in the chosen layout. */
+export function layoutNodes(
+  kind: LayoutKind,
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+): Map<string, { x: number; y: number }> {
+  switch (kind) {
+    case "method":
+      return methodLayout(nodes);
+    case "time":
+      return timeLayout(nodes);
+    case "dependency":
+      return dependencyLayout(nodes, edges);
+    default:
+      return hierarchicalLayout(nodes);
+  }
+}
+
 /**
  * Escalated nodes and everything below them: the branch the search skips until the escalation
  * is resolved (F-20.11, F-20.17).
@@ -527,6 +656,8 @@ export interface FlowOptions {
   readonly grades?: ReadonlyMap<string, VerificationGrade>;
   /** Nodes whose branch waits for the answer to an escalation (F-20.17). */
   readonly waiting?: ReadonlySet<string>;
+  /** Arrangement of the shown nodes (F-16.11); collapse, focus and filter apply first. */
+  readonly layout?: LayoutKind;
 }
 
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
@@ -540,6 +671,7 @@ export function toFlow(
     filter = {},
     grades = new Map(),
     waiting = new Set(),
+    layout = "hierarchical",
   }: FlowOptions = {},
 ): {
   nodes: Node<FlowNodeData>[];
@@ -598,7 +730,7 @@ export function toFlow(
       });
     return { ...node, parent };
   });
-  const placed = hierarchicalLayout(lifted);
+  const placed = layoutNodes(layout, lifted, model.edges);
   const childCount = new Map<string, number>();
   for (const node of model.nodes)
     if (node.parent !== null)

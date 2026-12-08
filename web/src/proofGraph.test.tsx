@@ -22,6 +22,9 @@ import {
   COLUMN,
   goalStatus,
   hierarchicalLayout,
+  LAYOUTS,
+  layoutNodes,
+  NO_METHOD,
   ROW,
   passesFilter,
   toFlow,
@@ -839,5 +842,112 @@ describe("waiting branches (F-20.17)", () => {
       />,
     );
     expect(screen.queryByText("Wartet auf Antwort")).toBeNull();
+  });
+});
+
+describe("layouts by method, time and dependency (F-16.11)", () => {
+  /** Reference graph whose nodes were touched at distinct times, newest first in event order. */
+  function timed() {
+    const events = reference().map((e, i, all) => ({
+      ...e,
+      timestamp: new Date(
+        Date.UTC(2026, 10, 29, 12, all.length - i),
+      ).toISOString(),
+    }));
+    return buildProofGraph(events);
+  }
+  const cells = (placed: Map<string, { x: number; y: number }>) =>
+    new Set([...placed.values()].map((p) => `${p.x}/${p.y}`)).size;
+
+  it("places every node in its own cell in every layout", () => {
+    const model = timed();
+    for (const { id } of LAYOUTS) {
+      const placed = layoutNodes(id, model.nodes, model.edges);
+      expect(placed.size, id).toBe(model.nodes.length);
+      expect(cells(placed), id).toBe(model.nodes.length);
+    }
+  });
+
+  it("groups nodes by method into columns", () => {
+    const model = timed();
+    const placed = layoutNodes("method", model.nodes, model.edges);
+    const columnOf = new Map<string, Set<number>>();
+    for (const node of model.nodes) {
+      const key = node.method ?? NO_METHOD;
+      columnOf.set(
+        key,
+        (columnOf.get(key) ?? new Set()).add(placed.get(node.id)!.x),
+      );
+    }
+    const columns = [...columnOf.values()];
+    for (const xs of columns) expect(xs.size).toBe(1);
+    expect(new Set(columns.map((xs) => [...xs][0])).size).toBe(columns.length);
+  });
+
+  it("orders nodes by their last update from left to right", () => {
+    const model = timed();
+    const placed = layoutNodes("time", model.nodes, model.edges);
+    const byX = [...model.nodes].sort(
+      (a, b) => placed.get(a.id)!.x - placed.get(b.id)!.x,
+    );
+    const times = byX.map((n) => Date.parse(n.updatedAt));
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  it("puts prerequisites above the nodes that need them", () => {
+    const model = timed();
+    const placed = layoutNodes("dependency", model.nodes, model.edges);
+    const y = (id: string) => placed.get(id)!.y;
+    // F depends on D, E reuses D; B needs E and F; P needs its expansions.
+    expect(y("D")).toBeLessThan(y("F"));
+    expect(y("D")).toBeLessThan(y("E"));
+    expect(y("F")).toBeLessThan(y("B"));
+    expect(y("B")).toBeLessThan(y("P"));
+    expect(y("A")).toBeLessThan(y("P"));
+  });
+
+  it("survives a dependency cycle", () => {
+    const model = timed();
+    const edges = [
+      ...model.edges,
+      { id: "c", kind: "DEPENDS_ON" as const, source: "D", target: "F" },
+    ];
+    const placed = layoutNodes("dependency", model.nodes, edges);
+    expect(cells(placed)).toBe(model.nodes.length);
+  });
+
+  it("keeps collapse and focus in every layout", () => {
+    const model = timed();
+    for (const { id } of LAYOUTS) {
+      const collapsed = toFlow(model, new Map(), {
+        layout: id,
+        collapsed: new Set(["B"]),
+      }).nodes.map((n) => n.id);
+      expect(collapsed, id).not.toContain("E");
+      expect(collapsed, id).toContain("B");
+      const focused = toFlow(model, new Map(), { layout: id, focus: "B" });
+      expect(focused.nodes.map((n) => n.id).sort(), id).toEqual([
+        "B",
+        "E",
+        "F",
+      ]);
+      const spots = new Set(
+        focused.nodes.map((n) => `${n.position.x}/${n.position.y}`),
+      );
+      expect(spots.size, id).toBe(3);
+    }
+  });
+
+  it("offers the layouts in the graph and keeps the nodes shown", () => {
+    render(<ProofGraphView events={reference()} />);
+    const select = screen.getByLabelText("Layout") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual(
+      LAYOUTS.map((l) => l.label),
+    );
+    for (const { id } of LAYOUTS) {
+      fireEvent.change(select, { target: { value: id } });
+      expect(select.value).toBe(id);
+      expect(screen.getByText("Induktionsschritt")).toBeDefined();
+    }
   });
 });

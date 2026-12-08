@@ -30,7 +30,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.08 | Vergleich alternativer Beweise | `done` | P1 | M2 |
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `done` | P1 | M2 |
-| F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `ready` | P1 | M2 |
+| F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `done` | P1 | M2 |
 | F-16.12 | Aggregierte Updates und Layout im Hintergrund | `todo` | P1 | M2 |
 
 ## Features
@@ -171,14 +171,14 @@ Kein Event trägt bisher Priorität oder geschätzte Lösbarkeit eines Knotens. 
 
 ### F-16.11 Layouts nach Methode, Zeit und Abhängigkeit
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.03
 - Quelle: UI §4.4 (Layout)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/proofGraph.ts` ergänzt `methodLayout` (eine Spalte je Methode in Reihenfolge des ersten Auftretens, Knoten ohne Methode in der Spalte „ohne Methode“), `timeLayout` (Spalte nach Rang der letzten Aktualisierung, bei Gleichstand Eventreihenfolge, Zeile nach Baumtiefe) und `dependencyLayout` (Voraussetzungen oben: Kinder sowie Ziele von `DEPENDS_ON`- und `REUSES`-Kanten; Zeile ist die längste Voraussetzungskette, ein Zyklus wird am Wiederfund abgeschnitten). `layoutNodes` wählt das Layout, `toFlow` wendet es erst nach Fokus, Einklappen und Filter an. `ProofGraph.tsx` bietet die Auswahl „Layout“ neben dem Filter; ein Layoutwechsel baut die Zeichenfläche neu auf, damit `fitView` greift. Tests in `web/src/proofGraph.test.tsx`: Jedes Layout gibt jedem Knoten eine eigene Zelle, auch bei einem Abhängigkeitszyklus; Methoden bilden je eine Spalte, die Zeitreihenfolge steigt von links nach rechts, Voraussetzungen liegen über den Knoten, die sie brauchen; Einklappen und Fokus wirken in allen vier Layouts; die Auswahl im Graphen bietet alle Layouts an. Am 2026-12-08 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (37 Dateien, 419 Tests), `pnpm build` und `pnpm check-pins`, alle ohne Befund. Nicht geprüft: Darstellung in einem echten Browser. Grenze: Die Layoutwahl liegt im lokalen Zustand des Graphen, nicht im View-Slice.
 
 F-16.03 liefert das hierarchische Layout. Ergänzt werden die Layouts nach Methode, nach Zeit und nach Abhängigkeit mit einer Auswahl im Graphen; Einklappen und Fokus bleiben in jedem Layout wirksam.
 
-- [ ] Jedes der drei Layouts ordnet die Knoten ohne Überlappung nach seinem Kriterium und lässt sich im Graphen wählen.
+- [x] Jedes der drei Layouts ordnet die Knoten ohne Überlappung nach seinem Kriterium und lässt sich im Graphen wählen.
 
 ### F-16.12 Aggregierte Updates und Layout im Hintergrund
 

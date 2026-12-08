@@ -17,11 +17,13 @@ import {
   EDGE_KINDS,
   EDGE_STYLE,
   goalStatus,
+  LAYOUTS,
   SUMMARY_STYLE,
   toFlow,
   verificationGrades,
   waitingNodes,
   type GraphFilter,
+  type LayoutKind,
   type ProofGraphModel,
   type VerificationGrade,
 } from "../proofGraph";
@@ -200,6 +202,7 @@ export function ProofGraphView({
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [filter, setFilter] = useState<GraphFilter>({});
+  const [layout, setLayout] = useState<LayoutKind>("hierarchical");
   const [menu, setMenu] = useState<{
     nodeId: string;
     position: { x: number; y: number } | null;
@@ -238,8 +241,9 @@ export function ProofGraphView({
         filter,
         grades: verificationGrades(server),
         waiting,
+        layout,
       }),
-    [model, server, collapsed, focus, selectedNodeId, filter, waiting],
+    [model, server, collapsed, focus, selectedNodeId, filter, waiting, layout],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   const menuNode =
@@ -253,7 +257,22 @@ export function ProofGraphView({
       <h3>Beweisgraph</h3>
       <EdgeLegend />
       {model.nodes.length > 0 && (
-        <GraphFilterBar model={model} filter={filter} onChange={setFilter} />
+        <>
+          <GraphFilterBar model={model} filter={filter} onChange={setFilter} />
+          <label className="graph-layout">
+            Layout{" "}
+            <select
+              value={layout}
+              onChange={(e) => setLayout(e.target.value as LayoutKind)}
+            >
+              {LAYOUTS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
       )}
       {focused && (
         <p className="proof-graph-focus">
@@ -273,8 +292,8 @@ export function ProofGraphView({
         <div className="proof-graph-canvas">
           <ToggleCollapse.Provider value={toggle}>
             <ReactFlow
-              // A new focus mounts a new canvas, so fitView frames the shown subgraph.
-              key={focused ? focus : ""}
+              // A new focus or layout mounts a new canvas, so fitView frames what is shown.
+              key={`${layout}:${focused ? focus : ""}`}
               nodes={flow.nodes}
               edges={flow.edges}
               nodeTypes={NODE_TYPES}
