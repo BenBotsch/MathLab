@@ -26,7 +26,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
-| F-21.07 | Metrik-Dashboards | `ready` | P1 | M2 |
+| F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `ready` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
@@ -105,15 +105,15 @@ Vergleich von Modellversionen, Prompt- und Strategievarianten, Golden Tasks, Abl
 
 ### F-21.07 Metrik-Dashboards
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.05, F-11.09
 - Quelle: UI §12.1, §12.2; ARCH §14.1 (Research Dashboard)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/metrics.ts` leitet Formal Success, Solver-Fehlerrate, Cost per Proof, Proof Length (nur Schritte mit `verification_result_id`) und die Schätzreihe aus `proof.node.assessed` und `proof.attempt.finished` ab. `MetricsDashboard` unter den Statuskarten zeigt hinter dem Schalter „Metriken anzeigen“ alle Run-Kennzahlen aus UI §12.1 (F-09.05, ohne Backend-Änderung) und die Qualitätsmetriken aus UI §12.2. Formal Success ist ein Status ohne Prozentwert. Geschätzte Lösbarkeit und Value Estimate tragen „Schätzung“; die Reihe ist gestrichelt gezeichnet, ihre Unsicherheit trägt kein Event und wird als „nicht erfasst“ benannt. Pass@k wird mit dem Hinweis auf gleiches Budget als Benchmarkmetrik (F-11.09) ausgewiesen und nicht aus einem Run berechnet. Nicht gemessene Werte erscheinen als „nicht erfasst“. `web/src/metrics.test.tsx` (6 Tests). `pnpm format:check`, `pnpm typecheck`, `pnpm exec vitest run` (467 bestanden), `pnpm build` und `pnpm check-pins` ohne Befund.
 
 Run-Kennzahlen aus UI §12.1 und wissenschaftliche Qualitätsmetriken aus UI §12.2 mit den dort genannten Visualisierungen und Bemerkungen, etwa Pass@k nur bei gleichem Budget und Value Estimate mit Unsicherheit.
 
-- [ ] Formal Success ist ein eindeutiger Status ohne Prozentwert.
-- [ ] Geschätzte Lösbarkeit und Value Estimate sind als Schätzung gekennzeichnet.
+- [x] Formal Success ist ein eindeutiger Status ohne Prozentwert.
+- [x] Geschätzte Lösbarkeit und Value Estimate sind als Schätzung gekennzeichnet.
 
 ### F-21.08 Seite Research Reports
 

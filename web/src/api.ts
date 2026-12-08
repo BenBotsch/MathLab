@@ -102,6 +102,22 @@ export interface RunMetrics {
   open_obligations: number;
   tokens_used: number;
   attempts_without_token_count: number;
+  /** The fields below are read by the metrics dashboard (F-21.07); `null` means not measured. */
+  cost?: number | null;
+  peak_memory_bytes?: number | null;
+  cpu_seconds?: number | null;
+  gpu_seconds?: number | null;
+  time_to_first_valid_lemma_seconds?: number | null;
+  time_to_proof_seconds?: number | null;
+  checks?: number;
+  failed_checks?: number;
+  failures_by_class?: Record<string, number>;
+  retries?: number;
+  estimated_solvability?: {
+    kind: "ESTIMATE";
+    value: number;
+    source_attempt_id: string;
+  } | null;
 }
 
 /** `GET /runs/{run_id}`; `created` and `remaining` are null for runs older than F-14.18. */

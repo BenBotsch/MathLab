@@ -1118,3 +1118,24 @@ th {
 .hypothesis-obligations {
   border-left: 4px solid var(--color-text);
 }
+
+/* Value estimate series of the metrics dashboard (F-21.07). */
+.estimate-chart {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+.estimate-axis {
+  stroke: var(--color-border);
+}
+
+.estimate-line {
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.estimate-point {
+  fill: var(--color-primary);
+}

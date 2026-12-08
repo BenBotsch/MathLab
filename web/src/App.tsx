@@ -6,6 +6,7 @@ import { ExperimentExplorer } from "./components/ExperimentExplorer";
 import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
+import { MetricsDashboard } from "./components/MetricsDashboard";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
 import { ProofComparison } from "./components/ProofComparison";
@@ -292,6 +293,7 @@ function RunsPage({
         <>
           <RunHeader runId={selected} fetchFn={fetchFn} replayAt={at} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
+          <MetricsDashboard runId={selected} fetchFn={fetchFn} />
           <EscalationTasks
             runId={selected}
             fetchFn={fetchFn}
