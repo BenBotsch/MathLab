@@ -40,8 +40,9 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
-| F-14.21 | API-Server im Compose-Dienst `backend` | `ready` | P1 | M2 |
+| F-14.21 | API-Server im Compose-Dienst `backend` | `done` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
+| F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `todo` | P2 | M2 |
 
 ## Features
 
@@ -290,15 +291,15 @@ Der Abgleich erkennt auch Brüche in Schemas: ein entferntes Antwortfeld, ein An
 
 ### F-14.21 API-Server im Compose-Dienst `backend`
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.14
 - Quelle: ARCH §18.3. Angelegt am 2026-11-29 bei der Arbeit an F-14.14: `uv run mathlab-server` startet die API auf dem Host, der Compose-Dienst `backend` führt aber weiter `mathlab.placeholder_service` aus.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `docker/backend.Dockerfile` startet `mathlab-server --host 0.0.0.0 --port 8000` und enthält `benchmarks/golden` und `lean/lake-manifest.json`, die der Server zur Laufzeit liest. `compose.yaml` setzt `MATHLAB_DATABASE_URL` auf `db`, legt `MATHLAB_DATA_DIR` in das Volume `backend-data`, gibt Port 8000 nur an `127.0.0.1` frei und prüft die Gesundheit über `GET /api/v1/health`. Am 2026-12-08 mit Docker 29.8.0: Nach `docker compose up -d --build` war `backend` `healthy`, `docker port` zeigte `8000/tcp -> 127.0.0.1:8000`, und `GET /api/v1/runs` antwortete vom Host mit 200. Nach dem Schreiben eines Runs in die Datenbank lieferte `GET /api/v1/runs` vor und nach `docker compose restart backend` byte-gleich denselben Run. Festlegung Lean-Prüfer: Der Container erhält keinen Docker-Socket, weil dieser Root-Rechten auf dem Host entspricht. Damit fehlen im Container der Lean-Prüfer und die Claude-Code-CLI. Der Dienst dient Lesezugriffen und dem Live-Stream, Runs laufen weiter über `uv run mathlab-server` auf dem Host. Die Anbindung ist als F-14.23 nachgetragen.
 
 Der Dienst `backend` startet `mathlab-server` mit `MATHLAB_DATABASE_URL` auf den Dienst `db` und einem Volume für `MATHLAB_DATA_DIR`. Der Port wird nur an `127.0.0.1` des Hosts freigegeben. Wie der Container den Lean-Prüfer startet, der selbst einen Container braucht, wird dabei entschieden und begründet. Der Healthcheck fragt `GET /api/v1/health` ab.
 
-- [ ] Nach `docker compose up -d --build` antwortet `GET /api/v1/runs` vom Host über `127.0.0.1`.
-- [ ] Runs bleiben über `docker compose restart backend` erhalten.
+- [x] Nach `docker compose up -d --build` antwortet `GET /api/v1/runs` vom Host über `127.0.0.1`.
+- [x] Runs bleiben über `docker compose restart backend` erhalten.
 
 ### F-14.22 Agentenstatus nach einem Backend-Absturz
 
@@ -344,3 +345,15 @@ flowchart TD
     G --> A
     G --> B
 ```
+
+### F-14.23 Lean-Prüfer und Modell für den Compose-Dienst `backend`
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-14.21
+- Quelle: ARCH §18.3. Angelegt am 2026-12-08 bei der Arbeit an F-14.21: Der Container hat keinen Docker-Socket, weil dieser Root-Rechten auf dem Host entspricht. Ohne ihn startet der Container weder den Lean-Prüfer noch die Claude-Code-CLI.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den Docker-Socket des Hosts einzubinden. Möglich sind ein eigener Prüfdienst im Compose-Netz oder ein Socket-Proxy mit eng begrenzten Rechten. Die Wahl wird begründet.
+
+- [ ] Ein über die API im Container gestarteter Run auf einer Golden-Aufgabe erreicht ein Prüfergebnis des Lean-Prüfers.
+- [ ] Der Container hat keinen uneingeschränkten Zugriff auf den Docker-Daemon des Hosts.

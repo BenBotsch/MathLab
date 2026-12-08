@@ -2,8 +2,9 @@
 #   docker compose up -d --build            backend and database
 #   docker compose --profile engines build  additionally the Lean/Mathlib engine (several GB)
 #
-# No port is published to the host. The database therefore runs with trust authentication on the
-# internal network only, and no password lives in the repository.
+# The database publishes no port to the host. It therefore runs with trust authentication on the
+# internal network only, and no password lives in the repository. The API is published on
+# 127.0.0.1:8000 of the host only (F-14.21).
 name: mathlab
 
 services:
@@ -25,13 +26,25 @@ services:
       context: .
       dockerfile: docker/backend.Dockerfile
     environment:
-      MATHLAB_DB_HOST: db
-      MATHLAB_DB_PORT: "5432"
+      MATHLAB_DATABASE_URL: postgresql://mathlab@db:5432/mathlab
+      MATHLAB_DATA_DIR: /data
+      # The container has no Docker client and no Docker socket, so the Lean checker is
+      # unavailable here (see docs/README.md). Model variables are passed through from the host.
+      MATHLAB_CLAUDE_CLI_VERSION: ${MATHLAB_CLAUDE_CLI_VERSION:-}
+      MATHLAB_MODEL: ${MATHLAB_MODEL:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - backend-data:/data
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-m", "mathlab.placeholder_service", "--check"]
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"
       interval: 10s
       retries: 6
 
@@ -64,3 +77,4 @@ services:
 
 volumes:
   db-data:
+  backend-data:

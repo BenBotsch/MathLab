@@ -10,6 +10,13 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY docs/README.md docs/README.md
 COPY src src
 RUN uv sync --frozen --no-dev
-RUN useradd --create-home --uid 1000 mathlab
+# Read at runtime: golden tasks for POST /runs, Lake manifest as the verification cache key.
+COPY benchmarks/golden benchmarks/golden
+COPY lean/lake-manifest.json lean/lake-manifest.json
+RUN useradd --create-home --uid 1000 mathlab && mkdir /data && chown mathlab /data
 USER mathlab
-CMD ["python", "-m", "mathlab.placeholder_service"]
+ENV MATHLAB_DATA_DIR=/data
+EXPOSE 8000
+# Inside the container the API has to listen on all interfaces; compose publishes it only on
+# 127.0.0.1 of the host (F-14.21).
+CMD ["mathlab-server", "--host", "0.0.0.0", "--port", "8000"]
