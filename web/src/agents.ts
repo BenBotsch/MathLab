@@ -255,3 +255,57 @@ export function durationSeconds(
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
   return Math.max(0, Math.round((end - start) / 1000));
 }
+
+/** Request events after which the orchestrator queues a task for an agent (F-18.07). */
+export const QUEUE_REQUESTS: Readonly<Record<string, string>> = {
+  "agent.follow_up.requested": "Folgeauftrag",
+  "branch.investigation.requested": "Branch-Untersuchung",
+  "lemma.recheck.requested": "Lemma-Nachprüfung",
+};
+
+/** A queued task: requested, but no `agent.started` names its `task_id` yet. */
+export interface QueuedTask {
+  readonly runId: string;
+  readonly taskId: string;
+  readonly agentId: string;
+  readonly request: string;
+  readonly requestedAt: string;
+}
+
+/**
+ * Tasks of a run that wait for an agent (F-18.07). The events carry no queue of their own, so a
+ * task counts as waiting from its request event until an `agent.started` names its `task_id`.
+ */
+export function queuedTasks(events: readonly EventEnvelope[]): QueuedTask[] {
+  const waiting = new Map<string, QueuedTask>();
+  const started = new Set<string>();
+  for (const event of events) {
+    const p = event.payload;
+    const taskId = text(p.task_id);
+    if (taskId === null) continue;
+    if (event.type === "agent.started") {
+      started.add(taskId);
+      waiting.delete(taskId);
+    } else if (event.type in QUEUE_REQUESTS) {
+      const agentId = text(p.agent_id);
+      if (agentId === null || waiting.has(taskId) || started.has(taskId))
+        continue;
+      waiting.set(taskId, {
+        runId: event.run_id,
+        taskId,
+        agentId,
+        request: QUEUE_REQUESTS[event.type] ?? event.type,
+        requestedAt: event.timestamp,
+      });
+    }
+  }
+  return [...waiting.values()];
+}
+
+/** Wait time of `task` in seconds up to `now`; `null` for a bad timestamp. */
+export function waitSeconds(task: QueuedTask, now: number): number | null {
+  const start = Date.parse(task.requestedAt);
+  return Number.isNaN(start)
+    ? null
+    : Math.max(0, Math.round((now - start) / 1000));
+}

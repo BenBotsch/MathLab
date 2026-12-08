@@ -26,7 +26,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `todo` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `done` | P1 | M2 |
-| F-18.07 | Seite Agent Explorer mit Warteschlangen | `ready` | P1 | M2 |
+| F-18.07 | Seite Agent Explorer mit Warteschlangen | `done` | P1 | M2 |
 | F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
 
 ## Features
@@ -121,14 +121,14 @@ Aus der Karte heraus Details und eigene Timeline öffnen, Auftrag pausieren oder
 
 ### F-18.07 Seite Agent Explorer mit Warteschlangen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-18.01, F-15.02
 - Quelle: UI §2.1 (Agent Explorer, P0), §2.2 (System, Agents); ARCH §14.1 (Agent Monitor, Warteschlangen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Navigation „Agents“ öffnet `web/src/components/AgentsPage.tsx`. Die Seite lädt alle Runs über `GET /runs` und deren Events über `loadProjection` und zeigt je Run die Agentenhierarchie mit Status, Auftrag, Modell und Toolaufrufen. Ein Run, dessen Events nicht laden, wird als Alert genannt, die übrigen bleiben sichtbar. Es gibt kein eigenes Queue-Event. Deshalb leitet `queuedTasks` in `web/src/agents.ts` die Warteschlange ab: Ein Auftrag aus `agent.follow_up.requested`, `branch.investigation.requested` oder `lemma.recheck.requested` wartet, bis ein `agent.started` seine `task_id` nennt. `waitSeconds` misst die Wartezeit ab dem Auftragsevent. `web/src/agentsPage.test.tsx` (3 Tests): Ein gestarteter Auftrag verlässt die Warteschlange, Wartezeit und ungültiger Zeitstempel, Seite mit zwei Runs, Wartezeit „30 s“ und fehlgeschlagenem dritten Run. `prettier --check`, `tsc --noEmit`, `vite build` und `check-pins` sind grün. `vitest run`: 430 von 431 bestanden. Der Fenstertest in `agents.test.tsx` lief im Gesamtlauf in einen Timeout und besteht einzeln (11/11).
 
 Eigene Seite über Runs hinweg mit Hierarchie, Aufträgen, Modellen, Tools und Warteschlangen. In M1 genügt das Panel aus F-18.01.
 
-- [ ] Warteschlangen zeigen wartende Aufträge mit Wartezeit.
+- [x] Warteschlangen zeigen wartende Aufträge mit Wartezeit.
 
 ### F-18.08 Agentenvergleich
 

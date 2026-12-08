@@ -43,7 +43,7 @@ export const NAVIGATION: readonly NavGroup[] = [
   {
     label: "System",
     entries: [
-      { id: "agents", label: "Agents", implemented: false },
+      { id: "agents", label: "Agents", implemented: true },
       { id: "workflows", label: "Workflows", implemented: false },
       { id: "settings", label: "Settings", implemented: false },
     ],
