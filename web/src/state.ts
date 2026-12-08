@@ -17,16 +17,30 @@
 // continues after its last sequence.
 
 import {
+  createContext,
+  createElement,
+  useContext,
+  useReducer,
+  type Dispatch,
+  type ReactNode,
+} from "react";
+import {
   listEvents,
   EVENTS_PAGE,
   type CommandType,
   type EventEnvelope,
   type RunDetail,
+  type RunSummary,
   type VerificationStatus,
 } from "./api";
 
 export interface ServerState {
   readonly runs: Readonly<Record<string, RunDetail>>;
+  /** Last error of `GET /runs/{id}` per run; cleared by the next successful answer. */
+  readonly runErrors: Readonly<Record<string, string>>;
+  /** Result of `GET /runs`; `null` until the first answer. */
+  readonly runList: readonly RunSummary[] | null;
+  readonly runListError: string | null;
 }
 
 export interface EventProjection {
@@ -46,6 +60,8 @@ export interface ViewState {
   readonly selectedNodeId: string | null;
   readonly zoom: number;
   readonly filters: readonly string[];
+  /** Runs marked for the proof comparison (F-17.11). */
+  readonly comparedRunIds: readonly string[];
   readonly panelWidths: Readonly<Record<string, number>>;
 }
 
@@ -73,7 +89,11 @@ export interface ClientState {
   readonly replay: ReplayState;
 }
 
-export type ServerAction = { kind: "server/run-loaded"; detail: RunDetail };
+export type ServerAction =
+  | { kind: "server/run-loaded"; detail: RunDetail }
+  | { kind: "server/run-failed"; runId: string; message: string }
+  | { kind: "server/runs-loaded"; runs: readonly RunSummary[] }
+  | { kind: "server/runs-failed"; message: string };
 export type ProjectionAction =
   | { kind: "projection/reset"; runId: string }
   | { kind: "projection/events"; events: readonly EventEnvelope[] };
@@ -82,6 +102,7 @@ export type ViewAction =
   | { kind: "view/select-node"; nodeId: string | null }
   | { kind: "view/zoom"; zoom: number }
   | { kind: "view/filters"; filters: readonly string[] }
+  | { kind: "view/toggle-compared"; runId: string }
   | { kind: "view/panel-width"; panel: string; width: number };
 export type InteractionAction =
   | { kind: "interaction/open-dialog"; dialog: string }
@@ -110,13 +131,14 @@ export const emptyProjection = (
 });
 
 export const initialState: ClientState = {
-  server: { runs: {} },
+  server: { runs: {}, runErrors: {}, runList: null, runListError: null },
   projection: emptyProjection(),
   view: {
     selectedRunId: null,
     selectedNodeId: null,
     zoom: 1,
     filters: [],
+    comparedRunIds: [],
     panelWidths: {},
   },
   interaction: { openDialog: null, pendingCommand: null },
@@ -172,12 +194,38 @@ export function project(
 
 export function reduce(state: ClientState, action: ClientAction): ClientState {
   switch (action.kind) {
-    case "server/run-loaded":
+    case "server/run-loaded": {
+      const { [action.detail.run_id]: _cleared, ...runErrors } =
+        state.server.runErrors;
       return {
         ...state,
         server: {
+          ...state.server,
           runs: { ...state.server.runs, [action.detail.run_id]: action.detail },
+          runErrors,
         },
+      };
+    }
+    case "server/run-failed":
+      return {
+        ...state,
+        server: {
+          ...state.server,
+          runErrors: {
+            ...state.server.runErrors,
+            [action.runId]: action.message,
+          },
+        },
+      };
+    case "server/runs-loaded":
+      return {
+        ...state,
+        server: { ...state.server, runList: action.runs, runListError: null },
+      };
+    case "server/runs-failed":
+      return {
+        ...state,
+        server: { ...state.server, runListError: action.message },
       };
     case "projection/reset":
       return { ...state, projection: emptyProjection(action.runId) };
@@ -206,6 +254,18 @@ export function reduce(state: ClientState, action: ClientAction): ClientState {
       return { ...state, view: { ...state.view, zoom: action.zoom } };
     case "view/filters":
       return { ...state, view: { ...state.view, filters: action.filters } };
+    case "view/toggle-compared": {
+      const ids = state.view.comparedRunIds;
+      return {
+        ...state,
+        view: {
+          ...state.view,
+          comparedRunIds: ids.includes(action.runId)
+            ? ids.filter((id) => id !== action.runId)
+            : [...ids, action.runId],
+        },
+      };
+    }
     case "view/panel-width":
       return {
         ...state,
@@ -276,4 +336,37 @@ export async function loadProjection(
     projection = next;
     if (page.length < pageSize) return projection;
   }
+}
+
+export interface ClientStore {
+  readonly state: ClientState;
+  readonly dispatch: Dispatch<ClientAction>;
+}
+
+const StoreContext = createContext<ClientStore | null>(null);
+
+/** Holds the client state of the shell; every component below reads and changes it (F-15.15). */
+export function ClientStateProvider({
+  children,
+  initial = initialState,
+}: {
+  children: ReactNode;
+  initial?: ClientState;
+}) {
+  const [state, dispatch] = useReducer(reduce, initial);
+  return createElement(
+    StoreContext.Provider,
+    { value: { state, dispatch } },
+    children,
+  );
+}
+
+/**
+ * The shell's store. A component rendered on its own, e.g. in a test, gets a private store with
+ * the same reducer, so its data still lives in the state layer and never in component state.
+ */
+export function useClientStore(): ClientStore {
+  const shared = useContext(StoreContext);
+  const [state, dispatch] = useReducer(reduce, initialState);
+  return shared ?? { state, dispatch };
 }

@@ -8,6 +8,7 @@ import {
   type RunDetail,
   type RunStatus,
 } from "../api";
+import { useClientStore } from "../state";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -44,11 +45,6 @@ export function errorText(err: unknown): string {
     : "Backend nicht erreichbar";
 }
 
-type Load =
-  | { kind: "loading" }
-  | { kind: "loaded"; run: RunDetail }
-  | { kind: "failed"; message: string };
-
 /**
  * Header of a research run (UI §3.2; F-15.04). Every value comes from `GET /runs/{run_id}`; the
  * counters are the F-09.05 run metrics, like the status cards (F-14.19).
@@ -56,7 +52,8 @@ type Load =
  * server's acknowledgement (UI §10.2). Stop opens the confirmation dialog of F-20.09 and is
  * sent only after it is confirmed. The budget shows the current limits; `BudgetControl` changes
  * them (F-20.12). Export and run comparison are visible but disabled until F-13.05
- * and F-11.14. There is no replay yet, so the header always reads as the live view.
+ * and F-11.14. The run detail lives in the server state of the client store (F-15.15); only
+ * the command in flight, its error and the open confirmation are local interaction state.
  */
 export function RunHeader({
   runId,
@@ -69,7 +66,7 @@ export function RunHeader({
   replayAt?: number | null;
 }) {
   const replay = replayAt !== null;
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const { state, dispatch } = useClientStore();
   const [sending, setSending] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<CommandType | null>(null);
@@ -77,21 +74,28 @@ export function RunHeader({
   const reload = useCallback(
     () =>
       getRun(runId, fetchFn).then(
-        (run) => setLoad({ kind: "loaded", run }),
-        (err: unknown) => setLoad({ kind: "failed", message: errorText(err) }),
+        (run) => dispatch({ kind: "server/run-loaded", detail: run }),
+        (err: unknown) =>
+          dispatch({
+            kind: "server/run-failed",
+            runId,
+            message: errorText(err),
+          }),
       ),
-    [runId, fetchFn],
+    [runId, fetchFn, dispatch],
   );
 
   useEffect(() => {
-    setLoad({ kind: "loading" });
     setCommandError(null);
     void reload();
   }, [reload]);
 
-  if (load.kind === "loading") return <p>Lade Run …</p>;
-  if (load.kind === "failed") return <p role="alert">{load.message}</p>;
-  const { run } = load;
+  const error = state.server.runErrors[runId];
+  const loaded = state.server.runs[runId];
+  if (error !== undefined) return <p role="alert">{error}</p>;
+  if (loaded === undefined) return <p>Lade Run …</p>;
+  // A narrowed `const`, so the command handlers below see a loaded run.
+  const run: RunDetail = loaded;
   const created = run.created ?? null;
   const remaining = run.remaining ?? null;
   const limits = run.limits ?? null;
@@ -117,9 +121,9 @@ export function RunHeader({
         type === "run.stop" ? { confirm: true } : {},
         fetchFn,
       );
-      setLoad({
-        kind: "loaded",
-        run: {
+      dispatch({
+        kind: "server/run-loaded",
+        detail: {
           ...run,
           status: ack.run_status,
           state_version: ack.state_version,

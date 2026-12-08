@@ -34,7 +34,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.12 | System Configuration | `ready` | P1 | M2 |
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
-| F-15.15 | Komponenten auf die Zustandsschicht umstellen | `ready` | P1 | M2 |
+| F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
 | F-15.16 | Projekte in der Research Overview | `todo` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `todo` | P1 | M2 |
@@ -224,14 +224,14 @@ Graphen, Plots und Tabellen lassen sich für Dokumentation und Publikationen als
 
 ### F-15.15 Komponenten auf die Zustandsschicht umstellen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.09
 - Quelle: UI §15.3. Angelegt am 2026-11-29 bei der Arbeit an F-15.09, weil Run-Liste, Auswahl, Run-Header und Statuskarten ihre Daten noch in lokalem Komponentenzustand halten.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/state.ts` erweitert den Server-Slice um `runList`, `runListError` und `runErrors` (Aktionen `server/runs-loaded`, `server/runs-failed`, `server/run-failed`) und den View-Slice um `comparedRunIds` (`view/toggle-compared`). `ClientStateProvider` stellt den Store bereit, `useClientStore` liest ihn; ohne Provider, etwa in Einzeltests, erhält eine Komponente einen privaten Store mit demselben Reducer. `App.tsx` (Run-Liste, Auswahl, Vergleichsauswahl), `RunHeader.tsx` und `StatusCards.tsx` halten keinen eigenen Zustand für Serverdaten mehr. Lokal bleiben nur Interaktionswerte des Headers: laufender Befehl, Befehlsfehler und offene Bestätigung. Tests: `web/src/components/ClientStore.test.tsx` rendert Header und Statuskarten mit vorbelegtem Store und einem Backend, das nie antwortet; beide zeigen sofort die Daten bzw. den Fehler aus dem Store. `web/src/App.test.tsx` belegt, dass Run-Liste und Vergleichsauswahl einen Ansichtswechsel ohne Neuladen überstehen. `web/src/state.test.ts` prüft die neuen Aktionen. Am 2026-12-08 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (36 Dateien, 407 Tests), `pnpm build` und `pnpm check-pins`, alle ohne Befund. Nicht geprüft: Darstellung in einem echten Browser.
 
 Die bestehenden Komponenten lesen Server State, Event Projection und View State aus der Zustandsschicht aus `web/src/state.ts`, statt eigene Kopien zu halten.
 
-- [ ] Run-Liste, Run-Auswahl, Run-Header und Statuskarten haben keinen eigenen Zustand für Serverdaten mehr; ein Test belegt es.
+- [x] Run-Liste, Run-Auswahl, Run-Header und Statuskarten haben keinen eigenen Zustand für Serverdaten mehr; ein Test belegt es.
 
 ### F-15.16 Projekte in der Research Overview
 

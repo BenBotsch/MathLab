@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-325 Features in 26 Epics. Erledigt sind 205 von 325.
+325 Features in 26 Epics. Erledigt sind 206 von 325.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 81 |
-| `ready` | 38 |
+| `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 205 |
+| `done` | 206 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 3/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 2 | `in-progress` | 18/22 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 8 | 5 | `in-progress` | 10/21 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 8 | 5 | `in-progress` | 11/21 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 8 | 0 | `in-progress` | 10/13 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 5/8 |
@@ -62,7 +62,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
 | [F-14.21](epics/E14-backend-api.md#f-1421-api-server-im-compose-dienst-backend) | API-Server im Compose-Dienst `backend` | P1 | M2 |
 | [F-15.08](epics/E15-research-shell.md#f-1508-adaptive-detailtiefe) | Adaptive Detailtiefe | P1 | M2 |
-| [F-15.15](epics/E15-research-shell.md#f-1515-komponenten-auf-die-zustandsschicht-umstellen) | Komponenten auf die Zustandsschicht umstellen | P1 | M2 |
 | [F-08.17](epics/E08-proof-search.md#f-0817-lösbarkeitsschätzung-der-proof-knoten-aus-der-suche-schreiben) | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | P1 | M2 |
 | [F-16.11](epics/E16-proof-graph-ui.md#f-1611-layouts-nach-methode-zeit-und-abhängigkeit) | Layouts nach Methode, Zeit und Abhängigkeit | P1 | M2 |
 | [F-17.08](epics/E17-inspector.md#f-1708-hypothesen-inspector) | Hypothesen-Inspector | P1 | M2 |

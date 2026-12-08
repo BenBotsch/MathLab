@@ -149,6 +149,25 @@ describe("App", () => {
     );
   });
 
+  it("keeps run list and compared runs in the store across a view change (F-15.15)", async () => {
+    render(<App fetchFn={respond({ runs: [run("a1", "RUNNING", 3)] })} />);
+    const box = await screen.findByRole("checkbox", {
+      name: "Run a1 vergleichen",
+    });
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Methods (geplant)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Active Runs" }));
+    // The list comes from the store at once, before the reload answers.
+    expect(screen.queryByText("Lade Runs …")).toBeNull();
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Run a1 vergleichen",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+
   it("keeps the selected run and node when the view changes", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));

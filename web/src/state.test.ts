@@ -204,3 +204,46 @@ describe("selection", () => {
     expect(other.projection).toBe(node.projection);
   });
 });
+
+describe("server state of the components (F-15.15)", () => {
+  const detail = { run_id: RUN, status: "RUNNING" } as RunDetail;
+
+  it("keeps the run list and its error in the server slice", () => {
+    const loaded = reduce(initialState, {
+      kind: "server/runs-loaded",
+      runs: [{ run_id: RUN, status: "RUNNING", last_sequence: 3 }],
+    });
+    expect(loaded.server.runList).toHaveLength(1);
+    expect(loaded.view).toBe(initialState.view);
+    const failed = reduce(initialState, {
+      kind: "server/runs-failed",
+      message: "UNAVAILABLE: down",
+    });
+    expect(failed.server.runListError).toBe("UNAVAILABLE: down");
+    expect(failed.server.runList).toBeNull();
+  });
+
+  it("clears a run error with the next successful answer", () => {
+    const failed = reduce(initialState, {
+      kind: "server/run-failed",
+      runId: RUN,
+      message: "NOT_FOUND: x",
+    });
+    expect(failed.server.runErrors[RUN]).toBe("NOT_FOUND: x");
+    const loaded = reduce(failed, { kind: "server/run-loaded", detail });
+    expect(loaded.server.runErrors[RUN]).toBeUndefined();
+    expect(loaded.server.runs[RUN]).toBe(detail);
+  });
+
+  it("toggles compared runs in the view slice only", () => {
+    const one = reduce(initialState, {
+      kind: "view/toggle-compared",
+      runId: "a",
+    });
+    const two = reduce(one, { kind: "view/toggle-compared", runId: "b" });
+    expect(two.view.comparedRunIds).toEqual(["a", "b"]);
+    expect(two.server).toBe(initialState.server);
+    const back = reduce(two, { kind: "view/toggle-compared", runId: "a" });
+    expect(back.view.comparedRunIds).toEqual(["b"]);
+  });
+});

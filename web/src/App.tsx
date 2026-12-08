@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useState, type Dispatch } from "react";
-import { ApiRequestError, listRuns, type RunList } from "./api";
+import { useEffect, useState, type Dispatch } from "react";
+import { ApiRequestError, listRuns } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
@@ -17,16 +17,11 @@ import { Workspace } from "./components/Workspace";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
 import { DETAIL_SECTION } from "./proofGraphMenu";
 import {
-  initialState,
-  reduce,
+  ClientStateProvider,
+  useClientStore,
   type ClientAction,
   type ViewState,
 } from "./state";
-
-type State =
-  | { kind: "loading" }
-  | { kind: "loaded"; runs: RunList["runs"] }
-  | { kind: "failed"; message: string };
 
 /**
  * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
@@ -35,8 +30,16 @@ type State =
  * survive a change of view and every view marks the same node (F-16.06).
  */
 export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
+  return (
+    <ClientStateProvider>
+      <Shell fetchFn={fetchFn} />
+    </ClientStateProvider>
+  );
+}
+
+function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
   const [page, setPage] = useState(DEFAULT_PAGE);
-  const [state, dispatch] = useReducer(reduce, initialState);
+  const { state, dispatch } = useClientStore();
   const entry = findEntry(page);
   return (
     <div className="shell">
@@ -216,7 +219,8 @@ function SelectionInspector({
 }
 
 /** Active Runs: the run list from GET /runs (F-15.01); a selected run shows its header (F-15.04)
- * status cards (F-15.05) and its proof graph (F-16.01). */
+ * status cards (F-15.05) and its proof graph (F-16.01). Run list, selection and compared runs
+ * live in the client store (F-15.15). */
 function RunsPage({
   fetchFn,
   view,
@@ -228,30 +232,28 @@ function RunsPage({
   at: number | null;
   dispatch: Dispatch<ClientAction>;
 }) {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const { state } = useClientStore();
+  const { runList, runListError } = state.server;
   const selected = view.selectedRunId;
-  const [compared, setCompared] = useState<string[]>([]);
-  const toggleCompared = (runId: string) =>
-    setCompared((ids) =>
-      ids.includes(runId) ? ids.filter((id) => id !== runId) : [...ids, runId],
-    );
+  const compared = view.comparedRunIds;
 
   useEffect(() => {
     let active = true;
     listRuns(fetchFn).then(
-      (list) => active && setState({ kind: "loaded", runs: list.runs }),
+      (list) =>
+        active && dispatch({ kind: "server/runs-loaded", runs: list.runs }),
       (err: unknown) => {
         const message =
           err instanceof ApiRequestError
             ? `${err.error}: ${err.message}`
             : "Backend nicht erreichbar";
-        if (active) setState({ kind: "failed", message });
+        if (active) dispatch({ kind: "server/runs-failed", message });
       },
     );
     return () => {
       active = false;
     };
-  }, [fetchFn]);
+  }, [fetchFn, dispatch]);
 
   return (
     <>
@@ -285,12 +287,13 @@ function RunsPage({
         <ProofComparison runIds={compared} fetchFn={fetchFn} />
       )}
       <h2>Runs</h2>
-      {state.kind === "loading" && <p>Lade Runs …</p>}
-      {state.kind === "failed" && <p role="alert">{state.message}</p>}
-      {state.kind === "loaded" && state.runs.length === 0 && (
+      {runListError !== null ? (
+        <p role="alert">{runListError}</p>
+      ) : runList === null ? (
+        <p>Lade Runs …</p>
+      ) : runList.length === 0 ? (
         <p>Keine Runs vorhanden.</p>
-      )}
-      {state.kind === "loaded" && state.runs.length > 0 && (
+      ) : (
         <table>
           <thead>
             <tr>
@@ -301,7 +304,7 @@ function RunsPage({
             </tr>
           </thead>
           <tbody>
-            {state.runs.map((run) => (
+            {runList.map((run) => (
               <tr key={run.run_id}>
                 <td>
                   <button
@@ -322,7 +325,12 @@ function RunsPage({
                     type="checkbox"
                     aria-label={`Run ${run.run_id} vergleichen`}
                     checked={compared.includes(run.run_id)}
-                    onChange={() => toggleCompared(run.run_id)}
+                    onChange={() =>
+                      dispatch({
+                        kind: "view/toggle-compared",
+                        runId: run.run_id,
+                      })
+                    }
                   />
                 </td>
               </tr>

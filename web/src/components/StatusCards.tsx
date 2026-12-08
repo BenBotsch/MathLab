@@ -1,11 +1,7 @@
-import { useEffect, useState } from "react";
-import { getRun, watchRun, type RunDetail } from "../api";
+import { useEffect } from "react";
+import { getRun, watchRun } from "../api";
+import { useClientStore } from "../state";
 import { STATUS_LABELS, errorText, formatDuration } from "./RunHeader";
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "loaded"; run: RunDetail }
-  | { kind: "failed"; message: string };
 
 /**
  * Status cards, runtime and budget of a run (UI §3.3, §12.1; F-15.05). The cards show the F-09.05
@@ -13,7 +9,8 @@ type Load =
  * the remaining budget of the header. Every stream event triggers a reload; events arriving
  * during a reload are folded into one more reload, so a busy run costs at most two requests at
  * a time. There is deliberately no percentage for proof progress (UI §12.2): open and verified
- * goals are shown as counts, and budget use as "used of limit".
+ * goals are shown as counts, and budget use as "used of limit". The run detail lives in the
+ * server state of the client store (F-15.15), shared with the run header.
  */
 export function StatusCards({
   runId,
@@ -24,7 +21,7 @@ export function StatusCards({
   fetchFn?: typeof fetch;
   retryMs?: number;
 }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const { state, dispatch } = useClientStore();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,15 +37,19 @@ export function StatusCards({
         again = false;
         try {
           const run = await getRun(runId, fetchFn);
-          if (!controller.signal.aborted) setLoad({ kind: "loaded", run });
+          if (!controller.signal.aborted)
+            dispatch({ kind: "server/run-loaded", detail: run });
         } catch (err) {
           if (!controller.signal.aborted)
-            setLoad({ kind: "failed", message: errorText(err) });
+            dispatch({
+              kind: "server/run-failed",
+              runId,
+              message: errorText(err),
+            });
         }
       } while (again && !controller.signal.aborted);
       running = false;
     };
-    setLoad({ kind: "loading" });
     void reload();
     void watchRun(
       runId,
@@ -58,11 +59,12 @@ export function StatusCards({
       retryMs,
     );
     return () => controller.abort();
-  }, [runId, fetchFn, retryMs]);
+  }, [runId, fetchFn, retryMs, dispatch]);
 
-  if (load.kind === "loading") return <p>Lade Kennzahlen …</p>;
-  if (load.kind === "failed") return <p role="alert">{load.message}</p>;
-  const { run } = load;
+  const error = state.server.runErrors[runId];
+  const run = state.server.runs[runId];
+  if (error !== undefined) return <p role="alert">{error}</p>;
+  if (run === undefined) return <p>Lade Kennzahlen …</p>;
   const m = run.run_metrics;
   const created = run.created ?? null;
   const cards: [string, string | number][] = [
