@@ -19,8 +19,9 @@ from pydantic import JsonValue
 
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.control import CommandRequest, CommandService
+from mathlab.api.errors import ApiError
 from mathlab.api.read import ReadBackend, get_run
-from mathlab.api.runs import GoldenSuiteRequest, RunLauncher, StartRunRequest
+from mathlab.api.runs import GoldenSuiteRequest, ProposalRequest, RunLauncher, StartRunRequest
 from mathlab.api.stream import event_stream
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
@@ -784,3 +785,28 @@ def test_fork_without_history_is_unavailable(tmp_path: Path) -> None:
     with TestClient(create_app(backend, bus, commands, runs)) as client:
         r = client.post(f"{API_PREFIX}/runs/{uuid4()}/fork", json={})
         assert r.status_code == 503
+
+
+def test_launcher_state_stays_bounded_after_many_ended_runs(tmp_path: Path) -> None:
+    """F-14.16: only the last ``ended_runs`` ended runs keep their target for proposals."""
+    store = StoreWithRunIds()
+
+    async def scenario() -> tuple[RunLauncher, list[UUID]]:
+        _, _, runs, _, _ = system(
+            tmp_path, store=store, ended_runs=2, history=store.read, run_ids=store.run_ids
+        )
+        ids = []
+        for _ in range(5):
+            started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM))
+            await runs.wait(started.run_id)
+            ids.append(started.run_id)
+        with pytest.raises(ApiError, match="started by this server"):
+            await runs.propose(ids[0], ProposalRequest(proof="sorry"))
+        recent = await runs.propose(ids[-1], ProposalRequest(proof="sorry"))
+        assert recent.status is not None
+        return runs, ids
+
+    runs, ids = asyncio.run(scenario())
+    assert not runs.controllers and not runs._tasks
+    assert set(runs._runs) == set(ids[-2:]) and len(runs._targets) == 2
+    assert not runs._created  # the store holds run.created of every ended run

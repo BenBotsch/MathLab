@@ -35,7 +35,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.13 | Runs nach einem Backend-Neustart | `done` | P0 | M1 |
 | F-14.14 | Server-Einstiegspunkt | `done` | P0 | M1 |
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `done` | P1 | M2 |
-| F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
+| F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `done` | P2 | M2 |
 | F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `done` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
@@ -43,6 +43,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.21 | API-Server im Compose-Dienst `backend` | `done` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `todo` | P2 | M2 |
+| F-14.24 | Begrenzte Schreibwarteschlange des Busses | `todo` | P2 | M2 |
 
 ## Features
 
@@ -231,14 +232,14 @@ Der Orchestrator schreibt über den Bus, ohne den Event-Loop für die Dauer des 
 
 ### F-14.16 Begrenzter Speicher für Bus und Run-Starter
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-14.12
 - Quelle: ADR-0004. Angelegt am 2026-11-28 beim Review von F-14.11 und F-14.12: `ResearchEventBus._delivered` und `RunLauncher._targets` wachsen mit jedem Event und jedem Run und werden nie geleert.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/bus.py`: `ResearchEventBus` merkt sich die IDs der zuletzt verteilten Events in einem geordneten Fenster fester Größe (`dedup_window`, Vorgabe `DEFAULT_DEDUP_WINDOW` = 65 536). Läuft es über, fällt die älteste ID heraus. Eine erneute Zustellung entsteht durch ein idempotentes Wiederholen kurz nach dem Original und liegt deshalb im Fenster. `src/mathlab/api/runs.py`: Der `RunLauncher` entfernt beim Ende eines Runs dessen Orchestrator und Task. Ziel und Versuch bleiben nur für die letzten `ended_runs` beendeten Runs erhalten (Vorgabe `DEFAULT_ENDED_RUNS` = 1024), weil `POST /runs/{id}/proposals` auch nach dem Run-Ende prüfen darf (`test_a_repeated_proposal_is_answered_from_the_verification_cache`). Ältere beendete Runs beantworten Vorschläge mit `NOT_FOUND`. Ist ein Store mit `run_ids` und `history` angebunden, entfällt auch der Eintrag im Quoten-Ledger, und die Nutzerquote liest beendete Runs aus ihrem gespeicherten `run.created`. Ohne Store bleibt dieser kompakte Eintrag, sonst zählten beendete Runs nicht mehr zur Quote. Tests: `tests/test_bus.py::test_dedup_state_stays_bounded_and_still_drops_a_recent_redelivery` (100 Events bei Fenster 8: 8 IDs gehalten, die erneute Zustellung des letzten Events wird gespeichert, aber nicht doppelt verteilt), `test_dedup_window_must_be_positive`, `tests/test_api_runs.py::test_launcher_state_stays_bounded_after_many_ended_runs` (5 Runs bei `ended_runs=2`: keine Controller und Tasks, 2 Ziele, leeres Ledger, Vorschlag an den ältesten Run `NOT_FOUND`, an den jüngsten geprüft). In einem sauberen Worktree von HEAD mit nur diesen Änderungen: `ruff format --check` und `ruff check` ohne Befund, `python -m mathlab.api.openapi --check` aktuell, `mypy src tests` nur mit den 4 bekannten Befunden aus F-00.13, `pytest` 1892 bestanden, 118 übersprungen. Die Web-Prüfungen liefen nicht, weil `web/` unverändert ist. Die Schreibwarteschlange des Busses bleibt unbegrenzt; ihre Begrenzung ist als F-14.24 erfasst.
 
 Bus und Run-Starter halten nur so viel Zustand, wie für Deduplizierung und laufende Runs nötig ist.
 
-- [ ] Nach vielen beendeten Runs bleibt der gehaltene Zustand begrenzt, eine erneute Zustellung wird weiterhin nicht doppelt ausgeliefert.
+- [x] Nach vielen beendeten Runs bleibt der gehaltene Zustand begrenzt, eine erneute Zustellung wird weiterhin nicht doppelt ausgeliefert.
 
 ### F-14.17 Abstürze von Hintergrund-Runs protokollieren
 
@@ -357,3 +358,14 @@ Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den 
 
 - [ ] Ein über die API im Container gestarteter Run auf einer Golden-Aufgabe erreicht ein Prüfergebnis des Lean-Prüfers.
 - [ ] Der Container hat keinen uneingeschränkten Zugriff auf den Docker-Daemon des Hosts.
+
+### F-14.24 Begrenzte Schreibwarteschlange des Busses
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-14.15
+- Quelle: ADR-0004. Angelegt am 2026-12-08 bei der Arbeit an F-14.16: Die Warteschlange `ResearchEventBus._pending` nimmt Entwürfe ohne Obergrenze an. Ein dauerhaft langsamer Store lässt sie unbegrenzt wachsen.
+- Bearbeiter: offen · Nachweise: offen
+
+Ist die Schreibwarteschlange voll, bremst der Bus die Schreiber, statt Entwürfe unbegrenzt zu puffern. Reihenfolge und Exactly-once-Persistenz bleiben erhalten.
+
+- [ ] Bei künstlich verzögertem Store bleibt die Zahl gepufferter Entwürfe unter der konfigurierten Grenze, und kein Event geht verloren oder wird doppelt gespeichert.

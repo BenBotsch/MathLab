@@ -29,6 +29,7 @@ import asyncio
 import contextlib
 import json
 import logging
+from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Literal
@@ -89,6 +90,8 @@ PROPOSAL_AGENT = "claude-code"
 VERIFICATION_AGENT = "verification-backend"
 """Writer of the checker's verdict on a proposal."""
 PROPOSAL_TIMEOUT_SECONDS = 300.0
+DEFAULT_ENDED_RUNS = 1024
+"""Ended runs whose target the launcher keeps, so proposals to them can still be checked."""
 
 TargetLookup = Callable[[UUID], ConfirmedStatement | None]
 
@@ -227,7 +230,13 @@ class RunLauncher:
         profiles: tuple[ProfileStore, str] | None = None,
         user_quota: Callable[[Principal], UserQuota | None] | None = None,
         run_ids: Callable[[], Iterable[UUID]] | None = None,
+        ended_runs: int = DEFAULT_ENDED_RUNS,
     ) -> None:
+        if ended_runs < 0:
+            raise ValueError("ended_runs must not be negative")
+        self._ended_runs = ended_runs
+        self._ended: OrderedDict[UUID, None] = OrderedDict()
+        """Ended runs whose target and attempt are still held for proposals, oldest first."""
         self._user_quota = user_quota
         self._run_ids = run_ids
         self._created: dict[UUID, RunCreated] = {}
@@ -261,7 +270,7 @@ class RunLauncher:
         """Executing runs; pass this mapping to the ``CommandService``."""
         self._tasks: dict[UUID, asyncio.Task[object]] = {}
         self._runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
-        """Target and attempt of every run started here; proposals check against them."""
+        """Target and attempt of executing and recently ended runs; proposals check against them."""
 
     def _runs_of(self, name: str) -> list[RunCreated]:
         """``run.created`` of every run ``name`` started, stored or started here."""
@@ -483,8 +492,20 @@ class RunLauncher:
         self._tasks[run.id] = running
 
         def finished(_: asyncio.Task[object]) -> None:
+            # Executing runs and the last ``ended_runs`` ended ones stay in memory (F-14.16), so
+            # proposals to a recently ended run still find its target. With a store the user
+            # quota reads ended runs from their stored run.created; without one the compact
+            # ledger entry stays, otherwise ended runs would no longer count against the quota.
             self.controllers.pop(run.id, None)
             self._tasks.pop(run.id, None)
+            self._ended[run.id] = None
+            while len(self._ended) > self._ended_runs:
+                oldest = self._ended.popitem(last=False)[0]
+                forgotten = self._runs.pop(oldest, None)
+                if forgotten is not None:
+                    self._targets.pop(forgotten[0].id, None)
+            if self._run_ids is not None and self._history is not None:
+                self._created.pop(run.id, None)
 
         running.add_done_callback(finished)
         return StartedRun(
@@ -551,8 +572,8 @@ class RunLauncher:
         ``check_obligation`` decides.
 
         Raises:
-            ApiError: ``NOT_FOUND`` if the run was not started by this server, ``UNAVAILABLE``
-                if the checker cannot run; the proposal then stays unjudged.
+            ApiError: ``NOT_FOUND`` if the run was not started by this server or ended too long
+                ago, ``UNAVAILABLE`` if the checker cannot run; the proposal then stays unjudged.
         """
         known = self._runs.get(run_id)
         if known is None:

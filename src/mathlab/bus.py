@@ -35,6 +35,7 @@ ends with ``SubscriberOverflowError``, so one slow consumer cannot block publish
 
 import asyncio
 import logging
+from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable
 from typing import Protocol
 from uuid import UUID
@@ -49,6 +50,8 @@ from mathlab.storage.artifacts import (
 from mathlab.storage.events import EventDraft
 
 DEFAULT_QUEUE_SIZE = 1000
+DEFAULT_DEDUP_WINDOW = 65_536
+"""Event ids the bus remembers to drop a redelivered event instead of fanning it out twice."""
 
 log = logging.getLogger(__name__)
 
@@ -133,13 +136,19 @@ class ResearchEventBus:
         queue_size: int = DEFAULT_QUEUE_SIZE,
         artifacts: ArtifactStore | None = None,
         max_inline_bytes: int = DEFAULT_MAX_INLINE_BYTES,
+        dedup_window: int = DEFAULT_DEDUP_WINDOW,
     ) -> None:
+        if dedup_window < 1:
+            raise ValueError("dedup_window must be at least 1")
         self._sink = sink
+        self._dedup_window = dedup_window
         self._artifacts = artifacts
         self._max_inline_bytes = max_inline_bytes
         self._queue_size = queue_size
         self._subscriptions: list[Subscription] = []
-        self._delivered: set[UUID] = set()
+        # Ids of the most recently fanned-out events, oldest first. A redelivery comes from an
+        # idempotent re-append shortly after the original, so a bounded window suffices (F-14.16).
+        self._delivered: OrderedDict[UUID, None] = OrderedDict()
         self._closed = False
         self._pending: asyncio.Queue[tuple[EventDraft, asyncio.Future[EventEnvelope] | None]] = (
             asyncio.Queue()
@@ -249,7 +258,9 @@ class ResearchEventBus:
     def _fan_out(self, event: EventEnvelope) -> None:
         if event.event_id in self._delivered:
             return
-        self._delivered.add(event.event_id)
+        self._delivered[event.event_id] = None
+        if len(self._delivered) > self._dedup_window:
+            self._delivered.popitem(last=False)
         for subscription in list(self._subscriptions):
             if not subscription._offer(event):
                 self._unsubscribe(subscription, overflowed=True)
@@ -272,6 +283,7 @@ class DeferredSink:
 
 
 __all__ = [
+    "DEFAULT_DEDUP_WINDOW",
     "DEFAULT_QUEUE_SIZE",
     "DeferredSink",
     "EventSink",

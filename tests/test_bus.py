@@ -321,3 +321,24 @@ def test_a_cancelled_publish_does_not_break_the_writer() -> None:
         assert sink.events[later.event_id].sequence == 2
 
     asyncio.run(scenario())
+
+
+def test_dedup_state_stays_bounded_and_still_drops_a_recent_redelivery() -> None:
+    async def scenario() -> None:
+        sink = MemorySink()
+        bus = ResearchEventBus(sink, dedup_window=8)
+        live = bus.subscribe(maxsize=1000)
+        drafts = [draft(uuid4()) for _ in range(100)]
+        published = [await bus.publish(d) for d in drafts]
+        assert len(bus._delivered) == 8
+        again = await bus.publish(drafts[-1])
+        assert again == published[-1]
+        assert await drain(live) == published
+        assert len(sink.events) == 100
+
+    asyncio.run(scenario())
+
+
+def test_dedup_window_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="dedup_window"):
+        ResearchEventBus(MemorySink(), dedup_window=0)
