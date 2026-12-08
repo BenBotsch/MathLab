@@ -27,6 +27,7 @@ backend alone decides ``VERIFIED``.
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Literal
@@ -48,10 +49,11 @@ from mathlab.api.principal import current_principal
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
-from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
+from mathlab.core.event_types import Payload, ProofStepProposed, RunCompleted, RunCreated
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.profile import ProfileRef
+from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
@@ -68,6 +70,7 @@ from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import fingerprint
+from mathlab.tracing import bound_trace
 
 PROPOSAL_AGENT = "claude-code"
 """Provenance of proposals over the API: an outside agent without special rights."""
@@ -76,6 +79,8 @@ VERIFICATION_AGENT = "verification-backend"
 PROPOSAL_TIMEOUT_SECONDS = 300.0
 
 TargetLookup = Callable[[UUID], ConfirmedStatement | None]
+
+log = logging.getLogger(__name__)
 
 
 class _Body(BaseModel):
@@ -265,6 +270,7 @@ class RunLauncher:
             clock=self._clock,
             control_timeout=self._control_timeout,
             created=created,
+            fail_run_on_agent_failure=True,  # a crashed agent fails the run (F-14.17)
             investigators=self._investigators,
             search_budget=search,
         )
@@ -289,6 +295,9 @@ class RunLauncher:
     async def _execute(self, run_id: UUID, orchestrator: Orchestrator, start: AgentTask) -> object:
         try:
             return await orchestrator.execute([start])
+        except Exception:
+            await self._record_crash(run_id, orchestrator)
+            return None
         finally:
             # The run has ended only once its queued events are stored (F-14.15). A failed
             # write is already logged by the bus and must not skip the run-end hook.
@@ -296,6 +305,36 @@ class RunLauncher:
                 await self._bus.flush(run_id)
             if self._on_run_end is not None:
                 await asyncio.to_thread(self._on_run_end, run_id)
+
+    async def _record_crash(self, run_id: UUID, orchestrator: Orchestrator) -> None:
+        """Log the exception being handled and end the run ``FAILED`` with ``INTERNAL_ERROR``.
+
+        Nobody awaits a background run, so without this the exception would surface only as an
+        asyncio warning and the run would stay ``RUNNING`` in the read model (F-14.17).
+        ``publish`` bypasses the failed-run mark of the writer queue, so the closing event is
+        stored even when the crash was a failed write.
+        """
+        with bound_trace(orchestrator.trace_id):
+            log.exception("run %s crashed", run_id)
+            completed = RunCompleted(
+                final_status=RunStatus.FAILED, stop_reason=StopReason.INTERNAL_ERROR
+            )
+            try:
+                await self._bus.publish(
+                    EventDraft(
+                        event_id=uuid4(),
+                        timestamp=self._clock(),
+                        type="run.completed",
+                        schema_version=current_version("run.completed"),
+                        run_id=run_id,
+                        trace_id=orchestrator.trace_id,
+                        payload=completed.model_dump(mode="json"),
+                        problem_id=orchestrator.run.problem_id,
+                    )
+                )
+            except Exception:
+                # The next server start closes the run with BACKEND_RESTART (F-14.13).
+                log.exception("could not store run.completed for crashed run %s", run_id)
 
     async def wait(self, run_id: UUID) -> None:
         """Wait until ``run_id`` has ended; returns at once if it is not executing."""

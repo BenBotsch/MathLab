@@ -22,8 +22,9 @@ Stop criteria and final status:
 * an agent reaches its ``RunBudget.agent`` quota: ``quota.exceeded`` with scope ``AGENT``, and
   the agent ends ``CANCELLED`` with the reason ``quota exceeded: <resource>``; the run goes on;
 * ``stop()``: ``CANCELLED``;
-* an agent crash: the agent is ``FAILED``; the run continues, or ends ``FAILED`` when
-  ``fail_run_on_agent_failure`` is set.
+* an agent crash: the exception is logged with its traceback and the agent is ``FAILED``; the
+  run continues, or ends ``FAILED`` when ``fail_run_on_agent_failure`` is set. Runs started over
+  the API set it (F-14.17).
 
 ``run.completed`` names the criterion that held first as ``stop_reason`` (F-08.04).
 """
@@ -1068,6 +1069,13 @@ class Orchestrator:
         except AgentStoppedError:
             self._status(execution_id, AgentStatus.CANCELLED, "stopped")
         except Exception as exc:  # an agent crash must not end the orchestrator
+            log.error(
+                "agent %s failed in run %s (execution %s)",
+                task.agent_id,
+                self.run.id,
+                execution_id,
+                exc_info=exc,
+            )
             self._status(execution_id, AgentStatus.FAILED, f"{type(exc).__name__}: {exc}")
             if self.fail_run_on_agent_failure:
                 self._finish(RunStatus.FAILED, StopReason.AGENT_FAILED)

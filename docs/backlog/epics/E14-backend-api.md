@@ -36,7 +36,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.14 | Server-Einstiegspunkt | `done` | P0 | M1 |
 | F-14.15 | Nicht blockierendes Schreiben des Orchestrators | `done` | P1 | M2 |
 | F-14.16 | Begrenzter Speicher für Bus und Run-Starter | `ready` | P2 | M2 |
-| F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `ready` | P1 | M2 |
+| F-14.17 | Abstürze von Hintergrund-Runs protokollieren | `done` | P1 | M2 |
 | F-14.18 | Run-Detail mit Problem, Modus, Zielaussage und Budget | `done` | P0 | M1 |
 | F-14.19 | Einheitliche Zähler im Run-Detail | `done` | P1 | M1 |
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
@@ -241,14 +241,14 @@ Bus und Run-Starter halten nur so viel Zustand, wie für Deduplizierung und lauf
 
 ### F-14.17 Abstürze von Hintergrund-Runs protokollieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.12
 - Quelle: UI §18.2. Angelegt am 2026-11-28 beim Review von F-14.12: Bricht ein über `POST /runs` gestarteter Run mit einer Exception ab, holt niemand sie ab. Sie erscheint nur als asyncio-Warnung.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/orchestrator.py`: Eine Agent-Exception wird mit `log.error` samt Traceback, Run-, Agent- und Ausführungs-ID protokolliert, bevor der Agent `FAILED` wird. `src/mathlab/api/runs.py`: `RunLauncher` startet Runs mit `fail_run_on_agent_failure`, ein abgestürzter Agent beendet den Run also mit `FAILED` und `AGENT_FAILED`. Fliegt eine Exception aus dem Orchestrator selbst heraus, protokolliert `_record_crash` sie unter der Trace-ID des Runs und schreibt über `publish` ein `run.completed` mit `FAILED` und dem neuen `StopReason.INTERNAL_ERROR`; die Task endet ohne unabgeholte Exception. Gelingt auch dieses Schreiben nicht, wird es protokolliert, und der nächste Serverstart schließt den Run mit `BACKEND_RESTART` (F-14.13). Schema `run.completed` neu erzeugt, `schema_compat --base HEAD` meldet 0 inkompatible Änderungen; `docs/reference/event-types.md` neu erzeugt (ohne Änderung), `docs/README.md` ergänzt. Tests in `tests/test_api_runs.py`: `test_a_crashing_agent_fails_the_run_and_logs_the_cause` (Modell wirft, Run `FAILED`/`AGENT_FAILED` im Event-Log und im Lesemodell, Log mit Run-ID und Ursache) und `test_a_crashing_orchestrator_ends_the_run_failed_and_logs_the_cause` (`FAILED`/`INTERNAL_ERROR`, Log mit Ursache). `ruff format --check`, `ruff check`, `mypy src` ohne Befund, `pytest` 1801 bestanden, 115 übersprungen (PostgreSQL und Docker-Images nicht verfügbar). Annahme: In einem über die API gestarteten Run bedeutet jeder abgestürzte Agent einen gescheiterten Run.
 
 Eine Exception eines Hintergrund-Runs wird strukturiert protokolliert, und der Run endet mit einem eigenen Ereignis und begründetem Status, statt im Lesezugriff `RUNNING` zu bleiben.
 
-- [ ] Ein Run, dessen Agent eine Exception wirft, erscheint mit Fehlerstatus und protokollierter Ursache.
+- [x] Ein Run, dessen Agent eine Exception wirft, erscheint mit Fehlerstatus und protokollierter Ursache.
 
 ### F-14.18 Run-Detail mit Problem, Modus, Zielaussage und Budget
 

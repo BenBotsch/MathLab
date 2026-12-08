@@ -1,4 +1,4 @@
-"""Starting runs and the golden suite over the API (F-14.12, F-14.15).
+"""Starting runs and the golden suite over the API (F-14.12, F-14.15, F-14.17).
 
 The checker is the fake from the golden-suite tests: it accepts every proof except ``sorry``.
 """
@@ -32,6 +32,7 @@ from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
 from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
+from mathlab.orchestrator import Orchestrator
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
@@ -640,3 +641,59 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         assert stored[0].type == "run.created" and stored[-1].type == "run.completed"
 
     asyncio.run(scenario())
+
+
+class Exploding:
+    """Model whose every call raises, so the run's search agent crashes."""
+
+    def __init__(self) -> None:
+        self._inner = FakeModelAdapter(["sorry"])
+
+    @property
+    def info(self) -> EngineInfo:
+        return self._inner.info
+
+    async def complete(self, request: ModelRequest, ctx: RequestContext) -> ModelCall:
+        raise RuntimeError("model backend exploded")
+
+
+def run_to_end(tmp_path: Path, **system_args: Any) -> tuple[StoreWithRunIds, ReadBackend, UUID]:
+    async def scenario() -> tuple[StoreWithRunIds, ReadBackend, UUID]:
+        store, _, runs, _, read = system(tmp_path, **system_args)
+        started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM))
+        await asyncio.wait_for(runs.wait(started.run_id), 5)
+        return store, read, started.run_id
+
+    return asyncio.run(scenario())
+
+
+def test_a_crashing_agent_fails_the_run_and_logs_the_cause(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.ERROR, logger="mathlab.orchestrator")
+    store, read, run_id = run_to_end(tmp_path, model=lambda task: Exploding())
+    completed = [e for e in store.read(run_id) if e.type == "run.completed"]
+    assert [e.payload for e in completed] == [
+        {"final_status": "FAILED", "stop_reason": "AGENT_FAILED"}
+    ]
+    assert get_run(read, run_id).status.value == "FAILED"
+    failed = [r for r in caplog.records if "failed in run" in r.getMessage()]
+    assert failed and str(run_id) in failed[0].getMessage()
+    assert failed[0].exc_info is not None and "model backend exploded" in str(failed[0].exc_info[1])
+
+
+def test_a_crashing_orchestrator_ends_the_run_failed_and_logs_the_cause(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def explode(self: Orchestrator, tasks: Any) -> Any:
+        raise RuntimeError("orchestrator bug")
+
+    monkeypatch.setattr(Orchestrator, "execute", explode)
+    caplog.set_level(logging.ERROR, logger="mathlab.api.runs")
+    store, read, run_id = run_to_end(tmp_path)
+    events = store.read(run_id)
+    assert [e.type for e in events] == ["run.completed"]
+    assert events[0].payload == {"final_status": "FAILED", "stop_reason": "INTERNAL_ERROR"}
+    assert get_run(read, run_id).status.value == "FAILED"
+    crashed = [r for r in caplog.records if r.getMessage() == f"run {run_id} crashed"]
+    assert crashed and "orchestrator bug" in str(crashed[0].exc_info[1])  # type: ignore[index]

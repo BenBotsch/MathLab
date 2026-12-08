@@ -113,6 +113,8 @@ class StopReason(Enum):
     AGENT_FAILED = "AGENT_FAILED"
     BACKEND_RESTART = "BACKEND_RESTART"
     """The server stopped while the run was active; it was closed at the next start (F-14.13)."""
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+    """The orchestrator itself raised; the cause is in the server log (F-14.17)."""
 
 
 class BranchPriority(StrEnum):
