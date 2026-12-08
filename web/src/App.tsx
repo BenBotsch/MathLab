@@ -14,6 +14,8 @@ import { StatusCards } from "./components/StatusCards";
 import { Timeline } from "./components/Timeline";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { Workspace } from "./components/Workspace";
+import { DetailLevelSelect } from "./components/DetailLevelSelect";
+import { DetailLevelContext } from "./detailLevel";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
 import { DETAIL_SECTION } from "./proofGraphMenu";
 import {
@@ -75,59 +77,69 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
               }}
             />
           ) : entry?.implemented ? (
-            <Workspace
-              replayAt={state.replay.atSequence}
-              agents={
-                state.view.selectedRunId === null ? (
-                  <Pending zone="Agent Explorer" />
-                ) : (
-                  <AgentExplorer
-                    runId={state.view.selectedRunId}
-                    fetchFn={fetchFn}
-                    at={state.replay.atSequence}
-                  />
-                )
-              }
-              canvas={
-                <RunsPage
-                  fetchFn={fetchFn}
-                  view={state.view}
-                  at={state.replay.atSequence}
-                  dispatch={dispatch}
-                />
-              }
-              inspector={
-                <SelectionInspector
-                  onShowInKnowledgeGraph={() => setPage("knowledge-graph")}
-                  view={state.view}
-                  at={state.replay.atSequence}
-                  fetchFn={fetchFn}
-                  dispatch={dispatch}
-                />
-              }
-              timeline={
-                state.view.selectedRunId === null ? (
-                  <Pending zone="Timeline & Console" />
-                ) : (
-                  <Timeline
-                    runId={state.view.selectedRunId}
-                    fetchFn={fetchFn}
-                    at={state.replay.atSequence}
-                    selectedNodeId={state.view.selectedNodeId}
-                    onSelectNode={(nodeId) =>
-                      dispatch({ kind: "view/select-node", nodeId })
-                    }
-                    onSeek={(sequence) =>
-                      dispatch(
-                        sequence === null
-                          ? { kind: "replay/live" }
-                          : { kind: "replay/seek", sequence },
-                      )
+            <DetailLevelContext.Provider value={state.view.detailLevel}>
+              <Workspace
+                controls={
+                  <DetailLevelSelect
+                    level={state.view.detailLevel}
+                    onChange={(level) =>
+                      dispatch({ kind: "view/detail-level", level })
                     }
                   />
-                )
-              }
-            />
+                }
+                replayAt={state.replay.atSequence}
+                agents={
+                  state.view.selectedRunId === null ? (
+                    <Pending zone="Agent Explorer" />
+                  ) : (
+                    <AgentExplorer
+                      runId={state.view.selectedRunId}
+                      fetchFn={fetchFn}
+                      at={state.replay.atSequence}
+                    />
+                  )
+                }
+                canvas={
+                  <RunsPage
+                    fetchFn={fetchFn}
+                    view={state.view}
+                    at={state.replay.atSequence}
+                    dispatch={dispatch}
+                  />
+                }
+                inspector={
+                  <SelectionInspector
+                    onShowInKnowledgeGraph={() => setPage("knowledge-graph")}
+                    view={state.view}
+                    at={state.replay.atSequence}
+                    fetchFn={fetchFn}
+                    dispatch={dispatch}
+                  />
+                }
+                timeline={
+                  state.view.selectedRunId === null ? (
+                    <Pending zone="Timeline & Console" />
+                  ) : (
+                    <Timeline
+                      runId={state.view.selectedRunId}
+                      fetchFn={fetchFn}
+                      at={state.replay.atSequence}
+                      selectedNodeId={state.view.selectedNodeId}
+                      onSelectNode={(nodeId) =>
+                        dispatch({ kind: "view/select-node", nodeId })
+                      }
+                      onSeek={(sequence) =>
+                        dispatch(
+                          sequence === null
+                            ? { kind: "replay/live" }
+                            : { kind: "replay/seek", sequence },
+                        )
+                      }
+                    />
+                  )
+                }
+              />
+            </DetailLevelContext.Provider>
           ) : (
             <>
               <h2>{entry?.label}</h2>

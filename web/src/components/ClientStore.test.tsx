@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail } from "../api";
+import { DetailLevelContext } from "../detailLevel";
 import { ClientStateProvider, initialState, type ClientState } from "../state";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
@@ -71,5 +72,43 @@ describe("components on the client store (F-15.15)", () => {
       "NOT_FOUND: r1",
       "NOT_FOUND: r1",
     ]);
+  });
+
+  it("open the formalisation in the Inspect detail level (F-15.08)", () => {
+    const created = {
+      problem_id: "p1",
+      title: "Odd sum",
+      mode: "BLIND_REDISCOVERY" as const,
+      max_model_calls: 40,
+      max_tokens: 5000,
+      max_runtime_seconds: 3600,
+      statement_id: "s1",
+      statement_hash: "sha256:abc",
+      lean_code: "theorem t : True",
+    };
+    const store = {
+      ...initialState,
+      server: {
+        ...initialState.server,
+        runs: { r1: { ...detail, created } },
+      },
+    };
+    const formal = (level: "explore" | "inspect") => {
+      cleanup();
+      render(
+        <DetailLevelContext.Provider value={level}>
+          <ClientStateProvider initial={store}>
+            <RunHeader runId="r1" fetchFn={silent} />
+          </ClientStateProvider>
+        </DetailLevelContext.Provider>,
+      );
+      return (
+        screen
+          .getByText("Formalisierung")
+          .closest("details") as HTMLDetailsElement
+      ).open;
+    };
+    expect(formal("explore")).toBe(false);
+    expect(formal("inspect")).toBe(true);
   });
 });

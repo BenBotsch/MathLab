@@ -27,7 +27,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.05 | Statuskarten, Laufzeit und Budgets | `done` | P0 | M1 |
 | F-15.06 | Design Tokens, Hell- und Dunkelmodus | `done` | P0 | M1 |
 | F-15.07 | Responsives Layout | `done` | P1 | M1 |
-| F-15.08 | Adaptive Detailtiefe | `ready` | P1 | M2 |
+| F-15.08 | Adaptive Detailtiefe | `done` | P1 | M2 |
 | F-15.09 | Getrennte Frontend-Zustände | `done` | P0 | M1 |
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
 | F-15.11 | Research Overview | `done` | P0 | M2 |
@@ -145,14 +145,14 @@ Panels klappen bei kleineren Fenstern automatisch ein, der Canvas bleibt nutzbar
 
 ### F-15.08 Adaptive Detailtiefe
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14.3, §1.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/detailLevel.ts` definiert die Stufen Overview, Explore und Inspect; die Stufe liegt als `detailLevel` im View-Slice (`view/detail-level`) und wird über `DetailLevelContext` verteilt. `DetailLevelSelect` sitzt in der Workspace-Toolbar. Overview zeigt Proof-Knoten immer kompakt (Titel, Art, Status), Explore folgt wie bisher dem Zoom, Inspect zeigt die vollständige Knotenkarte und öffnet im Run-Header die Formalisierung mit Lean-Code und Hash. Keine Ansicht wird beim Wechsel ausgehängt, es wird also nur die Darstellungstiefe geändert und keine Information entfernt. Tests: `web/src/App.test.tsx` wählt einen Knoten, setzt die Timeline-Suche und wechselt durch alle Stufen; Auswahl, Suchtext und gedrückter Stufenschalter bleiben erhalten, die Knotenkarte wird in Overview kompakt und in Inspect vollständig. `web/src/state.test.ts` belegt, dass `view/detail-level` nur die Stufe ändert. `web/src/detailLevel.test.ts` prüft die Kompaktregel, `web/src/components/ClientStore.test.tsx` die geöffnete Formalisierung in Inspect. Am 2026-12-08 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (37 Dateien, 412 Tests), `pnpm build` und `pnpm check-pins`, alle ohne Befund. Nicht geprüft: Darstellung in einem echten Browser.
 
 Drei Stufen Overview, Explore und Inspect. Zoom und Kontextwechsel ändern den Detaillierungsgrad, ohne Informationen zu entfernen.
 
-- [ ] Ein Wechsel der Stufe erhält Auswahl und Filter.
+- [x] Ein Wechsel der Stufe erhält Auswahl und Filter.
 
 ### F-15.09 Getrennte Frontend-Zustände
 

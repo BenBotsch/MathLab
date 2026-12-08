@@ -5,6 +5,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
+import { compactNode, useDetailLevel } from "../detailLevel";
 import type { NodeStatus } from "../theme/tokens";
 import { createContext, memo, useContext } from "react";
 import type { FlowNodeData, GraphNodeKind } from "../proofGraph";
@@ -158,13 +159,15 @@ export function ProofNodeCard({
 /**
  * React Flow node type `proof`; switches to the compact form when zoomed out. Memoised, and the
  * zoom subscription yields only a boolean, so pan and zoom re-render a node only when it crosses
- * `COMPACT_ZOOM` (UI §19.2; F-16.09).
+ * `COMPACT_ZOOM` (UI §19.2; F-16.09). The detail level overrides the zoom: Overview is always
+ * compact, Inspect never (F-15.08).
  */
 export const ProofNode = memo(function ProofNode({
   id,
   data,
 }: NodeProps<Node<FlowNodeData>>) {
-  const compact = useStore((s) => s.transform[2] < COMPACT_ZOOM);
+  const zoomedOut = useStore((s) => s.transform[2] < COMPACT_ZOOM);
+  const compact = compactNode(useDetailLevel(), zoomedOut);
   return (
     <>
       <Handle type="target" position={Position.Top} isConnectable={false} />

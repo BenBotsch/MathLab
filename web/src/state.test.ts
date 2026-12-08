@@ -247,3 +247,22 @@ describe("server state of the components (F-15.15)", () => {
     expect(back.view.comparedRunIds).toEqual(["b"]);
   });
 });
+
+describe("detail level (F-15.08)", () => {
+  it("changes only the level and keeps selection and filters", () => {
+    const before = reduce(
+      reduce(reduce(initialState, { kind: "view/select-run", runId: RUN }), {
+        kind: "view/select-node",
+        nodeId: "n1",
+      }),
+      { kind: "view/filters", filters: ["method:induction"] },
+    );
+    const after = reduce(before, {
+      kind: "view/detail-level",
+      level: "inspect",
+    });
+    expect(after.view).toEqual({ ...before.view, detailLevel: "inspect" });
+    expect(after.server).toBe(before.server);
+    expect(after.projection).toBe(before.projection);
+  });
+});

@@ -8,6 +8,7 @@ import {
   type RunDetail,
   type RunStatus,
 } from "../api";
+import { useDetailLevel } from "../detailLevel";
 import { useClientStore } from "../state";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
@@ -67,6 +68,7 @@ export function RunHeader({
 }) {
   const replay = replayAt !== null;
   const { state, dispatch } = useClientStore();
+  const level = useDetailLevel();
   const [sending, setSending] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<CommandType | null>(null);
@@ -202,7 +204,12 @@ export function RunHeader({
         {created?.natural_statement ?? "Keine natürliche Zielaussage."}
       </p>
       {created && (
-        <details className="run-formal">
+        // Inspect opens the formalisation; the user can still toggle it (F-15.08).
+        <details
+          className="run-formal"
+          key={level === "inspect" ? "inspect" : "other"}
+          open={level === "inspect" || undefined}
+        >
           <summary>Formalisierung</summary>
           <pre>
             <code>{created.lean_code}</code>

@@ -24,6 +24,7 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
+import type { DetailLevel } from "./detailLevel";
 import {
   listEvents,
   EVENTS_PAGE,
@@ -59,6 +60,8 @@ export interface ViewState {
   /** Proof node selected in any view; every open view marks it (F-16.06). */
   readonly selectedNodeId: string | null;
   readonly zoom: number;
+  /** Adaptive detail level (F-15.08); changing it keeps selection and filters. */
+  readonly detailLevel: DetailLevel;
   readonly filters: readonly string[];
   /** Runs marked for the proof comparison (F-17.11). */
   readonly comparedRunIds: readonly string[];
@@ -101,6 +104,7 @@ export type ViewAction =
   | { kind: "view/select-run"; runId: string | null }
   | { kind: "view/select-node"; nodeId: string | null }
   | { kind: "view/zoom"; zoom: number }
+  | { kind: "view/detail-level"; level: DetailLevel }
   | { kind: "view/filters"; filters: readonly string[] }
   | { kind: "view/toggle-compared"; runId: string }
   | { kind: "view/panel-width"; panel: string; width: number };
@@ -137,6 +141,7 @@ export const initialState: ClientState = {
     selectedRunId: null,
     selectedNodeId: null,
     zoom: 1,
+    detailLevel: "explore",
     filters: [],
     comparedRunIds: [],
     panelWidths: {},
@@ -252,6 +257,8 @@ export function reduce(state: ClientState, action: ClientAction): ClientState {
       };
     case "view/zoom":
       return { ...state, view: { ...state.view, zoom: action.zoom } };
+    case "view/detail-level":
+      return { ...state, view: { ...state.view, detailLevel: action.level } };
     case "view/filters":
       return { ...state, view: { ...state.view, filters: action.filters } };
     case "view/toggle-compared": {

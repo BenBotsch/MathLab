@@ -35,8 +35,11 @@ export function Workspace({
   canvas,
   inspector,
   timeline,
+  controls = null,
   replayAt = null,
 }: {
+  /** Extra controls at the end of the toolbar, e.g. the detail level (F-15.08). */
+  controls?: ReactNode;
   agents: ReactNode;
   canvas: ReactNode;
   inspector: ReactNode;
@@ -106,6 +109,7 @@ export function Workspace({
           open={layout.timelineOpen}
           onToggle={() => toggle("timelineOpen")}
         />
+        {controls}
       </div>
       {layout.agentOpen && (
         <>

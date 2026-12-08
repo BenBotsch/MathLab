@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
@@ -240,6 +241,52 @@ describe("App", () => {
     const inspector = screen.getByRole("region", { name: "Detail Inspector" });
     await waitFor(() => expect(inspector.textContent).toContain("LEAN_ERROR"));
     expect(row.hasAttribute("data-selected")).toBe(true);
+  });
+
+  it("keeps selection and filters when the detail level changes (F-15.08)", async () => {
+    render(<App fetchFn={backend} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    const node = (await screen.findByText("Nebensatz")).closest(
+      ".react-flow__node",
+    )!;
+    fireEvent.click(node);
+    const search = (
+      await screen.findByRole("form", {
+        name: "Timeline filtern",
+      })
+    ).querySelector('input[type="search"]') as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "Neben" } });
+    const card = () =>
+      screen.getByText("Nebensatz").closest(".proof-node-card")!;
+    const level = (name: string) =>
+      fireEvent.click(
+        within(screen.getByRole("group", { name: "Detailtiefe" })).getByRole(
+          "button",
+          { name: `Detailtiefe ${name}` },
+        ),
+      );
+
+    level("Overview");
+    expect(card().getAttribute("data-compact")).toBe("true");
+    level("Inspect");
+    expect(card().hasAttribute("data-compact")).toBe(false);
+    level("Explore");
+
+    for (const step of ["Overview", "Inspect", "Explore"]) {
+      level(step);
+      expect(
+        screen
+          .getByText("Nebensatz")
+          .closest(".react-flow__node")!
+          .classList.contains("selected"),
+      ).toBe(true);
+      expect(search.isConnected && search.value).toBe("Neben");
+      expect(
+        within(screen.getByRole("group", { name: "Detailtiefe" }))
+          .getByRole("button", { name: `Detailtiefe ${step}` })
+          .getAttribute("aria-pressed"),
+      ).toBe("true");
+    }
   });
 
   it("offers search and filters for graph and timeline once a run is open (UI §14.4)", async () => {
