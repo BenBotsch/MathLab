@@ -156,5 +156,6 @@ Vermerke:
 | --- | --- | --- | --- | --- |
 | Golden List M1 | v1 | own-work | Laufzeit | `benchmarks/golden/m1/`, [ADR-0007](decisions/adr-0007-golden-problemliste-m1.md) |
 | Formalization Tasks | v1 | own-work | Laufzeit | `benchmarks/formalization/tasks-v1.json`, F-03.04 |
+| Special Tests | v1 | own-work | Test | `benchmarks/special/v1/tasks.json`, F-11.05 |
 
 Vermerk: Die Aufgaben sind eigene Formulierungen mathematischer Standardresultate. miniF2F ist ab M2 als Ergänzung vorgesehen (ADR-0007). Die Lizenz jedes Lean-4-Ports wird vor der Aufnahme hier eingetragen.

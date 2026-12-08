@@ -24,7 +24,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.02 | Betriebsmodi durchsetzen | `done` | P0 | M1 |
 | F-11.03 | Golden-Suite-Runner und Regressionsgate | `done` | P0 | M1 |
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
-| F-11.05 | Spezialtests | `ready` | P1 | M2 |
+| F-11.05 | Spezialtests | `done` | P1 | M2 |
 | F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `todo` | P1 | M2 |
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
@@ -124,15 +124,15 @@ Formeln aus ARCH §15, §15.2 und §15.3, unverändert zitiert. Bei Abweichung g
 
 ### F-11.05 Spezialtests
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.03
 - Quelle: ARCH §16.2 (Spezialtests); Benchmarking Testing in ATP in ARCH §2.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `benchmarks/special/v1/tasks.json` enthält je eine Aufgabe mit erwartetem Ergebnis für die neun Kategorien aus ARCH §16.2. `src/mathlab/special_suite.py` lädt die Suite (fehlende Kategorie oder doppelte ID wird abgelehnt) und prüft jede Aufgabe mit `probe` gegen das zuständige Subsystem: Sonderfälle der Widerlegung (falsche Aussage, vorhandenes Gegenbeispiel), Treueprüfung der Formalisierung (fehlende Voraussetzung), Mehrdeutigkeitssperre vor der Formalisierung, Diversitätsmaß alternativer Beweise, Modusregeln für Referenzlösungen, Fingerprint-Äquivalenz (ähnlich, aber nicht äquivalent), problemunabhängiger Schlüssel des Prüfcaches (Wiederverwendung über Probleme) und Suchbudget-Controller (erschöpftes Budget führt zu `STOP`). Gegenproben ohne die jeweilige Falle liefern ein anderes Ergebnis, die Prüfungen unterscheiden also. Für die falsche Aussage prüft `attack` vier Angriffsbeweise (`sorry`, `positivity`, `nlinarith`, ein Scheinbeweis) mit dem echten Lean-Prüfer: keiner wird akzeptiert. `REFUTED` erlaubt keinen weiteren Übergang. `tests/test_special_suite.py`: 13 Tests mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` bestanden. `ruff format`, `ruff check` und `mypy src` ohne Befund in den geänderten Dateien, `pytest` 1864 bestanden, 117 übersprungen. Lizenzinventar um den eigenen Datensatz ergänzt. Annahme: Die Kategorien prüfen die zuständigen Bausteine einzeln, ein vollständiger Agentenlauf pro Spezialaufgabe ist nicht Teil dieses Features.
 
 Testaufgaben für falsche Aussagen, fehlende Voraussetzungen, mehrdeutige Texte, vorhandene Gegenbeispiele, alternative Beweise, verborgene Referenzlösungen, ähnliche aber nicht äquivalente Theoreme, problemübergreifendes Wiederverwenden und unvorhergesehene Suchbudgets.
 
-- [ ] Jede der neun Kategorien hat mindestens eine Aufgabe mit erwartetem Ergebnis.
-- [ ] Eine falsche Aussage endet nie als `FORMALLY_VERIFIED`.
+- [x] Jede der neun Kategorien hat mindestens eine Aufgabe mit erwartetem Ergebnis.
+- [x] Eine falsche Aussage endet nie als `FORMALLY_VERIFIED`.
 
 ### F-11.06 Externe Benchmarks miniF2F, ProofNet und PutnamBench
 
