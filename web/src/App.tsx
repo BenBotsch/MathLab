@@ -2,6 +2,7 @@ import { useEffect, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
 import { AgentsPage } from "./components/AgentsPage";
+import { ExperimentExplorer } from "./components/ExperimentExplorer";
 import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
@@ -62,6 +63,8 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
                 setPage(DEFAULT_PAGE);
               }}
             />
+          ) : page === "experiments" ? (
+            <ExperimentExplorer fetchFn={fetchFn} />
           ) : page === "agents" ? (
             <AgentsPage fetchFn={fetchFn} />
           ) : page === "proof-explorer" ? (

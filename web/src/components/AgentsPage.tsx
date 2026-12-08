@@ -1,30 +1,12 @@
-import { useEffect, useState } from "react";
-import { listRuns } from "../api";
+import { useMemo } from "react";
 import {
   AGENT_STATUS_LABEL,
   agentTree,
   foldAgents,
   queuedTasks,
   waitSeconds,
-  type AgentRow,
-  type QueuedTask,
 } from "../agents";
-import { loadProjection } from "../state";
-
-interface RunAgents {
-  readonly runId: string;
-  readonly rows: readonly AgentRow[];
-}
-
-type Loaded =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | {
-      kind: "loaded";
-      runs: readonly RunAgents[];
-      queue: readonly QueuedTask[];
-      failedRuns: readonly string[];
-    };
+import { useAllRuns } from "../allRuns";
 
 /**
  * Agent Explorer page across runs (UI §2.1, §2.2; ARCH §14.1; F-18.07): the agent hierarchy of
@@ -38,50 +20,23 @@ export function AgentsPage({
   fetchFn?: typeof fetch;
   now?: () => number;
 }) {
-  const [state, setState] = useState<Loaded>({ kind: "loading" });
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      try {
-        const { runs } = await listRuns(fetchFn);
-        const results = await Promise.all(
-          runs.map(async ({ run_id }) => {
-            try {
-              const { events } = await loadProjection(run_id, fetchFn);
-              return { runId: run_id, events };
-            } catch {
-              return { runId: run_id, events: null };
-            }
-          }),
-        );
-        if (!active) return;
-        setState({
-          kind: "loaded",
-          runs: results.flatMap(({ runId, events }) =>
-            events === null
-              ? []
-              : [{ runId, rows: agentTree(foldAgents(events)) }],
-          ),
-          queue: results.flatMap(({ events }) =>
-            events === null ? [] : queuedTasks(events),
-          ),
-          failedRuns: results
-            .filter(({ events }) => events === null)
-            .map(({ runId }) => runId),
-        });
-      } catch {
-        if (active) setState({ kind: "failed" });
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
-
+  const state = useAllRuns(fetchFn);
+  const runs = useMemo(
+    () =>
+      state.kind === "loaded"
+        ? state.runs.map(({ runId, events }) => ({
+            runId,
+            rows: agentTree(foldAgents(events)),
+            queue: queuedTasks(events),
+          }))
+        : [],
+    [state],
+  );
   if (state.kind === "loading") return <p role="status">Agenten laden …</p>;
   if (state.kind === "failed")
     return <p role="alert">Runs konnten nicht geladen werden.</p>;
   const at = now();
+  const queue = runs.flatMap((r) => r.queue);
   return (
     <section className="agents-page" aria-label="Agents">
       <h2>Agents</h2>
@@ -92,7 +47,7 @@ export function AgentsPage({
       )}
       <section aria-label="Warteschlangen">
         <h3>Warteschlangen</h3>
-        {state.queue.length === 0 ? (
+        {queue.length === 0 ? (
           <p>Keine wartenden Aufträge.</p>
         ) : (
           <table>
@@ -106,7 +61,7 @@ export function AgentsPage({
               </tr>
             </thead>
             <tbody>
-              {[...state.queue]
+              {[...queue]
                 .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
                 .map((task) => {
                   const wait = waitSeconds(task, at);
@@ -127,7 +82,7 @@ export function AgentsPage({
           </table>
         )}
       </section>
-      {state.runs.map(({ runId, rows }) => (
+      {runs.map(({ runId, rows }) => (
         <section key={runId} aria-label={`Agenten von ${runId}`}>
           <h3>{runId}</h3>
           {rows.length === 0 ? (

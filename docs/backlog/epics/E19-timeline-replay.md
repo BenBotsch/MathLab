@@ -29,7 +29,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.07 | Schreibgeschützter Replay-Modus | `done` | P0 | M1 |
 | F-19.08 | Fork from Here | `done` | P1 | M2 |
 | F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
-| F-19.10 | Experiment Explorer | `ready` | P1 | M2 |
+| F-19.10 | Experiment Explorer | `done` | P1 | M2 |
 | F-19.11 | Fork mit Suchzustand der Quelle | `todo` | P1 | M2 |
 
 ## Features
@@ -137,14 +137,14 @@ Tests vergleichen den UI-Zustand aus Snapshot plus Eventfolge mit dem Live-Zusta
 
 ### F-19.10 Experiment Explorer
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.01, F-14.02
 - Quelle: ARCH §14.1 (Experiment Explorer)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/experiments.test.tsx` (Faltung, Suche, Explorer findet `att-1` per ID und zeigt Start, Setup mit Modell, Prompt-Version und Seed, Taktiken, Werkzeuge, Fehlerklasse und Ergebnis, fehlende Werte als „nicht erfasst“). `pnpm format:check`, `pnpm typecheck`, `pnpm exec vitest run` (42 Dateien, 453 Tests), `pnpm build`, `pnpm check-pins` grün.
 
 Durchsuchbare Ansicht aller ProofAttempts und Experimente mit Prompt, Werkzeugen, Fehlern und Ergebnissen über Runs hinweg.
 
-- [ ] Ein Versuch lässt sich über seine ID finden und mit allen Pflichtfeldern aus F-09.02 anzeigen.
+- [x] Ein Versuch lässt sich über seine ID finden und mit allen Pflichtfeldern aus F-09.02 anzeigen.
 
 ### F-19.11 Fork mit Suchzustand der Quelle
 
