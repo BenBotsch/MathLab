@@ -48,6 +48,7 @@ from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.repair import Response, decide
+from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "tactic-generator-v1"
@@ -253,7 +254,7 @@ class TacticGenerator:
                 progress.pending = (step_id, proof)
             step_id, proof = progress.pending
             await ctx.checkpoint()
-            with ctx.tool(Tool.LEAN_VERIFY):
+            with bound_span_attributes(proof_node_id=str(node)), ctx.tool(Tool.LEAN_VERIFY):
                 response = await self._verifier.verify(
                     VerifyRequest(
                         statement_id=data.statement_id,
@@ -278,6 +279,7 @@ class TacticGenerator:
                             # A lemma is identified by its node (F-08.14), a step by its id.
                             "step_id": str(node if data.kind is ObligationKind.LEMMA else step_id),
                             "proof_code": proof,
+                            "proof_node_id": str(node),
                         },
                     )
                 )

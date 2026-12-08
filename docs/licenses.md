@@ -38,6 +38,8 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `mypy` | 2.4.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy/) |
 | `mypy-extensions` | 1.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy-extensions/) |
 | `opentelemetry-api` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-api/) |
+| `opentelemetry-sdk` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-sdk/) |
+| `opentelemetry-semantic-conventions` | 0.66b2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-semantic-conventions/) |
 | `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/packaging/) |
 | `pathspec` | 1.1.1 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/pathspec/) |
 | `pluggy` | 1.7.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pluggy/) |

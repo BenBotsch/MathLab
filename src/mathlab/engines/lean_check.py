@@ -110,6 +110,7 @@ from mathlab.core.contracts import (
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.failures import FailureClass
 from mathlab.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
+from mathlab.tracing import span
 
 IMAGE = "mathlab-lean:latest"
 LEAN_VERSION = "v4.36.0"
@@ -610,8 +611,26 @@ class LeanChecker:
         return outcome.response, outcome.axioms
 
     async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
-        """Like ``verify``, plus source, raw output and settings for the archive (F-04.07)."""
-        return await call_engine(asyncio.to_thread(self._run, request, ctx), ctx)
+        """Like ``verify``, plus source, raw output and settings for the archive (F-04.07).
+
+        Each call is the span ``lean.check`` with duration, result and the bound
+        ``proof_node_id`` (F-23.02).
+        """
+        with span(
+            "lean.check",
+            **{"lean.version": self._info.version, "statement_id": str(request.statement_id)},
+        ) as current:
+            outcome = await call_engine(asyncio.to_thread(self._run, request, ctx), ctx)
+            response = outcome.response
+            passed = (
+                response.valid_steps > 0
+                and response.invalid_steps == 0
+                and response.unresolved_goals == 0
+            )
+            current.set_attribute("lean.result", "passed" if passed else "failed")
+            current.set_attribute("lean.invalid_steps", response.invalid_steps)
+            current.set_attribute("lean.unresolved_goals", response.unresolved_goals)
+            return outcome
 
     def _run(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         target = None if self._targets is None else self._targets(request.statement_id)

@@ -87,7 +87,7 @@ from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.events import EventDraft
-from mathlab.tracing import bound_trace, current_trace_id
+from mathlab.tracing import bound_trace, current_trace_id, span
 
 log = logging.getLogger(__name__)
 
@@ -225,7 +225,14 @@ class AgentContext:
         )
         ok = False
         try:
-            yield
+            # Parameters stay in the event log; the span names only the call (F-23.02).
+            with span(
+                f"tool.{tool.value}",
+                agent_id=str(agent_id),
+                execution_id=str(self.execution_id),
+                call_id=str(call_id),
+            ):
+                yield
             ok = True
         finally:
             self._orchestrator._emit(

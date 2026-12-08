@@ -102,6 +102,7 @@ from mathlab.tactic_generator import (
     fingerprint,
     record_check_usage,
 )
+from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
 STRATEGY = "proof-search"
@@ -291,7 +292,10 @@ class SearchAgent:
             current = search.current
             assert current is not None
             await ctx.checkpoint()
-            with ctx.tool(Tool.LEAN_VERIFY):
+            with (
+                bound_span_attributes(proof_node_id=str(current.node_id)),
+                ctx.tool(Tool.LEAN_VERIFY),
+            ):
                 response = await self._verifier.verify(
                     VerifyRequest(
                         statement_id=self.target.statement_id,
@@ -306,7 +310,7 @@ class SearchAgent:
             if accepted(response):
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
-                ctx.hand_back(self._verification(task, step_id, proof))
+                ctx.hand_back(self._verification(task, step_id, proof, current.node_id))
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
@@ -367,7 +371,9 @@ class SearchAgent:
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
                 step_id = steps[result.winner.index]
-                ctx.hand_back(self._verification(task, step_id, result.winner.proof))
+                ctx.hand_back(
+                    self._verification(task, step_id, result.winner.proof, current.node_id)
+                )
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
@@ -409,7 +415,7 @@ class SearchAgent:
             self._discover(lemmas, task, ctx)
             search.proposals += 1
         await ctx.checkpoint()
-        with ctx.tool(Tool.LEAN_VERIFY):
+        with bound_span_attributes(proof_node_id=str(current.node_id)), ctx.tool(Tool.LEAN_VERIFY):
             response = await self._verifier.verify(
                 VerifyRequest(
                     statement_id=self.target.statement_id,
@@ -476,6 +482,7 @@ class SearchAgent:
                         "lean_statement": target.lean_code,
                         "attempt_id": str(self.target.attempt_id),
                         "step_id": str(node),
+                        "proof_node_id": str(node),
                         "proof_code": lemma.proof,
                         "kind": "LEMMA",
                     },
@@ -609,7 +616,7 @@ class SearchAgent:
             prompt += LEMMA_HINT
         return prompt
 
-    def _verification(self, task: AgentTask, step_id: UUID, proof: str) -> AgentTask:
+    def _verification(self, task: AgentTask, step_id: UUID, proof: str, node: UUID) -> AgentTask:
         return AgentTask(
             task_id=f"{task.task_id}-verify-{step_id}",
             agent_id=VERIFICATION_AGENT,
@@ -621,6 +628,7 @@ class SearchAgent:
                 "attempt_id": str(self.target.attempt_id),
                 "step_id": str(step_id),
                 "proof_code": proof,
+                "proof_node_id": str(node),
             },
         )
 

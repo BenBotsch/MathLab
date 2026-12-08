@@ -73,7 +73,12 @@ from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.profiles import PostgresProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
-from mathlab.tracing import JsonLogFormatter, TraceIdFilter
+from mathlab.tracing import (
+    JsonLogFormatter,
+    TraceIdFilter,
+    configure_spans,
+    exporter_from_env,
+)
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -316,6 +321,9 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     args = parse_args(argv)
     source = os.environ if env is None else env
     configure_logging(source)
+    exporter = exporter_from_env(source)
+    if exporter is not None:
+        configure_spans(exporter)
     config = ServerConfig.from_env(source)
     if args.host != DEFAULT_HOST:
         log.warning("binding to %s; the API has no authentication yet", args.host)

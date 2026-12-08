@@ -185,7 +185,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §16.3 | Commands | F-14.04 |  |
 | §16.4 | API-Entwurf (illustrativ) | F-02.07, F-02.09, F-14.01, F-14.02, F-14.03, F-14.06, F-14.08 |  |
 | §17 | Tracing, Observability und Persistenz | keine | Oberabschnitt, siehe Unterabschnitte |
-| §17.1 | Zwei unterschiedliche Tracing-Dimensionen | F-18.05, F-23.02, F-23.03, F-23.04 |  |
+| §17.1 | Zwei unterschiedliche Tracing-Dimensionen | F-18.05, F-23.02, F-23.03, F-23.04, F-23.06 |  |
 | §17.2 | Persistenzprinzipien | F-02.03, F-02.04, F-02.06, F-02.07, F-14.03, F-14.06 |  |
 | §18 | Performance, Sicherheit und Zuverlässigkeit | keine | Oberabschnitt, siehe Unterabschnitte |
 | §18.1 | Große Graphen | F-16.05, F-16.09 |  |

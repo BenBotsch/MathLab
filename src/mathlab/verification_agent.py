@@ -37,6 +37,7 @@ from mathlab.engines.obligations import ObligationKind, ProofObligation, check_o
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.storage.artifacts import ArtifactStore
+from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
 
@@ -54,6 +55,8 @@ class VerificationInput(BaseModel):
     attempt_id: UUID | None = None
     kind: ObligationKind = ObligationKind.STEP
     state_after_fingerprint: str | None = Field(default=None, min_length=1)
+    proof_node_id: UUID | None = None
+    """Goal node of the checked proof; only labels the Lean span (F-23.02)."""
 
 
 class VerificationAgent:
@@ -99,7 +102,11 @@ class VerificationAgent:
             state_after_fingerprint=data.state_after_fingerprint,
         )
         await ctx.checkpoint()
-        with ctx.tool(Tool.LEAN_VERIFY, kind=data.kind.value):
+        node = None if data.proof_node_id is None else str(data.proof_node_id)
+        with (
+            bound_span_attributes(proof_node_id=node),
+            ctx.tool(Tool.LEAN_VERIFY, kind=data.kind.value),
+        ):
             outcome = await check_obligation(
                 self._lemma_checker if data.kind is ObligationKind.LEMMA else self._checker,
                 self._store,

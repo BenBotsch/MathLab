@@ -21,10 +21,11 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-23.01 | Trace-ID-Propagation | `done` | P0 | M1 |
-| F-23.02 | OpenTelemetry-Spans | `ready` | P1 | M2 |
-| F-23.03 | Langfuse-Anbindung | `todo` | P2 | M2 |
-| F-23.04 | Verknüpfung technischer und mathematischer Traces | `todo` | P1 | M2 |
+| F-23.02 | OpenTelemetry-Spans | `done` | P1 | M2 |
+| F-23.03 | Langfuse-Anbindung | `ready` | P2 | M2 |
+| F-23.04 | Verknüpfung technischer und mathematischer Traces | `ready` | P1 | M2 |
 | F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
+| F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `todo` | P1 | M2 |
 
 ## Features
 
@@ -41,18 +42,18 @@ Eine Trace-ID entsteht beim Kommando oder Run-Start und wird über API, Bus, Orc
 
 ### F-23.02 OpenTelemetry-Spans
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.01
 - Quelle: UI §17.1, §19; ARCH §17.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neue Abhängigkeit `opentelemetry-sdk` 1.45.2 (mit `opentelemetry-semantic-conventions`, beide Apache-2.0, im Lizenzinventar). `src/mathlab/tracing.py`: `span(name, **attrs)` öffnet einen Span mit gebundener Trace-ID (`mathlab.trace_id`) und den mit `bound_span_attributes` gebundenen Attributen; eine Exception setzt Status `ERROR` und `error.type` (nur der Typ, keine Nachricht). `configure_spans(exporter)` installiert den Provider, ohne ihn ist die OTel-API ein No-op. `MATHLAB_OTEL_EXPORTER=console` aktiviert im Server den Konsolen-Export. Spans: `lean.check` in `LeanChecker.check_outcome` mit `lean.result` (`passed`/`failed`), `lean.invalid_steps`, `lean.unresolved_goals`, `lean.version`, `statement_id`; `tool.<name>` in `AgentContext.tool` mit `agent_id`, `execution_id`, `call_id`; `http.request` in der API-Middleware mit Methode, Routenvorlage und Statuscode. Tactic Generator, Search Agent und Verification Agent binden die `proof_node_id` des geprüften Knotens; Verifikationsaufträge tragen sie dafür als optionales Feld `proof_node_id`. `tests/test_otel_spans.py`: Odd-Sum-Run über `POST /runs`, jeder Lean-Aufruf ist ein `lean.check`-Span mit Dauer, Ergebnis, `proof_node_id` aus `proof.goal.created` und Trace-ID, Kind von `tool.lean.verify`; fehlgeschlagener Aufruf als `ERROR`; Bindung nur im Block; Exporter aus der Umgebung; echter Lean-Aufruf mit Image. `ruff format --check`, `ruff check`, `mypy` (strict), `openapi --check`, `schema_compat` (0 inkompatibel) grün, `pytest` mit Lean-Image 1914 bestanden, 74 übersprungen (SymPy-Image, Postgres, Claude-CLI). Queuezeiten, Retries und Agentenläufe als eigene Spans sind in F-23.06 ausgelagert.
 
 Spans für Agenten-Calls, Toolaufträge, Queuezeiten, API-Aufrufe, Retries und Fehler mit OTel-Export.
 
-- [ ] Ein Lean-Aufruf erscheint als Span mit Dauer, Ergebnis und `proof_node_id`.
+- [x] Ein Lean-Aufruf erscheint als Span mit Dauer, Ergebnis und `proof_node_id`.
 
 ### F-23.03 Langfuse-Anbindung
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-23.02, F-07.01
 - Quelle: UI §17.1, §19; ARCH §17.1
 - Bearbeiter: offen · Nachweise: offen
@@ -63,7 +64,7 @@ Optionale Anbindung für Agenten-, Session-, Graph- und Timeline-Ansichten von L
 
 ### F-23.04 Verknüpfung technischer und mathematischer Traces
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.02, F-09.01
 - Quelle: UI §17.1, §21 (Epic UI-05)
 - Bearbeiter: offen · Nachweise: offen
@@ -87,3 +88,14 @@ JSON-Logs mit Trace-ID sowie Erfassung von CPU, GPU, Speicher, Token und Modellk
 
 - [x] Run-Kennzahlen aus F-09.05 beziehen Ressourcen und Kosten aus dieser Erfassung.
 - [x] Ein Test prüft, dass ein bekanntes Test-Secret nicht in Logs erscheint.
+
+### F-23.06 Spans für Agentenläufe, Queuezeiten und Retries
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-23.02
+- Quelle: UI §17.1, §19; ARCH §17.1
+- Bearbeiter: offen · Nachweise: offen
+
+F-23.02 erfasst API-Anfragen, Toolaufrufe und Lean-Prüfungen. Es fehlen Spans für den Lauf eines Agenten vom Start bis zum Ergebnis, für die Wartezeit eines Auftrags in der Queue des Orchestrators und für Wiederholungen nach Fehlern, jeweils mit Versuchszähler.
+
+- [ ] Ein wiederholter Agentenauftrag erscheint als Span mit Queuezeit und je einem Kind-Span pro Versuch.
