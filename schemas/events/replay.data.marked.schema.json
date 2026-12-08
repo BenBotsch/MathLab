@@ -1,0 +1,129 @@
+{
+  "$defs": {
+    "VerificationStatus": {
+      "description": "Outcome of a trusted proof checker for one artifact (UI §1.3).",
+      "enum": [
+        "VERIFIED",
+        "OPEN",
+        "REJECTED"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A finished attempt was marked for later training runs (ARCH §7.4 step 5; F-12.08).\n\nMarking stores no data and trains nothing; it records which attempt a later, separate\ntraining run may read, with the versions and context of the attempt. ``verification_status``\nis copied from the checker's verdict, so an unverified attempt stays marked as unverified.\n``sft_eligible`` is ``True`` only for ``VERIFIED``: unverified attempts are kept for\npreference or negative examples but never become supervised training targets.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "agent_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent Version"
+    },
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "marker": {
+      "minLength": 1,
+      "title": "Marker",
+      "type": "string"
+    },
+    "model_name": {
+      "minLength": 1,
+      "title": "Model Name",
+      "type": "string"
+    },
+    "model_version": {
+      "minLength": 1,
+      "title": "Model Version",
+      "type": "string"
+    },
+    "problem_class": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Problem Class"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "prompt_version": {
+      "minLength": 1,
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "sft_eligible": {
+      "title": "Sft Eligible",
+      "type": "boolean"
+    },
+    "strategy_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Strategy Id"
+    },
+    "verification_result_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verification Result Id"
+    },
+    "verification_status": {
+      "$ref": "#/$defs/VerificationStatus"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "marker",
+    "agent_id",
+    "model_name",
+    "model_version",
+    "prompt_version",
+    "problem_id",
+    "formal_statement_id",
+    "verification_status",
+    "sft_eligible"
+  ],
+  "title": "ReplayDataMarked",
+  "type": "object",
+  "x-schema-version": 1
+}

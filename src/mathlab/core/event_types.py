@@ -53,7 +53,7 @@ from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.profile import ProfileRef
 from mathlab.core.provenance import LibraryReference, SourceKind, SourceRef
 from mathlab.core.run import BranchPriority, OperatingMode, RunStatus, StopReason, WorkflowStep
-from mathlab.core.status import AgentStatus
+from mathlab.core.status import AgentStatus, VerificationStatus
 
 
 class Payload(BaseModel):
@@ -269,6 +269,40 @@ class ProofAttemptFinished(Payload):
     novelty: float | None = Field(default=None, ge=0, le=1)
     estimated_solvability: float | None = Field(default=None, ge=0, le=1)
     next_actions: tuple[str, ...] = ()
+
+
+class ReplayDataMarked(Payload):
+    """A finished attempt was marked for later training runs (ARCH §7.4 step 5; F-12.08).
+
+    Marking stores no data and trains nothing; it records which attempt a later, separate
+    training run may read, with the versions and context of the attempt. ``verification_status``
+    is copied from the checker's verdict, so an unverified attempt stays marked as unverified.
+    ``sft_eligible`` is ``True`` only for ``VERIFIED``: unverified attempts are kept for
+    preference or negative examples but never become supervised training targets.
+    """
+
+    attempt_id: UUID
+    marker: str = Field(min_length=1)
+    """Name and version of the marking rule, e.g. ``replay-marker/1``."""
+    agent_id: str = Field(min_length=1)
+    agent_version: str | None = None
+    model_name: str = Field(min_length=1)
+    model_version: str = Field(min_length=1)
+    prompt_version: str = Field(min_length=1)
+    strategy_id: str | None = None
+    problem_id: UUID
+    problem_class: str | None = None
+    """Domain of the latest ``problem.classified``; ``None`` if the problem is unclassified."""
+    formal_statement_id: UUID
+    verification_status: VerificationStatus
+    verification_result_id: UUID | None = None
+    sft_eligible: bool
+
+    @model_validator(mode="after")
+    def _only_verified_for_sft(self) -> "ReplayDataMarked":
+        if self.sft_eligible and self.verification_status is not VerificationStatus.VERIFIED:
+            raise ValueError("only verified attempts are eligible for supervised training")
+        return self
 
 
 class ProofBranchCreated(Payload):
@@ -987,6 +1021,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "strategy.selected": StrategySelected,
     "proof.attempt.started": ProofAttemptStarted,
     "proof.attempt.finished": ProofAttemptFinished,
+    "replay.data.marked": ReplayDataMarked,
     "proof.branch.created": ProofBranchCreated,
     "proof.goal.created": ProofGoalCreated,
     "proof.node.assessed": ProofNodeAssessed,

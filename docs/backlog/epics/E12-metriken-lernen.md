@@ -26,8 +26,8 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `ready` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `todo` | P1 | M4 |
 | F-12.06 | Taktikbasierte Lernsignale | `todo` | P1 | M4 |
-| F-12.07 | Replay Buffer | `todo` | P1 | M4 |
-| F-12.08 | Replay-Daten markieren | `ready` | P1 | M2 |
+| F-12.07 | Replay Buffer | `ready` | P1 | M4 |
+| F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
 | F-12.09 | Lernstufen SFT, Preference Learning und RL | `todo` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
@@ -119,7 +119,7 @@ Lean-Feedback pro Taktik als dichteres Signal statt nur Endergebnis.
 
 ### F-12.07 Replay Buffer
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.08
 - Quelle: ARCH §19 (Phase 4), §10.4 (Stufe 4)
 - Bearbeiter: offen · Nachweise: offen
@@ -130,15 +130,15 @@ Versionierter Datensatz aus markierten Versuchen mit DVC, getrennt nach Problemf
 
 ### F-12.08 Replay-Daten markieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.01
 - Quelle: ARCH §7.4 (Schritt 5)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/replay_marks.py` erzeugt pro beendetem Versuch ein Event `replay.data.marked` mit Markerversion, Agent-, Modell- und Promptversion, Strategie, Problem, Problemklasse, formaler Aussage und Verifikationsstatus. `sft_eligible` ist nur bei `VERIFIED` zulässig, der Payload-Validator lehnt alles andere ab. Das Modul importiert keine Trainingsbibliotheken. `tests/test_replay_marks.py` (6 Tests) und `tests/core/test_event_types.py` grün. `ruff format`, `ruff check`, `mypy src` ohne Befund, `pytest` 1836 bestanden, 116 übersprungen, ein einmaliger Fehlschlag in `test_lean_independent.py` lief isoliert grün. `schema_compat`: 0 inkompatible Änderungen.
 
 Workflow D markiert geeignete Versuche für spätere Trainingsläufe. Es findet kein Training im Produktivbetrieb statt.
 
-- [ ] Markierungen enthalten Version, Kontext und Verifikationsstatus.
-- [ ] Unverifizierte Ergebnisse werden als solche markiert und sind von SFT-Daten ausgeschlossen.
+- [x] Markierungen enthalten Version, Kontext und Verifikationsstatus.
+- [x] Unverifizierte Ergebnisse werden als solche markiert und sind von SFT-Daten ausgeschlossen.
 
 ### F-12.09 Lernstufen SFT, Preference Learning und RL
 

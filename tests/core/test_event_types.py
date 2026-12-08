@@ -181,6 +181,18 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         UUID(U + "03"), problem_id=U + "01", formal_statement_id=U + "02"
     ),
     "proof.attempt.finished": attempt_finished(UUID(U + "03")),
+    "replay.data.marked": {
+        "attempt_id": U + "03",
+        "marker": "replay-marker/1",
+        "agent_id": "search",
+        "model_name": "m",
+        "model_version": "1",
+        "prompt_version": "p1",
+        "problem_id": U + "01",
+        "formal_statement_id": U + "02",
+        "verification_status": "OPEN",
+        "sft_eligible": False,
+    },
     "proof.branch.created": {"branch_id": U + "04"},
     "proof.goal.created": {"proof_node_id": U + "05", "goal": "n + 0 = n"},
     "proof.expansion.created": {
@@ -367,6 +379,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 
 
 EXTENSIONS = [
+    "replay.data.marked",  # F-12.08, replay marker per attempt
     "proof.attempt.finished",  # F-09.01, rebuilds an ARCH §9.1 attempt
     "agent.result.reported",  # F-07.02, logs an ARCH §6.3 agent message
     "counterexample.checked",  # F-05.07, exact re-check of ARCH §7.5
