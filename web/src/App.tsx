@@ -10,6 +10,7 @@ import { MetricsDashboard } from "./components/MetricsDashboard";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
 import { ProofComparison } from "./components/ProofComparison";
+import { ProblemExplorer } from "./components/ProblemExplorer";
 import { ProofExplorer } from "./components/ProofExplorer";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
@@ -68,6 +69,8 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
             <ExperimentExplorer fetchFn={fetchFn} />
           ) : page === "agents" ? (
             <AgentsPage fetchFn={fetchFn} />
+          ) : page === "problems" ? (
+            <ProblemExplorer fetchFn={fetchFn} />
           ) : page === "proof-explorer" ? (
             <ProofExplorer fetchFn={fetchFn} />
           ) : page === "knowledge-graph" ? (

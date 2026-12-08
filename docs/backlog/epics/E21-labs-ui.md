@@ -28,7 +28,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
-| F-21.09 | Problem Explorer | `ready` | P1 | M2 |
+| F-21.09 | Problem Explorer | `done` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
@@ -128,14 +128,14 @@ Liste versionierter Reports mit Vorschau und Export in Markdown, LaTeX, PDF und 
 
 ### F-21.09 Problem Explorer
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.01, F-03.06, F-15.02
 - Quelle: ARCH §14.1 (Problem Explorer); UI §2.2 (Problems)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Seite „Problems“ (`web/src/components/ProblemExplorer.tsx`, Navigation implementiert). `foldProblems` in `web/src/problems.ts` liest `problem.created` aus dem Problem-Stream und verbindet Klassifikation (`problem.classified`, die letzte zählt), Varianten (`problem.variant.created`), `problem.formalized` und die Runs mit ihrer bestätigten Zielaussage und ihrem Hash aus `run.created`. Das Detail zeigt Original (aus dem Artefakt, nur als Text, ohne Eingabefeld) und formale Zielaussage mit Hash nebeneinander, dazu Klassifikation, Varianten und Runs. Neue Probleme werden über `POST /problems` (`importProblem`) importiert und erscheinen danach in der Liste; eine Zielaussage wird dabei nicht bestätigt. Ohne Backend-Änderung. `web/src/problems.test.tsx` (4 Tests). `pnpm format:check`, `pnpm typecheck`, `pnpm exec vitest run` (473 bestanden), `pnpm build` und `pnpm check-pins` ohne Befund.
 
 Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Klassifikation, Varianten und zugehörigen Runs. Neue Probleme werden hier importiert.
 
-- [ ] Original und formale Aussage sind nebeneinander sichtbar, die Originalaussage ist nicht editierbar.
+- [x] Original und formale Aussage sind nebeneinander sichtbar, die Originalaussage ist nicht editierbar.
 
 ### F-21.10 Parameterstudien und Gegenbeispiele
 

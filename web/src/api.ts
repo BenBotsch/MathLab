@@ -581,3 +581,27 @@ export function getOverview(
 ): Promise<OverviewResponse> {
   return call(fetchFn, "GET", "/overview");
 }
+
+/** Body of `POST /problems` (`ImportProblemRequest`, F-03.01). */
+export interface ImportProblemRequest {
+  format: "TEXT" | "LATEX" | "LEAN";
+  content: string;
+  title: string;
+  informal_statement?: string | null;
+  source?: string | null;
+}
+
+/** `ImportedProblem`: the problem gets no confirmed target until its fidelity is checked. */
+export interface ImportedProblem {
+  problem_id: string;
+  stream_id: string;
+  event_id: string;
+  original: string;
+}
+
+export function importProblem(
+  body: ImportProblemRequest,
+  fetchFn: typeof fetch = fetch,
+): Promise<ImportedProblem> {
+  return call(fetchFn, "POST", "/problems", body);
+}

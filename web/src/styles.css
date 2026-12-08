@@ -1139,3 +1139,17 @@ th {
 .estimate-point {
   fill: var(--color-primary);
 }
+
+/* Problem Explorer: original and formal statement side by side (F-21.09). */
+.problem-statements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.problem-text {
+  white-space: pre-wrap;
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--size-radius);
+  padding: var(--space-2);
+}
