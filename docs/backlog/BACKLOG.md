@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-334 Features in 26 Epics. Erledigt sind 221 von 334.
+334 Features in 26 Epics. Erledigt sind 222 von 334.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 85 |
-| `ready` | 27 |
+| `ready` | 26 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 221 |
+| `done` | 222 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -39,7 +39,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 7 | 3 | `in-progress` | 19/23 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 8 | 5 | `in-progress` | 12/21 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
-| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 10/14 |
+| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 11/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 6/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 0 | `done` | 11/11 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 14 | 0 | `in-progress` | 16/17 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-17.07](epics/E17-inspector.md#f-1707-alternative-fortsetzungen-und-methoden) | Alternative Fortsetzungen und Methoden | P1 | M2 |
 | [F-21.07](epics/E21-labs-ui.md#f-2107-metrik-dashboards) | Metrik-Dashboards | P1 | M2 |
 | [F-21.09](epics/E21-labs-ui.md#f-2109-problem-explorer) | Problem Explorer | P1 | M2 |
 | [F-23.02](epics/E23-observability.md#f-2302-opentelemetry-spans) | OpenTelemetry-Spans | P1 | M2 |

@@ -267,3 +267,91 @@ export function stateDiff(
     fingerprintAfter: result?.fingerprint ?? null,
   };
 }
+
+/** One known alternative: another expansion of the same goal (UI §7.1 point 9; F-17.07). */
+export interface Alternative {
+  readonly expansionId: string;
+  readonly method: string | null;
+  readonly tactic: string;
+  readonly sequence: number;
+  readonly check: StepCheck;
+}
+
+/**
+ * Alternatives of a node, grouped by verification status. For a goal these are all expansions of
+ * that goal; for an expansion the other expansions of the same goal.
+ * The status comes only from `proof.step.verified` with a `verification_result_id` or from
+ * `proof.step.rejected` of the expansion's `step_id`; everything else stays `UNCHECKED`.
+ */
+export function alternatives(
+  events: readonly EventEnvelope[],
+  nodeId: string,
+): Record<StepCheck, Alternative[]> {
+  const goals = new Set<string>();
+  const expansions: {
+    id: string;
+    goal: string;
+    kind: string | null;
+    action: string;
+    step: string | null;
+    sequence: number;
+  }[] = [];
+  const checked = new Map<string, StepCheck>();
+  for (const { type, payload, sequence } of events) {
+    if (type === "proof.goal.created") {
+      const id = text(payload, "proof_node_id");
+      if (id !== null) goals.add(id);
+    } else if (type === "proof.expansion.created") {
+      const id = text(payload, "expansion_id");
+      const goal = text(payload, "goal_node_id");
+      const action = text(payload, "action");
+      if (id === null || goal === null || action === null) continue;
+      if (expansions.some((x) => x.id === id)) continue;
+      expansions.push({
+        id,
+        goal,
+        kind: text(payload, "action_kind"),
+        action,
+        step: text(payload, "step_id"),
+        sequence,
+      });
+    } else if (
+      type === "proof.step.verified" ||
+      type === "proof.step.rejected"
+    ) {
+      const step = text(payload, "step_id");
+      if (step === null || checked.has(step)) continue;
+      if (
+        type === "proof.step.verified" &&
+        text(payload, "verification_result_id") === null
+      )
+        continue;
+      checked.set(
+        step,
+        type === "proof.step.verified" ? "VERIFIED" : "REJECTED",
+      );
+    }
+  }
+  const groups: Record<StepCheck, Alternative[]> = {
+    VERIFIED: [],
+    REJECTED: [],
+    UNCHECKED: [],
+  };
+  // A goal: all of its expansions. An expansion: the other expansions of its goal.
+  const own = expansions.find((x) => x.id === nodeId);
+  const target = own?.goal ?? (goals.has(nodeId) ? nodeId : null);
+  if (target === null) return groups;
+  for (const x of expansions) {
+    if (x.goal !== target || x.id === nodeId) continue;
+    const check =
+      (x.step === null ? undefined : checked.get(x.step)) ?? "UNCHECKED";
+    groups[check].push({
+      expansionId: x.id,
+      method: x.kind,
+      tactic: x.action,
+      sequence: x.sequence,
+      check,
+    });
+  }
+  return groups;
+}

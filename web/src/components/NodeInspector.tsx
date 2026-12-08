@@ -9,7 +9,9 @@ import {
 } from "../api";
 import { errorText } from "./RunHeader";
 import {
+  alternatives,
   nodeDetails,
+  type Alternative,
   stateDiff,
   type DiffGoal,
   type StateDiff,
@@ -417,6 +419,63 @@ export function LemmaProvenanceView({
   );
 }
 
+const ALTERNATIVE_GROUP: readonly [StepCheck, string][] = [
+  ["VERIFIED", "Verifiziert"],
+  ["REJECTED", "Abgelehnt"],
+  ["UNCHECKED", "Nicht geprüft"],
+];
+
+/**
+ * Other known continuations of the node's goal, separated by verification status (UI §7.1
+ * point 9; F-17.07). Only the verifier's events put an alternative under "Verifiziert".
+ */
+export function AlternativesView({
+  groups,
+  onSeek,
+}: {
+  groups: Record<StepCheck, Alternative[]>;
+  onSeek?: ((sequence: number) => void) | undefined;
+}) {
+  const total = ALTERNATIVE_GROUP.reduce((n, [c]) => n + groups[c].length, 0);
+  return (
+    <section aria-label="Alternativen">
+      <h4>Alternativen</h4>
+      {total === 0 ? (
+        <p className="placeholder">Keine alternativen Fortsetzungen bekannt.</p>
+      ) : (
+        ALTERNATIVE_GROUP.filter(([c]) => groups[c].length > 0).map(
+          ([check, label]) => (
+            <div key={check} role="group" aria-label={label}>
+              <h5>
+                {label} ({groups[check].length})
+              </h5>
+              <ul className="alternative-list">
+                {groups[check].map((a) => (
+                  <li key={a.expansionId} data-status={a.check}>
+                    {a.method ?? "Methode nicht erfasst"}:{" "}
+                    <code>{a.tactic}</code>
+                    {onSeek && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          onClick={() => onSeek(a.sequence)}
+                        >
+                          In Timeline zeigen (#{a.sequence})
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ),
+        )
+      )}
+    </section>
+  );
+}
+
 const NOT_RECORDED = "nicht erfasst";
 
 function value(v: number | string | null, unit = ""): string {
@@ -599,6 +658,7 @@ export function NodeInspectorView({
         runId={runId}
         fetchFn={fetchFn}
       />
+      <AlternativesView groups={alternatives(events, nodeId)} onSeek={onSeek} />
     </div>
   );
 }

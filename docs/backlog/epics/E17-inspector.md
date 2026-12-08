@@ -26,7 +26,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.04 | Verifikations- und Axiomreport | `done` | P0 | M1 |
 | F-17.05 | Lemma-Provenienz und Crosslinks | `done` | P0 | M1 |
 | F-17.06 | Versionen, Ressourcen und Retries | `done` | P1 | M1 |
-| F-17.07 | Alternative Fortsetzungen und Methoden | `ready` | P1 | M2 |
+| F-17.07 | Alternative Fortsetzungen und Methoden | `done` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `done` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
@@ -105,14 +105,14 @@ Agent, Modell und Toolversionen, verbrauchte Ressourcen und Anzahl lokaler Retri
 
 ### F-17.07 Alternative Fortsetzungen und Methoden
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.01, F-08.10
 - Quelle: UI §7.1 (Punkt 9), §21 (Epic UI-04)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `alternatives` in `web/src/inspector.ts` sammelt für ein Ziel alle Expansionen, für eine Expansion die übrigen Expansionen desselben Ziels. Der Status stammt nur aus `proof.step.verified` mit `verification_result_id` oder `proof.step.rejected` des `step_id`, sonst „nicht geprüft“. `AlternativesView` im Node-Inspector zeigt die Gruppen Verifiziert, Abgelehnt und Nicht geprüft getrennt, mit Sprung in die Timeline. Alternative Beweise aus `ALTERNATIVE_PROOF`-Läufen (F-08.10) sind eigene Runs und erscheinen als Expansionen in deren Inspector. `web/src/alternatives.test.tsx` (5 Tests) deckt Gruppierung, Expansion, unbekannten Knoten, Darstellung und leeren Fall ab. `pnpm format:check`, `pnpm typecheck`, `pnpm exec vitest run` (459 bestanden), `pnpm build` und `pnpm check-pins` ohne Befund.
 
 Bekannte alternative Fortsetzungen und alternative Beweise des Ziels.
 
-- [ ] Alternativen sind nach Verifikationsstatus getrennt.
+- [x] Alternativen sind nach Verifikationsstatus getrennt.
 
 ### F-17.08 Hypothesen-Inspector
 
