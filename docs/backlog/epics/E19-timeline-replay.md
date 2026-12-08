@@ -22,7 +22,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | --- | --- | --- | --- | --- |
 | F-19.01 | Live-Timeline | `done` | P0 | M1 |
 | F-19.02 | Timeline-Filter und Suche | `done` | P0 | M1 |
-| F-19.03 | Timeline-Ansichten und Swimlanes | `ready` | P1 | M2 |
+| F-19.03 | Timeline-Ansichten und Swimlanes | `done` | P1 | M2 |
 | F-19.04 | Ansichtsübergreifende Hervorhebung | `done` | P1 | M1 |
 | F-19.05 | Console | `done` | P1 | M1 |
 | F-19.06 | Zeitregler und Snapshot-Rekonstruktion | `done` | P0 | M1 |
@@ -58,14 +58,14 @@ Filter nach Agent-ID, Eventtyp, Severity, Proof Node, Zeitraum, Verifikationssta
 
 ### F-19.03 Timeline-Ansichten und Swimlanes
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.01
 - Quelle: UI §8.2, §21 (Epic UI-06, Swimlanes nach Agent, Tool und Branch)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/timelineViews.ts` legt fünf Ansichten fest: chronologisch, nach Agent (`agent_id`), nach Suchzweig (`branch_id`), nach Verifikation (`verificationOf`) und nach Tool. Die Tool-Ansicht ordnet Toolnamen den Familien Lean, SMT, CAS, Simulation und Datenbank zu. Symbolische Rechnungen zählen als CAS, Simulationsproben als Simulation und Prüfergebnisse als Lean. `lanes` teilt die bereits gefilterten und chronologisch sortierten Events in Spuren auf, ohne ihre Reihenfolge zu ändern. Events ohne Schlüssel erscheinen in der jeweiligen Ansicht nicht. `TimelineView` erhält die Auswahl „Ansicht“ und zeigt jede Spur als eigene Region mit Eventliste. Die Filterleiste gilt weiter für alle Ansichten. `web/src/timelineViews.test.tsx` (3 Tests): Jede Spur jeder Ansicht gleicht der chronologischen Ansicht mit dem passenden Filter. Die Gruppierung nach Agent, Zweig, Verifikation und Toolfamilie stimmt. Spuren werden gerendert, und ein Agentenfilter blendet fremde Spuren aus. `prettier --check`, `tsc --noEmit`, `vite build` und `check-pins` sind grün, `vitest run` mit 435 von 435 bestanden.
 
 Ansichten chronologisch, nach Agent als Swimlanes, nach Suchzweig, nach Verifikation und nach Tool (Lean, CAS, SMT, Simulation, Datenbank).
 
-- [ ] Jede der fünf Ansichten zeigt dieselben Events wie die chronologische Ansicht mit passendem Filter.
+- [x] Jede der fünf Ansichten zeigt dieselben Events wie die chronologische Ansicht mit passendem Filter.
 
 ### F-19.04 Ansichtsübergreifende Hervorhebung
 

@@ -861,6 +861,33 @@ th {
   color: var(--color-text-muted);
 }
 
+/* Timeline views and swimlanes (F-19.03, UI §8.2). */
+.timeline-view {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.timeline-lanes {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+}
+
+.timeline-lane > h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.timeline-lane > .virtual-list {
+  max-height: 12rem;
+}
+
 /* Replay slider and reconstructed state (F-19.06, UI §9.1, §9.2). */
 .replay {
   margin-bottom: var(--space-2);

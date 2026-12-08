@@ -15,6 +15,7 @@ import {
   type TimelineFilter,
 } from "../timelineFilter";
 import { eventsUntil } from "../replay";
+import { lanes, TIMELINE_VIEWS, type TimelineViewKind } from "../timelineViews";
 import { useRunEvents } from "../useRunEvents";
 import { ConsoleView } from "./Console";
 import { ReplayControl } from "./ReplayControl";
@@ -149,7 +150,11 @@ export function TimelineFilterBar({
   );
 }
 
-/** Chronological timeline of the given events (UI §8.1, §8.2 chronological view). */
+/**
+ * Timeline of the given events (UI §8.1, §8.2). The chronological view is one list; the views
+ * by agent, search branch, verification and tool split the same filtered events into
+ * swimlanes, each in chronological order (F-19.03).
+ */
 export function TimelineView({
   events,
   selectedNodeId = null,
@@ -162,12 +167,14 @@ export function TimelineView({
   onSelectNode?: ((nodeId: string) => void) | undefined;
 }) {
   const [filter, setFilter] = useState(EMPTY_FILTER);
+  const [view, setView] = useState<TimelineViewKind>("chronological");
   const nodes = useMemo(() => eventNodes(events), [events]);
   const options = useMemo(() => filterOptions(events), [events]);
   const shown = useMemo(
     () => chronological(filterEvents(events, filter)),
     [events, filter],
   );
+  const shownLanes = useMemo(() => lanes(view, shown), [view, shown]);
   if (events.length === 0)
     return <p className="placeholder">Noch keine Ereignisse.</p>;
   return (
@@ -180,15 +187,50 @@ export function TimelineView({
       <p className="timeline-count" aria-live="polite">
         {shown.length} von {events.length} Ereignissen
       </p>
+      <label className="timeline-view">
+        Ansicht
+        <select
+          value={view}
+          onChange={(e) => setView(e.target.value as TimelineViewKind)}
+        >
+          {TIMELINE_VIEWS.map(([kind, label]) => (
+            <option key={kind} value={kind}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       {shown.length === 0 ? (
         <p className="placeholder">Keine Ereignisse für diese Filter.</p>
-      ) : (
+      ) : view === "chronological" ? (
         <EventList
           events={shown}
           nodes={nodes}
           selectedNodeId={selectedNodeId}
           onSelectNode={onSelectNode}
         />
+      ) : shownLanes.length === 0 ? (
+        <p className="placeholder">Keine Ereignisse in dieser Ansicht.</p>
+      ) : (
+        <div className="timeline-lanes">
+          {shownLanes.map((lane) => (
+            <section
+              key={lane.key}
+              className="timeline-lane"
+              aria-label={`Spur ${lane.key}`}
+            >
+              <h4>
+                {lane.key} ({lane.events.length})
+              </h4>
+              <EventList
+                events={lane.events}
+                nodes={nodes}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={onSelectNode}
+              />
+            </section>
+          ))}
+        </div>
       )}
     </>
   );
