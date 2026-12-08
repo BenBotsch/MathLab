@@ -125,9 +125,13 @@ def test_metrics_reflect_the_scenario() -> None:
         gpu_seconds=2.0,
         usage_by_agent={
             "critic": Usage(
-                calls=1, calls_without_token_count=1, gpu_seconds=2.0, peak_memory_bytes=4096
+                calls=1,
+                model_calls=1,
+                calls_without_token_count=1,
+                gpu_seconds=2.0,
+                peak_memory_bytes=4096,
             ),
-            "prover": Usage(calls=2, tokens=500, cost=0.02, cpu_seconds=3.0),
+            "prover": Usage(calls=2, model_calls=2, tokens=500, cost=0.02, cpu_seconds=3.0),
         },
         time_to_first_valid_lemma_seconds=6.0,
         time_to_proof_seconds=12.5,
@@ -199,3 +203,15 @@ def test_only_verified_refuted_and_abandoned_goals_are_closed(status: ProofNodeS
     """One definition of an open goal for header and status cards (F-14.19)."""
     closed = {ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED}
     assert is_open_goal(status) is (status not in closed)
+
+
+def test_lean_check_cpu_time_is_summed_but_is_no_model_call() -> None:
+    """F-09.08: a ``lean.verify`` record adds CPU seconds, not a call without token count."""
+    log = Log()
+    check = {"agent_id": "prover", "execution_id": str(uuid4()), "operation": "lean.verify"}
+    log.add("usage.recorded", check | {"cpu_seconds": 1.25})
+    log.add("usage.recorded", check)
+    metrics = rebuild_run_metrics(log.events).get(log.run_id)
+    assert metrics is not None
+    assert (metrics.cpu_seconds, metrics.calls_without_token_count) == (1.25, 0)
+    assert metrics.usage_by_agent["prover"] == Usage(calls=2, cpu_seconds=1.25)

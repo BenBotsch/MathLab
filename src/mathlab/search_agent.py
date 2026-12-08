@@ -97,6 +97,7 @@ from mathlab.tactic_generator import (
     accepted,
     extract_proof,
     fingerprint,
+    record_check_usage,
 )
 
 VERSION = "0.1.0"
@@ -289,6 +290,7 @@ class SearchAgent:
                     ),
                     self._ctx(ctx, task),
                 )
+            record_check_usage(ctx, response)
             search.current, search.pending = None, None
             if accepted(response):
                 del self._searches[task.task_id]
@@ -406,6 +408,7 @@ class SearchAgent:
                 ),
                 self._ctx(ctx, task),
             )
+        record_check_usage(ctx, response)
         ok = accepted(response)
         feedback = None
         if not ok:

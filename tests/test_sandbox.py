@@ -11,7 +11,14 @@ from pathlib import Path
 import pytest
 
 from mathlab.failures import FailureClass
-from mathlab.sandbox import SandboxLimits, SandboxResult, docker_command, run_sandboxed
+from mathlab.sandbox import (
+    CPU_STAT_FILE,
+    SandboxLimits,
+    SandboxResult,
+    docker_command,
+    parse_cpu_stat,
+    run_sandboxed,
+)
 
 IMAGE = os.environ.get("MATHLAB_TEST_SANDBOX_IMAGE")
 needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_SANDBOX_IMAGE not set")
@@ -83,6 +90,33 @@ print('secret' if 'MATHLAB_SECRET_PROBE' in os.environ else 'no secret')
     assert r.exit_code == 0 and r.failure_class is None, r.stderr
     assert r.stdout.split() == ["ok", "no", "network", "read-only", "no", "secret"]
     assert (tmp_path / "out.txt").read_text(encoding="utf-8") == "written"
+
+
+def test_cpu_measurement_wraps_the_command_in_a_shell(tmp_path: Path) -> None:
+    plain = docker_command("img", ["lean", "a.lean"], tmp_path, SandboxLimits(), "n")
+    assert plain[plain.index("--entrypoint") + 1 :] == ["lean", "img", "a.lean"]
+    argv = docker_command("img", ["lean", "a.lean"], tmp_path, SandboxLimits(), "n", True)
+    entry = argv.index("--entrypoint")
+    assert argv[entry + 1 : entry + 4] == ["/bin/sh", "img", "-c"]
+    assert "/sys/fs/cgroup/cpu.stat" in argv[entry + 4] and CPU_STAT_FILE in argv[entry + 4]
+    assert argv[entry + 5 :] == ["sh", "lean", "a.lean"]
+
+
+def test_cpu_stat_is_parsed_in_seconds() -> None:
+    assert parse_cpu_stat("usage_usec 2500000\nuser_usec 2000000\nsystem_usec 500000\n") == 2.5
+    assert parse_cpu_stat("user_usec 1\n") is None
+    assert parse_cpu_stat("") is None
+
+
+@needs_image
+def test_cpu_time_is_measured_from_the_cgroup(tmp_path: Path) -> None:
+    r = run_sandboxed(IMAGE or "", ["python", "-c", "sum(range(10**7))"], tmp_path, None, True)
+    assert r.exit_code == 0 and r.cpu_seconds is not None and r.cpu_seconds > 0
+    assert not (tmp_path / CPU_STAT_FILE).exists()
+    assert python("pass", tmp_path).cpu_seconds is None
+    timeout = SandboxLimits(timeout_seconds=3)
+    r = run_sandboxed(IMAGE or "", ["python", "-c", "while True: pass"], tmp_path, timeout, True)
+    assert r.timed_out and r.cpu_seconds is None
 
 
 @needs_image

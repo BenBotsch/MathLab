@@ -18,15 +18,27 @@ Kein Versuch wird gelöscht. Ein ProofAttempt ohne Pflichtfelder wird nicht gesp
 
 ### F-09.08 CPU- und GPU-Verbrauch erfassen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.05
 - Quelle: ARCH §10.1 (Kosten); UI §12.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(verification): measure the sandbox CPU time of Lean checks and record it as usage` auf `develop`. Am 2026-12-08 gelaufen: `uv run ruff format --check .`, `uv run ruff check src tests`, `uv run mypy src` (strict), `uv run pytest` (1813 passed, 116 übersprungen), `python -m mathlab.api.openapi --check`, `python -m mathlab.schema_compat --base HEAD` (0 inkompatible Änderungen), im Web `npx tsc --noEmit`, `npx vitest run` (419 passed) und `npx prettier --check` für die geänderten Dateien. Mit Docker zusätzlich `MATHLAB_TEST_SANDBOX_IMAGE=python:3.12-slim pytest tests/test_sandbox.py` (14 passed): Die cgroup-Messung liefert eine positive CPU-Zeit, bei Zeitüberschreitung `None`. Ein echter Lean-Check mit `mathlab-lean:latest` meldete 1,58 CPU-Sekunden. Umsetzung: `run_sandboxed(..., measure_cpu=True)` startet den Befehl unter `/bin/sh`, kopiert danach `/sys/fs/cgroup/cpu.stat` ins Arbeitsverzeichnis und liest `usage_usec` als `SandboxResult.cpu_seconds`. `LeanChecker` summiert Check, Recheck und unabhängigen Kernel in `VerifyResponse.cpu_seconds`. Fehlt ein Teilwert, ist die Summe `None`. Suchagent und Taktikgenerator schreiben je geprüftem Beweis `usage.recorded` mit `operation=lean.verify` und `cpu_seconds`, aber nur, wenn ein Wert gemessen wurde. Damit wirkt auch das CPU-Budget des Runs (F-24.06). `Usage.model_calls` zählt nur `model.complete`-Aufrufe. `calls_without_token_count` und die Modellaufrufe der Übersicht zählen Lean-Aufrufe deshalb nicht mit. `web/src/agentUsage.ts` und das gemeinsame Fixture sind nachgezogen. Tests: `test_response_reports_the_cpu_time_of_all_runs_of_the_check`, `test_measured_check_cpu_time_is_recorded_per_check`, `test_lean_check_cpu_time_is_summed_but_is_no_model_call`, `test_cpu_stat_is_parsed_in_seconds`, `test_cpu_measurement_wraps_the_command_in_a_shell`, `test_cpu_time_is_measured_from_the_cgroup`. Die Gleichheit von Live-Projektion und Neuaufbau prüft der bestehende Präfixtest in `tests/test_run_metrics.py`. GPU-Zeit misst noch keine Quelle, weil Lean keine GPU nutzt. Sie bleibt `None`, die Messung für lokale Modelle ist F-09.09.
 
 Ergänzung des Backlogs aus F-09.05. Kein Event trägt bisher CPU- oder GPU-Zeit, deshalb liefern die Run-Metriken dafür `None`. Ein Versuch oder Engine-Aufruf meldet CPU- und GPU-Sekunden, und `RunMetrics` summiert sie.
 
-- [ ] CPU- und GPU-Sekunden stehen in den Run-Metriken und stimmen mit einer Neuberechnung aus dem Event-Log überein.
-- [ ] Nicht gemessene Werte bleiben `None` und werden nicht als 0 gezählt (Test).
+- [x] CPU- und GPU-Sekunden stehen in den Run-Metriken und stimmen mit einer Neuberechnung aus dem Event-Log überein.
+- [x] Nicht gemessene Werte bleiben `None` und werden nicht als 0 gezählt (Test).
+
+### F-09.09 GPU-Zeit lokaler Modelle messen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-09.08
+- Quelle: ARCH §10.1 (Kosten); UI §12.1
+- Bearbeiter: offen · Nachweise: offen
+
+Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemessen, GPU-Zeit meldet bisher keine Quelle. Lokale Modelle sind die erste Quelle, die eine GPU nutzt. Wie die GPU-Zeit pro Aufruf gemessen wird, etwa über den Inferenzserver oder über NVML, ist noch zu klären.
+
+- [ ] Ein Aufruf eines lokalen Modells auf einer GPU schreibt `gpu_seconds` in `usage.recorded`.
+- [ ] Ohne GPU oder ohne Messung bleibt der Wert `None` (Test).
 
 ## Übersicht
 
@@ -39,7 +51,8 @@ Ergänzung des Backlogs aus F-09.05. Kein Event trägt bisher CPU- oder GPU-Zeit
 | F-09.05 | Run-Metriken | `done` | P0 | M1 |
 | F-09.06 | Workflow D Nachbearbeitung und Lernen | `todo` | P1 | M2 |
 | F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
-| F-09.08 | CPU- und GPU-Verbrauch erfassen | `ready` | P1 | M2 |
+| F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
+| F-09.09 | GPU-Zeit lokaler Modelle messen | `todo` | P2 | M2 |
 
 ## Features
 

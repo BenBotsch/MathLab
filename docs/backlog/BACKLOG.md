@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-332 Features in 26 Epics. Erledigt sind 212 von 332.
+333 Features in 26 Epics. Erledigt sind 213 von 333.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 88 |
-| `ready` | 31 |
+| `todo` | 89 |
+| `ready` | 30 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 212 |
+| `done` | 213 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -31,7 +31,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
-| E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 0 | `in-progress` | 4/8 |
+| E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 5/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 6/19 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 10/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 3/15 |
@@ -57,7 +57,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-17.07](epics/E17-inspector.md#f-1707-alternative-fortsetzungen-und-methoden) | Alternative Fortsetzungen und Methoden | P1 | M2 |
 | [F-09.04](epics/E09-trial-and-error-tracking.md#f-0904-kontextuelle-negative-evidenz) | Kontextuelle negative Evidenz | P1 | M2 |
-| [F-09.08](epics/E09-trial-and-error-tracking.md#f-0908-cpu--und-gpu-verbrauch-erfassen) | CPU- und GPU-Verbrauch erfassen | P1 | M2 |
 | [F-11.05](epics/E11-benchmarks-evaluation.md#f-1105-spezialtests) | Spezialtests | P1 | M2 |
 | [F-12.08](epics/E12-metriken-lernen.md#f-1208-replay-daten-markieren) | Replay-Daten markieren | P1 | M2 |
 | [F-19.03](epics/E19-timeline-replay.md#f-1903-timeline-ansichten-und-swimlanes) | Timeline-Ansichten und Swimlanes | P1 | M2 |

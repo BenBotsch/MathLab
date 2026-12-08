@@ -195,6 +195,8 @@ class VerifyResponse(BaseModel):
     invalid_steps: int = Field(ge=0)
     unresolved_goals: int = Field(ge=0)
     messages: tuple[str, ...] = ()
+    cpu_seconds: float | None = Field(default=None, ge=0)
+    """CPU time of all sandbox runs of this check; ``None`` if any run was not measured."""
 
 
 class RetrieveRequest(BaseModel):

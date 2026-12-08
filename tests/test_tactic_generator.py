@@ -207,6 +207,23 @@ def test_every_proposal_is_recorded_and_the_error_feeds_the_next_prompt() -> Non
     assert all(u["input_tokens"] is not None and u["cost"] is None for u in usage)
 
 
+class Measured(ScriptedVerifier):
+    """Reports 0.75 CPU seconds per check, as the sandboxed Lean checker does (F-09.08)."""
+
+    async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
+        response = await super().verify(request, ctx)
+        return response.model_copy(update={"cpu_seconds": 0.75})
+
+
+def test_measured_check_cpu_time_is_recorded_per_check() -> None:
+    model = FakeModelAdapter(["by linarith", "by omega"])
+    status, sink, _ = solve(model, Measured("by omega"), TARGET)
+    assert status is RunStatus.COMPLETED
+    checks = [u for u in sink.of("usage.recorded") if u["operation"] == "lean.verify"]
+    assert [u["cpu_seconds"] for u in checks] == [0.75, 0.75]
+    assert all(u["model"] is None and u["input_tokens"] is None for u in checks)
+
+
 def test_gives_up_after_max_proposals() -> None:
     model = FakeModelAdapter(["by simp"] * 5)
     status, sink, stub = solve(model, ScriptedVerifier(), TARGET, max_proposals=2)

@@ -86,7 +86,11 @@ def high(target: ConfirmedStatement, image: str = "unused") -> LeanChecker:
 
 @pytest.fixture
 def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Fake sandbox runs; nanoda rejects sources containing ``bad``. Returns checked theorems."""
+    """Fake sandbox runs; nanoda rejects sources containing ``bad``. Returns checked theorems.
+
+    The runs take 1.0, 0.5 and 0.25 CPU seconds; the recheck of a source containing
+    ``unmeasured`` reports none.
+    """
     theorems: list[str] = []
 
     def check(image: str, source: str, limits: SandboxLimits) -> SandboxResult:
@@ -94,12 +98,20 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         axiom = "sorryAx" if "sorry" in source else "propext"
         stdout = f"{marker}\n't' depends on axioms: [{axiom}]\n"
         return SandboxResult(
-            exit_code=0, stdout=stdout, stderr="", timed_out=False, failure_class=None
+            exit_code=0,
+            stdout=stdout,
+            stderr="",
+            timed_out=False,
+            failure_class=None,
+            cpu_seconds=1.0,
         )
 
     def recheck(image: str, source: str, limits: SandboxLimits, *, fresh: bool) -> RecheckReport:
         passed = "recheck-fails" not in source
-        return RecheckReport(fresh=fresh, passed=passed, exit_code=0, timed_out=False, output="")
+        cpu = None if "unmeasured" in source else 0.5
+        return RecheckReport(
+            fresh=fresh, passed=passed, exit_code=0, timed_out=False, output="", cpu_seconds=cpu
+        )
 
     def independent(
         image: str, source: str, limits: SandboxLimits, theorem: str, policy: AxiomPolicy
@@ -112,6 +124,7 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             exit_code=0 if passed else 1,
             timed_out=False,
             output="" if passed else "Error: declaration type mismatch",
+            cpu_seconds=0.25,
         )
 
     monkeypatch.setattr(lean_check, "run_check", check)
@@ -144,6 +157,16 @@ def test_independent_kernel_runs_only_when_needed(no_docker: list[str]) -> None:
     assert outcome(high(target), target, "by sorry").independent is None
     assert outcome(high(target), target, "by simp -- recheck-fails").independent is None
     assert no_docker == []
+
+
+def test_response_reports_the_cpu_time_of_all_runs_of_the_check(no_docker: list[str]) -> None:
+    """F-09.08: check, recheck and independent kernel add up; an unmeasured run leaves it open."""
+    target = confirmed(STATEMENT)
+    standard = LeanChecker("unused", targets={target.id: target}.get)
+    assert outcome(high(target), target, "by simp").response.cpu_seconds == 1.75
+    assert outcome(standard, target, "by simp").response.cpu_seconds == 1.5
+    assert outcome(standard, target, "by sorry").response.cpu_seconds == 1.0
+    assert outcome(standard, target, "by simp -- unmeasured").response.cpu_seconds is None
 
 
 def test_missing_docker_for_independent_check_is_unavailable(

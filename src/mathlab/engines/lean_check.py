@@ -190,6 +190,8 @@ class RecheckReport(_Model):
     timed_out: bool
     output: str
     """Combined stdout and stderr, truncated to the last ``MAX_RECHECK_OUTPUT`` characters."""
+    cpu_seconds: float | None = None
+    """CPU time of the sandbox run; ``None`` if not measured (F-09.08)."""
 
 
 class ProtectionLevel(StrEnum):
@@ -211,6 +213,8 @@ class IndependentCheckReport(_Model):
     timed_out: bool
     output: str
     """Combined stdout and stderr, truncated to the last ``MAX_RECHECK_OUTPUT`` characters."""
+    cpu_seconds: float | None = None
+    """CPU time of the sandbox run; ``None`` if not measured (F-09.08)."""
 
 
 class CheckOutcome(_Model):
@@ -386,7 +390,9 @@ def run_check(image: str, source: str, limits: SandboxLimits) -> SandboxResult:
     with tempfile.TemporaryDirectory(prefix="mathlab-lean-") as tmp:
         work = Path(tmp)
         (work / SOURCE_NAME).write_text(source, encoding="utf-8")
-        return run_sandboxed(image, [LEAN_CHECK, f"{WORKDIR}/{SOURCE_NAME}"], work, limits)
+        return run_sandboxed(
+            image, [LEAN_CHECK, f"{WORKDIR}/{SOURCE_NAME}"], work, limits, measure_cpu=True
+        )
 
 
 def run_recheck(
@@ -397,7 +403,7 @@ def run_recheck(
         work = Path(tmp)
         (work / SOURCE_NAME).write_text(source, encoding="utf-8")
         command = [LEAN_RECHECK, WORKDIR, MODULE_NAME, *(["--fresh"] if fresh else [])]
-        result = run_sandboxed(image, command, work, limits)
+        result = run_sandboxed(image, command, work, limits, measure_cpu=True)
     timed_out = result.timed_out or result.failure_class is FailureClass.RESOURCE_EXHAUSTION
     return RecheckReport(
         fresh=fresh,
@@ -405,6 +411,7 @@ def run_recheck(
         exit_code=result.exit_code,
         timed_out=timed_out,
         output=(result.stdout + result.stderr)[-MAX_RECHECK_OUTPUT:],
+        cpu_seconds=result.cpu_seconds,
     )
 
 
@@ -432,7 +439,7 @@ def run_independent_check(
         (work / SOURCE_NAME).write_text(source, encoding="utf-8")
         (work / NANODA_CONFIG).write_text(nanoda_config(policy), encoding="utf-8")
         command = [LEAN_INDEPENDENT, WORKDIR, MODULE_NAME, theorem]
-        result = run_sandboxed(image, command, work, limits)
+        result = run_sandboxed(image, command, work, limits, measure_cpu=True)
     timed_out = result.timed_out or result.failure_class is FailureClass.RESOURCE_EXHAUSTION
     return IndependentCheckReport(
         theorem=theorem,
@@ -440,6 +447,7 @@ def run_independent_check(
         exit_code=result.exit_code,
         timed_out=timed_out,
         output=(result.stdout + result.stderr)[-MAX_RECHECK_OUTPUT:],
+        cpu_seconds=result.cpu_seconds,
     )
 
 
@@ -517,6 +525,7 @@ def response_from(
         valid_steps=0 if errors or unresolved else 1,
         invalid_steps=len(errors),
         unresolved_goals=unresolved,
+        cpu_seconds=result.cpu_seconds,
         messages=(
             *(f"{severity}: {text}" for severity, text in diagnostics),
             *(f"error: {text}" for text in extra),
@@ -585,7 +594,9 @@ class LeanChecker:
                 response = with_independent_check(response, independent)
         except FileNotFoundError as error:
             raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
-        return response, recheck, independent
+        runs = [response.cpu_seconds, *(r.cpu_seconds for r in (recheck, independent) if r)]
+        total = None if None in runs else sum(c for c in runs if c is not None)
+        return response.model_copy(update={"cpu_seconds": total}), recheck, independent
 
     async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
         response, _ = await self.check(request, ctx)

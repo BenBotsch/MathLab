@@ -17,9 +17,11 @@ Definitions:
 * Times are seconds from the run's first event to the first ``lemma.verified`` or
   ``proof.completed``.
 * Resources and costs come from ``usage.recorded``, one event per call (F-23.05): tokens, cost,
-  CPU and GPU seconds are summed per run and per agent (``usage_by_agent``). A call without a
-  token count is counted in ``calls_without_token_count`` instead of being read as 0. Cost, CPU
-  and GPU stay ``None`` until a call reports them (ADR-0003: not measured is not free).
+  CPU and GPU seconds are summed per run and per agent (``usage_by_agent``). A model call
+  (``model.complete``) without a token count is counted in ``calls_without_token_count`` instead of
+  being read as 0. Cost, CPU and GPU stay ``None`` until a call reports them (ADR-0003: not
+  measured is not free). Lean checks report their sandbox CPU time as ``lean.verify`` calls
+  without a model (F-09.08).
   ``attempts_without_token_count`` still counts finished attempts that report no tokens; their
   token figures are not added, because the calls already carry them. Memory is the largest peak
   reported by a call or an attempt.
@@ -73,10 +75,16 @@ class Estimate(_View):
     source_attempt_id: UUID
 
 
+MODEL_OPERATION = "model.complete"
+"""``operation`` of a model call; the value of ``Tool.MODEL_COMPLETE``."""
+
+
 class Usage(_View):
     """Summed resources and cost of the calls of one agent or one run (F-23.05)."""
 
     calls: int = 0
+    model_calls: int = 0
+    """``model.complete`` calls; tool calls such as ``lean.verify`` report no tokens."""
     tokens: int = 0
     calls_without_token_count: int = 0
     cost: float | None = None
@@ -87,10 +95,12 @@ class Usage(_View):
     def add(self, p: UsageRecorded) -> "Usage":
         """This usage plus the call ``p``."""
         measured = p.input_tokens is not None or p.output_tokens is not None
+        model = p.operation == MODEL_OPERATION
         return Usage(
             calls=self.calls + 1,
+            model_calls=self.model_calls + model,
             tokens=self.tokens + (p.input_tokens or 0) + (p.output_tokens or 0),
-            calls_without_token_count=self.calls_without_token_count + (not measured),
+            calls_without_token_count=self.calls_without_token_count + (model and not measured),
             cost=_sum(self.cost, p.cost),
             cpu_seconds=_sum(self.cpu_seconds, p.cpu_seconds),
             gpu_seconds=_sum(self.gpu_seconds, p.gpu_seconds),

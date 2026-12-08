@@ -321,8 +321,8 @@ def _cost(runs: list[_Run]) -> OverviewCost:
     calls, tokens, cost = 0, None, None
     for run in runs:
         for usage in run.metrics.usage_by_agent.values():
-            calls += usage.calls
-            if usage.calls > usage.calls_without_token_count:
+            calls += usage.model_calls
+            if usage.model_calls > usage.calls_without_token_count:
                 tokens = (tokens or 0) + usage.tokens
             if usage.cost is not None:
                 cost = (cost or 0.0) + usage.cost

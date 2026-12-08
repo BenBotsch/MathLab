@@ -1,8 +1,9 @@
 // Tool calls, latencies and cost per agent (UI §12.1, §21 Epic UI-05; F-18.04).
 //
 // The sums per agent follow `Usage` of `mathlab.run_metrics` exactly, so the agent list and the
-// run metrics of F-09.05 show the same numbers: calls and tokens from `usage.recorded`, a missing
-// token count counts as a call without token count, cost, CPU and GPU seconds stay `null` until a
+// run metrics of F-09.05 show the same numbers: calls and tokens from `usage.recorded`, a model
+// call (`model.complete`) without token count counts as a call without token count, a call
+// without a model such as `lean.verify` (F-09.08) is no model call, cost, CPU and GPU seconds stay `null` until a
 // call reports them, and the memory peak is the maximum. `web/src/fixtures/agent-usage.json` is
 // checked against the server by `tests/test_agent_usage_fixture.py`.
 //
@@ -14,6 +15,7 @@ import type { EventEnvelope } from "./api";
 
 export interface AgentUsage {
   readonly calls: number;
+  readonly model_calls: number;
   readonly tokens: number;
   readonly calls_without_token_count: number;
   readonly cost: number | null;
@@ -45,6 +47,7 @@ export interface AgentUsageRow {
 
 const EMPTY: AgentUsage = {
   calls: 0,
+  model_calls: 0,
   tokens: 0,
   calls_without_token_count: 0,
   cost: null,
@@ -72,12 +75,14 @@ const max = (a: number | null, b: number | null) =>
 function add(usage: AgentUsage, p: Record<string, unknown>): AgentUsage {
   const input = num(p, "input_tokens");
   const output = num(p, "output_tokens");
+  const model = text(p, "operation") === "model.complete" ? 1 : 0;
   return {
     calls: usage.calls + 1,
+    model_calls: usage.model_calls + model,
     tokens: usage.tokens + (input ?? 0) + (output ?? 0),
     calls_without_token_count:
       usage.calls_without_token_count +
-      (input === null && output === null ? 1 : 0),
+      (model === 1 && input === null && output === null ? 1 : 0),
     cost: sum(usage.cost, num(p, "cost")),
     cpu_seconds: sum(usage.cpu_seconds, num(p, "cpu_seconds")),
     gpu_seconds: sum(usage.gpu_seconds, num(p, "gpu_seconds")),

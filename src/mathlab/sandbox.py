@@ -12,6 +12,10 @@ The container gets
 * no environment of the host process: ``docker run`` passes no variables unless asked, so no
   secret reaches the code.
 
+With ``measure_cpu`` the command runs under ``/bin/sh``, which copies the container's cgroup
+``cpu.stat`` into the working directory after the command ends; ``SandboxResult.cpu_seconds``
+is parsed from it (F-09.08). A run that times out or an image without the file yields ``None``.
+
 A run that exceeds its time limit is killed and classified as ``RESOURCE_EXHAUSTION`` (ARCH
 §9.3), as is a run the kernel kills for exceeding the memory limit (exit code 137).
 """
@@ -27,6 +31,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.failures import FailureClass
 
 WORKDIR = "/work"
+CPU_STAT_FILE = ".mathlab-cpu.stat"
+_CPU_WRAPPER = (
+    f'"$@"; s=$?; cat /sys/fs/cgroup/cpu.stat > {WORKDIR}/{CPU_STAT_FILE} 2>/dev/null; exit $s'
+)
 _OOM_EXIT = 137
 
 
@@ -53,12 +61,21 @@ class SandboxResult(BaseModel):
     timed_out: bool
     failure_class: FailureClass | None
     """``None`` on success; ``UNCLASSIFIED`` for other non-zero exits."""
+    cpu_seconds: float | None = None
+    """CPU time of the container from its cgroup; ``None`` if not measured."""
 
 
 def docker_command(
-    image: str, command: Sequence[str], workdir: Path, limits: SandboxLimits, name: str
+    image: str,
+    command: Sequence[str],
+    workdir: Path,
+    limits: SandboxLimits,
+    name: str,
+    measure_cpu: bool = False,
 ) -> list[str]:
     """The ``docker run`` invocation; exposed so the isolation flags can be inspected."""
+    if measure_cpu:
+        command = ["/bin/sh", "-c", _CPU_WRAPPER, "sh", *command]
     return [
         "docker",
         "run",
@@ -100,6 +117,7 @@ def run_sandboxed(
     command: Sequence[str],
     workdir: Path,
     limits: SandboxLimits | None = None,
+    measure_cpu: bool = False,
 ) -> SandboxResult:
     """Run ``command`` in ``image`` with ``workdir`` as the only writable host directory.
 
@@ -118,7 +136,7 @@ def run_sandboxed(
         workdir.chmod(0o777)
     limits = limits or SandboxLimits()
     name = f"mathlab-sandbox-{uuid4().hex}"
-    argv = docker_command(image, command, workdir, limits, name)
+    argv = docker_command(image, command, workdir, limits, name, measure_cpu)
     try:
         done = subprocess.run(
             argv,
@@ -149,7 +167,28 @@ def run_sandboxed(
         stderr=done.stderr,
         timed_out=False,
         failure_class=failure,
+        cpu_seconds=_read_cpu_seconds(workdir) if measure_cpu else None,
     )
+
+
+def _read_cpu_seconds(workdir: Path) -> float | None:
+    """Parse ``usage_usec`` from the copied cgroup v2 ``cpu.stat`` and remove the file."""
+    path = workdir / CPU_STAT_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+        path.unlink()
+    except OSError:
+        return None
+    return parse_cpu_stat(text)
+
+
+def parse_cpu_stat(text: str) -> float | None:
+    """CPU seconds from a cgroup v2 ``cpu.stat``; ``None`` without a ``usage_usec`` line."""
+    for line in text.splitlines():
+        key, _, value = line.partition(" ")
+        if key == "usage_usec" and value.strip().isdigit():
+            return int(value) / 1_000_000
+    return None
 
 
 def _text(value: str | bytes | None) -> str:
@@ -158,4 +197,12 @@ def _text(value: str | bytes | None) -> str:
     return value or ""
 
 
-__all__ = ["WORKDIR", "SandboxLimits", "SandboxResult", "docker_command", "run_sandboxed"]
+__all__ = [
+    "CPU_STAT_FILE",
+    "WORKDIR",
+    "SandboxLimits",
+    "SandboxResult",
+    "docker_command",
+    "parse_cpu_stat",
+    "run_sandboxed",
+]

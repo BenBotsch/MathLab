@@ -170,20 +170,37 @@
         "tool": "lemma_search",
         "parameters": {}
       }
+    },
+    {
+      "event_id": "5b0f8a52-3c1e-5d7a-9a64-2f1e0c9d4b71",
+      "sequence": 11,
+      "timestamp": "2026-11-29T12:00:08Z",
+      "type": "usage.recorded",
+      "schema_version": 1,
+      "run_id": "6095704e-3d19-5530-abe7-7f58b08e7a9b",
+      "trace_id": "c98c48b3-5dff-5810-bc1a-f9254428c193",
+      "payload": {
+        "agent_id": "planner",
+        "execution_id": "35c9cb07-a1a3-55b4-b7fd-cb7d9b4841d5",
+        "operation": "lean.verify",
+        "cpu_seconds": 2.25
+      }
     }
   ],
   "usage_by_agent": {
     "planner": {
-      "calls": 1,
+      "calls": 2,
+      "model_calls": 1,
       "tokens": 0,
       "calls_without_token_count": 1,
       "cost": null,
-      "cpu_seconds": null,
+      "cpu_seconds": 2.25,
       "gpu_seconds": null,
       "peak_memory_bytes": null
     },
     "prover": {
       "calls": 2,
+      "model_calls": 2,
       "tokens": 1320,
       "calls_without_token_count": 0,
       "cost": 0.75,

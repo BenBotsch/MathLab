@@ -63,6 +63,15 @@ VERIFICATION_AGENT = "verification-agent"
 _FENCE = re.compile(r"```(?:lean4?|)\s*\n(.*?)```", re.S)
 
 
+def record_check_usage(ctx: AgentContext, response: VerifyResponse) -> None:
+    """Write the measured CPU time of one Lean check as ``usage.recorded`` (F-09.08).
+
+    Nothing is written if the checker did not measure it; an unmeasured value stays unknown.
+    """
+    if response.cpu_seconds is not None:
+        ctx.record_usage(Tool.LEAN_VERIFY.value, cpu_seconds=response.cpu_seconds)
+
+
 class TacticInput(BaseModel):
     """Validated ``AgentTask.input`` of a generator task."""
 
@@ -254,6 +263,7 @@ class TacticGenerator:
                     ),
                     self._ctx(ctx, task),
                 )
+            record_check_usage(ctx, response)
             progress.pending = None
             if accepted(response):
                 del self._progress[task.task_id]

@@ -2932,6 +2932,11 @@
             ],
             "title": "Gpu Seconds"
           },
+          "model_calls": {
+            "default": 0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
           "peak_memory_bytes": {
             "anyOf": [
               {
