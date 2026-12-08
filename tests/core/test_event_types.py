@@ -181,6 +181,24 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         UUID(U + "03"), problem_id=U + "01", formal_statement_id=U + "02"
     ),
     "proof.attempt.finished": attempt_finished(UUID(U + "03")),
+    "run.postprocessed": {
+        "final_status": "COMPLETED",
+        "metrics": {"proof_attempts": 1},
+        "alternatives": [
+            {
+                "attempt_id": U + "03",
+                "method": "proof.induction.natural_numbers",
+                "verification_status": "VERIFIED",
+                "valid_steps": 1,
+                "invalid_steps": 0,
+                "steps": 1,
+            }
+        ],
+        "knowledge_entry_ids": [],
+        "knowledge_skipped": [],
+        "negative_evidence": [],
+        "replay_marked": [U + "03"],
+    },
     "replay.data.marked": {
         "attempt_id": U + "03",
         "marker": "replay-marker/1",
@@ -379,6 +397,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 
 
 EXTENSIONS = [
+    "run.postprocessed",  # F-09.06, Workflow D after every run
     "replay.data.marked",  # F-12.08, replay marker per attempt
     "proof.attempt.finished",  # F-09.01, rebuilds an ARCH §9.1 attempt
     "agent.result.reported",  # F-07.02, logs an ARCH §6.3 agent message

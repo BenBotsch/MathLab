@@ -31,9 +31,9 @@ from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
-from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
+from mathlab.post_run import post_process_on_end
 from mathlab.projections import rebuild
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
@@ -394,7 +394,7 @@ def run_with_lemma(
         system_ = system(
             tmp_path,
             model=lambda task: Gated(FakeModelAdapter(REPLIES[task.id]), gate),
-            on_run_end=ingest_on_end(store, knowledge, VERSIONS),
+            on_run_end=post_process_on_end(store, knowledge, VERSIONS),
             store=store,
         )
         _, bus, runs, commands, _ = system_
@@ -453,12 +453,19 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     assert lemma["verification_status"] == "VERIFIED"
     types = [e.type for e in store.read(run_id)]
     assert types.index("run.completed") < types.index("knowledge.updated")
+    # Workflow D (F-09.06) recorded all six steps after the end of the run
+    [done] = [e for e in store.read(run_id) if e.type == "run.postprocessed"]
+    assert done.payload["final_status"] == "COMPLETED"
+    assert done.payload["knowledge_entry_ids"] == [str(lemma_id)]
+    assert types.index("knowledge.updated") < [e.type for e in store.read(run_id)].index(
+        "run.postprocessed"
+    )
 
 
 def test_failed_ingestion_is_logged_and_keeps_the_final_status(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.ERROR, logger="mathlab.knowledge_ingest"):
+    with caplog.at_level(logging.ERROR, logger="mathlab.post_run"):
         store, run_id, _, _, _, _ = run_with_lemma(tmp_path, MemoryKnowledge(fail=True))
     assert [r.message for r in caplog.records] == ["knowledge ingestion failed"]
     assert caplog.records[0].run_id == str(run_id)  # type: ignore[attr-defined]
@@ -505,7 +512,7 @@ def run_with_reply(
         _, _, runs, _, _ = system(
             tmp_path,
             model=lambda task: FakeModelAdapter(replies),
-            on_run_end=ingest_on_end(store, knowledge, VERSIONS),
+            on_run_end=post_process_on_end(store, knowledge, VERSIONS),
             store=store,
         )
         run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id

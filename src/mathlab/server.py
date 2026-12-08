@@ -60,8 +60,8 @@ from mathlab.engines.verification_cache import (
 )
 from mathlab.environment import mathlib_version
 from mathlab.golden import REPO_ROOT, GoldenTask
-from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.post_run import post_process_on_end
 from mathlab.run_recovery import close_orphaned_runs
 from mathlab.storage.artifacts import (
     ArtifactError,
@@ -167,7 +167,7 @@ def build_app(
         model or claude,
         artifacts,
         model_name=config.model or "unconfigured",
-        on_run_end=ingest_on_end(events, knowledge, checker_versions()),
+        on_run_end=post_process_on_end(events, knowledge, checker_versions()),
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
         history=events.read,

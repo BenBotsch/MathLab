@@ -1,0 +1,168 @@
+"""Workflow D: post-processing and learning after every run (ARCH §7.4; F-09.06).
+
+``post_process`` runs the six steps of ARCH §7.4 on the event log of one ended run:
+
+1. final status (``run.completed``) and all run metrics (F-09.05),
+2. every attempt as an alternative, compared by correctness, length, cost and method without a
+   total score,
+3. verified lemmas and their relations into the knowledge graph (F-10.03),
+4. failed attempts as context-specific negative evidence (F-09.04),
+5. finished attempts marked as replay data (F-12.08), without training anything,
+6. the proof report (F-13.04) requested.
+
+Steps 3 and 5 append their own events (``knowledge.updated``, ``replay.data.marked``). A final
+``run.postprocessed`` records the result of all six steps, so every step leaves an event. The
+event ID is derived from the run ID: a second call for the same run does nothing.
+
+A failing knowledge ingestion is logged and recorded as ``knowledge_failed``; the other steps
+still run, and the final status of the run stays as it is.
+"""
+
+import logging
+from collections.abc import Callable
+from uuid import UUID, uuid5
+
+from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    AttemptAlternative,
+    Payload,
+    RunCompleted,
+    RunPostprocessed,
+    validate_payload,
+)
+from mathlab.core.event_versions import current_version
+from mathlab.core.provenance import VersionContext
+from mathlab.knowledge_ingest import IngestReport, KnowledgeSink, RunEvents, ingest_run
+from mathlab.negative_evidence import rebuild_negative_evidence
+from mathlab.replay_marks import MARKED, replay_marks
+from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
+from mathlab.storage.events import EventDraft
+
+log = logging.getLogger(__name__)
+
+POSTPROCESSED = "run.postprocessed"
+_NAMESPACE = UUID("0b5d8f3e-2c47-4a8e-9f61-7d2e4c9a1b30")
+"""Namespace for the deterministic IDs of the events of Workflow D."""
+
+
+def alternative(attempt: ProofAttemptRecord) -> AttemptAlternative:
+    """The comparison entry of one attempt (step 2)."""
+    resources = attempt.resources
+    tokens = (
+        None
+        if resources.input_tokens is None and resources.output_tokens is None
+        else (resources.input_tokens or 0) + (resources.output_tokens or 0)
+    )
+    return AttemptAlternative(
+        attempt_id=attempt.id,
+        method=attempt.strategy.id,
+        verification_status=attempt.verification.status,
+        valid_steps=attempt.verification.valid_steps,
+        invalid_steps=attempt.verification.invalid_steps,
+        steps=len(attempt.step_ids),
+        model_calls=resources.model_calls,
+        tokens=tokens,
+        duration_ms=resources.duration_ms,
+    )
+
+
+def post_process(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    run_id: UUID,
+    version_context: VersionContext,
+) -> RunPostprocessed | None:
+    """Run Workflow D for ``run_id``; ``None`` if it already ran or the run has no events."""
+    history = events.read(run_id)
+    if not history or any(e.type == POSTPROCESSED for e in history):
+        return None
+
+    final_status = None
+    for event in history:
+        payload = validate_payload(event)
+        if isinstance(payload, RunCompleted):
+            final_status = payload.final_status
+    metrics = rebuild_run_metrics(history).get(run_id) or RunMetrics()
+    attempts = ProofAttemptProjection()
+    for event in history:
+        attempts.apply(event)
+    alternatives = [alternative(a) for a in attempts.state().values() if a.run_id == run_id]
+
+    report = IngestReport()
+    knowledge_failed = False
+    try:
+        report = ingest_run(events, knowledge, run_id, version_context)
+    except Exception:
+        log.exception("knowledge ingestion failed", extra={"run_id": str(run_id)})
+        knowledge_failed = True
+
+    evidence = rebuild_negative_evidence(history)
+    last = history[-1]
+    marks = replay_marks(history)
+    for mark in marks:
+        _append(events, last, MARKED, f"{MARKED}:{run_id}:{mark.attempt_id}", mark)
+
+    result = RunPostprocessed(
+        final_status=final_status,
+        metrics=metrics.model_dump(mode="json"),
+        alternatives=alternatives,
+        knowledge_entry_ids=[*report.lemma_ids, *report.edge_ids],
+        knowledge_skipped=list(report.skipped),
+        knowledge_failed=knowledge_failed,
+        negative_evidence=[e.attempt_id for e in evidence],
+        replay_marked=[m.attempt_id for m in marks],
+    )
+    _append(events, last, POSTPROCESSED, f"{POSTPROCESSED}:{run_id}", result)
+    return result
+
+
+def post_process_on_end(
+    events: RunEvents, knowledge: KnowledgeSink, version_context: VersionContext
+) -> Callable[[UUID], None]:
+    """``post_process`` as end-of-run hook that logs instead of raising."""
+
+    def hook(run_id: UUID) -> None:
+        try:
+            result = post_process(events, knowledge, run_id, version_context)
+        except Exception:
+            log.exception("post-processing failed", extra={"run_id": str(run_id)})
+            return
+        if result is not None:
+            log.info(
+                "run post-processed",
+                extra={
+                    "run_id": str(run_id),
+                    "attempts": len(result.alternatives),
+                    "knowledge_entries": len(result.knowledge_entry_ids),
+                    "negative_evidence": len(result.negative_evidence),
+                    "replay_marked": len(result.replay_marked),
+                },
+            )
+
+    return hook
+
+
+def _append(
+    events: RunEvents,
+    cause: EventEnvelope,
+    event_type: str,
+    key: str,
+    payload: Payload,
+) -> None:
+    events.append(
+        EventDraft(
+            event_id=uuid5(_NAMESPACE, key),
+            timestamp=cause.timestamp,
+            type=event_type,
+            schema_version=current_version(event_type),
+            run_id=cause.run_id,
+            trace_id=cause.trace_id,
+            problem_id=cause.problem_id,
+            parent_event_id=cause.event_id,
+            payload=payload.model_dump(mode="json"),
+        )
+    )
+
+
+__all__ = ["POSTPROCESSED", "alternative", "post_process", "post_process_on_end"]

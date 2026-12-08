@@ -49,7 +49,7 @@ Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemesse
 | F-09.03 | Fehlerkatalog und Klassifizierer | `done` | P0 | M1 |
 | F-09.04 | Kontextuelle negative Evidenz | `done` | P1 | M2 |
 | F-09.05 | Run-Metriken | `done` | P0 | M1 |
-| F-09.06 | Workflow D Nachbearbeitung und Lernen | `ready` | P1 | M2 |
+| F-09.06 | Workflow D Nachbearbeitung und Lernen | `done` | P1 | M2 |
 | F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
 | F-09.09 | GPU-Zeit lokaler Modelle messen | `todo` | P2 | M2 |
@@ -181,10 +181,10 @@ Projektion mit den Run-Kennzahlen aus UI §12.1: aktive und abgeschlossene Agent
 
 ### F-09.06 Workflow D Nachbearbeitung und Lernen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.04, F-09.05, F-10.03
 - Quelle: ARCH §7.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/post_run.py` (`post_process`, `post_process_on_end`) ersetzt im Server den bisherigen End-of-Run-Hook `ingest_on_end`. Nach jedem Run schreibt Workflow D `knowledge.updated` (Schritt 3, F-10.03), `replay.data.marked` (Schritt 5, F-12.08) und abschließend `run.postprocessed`. Dieses Ereignis hält Endstatus und `RunMetrics` (1), jeden Versuch mit Status, Schritten, Modellaufrufen, Tokens, Dauer und Methode ohne Gesamtwert (2), die aufgenommenen Wissenseinträge (3), die Versuche mit negativer Evidenz (4), die markierten Versuche (5) und `report: REQUESTED` für F-13.04 (6) fest. Eine fehlgeschlagene Wissensaufnahme wird geloggt und als `knowledge_failed` vermerkt, die übrigen Schritte laufen weiter. Ein zweiter Aufruf schreibt nichts. Eine Importprüfung belegt, dass `post_run` und `replay_marks` keine Trainings- oder Tensorbibliothek laden. Annahme: Schritt 6 stößt den Bericht nur an, erstellt wird er in F-13.04. Tests: `tests/test_post_run.py` (5), `tests/test_api_runs.py` (Ende-zu-Ende mit Server-Hook), `tests/core/test_event_types.py`. `ruff format`, `ruff check`, `mypy src` ohne Befund, `pytest` 1845 bestanden, 116 übersprungen, `schema_compat` 0 inkompatible Änderungen, OpenAPI-Check ohne Abweichung.
 
 Die sechs Schritte aus ARCH §7.4 laufen nach jedem Run.
 
@@ -195,8 +195,8 @@ Die sechs Schritte aus ARCH §7.4 laufen nach jedem Run.
 5. Replay-Daten für spätere Trainingsläufe markieren, ohne Training im Produktivbetrieb auszulösen (F-12.08).
 6. Beweisbericht mit Erläuterungen, Formeln und Visualisierungen anstoßen (F-13.04).
 
-- [ ] Nach Abschluss eines Runs liegen für alle sechs Schritte Ereignisse oder Artefakte vor.
-- [ ] Das Markieren von Replay-Daten verändert keine Modellgewichte.
+- [x] Nach Abschluss eines Runs liegen für alle sechs Schritte Ereignisse oder Artefakte vor.
+- [x] Das Markieren von Replay-Daten verändert keine Modellgewichte.
 
 ### F-09.07 Metrik für verifizierten Fortschritt
 

@@ -27,7 +27,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.05 | Beitrag D Proof Diversity Optimization | `ready` | P2 | M6 |
 | F-25.06 | Beitrag E Continual Mathematical Knowledge Acquisition | `todo` | P2 | M6 |
 | F-25.07 | Workflows für Vermutungsforschung und Exploration | `todo` | P1 | M6 |
-| F-25.08 | Automatische Lemma-Extraktion | `todo` | P1 | M6 |
+| F-25.08 | Automatische Lemma-Extraktion | `ready` | P1 | M6 |
 | F-25.09 | Expertenreview | `todo` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `todo` | P2 | M6 |
 
@@ -112,7 +112,7 @@ Abläufe für die Betriebsmodi `CONJECTURE_RESEARCH` und `MATHEMATICAL_EXPLORATI
 
 ### F-25.08 Automatische Lemma-Extraktion
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-10.03, F-09.06
 - Quelle: ARCH §19 (Phase 6)
 - Bearbeiter: offen · Nachweise: offen

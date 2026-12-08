@@ -72,5 +72,6 @@ Payload-Schemas nur mit höherer Version zu.
 | `run.paused` | 1 | `RunPaused` | `reason`? | The run was paused. |
 | `run.resumed` | 1 | `RunResumed` |  | A paused run continues (F-07.03). |
 | `run.completed` | 1 | `RunCompleted` | `final_status`, `stop_reason`? | The run ended in a terminal status; ``stop_reason`` says why (F-08.04). |
+| `run.postprocessed` | 1 | `RunPostprocessed` | `final_status`, `metrics`, `alternatives`, `knowledge_entry_ids`, `knowledge_skipped`, `knowledge_failed`?, `negative_evidence`, `replay_marked`, `report`? | Workflow D ran after the end of the run (ARCH §7.4; F-09.06). |
 | `command.accepted` | 1 | `CommandAccepted` | `command`, `run_status`, `sender`?, `sender_role`? | The server executed a command; audit event of the Control API (F-14.04). |
 | `command.rejected` | 1 | `CommandRejected` | `command`, `error`, `reason`, `sender`?, `sender_role`? | The server refused a command and did not execute it (F-14.04). |

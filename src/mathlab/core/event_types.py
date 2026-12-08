@@ -967,6 +967,54 @@ class RunCompleted(Payload):
         return value
 
 
+class AttemptAlternative(BaseModel):
+    """One attempt of a run as compared by Workflow D (ARCH §7.4 step 2; F-09.06).
+
+    The dimensions stay separate: correctness (checker status and step counts), length (steps),
+    compute cost (model calls, tokens, duration) and method. There is no total score.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    attempt_id: UUID
+    method: str | None
+    """Strategy ID of the attempt; ``None`` if no strategy was selected."""
+    verification_status: VerificationStatus
+    valid_steps: int = Field(ge=0)
+    invalid_steps: int = Field(ge=0)
+    steps: int = Field(ge=0)
+    """Proposed proof steps of the attempt."""
+    model_calls: int | None = Field(default=None, ge=0)
+    tokens: int | None = Field(default=None, ge=0)
+    duration_ms: int | None = Field(default=None, ge=0)
+
+
+class RunPostprocessed(Payload):
+    """Workflow D ran after the end of the run (ARCH §7.4; F-09.06).
+
+    One field per step: (1) final status and metrics, (2) attempts as alternatives,
+    (3) knowledge graph entries, (4) failed attempts kept as negative evidence, (5) attempts
+    marked as replay data and (6) the requested proof report. Steps 3 and 5 write their own
+    events (``knowledge.updated``, ``replay.data.marked``); this event lists their IDs.
+    ``knowledge_failed`` marks an ingestion that raised; the other steps still ran.
+    """
+
+    final_status: RunStatus | None
+    """Status of ``run.completed``; ``None`` if the run has not ended."""
+    metrics: JsonObject
+    """``RunMetrics`` of the run (F-09.05) as JSON."""
+    alternatives: list[AttemptAlternative]
+    knowledge_entry_ids: list[UUID]
+    knowledge_skipped: list[UUID]
+    knowledge_failed: bool = False
+    negative_evidence: list[UUID]
+    """Finished attempts without a checked proof (F-09.04)."""
+    replay_marked: list[UUID]
+    """Attempts marked in this run of Workflow D (F-12.08)."""
+    report: Literal["REQUESTED"] = "REQUESTED"
+    """The proof report (F-13.04) is requested; it is produced outside this workflow."""
+
+
 class CommandRecord(Payload):
     """A command as submitted to the Control API (UI §10.2, §16.3; F-14.04).
 
@@ -1066,6 +1114,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "run.paused": RunPaused,
     "run.resumed": RunResumed,
     "run.completed": RunCompleted,
+    "run.postprocessed": RunPostprocessed,
     "command.accepted": CommandAccepted,
     "command.rejected": CommandRejected,
 }
