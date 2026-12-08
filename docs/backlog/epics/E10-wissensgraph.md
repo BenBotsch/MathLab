@@ -27,7 +27,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `ready` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
-| F-10.08 | Negative Memory | `todo` | P1 | M3 |
+| F-10.08 | Negative Memory | `ready` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
@@ -134,7 +134,7 @@ Speichert bewiesene Hilfssätze, erfolgreiche Strategien, nützliche Umformungen
 
 ### F-10.08 Negative Memory
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03, F-09.04
 - Quelle: ARCH §11.5, §9.3, §19 (Phase 3, strukturierte Fehlversuchs-Memory)
 - Bearbeiter: offen · Nachweise: offen

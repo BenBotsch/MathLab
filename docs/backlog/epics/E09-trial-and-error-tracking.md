@@ -47,9 +47,9 @@ Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemesse
 | F-09.01 | ProofAttempt-Modell | `done` | P0 | M1 |
 | F-09.02 | Pflichtfelder pro Versuch | `done` | P0 | M1 |
 | F-09.03 | Fehlerkatalog und Klassifizierer | `done` | P0 | M1 |
-| F-09.04 | Kontextuelle negative Evidenz | `ready` | P1 | M2 |
+| F-09.04 | Kontextuelle negative Evidenz | `done` | P1 | M2 |
 | F-09.05 | Run-Metriken | `done` | P0 | M1 |
-| F-09.06 | Workflow D Nachbearbeitung und Lernen | `todo` | P1 | M2 |
+| F-09.06 | Workflow D Nachbearbeitung und Lernen | `ready` | P1 | M2 |
 | F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
 | F-09.09 | GPU-Zeit lokaler Modelle messen | `todo` | P2 | M2 |
@@ -158,14 +158,14 @@ Die neun Fehlerklassen aus ARCH §9.3 mit ihrer Reaktion. Ein Klassifizierer bil
 
 ### F-09.04 Kontextuelle negative Evidenz
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.03
 - Quelle: ARCH §9.3 (letzter Absatz), §11.5, §7.4 (Schritt 4)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(attempts): keep failed attempts as negative evidence that applies only in their context` auf `develop`. Am 2026-12-08 gelaufen: `uv run ruff format`, `uv run ruff check src tests`, `uv run mypy src` (strict) und `uv run pytest` (1825 passed, 116 übersprungen). Umsetzung in `src/mathlab/negative_evidence.py`. `rebuild_negative_evidence` leitet aus `proof.attempt.*` (F-09.01) und `problem.classified` (F-03.06) einen Eintrag je beendetem Versuch ohne geprüften Beweis ab. Der Kontext besteht aus Problemklasse (`domain`), Methode (Strategie-ID), Voraussetzungen (ID der formalen Aussage), Modell (`name@version`) und Budget. Gespeichert werden außerdem `failure_code` und `stop_reason`. `relevant` zieht einen Eintrag nur heran, wenn Klasse, Methode, Aussage und Modell gleich sind und das geplante Budget in keiner Dimension größer ist. `tokens=None` gilt als unbegrenzt. Ohne bekannte Problemklasse oder Methode gilt ein Eintrag nie. Tests in `tests/test_negative_evidence.py`: gleiches und kleineres Budget (gilt), je eine größere Dimension (gilt nicht), abweichende Klasse, Methode, Aussage oder Modell (gilt nicht), unklassifiziertes Problem, unbeendete und bewiesene Versuche. Annahme: Die Voraussetzungen werden über die formale Aussage abgebildet, weil Hypothesen dort stehen. Eigene Events braucht es nicht, die Evidenz wird aus dem Log neu aufgebaut.
 
 Ein Fehlschlag wird mit Kontext gespeichert, also Problemklasse, Methode, Voraussetzungen, Budget und Modell. Eine Methode gilt nicht als grundsätzlich untauglich, weil ein Versuch mit kleinerem Budget oder falschen Voraussetzungen scheiterte. Die Daten speisen die negative Memory in F-10.08.
 
-- [ ] Negative Evidenz wird nur bei passendem Kontext zur Vermeidung herangezogen (Test mit abweichendem Budget).
+- [x] Negative Evidenz wird nur bei passendem Kontext zur Vermeidung herangezogen (Test mit abweichendem Budget).
 
 ### F-09.05 Run-Metriken
 
@@ -181,7 +181,7 @@ Projektion mit den Run-Kennzahlen aus UI §12.1: aktive und abgeschlossene Agent
 
 ### F-09.06 Workflow D Nachbearbeitung und Lernen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-09.04, F-09.05, F-10.03
 - Quelle: ARCH §7.4
 - Bearbeiter: offen · Nachweise: offen
