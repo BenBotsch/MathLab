@@ -264,6 +264,10 @@ class KnowledgeObject(BaseModel):
         return self.trust_level is not TrustLevel.VERIFIED
 
 
+EQUIVALENCE_RULE = "equivalence-rule:"
+"""Prefix of a provenance condition naming the rule that makes two statements equivalent."""
+
+
 class KnowledgeEdge(BaseModel):
     """One typed, directed relation of the knowledge graph."""
 
@@ -288,7 +292,19 @@ class KnowledgeEdge(BaseModel):
             self.proof_artifact_id is None
         ):
             raise ValueError("a VERIFIED knowledge edge needs a proof_artifact_id")
+        if self.relation is Relation.IS_EQUIVALENT_TO and not self.equivalence_justified:
+            raise ValueError(
+                "IS_EQUIVALENT_TO needs a VERIFIED proof or an equivalence rule in the"
+                f" provenance conditions ('{EQUIVALENCE_RULE}<name>'); use SIMILAR_TO otherwise"
+            )
         return self
+
+    @property
+    def equivalence_justified(self) -> bool:
+        """A checked proof or a normalization rule supports the edge (ARCH §11.4; F-10.11)."""
+        return self.verification_status is VerificationStatus.VERIFIED or any(
+            c.startswith(EQUIVALENCE_RULE) for c in self.provenance.conditions
+        )
 
     @computed_field  # type: ignore[prop-decorator]
     @property

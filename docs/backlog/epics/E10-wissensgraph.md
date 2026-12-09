@@ -30,7 +30,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.08 | Negative Memory | `done` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `review` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
-| F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
+| F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
@@ -170,14 +170,14 @@ Mathlib-Theoreme der gepinnten Version werden mit Namen, Typ und Abhängigkeiten
 
 ### F-10.11 Äquivalenz und Ähnlichkeit trennen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.02, F-03.07
 - Quelle: ARCH §11.2, §11.4 (letzter Punkt); SemantEq in ARCH §2.3; UI §6.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): keep equivalence and similarity edges apart` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); gezielt `tests/test_knowledge_relations.py`, `tests/storage/test_knowledge.py`, `tests/test_retrieval.py` und `tests/test_special_suite.py` gegen PostgreSQL: 47 passed, 1 übersprungen (Lean); volle Suite `uv run pytest` gegen PostgreSQL 17.6 ohne Lean-Image: 1977 passed, 1 failed, 70 übersprungen. Der Fehlschlag `tests/test_server.py::test_runs_survive_a_server_restart` (`Address already in use`) berührt die Änderung nicht und ist bei F-00.12 erfasst. Umsetzung: `KnowledgeEdge` lehnt `IS_EQUIVALENT_TO` ab, wenn die Kante weder `VERIFIED` ist (geprüfter Beweis mit Artefakt) noch in den Provenienz-Bedingungen eine Regel `equivalence-rule:<name>` nennt. `src/mathlab/knowledge_relations.py` (`relate`) setzt `IS_EQUIVALENT_TO` nur bei gleichem Struktur-Fingerprint aus F-03.07 (Regeln Alpha-Umbenennung und Normalisierung, Status `OPEN`, Erkenntnisstufe `SYMBOLICALLY_DERIVED`) oder mit geprüftem Beweis (`VERIFIED`). Sonst entsteht mit gemessener Ähnlichkeit höchstens `SIMILAR_TO` mit der Ähnlichkeit als Konfidenz auf der Vertrauensebene `SIMILAR`, ohne Ähnlichkeit keine Kante. Belege in `tests/test_knowledge_relations.py`: `test_similar_but_not_equivalent_theorems_get_no_equivalence_edge` nutzt die Aufgabe `SIMILAR_NOT_EQUIVALENT` aus F-11.05 (`a < a + b` mit `0 < b` gegen `a ≤ a + b`): ohne Ähnlichkeit keine Kante, mit Ähnlichkeit 0,97 nur `SIMILAR_TO`. Dazu `test_rule_based_equivalence_names_its_rules` und `test_equivalence_edge_without_rule_or_proof_is_rejected`. Annahme: Eine regelbasierte Äquivalenz bleibt `OPEN` und damit in Quarantäne, weil nur das Verifikations-Backend `VERIFIED` setzt.
 
 `IS_EQUIVALENT_TO` wird nur mit Regelanwendung oder Beweis gesetzt. Embedding- oder Strukturähnlichkeit erzeugt höchstens `SIMILAR_TO` auf der dritten Vertrauensebene.
 
-- [ ] Zwei ähnliche, nicht äquivalente Theoreme erhalten keine Äquivalenzkante (Test aus F-11.05).
+- [x] Zwei ähnliche, nicht äquivalente Theoreme erhalten keine Äquivalenzkante (Test aus F-11.05).
 
 ### F-10.12 Transfer Model
 

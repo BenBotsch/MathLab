@@ -314,6 +314,8 @@ def test_quarantined_entries_are_never_reported_as_verified() -> None:
         for status in VerificationStatus
         for p in (None, proof)
         if not (status is VerificationStatus.VERIFIED and p is None)
+        and (relation is not Relation.IS_EQUIVALENT_TO or status is VerificationStatus.VERIFIED)
+        and (relation is not Relation.IS_EQUIVALENT_TO or status is VerificationStatus.VERIFIED)
     ]
     for entry in entries:
         dumped = entry.model_dump(mode="json")

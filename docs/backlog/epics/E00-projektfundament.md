@@ -238,6 +238,8 @@ Bei F-07.06 scheiterte am 2026-12-06 `tests/test_server.py` mit `psycopg.Operati
 
 Bei F-10.08 scheiterte am 2026-12-09 in der vollen Suite `tests/test_server.py::test_server_start_revalidates_the_cache_after_a_mathlib_change`. Ein direkt folgender Einzellauf der Datei brauchte 7 Minuten und meldete 4 Fehlschläge, der nächste Einzellauf lief mit 17 passed in 2,5 Minuten durch. Die Fehlermeldungen wurden nicht gesichert. Der nicht zugeordnete Fehlschlag bei F-10.09 kann dieselbe Ursache haben.
 
+Bei F-10.11 scheiterte am 2026-12-09 in der vollen Suite `tests/test_server.py::test_runs_survive_a_server_restart` mit `psycopg.OperationalError: Address already in use` (WSA 10048) auf Port 15433, also mit derselben Meldung wie bei F-07.06.
+
 - [ ] Ursache ist benannt und behoben.
 - [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
 
