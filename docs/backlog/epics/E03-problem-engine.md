@@ -33,7 +33,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.11 | Automatische Fidelity-Prüfung | `done` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
-| F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `review` | P1 | M2 |
+| F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
 
 ## Features
 
@@ -191,12 +191,12 @@ F-03.03 hält Mehrdeutigkeiten und ihre Auflösung nur im Modell fest (`Ambiguit
 
 ### F-03.14 Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation
 
-- Status: `review` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.04, F-03.03, F-20.11
 - Quelle: ARCH §7.1 (Schritte 3 und 4), ARCH §21. Angelegt am 2026-12-06 bei F-03.04.
-- Bearbeiter: Claude · Nachweise: `src/mathlab/autoformalization.py`: `FormalizationAgent` prüft vor der Formalisierung mit `require_unambiguous` (F-03.03). Jede offene relevante Mehrdeutigkeit wird mit `ctx.escalate(proof_node_id, "AMBIGUOUS_FORMALIZATION", …)` eskaliert, die Frage nennt die Lesarten. Der Agent wartet auf `human.escalation.resolved` (F-20.11). Eine Antwort, die eine Lesart benennt, wird zu einer `AmbiguityResolution` mit Reviewer `escalation:<id>`; jede andere Antwort führt zu einer neuen Eskalation. Die gewählten Lesarten gehen als `Confirmed reading` in den Prompt. `AgentContext.resolution` in `src/mathlab/orchestrator.py` gibt den Antworttext einer Eskalation zurück. Tests: `tests/test_formalization_agent.py` (4 Tests: Eskalation mit Grund und Knoten, kein Modellaufruf vor der Antwort, Formalisierung mit der gewählten Lesart; ungültige Antwort wird erneut gefragt; bereits entschiedene Mehrdeutigkeit ohne Eskalation; Antworttext im Kontext). Annahme: Der Agent schreibt kein `problem.ambiguity.resolved`, die Entscheidung bleibt über `human.escalation.resolved` nachvollziehbar. `ruff check`, `ruff format --check` und `mypy src` ohne Befund, `pytest` mit PostgreSQL 1662 bestanden, 45 übersprungen. Offen ist das zweite Kriterium: In dieser Umgebung war weder die Claude CLI im `PATH` noch ein laufender Ollama-Dienst erreichbar. Die Messung mit einem echten Modell steht deshalb aus, und das Feature bleibt bis dahin auf `review`.
+- Bearbeiter: Claude · Nachweise: `src/mathlab/autoformalization.py`: `FormalizationAgent` prüft vor der Formalisierung mit `require_unambiguous` (F-03.03). Jede offene relevante Mehrdeutigkeit wird mit `ctx.escalate(proof_node_id, "AMBIGUOUS_FORMALIZATION", …)` eskaliert, die Frage nennt die Lesarten. Der Agent wartet auf `human.escalation.resolved` (F-20.11). Eine Antwort, die eine Lesart benennt, wird zu einer `AmbiguityResolution` mit Reviewer `escalation:<id>`; jede andere Antwort führt zu einer neuen Eskalation. Die gewählten Lesarten gehen als `Confirmed reading` in den Prompt. `AgentContext.resolution` in `src/mathlab/orchestrator.py` gibt den Antworttext einer Eskalation zurück. Tests: `tests/test_formalization_agent.py` (4 Tests: Eskalation mit Grund und Knoten, kein Modellaufruf vor der Antwort, Formalisierung mit der gewählten Lesart; ungültige Antwort wird erneut gefragt; bereits entschiedene Mehrdeutigkeit ohne Eskalation; Antworttext im Kontext). Annahme: Der Agent schreibt kein `problem.ambiguity.resolved`, die Entscheidung bleibt über `human.escalation.resolved` nachvollziehbar. `ruff check`, `ruff format --check` und `mypy src` ohne Befund, `pytest` mit PostgreSQL 1662 bestanden, 45 übersprungen. Offen ist das zweite Kriterium: In dieser Umgebung war weder die Claude CLI im `PATH` noch ein laufender Ollama-Dienst erreichbar. Abnahme am 2026-12-09: Messung mit `qwen3.8:27b` (Q4_K_M) über Ollama, Prompt `autoformalizer-v1`, Lean 4.36.0. Typprüfungsquote 5/5, Semantic Formalization Accuracy 5/5, festgehalten in `benchmarks/reports/formalization-m2/` mit Modell-Digest und Parametern. Der Aufgabensatz ist klein und elementar.
 
 F-03.04 liefert den `Autoformalizer` als Baustein ohne Run. Ein Agent im Orchestrator ruft vor der Formalisierung `require_unambiguous` auf und eskaliert eine offene relevante Mehrdeutigkeit mit `AMBIGUOUS_FORMALIZATION` an einen Menschen. Die Messung auf `benchmarks/formalization/` läuft einmal mit einem echten Modell, das Ergebnis wird festgehalten.
 
 - [x] Eine offene relevante Mehrdeutigkeit erzeugt `human.escalation.requested`, nach der Antwort formalisiert der Agent mit der gewählten Lesart (Test).
-- [ ] Typprüfungsquote und Semantic Formalization Accuracy eines echten Modells auf dem festen Aufgabensatz sind mit Modellversion dokumentiert (Prüfung).
+- [x] Typprüfungsquote und Semantic Formalization Accuracy eines echten Modells auf dem festen Aufgabensatz sind mit Modellversion dokumentiert (Prüfung).
