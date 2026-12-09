@@ -276,6 +276,16 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "expression": "x + 0",
         "result": "x",
     },
+    "symbolic.reconstruction.completed": {
+        "evidence_id": U + "12",
+        "formal_statement_id": U + "02",
+        "statement_id": U + "13",
+        "statement_hash": "sha256:abc",
+        "attempts": 1,
+        "tactic": "by ring",
+        "epistemic_level": "FORMALLY_VERIFIED",
+        "verification_result_id": U + "07",
+    },
     "simulation.sample.received": {
         "simulation_run_id": U + "11",
         "sample_index": 0,
@@ -459,6 +469,7 @@ EXTENSIONS = [
     "problem.variant.created",  # F-03.08, variant with origin and kind of change
     "configuration.changed",  # F-15.12, audit event of the system configuration
     "run.start.rejected",  # F-24.10, run start refused by a user quota
+    "symbolic.reconstruction.completed",  # F-05.11, outcome of a Lean reconstruction
 ]
 
 
@@ -494,7 +505,13 @@ def test_empty_payload_is_rejected_when_fields_are_required(event_type: str) -> 
 
 @pytest.mark.parametrize(
     "event_type",
-    ["proof.step.verified", "lemma.verified", "proof.completed", "counterexample.checked"],
+    [
+        "proof.step.verified",
+        "lemma.verified",
+        "proof.completed",
+        "counterexample.checked",
+        "symbolic.reconstruction.completed",
+    ],
 )
 def test_verification_claims_need_a_verification_result(event_type: str) -> None:
     payload = {k: v for k, v in EXAMPLES[event_type].items() if k != "verification_result_id"}

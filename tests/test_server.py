@@ -110,7 +110,7 @@ def test_runs_survive_a_server_restart(tmp_path: Path) -> None:
         # COMPLETED is visible before the run-end hook appends run.postprocessed, so wait for
         # that event; otherwise ``before`` may miss it.
         store = PostgresEventStore(config(tmp_path).database_url)
-        while store.read(UUID(run_id))[-1].type != POSTPROCESSED:
+        while [e.type for e in store.read(UUID(run_id))][-1:] != [POSTPROCESSED]:
             assert time.monotonic() < deadline, "run was not post-processed"
             time.sleep(0.1)
         before = client.get(f"{API_PREFIX}/runs/{run_id}").json()

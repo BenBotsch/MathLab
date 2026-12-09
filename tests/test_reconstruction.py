@@ -1,4 +1,4 @@
-"""Reconstruction of SymPy results as Lean goals (F-04.10).
+"""Reconstruction of SymPy results as Lean goals (F-04.10) and its event (F-05.11).
 
 The container test runs only when ``MATHLAB_TEST_LEAN_IMAGE`` names the Lean image.
 """
@@ -6,6 +6,7 @@ The container test runs only when ``MATHLAB_TEST_LEAN_IMAGE`` names the Lean ima
 # ruff: noqa: RUF001  (Lean notation in statements)
 
 import asyncio
+import json
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -13,7 +14,13 @@ from uuid import uuid4
 import pytest
 
 from mathlab.core.contracts import EngineInfo, RequestContext, VerifyRequest
-from mathlab.core.event_types import SymbolicAssumption, SymbolicCalculationCompleted, SymbolicStep
+from mathlab.core.event_types import (
+    SymbolicAssumption,
+    SymbolicCalculationCompleted,
+    SymbolicReconstructionCompleted,
+    SymbolicStep,
+    validate_payload,
+)
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
@@ -26,15 +33,19 @@ from mathlab.engines.lean_check import (
     lean_source,
     response_from,
 )
+from mathlab.permissions import ROLE_PERMISSIONS
 from mathlab.reconstruction import (
+    Reconstruction,
     UnsupportedExpressionError,
     identity_statement,
     reconstruct,
+    reconstruction_event,
     reconstruction_target,
     to_lean,
 )
 from mathlab.sandbox import SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.testing.events import Log
 from test_obligations import MARKER, NOW
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
@@ -54,6 +65,7 @@ def payload(
         source="sympy",
         source_version="1.14.0",
         assumptions=assumptions,
+        evidence_id=uuid4(),
     )
 
 
@@ -158,6 +170,87 @@ def test_without_successful_reconstruction_the_level_stays_symbolic(tmp_path: Pa
     assert outcome.level is EpistemicLevel.SYMBOLICALLY_DERIVED
     assert outcome.result is None
     assert all(a.status is VerificationStatus.REJECTED for a in outcome.attempts)
+
+
+def run_reconstruction(tmp_path: Path, accepted: set[str]) -> Reconstruction:
+    goal = target()
+    checker = FakeChecker(goal, accepted)
+    return asyncio.run(
+        reconstruct(goal, checker, FileSystemArtifactStore(tmp_path), ctx(), created_at=NOW)
+    )
+
+
+def as_event(data: SymbolicReconstructionCompleted) -> object:
+    return validate_payload(
+        Log().add("symbolic.reconstruction.completed", json.loads(data.model_dump_json()))
+    )
+
+
+def test_verified_reconstruction_is_recorded_with_its_result(tmp_path: Path) -> None:
+    calculation = payload()
+    outcome = run_reconstruction(tmp_path, {"by ring_nf"})
+    event = reconstruction_event(calculation, outcome)
+    assert outcome.result is not None
+    assert event.epistemic_level == "FORMALLY_VERIFIED"
+    assert event.verification_result_id == outcome.result.id
+    assert (event.evidence_id, event.formal_statement_id, event.statement_id) == (
+        calculation.evidence_id,
+        outcome.target.formal_statement_id,
+        outcome.target.id,
+    )
+    assert (event.tactic, event.attempts) == ("by ring_nf", 2)
+    assert event.statement_hash == outcome.target.statement_hash
+    assert as_event(event) == event
+
+
+def test_failed_reconstruction_is_recorded_as_symbolic(tmp_path: Path) -> None:
+    event = reconstruction_event(payload(), run_reconstruction(tmp_path, set()))
+    assert event.epistemic_level == "SYMBOLICALLY_DERIVED"
+    assert event.verification_result_id is None and event.tactic is None
+    assert event.attempts == 4
+    assert as_event(event) == event
+
+
+@pytest.mark.parametrize(
+    ("level", "result_id", "tactic"),
+    [
+        ("FORMALLY_VERIFIED", None, "by ring"),
+        ("FORMALLY_VERIFIED", uuid4(), None),
+        ("SYMBOLICALLY_DERIVED", uuid4(), None),
+        ("SYMBOLICALLY_DERIVED", None, "by ring"),
+        ("PLAUSIBLE", None, None),
+    ],
+)
+def test_reconstruction_event_rejects_inconsistent_claims(
+    level: str, result_id: object, tactic: str | None
+) -> None:
+    with pytest.raises(ValueError):
+        SymbolicReconstructionCompleted.model_validate_json(
+            json.dumps(
+                {
+                    "evidence_id": str(uuid4()),
+                    "formal_statement_id": str(uuid4()),
+                    "statement_id": str(uuid4()),
+                    "statement_hash": "h",
+                    "attempts": 1,
+                    "tactic": tactic,
+                    "epistemic_level": level,
+                    "verification_result_id": None if result_id is None else str(result_id),
+                }
+            )
+        )
+
+
+def test_calculation_without_evidence_has_no_reconstruction_event(tmp_path: Path) -> None:
+    calculation = payload().model_copy(update={"evidence_id": None})
+    with pytest.raises(ValueError, match="no evidence"):
+        reconstruction_event(calculation, run_reconstruction(tmp_path, {"by ring"}))
+
+
+def test_no_agent_role_may_emit_a_reconstruction() -> None:
+    assert not any(
+        p.may_emit("symbolic.reconstruction.completed") for p in ROLE_PERMISSIONS.values()
+    )
 
 
 @pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")

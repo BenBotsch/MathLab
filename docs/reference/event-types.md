@@ -48,6 +48,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `counterexample.found` | 1 | `CounterexampleFound` | `counterexample_id`, `formal_statement_id`, `assignment`?, `description`?, `source`?, `artifact`? | A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07). |
 | `counterexample.checked` | 1 | `CounterexampleChecked` | `counterexample_id`, `verification_status`, `verification_result_id` | An exact re-check of a counterexample finished (ARCH §7.5 step 4; F-05.07). |
 | `symbolic.calculation.completed` | 1 | `SymbolicCalculationCompleted` | `operation`, `expression`, `result`, `expression_latex`?, `result_latex`?, `steps`?, `source`?, `source_version`?, `assumptions`?, `formal_statement_id`?, `evidence_id`?, `epistemic_level`? | A symbolic computation finished. Evidence only, never a proof (ARCH §13.2). |
+| `symbolic.reconstruction.completed` | 1 | `SymbolicReconstructionCompleted` | `evidence_id`, `formal_statement_id`, `statement_id`, `statement_hash`, `attempts`, `tactic`?, `epistemic_level`, `verification_result_id`? | A Lean reconstruction of a symbolic result finished (ARCH §13.2; F-04.10, F-05.11). |
 | `simulation.sample.received` | 1 | `SimulationSampleReceived` | `simulation_run_id`, `sample_index`, `values` | A simulation delivered one sample. Evidence only. |
 | `proof.completed` | 1 | `ProofCompleted` | `attempt_id`, `verification_result_id` | A complete proof was checked. |
 | `proof.verification.failed` | 1 | `ProofVerificationFailed` | `attempt_id`, `failure_code`, `message`? | Checking a proof failed. |

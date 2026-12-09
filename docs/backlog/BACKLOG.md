@@ -4,16 +4,16 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-342 Features in 26 Epics. Erledigt sind 239 von 342.
+343 Features in 26 Epics. Erledigt sind 240 von 343.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 79 |
+| `todo` | 80 |
 | `ready` | 22 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 239 |
-| `blocked` | 1 |
+| `done` | 240 |
+| `blocked` | 0 |
 | `dropped` | 0 |
 
 ## Epics
@@ -27,7 +27,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 3 | 0 | `in-progress` | 10/11 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 9 | 1 | `in-progress` | 13/14 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 10 | 0 | `in-progress` | 17/18 |
-| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 6 | 2 | `in-progress` | 8/11 |
+| E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 9/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 14/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-05.11](epics/E05-symbolik-smt-numerik.md#f-0511-rekonstruktionsergebnis-als-event) | Rekonstruktionsergebnis als Event | P1 | M2 |
+| [F-21.03](epics/E21-labs-ui.md#f-2103-symbolic-workspace) | Symbolic Workspace | P1 | M2 |
 | [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |

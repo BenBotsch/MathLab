@@ -16,7 +16,9 @@ which F-03.10 adds so every version of the canonical form (F-03.02) is stored, a
 ``statement.fidelity.reviewed``, which F-03.12 adds so every fidelity approval and rejection
 (F-03.05) is on record, and ``problem.classified``, which F-03.06 adds so the Problem
 Classifier's result is stored for the Strategy Engine, and ``problem.variant.created``, which
-F-03.08 adds so variants are stored with origin and kind of change. Neither source
+F-03.08 adds so variants are stored with origin and kind of change, and
+``symbolic.reconstruction.completed``, which F-05.11 adds so the outcome of a Lean
+reconstruction (F-04.10) of a symbolic result is on record. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -611,6 +613,33 @@ class SymbolicCalculationCompleted(Payload):
     epistemic_level: Literal["SYMBOLICALLY_DERIVED"] = "SYMBOLICALLY_DERIVED"
 
 
+class SymbolicReconstructionCompleted(Payload):
+    """A Lean reconstruction of a symbolic result finished (ARCH §13.2; F-04.10, F-05.11).
+
+    ``evidence_id`` is the one of the ``symbolic.calculation.completed`` it reconstructs.
+    ``FORMALLY_VERIFIED`` needs the checker result of the accepted proof; a failed reconstruction
+    keeps ``SYMBOLICALLY_DERIVED`` and carries no verification result.
+    """
+
+    evidence_id: UUID
+    formal_statement_id: UUID
+    statement_id: UUID
+    statement_hash: str = Field(min_length=1)
+    attempts: int = Field(ge=0)
+    tactic: str | None = Field(default=None, min_length=1)
+    epistemic_level: Literal["SYMBOLICALLY_DERIVED", "FORMALLY_VERIFIED"]
+    verification_result_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _verified_needs_a_result(self) -> "SymbolicReconstructionCompleted":
+        verified = self.epistemic_level == "FORMALLY_VERIFIED"
+        if verified != (self.verification_result_id is not None):
+            raise ValueError("FORMALLY_VERIFIED requires a verification result and vice versa")
+        if verified != (self.tactic is not None):
+            raise ValueError("only a verified reconstruction names its tactic")
+        return self
+
+
 class SimulationSampleReceived(Payload):
     """A simulation delivered one sample. Evidence only."""
 
@@ -1199,6 +1228,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "counterexample.found": CounterexampleFound,
     "counterexample.checked": CounterexampleChecked,
     "symbolic.calculation.completed": SymbolicCalculationCompleted,
+    "symbolic.reconstruction.completed": SymbolicReconstructionCompleted,
     "simulation.sample.received": SimulationSampleReceived,
     "proof.completed": ProofCompleted,
     "proof.verification.failed": ProofVerificationFailed,

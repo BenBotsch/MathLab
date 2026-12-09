@@ -30,7 +30,8 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
 | F-05.10 | LaTeX-Form symbolischer Ergebnisse | `done` | P1 | M2 |
-| F-05.11 | Rekonstruktionsergebnis als Event | `ready` | P1 | M2 |
+| F-05.11 | Rekonstruktionsergebnis als Event | `done` | P1 | M2 |
+| F-05.12 | Rekonstruktion im Run auslösen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -169,13 +170,25 @@ Forschungsadapter für prädikatenlogische Teilziele. Gefundene Beweise dienen a
 
 ### F-05.11 Rekonstruktionsergebnis als Event
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.10, F-05.02
 - Quelle: UI §11.1; ARCH §13.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Ereignis `symbolic.reconstruction.completed` (`SymbolicReconstructionCompleted` in `core/event_types.py`) mit `evidence_id` der Rechnung, `formal_statement_id`, `statement_id`, `statement_hash`, Anzahl der Versuche, Taktik, Erkenntnisstufe und `verification_result_id`. Ein Validator lässt `FORMALLY_VERIFIED` nur zusammen mit `verification_result_id` und Taktik zu und `SYMBOLICALLY_DERIVED` nur ohne beide. `reconstruction_event` in `reconstruction.py` baut das Payload aus Rechnung und `Reconstruction` und lehnt eine Rechnung ohne `evidence_id` ab. Keine Agentenrolle darf das Ereignis schreiben, `permissions.py` ist unverändert. Schema und `docs/reference/event-types.md` neu erzeugt. Tests: `tests/test_reconstruction.py` (geprüfte Rekonstruktion mit Ergebnis-ID und Taktik, gescheiterte mit `SYMBOLICALLY_DERIVED`, fünf widersprüchliche Kombinationen abgewiesen, Rechnung ohne Evidenz, kein Agentenrecht), `tests/core/test_event_types.py` (Katalog, Beispiel, Verifikationsaussage braucht Prüfergebnis). `ruff format --check`, `ruff check`, `mypy src` ohne Befund. `pytest` mit SymPy-Image: 1949 passed, 119 skipped. `tests/test_reconstruction.py` mit `mathlab-lean:latest`: 17 passed. `pnpm test`: 47 Dateien, 487 passed. Wer `reconstruct` aufruft und das Ereignis anhängt, ist noch nicht verdrahtet; dafür gibt es bislang keinen Aufrufer im Orchestrator.
 
 `reconstruct` aus F-04.10 hebt eine symbolische Rechnung über `transition` auf `FORMALLY_VERIFIED`, schreibt aber kein Ereignis. Ohne Ereignis kann die UI symbolisch abgeleitete und formal geprüfte Ergebnisse nicht unterscheiden. Ein neues Ereignis verweist auf die Rechnung, das Prüfergebnis und die erreichte Stufe. Beim Arbeiten an F-21.03 aufgefallen.
 
-- [ ] Nach einer Rekonstruktion liegt ein Ereignis mit Bezug zur Rechnung, `verification_result_id` und Erkenntnisstufe vor.
-- [ ] `FORMALLY_VERIFIED` ist im Ereignis nur mit `verification_result_id` zulässig.
-- [ ] Eine gescheiterte Rekonstruktion erzeugt ein Ereignis mit Stufe `SYMBOLICALLY_DERIVED`.
+- [x] Nach einer Rekonstruktion liegt ein Ereignis mit Bezug zur Rechnung, `verification_result_id` und Erkenntnisstufe vor.
+- [x] `FORMALLY_VERIFIED` ist im Ereignis nur mit `verification_result_id` zulässig.
+- [x] Eine gescheiterte Rekonstruktion erzeugt ein Ereignis mit Stufe `SYMBOLICALLY_DERIVED`.
+
+### F-05.12 Rekonstruktion im Run auslösen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-05.11
+- Quelle: ARCH §13.2; UI §11.1
+- Bearbeiter: offen · Nachweise: offen
+
+`reconstruct` (F-04.10) und `reconstruction_event` (F-05.11) gibt es, aber kein Ablauf ruft sie auf. Nach einem `symbolic.calculation.completed` mit Identitätsoperation soll der Run die Rekonstruktion anstoßen und `symbolic.reconstruction.completed` anhängen, damit die UI den Prüfstand live zeigt. Beim Arbeiten an F-05.11 aufgefallen. Wer den Aufruf auslöst (Orchestrator, Workflow D oder eigener Dienst), ist bei der Umsetzung zu klären.
+
+- [ ] Eine symbolische Identität in einem Run führt ohne manuellen Schritt zu einem `symbolic.reconstruction.completed` im selben Run.
+- [ ] Eine Rechnung ohne Identität (`solve`, `evaluate`) oder außerhalb der übersetzten Teilmenge löst keine Prüfung aus und erzeugt kein falsches `FORMALLY_VERIFIED`.

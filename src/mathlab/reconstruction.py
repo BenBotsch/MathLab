@@ -23,6 +23,9 @@ Variable types come from the assumption domains (``real`` → ``ℝ``, ``integer
 ``natural`` → ``ℕ``, ``rational`` → ``ℚ``); without an assumption the type is ``ℂ``, SymPy's
 default for a plain symbol. A condition of an assumption becomes a hypothesis, translated like
 the expressions.
+
+``reconstruction_event`` records the outcome as ``symbolic.reconstruction.completed`` (F-05.11),
+so a view can tell a formally verified symbolic result from one that is only symbolically derived.
 """
 
 import re
@@ -35,7 +38,11 @@ from pydantic import AwareDatetime
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import transition
-from mathlab.core.event_types import SymbolicAssumption, SymbolicCalculationCompleted
+from mathlab.core.event_types import (
+    SymbolicAssumption,
+    SymbolicCalculationCompleted,
+    SymbolicReconstructionCompleted,
+)
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
@@ -206,6 +213,38 @@ async def reconstruct(
     return Reconstruction(target=target, attempts=tuple(attempts), level=level)
 
 
+def reconstruction_event(
+    calculation: SymbolicCalculationCompleted, reconstruction: Reconstruction
+) -> SymbolicReconstructionCompleted:
+    """The ``symbolic.reconstruction.completed`` payload for ``calculation``.
+
+    Raises:
+        ValueError: If ``calculation`` carries no ``evidence_id`` to refer to.
+    """
+    if calculation.evidence_id is None:
+        raise ValueError("the calculation has no evidence to refer to")
+    accepted = next(
+        (
+            a
+            for a in reconstruction.attempts
+            if a.status is VerificationStatus.VERIFIED and a.result is not None
+        ),
+        None,
+    )
+    verified = reconstruction.level is EpistemicLevel.FORMALLY_VERIFIED and accepted is not None
+    result = accepted.result if verified and accepted is not None else None
+    return SymbolicReconstructionCompleted(
+        evidence_id=calculation.evidence_id,
+        formal_statement_id=reconstruction.target.formal_statement_id,
+        statement_id=reconstruction.target.id,
+        statement_hash=reconstruction.target.statement_hash,
+        attempts=len(reconstruction.attempts),
+        tactic=accepted.obligation.request.proof_code if verified and accepted else None,
+        epistemic_level="FORMALLY_VERIFIED" if verified else "SYMBOLICALLY_DERIVED",
+        verification_result_id=result.id if result is not None else None,
+    )
+
+
 __all__ = [
     "DEFAULT_TYPE",
     "DOMAIN_TYPES",
@@ -215,6 +254,7 @@ __all__ = [
     "UnsupportedExpressionError",
     "identity_statement",
     "reconstruct",
+    "reconstruction_event",
     "reconstruction_target",
     "to_lean",
 ]
