@@ -33,7 +33,6 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID, uuid4
 
-import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -41,6 +40,7 @@ from mathlab.benchmark_metrics import BenchmarkReport
 from mathlab.core.primitives import JsonObject
 from mathlab.golden_suite import Baseline, regressions
 from mathlab.leakage import DatasetSplit, Leak
+from mathlab.storage.connection import connect
 
 _EPS = 1e-9
 
@@ -245,7 +245,7 @@ class PostgresModelRegistry:
 
     def migrate(self) -> None:
         """Create tables and triggers; safe to run repeatedly."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(SCHEMA_SQL)
 
     def register(self, model: RegisteredModel) -> RegisteredModel:
@@ -254,7 +254,7 @@ class PostgresModelRegistry:
         Raises:
             ModelRegistryConflictError: If ``model_id`` is stored with different content.
         """
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(
                 "INSERT INTO model_registry_models (model_id, registry, entry, code_commit,"
                 " split_hash, evaluation_run_id, registered_at)"
@@ -280,7 +280,7 @@ class PostgresModelRegistry:
         Raises:
             UnknownModelError: If ``model_id`` is not registered.
         """
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT entry FROM model_registry_models WHERE model_id = %s", (model_id,)
             ).fetchone()
@@ -290,7 +290,7 @@ class PostgresModelRegistry:
 
     def active(self, registry: str) -> RegisteredModel | None:
         """The model of the latest adoption in ``registry``; ``None`` before the first one."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT model_id FROM model_adoptions WHERE registry = %s"
                 " ORDER BY adoption_seq DESC LIMIT 1",
@@ -316,7 +316,7 @@ class PostgresModelRegistry:
             UnknownModelError: If ``model_id`` is not registered.
         """
         candidate = self.get(model_id)
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (candidate.registry,))
             row = conn.execute(
                 "SELECT model_id FROM model_adoptions WHERE registry = %s"
@@ -352,7 +352,7 @@ class PostgresModelRegistry:
 
     def decisions(self, registry: str) -> list[GateDecision]:
         """All gate decisions of ``registry``, oldest first."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT decision_id, registry, candidate_id, active_id, reasons, leaks,"
                 " decided_at FROM model_gate_decisions WHERE registry = %s"

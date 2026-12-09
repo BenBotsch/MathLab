@@ -21,6 +21,7 @@ from mathlab.core.profile import ProfileRef
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.post_run import POSTPROCESSED
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
@@ -106,8 +107,11 @@ def test_runs_survive_a_server_restart(tmp_path: Path) -> None:
         assert started.status_code == 202, started.text
         run_id = started.json()["run_id"]
         deadline = time.monotonic() + 30
-        while client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] != "COMPLETED":
-            assert time.monotonic() < deadline, "run did not complete"
+        # COMPLETED is visible before the run-end hook appends run.postprocessed, so wait for
+        # that event; otherwise ``before`` may miss it.
+        store = PostgresEventStore(config(tmp_path).database_url)
+        while store.read(UUID(run_id))[-1].type != POSTPROCESSED:
+            assert time.monotonic() < deadline, "run was not post-processed"
             time.sleep(0.1)
         before = client.get(f"{API_PREFIX}/runs/{run_id}").json()
 

@@ -30,6 +30,7 @@ from mathlab.core.event_types import validate_payload
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.storage.artifacts import DEFAULT_MAX_INLINE_BYTES, enforce_inline_limit
+from mathlab.storage.connection import connect
 
 DATABASE_URL_ENV = "MATHLAB_DATABASE_URL"
 
@@ -128,7 +129,7 @@ class PostgresEventStore:
 
     def migrate(self) -> None:
         """Create tables and triggers; safe to run repeatedly."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(SCHEMA_SQL)
 
     def append(self, draft: EventDraft) -> EventEnvelope:
@@ -155,14 +156,14 @@ class PostgresEventStore:
 
     def get(self, event_id: UUID) -> EventEnvelope | None:
         """The stored event with ``event_id``, or ``None``."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT envelope::text FROM events WHERE event_id = %s", (event_id,)
             ).fetchone()
         return None if row is None else EventEnvelope.model_validate_json(row[0])
 
     def _insert(self, draft: EventDraft) -> EventEnvelope:
-        with psycopg.connect(self._conninfo) as conn, conn.transaction():
+        with connect(self._conninfo) as conn, conn.transaction():
             row = conn.execute(NEXT_SEQUENCE_SQL, (draft.run_id,)).fetchone()
             assert row is not None
             event = EventEnvelope(**dict(draft), sequence=row[0])
@@ -183,7 +184,7 @@ class PostgresEventStore:
 
     def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]:
         """All events of ``run_id`` with ``sequence > after_sequence``, in order."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT envelope::text FROM events WHERE run_id = %s AND sequence > %s"
                 " ORDER BY sequence",
@@ -193,7 +194,7 @@ class PostgresEventStore:
 
     def run_ids(self) -> list[UUID]:
         """Every run with at least one stored event, ordered by ``run_id``."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute("SELECT run_id FROM event_sequences ORDER BY run_id").fetchall()
         return [run_id for (run_id,) in rows]
 

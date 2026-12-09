@@ -8,11 +8,11 @@ one name are serialized by an advisory lock. See ``mathlab.core.profile``.
 
 from typing import Protocol
 
-import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from mathlab.core.profile import AgentProfile, ProfileRef, profile_hash
+from mathlab.storage.connection import connect
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS profile_versions (
@@ -116,7 +116,7 @@ class PostgresProfileStore:
 
     def migrate(self) -> None:
         """Create the table and triggers; safe to run repeatedly."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(SCHEMA_SQL)
 
     def save(self, name: str, profile: AgentProfile, created_at: AwareDatetime) -> ProfileVersion:
@@ -128,7 +128,7 @@ class PostgresProfileStore:
         if not name:
             raise ValueError("profile name must not be empty")
         digest = profile_hash(profile)
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('profile:' || %s))", (name,))
             row = conn.execute(
                 "SELECT version, content_hash, content, created_at FROM profile_versions"
@@ -155,7 +155,7 @@ class PostgresProfileStore:
         Raises:
             UnknownProfileError: If it does not exist.
         """
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT version, content_hash, content, created_at FROM profile_versions"
                 " WHERE name = %s AND version = %s",
@@ -178,7 +178,7 @@ class PostgresProfileStore:
 
     def versions(self, name: str) -> list[ProfileVersion]:
         """All versions of ``name``, oldest first."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT version, content_hash, content, created_at FROM profile_versions"
                 " WHERE name = %s ORDER BY version",
@@ -188,7 +188,7 @@ class PostgresProfileStore:
 
     def names(self) -> list[str]:
         """All profile names, sorted."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT DISTINCT name FROM profile_versions ORDER BY name"
             ).fetchall()

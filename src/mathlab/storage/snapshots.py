@@ -15,12 +15,12 @@ from collections.abc import Callable
 from typing import Protocol
 from uuid import UUID
 
-import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
 from mathlab.projections import ResearchProjection, ResearchState
+from mathlab.storage.connection import connect
 from mathlab.storage.projection import ProjectionRunner
 
 SNAPSHOT_FORMAT_VERSION = 4
@@ -97,11 +97,11 @@ class PostgresSnapshotStore:
         self._conninfo = conninfo
 
     def migrate(self) -> None:
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(SNAPSHOT_SCHEMA_SQL)
 
     def save(self, snapshot: Snapshot) -> None:
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(
                 "INSERT INTO snapshots (run_id, sequence, snapshot_version, state)"
                 " VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
@@ -114,7 +114,7 @@ class PostgresSnapshotStore:
             )
 
     def latest(self, run_id: UUID, at_most: int) -> Snapshot | None:
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT sequence, state::text FROM snapshots"
                 " WHERE run_id = %s AND sequence <= %s AND snapshot_version = %s"

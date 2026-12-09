@@ -68,6 +68,7 @@ from mathlab.fingerprint import (
     normalize,
     parse_term,
 )
+from mathlab.storage.connection import connect
 
 
 class ObjectClass(Enum):
@@ -339,7 +340,7 @@ class PostgresKnowledgeStore:
 
     def migrate(self) -> None:
         """Create the table and index; safe to run repeatedly."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             conn.execute(SCHEMA_SQL)
 
     def add(self, obj: KnowledgeObject) -> KnowledgeObject:
@@ -348,7 +349,7 @@ class PostgresKnowledgeStore:
         Raises:
             KnowledgeObjectConflictError: If ``object_id`` is stored with different content.
         """
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             inserted = conn.execute(
                 f"INSERT INTO knowledge_objects ({_COLUMNS})"
                 " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (object_id) DO NOTHING",
@@ -374,7 +375,7 @@ class PostgresKnowledgeStore:
 
     def get(self, object_id: UUID) -> KnowledgeObject | None:
         """The stored object with ``object_id``, or ``None``."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 f"SELECT {_COLUMNS} FROM knowledge_objects WHERE object_id = %s", (object_id,)
             ).fetchone()
@@ -382,7 +383,7 @@ class PostgresKnowledgeStore:
 
     def by_class(self, object_class: ObjectClass) -> list[KnowledgeObject]:
         """All objects of ``object_class``, ordered by ``created_at`` and ``object_id``."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 f"SELECT {_COLUMNS} FROM knowledge_objects WHERE object_class = %s"
                 " ORDER BY created_at, object_id",
@@ -392,7 +393,7 @@ class PostgresKnowledgeStore:
 
     def objects(self) -> list[KnowledgeObject]:
         """All objects, ordered by ``created_at`` and ``object_id`` (F-21.01)."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 f"SELECT {_COLUMNS} FROM knowledge_objects ORDER BY created_at, object_id"
             ).fetchall()
@@ -410,7 +411,7 @@ class PostgresKnowledgeStore:
             KnowledgeEdgeConflictError: If ``edge_id`` is stored with different content.
         """
         try:
-            with psycopg.connect(self._conninfo) as conn:
+            with connect(self._conninfo) as conn:
                 inserted = conn.execute(
                     f"INSERT INTO knowledge_edges ({_EDGE_COLUMNS})"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
@@ -463,7 +464,7 @@ class PostgresKnowledgeStore:
         """
         index = index_statement(statement)
         try:
-            with psycopg.connect(self._conninfo) as conn:
+            with connect(self._conninfo) as conn:
                 conn.execute(
                     "INSERT INTO knowledge_statements"
                     " (object_id, statement, scheme, structure, dependencies, symbols)"
@@ -493,7 +494,7 @@ class PostgresKnowledgeStore:
 
     def statement(self, object_id: UUID) -> str | None:
         """The indexed formal statement of ``object_id``, or ``None`` if it has none."""
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             row = conn.execute(
                 "SELECT statement FROM knowledge_statements WHERE object_id = %s", (object_id,)
             ).fetchone()
@@ -536,7 +537,7 @@ class PostgresKnowledgeStore:
             params.append(object_class.value)
         join = "JOIN" if statement is not None or symbols else "LEFT JOIN"
         columns = ", ".join(f"o.{c.strip()}" for c in _COLUMNS.split(","))
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 f"SELECT {columns} FROM knowledge_objects o"
                 f" {join} knowledge_statements s ON s.object_id = o.object_id"
@@ -546,7 +547,7 @@ class PostgresKnowledgeStore:
         return [_from_row(row) for row in rows]
 
     def _edges(self, where: str, value: UUID | None = None) -> list[KnowledgeEdge]:
-        with psycopg.connect(self._conninfo) as conn:
+        with connect(self._conninfo) as conn:
             rows = conn.execute(
                 f"SELECT {_EDGE_SELECT} FROM knowledge_edges WHERE {where}"
                 " ORDER BY created_at, edge_id",

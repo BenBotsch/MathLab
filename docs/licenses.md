@@ -45,6 +45,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `pluggy` | 1.7.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pluggy/) |
 | `psycopg` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg/) |
 | `psycopg-binary` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg-binary/) |
+| `psycopg-pool` | 3.3.4 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg-pool/) |
 | `pydantic` | 2.14.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic/) |
 | `pydantic-core` | 2.50.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic-core/) |
 | `pygments` | 2.21.0 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/pygments/) |
@@ -61,7 +62,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 
 Vermerke zur Weitergabe:
 
-- `psycopg` und `psycopg-binary` stehen unter LGPL-3.0. Die Nutzung als eigenständig installierte Bibliothek ist unkritisch. Wird ein Image oder Paket mit diesen Bibliotheken weitergegeben, gehören der Lizenztext und die Möglichkeit, die Bibliothek auszutauschen, dazu.
+- `psycopg`, `psycopg-binary` und `psycopg-pool` stehen unter LGPL-3.0. Die Nutzung als eigenständig installierte Bibliothek ist unkritisch. Wird ein Image oder Paket mit diesen Bibliotheken weitergegeben, gehören der Lizenztext und die Möglichkeit, die Bibliothek auszutauschen, dazu.
 - `certifi`, `hypothesis` und `pathspec` stehen unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an deren Dateien; alle drei sind reine Entwicklungsabhängigkeiten.
 - Alle übrigen Pakete sind permissiv (MIT, BSD, Apache-2.0, PSF-2.0). Bei Weitergabe werden Copyright- und Lizenzhinweise beigelegt.
 
