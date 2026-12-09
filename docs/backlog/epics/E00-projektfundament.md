@@ -33,6 +33,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `in-progress` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `todo` | P1 | M2 |
+| F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `todo` | P1 | M2 |
 
 ## Features
 
@@ -255,3 +256,17 @@ Zwischenstand vom 2026-12-09: Jede Datenbankoperation der Stores öffnete eine e
 Nach F-00.10 meldet `uv run mypy` auf `develop` (HEAD `41d80e7`, gelockte Versionen, mypy 2.4.1, pydantic 2.14.4) wieder 4 Fehler: `tests/test_replay_marks.py:93` (truthy-function), `tests/test_search_policy.py:91` (misc), `tests/test_post_run.py:85` (arg-type) und `tests/test_run_fork.py:137` (no-any-return). Sie betreffen nur Testhilfen.
 
 - [ ] `uv run mypy` läuft ohne Befund.
+
+### F-00.14 Dauerhafter lokaler Betrieb mit Prüfer
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.04, F-14.23
+- Quelle: ARCH §3.2 (Portabilität). Angelegt am 2026-12-10 auf Meldung eines Konsumenten (Immobilien-Dashboard, RE-192).
+- Bearbeiter: offen · Nachweise: offen
+
+Ein anderes Projekt nutzt MathLab lokal als Entwicklerwerkzeug über den MCP-Server. Runs mit Modell und Lean-Prüfer startet nur `uv run mathlab-server` auf dem Host (F-14.23), und der braucht `MATHLAB_DATABASE_URL`. Die Compose-Datenbank veröffentlicht keinen Port, und die Wegwerf-Datenbank aus `docs/README.md` verliert ihre Daten beim Beenden. Am 2026-12-09 war außerdem Port 55432 unter Windows in einem reservierten Portbereich und ließ sich nicht binden. Es fehlt ein dokumentierter Weg, den Server auf dem Host dauerhaft mit einer Datenbank zu betreiben, deren Daten einen Neustart überstehen.
+
+- [ ] Ein dokumentierter Befehl startet eine dauerhafte Datenbank, die nur an `127.0.0.1` gebunden ist, ohne Passwort im Repository.
+- [ ] `uv run mathlab-server` auf dem Host startet damit, und ein Run bleibt nach Neustart von Datenbank und Server abrufbar.
+- [ ] Die Dokumentation nennt, wie ein unter Windows reservierter Port erkannt und ersetzt wird.
+- [ ] Der Ablauf ist unter Windows belegt.

@@ -21,7 +21,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §2.4 | Forschung zu Lernsignalen und Beweisqualität | F-11.05, F-11.13, F-11.14, F-12.06 |  |
 | §3 | Anforderungen und Betriebsmodi | keine | Oberabschnitt, siehe Unterabschnitte |
 | §3.1 | Funktionale Anforderungen | F-03.01, F-03.02, F-03.06, F-03.09, F-04.08, F-05.05, F-08.06, F-08.10, F-10.05 |  |
-| §3.2 | Nichtfunktionale Anforderungen | F-00.03, F-00.04, F-00.08, F-01.05, F-15.13 |  |
+| §3.2 | Nichtfunktionale Anforderungen | F-00.03, F-00.04, F-00.08, F-00.14, F-01.05, F-15.13 |  |
 | §3.3 | Betriebsmodi | F-01.06, F-08.10, F-11.02, F-25.07 |  |
 | §4 | Gesamtarchitektur | keine | Oberabschnitt, siehe Unterabschnitte |
 | §4.1 | Hauptkomponenten | F-06.02, F-07.03, F-11.14 |  |
