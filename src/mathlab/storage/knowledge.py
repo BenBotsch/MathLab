@@ -475,6 +475,14 @@ class PostgresKnowledgeStore:
             )
         return index
 
+    def statement(self, object_id: UUID) -> str | None:
+        """The indexed formal statement of ``object_id``, or ``None`` if it has none."""
+        with psycopg.connect(self._conninfo) as conn:
+            row = conn.execute(
+                "SELECT statement FROM knowledge_statements WHERE object_id = %s", (object_id,)
+            ).fetchone()
+        return None if row is None else str(row[0])
+
     def search(
         self,
         *,

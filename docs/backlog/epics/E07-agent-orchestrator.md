@@ -42,7 +42,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
-| F-07.11 | Knowledge Agent und Premise Retriever | `todo` | P1 | M3 |
+| F-07.11 | Knowledge Agent und Premise Retriever | `ready` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
@@ -237,7 +237,7 @@ Sucht gezielt Annahmefehler, Lücken, Kreisbeweise und problematische Schritte, 
 
 ### F-07.11 Knowledge Agent und Premise Retriever
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-07.03, F-10.06
 - Quelle: ARCH §6.1 (Premise Retriever), §6.2 (Knowledge Agent), §7.2 (Schritt 2)
 - Bearbeiter: offen · Nachweise: offen

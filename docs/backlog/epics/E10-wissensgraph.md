@@ -25,20 +25,20 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.03 | Aufnahme verifizierter Ergebnisse | `done` | P0 | M2 |
 | F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
-| F-10.06 | Hybride Retrieval-Pipeline | `ready` | P0 | M3 |
+| F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `ready` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
-| F-10.12 | Transfer Model | `todo` | P2 | M6 |
+| F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `todo` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `todo` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `todo` | P1 | M3 |
-| F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `todo` | P1 | M3 |
+| F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
 
 ## Features
 
@@ -103,11 +103,11 @@ Suche nach Theoremnamen, Typen, Operatoren, Quantoren, AST-Mustern und Geltungsb
 
 ### F-10.06 Hybride Retrieval-Pipeline
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M3
+- Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-10.04
 - Offene Entscheidung: [OD-10](../../decisions/OPEN_DECISIONS.md#od-10-embedding-modell-und-vektorspeicher-für-das-semantische-retrieval) (Embedding-Modell und Vektorspeicher). Am 2026-12-05 von `ready` auf `todo` zurückgesetzt, am 2026-12-06 durch [ADR-0012](../../decisions/adr-0012-embedding-retrieval.md) entschieden: Die semantische Stufe ist vorgesehen, bleibt aber abgeschaltet, bis F-10.19 sie ergänzt.
 - Quelle: ARCH §11.3, §6.1 (Premise Retriever), §17.1 (pgvector), §19 (Phase 3)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): add hybrid premise retrieval pipeline` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (die vier bestehenden Fehler in `tests/test_replay_marks.py`, `tests/test_search_policy.py`, `tests/test_post_run.py` und `tests/test_run_fork.py` treten auch ohne die Änderung auf); `uv run pytest tests/test_retrieval.py tests/storage/test_knowledge.py` gegen PostgreSQL 17.6 (32 passed); volle Suite `uv run pytest` gegen PostgreSQL ohne Lean-Image: 1957 passed, 69 übersprungen. Ein Lauf mit Lean-Image wurde nach 30 Minuten abgebrochen und ist nicht belegt. Umsetzung in `src/mathlab/retrieval.py`, `PostgresKnowledgeStore.statement()` in `src/mathlab/storage/knowledge.py`, Tests in `tests/test_retrieval.py` und `tests/storage/test_knowledge.py`. Belege: `RetrievalConfig.stages` schaltet jede der fünf Stufen einzeln ab; `test_every_stage_can_be_switched_off` und `test_graph_stage_adds_neighbors_and_can_be_switched_off`. Die semantische Stufe ist nach ADR-0012 standardmäßig aus und ohne Wirkung, bis F-10.19 sie füllt. `premise_recall` liefert Recall@k mit `data_version` (Hash über Objekte, Kanten und Aussagen) und `query_version` (Hash der Abfragen); `test_recall_reports_data_and_query_version`. Die Validierung verwirft Kandidaten in Quarantäne, mit Bindertypen außerhalb des Ziels und mit `REQUIRES_ASSUMPTION`-Zielen, deren Struktur keiner Hypothese entspricht; verworfene Treffer stehen nur in `rejected`, `test_failed_validation_is_never_usable`. Annahmen: Die Typprüfung vergleicht nur Typnamen der Binder mit den Symbolen des Ziels, keine Unifikation. Ein Abfragesatz für eine echte Messung folgt mit F-10.10 und F-11.11.
 
 Die fünf Stufen aus ARCH §11.3 als Pipeline.
 
@@ -117,9 +117,9 @@ Die fünf Stufen aus ARCH §11.3 als Pipeline.
 4. Reranking von Hilfssatz-Paketen nach Zielzustand, Voraussetzungen und Suchplan.
 5. Validierung der Typen und Voraussetzungen gegen den aktuellen Beweiszustand vor der Verwendung.
 
-- [ ] Jede Stufe ist einzeln abschaltbar, damit Ablationen möglich sind (F-11.11).
-- [ ] Premise Recall@k wird mit Daten- und Abfrageversion gemessen (F-11.09).
-- [ ] Ein Treffer, der Schritt 5 nicht besteht, wird nicht als verwendbar ausgegeben.
+- [x] Jede Stufe ist einzeln abschaltbar, damit Ablationen möglich sind (F-11.11).
+- [x] Premise Recall@k wird mit Daten- und Abfrageversion gemessen (F-11.09).
+- [x] Ein Treffer, der Schritt 5 nicht besteht, wird nicht als verwendbar ausgegeben.
 
 ### F-10.07 Positive Memory
 
@@ -181,7 +181,7 @@ Mathlib-Theoreme der gepinnten Version werden mit Namen, Typ und Abhängigkeiten
 
 ### F-10.12 Transfer Model
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-10.06, F-12.01
 - Quelle: ARCH §6.1 (Transfer Model), §19 (Phase 6, Cross-Domain-Methodentransfer), §20 (Beitrag B)
 - Bearbeiter: offen · Nachweise: offen
@@ -263,7 +263,7 @@ F-10.05 sucht über ganze Aussagen und einzelne Symbole. Es fehlen Teilbaum-Must
 
 ### F-10.19 Semantische Retrieval-Stufe mit Ollama und pgvector
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.06
 - Quelle: ARCH §11.3 (Schritt 2), §17.1, §17.2, §17.3; [ADR-0012](../../decisions/adr-0012-embedding-retrieval.md). Angelegt am 2026-12-06 bei der Entscheidung von OD-10.
 - Bearbeiter: offen · Nachweise: offen

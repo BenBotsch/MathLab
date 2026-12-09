@@ -30,7 +30,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `done` | P0 | M2 |
-| F-11.11 | Ablationsstudien | `todo` | P1 | M4 |
+| F-11.11 | Ablationsstudien | `ready` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `done` | P1 | M2 |
@@ -194,7 +194,7 @@ Unterschiedliche Strategien und Suchverfahren werden auf derselben Aufgabenmenge
 
 ### F-11.11 Ablationsstudien
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-11.10, F-10.06
 - Quelle: ARCH §16.4
 - Bearbeiter: offen · Nachweise: offen

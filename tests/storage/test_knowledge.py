@@ -429,3 +429,12 @@ def test_statement_errors(store: PostgresKnowledgeStore) -> None:
         store.search()
     with pytest.raises(ValueError, match="limit"):
         store.search(name=c, limit=0)
+
+
+@needs_db
+def test_statement_returns_indexed_text(store: PostgresKnowledgeStore) -> None:
+    lemma = store.add(obj(name=_unique()))
+    assert store.statement(lemma.object_id) is None
+    text = f"∀ n : {NAT}, n = n"
+    store.add_statement(lemma.object_id, text)
+    assert store.statement(lemma.object_id) == text
