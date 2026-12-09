@@ -8,9 +8,9 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 80 |
-| `ready` | 20 |
-| `in-progress` | 0 |
+| `todo` | 79 |
+| `ready` | 21 |
+| `in-progress` | 1 |
 | `review` | 1 |
 | `done` | 238 |
 | `blocked` | 0 |
@@ -55,6 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |

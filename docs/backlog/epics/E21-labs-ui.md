@@ -22,8 +22,8 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
-| F-21.03 | Symbolic Workspace | `todo` | P1 | M2 |
-| F-21.04 | Simulation Workspace | `todo` | P1 | M2 |
+| F-21.03 | Symbolic Workspace | `in-progress` | P1 | M2 |
+| F-21.04 | Simulation Workspace | `ready` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
@@ -61,10 +61,10 @@ Vom Beweisknoten zum Lemma springen, verwendete und mögliche Premises hervorheb
 
 ### F-21.03 Symbolic Workspace
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.02, F-15.10
 - Quelle: UI §11.1, §21 (Epic UI-08, symbolische Umformungsanzeige)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Ausdrücke in LaTeX, schrittweise Umformungen als Pipeline mit Zwischenergebnissen, Transformationsquelle (SymPy, SageMath, Lean oder eigener Algorithmus), sichtbare Variablentypen, Voraussetzungen und Definitionsbereiche.
 
@@ -72,7 +72,7 @@ Ausdrücke in LaTeX, schrittweise Umformungen als Pipeline mit Zwischenergebniss
 
 ### F-21.04 Simulation Workspace
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.04, F-15.10
 - Quelle: UI §11.2, §11.3, §19 (Plotly), §20 (Stufe 2, Kriterium 3), §21 (Epic UI-08, Live-Simulationsplots)
 - Bearbeiter: offen · Nachweise: offen
