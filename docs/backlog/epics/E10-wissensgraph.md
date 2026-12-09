@@ -27,7 +27,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
 | F-10.07 | Positive Memory | `done` | P1 | M3 |
-| F-10.08 | Negative Memory | `ready` | P1 | M3 |
+| F-10.08 | Negative Memory | `done` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `review` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
@@ -134,15 +134,15 @@ Speichert bewiesene Hilfssätze, erfolgreiche Strategien, nützliche Umformungen
 
 ### F-10.08 Negative Memory
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03, F-09.04
 - Quelle: ARCH §11.5, §9.3, §19 (Phase 3, strukturierte Fehlversuchs-Memory)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): warn about known dead ends in retrieval answers` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/core tests/test_knowledge_agent.py tests/test_negative_memory.py`: 583 passed; volle Suite `uv run pytest` gegen PostgreSQL 17.6 ohne Lean-Image: 1974 passed, 1 failed, 70 übersprungen. Der Fehlschlag in `tests/test_server.py` berührt die Änderung nicht und ist bei F-00.12 erfasst. Ein späterer Einzellauf der Datei ergab 17 passed. Umsetzung: `src/mathlab/negative_memory.py` (`DeadEndQuery`, `dead_ends`, `warning`). `KnowledgeRetrieved` hat das neue optionale Feld `warnings` (`KnowledgeWarning`), Schema und Referenz sind neu erzeugt. `KnowledgeAgent` nimmt optional eine Quelle der negativen Evidenz und `KnowledgeInput.context`. Belege in `tests/test_negative_memory.py`: `test_retrieval_for_a_goal_with_a_known_dead_end_warns` liefert für ein Ziel mit fehlgeschlagener Induktion den Warnhinweis mit Methode, Versuch und Abbruchgrund, ohne Kontext keinen. `test_warnings_are_filtered_by_context` zeigt, dass größeres Budget, andere Aussage, anderes Modell, andere Problemklasse und andere Methode keine Warnung ergeben. Die Filterung nutzt `applies` aus F-09.04. Annahmen: Ohne angefragte Methode gilt jede fehlgeschlagene Methode als Sackgasse. Gegenbeispiele kommen weiter als `HAS_COUNTEREXAMPLE` aus dem Wissensgraphen. Für inkonsistente Voraussetzungen und bekannte Verifikationslücken gibt es noch keine Ereignisquelle; sie sind nicht umgesetzt.
 
 Speichert Gegenbeispiele, inkonsistente Voraussetzungen, fehlgeschlagene Methoden mit Kontext, teure Sackgassen und bekannte Verifikationslücken. Suchantworten zeigen neben Erfolgen auch bekannte Risiken und nicht erfüllte Voraussetzungen.
 
-- [ ] Eine Retrieval-Antwort zu einem Ziel mit bekannter Sackgasse enthält den Warnhinweis.
-- [ ] Negative Einträge sind nach Kontext gefiltert (F-09.04).
+- [x] Eine Retrieval-Antwort zu einem Ziel mit bekannter Sackgasse enthält den Warnhinweis.
+- [x] Negative Einträge sind nach Kontext gefiltert (F-09.04).
 
 ### F-10.09 Problemübergreifende Wiederverwendung
 

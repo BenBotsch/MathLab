@@ -6,15 +6,21 @@ the knowledge graph. It writes one ``knowledge.retrieved`` event; every entry ca
 trust level and origin (source, proof artifact, verification status and how it was found).
 
 Its role ``KNOWLEDGE`` may write that event and nothing else. A hit is a suggestion: the agent
-changes no status and never claims a proof. A trained reranker follows in E12.
+changes no status and never claims a proof.
+
+With a ``context`` in the input and an injected negative memory, the answer also lists known
+dead ends for the goal in that context as warnings (F-10.08). A trained reranker follows in E12.
 """
 
+from collections.abc import Callable, Iterable
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
-from mathlab.core.event_types import KnowledgeRetrieved, RetrievedKnowledge
+from mathlab.core.event_types import KnowledgeRetrieved, KnowledgeWarning, RetrievedKnowledge
+from mathlab.negative_evidence import NegativeEvidence
+from mathlab.negative_memory import DeadEndQuery, dead_ends, warning
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole
 from mathlab.retrieval import (
@@ -43,6 +49,8 @@ class KnowledgeInput(BaseModel):
     hypotheses: tuple[str, ...] = ()
     plan: tuple[str, ...] = ()
     proof_node_id: UUID | None = None
+    context: DeadEndQuery | None = None
+    """Context of the planned work; without it the answer carries no warnings."""
 
 
 def entry(obj: KnowledgeObject, found_by: tuple[str, ...], reason: str = "") -> RetrievedKnowledge:
@@ -66,8 +74,15 @@ class KnowledgeAgent:
 
     role = AgentRole.KNOWLEDGE
 
-    def __init__(self, source: KnowledgeSource, config: RetrievalConfig | None = None) -> None:
+    def __init__(
+        self,
+        source: KnowledgeSource,
+        config: RetrievalConfig | None = None,
+        negative: Callable[[], Iterable[NegativeEvidence]] | None = None,
+    ) -> None:
+        """``negative`` returns the current negative evidence, e.g. from the event log."""
         self._source = source
+        self._negative = negative
         self._pipeline = RetrievalPipeline(source, config)
 
     @property
@@ -101,7 +116,13 @@ class KnowledgeAgent:
             data_version=data_version(self._source),
             premises=tuple(premises),
             related=tuple(related),
+            warnings=self._warnings(data.context),
         )
+
+    def _warnings(self, query: DeadEndQuery | None) -> tuple[KnowledgeWarning, ...]:
+        if query is None or self._negative is None:
+            return ()
+        return tuple(warning(e) for e in dead_ends(self._negative(), query))
 
     def _entry(self, cand: Candidate) -> RetrievedKnowledge:
         obj = self._source.get(cand.object_id)

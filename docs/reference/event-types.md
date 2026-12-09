@@ -35,7 +35,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.node.assessed` | 1 | `ProofNodeAssessed` | `proof_node_id`, `estimated_solvability`, `estimator`, `basis` | Someone estimated how solvable a proof node is (UI §4.2; F-16.10). |
 | `proof.goal.abandoned` | 1 | `ProofGoalAbandoned` | `proof_node_id`, `failed_node_id`, `reason` | An open goal is no longer pursued (backtracking, F-08.06). |
 | `proof.critique.reported` | 1 | `ProofCritiqueReported` | `statement_id`, `step_id`?, `findings`, `model_version`? | An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10). |
-| `knowledge.retrieved` | 1 | `KnowledgeRetrieved` | `goal`, `stages`, `data_version`, `premises`, `related`? | The Knowledge Agent looked up premises, methods and negative results (F-07.11). |
+| `knowledge.retrieved` | 1 | `KnowledgeRetrieved` | `goal`, `stages`, `data_version`, `premises`, `related`?, `warnings`? | The Knowledge Agent looked up premises, methods and negative results (F-07.11). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
 | `proof.relation.added` | 1 | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |
 | `proof.step.proposed` | 1 | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references` | A tactic or tool call was proposed. Not yet checked. |

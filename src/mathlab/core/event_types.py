@@ -391,6 +391,22 @@ class RetrievedKnowledge(BaseModel):
     reason: str = ""
 
 
+class KnowledgeWarning(BaseModel):
+    """A known dead end for the looked-up goal in its context (F-10.08).
+
+    It names a failed attempt whose context matches the request (F-09.04). A warning is a hint,
+    not a refutation: the method may still work with another budget or other assumptions.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    attempt_id: UUID
+    method: str = Field(min_length=1)
+    failure_code: str | None
+    stop_reason: str = Field(min_length=1)
+    message: str = Field(min_length=1)
+
+
 class KnowledgeRetrieved(Payload):
     """The Knowledge Agent looked up premises, methods and negative results (F-07.11).
 
@@ -404,6 +420,8 @@ class KnowledgeRetrieved(Payload):
     premises: tuple[RetrievedKnowledge, ...]
     related: tuple[RetrievedKnowledge, ...] = ()
     """Methods, counterexamples and dependencies linked to usable premises."""
+    warnings: tuple[KnowledgeWarning, ...] = ()
+    """Known dead ends for the goal in the requested context (F-10.08)."""
 
 
 class ProofCritiqueReported(Payload):

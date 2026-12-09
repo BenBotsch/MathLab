@@ -1,5 +1,51 @@
 {
   "$defs": {
+    "KnowledgeWarning": {
+      "additionalProperties": false,
+      "description": "A known dead end for the looked-up goal in its context (F-10.08).\n\nIt names a failed attempt whose context matches the request (F-09.04). A warning is a hint,\nnot a refutation: the method may still work with another budget or other assumptions.",
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "failure_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure Code"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "stop_reason": {
+          "minLength": 1,
+          "title": "Stop Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "method",
+        "failure_code",
+        "stop_reason",
+        "message"
+      ],
+      "title": "KnowledgeWarning",
+      "type": "object"
+    },
     "RetrievedKnowledge": {
       "additionalProperties": false,
       "description": "One knowledge entry a retrieval returned, with trust level and origin (F-07.11).",
@@ -122,6 +168,14 @@
         "type": "string"
       },
       "title": "Stages",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/KnowledgeWarning"
+      },
+      "title": "Warnings",
       "type": "array"
     }
   },

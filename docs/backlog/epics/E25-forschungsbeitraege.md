@@ -21,7 +21,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-25.01 | Neuheitsprüfung und Literaturpflege | `todo` | P1 | M6 |
-| F-25.02 | Beitrag A Learning from Failed Proofs | `todo` | P1 | M6 |
+| F-25.02 | Beitrag A Learning from Failed Proofs | `ready` | P1 | M6 |
 | F-25.03 | Beitrag B Cross-Domain Mathematical Transfer | `todo` | P2 | M6 |
 | F-25.04 | Beitrag C Adaptive Hybrid Proof Systems | `todo` | P1 | M6 |
 | F-25.05 | Beitrag D Proof Diversity Optimization | `ready` | P2 | M6 |
@@ -46,7 +46,7 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 
 ### F-25.02 Beitrag A Learning from Failed Proofs
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-10.08, F-11.10, F-11.12
 - Quelle: ARCH §20 A
 - Bearbeiter: offen · Nachweise: offen
