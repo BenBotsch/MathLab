@@ -187,7 +187,9 @@ def build_app(
         model or claude,
         artifacts,
         model_name=config.model or "unconfigured",
-        on_run_end=post_process_on_end(events, knowledge, checker_versions()),
+        on_run_end=post_process_on_end(
+            events, knowledge, checker_versions(), artifacts=artifacts, statements=knowledge
+        ),
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
         profiles=(profiles, DEFAULT_PROFILE),

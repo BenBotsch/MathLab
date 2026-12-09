@@ -1,6 +1,7 @@
 """Ingest verified results into the knowledge graph (F-10.03) and read them (F-21.01)."""
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -14,9 +15,13 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.provenance import VersionContext
 from mathlab.core.status import VerificationStatus
-from mathlab.knowledge_ingest import ingest_run
+from mathlab.core.target import ConfirmedStatement, statement_hash
+from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy
+from mathlab.engines.verification_archive import VerificationManifest
+from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.projections import ProofGraphProjection
+from mathlab.sandbox import SandboxLimits
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -63,12 +68,16 @@ class MemoryEvents:
 class MemoryKnowledge:
     def __init__(self) -> None:
         self.objects: dict[UUID, KnowledgeObject] = {}
+        self.statements: dict[UUID, str] = {}
         self.edges: dict[UUID, KnowledgeEdge] = {}
 
     def add(self, obj: KnowledgeObject) -> KnowledgeObject:
         if self.objects.setdefault(obj.object_id, obj) != obj:
             raise KnowledgeObjectConflictError(str(obj.object_id))
         return obj
+
+    def add_statement(self, object_id: UUID, statement: str) -> None:
+        self.statements[object_id] = statement
 
     def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
         assert edge.from_object_id in self.objects and edge.to_object_id in self.objects
@@ -93,7 +102,43 @@ def artifact() -> str:
     return "sha256:" + uuid4().hex * 2
 
 
-def lemma(log: Log, name: str, *, verified: bool = True, manifest: bool = True) -> UUID:
+def stored_manifest(store: FileSystemArtifactStore, lean_code: str) -> str:
+    """A minimal archive manifest of a check of ``lean_code``, stored in ``store``."""
+    imports = ("Mathlib",)
+    now = datetime.now(UTC)
+    target = ConfirmedStatement(
+        id=uuid4(),
+        version=1,
+        created_at=now,
+        problem_id=uuid4(),
+        formal_statement_id=uuid4(),
+        lean_code=lean_code,
+        imports=imports,
+        toolchain=TOOLCHAIN,
+        statement_hash=statement_hash(lean_code, imports, TOOLCHAIN),
+    )
+    manifest = VerificationManifest(
+        verification_result_id=uuid4(),
+        target=target,
+        statement_hash=target.statement_hash,
+        toolchain=TOOLCHAIN,
+        checker="lean",
+        checker_version="test",
+        image="mathlab-lean:test",
+        image_id=None,
+        limits=SandboxLimits(),
+        policy=AxiomPolicy(),
+        marker="test",
+        environment_fingerprint=None,
+        source=artifact(),
+        log=artifact(),
+        axiom_report=None,
+        proof_code="by omega",
+    )
+    return store.put(manifest.model_dump_json().encode(), "application/json")
+
+
+def lemma(log: Log, name: str, *, verified: bool = True, manifest: bool | str = True) -> UUID:
     """A lemma as goal node of the proof graph; its ``lemma_id`` is the node ID."""
     lemma_id = uuid4()
     log.add("proof.goal.created", {"proof_node_id": str(lemma_id), "goal": name})
@@ -104,7 +149,7 @@ def lemma(log: Log, name: str, *, verified: bool = True, manifest: bool = True) 
             "verification_result_id": str(uuid4()),
         }
         if manifest:
-            payload["artifact"] = artifact()
+            payload["artifact"] = manifest if isinstance(manifest, str) else artifact()
         log.add("lemma.verified", payload, agent_id="verifier")
     return lemma_id
 
@@ -266,3 +311,60 @@ def test_ingestion_against_postgres() -> None:
     assert len(updates) == 3
     assert {ids["base"], ids["main"]} <= {o.object_id for o in knowledge.objects()}
     assert set(report.edge_ids) <= {e.edge_id for e in knowledge.edges()}
+
+
+NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
+SQ = f"theorem sq_le (a b : {NAT}) (h : a \u2264 b) : a * a \u2264 b * b"
+
+
+def test_statement_text_closes_binders_with_foralls() -> None:
+    assert (
+        statement_text(SQ) == f"\u2200 (a b : {NAT}), \u2200 (h : a \u2264 b), a * a \u2264 b * b"
+    )
+    assert statement_text("theorem t : 1 = 1") == "1 = 1"
+    with pytest.raises(ValueError, match="bracketed"):
+        statement_text(f"theorem t a : a = (a : {NAT})")
+
+
+def test_ingestion_indexes_statements_and_reports_unreadable_ones(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log = Log()
+    good = lemma(log, "sq_le", manifest=stored_manifest(store, SQ))
+    broken = lemma(log, "broken", manifest=stored_manifest(store, "theorem t x : x"))
+    missing = lemma(log, "missing")
+    knowledge = MemoryKnowledge()
+
+    report = ingest_run(
+        MemoryEvents(log.events),
+        knowledge,
+        log.run_id,
+        VERSIONS,
+        artifacts=store,
+        statements=knowledge,
+    )
+
+    assert set(report.lemma_ids) == {good, broken, missing}
+    assert knowledge.statements == {good: statement_text(SQ)}
+    assert set(report.unindexed) == {broken, missing}
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_alpha_equivalent_statement_finds_lemma_verified_in_a_run(tmp_path: Path) -> None:
+    assert URL is not None
+    events, knowledge = PostgresEventStore(URL), PostgresKnowledgeStore(URL)
+    events.migrate()
+    knowledge.migrate()
+    store = FileSystemArtifactStore(tmp_path)
+    name = f"sq_le_{uuid4().hex[:8]}"
+    log = Log()
+    lemma_id = lemma(log, name, manifest=stored_manifest(store, SQ.replace("sq_le", name)))
+    for e in log.events:
+        events.append(EventDraft(**e.model_dump(exclude={"sequence"})))
+
+    report = ingest_run(
+        events, knowledge, log.run_id, VERSIONS, artifacts=store, statements=knowledge
+    )
+
+    assert report.unindexed == ()
+    renamed = f"\u2200 (x y : {NAT}), \u2200 (hxy : x \u2264 y), x * x \u2264 y * y"
+    assert lemma_id in {o.object_id for o in knowledge.search(statement=renamed)}

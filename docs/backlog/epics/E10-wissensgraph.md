@@ -36,7 +36,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `todo` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
-| F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `ready` | P1 | M3 |
+| F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `todo` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
 
@@ -240,14 +240,14 @@ F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validie
 
 ### F-10.17 Aussagen verifizierter Lemmata bei der Aufnahme indexieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-10.13
 - Quelle: ARCH §11.3, §11.4. Angelegt am 2026-12-05 bei F-10.05.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): index statements of verified lemmas at ingestion` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/test_knowledge_reuse.py` mit Lean-Image `mathlab-lean:latest`: 4 passed; volle Suite `uv run pytest` gegen PostgreSQL 17.6 ohne Lean-Image: 1971 passed, 70 übersprungen. Umsetzung: `ingest_run` nimmt optional `artifacts` und `statements`, liest für jedes aufgenommene Lemma das Archivmanifest, wandelt `target.lean_code` mit `statement_text` in eine geschlossene Aussage (`theorem n (a : T) (h : P) : Q` wird `∀ (a : T), ∀ (h : P), Q`) und indexiert sie mit `add_statement`. Ein Lemma, dessen Manifest fehlt oder dessen Aussage nicht parsebar ist, steht in `IngestReport.unindexed`; die Aufnahme läuft weiter. `post_process` reicht beide durch, der Server übergibt Artefaktspeicher und `PostgresKnowledgeStore`. Die Zerlegung des Theoremkopfs liegt jetzt als `theorem_parts` in `src/mathlab/engines/lean_check.py` und wird auch von `knowledge_reuse.inline` genutzt. Belege in `tests/test_knowledge_ingest.py`: `test_alpha_equivalent_statement_finds_lemma_verified_in_a_run` (PostgreSQL, umbenannte Variablen und Hypothese), `test_ingestion_indexes_statements_and_reports_unreadable_ones`, `test_statement_text_closes_binders_with_foralls`. Annahme: Binder ohne Klammern (`theorem t a : …`) werden nicht indexiert, sondern als `unindexed` gemeldet; `RunPostprocessed` erhält kein neues Feld, die Zahl wird geloggt.
 
 `ingest_run` legt verifizierte Lemmata ohne formale Aussage an, weil `LemmaDiscovered` und `LemmaVerified` keine tragen. Die exakte Suche aus F-10.05 findet solche Lemmata nur über Name und Klasse. Die Aufnahme soll die geprüfte Lean-Aussage mit `add_statement` indexieren.
 
-- [ ] Nach einem Run findet `search(statement=...)` ein darin verifiziertes Lemma über eine alpha-äquivalente Aussage (Test).
+- [x] Nach einem Run findet `search(statement=...)` ein darin verifiziertes Lemma über eine alpha-äquivalente Aussage (Test).
 
 ### F-10.18 AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche
 

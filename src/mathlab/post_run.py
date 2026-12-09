@@ -33,10 +33,17 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.provenance import VersionContext
-from mathlab.knowledge_ingest import IngestReport, KnowledgeSink, RunEvents, ingest_run
+from mathlab.knowledge_ingest import (
+    IngestReport,
+    KnowledgeSink,
+    RunEvents,
+    StatementSink,
+    ingest_run,
+)
 from mathlab.negative_evidence import rebuild_negative_evidence
 from mathlab.replay_marks import MARKED, replay_marks
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
+from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 
 log = logging.getLogger(__name__)
@@ -72,8 +79,15 @@ def post_process(
     knowledge: KnowledgeSink,
     run_id: UUID,
     version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
 ) -> RunPostprocessed | None:
-    """Run Workflow D for ``run_id``; ``None`` if it already ran or the run has no events."""
+    """Run Workflow D for ``run_id``; ``None`` if it already ran or the run has no events.
+
+    With ``artifacts`` and ``statements`` the statements of ingested lemmas are indexed
+    (F-10.17, see ``ingest_run``).
+    """
     history = events.read(run_id)
     if not history or any(e.type == POSTPROCESSED for e in history):
         return None
@@ -92,7 +106,14 @@ def post_process(
     report = IngestReport()
     knowledge_failed = False
     try:
-        report = ingest_run(events, knowledge, run_id, version_context)
+        report = ingest_run(
+            events, knowledge, run_id, version_context, artifacts=artifacts, statements=statements
+        )
+        if report.unindexed:
+            log.warning(
+                "lemma statements not indexed",
+                extra={"run_id": str(run_id), "unindexed": len(report.unindexed)},
+            )
     except Exception:
         log.exception("knowledge ingestion failed", extra={"run_id": str(run_id)})
         knowledge_failed = True
@@ -118,13 +139,25 @@ def post_process(
 
 
 def post_process_on_end(
-    events: RunEvents, knowledge: KnowledgeSink, version_context: VersionContext
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
 ) -> Callable[[UUID], None]:
     """``post_process`` as end-of-run hook that logs instead of raising."""
 
     def hook(run_id: UUID) -> None:
         try:
-            result = post_process(events, knowledge, run_id, version_context)
+            result = post_process(
+                events,
+                knowledge,
+                run_id,
+                version_context,
+                artifacts=artifacts,
+                statements=statements,
+            )
         except Exception:
             log.exception("post-processing failed", extra={"run_id": str(run_id)})
             return

@@ -325,6 +325,26 @@ def theorem_name(lean_code: str) -> str:
     return match[1]
 
 
+def theorem_parts(lean_code: str) -> tuple[str, str]:
+    """Binders and conclusion of ``theorem <name> <binders> : <conclusion>``.
+
+    Raises:
+        ValueError: If ``lean_code`` is no theorem header with a top-level ``:``.
+    """
+    theorem_name(lean_code)
+    parts = lean_code.split(None, 2)
+    rest = parts[2] if len(parts) == 3 else ""
+    depth = 0
+    for i, char in enumerate(rest):
+        if char in "([{⦃⟨":
+            depth += 1
+        elif char in ")]}⦄⟩":
+            depth -= 1
+        elif char == ":" and depth == 0 and rest[i + 1 : i + 2] != "=":
+            return rest[:i].strip(), rest[i + 1 :].strip()
+    raise ValueError("theorem has no top-level ':'")
+
+
 def classify_axioms(theorem: str, axioms: Sequence[str], policy: AxiomPolicy) -> AxiomReport:
     rejected = tuple(a for a in axioms if a not in policy.allowed)
     sorry = tuple(a for a in rejected if a == "sorryAx")

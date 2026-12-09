@@ -28,7 +28,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
-from mathlab.engines.lean_check import theorem_name
+from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.retrieval import KnowledgeSource
 from mathlab.storage.artifacts import ArtifactStore
@@ -86,23 +86,12 @@ def load_reusable(
     )
 
 
-def _split(statement: str) -> tuple[str, str]:
-    """Binders and conclusion of ``theorem name binders : conclusion``."""
-    rest = statement.split(None, 2)[2] if len(statement.split(None, 2)) == 3 else ""
-    depth = 0
-    for i, char in enumerate(rest):
-        if char in "([{⦃⟨":
-            depth += 1
-        elif char in ")]}⦄⟩":
-            depth -= 1
-        elif char == ":" and depth == 0 and rest[i + 1 : i + 2] != "=":
-            return rest[:i].strip(), rest[i + 1 :].strip()
-    raise ReuseError("statement has no top-level ':'")
-
-
 def inline(lemma: ReusableLemma) -> str:
     """The lemma as a ``have`` line for the start of a tactic proof."""
-    binders, conclusion = _split(lemma.statement)
+    try:
+        binders, conclusion = theorem_parts(lemma.statement)
+    except ValueError as error:
+        raise ReuseError(str(error)) from error
     body = f"(show {conclusion} from {lemma.proof_code.strip()})"
     value = f"fun {binders} => {body}" if binders else body
     return f"have {lemma.name} := {value}"

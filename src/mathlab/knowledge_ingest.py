@@ -42,8 +42,16 @@ from mathlab.core.event_versions import current_version
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
+from mathlab.engines.lean_check import theorem_parts
+from mathlab.engines.verification_archive import VerificationManifest
+from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass, Relation
+from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeObject,
+    ObjectClass,
+    Relation,
+)
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +75,37 @@ class KnowledgeSink(Protocol):
     def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge: ...
 
 
+class StatementSink(Protocol):
+    """Statement index of ``PostgresKnowledgeStore`` (F-10.17)."""
+
+    def add_statement(self, object_id: UUID, statement: str) -> object: ...
+
+
+def statement_text(lean_code: str) -> str:
+    """The closed statement of a theorem header: ``theorem n (a : T) (h : P) : Q`` becomes
+    ``∀ (a : T), ∀ (h : P), Q``. Hypotheses bind like variables, as in ``statement_term``.
+
+    Raises:
+        ValueError: If ``lean_code`` is no theorem header.
+    """
+    binders, conclusion = theorem_parts(lean_code)
+    groups: list[str] = []
+    depth = 0
+    start = 0
+    for i, char in enumerate(binders):
+        if char in "([{⦃":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif char in ")]}⦄":
+            depth -= 1
+            if depth == 0:
+                groups.append(binders[start : i + 1])
+    if depth != 0 or "".join(groups).replace(" ", "") != binders.replace(" ", ""):
+        raise ValueError("binders must be bracketed groups")
+    return "".join(f"∀ {group}, " for group in groups) + conclusion
+
+
 @dataclass(frozen=True)
 class IngestReport:
     """What one ingestion wrote; ``skipped`` lists verified lemmas without proof artifact."""
@@ -74,6 +113,8 @@ class IngestReport:
     lemma_ids: tuple[UUID, ...] = ()
     edge_ids: tuple[UUID, ...] = ()
     skipped: tuple[UUID, ...] = field(default=())
+    unindexed: tuple[UUID, ...] = field(default=())
+    """Ingested lemmas whose statement could not be indexed (F-10.17)."""
 
 
 def ingest_run(
@@ -81,6 +122,9 @@ def ingest_run(
     knowledge: KnowledgeSink,
     run_id: UUID,
     version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
 ) -> IngestReport:
     """Write the verified lemmas and their dependencies of ``run_id`` into the knowledge graph.
 
@@ -89,6 +133,10 @@ def ingest_run(
         knowledge: Knowledge store.
         run_id: The run to ingest.
         version_context: Toolchain and library versions of the checker that verified the run.
+        artifacts, statements: With both, the checked Lean statement of every ingested lemma is
+            read from its archive manifest and indexed for ``search(statement=...)``
+            (F-10.17). A lemma whose statement cannot be read or parsed is reported under
+            ``unindexed``; the ingestion itself goes on.
 
     Raises:
         KnowledgeObjectConflictError: If a lemma ID is stored with other content, e.g. from
@@ -129,6 +177,12 @@ def ingest_run(
         lemmas[lemma_id] = lemma
         announcements.append((event, lemma_id, ObjectClass.LEMMA.value))
 
+    unindexed: list[UUID] = []
+    if artifacts is not None and statements is not None:
+        for lemma_id, lemma in lemmas.items():
+            if not _index(artifacts, statements, lemma):
+                unindexed.append(lemma_id)
+
     edges: list[UUID] = []
     seen: set[tuple[UUID, UUID]] = set()
     for event, relation in relations:
@@ -165,7 +219,18 @@ def ingest_run(
         announcements.append((event, edge.edge_id, "KnowledgeEdge"))
 
     _announce(events, run_id, announcements)
-    return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped))
+    return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped), tuple(unindexed))
+
+
+def _index(artifacts: ArtifactStore, statements: StatementSink, lemma: KnowledgeObject) -> bool:
+    assert lemma.proof_artifact_id is not None  # ingested lemmas always have their manifest
+    try:
+        manifest = VerificationManifest.model_validate_json(artifacts.get(lemma.proof_artifact_id))
+        statements.add_statement(lemma.object_id, statement_text(manifest.target.lean_code))
+    except Exception:
+        log.warning("lemma statement not indexed", extra={"lemma_id": str(lemma.object_id)})
+        return False
+    return True
 
 
 def ingest_on_end(
