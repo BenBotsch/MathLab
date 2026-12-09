@@ -8,10 +8,10 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 82 |
+| `todo` | 81 |
 | `ready` | 23 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 234 |
 | `blocked` | 0 |
 | `dropped` | 0 |
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-10.09](epics/E10-wissensgraph.md#f-1009-problemübergreifende-wiederverwendung) | Problemübergreifende Wiederverwendung | P0 | M3 |
+| [F-10.17](epics/E10-wissensgraph.md#f-1017-aussagen-verifizierter-lemmata-bei-der-aufnahme-indexieren) | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | P1 | M3 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
 | [F-10.08](epics/E10-wissensgraph.md#f-1008-negative-memory) | Negative Memory | P1 | M3 |

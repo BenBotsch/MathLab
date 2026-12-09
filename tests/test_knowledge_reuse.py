@@ -1,0 +1,168 @@
+"""Cross-problem reuse of verified lemmas (F-10.09).
+
+The end-to-end test needs the Lean image (``MATHLAB_TEST_LEAN_IMAGE``); it checks two proofs
+with recheck, about a minute.
+"""
+
+import asyncio
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from mathlab.core.contracts import RequestContext, VerifyRequest
+from mathlab.core.status import VerificationStatus
+from mathlab.core.target import ConfirmedStatement, statement_hash
+from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome, LeanChecker
+from mathlab.engines.verification_archive import archive_check
+from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge_reuse import (
+    ReusableLemma,
+    ReuseError,
+    inline,
+    load_reusable,
+    reuse_counts,
+    source_ref,
+)
+from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
+from mathlab.testing.events import Log, step_proposed, step_rejected, step_verified
+from mathlab.testing.knowledge import FakeSource
+
+IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
+needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+NOW = datetime(2026, 12, 9, tzinfo=UTC)
+NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
+
+
+def lemma(statement: str, proof: str = "by omega") -> ReusableLemma:
+    return ReusableLemma(
+        object_id=uuid4(),
+        name="aux",
+        statement=statement,
+        proof_code=proof,
+        origin_source_id=uuid4(),
+        manifest="sha256:" + "0" * 64,
+        verification_result_id=uuid4(),
+    )
+
+
+def test_inline_turns_binders_into_a_function() -> None:
+    found = inline(lemma("theorem aux (a b : Nat) (h : a ≤ b) : a < b + 1"))
+    assert found == "have aux := fun (a b : Nat) (h : a ≤ b) => (show a < b + 1 from by omega)"
+    assert inline(lemma("theorem aux : 2 + 2 = 4", "by norm_num")) == (
+        "have aux := (show 2 + 2 = 4 from by norm_num)"
+    )
+    with pytest.raises(ReuseError):
+        inline(lemma("theorem aux"))
+
+
+def test_unknown_or_unverified_object_is_not_reusable(tmp_path: Path) -> None:
+    src = FakeSource()
+    store = FileSystemArtifactStore(tmp_path)
+    with pytest.raises(ReuseError, match="unknown"):
+        load_reusable(src, store, uuid4())
+    open_id = src.add(
+        "open", None, verification_status=VerificationStatus.OPEN, proof_artifact_id=None
+    )
+    with pytest.raises(ReuseError, match="not verified"):
+        load_reusable(src, store, open_id)
+
+
+def test_only_verified_steps_count_as_reuse() -> None:
+    reused = lemma("theorem aux : True", "trivial")
+    ref = source_ref(reused).model_dump(mode="json")
+    log = Log()
+    attempt = uuid4()
+    verified, rejected, pending, plain = uuid4(), uuid4(), uuid4(), uuid4()
+    for step in (verified, rejected, pending):
+        log.add("proof.step.proposed", step_proposed(step, attempt, sources=[ref]))
+    log.add("proof.step.proposed", step_proposed(plain, attempt))
+    log.add("proof.step.verified", step_verified(verified, uuid4()))
+    log.add("proof.step.verified", step_verified(plain, uuid4()))
+    log.add("proof.step.rejected", step_rejected(rejected))
+    log.add("proof.step.accepted", {"step_id": str(pending)})
+    assert reuse_counts(log.events) == {reused.object_id: 1}
+
+
+def confirmed(statement: str) -> ConfirmedStatement:
+    imports = ("Mathlib",)
+    return ConfirmedStatement(
+        id=uuid4(),
+        version=1,
+        created_at=NOW,
+        problem_id=uuid4(),
+        formal_statement_id=uuid4(),
+        lean_code=statement,
+        imports=imports,
+        toolchain=TOOLCHAIN,
+        statement_hash=statement_hash(statement, imports, TOOLCHAIN),
+    )
+
+
+def check(checker: LeanChecker, target: ConfirmedStatement, proof: str) -> CheckOutcome:
+    request = VerifyRequest(
+        statement_id=target.id,
+        statement_hash=target.statement_hash,
+        lean_code=target.lean_code,
+        proof_code=proof,
+    )
+    ctx = RequestContext(trace_id=uuid4(), idempotency_key=str(uuid4()), timeout_seconds=300)
+    return asyncio.run(checker.check_outcome(request, ctx))
+
+
+@needs_image
+def test_lemma_of_one_problem_is_found_and_applied_to_another(tmp_path: Path) -> None:
+    assert IMAGE is not None
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    first = confirmed("theorem sq_sum_le (a b : Nat) : a * a + b * b ≤ (a + b) * (a + b)")
+    second = confirmed("theorem two_sq_le (n : Nat) : n * n + n * n ≤ (n + n) * (n + n)")
+    targets = {first.id: first, second.id: second}
+    checker = LeanChecker(IMAGE, targets=targets.get)
+
+    # Run 1 verifies the lemma; ingestion stores it with its archive manifest (F-10.03).
+    outcome = check(checker, first, "by nlinarith [Nat.zero_le (a * b)]")
+    assert outcome.response.valid_steps == 1, outcome.response.messages
+    result = archive_check(store, outcome, id=uuid4(), created_at=NOW)
+    run_one = uuid4()
+    src = FakeSource()
+    lemma_id = src.add(
+        "sq_sum_le",
+        f"∀ a b : {NAT}, a * a + b * b ≤ (a + b) * (a + b)",
+        source_id=run_one,
+        proof_artifact_id=result.archive_artifact,
+    )
+
+    # Run 2 on another problem finds the lemma with its provenance.
+    found = KnowledgeAgent(src).lookup(
+        KnowledgeInput(goal=f"∀ n : {NAT}, n * n + n * n ≤ (n + n) * (n + n)")
+    )
+    (hit,) = [p for p in found.premises if p.object_id == lemma_id]
+    assert hit.usable and hit.trust_level == "VERIFIED" and hit.source_id == run_one
+
+    reusable = load_reusable(src, store, lemma_id)
+    assert reusable.origin_source_id == run_one
+    assert reusable.manifest == result.archive_artifact
+    proof = f"by\n  {inline(reusable)}\n  exact sq_sum_le n n"
+    applied = check(checker, second, proof)
+    assert applied.response.valid_steps == 1, applied.response.messages
+
+    # Only the verified step counts as reuse.
+    log = Log()
+    step = uuid4()
+    ref = source_ref(reusable).model_dump(mode="json")
+    log.add("proof.step.proposed", step_proposed(step, uuid4(), tactic=proof, sources=[ref]))
+    log.add("proof.step.verified", step_verified(step, uuid4()))
+    assert reuse_counts(log.events) == {lemma_id: 1}
+
+    # A changed archive is never reused.
+    manifest = store.get(result.archive_artifact)
+    source_path = next(
+        p
+        for p in (tmp_path / "artifacts").rglob("*")
+        if p.is_file() and b"sq_sum_le" in p.read_bytes() and p.read_bytes() != manifest
+    )
+    source_path.write_bytes(b"tampered")
+    with pytest.raises(ArtifactIntegrityError):
+        load_reusable(src, store, lemma_id)
