@@ -29,6 +29,8 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.07 | Gegenbeispiel-Objekt | `done` | P0 | M1 |
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
+| F-05.10 | LaTeX-Form symbolischer Ergebnisse | `ready` | P1 | M2 |
+| F-05.11 | Rekonstruktionsergebnis als Event | `ready` | P1 | M2 |
 
 ## Features
 
@@ -152,3 +154,28 @@ Adapter für erweiterte Fachdomänen wie Algebra und Zahlentheorie über denselb
 Forschungsadapter für prädikatenlogische Teilziele. Gefundene Beweise dienen als Hinweis für die Lean-Rekonstruktion.
 
 - [ ] Ein prädikatenlogisches Teilziel wird gelöst und der Beweis als Artefakt gespeichert.
+
+### F-05.10 LaTeX-Form symbolischer Ergebnisse
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-05.02
+- Quelle: UI §11.1
+- Bearbeiter: offen · Nachweise: offen
+
+`symbolic.calculation.completed` enthält Ausdruck, Ergebnis und Zwischenschritte nur als SymPy-Zeichenkette. Der Symbolic Workspace (F-21.03) braucht eine LaTeX-Form, die der Adapter mit `sympy.latex` erzeugt. Die Felder sind optional, damit frühere Payloads gültig bleiben. Beim Arbeiten an F-21.03 aufgefallen.
+
+- [ ] Ausdruck, Ergebnis und jeder Schritt tragen eine optionale LaTeX-Form, die SymPy erzeugt.
+- [ ] Ein Payload ohne LaTeX-Felder bleibt gültig.
+
+### F-05.11 Rekonstruktionsergebnis als Event
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.10, F-05.02
+- Quelle: UI §11.1; ARCH §13.2
+- Bearbeiter: offen · Nachweise: offen
+
+`reconstruct` aus F-04.10 hebt eine symbolische Rechnung über `transition` auf `FORMALLY_VERIFIED`, schreibt aber kein Ereignis. Ohne Ereignis kann die UI symbolisch abgeleitete und formal geprüfte Ergebnisse nicht unterscheiden. Ein neues Ereignis verweist auf die Rechnung, das Prüfergebnis und die erreichte Stufe. Beim Arbeiten an F-21.03 aufgefallen.
+
+- [ ] Nach einer Rekonstruktion liegt ein Ereignis mit Bezug zur Rechnung, `verification_result_id` und Erkenntnisstufe vor.
+- [ ] `FORMALLY_VERIFIED` ist im Ereignis nur mit `verification_result_id` zulässig.
+- [ ] Eine gescheiterte Rekonstruktion erzeugt ein Ereignis mit Stufe `SYMBOLICALLY_DERIVED`.

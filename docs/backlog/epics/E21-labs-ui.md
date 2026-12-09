@@ -22,7 +22,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
-| F-21.03 | Symbolic Workspace | `in-progress` | P1 | M2 |
+| F-21.03 | Symbolic Workspace | `blocked` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `ready` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
@@ -61,10 +61,12 @@ Vom Beweisknoten zum Lemma springen, verwendete und mögliche Premises hervorheb
 
 ### F-21.03 Symbolic Workspace
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
-- Abhängigkeiten: F-05.02, F-15.10
+- Status: `blocked` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-05.02, F-15.10, F-05.10, F-05.11
 - Quelle: UI §11.1, §21 (Epic UI-08, symbolische Umformungsanzeige)
 - Bearbeiter: Claude · Nachweise: offen
+
+Blockiert durch F-05.10 und F-05.11: Das Ereignis `symbolic.calculation.completed` enthält keine LaTeX-Form, und eine formale Rekonstruktion (F-04.10) erzeugt kein Ereignis, daher kann die UI symbolisch und formal geprüft nicht unterscheiden.
 
 Ausdrücke in LaTeX, schrittweise Umformungen als Pipeline mit Zwischenergebnissen, Transformationsquelle (SymPy, SageMath, Lean oder eigener Algorithmus), sichtbare Variablentypen, Voraussetzungen und Definitionsbereiche.
 
