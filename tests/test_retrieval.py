@@ -1,12 +1,9 @@
 """Hybrid premise retrieval (F-10.06)."""
 
-from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 
-from mathlab.core.levels import EpistemicLevel
-from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.retrieval import (
     ProofState,
@@ -18,90 +15,12 @@ from mathlab.retrieval import (
     premise_recall,
     query_version,
 )
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass, Relation
+from mathlab.storage.knowledge import Relation
+from mathlab.testing.knowledge import FakeSource
 
 NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
 REAL = "\N{DOUBLE-STRUCK CAPITAL R}"
 ALL = "\N{FOR ALL}"
-
-
-NOW = datetime(2026, 12, 9, tzinfo=UTC)
-PROVENANCE = Provenance(
-    source=SourceRef(kind=SourceKind.AGENT, identifier="tactic-generator"),
-    epistemic_level=EpistemicLevel.CONJECTURED,
-    version_context=VersionContext(toolchain="lean 4", library_versions={"Mathlib": "abc123"}),
-)
-
-
-def obj(**overrides: object) -> KnowledgeObject:
-    fields: dict[str, object] = {
-        "object_id": uuid4(),
-        "object_class": ObjectClass.LEMMA,
-        "name": "lemma",
-        "source_id": uuid4(),
-        "proof_artifact_id": "sha256:" + uuid4().hex,
-        "verification_status": VerificationStatus.VERIFIED,
-        "created_at": NOW,
-    }
-    fields.update(overrides)
-    return KnowledgeObject.model_validate(fields)
-
-
-def edge(relation: Relation, **overrides: object) -> KnowledgeEdge:
-    fields: dict[str, object] = {
-        "edge_id": uuid4(),
-        "relation": relation,
-        "source_id": uuid4(),
-        "proof_artifact_id": None,
-        "verification_status": VerificationStatus.OPEN,
-        "provenance": PROVENANCE,
-        "created_at": NOW,
-    }
-    fields.update(overrides)
-    return KnowledgeEdge.model_validate(fields)
-
-
-class FakeSource:
-    def __init__(self) -> None:
-        self.objs: dict[UUID, KnowledgeObject] = {}
-        self.stmts: dict[UUID, str] = {}
-        self.edge_list: list[KnowledgeEdge] = []
-
-    def add(self, name: str, statement: str | None, **kw: object) -> UUID:
-        o = obj(name=name, **kw)
-        self.objs[o.object_id] = o
-        if statement is not None:
-            self.stmts[o.object_id] = statement
-        return o.object_id
-
-    def link(self, relation: Relation, a: UUID, b: UUID) -> None:
-        self.edge_list.append(
-            edge(
-                relation,
-                from_object_id=a,
-                to_object_id=b,
-                verification_status=VerificationStatus.VERIFIED,
-                proof_artifact_id="sha256:" + uuid4().hex,
-            )
-        )
-
-    def get(self, object_id: UUID) -> KnowledgeObject | None:
-        return self.objs.get(object_id)
-
-    def objects(self) -> list[KnowledgeObject]:
-        return list(self.objs.values())
-
-    def edges(self) -> list[KnowledgeEdge]:
-        return list(self.edge_list)
-
-    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
-        return [e for e in self.edge_list if e.from_object_id == object_id]
-
-    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
-        return [e for e in self.edge_list if e.to_object_id == object_id]
-
-    def statement(self, object_id: UUID) -> str | None:
-        return self.stmts.get(object_id)
 
 
 GOAL = f"{ALL} a b : {NAT}, a + b = b + a"

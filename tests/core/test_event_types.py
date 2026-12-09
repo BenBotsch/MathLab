@@ -247,6 +247,12 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "statement_id": U + "02",
         "findings": [{"kind": "GAP", "message": "the proof contains sorry", "source": "rule"}],
     },
+    "knowledge.retrieved": {
+        "goal": "a + b = b + a",
+        "stages": ["EXACT"],
+        "data_version": "sha256:" + "0" * 64,
+        "premises": [],
+    },
     "proof.relation.added": {
         "relation": "REFUTES",
         "source_id": U + "07",
@@ -433,6 +439,7 @@ EXTENSIONS = [
     "proof.node.assessed",  # F-16.10, UI §4.2 estimated solvability of a proof node
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
+    "knowledge.retrieved",  # F-07.11, lookup of the Knowledge Agent
     "proof.critique.reported",  # F-07.10, independent review by the Critic Agent
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API

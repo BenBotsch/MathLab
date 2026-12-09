@@ -42,7 +42,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
-| F-07.11 | Knowledge Agent und Premise Retriever | `ready` | P1 | M3 |
+| F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
@@ -237,14 +237,14 @@ Sucht gezielt Annahmefehler, Lücken, Kreisbeweise und problematische Schritte, 
 
 ### F-07.11 Knowledge Agent und Premise Retriever
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-07.03, F-10.06
 - Quelle: ARCH §6.1 (Premise Retriever), §6.2 (Knowledge Agent), §7.2 (Schritt 2)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(agents): add knowledge agent with trust level and origin per hit` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien, siehe F-10.06); `uv run pytest` gegen PostgreSQL 17.6 ohne Lean-Image: 1965 passed, 69 übersprungen. Umsetzung in `src/mathlab/knowledge_agent.py`, neues Event `knowledge.retrieved` (`KnowledgeRetrieved`, Schema `schemas/events/knowledge.retrieved.schema.json`), neue Rolle `KNOWLEDGE`, die nur dieses Event schreiben darf und kein Werkzeug hat. Die Fake-Wissensquelle liegt in `src/mathlab/testing/knowledge.py`. Belege: Jeder Treffer trägt `trust_level`, `verification_status`, `source_id`, `proof_artifact_id` und `found_by` (Retrieval-Stufen oder die Relation, über die er gefunden wurde), `test_hits_carry_trust_level_and_origin`. Neben den Prämissen liefert der Agent die mit verwendbaren Prämissen verknüpften Methoden (`USES_PROOF_METHOD`), Gegenbeispiele (`HAS_COUNTEREXAMPLE`) und Abhängigkeiten (`DEPENDS_ON`). Verworfene Treffer erscheinen mit `usable=false` und Grund. Annahmen: Die Embedding-Suche folgt mit F-10.19, der trainierte Reranker mit E12. Der Agent filtert im Modus `BLIND_REDISCOVERY` keine Referenzlösungen aus dem Wissensgraphen; das sichert die Aufnahme und ist hier nicht zusätzlich geprüft.
 
 Findet relevante Aussagen, Methoden, negative Versuche und Abhängigkeiten im Wissensgraphen. Der Premise Retriever startet mit Symbolsuche und Embeddings, ein trainierter Reranker folgt in E12.
 
-- [ ] Abrufergebnisse enthalten Vertrauensebene und Herkunft.
+- [x] Abrufergebnisse enthalten Vertrauensebene und Herkunft.
 
 ### F-07.12 Research Agent
 

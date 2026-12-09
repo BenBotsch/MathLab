@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-339 Features in 26 Epics. Erledigt sind 233 von 339.
+339 Features in 26 Epics. Erledigt sind 234 von 339.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 83 |
+| `todo` | 82 |
 | `ready` | 23 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 233 |
+| `done` | 234 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -29,7 +29,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 10 | 0 | `in-progress` | 17/18 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 4 | 2 | `in-progress` | 7/9 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 13/18 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 14/18 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 7/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 7/19 |
@@ -55,7 +55,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-07.11](epics/E07-agent-orchestrator.md#f-0711-knowledge-agent-und-premise-retriever) | Knowledge Agent und Premise Retriever | P1 | M3 |
+| [F-10.09](epics/E10-wissensgraph.md#f-1009-problemübergreifende-wiederverwendung) | Problemübergreifende Wiederverwendung | P0 | M3 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
 | [F-10.08](epics/E10-wissensgraph.md#f-1008-negative-memory) | Negative Memory | P1 | M3 |

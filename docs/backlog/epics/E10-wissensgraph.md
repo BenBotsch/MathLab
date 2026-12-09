@@ -28,7 +28,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
 | F-10.07 | Positive Memory | `ready` | P1 | M3 |
 | F-10.08 | Negative Memory | `ready` | P1 | M3 |
-| F-10.09 | Problemübergreifende Wiederverwendung | `todo` | P0 | M3 |
+| F-10.09 | Problemübergreifende Wiederverwendung | `ready` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `ready` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
@@ -146,7 +146,7 @@ Speichert Gegenbeispiele, inkonsistente Voraussetzungen, fehlgeschlagene Methode
 
 ### F-10.09 Problemübergreifende Wiederverwendung
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M3
+- Status: `ready` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.06, F-07.11
 - Quelle: ARCH §19 (Phase 3, Akzeptanz), §1.1 (Fähigkeit 6); UI §12.2 (Knowledge Reuse)
 - Bearbeiter: offen · Nachweise: offen

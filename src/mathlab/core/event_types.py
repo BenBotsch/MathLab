@@ -371,6 +371,41 @@ class CritiqueFinding(BaseModel):
     """``rule`` for a deterministic check, ``model`` for an LLM finding."""
 
 
+class RetrievedKnowledge(BaseModel):
+    """One knowledge entry a retrieval returned, with trust level and origin (F-07.11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    object_id: UUID
+    name: str = Field(min_length=1)
+    object_class: str = Field(min_length=1)
+    trust_level: Literal["VERIFIED", "PLAUSIBLE", "SIMILAR"]
+    verification_status: VerificationStatus
+    source_id: UUID
+    """The run, import or agent the entry came from."""
+    proof_artifact_id: ArtifactRef | None = None
+    found_by: tuple[str, ...]
+    """Retrieval stages (``EXACT``, ``GRAPH`` ...) or the relation that led to the entry."""
+    usable: bool
+    """False if validation against the proof state rejected the entry."""
+    reason: str = ""
+
+
+class KnowledgeRetrieved(Payload):
+    """The Knowledge Agent looked up premises, methods and negative results (F-07.11).
+
+    A hit is a suggestion, not evidence: it changes no status. ``data_version`` names the state
+    of the knowledge graph the lookup saw.
+    """
+
+    goal: str = Field(min_length=1)
+    stages: tuple[str, ...]
+    data_version: str = Field(min_length=1)
+    premises: tuple[RetrievedKnowledge, ...]
+    related: tuple[RetrievedKnowledge, ...] = ()
+    """Methods, counterexamples and dependencies linked to usable premises."""
+
+
 class ProofCritiqueReported(Payload):
     """An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10).
 
@@ -1125,6 +1160,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.node.assessed": ProofNodeAssessed,
     "proof.goal.abandoned": ProofGoalAbandoned,
     "proof.critique.reported": ProofCritiqueReported,
+    "knowledge.retrieved": KnowledgeRetrieved,
     "proof.expansion.created": ProofExpansionCreated,
     "proof.relation.added": ProofRelationAdded,
     "proof.step.proposed": ProofStepProposed,

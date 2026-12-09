@@ -24,6 +24,7 @@ class AgentRole(StrEnum):
     TACTIC_GENERATOR = "TACTIC_GENERATOR"
     VERIFICATION = "VERIFICATION"
     CRITIC = "CRITIC"
+    KNOWLEDGE = "KNOWLEDGE"
     GENERAL = "GENERAL"
 
 
@@ -109,6 +110,9 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
         AgentRole.CRITIC,
         frozenset({"proof.critique.reported"}),
         (ToolGrant(Tool.MODEL_COMPLETE),),
+    ),
+    AgentRole.KNOWLEDGE: RolePermissions(
+        AgentRole.KNOWLEDGE, frozenset({"knowledge.retrieved"}), ()
     ),
     AgentRole.GENERAL: RolePermissions(
         AgentRole.GENERAL,
