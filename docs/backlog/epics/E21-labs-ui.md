@@ -32,6 +32,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
+| F-21.13 | Live-Visualisierung laufender Analysen | `todo` | P1 | M3 |
 
 ## Features
 
@@ -169,3 +170,17 @@ Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz
 Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die Felder `trust_level` und `quarantined`. Der Typ in `web/src/api.ts` und der Vertragstest in `web/src/api.test.ts` kennen sie nicht, deshalb schlägt `pnpm test` fehl. Beim Arbeiten an F-18.06 aufgefallen.
 
 - [x] `pnpm test` läuft ohne Fehler, der Typ `KnowledgeObject` enthält beide Felder.
+
+### F-21.13 Live-Visualisierung laufender Analysen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.03, F-21.04
+- Quelle: UI §11; Benutzerwunsch vom 2026-12-09
+- Bearbeiter: offen · Nachweise: offen
+
+Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktuellen Stand fortlaufend mit Erklärtext, Gleichungen und Diagrammen. Die Agenten liefern strukturierte Visualisierungs-Events (Gleichung, Plotdaten, Diagrammknoten) statt fertiger Bilder. Vorgesehene Bausteine: KaTeX für Gleichungen (vorhanden), Mafs oder JSXGraph für interaktive Funktions- und Geometrieplots, Plotly für numerische Evidenz, React Flow für Herleitungsgraphen. Manim rendert offline zu Video und gehört höchstens als Export zu den Reports aus E13. Die Bibliothekswahl wird bei der Umsetzung begründet und im Lizenzinventar erfasst.
+
+- [ ] Ein neuer Herleitungsschritt eines laufenden Runs erscheint ohne Neuladen in der Ansicht.
+- [ ] Gleichungen werden mit KaTeX gesetzt, ein Plot aus numerischen Daten wird interaktiv dargestellt.
+- [ ] Jede Visualisierung zeigt ihre Erkenntnisstufe, numerische und symbolische Ergebnisse erscheinen nicht als verifiziert.
+- [ ] Ungültige Visualisierungsdaten führen zu einer sichtbaren Fehlermeldung, nicht zu einem Absturz der Ansicht.
