@@ -26,7 +26,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.04 | Vertrauensebenen und Quarantäne | `done` | P0 | M3 |
 | F-10.05 | Exakte und strukturelle Suche | `done` | P0 | M3 |
 | F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
-| F-10.07 | Positive Memory | `ready` | P1 | M3 |
+| F-10.07 | Positive Memory | `done` | P1 | M3 |
 | F-10.08 | Negative Memory | `ready` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `review` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
@@ -123,14 +123,14 @@ Die fünf Stufen aus ARCH §11.3 als Pipeline.
 
 ### F-10.07 Positive Memory
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03
 - Quelle: ARCH §11.5
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): recall successful strategies by problem class and budget` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den neuen Dateien (vier bestehende Fehler in anderen Testdateien); volle Suite `uv run pytest` gegen PostgreSQL 17.6 ohne Lean-Image: 1973 passed, 70 übersprungen. Umsetzung in `src/mathlab/positive_memory.py`, Tests in `tests/test_positive_memory.py`. Belege: `test_successful_strategy_is_found_by_problem_class_and_budget` findet eine verifizierte Strategie über Problemklasse und Budget. Erfolge einer anderen Klasse, mit größerem Budget oder ohne Prüfnachweis werden nicht gefunden. `test_unverified_or_unclassified_attempts_are_not_remembered` deckt unverifizierte, unfertige und unklassifizierte Versuche ab. Erfolg heißt `terminal_success` aus F-09.01, also `proof.completed` mit Prüfergebnis; eine Agentenaussage genügt nicht. Der Kontext ist derselbe wie bei der negativen Evidenz aus F-09.04. Annahmen: Ein Erfolg passt zu einer Anfrage, wenn sein Budget in keiner Dimension größer ist als das angefragte. Bewiesene Hilfssätze liegen bereits im Wissensgraphen (F-10.03, F-10.17) und werden über das Retrieval gefunden. Nützliche Umformungen, wiederverwendbare Ideen und Methodenübertragungen haben noch keine Ereignisquelle und sind nicht umgesetzt; das Akzeptanzkriterium verlangt nur Strategien. Die Positive Memory wird wie die negative Evidenz aus dem Event-Log rekonstruiert und schreibt keine eigenen Ereignisse.
 
 Speichert bewiesene Hilfssätze, erfolgreiche Strategien, nützliche Umformungen, wiederverwendbare Ideen und nachgewiesene Methodenübertragungen.
 
-- [ ] Eine erfolgreiche Strategie ist mit Problemklasse und Budget abrufbar.
+- [x] Eine erfolgreiche Strategie ist mit Problemklasse und Budget abrufbar.
 
 ### F-10.08 Negative Memory
 
