@@ -445,6 +445,39 @@ export function getAgentGraph(
   return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/agent-graph`);
 }
 
+/** One archived OpenTelemetry span (`ArchivedSpan`, F-23.04). */
+export interface ArchivedSpan {
+  name: string;
+  otel_trace_id: string;
+  span_id: string;
+  parent_span_id: string | null;
+  start: string;
+  end: string;
+  /** `UNSET`, `OK` or `ERROR`. */
+  status: string;
+  attributes: Record<string, string | number | boolean>;
+}
+
+/** Events and spans of one trace id in a run (`GET /runs/{run_id}/traces/{trace_id}`). */
+export interface TraceView {
+  run_id: string;
+  trace_id: string;
+  events: EventEnvelope[];
+  spans: ArchivedSpan[];
+}
+
+export function getTrace(
+  runId: string,
+  traceId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<TraceView> {
+  return call(
+    fetchFn,
+    "GET",
+    `/runs/${encodeURIComponent(runId)}/traces/${encodeURIComponent(traceId)}`,
+  );
+}
+
 /** Object class of the knowledge graph (`ObjectClass`, ARCH §11.1, F-10.01). */
 export type KnowledgeObjectClass = string;
 

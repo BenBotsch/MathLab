@@ -110,6 +110,9 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
                       runId={state.view.selectedRunId}
                       fetchFn={fetchFn}
                       at={state.replay.atSequence}
+                      onSelectNode={(nodeId) =>
+                        dispatch({ kind: "view/select-node", nodeId })
+                      }
                     />
                   )
                 }

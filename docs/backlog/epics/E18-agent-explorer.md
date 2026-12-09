@@ -24,7 +24,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.02 | Agentenkarte | `done` | P0 | M1 |
 | F-18.03 | Agent Execution Graph | `done` | P1 | M1 |
 | F-18.04 | Toolaufrufe, Latenzen und Kosten | `done` | P1 | M1 |
-| F-18.05 | Technischen Trace mit mathematischem Task verbinden | `ready` | P1 | M2 |
+| F-18.05 | Technischen Trace mit mathematischem Task verbinden | `done` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `done` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `done` | P1 | M2 |
 | F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
@@ -98,14 +98,14 @@ Liste der Toolaufrufe pro Agent mit Modell, Latenz, Kosten, Ergebnisstatus und R
 
 ### F-18.05 Technischen Trace mit mathematischem Task verbinden
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-18.04, F-23.04
 - Quelle: UI §17.1, §21 (Epic UI-05)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/agentTrace.ts`: `executionTraceIds` sammelt die Trace-IDs der Events einer Agentenausführung, `executionSpans` liefert deren Tool-Spans (Attribut `execution_id`) und über `parent_span_id` alle Spans darunter, etwa `lean.check`, mit Tiefe und `proof_node_id`. `getTrace` in `web/src/api.ts` liest `GET /runs/{run_id}/traces/{trace_id}` (F-23.04). `web/src/components/AgentTraceSpans.tsx` zeigt in der Karte der gewählten Ausführung den technischen Trace mit Name, Dauer und Status; ein Span mit `proof_node_id` hat die Schaltfläche „Knoten öffnen“, die über `view/select-node` den Knoten im Inspector öffnet. Ohne Span-Archiv (`503`) steht „Span-Archiv nicht konfiguriert.“ Tests `web/src/agentTrace.test.tsx` (6 Tests: Spans einer Ausführung mit Kindern, keine Spans, Trace-IDs, Hinweis bei `503`, kein Link ohne Knoten, und in der App öffnet der Klick auf einen Span den Knoten im Detail Inspector). Prettier sauber, `tsc --noEmit` ohne Fehler, vitest 487 bestanden, `vite build` erfolgreich. Python unverändert. Annahme: Der Rückweg vom Knoten zu den Spans ist über `GET /runs/{run_id}/attempts/{attempt_id}/spans` abfragbar (F-23.04); eine Anzeige im Inspector verlangt das Kriterium nicht.
 
 Von einem Toolaufruf oder Span gelangt man zum zugehörigen Proof-Knoten, ProofAttempt oder Experiment und zurück.
 
-- [ ] Jeder Span mit `proof_node_id` öffnet den Knoten im Inspector.
+- [x] Jeder Span mit `proof_node_id` öffnet den Knoten im Inspector.
 
 ### F-18.06 Agentenaktionen
 

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-339 Features in 26 Epics. Erledigt sind 230 von 339.
+339 Features in 26 Epics. Erledigt sind 231 von 339.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 87 |
-| `ready` | 22 |
+| `ready` | 21 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 230 |
+| `done` | 231 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -40,7 +40,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 13/22 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 11/14 |
-| E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 6/8 |
+| E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 7/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 0 | `done` | 11/11 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 14 | 0 | `in-progress` | 16/17 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 11 | 0 | `in-progress` | 5/12 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-18.05](epics/E18-agent-explorer.md#f-1805-technischen-trace-mit-mathematischem-task-verbinden) | Technischen Trace mit mathematischem Task verbinden | P1 | M2 |
 | [F-23.03](epics/E23-observability.md#f-2303-langfuse-anbindung) | Langfuse-Anbindung | P2 | M2 |
 | [F-10.06](epics/E10-wissensgraph.md#f-1006-hybride-retrieval-pipeline) | Hybride Retrieval-Pipeline | P0 | M3 |
 | [F-10.07](epics/E10-wissensgraph.md#f-1007-positive-memory) | Positive Memory | P1 | M3 |
