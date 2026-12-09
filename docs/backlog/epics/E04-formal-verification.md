@@ -37,7 +37,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
-| F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `todo` | P1 | M2 |
+| F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `ready` | P1 | M2 |
 
 ## Features
 
@@ -251,7 +251,7 @@ F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufger
 
 ### F-04.18 Verifikations-Cache in der Beweissuche der Runs
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.17
 - Quelle: ARCH §18.4; ARCH §7.2 (Schritt 6)
 - Bearbeiter: offen · Nachweise: offen

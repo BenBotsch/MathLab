@@ -27,7 +27,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `done` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `done` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `done` | P1 | M2 |
-| F-18.08 | Agentenvergleich | `todo` | P2 | M2 |
+| F-18.08 | Agentenvergleich | `ready` | P2 | M2 |
 
 ## Features
 
@@ -132,7 +132,7 @@ Eigene Seite über Runs hinweg mit Hierarchie, Aufträgen, Modellen, Tools und W
 
 ### F-18.08 Agentenvergleich
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-18.04
 - Quelle: UI §20 (Stufe 2, Agentenvergleiche)
 - Bearbeiter: offen · Nachweise: offen

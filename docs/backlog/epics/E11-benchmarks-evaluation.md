@@ -25,7 +25,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.03 | Golden-Suite-Runner und Regressionsgate | `done` | P0 | M1 |
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
 | F-11.05 | Spezialtests | `done` | P1 | M2 |
-| F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `todo` | P1 | M2 |
+| F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `ready` | P1 | M2 |
 | F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
@@ -136,7 +136,7 @@ Testaufgaben für falsche Aussagen, fehlende Voraussetzungen, mehrdeutige Texte,
 
 ### F-11.06 Externe Benchmarks miniF2F, ProofNet und PutnamBench
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2, PutnamBench in M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M2, PutnamBench in M4
 - Abhängigkeiten: F-11.03, F-00.07
 - Quelle: ARCH §16.1
 - Bearbeiter: offen · Nachweise: offen

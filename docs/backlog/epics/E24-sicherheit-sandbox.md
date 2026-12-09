@@ -27,10 +27,10 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `ready` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `done` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
-| F-24.08 | CI-Gates für Provenienz und Sicherheit | `todo` | P1 | M2 |
+| F-24.08 | CI-Gates für Provenienz und Sicherheit | `ready` | P1 | M2 |
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
-| F-24.11 | Benutzerquoten im Server konfigurieren | `todo` | P1 | M2 |
+| F-24.11 | Benutzerquoten im Server konfigurieren | `ready` | P1 | M2 |
 
 ## Features
 
@@ -120,7 +120,7 @@ Der Client hat keine Datenbankzugangsdaten. Schreibzugriffe laufen ausschließli
 
 ### F-24.08 CI-Gates für Provenienz und Sicherheit
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.06, F-24.04
 - Quelle: ARCH §21.1 (letzte zwei Gates)
 - Bearbeiter: offen · Nachweise: offen
@@ -180,7 +180,7 @@ Ergänzung des Backlogs aus F-24.06. Quoten pro Run und pro Agent setzt `RunBudg
 
 ### F-24.11 Benutzerquoten im Server konfigurieren
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-24.10
 - Quelle: ARCH §21 (unkontrollierte Rechenkosten). Angelegt am 2026-12-08 bei F-24.10, weil `build_app` in `src/mathlab/server.py` dem `RunLauncher` weder `user_quota` noch `run_ids` übergibt; die Prüfung ist im Server damit wirkungslos.
 - Bearbeiter: offen · Nachweise: offen

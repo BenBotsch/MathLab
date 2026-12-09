@@ -27,7 +27,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `done` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `done` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `done` | P1 | M2 |
-| F-20.08 | Experimentparameter als neue Version | `todo` | P1 | M2 |
+| F-20.08 | Experimentparameter als neue Version | `ready` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `done` | P1 | M2 |
@@ -121,7 +121,7 @@ Ein neuer Verifikationslauf für ein Lemma, etwa nach einem Mathlib-Wechsel.
 
 ### F-20.08 Experimentparameter als neue Version
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-05.05
 - Quelle: UI §10.1 (Experiment, Parameter ändern)
 - Bearbeiter: offen · Nachweise: offen

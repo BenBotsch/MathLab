@@ -39,7 +39,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.05 | Koordination und Isolation | `done` | P0 | M1 |
 | F-07.06 | Proof Planner | `done` | P1 | M2 |
 | F-07.07 | Strategy Agents | `done` | P1 | M2 |
-| F-07.08 | Symbolic Agent und Experimental Agent | `todo` | P1 | M2 |
+| F-07.08 | Symbolic Agent und Experimental Agent | `ready` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
@@ -203,7 +203,7 @@ Agenten, die unabhängig je eine Methode verfolgen, etwa Induktion, Widerspruch,
 
 ### F-07.08 Symbolic Agent und Experimental Agent
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.03, F-05.02, F-05.04
 - Quelle: ARCH §6.2
 - Bearbeiter: offen · Nachweise: offen

@@ -35,13 +35,13 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
-| F-15.16 | Projekte in der Research Overview | `todo` | P1 | M2 |
+| F-15.16 | Projekte in der Research Overview | `ready` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
-| F-15.18 | Komponenten nach Panelbreite | `todo` | P1 | M2 |
-| F-15.19 | Flächenebenen, Schatten und Radien | `todo` | P2 | M2 |
+| F-15.18 | Komponenten nach Panelbreite | `ready` | P1 | M2 |
+| F-15.19 | Flächenebenen, Schatten und Radien | `ready` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
-| F-15.21 | Befehlspalette und Breadcrumbs | `todo` | P2 | M2 |
-| F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `todo` | P1 | M2 |
+| F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
+| F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -236,7 +236,7 @@ Die bestehenden Komponenten lesen Server State, Event Projection und View State 
 
 ### F-15.16 Projekte in der Research Overview
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.11
 - Quelle: UI §13.1. Angelegt am 2026-12-03 bei der Arbeit an F-15.11, weil das System noch kein Projekt kennt, das mehrere Probleme bündelt.
 - Bearbeiter: offen · Nachweise: offen
@@ -260,7 +260,7 @@ Unter festgelegten Breakpoints klappt die globale Navigation zu einer Icon-Leist
 
 ### F-15.18 Komponenten nach Panelbreite
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Timeline und Listen feste Spaltenbreiten nutzen (`6rem 5rem 14rem 10rem 1fr`, `3rem 12rem 1fr`) und Panels in der Breite verstellbar sind.
 - Bearbeiter: offen · Nachweise: offen
@@ -271,7 +271,7 @@ Timeline-Zeilen, Agentenkarten und Statuskarten richten sich über Container Que
 
 ### F-15.19 Flächenebenen, Schatten und Radien
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.06
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil die Palette nur `background` und `surface` kennt, der Rand hart ist und der Radius `0.25rem` beträgt.
 - Bearbeiter: offen · Nachweise: offen
@@ -295,7 +295,7 @@ Statusbadges erhalten eine getönte Hintergrundfläche je Rolle. Zahlen, Budgets
 
 ### F-15.21 Befehlspalette und Breadcrumbs
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-15.10
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil der Header nur Titel und Theme-Auswahl enthält.
 - Bearbeiter: offen · Nachweise: offen
@@ -307,7 +307,7 @@ Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspa
 
 ### F-15.22 Konfiguration beim Serverstart nicht zurücksetzen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.12
 - Quelle: UI §2.1 (System Configuration). Angelegt am 2026-12-08 bei F-15.12, weil `build_app` in `src/mathlab/server.py` bei jedem Start das Profil aus der Umgebung als neue Version von `default` speichert und damit eine Änderung aus der Oberfläche überdeckt.
 - Bearbeiter: offen · Nachweise: offen

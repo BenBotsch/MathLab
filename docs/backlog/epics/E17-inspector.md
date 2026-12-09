@@ -31,9 +31,9 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
-| F-17.12 | Vollständiger Proof State im Diff | `todo` | P1 | M2 |
+| F-17.12 | Vollständiger Proof State im Diff | `ready` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
-| F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `todo` | P1 | M2 |
+| F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -161,7 +161,7 @@ Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs 
 
 ### F-17.12 Vollständiger Proof State im Diff
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.02
 - Quelle: UI §7.1 (Punkt 4)
 - Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse tragen nur Fingerprints des Proof State. Der Diff zeigt deshalb nur das expandierte Ziel und seine Teilziele.
@@ -185,7 +185,7 @@ Die Toolrechte einer Agentenausführung (`ToolGrant` aus `mathlab.permissions`) 
 
 ### F-17.14 Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.08
 - Quelle: UI §7.2. Angelegt am 2026-12-08 bei der Arbeit an F-17.08, weil `hypothesis.created` weder eine formale Aussage noch Definitionsbereiche, Gegenbeispiele oder verwandte Theoreme nennt.
 - Bearbeiter: offen · Nachweise: offen

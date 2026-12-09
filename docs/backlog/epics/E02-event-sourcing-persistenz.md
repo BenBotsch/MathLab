@@ -30,7 +30,7 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.08 | Integrationstests für Reconnect und Absturz | `done` | P0 | M1 |
 | F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
 | F-02.10 | Ereignisse für Fortsetzen und Agentenende | `done` | P1 | M2 |
-| F-02.11 | Versionierte Datenbankmigrationen | `todo` | P1 | M2 |
+| F-02.11 | Versionierte Datenbankmigrationen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -179,7 +179,7 @@ Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein
 
 ### F-02.11 Versionierte Datenbankmigrationen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-02.09
 - Quelle: ARCH §17.2
 - Bearbeiter: offen · Nachweise: offen

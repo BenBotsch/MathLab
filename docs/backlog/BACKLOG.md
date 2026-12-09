@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 80 |
-| `ready` | 22 |
+| `todo` | 51 |
+| `ready` | 51 |
 | `in-progress` | 1 |
 | `review` | 1 |
 | `done` | 240 |
@@ -57,15 +57,43 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-21.03](epics/E21-labs-ui.md#f-2103-symbolic-workspace) | Symbolic Workspace | P1 | M2 |
 | [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
+| [F-02.11](epics/E02-event-sourcing-persistenz.md#f-0211-versionierte-datenbankmigrationen) | Versionierte Datenbankmigrationen | P1 | M2 |
+| [F-04.18](epics/E04-formal-verification.md#f-0418-verifikations-cache-in-der-beweissuche-der-runs) | Verifikations-Cache in der Beweissuche der Runs | P1 | M2 |
+| [F-05.12](epics/E05-symbolik-smt-numerik.md#f-0512-rekonstruktion-im-run-auslösen) | Rekonstruktion im Run auslösen | P1 | M2 |
+| [F-07.08](epics/E07-agent-orchestrator.md#f-0708-symbolic-agent-und-experimental-agent) | Symbolic Agent und Experimental Agent | P1 | M2 |
+| [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
+| [F-10.14](epics/E10-wissensgraph.md#f-1014-versäumte-aufnahme-nach-neustart-nachholen) | Versäumte Aufnahme nach Neustart nachholen | P1 | M2 |
+| [F-10.15](epics/E10-wissensgraph.md#f-1015-wissensereignisse-über-den-event-bus-schreiben) | Wissensereignisse über den Event Bus schreiben | P1 | M2 |
+| [F-11.06](epics/E11-benchmarks-evaluation.md#f-1106-externe-benchmarks-minif2f-proofnet-und-putnambench) | Externe Benchmarks miniF2F, ProofNet und PutnamBench | P1 | M2 |
+| [F-13.01](epics/E13-explanation-reports.md#f-1301-extraktion-akzeptierter-schritte-und-konzepte) | Extraktion akzeptierter Schritte und Konzepte | P1 | M2 |
+| [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
+| [F-14.24](epics/E14-backend-api.md#f-1424-begrenzte-schreibwarteschlange-des-busses) | Begrenzte Schreibwarteschlange des Busses | P2 | M2 |
+| [F-15.16](epics/E15-research-shell.md#f-1516-projekte-in-der-research-overview) | Projekte in der Research Overview | P1 | M2 |
+| [F-15.18](epics/E15-research-shell.md#f-1518-komponenten-nach-panelbreite) | Komponenten nach Panelbreite | P1 | M2 |
+| [F-15.19](epics/E15-research-shell.md#f-1519-flächenebenen-schatten-und-radien) | Flächenebenen, Schatten und Radien | P2 | M2 |
+| [F-15.21](epics/E15-research-shell.md#f-1521-befehlspalette-und-breadcrumbs) | Befehlspalette und Breadcrumbs | P2 | M2 |
+| [F-15.22](epics/E15-research-shell.md#f-1522-konfiguration-beim-serverstart-nicht-zurücksetzen) | Konfiguration beim Serverstart nicht zurücksetzen | P1 | M2 |
+| [F-16.12](epics/E16-proof-graph-ui.md#f-1612-aggregierte-updates-und-layout-im-hintergrund) | Aggregierte Updates und Layout im Hintergrund | P1 | M2 |
+| [F-17.12](epics/E17-inspector.md#f-1712-vollständiger-proof-state-im-diff) | Vollständiger Proof State im Diff | P1 | M2 |
+| [F-17.14](epics/E17-inspector.md#f-1714-hypothesen-mit-formaler-aussage-gegenbeispielen-und-theoremen-verknüpfen) | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | P1 | M2 |
+| [F-18.08](epics/E18-agent-explorer.md#f-1808-agentenvergleich) | Agentenvergleich | P2 | M2 |
+| [F-20.08](epics/E20-human-in-the-loop.md#f-2008-experimentparameter-als-neue-version) | Experimentparameter als neue Version | P1 | M2 |
+| [F-23.06](epics/E23-observability.md#f-2306-spans-für-agentenläufe-queuezeiten-und-retries) | Spans für Agentenläufe, Queuezeiten und Retries | P1 | M2 |
+| [F-24.08](epics/E24-sicherheit-sandbox.md#f-2408-ci-gates-für-provenienz-und-sicherheit) | CI-Gates für Provenienz und Sicherheit | P1 | M2 |
+| [F-24.11](epics/E24-sicherheit-sandbox.md#f-2411-benutzerquoten-im-server-konfigurieren) | Benutzerquoten im Server konfigurieren | P1 | M2 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |
 | [F-06.04](epics/E06-strategy-engine.md#f-0604-vollständiger-methodenkatalog) | Vollständiger Methodenkatalog | P1 | M3 |
 | [F-24.05](epics/E24-sicherheit-sandbox.md#f-2405-externe-daten-als-nicht-vertrauenswürdig) | Externe Daten als nicht vertrauenswürdig | P1 | M3 |
+| [F-10.16](epics/E10-wissensgraph.md#f-1016-validierungsworkflow-für-einträge-in-quarantäne) | Validierungsworkflow für Einträge in Quarantäne | P1 | M3 |
+| [F-10.18](epics/E10-wissensgraph.md#f-1018-ast-muster-mit-platzhaltern-und-geltungsbereiche-in-der-suche) | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | P1 | M3 |
+| [F-14.08](epics/E14-backend-api.md#f-1408-endpunkt-für-wissenssuche) | Endpunkt für Wissenssuche | P1 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-11.11](epics/E11-benchmarks-evaluation.md#f-1111-ablationsstudien) | Ablationsstudien | P1 | M4 |
 | [F-12.07](epics/E12-metriken-lernen.md#f-1207-replay-buffer) | Replay Buffer | P1 | M4 |
 | [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
+| [F-12.15](epics/E12-metriken-lernen.md#f-1215-übernahmegate-mit-seeds-und-konfidenzintervall) | Übernahmegate mit Seeds und Konfidenzintervall | P1 | M4 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
@@ -77,6 +105,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
 | [F-25.05](epics/E25-forschungsbeitraege.md#f-2505-beitrag-d-proof-diversity-optimization) | Beitrag D Proof Diversity Optimization | P2 | M6 |
+| [F-08.11](epics/E08-proof-search.md#f-0811-evolutionäre-suche-und-counterexample-guided-search) | Evolutionäre Suche und Counterexample-Guided Search | P2 | M6 |
 
 ## Next
 
@@ -91,8 +120,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 25 | 1 | 22 | 2 |
-| [M3](ROADMAP.md#m3) | 9 | 2 | 7 | 0 |
-| [M4](ROADMAP.md#m4) | 11 | 0 | 11 | 0 |
-| [M5](ROADMAP.md#m5) | 15 | 1 | 7 | 7 |
-| [M6](ROADMAP.md#m6) | 22 | 0 | 11 | 11 |
+| [M2](ROADMAP.md#m2) | 9 | 0 | 8 | 1 |
+| [M3](ROADMAP.md#m3) | 3 | 1 | 2 | 0 |
+| [M4](ROADMAP.md#m4) | 10 | 0 | 10 | 0 |
+| [M5](ROADMAP.md#m5) | 14 | 1 | 7 | 6 |
+| [M6](ROADMAP.md#m6) | 17 | 0 | 8 | 9 |

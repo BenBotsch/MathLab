@@ -30,7 +30,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
 | F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `done` | P1 | M2 |
-| F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `todo` | P2 | M6 |
+| F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `ready` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
 | F-08.13 | Proof-Node-Events aus dem Agentenablauf | `done` | P1 | M2 |
 | F-08.14 | Lemma-Obligationen aus der Beweissuche | `done` | P1 | M2 |
@@ -168,7 +168,7 @@ Nach einem ersten Beweis werden weitere unabhängige Beweise mit anderen Methode
 
 ### F-08.11 Evolutionäre Suche und Counterexample-Guided Search
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-08.08, F-05.06
 - Quelle: ARCH §8.1
 - Bearbeiter: offen · Nachweise: offen

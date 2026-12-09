@@ -20,7 +20,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `todo` | P1 | M2 |
+| F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `ready` | P1 | M2 |
 | F-13.02 | Explanation Agent mit Erklärungstiefen | `todo` | P1 | M5 |
 | F-13.03 | Belegpflicht für Behauptungen | `todo` | P0 | M5 |
 | F-13.04 | Beweisbericht | `todo` | P1 | M2 |
@@ -36,7 +36,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 
 ### F-13.01 Extraktion akzeptierter Schritte und Konzepte
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.04, F-10.01
 - Quelle: ARCH §14.3 (Schritte 1 und 2)
 - Bearbeiter: offen · Nachweise: offen

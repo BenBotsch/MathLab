@@ -30,7 +30,7 @@ Ergänzung des Backlogs aus F-09.05. Kein Event trägt bisher CPU- oder GPU-Zeit
 
 ### F-09.09 GPU-Zeit lokaler Modelle messen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-09.08
 - Quelle: ARCH §10.1 (Kosten); UI §12.1
 - Bearbeiter: offen · Nachweise: offen
@@ -52,7 +52,7 @@ Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemesse
 | F-09.06 | Workflow D Nachbearbeitung und Lernen | `done` | P1 | M2 |
 | F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
-| F-09.09 | GPU-Zeit lokaler Modelle messen | `todo` | P2 | M2 |
+| F-09.09 | GPU-Zeit lokaler Modelle messen | `ready` | P2 | M2 |
 
 ## Features
 

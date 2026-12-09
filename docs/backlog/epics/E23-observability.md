@@ -25,7 +25,7 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | F-23.03 | Langfuse-Anbindung | `done` | P2 | M2 |
 | F-23.04 | Verknüpfung technischer und mathematischer Traces | `done` | P1 | M2 |
 | F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
-| F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `todo` | P1 | M2 |
+| F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `ready` | P1 | M2 |
 
 ## Features
 
@@ -91,7 +91,7 @@ JSON-Logs mit Trace-ID sowie Erfassung von CPU, GPU, Speicher, Token und Modellk
 
 ### F-23.06 Spans für Agentenläufe, Queuezeiten und Retries
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.02
 - Quelle: UI §17.1, §19; ARCH §17.1
 - Bearbeiter: offen · Nachweise: offen

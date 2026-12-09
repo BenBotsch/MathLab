@@ -34,7 +34,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `todo` | P1 | M4 |
-| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `todo` | P1 | M4 |
+| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `ready` | P1 | M4 |
 
 ## Features
 
@@ -213,7 +213,7 @@ Sobald das Training läuft, werden Trainingsläufe und Metriken in MLflow erfass
 
 ### F-12.15 Übernahmegate mit Seeds und Konfidenzintervall
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.13, F-11.12
 - Quelle: ARCH §10.4 (letzter Absatz), §16.4 (letzter Punkt)
 - Bearbeiter: offen · Nachweise: offen

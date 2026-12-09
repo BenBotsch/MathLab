@@ -27,7 +27,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.05 | Erkennung konkurrierender Kommandos | `done` | P0 | M1 |
 | F-14.06 | Artefaktverweise statt großer Payloads | `done` | P0 | M1 |
 | F-14.07 | Verhalten bei Verbindungs- und Komponentenausfällen | `done` | P0 | M1 |
-| F-14.08 | Endpunkt für Wissenssuche | `todo` | P1 | M3 |
+| F-14.08 | Endpunkt für Wissenssuche | `ready` | P1 | M3 |
 | F-14.09 | CLI-App | `done` | P0 | M1 |
 | F-14.10 | WebSockets bei nachgewiesenem Bedarf | `ready` | P2 | M6 |
 | F-14.11 | Interner Research Event Bus | `done` | P0 | M1 |
@@ -42,8 +42,8 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `done` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
-| F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `todo` | P2 | M2 |
-| F-14.24 | Begrenzte Schreibwarteschlange des Busses | `todo` | P2 | M2 |
+| F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
+| F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
 
 ## Features
 
@@ -150,7 +150,7 @@ Das Backend liefert für die Fehlerfälle aus UI §18.2 die nötigen Zustände. 
 
 ### F-14.08 Endpunkt für Wissenssuche
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-14.01, F-10.06
 - Quelle: UI §16.4 (`/knowledge/search`)
 - Bearbeiter: offen · Nachweise: offen
@@ -349,7 +349,7 @@ flowchart TD
 
 ### F-14.23 Lean-Prüfer und Modell für den Compose-Dienst `backend`
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-14.21
 - Quelle: ARCH §18.3. Angelegt am 2026-12-08 bei der Arbeit an F-14.21: Der Container hat keinen Docker-Socket, weil dieser Root-Rechten auf dem Host entspricht. Ohne ihn startet der Container weder den Lean-Prüfer noch die Claude-Code-CLI.
 - Bearbeiter: offen · Nachweise: offen
@@ -361,7 +361,7 @@ Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den 
 
 ### F-14.24 Begrenzte Schreibwarteschlange des Busses
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-14.15
 - Quelle: ADR-0004. Angelegt am 2026-12-08 bei der Arbeit an F-14.16: Die Warteschlange `ResearchEventBus._pending` nimmt Entwürfe ohne Obergrenze an. Ein dauerhaft langsamer Store lässt sie unbegrenzt wachsen.
 - Bearbeiter: offen · Nachweise: offen

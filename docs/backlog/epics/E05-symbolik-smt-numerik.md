@@ -31,7 +31,7 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
 | F-05.10 | LaTeX-Form symbolischer Ergebnisse | `done` | P1 | M2 |
 | F-05.11 | Rekonstruktionsergebnis als Event | `done` | P1 | M2 |
-| F-05.12 | Rekonstruktion im Run auslösen | `todo` | P1 | M2 |
+| F-05.12 | Rekonstruktion im Run auslösen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -183,7 +183,7 @@ Forschungsadapter für prädikatenlogische Teilziele. Gefundene Beweise dienen a
 
 ### F-05.12 Rekonstruktion im Run auslösen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.11
 - Quelle: ARCH §13.2; UI §11.1
 - Bearbeiter: offen · Nachweise: offen

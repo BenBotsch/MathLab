@@ -33,11 +33,11 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
-| F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `todo` | P1 | M2 |
-| F-10.15 | Wissensereignisse über den Event Bus schreiben | `todo` | P1 | M2 |
-| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
+| F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `ready` | P1 | M2 |
+| F-10.15 | Wissensereignisse über den Event Bus schreiben | `ready` | P1 | M2 |
+| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `ready` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
-| F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `todo` | P1 | M3 |
+| F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
 
 ## Features
@@ -205,7 +205,7 @@ Methodentransfer zwischen Problemklassen. Erste Implementierung über Graph-Retr
 
 ### F-10.14 Versäumte Aufnahme nach Neustart nachholen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.13
 - Quelle: ARCH §7.2 (Schritt 6), §7.4. Angelegt am 2026-12-03 bei F-10.13.
 - Bearbeiter: offen · Nachweise: offen
@@ -217,7 +217,7 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 
 ### F-10.15 Wissensereignisse über den Event Bus schreiben
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.13
 - Quelle: ARCH §7.4; UI §20 (Stufe 2). Angelegt am 2026-12-03 bei F-10.13.
 - Bearbeiter: offen · Nachweise: offen
@@ -228,7 +228,7 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 
 ### F-10.16 Validierungsworkflow für Einträge in Quarantäne
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.04
 - Quelle: ARCH §11.2, §21 (Validierungsworkflow, Quarantäne). Angelegt am 2026-12-05 bei F-10.04.
 - Bearbeiter: offen · Nachweise: offen
@@ -251,7 +251,7 @@ F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validie
 
 ### F-10.18 AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05
 - Quelle: ARCH §11.3 (Schritt 1: AST-Muster und Geltungsbereiche). Angelegt am 2026-12-05 bei F-10.05.
 - Bearbeiter: offen · Nachweise: offen
