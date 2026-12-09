@@ -36,12 +36,24 @@
     },
     "SymbolicStep": {
       "additionalProperties": false,
-      "description": "One intermediate result of a symbolic pipeline.",
+      "description": "One intermediate result of a symbolic pipeline.\n\nF-05.10 adds the optional LaTeX forms of input and output for display.",
       "properties": {
         "input": {
           "minLength": 1,
           "title": "Input",
           "type": "string"
+        },
+        "input_latex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Latex"
         },
         "operation": {
           "minLength": 1,
@@ -51,6 +63,18 @@
         "output": {
           "title": "Output",
           "type": "string"
+        },
+        "output_latex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Latex"
         }
       },
       "required": [
@@ -63,7 +87,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "A symbolic computation finished. Evidence only, never a proof (ARCH §13.2).\n\nF-05.02 adds intermediate steps, transformation source and version, assumptions, the\nstatement and evidence it belongs to, and the fixed level ``SYMBOLICALLY_DERIVED``. All\nadditions have defaults, so earlier payloads stay valid.",
+  "description": "A symbolic computation finished. Evidence only, never a proof (ARCH §13.2).\n\nF-05.02 adds intermediate steps, transformation source and version, assumptions, the\nstatement and evidence it belongs to, and the fixed level ``SYMBOLICALLY_DERIVED``. All\nadditions have defaults, so earlier payloads stay valid. F-05.10 adds the optional LaTeX\nforms of expression and result, produced by the engine, for display only.",
   "properties": {
     "assumptions": {
       "default": [],
@@ -97,6 +121,18 @@
       "title": "Expression",
       "type": "string"
     },
+    "expression_latex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expression Latex"
+    },
     "formal_statement_id": {
       "anyOf": [
         {
@@ -118,6 +154,18 @@
     "result": {
       "title": "Result",
       "type": "string"
+    },
+    "result_latex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result Latex"
     },
     "source": {
       "anyOf": [

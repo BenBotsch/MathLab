@@ -278,11 +278,16 @@ class SymbolicRequest(BaseModel):
 
 
 class SymbolicResponse(BaseModel):
-    """Symbolic result. Evidence only, never a proof."""
+    """Symbolic result. Evidence only, never a proof.
+
+    The LaTeX forms are optional: an engine that cannot typeset leaves them ``None`` (F-05.10).
+    """
 
     model_config = _DTO
 
     result: str
+    expression_latex: str | None = None
+    result_latex: str | None = None
 
 
 class SimulationRequest(BaseModel):

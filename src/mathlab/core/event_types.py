@@ -576,11 +576,16 @@ class SymbolicAssumption(Payload):
 
 
 class SymbolicStep(Payload):
-    """One intermediate result of a symbolic pipeline."""
+    """One intermediate result of a symbolic pipeline.
+
+    F-05.10 adds the optional LaTeX forms of input and output for display.
+    """
 
     operation: str = Field(min_length=1)
     input: str = Field(min_length=1)
     output: str
+    input_latex: str | None = None
+    output_latex: str | None = None
 
 
 class SymbolicCalculationCompleted(Payload):
@@ -588,12 +593,15 @@ class SymbolicCalculationCompleted(Payload):
 
     F-05.02 adds intermediate steps, transformation source and version, assumptions, the
     statement and evidence it belongs to, and the fixed level ``SYMBOLICALLY_DERIVED``. All
-    additions have defaults, so earlier payloads stay valid.
+    additions have defaults, so earlier payloads stay valid. F-05.10 adds the optional LaTeX
+    forms of expression and result, produced by the engine, for display only.
     """
 
     operation: str = Field(min_length=1)
     expression: str = Field(min_length=1)
     result: str
+    expression_latex: str | None = None
+    result_latex: str | None = None
     steps: tuple[SymbolicStep, ...] = ()
     source: str | None = Field(default=None, min_length=1)
     source_version: str | None = Field(default=None, min_length=1)

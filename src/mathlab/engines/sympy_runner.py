@@ -1,7 +1,8 @@
 """SymPy runner, executed inside the sandbox image only (F-05.01).
 
-Reads ``request.json`` from the working directory and prints one JSON line: ``{"result": ...}``
-or ``{"error": "SYNTAX_ERROR" | "UNSUPPORTED", "message": ...}``. The expression is parsed with
+Reads ``request.json`` from the working directory and prints one JSON line:
+``{"result": ..., "expression_latex": ..., "result_latex": ...}`` or
+``{"error": "SYNTAX_ERROR" | "UNSUPPORTED", "message": ...}``. The expression is parsed with
 ``parse_expr``, which evaluates Python; that is acceptable only because the sandbox has no
 network, no secrets and a read-only root file system. Not imported by the host package.
 """
@@ -33,7 +34,16 @@ def main() -> None:
     except (SyntaxError, TypeError, ValueError, sympy.SympifyError) as error:
         print(json.dumps({"error": "SYNTAX_ERROR", "message": str(error)}))
         return
-    print(json.dumps({"result": str(operation(expression))}))
+    result = operation(expression)
+    print(
+        json.dumps(
+            {
+                "result": str(result),
+                "expression_latex": sympy.latex(expression),
+                "result_latex": sympy.latex(result),
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

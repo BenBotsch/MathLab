@@ -29,7 +29,7 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.07 | Gegenbeispiel-Objekt | `done` | P0 | M1 |
 | F-05.08 | SageMath-Adapter | `ready` | P2 | M5 |
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
-| F-05.10 | LaTeX-Form symbolischer Ergebnisse | `ready` | P1 | M2 |
+| F-05.10 | LaTeX-Form symbolischer Ergebnisse | `done` | P1 | M2 |
 | F-05.11 | Rekonstruktionsergebnis als Event | `ready` | P1 | M2 |
 
 ## Features
@@ -157,15 +157,15 @@ Forschungsadapter für prädikatenlogische Teilziele. Gefundene Beweise dienen a
 
 ### F-05.10 LaTeX-Form symbolischer Ergebnisse
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.02
 - Quelle: UI §11.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `sympy_runner.py` liefert zusätzlich `expression_latex` und `result_latex` aus `sympy.latex`. `SymbolicResponse` (`core/contracts.py`) hat beide Felder optional, `SymPyEngine` reicht sie durch. `SymbolicCalculationCompleted` hat `expression_latex` und `result_latex`, `SymbolicStep` hat `input_latex` und `output_latex`, alle optional mit Standard `None`. `run_pipeline` füllt sie: Die Eingabe von Schritt i ist die LaTeX-Ausgabe von Schritt i−1. Ein Engine ohne LaTeX lässt alle Felder leer. Schema `schemas/events/symbolic.calculation.completed.schema.json` und `docs/reference/event-types.md` neu erzeugt. Tests in `tests/test_symbolic_pipeline.py`: LaTeX von Ausdruck, Ergebnis und Schritten, Engine ohne LaTeX, altes Payload ohne LaTeX-Felder gültig, gegen das SymPy-Image ergibt die Summe ungerader Zahlen `n^{2}` und eine Summe mit `\sum`. `ruff format --check`, `ruff check` und `mypy src` ohne Befund. `pytest` mit `MATHLAB_TEST_SYMPY_IMAGE`: 1936 passed, 119 skipped (ohne DB, Lean- und weitere Images). `pnpm test`: 47 Dateien, 487 passed. Das Web zeigt die Felder noch nicht an, das gehört zu F-21.03.
 
 `symbolic.calculation.completed` enthält Ausdruck, Ergebnis und Zwischenschritte nur als SymPy-Zeichenkette. Der Symbolic Workspace (F-21.03) braucht eine LaTeX-Form, die der Adapter mit `sympy.latex` erzeugt. Die Felder sind optional, damit frühere Payloads gültig bleiben. Beim Arbeiten an F-21.03 aufgefallen.
 
-- [ ] Ausdruck, Ergebnis und jeder Schritt tragen eine optionale LaTeX-Form, die SymPy erzeugt.
-- [ ] Ein Payload ohne LaTeX-Felder bleibt gültig.
+- [x] Ausdruck, Ergebnis und jeder Schritt tragen eine optionale LaTeX-Form, die SymPy erzeugt.
+- [x] Ein Payload ohne LaTeX-Felder bleibt gültig.
 
 ### F-05.11 Rekonstruktionsergebnis als Event
 

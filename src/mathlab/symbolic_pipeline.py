@@ -4,8 +4,8 @@
 step ``i`` receives the result of step ``i-1``. It returns a ``PipelineResult`` with
 
 * the ``symbolic.calculation.completed`` payload: input, output, every intermediate step,
-  transformation source and version (``engine.info``), and the assumptions and domains of the
-  variables,
+  their LaTeX forms if the engine provides them (F-05.10), transformation source and version
+  (``engine.info``), and the assumptions and domains of the variables,
 * ``Evidence`` of kind ``symbolic`` about the formal statement, and
 * the epistemic level reached through :func:`mathlab.core.epistemic.transition`, which is at
   most ``SYMBOLICALLY_DERIVED``.
@@ -63,6 +63,8 @@ async def run_pipeline(
         raise ValueError("a pipeline needs at least one operation")
     steps: list[SymbolicStep] = []
     current = expression
+    current_latex: str | None = None
+    expression_latex: str | None = None
     for index, operation in enumerate(operations):
         step_ctx = RequestContext(
             trace_id=ctx.trace_id,
@@ -73,8 +75,20 @@ async def run_pipeline(
         response = await engine.compute(
             SymbolicRequest(operation=operation, expression=current), step_ctx
         )
-        steps.append(SymbolicStep(operation=operation, input=current, output=response.result))
+        input_latex = current_latex if index else response.expression_latex
+        if index == 0:
+            expression_latex = response.expression_latex
+        steps.append(
+            SymbolicStep(
+                operation=operation,
+                input=current,
+                output=response.result,
+                input_latex=input_latex,
+                output_latex=response.result_latex,
+            )
+        )
         current = response.result
+        current_latex = response.result_latex
     evidence = Evidence(
         id=uuid4(),
         version=1,
@@ -90,6 +104,8 @@ async def run_pipeline(
         operation=" > ".join(operations),
         expression=expression,
         result=current,
+        expression_latex=expression_latex,
+        result_latex=current_latex,
         steps=tuple(steps),
         source=engine.info.name,
         source_version=engine.info.version,

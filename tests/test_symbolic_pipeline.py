@@ -131,3 +131,47 @@ def test_odd_sum_through_sympy() -> None:
     r = run(SymPyEngine(os.environ["MATHLAB_TEST_SYMPY_IMAGE"]), SUM, ["evaluate", "factor"])
     assert r.payload.result == "n**2"
     assert (r.payload.source, r.payload.source_version) == ("sympy", "1.13.3")
+    assert r.payload.result_latex == "n^{2}"
+    assert r.payload.expression_latex is not None and "\\sum" in r.payload.expression_latex
+    assert r.payload.steps[1].input_latex == r.payload.steps[0].output_latex == "n^{2}"
+
+
+class LatexEngine(TableEngine):
+    """Like ``TableEngine``, but typesets every expression as ``<expr>`` in angle brackets."""
+
+    async def compute(self, request: SymbolicRequest, ctx: RequestContext) -> SymbolicResponse:
+        plain = await super().compute(request, ctx)
+        return SymbolicResponse(
+            result=plain.result,
+            expression_latex=f"<{request.expression}>",
+            result_latex=f"<{plain.result}>",
+        )
+
+
+def test_latex_forms_of_expression_result_and_steps_are_recorded() -> None:
+    p = run(LatexEngine(TABLE), SUM, ["evaluate", "expand"]).payload
+    assert (p.expression_latex, p.result_latex) == (f"<{SUM}>", "<n**2>")
+    assert [(s.input_latex, s.output_latex) for s in p.steps] == [
+        (f"<{SUM}>", "<n**2>"),
+        ("<n**2>", "<n**2>"),
+    ]
+
+
+def test_engine_without_latex_leaves_the_forms_empty() -> None:
+    p = run(TableEngine(TABLE), SUM, ["evaluate", "expand"]).payload
+    assert p.expression_latex is None and p.result_latex is None
+    assert all(s.input_latex is None and s.output_latex is None for s in p.steps)
+
+
+def test_payload_without_latex_fields_stays_valid() -> None:
+    old = SymbolicCalculationCompleted.model_validate_json(
+        json.dumps(
+            {
+                "operation": "simplify",
+                "expression": "x + x",
+                "result": "2*x",
+                "steps": [{"operation": "simplify", "input": "x + x", "output": "2*x"}],
+            }
+        )
+    )
+    assert old.expression_latex is None and old.steps[0].output_latex is None

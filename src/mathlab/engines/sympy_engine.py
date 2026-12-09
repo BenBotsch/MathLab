@@ -90,7 +90,11 @@ class SymPyEngine:
                 FailureCode.SYNTAX_ERROR,
                 trace_id=ctx.trace_id,
             )
-        return SymbolicResponse(result=reply["result"])
+        return SymbolicResponse(
+            result=reply["result"],
+            expression_latex=reply.get("expression_latex"),
+            result_latex=reply.get("result_latex"),
+        )
 
 
 __all__ = ["IMAGE", "OPERATIONS", "SYMPY_VERSION", "SymPyEngine"]
