@@ -22,7 +22,7 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | --- | --- | --- | --- | --- |
 | F-23.01 | Trace-ID-Propagation | `done` | P0 | M1 |
 | F-23.02 | OpenTelemetry-Spans | `done` | P1 | M2 |
-| F-23.03 | Langfuse-Anbindung | `ready` | P2 | M2 |
+| F-23.03 | Langfuse-Anbindung | `done` | P2 | M2 |
 | F-23.04 | Verknüpfung technischer und mathematischer Traces | `done` | P1 | M2 |
 | F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
 | F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `todo` | P1 | M2 |
@@ -53,14 +53,14 @@ Spans für Agenten-Calls, Toolaufträge, Queuezeiten, API-Aufrufe, Retries und F
 
 ### F-23.03 Langfuse-Anbindung
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-23.02, F-07.01
 - Quelle: UI §17.1, §19; ARCH §17.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Modul `src/mathlab/langfuse.py`. `LangfuseConfig.from_env` liefert `None`, solange `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` und `LANGFUSE_SECRET_KEY` fehlen. Eine unvollständige Angabe bricht mit `ValueError` ab. `LangfuseAdapter` umhüllt einen `ModelAdapter` und meldet jeden abgeschlossenen Aufruf als `generation-create` über `POST /api/public/ingestion`. Die MathLab-Trace-ID ist Langfuse-Trace und Session. Der Export läuft über die Standardbibliothek ohne neue Abhängigkeit, das Lizenzinventar bleibt unverändert. Prompts werden vor dem Export geprüft. Die Klassifikation aus `MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION` muss nach dem Tor aus F-24.04 exportierbar sein. Ohne Angabe oder mit unbekanntem Wert gilt `CONFIDENTIAL`: Prompt, Systemprompt und Antwort werden durch `[WITHHELD: CONFIDENTIAL]` ersetzt, und es gehen nur Modell, Versionen, Prompt-Hash und Tokens hinaus. Secret-Werte der Umgebung und der Langfuse-Schlüssel werden mit `mask` ersetzt. Ein Exportfehler wird nur mit seinem Typ geloggt und bricht den Modellaufruf nicht ab. `ServerConfig` liest die Konfiguration, und `build_app` umhüllt den Claude-Adapter nur bei gesetzter Konfiguration. Tests `tests/test_langfuse.py` (6 Tests: ohne Konfiguration kein Langfuse, auch in `ServerConfig`; unvollständige Konfiguration; zurückgehaltene Prompts mit Auth-Header und Endpunkt; unbekannte Klassifikation gilt als `CONFIDENTIAL`; freigegebene Prompts mit maskierten Secrets; Exportfehler ohne Abbruch). `docs/README.md` ergänzt. `ruff format --check`, `ruff check` und `mypy src` ohne Befund. `pytest` mit PostgreSQL und Lean-Image: 1994 bestanden, 25 übersprungen. Annahmen: Modellaufrufe tragen keine eigene `privacy_classification`, deshalb gilt eine Klassifikation pro Server. Gegen eine echte Langfuse-Instanz wurde nicht getestet, das Batch-Format folgt der öffentlichen Ingestion-API.
 
 Optionale Anbindung für Agenten-, Session-, Graph- und Timeline-Ansichten von LLM-Aufrufen. Prompts werden vor dem Export auf Secrets und `privacy_classification` geprüft.
 
-- [ ] Ohne Konfiguration läuft das System ohne Langfuse.
+- [x] Ohne Konfiguration läuft das System ohne Langfuse.
 
 ### F-23.04 Verknüpfung technischer und mathematischer Traces
 

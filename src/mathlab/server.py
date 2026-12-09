@@ -60,6 +60,7 @@ from mathlab.engines.verification_cache import (
 )
 from mathlab.environment import mathlib_version
 from mathlab.golden import REPO_ROOT, GoldenTask
+from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.run_recovery import close_orphaned_runs
@@ -106,6 +107,10 @@ class ServerConfig(BaseModel):
     model: str | None
     spans_path: Path | None = None
     """JSON-lines archive of finished spans (F-23.04); ``None`` keeps no archive."""
+    langfuse: LangfuseConfig | None = None
+    """Optional Langfuse export of model calls (F-23.03); ``None`` runs without Langfuse."""
+    masked_secrets: frozenset[str] = Field(default=frozenset(), repr=False)
+    """Secret values of the environment, masked in every exported text."""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
@@ -123,6 +128,8 @@ class ServerConfig(BaseModel):
             cli_version=env.get(CLI_VERSION_ENV) or None,
             model=env.get(MODEL_ENV) or None,
             spans_path=data_dir(env) / "spans" / "spans.jsonl",
+            langfuse=LangfuseConfig.from_env(env),
+            masked_secrets=secret_values(env),
         )
 
 
@@ -164,7 +171,11 @@ def build_app(
             raise EngineUnavailableError(
                 f"{CLI_VERSION_ENV} and {MODEL_ENV} must be set, no model available"
             )
-        return ClaudeCliAdapter(config.cli_version)
+        adapter: ModelAdapter = ClaudeCliAdapter(config.cli_version)
+        if config.langfuse is not None:
+            client = LangfuseClient(config.langfuse, secrets=config.masked_secrets)
+            adapter = LangfuseAdapter(adapter, client)
+        return adapter
 
     cache = VerificationCache(config.cache_dir)
     dependencies = current_dependencies(lake_manifest)
