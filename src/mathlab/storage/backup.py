@@ -12,6 +12,9 @@ Consistency with the event store: artifacts are immutable and written before an 
 to them, and the store never deletes one (ADR-0006). The events are therefore exported first and
 the artifacts copied afterwards; every artifact an exported event names is then in the archive.
 The backup checks exactly that and fails without leaving a set if a reference is missing.
+Events also carry checksums in the same ``sha256:<hex>`` form that name no artifact, such as
+``statement_hash`` or ``environment_fingerprint``. They are told apart by field name; every other
+field counts as a reference, so an unknown field fails the backup instead of hiding a gap (F-00.15).
 Artifacts whose bytes no longer match their hash fail the backup as well, and temporary files of
 unfinished writes (``.tmp-*``) are skipped. The data directory is only read, never changed.
 
@@ -56,6 +59,8 @@ log = logging.getLogger(__name__)
 DEFAULT_BACKUP_DIR = Path("D:/Sicherungen/MathLab")
 STAMP_FORMAT = "%Y%m%dT%H%M%SZ"
 _ARTIFACT_PATH = re.compile(r"^artifacts/sha256/([0-9a-f]{2})/([0-9a-f]{64})$")
+_CHECKSUM_FIELD = re.compile(r"(^|_)(hash|fingerprint|weights)$")
+"""Payload fields whose ``sha256:<hex>`` value is a checksum, not an artifact reference."""
 _CHUNK = 1024 * 1024
 
 
@@ -173,14 +178,15 @@ def _export_events(events: EventSource, out: IO[bytes], referenced: set[str]) ->
 
 
 def _refs(value: object) -> Iterator[str]:
-    """Artifact digests of every ``sha256:<hex>`` string inside ``value``."""
+    """Artifact digests of every ``sha256:<hex>`` string inside ``value``, without checksums."""
     if isinstance(value, str):
         match = REF_PATTERN.match(value)
         if match:
             yield match.group(1)
     elif isinstance(value, Mapping):
-        for item in value.values():
-            yield from _refs(item)
+        for key, item in value.items():
+            if not (isinstance(item, str) and _CHECKSUM_FIELD.search(key)):
+                yield from _refs(item)
     elif isinstance(value, list):
         for item in value:
             yield from _refs(item)

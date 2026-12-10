@@ -83,6 +83,27 @@ Das Passwort gilt ab dem Anlegen des Volumes. Wer es später ändert, setzt es z
 
 Der Dienst `backend` aus `compose.yaml` nutzt eine eigene Datenbank. Beide Server dürfen sich keine teilen, weil jeder beim Start die Runs beendet, die er als aktiv vorfindet. Beide belegen außerdem Port 8000. Laufen sie gleichzeitig, bekommt der Server auf dem Host mit `--port` einen anderen.
 
+#### Sicherung und Wiederherstellung
+
+`uv run --env-file .env mathlab-backup create` schreibt die Artefakte und alle Events nach `D:\Sicherungen\MathLab` (F-00.09). Die Profile und der Wissensgraph stehen nur in der Datenbank. Bis F-00.16 gehört deshalb ein Dump mit demselben Zeitstempel dazu:
+
+```text
+docker exec mathlab-host-db-1 pg_dump -U mathlab -Fc -f /tmp/mathlab.dump mathlab
+docker cp mathlab-host-db-1:/tmp/mathlab.dump D:/Sicherungen/MathLab/database-<Stempel>.dump
+```
+
+Seine Prüfsumme kommt wie bei den anderen Teilen nach `database-<Stempel>.dump.sha256`. Während der Sicherung sollte kein Run laufen, sonst haben Dump und Event-Export verschiedene Stände.
+
+Zur Wiederherstellung wird der Server beendet. Das Ziel sind eine leere Datenbank, an der noch kein Server gestartet ist, und ein leerer oder fehlender Datenordner:
+
+```text
+docker cp D:/Sicherungen/MathLab/database-<Stempel>.dump mathlab-host-db-1:/tmp/restore.dump
+docker exec mathlab-host-db-1 pg_restore -U mathlab -d mathlab --exit-on-error /tmp/restore.dump
+uv run mathlab-backup restore D:/Sicherungen/MathLab/artifacts-<Stempel>.zip <leerer Datenordner>
+```
+
+Danach startet der Server mit diesem Ordner als `MATHLAB_DATA_DIR`.
+
 #### Reservierte Ports unter Windows
 
 Windows reserviert Portbereiche, zum Beispiel für Hyper-V, und die Bereiche können sich nach einem Neustart ändern. Liegt der Port in einem solchen Bereich, bricht der Start der Datenbank mit `ports are not available` und `An attempt was made to access a socket in a way forbidden by its access permissions` ab, obwohl kein Programm den Port belegt. Die reservierten Bereiche zeigt:

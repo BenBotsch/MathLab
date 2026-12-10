@@ -34,6 +34,8 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.12 | Sporadische Testfehler unter Volllast | `done` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `done` | P1 | M2 |
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
+| F-00.15 | Sicherung nach echten Runs | `done` | P1 | M2 |
+| F-00.16 | Ganze Datenbank sichern und zurückspielen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -277,3 +279,28 @@ Ein anderes Projekt nutzt MathLab lokal als Entwicklerwerkzeug über den MCP-Ser
 - [x] `uv run mathlab-server` auf dem Host startet damit, und ein Run bleibt nach Neustart von Datenbank und Server abrufbar.
 - [x] Die Dokumentation nennt, wie ein unter Windows reservierter Port erkannt und ersetzt wird.
 - [x] Der Ablauf ist unter Windows belegt.
+
+### F-00.15 Sicherung nach echten Runs
+
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.09, F-00.14
+- Quelle: ADR-0006. Angelegt am 2026-12-10 beim ersten Lauf gegen die Datenbank aus F-00.14.
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(storage): back up runs whose events carry checksums` auf `develop`. `tests/storage/test_backup.py` (14 passed), die drei neuen Tests schlugen vor der Korrektur fehl. Einer leitet die Prüfsummenfelder aus den Event-Schemas ab und scheitert, wenn ein neues Feld mit `sha256`-Muster nicht erkannt wird. Am 2026-12-10 schrieb `create` den Satz `20261210T133450Z` mit 9 Artefakten und 54 Events aus zwei Runs nach `D:\Sicherungen\MathLab`, `sha256sum -c` ohne Befund. Dazu kam von Hand ein `pg_dump` mit demselben Stempel. Zurückgespielt in eine Wegwerf-Datenbank und einen leeren Ordner waren alle Tabellen, Trigger und Artefakte gleich dem Original, ebenso der Event-Export gleich den zurückgespielten Events. Ein zweiter Server lieferte darauf Run-Liste, Run-Details, Snapshots, Graphen und Artefakte bytegleich zum laufenden Server. Nur die Profilliste wich ab, weil der zweite Server ohne Modellkonfiguration startete und dafür eine neue Profilversion anlegte. In einem sauberen Worktree: ruff format/check und mypy ohne Befund, pytest ohne externe Dienste 2022 passed und 128 skipped.
+
+`mathlab-backup create` brach nach den ersten echten Runs mit `5 referenced artifact(s) missing` ab, obwohl kein Artefakt fehlte. Die Prüfung hielt jeden Wert der Form `sha256:<hex>` für einen Artefaktverweis, auch `statement_hash`, `content_hash`, `environment_fingerprint` und `state_before_fingerprint`. Diese Felder erkennt sie jetzt am Namen. Jedes andere Feld gilt weiter als Verweis.
+
+- [x] Die Sicherung gelingt mit Events eines echten Runs.
+- [x] Ein fehlendes referenziertes Artefakt lässt die Sicherung weiter scheitern.
+
+### F-00.16 Ganze Datenbank sichern und zurückspielen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.15
+- Quelle: ADR-0006. Angelegt am 2026-12-10 bei F-00.15.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Event-Export enthält weder die Profilversionen, auf die `run.created` verweist, noch die Tabellen des Wissensgraphen. `mathlab-backup restore` spielt nur Artefakte zurück, den Event-Export kann kein Befehl laden. Bisher schließt ein von Hand erstellter `pg_dump` diese Lücke, siehe `docs/README.md`, Abschnitt „Sicherung und Wiederherstellung“.
+
+- [ ] Ein Befehl schreibt einen Satz, der alle Tabellen der Datenbank und alle Artefakte mit Prüfsummen enthält.
+- [ ] Ein Befehl spielt den Satz in eine leere Datenbank und einen leeren Ordner zurück und lehnt ein nicht leeres Ziel ab.
+- [ ] Ein Test belegt, dass Runs, Profile und Wissensgraph danach dem Original gleichen.
