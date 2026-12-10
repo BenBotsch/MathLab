@@ -157,6 +157,15 @@ def test_crash_can_end_the_run_in_a_controlled_way() -> None:
     assert sink.of("run.completed")[0]["stop_reason"] == "AGENT_FAILED"
 
 
+def test_crash_of_an_auxiliary_agent_does_not_end_the_run() -> None:
+    sink = MemorySink()
+    agents = {"bad": Scripted(crash=True), "good": Scripted(steps=3)}
+    orch = orchestrator(sink, agents, fail_run_on_agent_failure=True, auxiliary={"bad"})
+    status = asyncio.run(orch.execute([task("bad", "t1"), task("good", "t2")]))
+    assert status is RunStatus.COMPLETED
+    assert ("bad", "FAILED") in sink.statuses() and ("good", "FINISHED") in sink.statuses()
+
+
 def test_pause_and_resume_reach_every_agent_within_the_deadline() -> None:
     sink = MemorySink()
     agents = {"a": Scripted(steps=20, delay=0.01), "b": Scripted(steps=20, delay=0.01)}

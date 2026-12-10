@@ -31,6 +31,7 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
 | F-02.10 | Ereignisse für Fortsetzen und Agentenende | `done` | P1 | M2 |
 | F-02.11 | Versionierte Datenbankmigrationen | `ready` | P1 | M2 |
+| F-02.12 | Race Condition im Recovery-Test | `todo` | P1 | M2 |
 
 ## Features
 
@@ -187,3 +188,14 @@ Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein
 Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissensspeicher über wiederholbare `migrate()`-Aufrufe angelegt werden, ohne Schemaversion der Datenbank. F-10.01 hatte dafür auf F-02.09 verwiesen, das aber nur die Payload-Schemas der Ereignisse versioniert. Eine Änderung an einer bestehenden Tabelle hat damit keinen geordneten Weg. Seit F-00.16 legt `mathlab-backup restore` das Schema selbst an und lädt die Tabellen eines Satzes hinein. Eine Migration muss deshalb auch ältere Sicherungssätze berücksichtigen (`src/mathlab/storage/database_archive.py`).
 
 - [ ] Die Datenbank speichert ihre Schemaversion, und eine Migration von der Vorversion ist getestet.
+
+### F-02.12 Race Condition im Recovery-Test
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-02.08
+- Quelle: UI §18.2. Angelegt am 2026-12-10 bei F-07.20.
+- Bearbeiter: offen · Nachweise: offen
+
+`test_run_resumes_from_snapshot_and_events_after_restart` in `tests/storage/test_recovery.py` schlug in einem Gesamtlauf einmal fehl (`assert 21 == 20`), sechs Wiederholungen der Datei bestanden. Wahrscheinliche Ursache: Der Test liest die Ereignisse direkt nach `proc.kill()`. PostgreSQL kann einen bereits abgeschickten Commit des beendeten Prozesses danach noch abschließen, dann sieht `resume` ein Ereignis mehr als die vorherige Abfrage.
+
+- [ ] Der Test wartet nach dem Beenden des Schreibprozesses, bis dessen Datenbanksitzungen geschlossen sind, und liest erst dann.

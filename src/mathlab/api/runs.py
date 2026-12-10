@@ -11,6 +11,9 @@
   run id in a worker thread; the server ingests the run into the knowledge graph there (F-10.13).
   ``wait`` returns only after that call. With ``proposals_only`` the run asks no model and
   stays open until a proposal is verified, its time limit is reached or a person stops it.
+  If their engines are configured and the target is in the fragment of
+  ``mathlab.target_conjecture``, the Symbolic and the Experimental Agent get one task each next to
+  the search (F-07.20). They add evidence only, and their failure does not fail the run.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -60,7 +63,13 @@ from mathlab.api.principal import current_principal
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.configuration import save_profile
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
+from mathlab.core.contracts import (
+    EngineUnavailableError,
+    RequestContext,
+    SimulationEngine,
+    SymbolicEngine,
+    VerifyRequest,
+)
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     Payload,
@@ -92,7 +101,9 @@ from mathlab.engines.obligations import (
     check_obligation,
     completed_proof,
 )
+from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
+from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.lemmas import LemmaTargets
@@ -116,7 +127,9 @@ from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
+from mathlab.symbolic_agent import SymbolicAgent
 from mathlab.tactic_generator import fingerprint
+from mathlab.target_conjecture import conjecture_from_target
 from mathlab.tracing import bound_trace
 from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 
@@ -127,6 +140,10 @@ VERIFICATION_AGENT = "verification-backend"
 PROPOSAL_TIMEOUT_SECONDS = 300.0
 RECONSTRUCTION_TIMEOUT_SECONDS = 300.0
 """Limit per tactic; the run's own time limit applies as well."""
+SYMBOLIC_AGENT = "symbolic-agent"
+EXPERIMENTAL_AGENT = "experimental-agent"
+COMPUTATION_TIMEOUT_SECONDS = 120.0
+"""Longest time of a computing agent; at most half the run's time, so it never uses it up."""
 DEFAULT_ENDED_RUNS = 1024
 """Ended runs whose target the launcher keeps, so proposals to them can still be checked."""
 
@@ -283,6 +300,8 @@ class RunLauncher:
         profiles: Profile store and name of the system configuration (F-15.12). Every run start
             references the latest version of that name, so a change applies only to new runs;
             without a stored version ``profile`` is used.
+        symbolic: CAS and SMT engine of the Symbolic Agent; ``None`` runs without it (F-07.20).
+        numeric: Engine of the Experimental Agent; ``None`` runs without it (F-07.20).
     """
 
     def __init__(
@@ -306,10 +325,14 @@ class RunLauncher:
         user_quota: Callable[[Principal], UserQuota | None] | None = None,
         run_ids: Callable[[], Iterable[UUID]] | None = None,
         ended_runs: int = DEFAULT_ENDED_RUNS,
+        symbolic: tuple[SymbolicEngine, SmtEngine] | None = None,
+        numeric: SimulationEngine | None = None,
     ) -> None:
         if ended_runs < 0:
             raise ValueError("ended_runs must not be negative")
         self._ended_runs = ended_runs
+        self._symbolic = symbolic
+        self._numeric = numeric
         self._ended: OrderedDict[UUID, None] = OrderedDict()
         """Ended runs whose target and attempt are still held for proposals, oldest first."""
         self._user_quota = user_quota
@@ -541,6 +564,47 @@ class RunLauncher:
             principal=principal,
         )
 
+    def _computations(
+        self, title: str, target: ConfirmedStatement, runtime_seconds: float
+    ) -> tuple[dict[str, Agent], list[AgentTask]]:
+        """The computing agents with configured engines and one task on ``target`` for each."""
+        agents: dict[str, Agent] = {}
+        tasks: list[AgentTask] = []
+        if self._symbolic is None and self._numeric is None:
+            return agents, tasks
+        conjecture = conjecture_from_target(target)
+        if conjecture is None:
+            log.info("no computing agents for %s: target outside their fragment", title)
+            return agents, tasks
+        limit = min(COMPUTATION_TIMEOUT_SECONDS, runtime_seconds / 2)
+
+        def add(agent_id: str, agent: Agent, kind: str) -> None:
+            agents[agent_id] = agent
+            tasks.append(
+                AgentTask(
+                    task_id=f"{title}:{kind}",
+                    agent_id=agent_id,
+                    input={
+                        "kind": kind,
+                        "goal": conjecture.text,
+                        "problem_id": str(target.problem_id),
+                        "conjecture": conjecture.model_dump(mode="json"),
+                    },
+                    max_runtime_seconds=limit,
+                )
+            )
+
+        if self._symbolic is not None:
+            cas, smt = self._symbolic
+            symbolic = SymbolicAgent(cas, smt, timeout_seconds=limit, clock=self._clock)
+            add(SYMBOLIC_AGENT, symbolic, "solver")
+        if self._numeric is not None:
+            experimental = ExperimentalAgent(
+                self._numeric, store=self._artifacts, timeout_seconds=limit, clock=self._clock
+            )
+            add(EXPERIMENTAL_AGENT, experimental, "counterexample")
+        return agents, tasks
+
     async def start(
         self,
         request: StartRunRequest,
@@ -655,16 +719,18 @@ class RunLauncher:
         self._runs[run.id] = (target, attempt_id)
         if waiter is not None:
             self._waiters[run.id] = waiter
+        computing, computations = self._computations(title, target, request.runtime_seconds)
         orchestrator = Orchestrator(
             run,
             DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)
-            agents,
+            {**agents, **computing},
             clock=self._clock,
             control_timeout=self._control_timeout,
             fail_run_on_agent_failure=True,  # a crashed agent fails the run (F-14.17)
             investigators=self._investigators,
             search_budget=search,
             reconstruct=self._reconstruct,
+            auxiliary=computing,
         )
         self.controllers[run.id] = orchestrator
         try:
@@ -679,7 +745,7 @@ class RunLauncher:
             log.exception("could not store run.created of run %s", run.id)
             raise ApiError(ErrorType.UNAVAILABLE, "the run could not be stored") from error
         running: asyncio.Task[object] = asyncio.create_task(
-            self._execute(run.id, orchestrator, start)
+            self._execute(run.id, orchestrator, [start, *computations])
         )
         self._tasks[run.id] = running
 
@@ -725,9 +791,11 @@ class RunLauncher:
             created_at=self._clock(),
         )
 
-    async def _execute(self, run_id: UUID, orchestrator: Orchestrator, start: AgentTask) -> object:
+    async def _execute(
+        self, run_id: UUID, orchestrator: Orchestrator, tasks: list[AgentTask]
+    ) -> object:
         try:
-            return await orchestrator.execute([start])
+            return await orchestrator.execute(tasks)
         except Exception:
             await self._record_crash(run_id, orchestrator)
             return None

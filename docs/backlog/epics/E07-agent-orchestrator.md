@@ -51,7 +51,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
-| F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `todo` | P1 | M2 |
+| F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
 
 ## Features
 
@@ -348,12 +348,12 @@ Der Model Adapter ruft Claude nur mit einer Anmeldung über die Subscription auf
 
 ### F-07.20 Symbolic Agent und Experimental Agent in gestarteten Runs
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.08
 - Quelle: ARCH §6.2, §7.2. Angelegt am 2026-12-10 bei F-07.08: `RunLauncher` registriert die beiden Agenten nicht, über `POST /runs` gestartete Runs nutzen sie daher nicht.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(agents): run computing agents in started runs` auf `develop`. `src/mathlab/target_conjecture.py` liest die bestätigte Lean-Zielaussage als `Conjecture` oder liefert `None`, es nähert nie an. Unterstützt sind Variablen über ℝ, ℚ und ℤ mit Relationen aus `+ - * / ^`, in der Golden List g01, g02, g03, g04, g06, g07 und g22. `RunLauncher` erhält `symbolic` und `numeric`, der Server liest dafür `MATHLAB_SYMPY_IMAGE` mit `MATHLAB_SMT_IMAGE` und `MATHLAB_NUMERIC_IMAGE`. Beide Agenten laufen neben der Suche, auch mit `proposals_only`, höchstens 120 s und höchstens die halbe Laufzeit des Runs. Ihr Absturz beendet den Run nicht (`auxiliary` im `Orchestrator`). Tests in `tests/test_run_computations.py`, `tests/test_orchestrator.py` und `tests/test_server.py`. Am 2026-12-10 liefen `ruff format`, `ruff check`, `mypy` und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` mit PostgreSQL ohne Engine-Images: 2147 passed, 76 skipped, 1 failed. Der Fehlschlag in `tests/storage/test_recovery.py` trat in sechs Wiederholungen der Datei nicht mehr auf und ist als F-02.12 erfasst. Die Tests der Agenten, der Widerlegung und der gestarteten Runs mit SymPy-, SMT- und Numerik-Image: 65 passed, 1 skipped (Lean-Image nicht gesetzt). Zusätzlich lief g01 einmal über die mit `build_app` gebaute API mit PostgreSQL und allen vier Images: beide Agenten `FINISHED`, der Vorschlag `by ring` `VERIFIED`, der Run `COMPLETED`.
 
-Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind, und der Orchestrator erhält Aufgaben für sie.
+Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind, und der Orchestrator erhält Aufgaben für sie. Voraussetzung ist eine Zielaussage im unterstützten Fragment, andere Runs starten ohne die beiden Agenten.
 
-- [ ] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Agenten aus und speichert deren Ergebnisse als Ereignisse.
-- [ ] Ohne konfigurierte Engines startet der Run wie bisher.
+- [x] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Agenten aus und speichert deren Ergebnisse als Ereignisse.
+- [x] Ohne konfigurierte Engines startet der Run wie bisher.

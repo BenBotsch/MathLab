@@ -21,6 +21,7 @@ exactly checked point satisfied the hypotheses supports nothing, so that hypothe
 Its role ``EXPERIMENTAL`` cannot call the checker or write verification results.
 """
 
+import asyncio
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -281,7 +282,8 @@ class ExperimentalAgent:
         self, data: CounterexampleInput, task: AgentTask, ctx: AgentContext, request: RequestContext
     ) -> AgentResultMessage:
         conjecture = data.conjecture
-        special = special_cases(conjecture)
+        # Exact arithmetic over many points must not stall the server's event loop (F-07.20).
+        special = await asyncio.to_thread(special_cases, conjecture)
         with ctx.tool(Tool.SIMULATION_RUN):
             run, sampled = await random_cases(
                 self._engine,
@@ -304,7 +306,7 @@ class ExperimentalAgent:
                 evidence=[run.id, *(e.counterexample_id for e in events)],
                 action="check the counterexample formally",
             )
-        points = confirming_special_points(conjecture)
+        points = await asyncio.to_thread(confirming_special_points, conjecture)
         ctx.emit(
             "hypothesis.created",
             HypothesisCreated(

@@ -9,6 +9,8 @@ Configuration:
   migrated at start; the migration is idempotent.
 * ``MATHLAB_DATA_DIR``: data directory, artifacts live in ``<data dir>/artifacts`` (ADR-0006).
 * ``MATHLAB_LEAN_IMAGE``: image of the Lean checker, default ``mathlab-lean:latest``.
+* ``MATHLAB_SYMPY_IMAGE`` with ``MATHLAB_SMT_IMAGE``, and ``MATHLAB_NUMERIC_IMAGE``: engine images
+  of the Symbolic and the Experimental Agent (F-07.20). Without them runs start without the agent.
 * ``MATHLAB_CLAUDE_CLI_VERSION`` and ``MATHLAB_MODEL``: pinned Claude Code CLI and model id of
   the tactic generator (ADR-0003). Without them the server still serves reads and runs that only
   check proposals (F-14.27); starting any other run then answers with an
@@ -53,6 +55,8 @@ from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
 from mathlab.engines.revalidation import RevalidationReport, revalidate
+from mathlab.engines.smt_engine import SmtEngine
+from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.engines.verification_archive import load_manifest
 from mathlab.engines.verification_cache import (
     CachedChecker,
@@ -66,6 +70,7 @@ from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.run_recovery import close_orphaned_runs
+from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive
 from mathlab.storage.artifacts import (
     ArtifactError,
@@ -87,6 +92,9 @@ from mathlab.tracing import (
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 LEAN_IMAGE_ENV = "MATHLAB_LEAN_IMAGE"
+SYMPY_IMAGE_ENV = "MATHLAB_SYMPY_IMAGE"
+SMT_IMAGE_ENV = "MATHLAB_SMT_IMAGE"
+NUMERIC_IMAGE_ENV = "MATHLAB_NUMERIC_IMAGE"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
 LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
@@ -105,6 +113,10 @@ class ServerConfig(BaseModel):
     artifacts_dir: Path
     cache_dir: Path
     lean_image: str = Field(min_length=1)
+    symbolic_images: tuple[str, str] | None = None
+    """SymPy and SMT image of the Symbolic Agent; ``None`` runs without it."""
+    numeric_image: str | None = None
+    """Image of the Experimental Agent; ``None`` runs without it."""
     cli_version: str | None
     model: str | None
     spans_path: Path | None = None
@@ -117,16 +129,22 @@ class ServerConfig(BaseModel):
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
         """Raises:
-        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty.
+        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty, or only one of the two
+            images of the Symbolic Agent is set.
         """
         url = env.get(DATABASE_URL_ENV, "")
         if not url:
             raise ValueError(f"{DATABASE_URL_ENV} is not set")
+        sympy, smt = env.get(SYMPY_IMAGE_ENV, ""), env.get(SMT_IMAGE_ENV, "")
+        if bool(sympy) != bool(smt):
+            raise ValueError(f"{SYMPY_IMAGE_ENV} and {SMT_IMAGE_ENV} must be set together")
         return cls(
             database_url=url,
             artifacts_dir=data_dir(env) / "artifacts",
             cache_dir=data_dir(env) / "verification-cache",
             lean_image=env.get(LEAN_IMAGE_ENV) or DEFAULT_LEAN_IMAGE,
+            symbolic_images=(sympy, smt) if sympy else None,
+            numeric_image=env.get(NUMERIC_IMAGE_ENV) or None,
             cli_version=env.get(CLI_VERSION_ENV) or None,
             model=env.get(MODEL_ENV) or None,
             spans_path=data_dir(env) / "spans" / "spans.jsonl",
@@ -183,6 +201,10 @@ def build_app(
     dependencies = current_dependencies(lake_manifest)
     if dependencies is not None:
         revalidate_on_start(cache, artifacts, checker or lean, dependencies)
+    symbolic = None
+    if config.symbolic_images is not None:
+        sympy, smt = config.symbolic_images
+        symbolic = (SymPyEngine(sympy), SmtEngine(smt))
     runs = RunLauncher(
         bus,
         checker or lean,
@@ -196,6 +218,8 @@ def build_app(
         profile=profile,
         profiles=(profiles, DEFAULT_PROFILE),
         history=events.read,
+        symbolic=symbolic,
+        numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)

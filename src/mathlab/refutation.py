@@ -313,6 +313,11 @@ class _Formal:
         )
 
 
+def relation_names(relation: _Relation) -> set[str]:
+    """The variables ``relation`` mentions."""
+    return _names(relation.left) | _names(relation.right)
+
+
 def check_domains(conjecture: Conjecture) -> _Formal:
     """Step 1: parse and check the conjecture.
 
@@ -331,8 +336,7 @@ def check_domains(conjecture: Conjecture) -> _Formal:
         _relation(conjecture.claim),
     )
     for relation in (*formal.hypotheses, formal.claim):
-        names = _names(relation.left) | _names(relation.right)
-        if unknown := names - set(conjecture.variables):
+        if unknown := relation_names(relation) - set(conjecture.variables):
             raise RefutationError(f"undeclared {sorted(unknown)} in {relation.text!r}")
         if formal.sort() == "Int" and (
             _has_division(relation.left) or _has_division(relation.right)

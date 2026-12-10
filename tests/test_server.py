@@ -16,14 +16,18 @@ from fastapi.testclient import TestClient
 
 from mathlab import server
 from mathlab.api import API_PREFIX
+from mathlab.api.runs import RunLauncher
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
 from mathlab.core.profile import ProfileRef
 from mathlab.engines.lean_check import TOOLCHAIN
+from mathlab.engines.smt_engine import SmtEngine
+from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.golden import GoldenTask
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.post_run import POSTPROCESSED
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
+from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.profiles import PostgresProfileStore
@@ -45,6 +49,7 @@ def test_config_reads_the_environment() -> None:
     assert config.cache_dir == Path("E:/data") / "verification-cache"
     assert config.lean_image == "mathlab-lean:latest"
     assert config.cli_version is None and config.model is None
+    assert config.symbolic_images is None and config.numeric_image is None
 
     custom = ServerConfig.from_env(
         {
@@ -65,6 +70,20 @@ def test_config_reads_the_environment() -> None:
 def test_config_requires_a_database(env: dict[str, str]) -> None:
     with pytest.raises(ValueError, match="MATHLAB_DATABASE_URL"):
         ServerConfig.from_env(env)
+
+
+def test_config_reads_the_images_of_the_computing_agents() -> None:
+    env = {
+        "MATHLAB_DATABASE_URL": "postgresql://db",
+        "MATHLAB_SYMPY_IMAGE": "sympy:test",
+        "MATHLAB_SMT_IMAGE": "smt:test",
+        "MATHLAB_NUMERIC_IMAGE": "numeric:test",
+    }
+    config = ServerConfig.from_env(env)
+    assert config.symbolic_images == ("sympy:test", "smt:test")
+    assert config.numeric_image == "numeric:test"
+    with pytest.raises(ValueError, match="MATHLAB_SMT_IMAGE must be set together"):
+        ServerConfig.from_env({**env, "MATHLAB_SMT_IMAGE": ""})
 
 
 def test_binds_to_localhost_by_default() -> None:
@@ -105,6 +124,28 @@ def replaying(tmp_path: Path) -> Any:
         checker=lambda targets: SorryRejecting(),
         model=replay,
     )
+
+
+@needs_db
+def test_server_passes_the_configured_engines_to_its_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[dict[str, Any]] = []
+
+    class Recording(RunLauncher):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            built.append(kwargs)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(server, "RunLauncher", Recording)
+    plain = config(tmp_path)
+    build_app(plain, checker=lambda targets: SorryRejecting())
+    assert built[0]["symbolic"] is None and built[0]["numeric"] is None
+    images = {"symbolic_images": ("sympy:test", "smt:test"), "numeric_image": "numeric:test"}
+    build_app(plain.model_copy(update=images), checker=lambda targets: SorryRejecting())
+    cas, smt = built[1]["symbolic"]
+    assert isinstance(cas, SymPyEngine) and isinstance(smt, SmtEngine)
+    assert isinstance(built[1]["numeric"], NumericEngine)
 
 
 @needs_db

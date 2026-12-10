@@ -24,7 +24,7 @@ Stop criteria and final status:
 * ``stop()``: ``CANCELLED``;
 * an agent crash: the exception is logged with its traceback and the agent is ``FAILED``; the
   run continues, or ends ``FAILED`` when ``fail_run_on_agent_failure`` is set. Runs started over
-  the API set it (F-14.17).
+  the API set it (F-14.17). A crash of an ``auxiliary`` agent never ends the run (F-07.20).
 
 A ``symbolic.calculation.completed`` of an agent triggers ``reconstruct`` without a further step
 (F-05.12). The orchestrator, not an agent, writes the resulting
@@ -39,7 +39,7 @@ import asyncio
 import logging
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from collections.abc import Awaitable, Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -481,7 +481,9 @@ class Orchestrator:
         investigators: Mapping[str, str] | None = None,
         search_budget: SearchBudgetController | None = None,
         reconstruct: Reconstructor | None = None,
+        auxiliary: Collection[str] = (),
     ) -> None:
+        """``auxiliary`` names agents whose crash never fails the run (F-07.20)."""
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
         self.run = run
@@ -525,6 +527,7 @@ class Orchestrator:
         self._investigators = dict(investigators or {})
         self._search_budget = search_budget
         self._reconstruct = reconstruct
+        self._auxiliary = frozenset(auxiliary)
         self._reconstructions: set[asyncio.Task[None]] = set()
         self._reconstructing = asyncio.Lock()
 
@@ -1114,7 +1117,7 @@ class Orchestrator:
                 exc_info=exc,
             )
             self._status(execution_id, AgentStatus.FAILED, f"{type(exc).__name__}: {exc}")
-            if self.fail_run_on_agent_failure:
+            if self.fail_run_on_agent_failure and task.agent_id not in self._auxiliary:
                 self._finish(RunStatus.FAILED, StopReason.AGENT_FAILED)
         else:
             self._emit(
