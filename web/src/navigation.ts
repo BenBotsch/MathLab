@@ -36,7 +36,7 @@ export const NAVIGATION: readonly NavGroup[] = [
     label: "Laboratory",
     entries: [
       { id: "experiments", label: "Experiments", implemented: true },
-      { id: "simulation", label: "Simulation", implemented: false },
+      { id: "simulation", label: "Simulation", implemented: true },
       { id: "benchmarks", label: "Models & Benchmarks", implemented: false },
     ],
   },

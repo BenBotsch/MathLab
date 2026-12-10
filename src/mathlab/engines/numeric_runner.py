@@ -18,7 +18,7 @@ Experiments:
 
 ``scan``
     ``expression`` in ``variable`` over ``range`` with ``steps`` even grid points. Reports the
-    intervals where the value changes sign.
+    intervals where the value changes sign, discontinuities, minimum and maximum.
 ``series``
     Partial sums of ``term`` in ``index`` (default ``k``) from ``start`` (default 1) up to every
     integer ``variable`` (default ``n``) in ``range``, compared with ``compare`` in ``variable``.
@@ -60,6 +60,7 @@ MAX_SAMPLES = 100_000
 MAX_SERIES = 100_000
 MAX_REPORTED = 50
 OUTLIER_Z = 4.0
+BISECTIONS = 30
 
 
 class RequestError(ValueError):
@@ -212,6 +213,45 @@ def real_root_count(p: dict[str, Any], dtype: Any, tolerance: float) -> dict[str
     return {"samples": thin(rows), "count": steps, "transitions": transitions}
 
 
+def _gap(a: float, b: float) -> float:
+    if math.isfinite(a) != math.isfinite(b):
+        return math.inf
+    return abs(b - a) if math.isfinite(a) else 0.0
+
+
+def discontinuities(grid: Any, values: Any, f: Any) -> list[dict[str, Any]]:
+    """Grid intervals over which the function seems to jump or to leave its domain.
+
+    A step much larger than its neighbours is bisected towards the larger gap. For a continuous
+    function the gap shrinks with the interval; if half of it remains, the interval is reported.
+    This is a numerical finding: jumps between grid points that leave no large step are missed.
+    """
+    gaps = [_gap(float(a), float(b)) for a, b in itertools.pairwise(values)]
+    found: list[dict[str, Any]] = []
+    for i, gap in enumerate(gaps):
+        neighbours = [g for g in gaps[max(i - 1, 0) : i] + gaps[i + 1 : i + 2] if g < math.inf]
+        if gap == 0 or (gap < math.inf and gap <= 2 * max(neighbours, default=0.0)):
+            continue
+        a, b = grid[i], grid[i + 1]
+        fa, fb = float(values[i]), float(values[i + 1])
+        for _ in range(BISECTIONS):
+            middle = (a + b) / 2
+            if middle in (a, b):
+                break
+            fm = float(f(middle))
+            if _gap(fa, fm) >= _gap(fm, fb):
+                b, fb = middle, fm
+            else:
+                a, fa = middle, fm
+        if _gap(fa, fb) < gap / 2:
+            continue
+        if found and found[-1]["between"][1] == float(a):
+            found[-1]["between"][1] = float(b)  # both sides of one undefined grid point
+        else:
+            found.append({"between": [float(a), float(b)]})
+    return found
+
+
 def scan(p: dict[str, Any], dtype: Any) -> dict[str, Any]:
     tree = parse(p["expression"])
     name = str(p["variable"])
@@ -232,7 +272,23 @@ def scan(p: dict[str, Any], dtype: Any) -> dict[str, Any]:
     for a, b in itertools.pairwise(rows):
         if a["value"] is not None and b["value"] is not None and a["value"] * b["value"] < 0:
             changes.append({"between": [a["point"][name], b["point"][name]]})
-    return {"samples": thin(rows), "count": steps, "sign_changes": changes}
+
+    def at(x: Any) -> Any:
+        with np.errstate(all="ignore"):
+            return evaluate(tree, {name: x}, dtype)
+
+    result: dict[str, Any] = {
+        "samples": thin(rows),
+        "count": steps,
+        "sign_changes": changes,
+        "discontinuities": thin(discontinuities(grid, values, at)),
+        "non_finite": sum(r["value"] is None for r in rows),
+    }
+    finite = [r for r in rows if r["value"] is not None]
+    if finite:
+        result["minimum"] = min(finite, key=lambda r: r["value"])
+        result["maximum"] = max(finite, key=lambda r: r["value"])
+    return result
 
 
 def series(p: dict[str, Any], dtype: Any, tolerance: float) -> dict[str, Any]:

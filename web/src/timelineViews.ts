@@ -38,7 +38,7 @@ function toolOf(event: EventEnvelope): string | null {
   if (typeof tool === "string" && tool !== "")
     return TOOL_FAMILIES.find(([pattern]) => pattern.test(tool))?.[1] ?? tool;
   if (event.type === "symbolic.calculation.completed") return "CAS";
-  if (event.type === "simulation.sample.received") return "Simulation";
+  if (event.type.startsWith("simulation.")) return "Simulation";
   // The formal checker is Lean; only its results carry a verification status.
   return verificationOf(event) === null ? null : "Lean";
 }

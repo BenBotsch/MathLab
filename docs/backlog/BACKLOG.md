@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-354 Features in 26 Epics. Erledigt sind 257 von 354.
+356 Features in 26 Epics. Erledigt sind 258 von 356.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 49 |
-| `ready` | 47 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 257 |
+| `done` | 258 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -22,14 +22,14 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 
 | Epic | Titel | Meilenstein | P0 | P1 | P2 | Status | Fortschritt |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 11 | 0 | `in-progress` | 15/16 |
+| E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 12 | 0 | `in-progress` | 15/17 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 9 | 1 | `in-progress` | 13/14 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 11 | 0 | `done` | 19/19 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 12 | 2 | `in-progress` | 17/20 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 13 | 2 | `in-progress` | 17/21 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 7/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 7 | 11 | 1 | `in-progress` | 11/19 |
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 7/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 1 | `in-progress` | 11/12 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 14 | 0 | `in-progress` | 16/17 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 12 | 0 | `in-progress` | 6/13 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 12 | 0 | `in-progress` | 7/13 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `in-progress` | 5/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 0 | `in-progress` | 8/11 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
 | [F-07.13](epics/E07-agent-orchestrator.md#f-0713-conjecture-generator-und-counterexample-generator) | Conjecture Generator und Counterexample Generator | P1 | M2 |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-10.14](epics/E10-wissensgraph.md#f-1014-versäumte-aufnahme-nach-neustart-nachholen) | Versäumte Aufnahme nach Neustart nachholen | P1 | M2 |
@@ -80,6 +79,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |
+| [F-21.13](epics/E21-labs-ui.md#f-2113-live-visualisierung-laufender-analysen) | Live-Visualisierung laufender Analysen | P1 | M3 |
 | [F-06.04](epics/E06-strategy-engine.md#f-0604-vollständiger-methodenkatalog) | Vollständiger Methodenkatalog | P1 | M3 |
 | [F-24.05](epics/E24-sicherheit-sandbox.md#f-2405-externe-daten-als-nicht-vertrauenswürdig) | Externe Daten als nicht vertrauenswürdig | P1 | M3 |
 | [F-10.16](epics/E10-wissensgraph.md#f-1016-validierungsworkflow-für-einträge-in-quarantäne) | Validierungsworkflow für Einträge in Quarantäne | P1 | M3 |
@@ -90,6 +90,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.07](epics/E12-metriken-lernen.md#f-1207-replay-buffer) | Replay Buffer | P1 | M4 |
 | [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
 | [F-12.15](epics/E12-metriken-lernen.md#f-1215-übernahmegate-mit-seeds-und-konfidenzintervall) | Übernahmegate mit Seeds und Konfidenzintervall | P1 | M4 |
+| [F-21.10](epics/E21-labs-ui.md#f-2110-parameterstudien-und-gegenbeispiele) | Parameterstudien und Gegenbeispiele | P1 | M5 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
@@ -116,8 +117,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 5 | 0 | 4 | 1 |
-| [M3](ROADMAP.md#m3) | 3 | 1 | 2 | 0 |
+| [M2](ROADMAP.md#m2) | 7 | 0 | 6 | 1 |
+| [M3](ROADMAP.md#m3) | 2 | 1 | 1 | 0 |
 | [M4](ROADMAP.md#m4) | 10 | 0 | 10 | 0 |
-| [M5](ROADMAP.md#m5) | 14 | 1 | 7 | 6 |
+| [M5](ROADMAP.md#m5) | 13 | 1 | 6 | 6 |
 | [M6](ROADMAP.md#m6) | 17 | 0 | 8 | 9 |

@@ -1184,3 +1184,142 @@ th {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Simulation workspace (F-21.04): findings differ by shape and dashes, not only by colour. */
+.simulation-controls,
+.simulation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.simulation-controls {
+  margin-bottom: var(--space-4);
+}
+
+.simulation-legend {
+  list-style: none;
+  padding: 0;
+  font-size: var(--font-size-sm);
+}
+
+.simulation-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.simulation-legend svg {
+  width: 1em;
+  height: 1em;
+}
+
+.simulation-choice {
+  display: flex;
+  flex-direction: column;
+  border: var(--size-border) solid var(--color-border);
+}
+
+.simulation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.simulation-grid > article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.simulation-plot {
+  margin: 0;
+}
+
+.simulation-plot svg {
+  display: block;
+  width: 100%;
+}
+
+.simulation-plot text {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plot-readout {
+  margin: 0;
+  min-height: 3em;
+  font-size: var(--font-size-sm);
+}
+
+.plot-grid {
+  stroke: var(--color-border);
+  stroke-opacity: 0.3;
+}
+
+.plot-line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.plot-dot {
+  fill: var(--color-primary);
+  stroke: var(--color-surface);
+}
+
+.plot-hover {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.plot-mark {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.plot-mark[data-mark="sign-change"] {
+  stroke-dasharray: 6 4;
+}
+
+.plot-mark[data-mark="discontinuity"] {
+  stroke-dasharray: 2 3;
+}
+
+.plot-extreme {
+  fill: var(--color-text);
+  stroke: var(--color-surface);
+}
+
+.plot-violation,
+.plot-undefined {
+  fill: none;
+  stroke: var(--color-danger);
+  stroke-width: 2;
+}
+
+.simulation-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.simulation-settings > div:last-child {
+  grid-column: 1 / -1;
+}
+
+.simulation-settings dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.simulation-settings dd {
+  margin: 0;
+}
+
+.simulation-table {
+  max-height: 20rem;
+  overflow: auto;
+}

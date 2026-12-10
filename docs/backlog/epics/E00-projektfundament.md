@@ -36,6 +36,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 | F-00.15 | Sicherung nach echten Runs | `done` | P1 | M2 |
 | F-00.16 | Ganze Datenbank sichern und zurückspielen | `done` | P1 | M2 |
+| F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `todo` | P1 | M2 |
 
 ## Features
 
@@ -304,3 +305,15 @@ Der Event-Export aus F-00.09 enthielt weder die Profilversionen, auf die `run.cr
 - [x] Ein Befehl schreibt einen Satz, der alle Tabellen der Datenbank und alle Artefakte mit Prüfsummen enthält.
 - [x] Ein Befehl spielt den Satz in eine leere Datenbank und einen leeren Ordner zurück und lehnt ein nicht leeres Ziel ab.
 - [x] Ein Test belegt, dass Runs, Profile und Wissensgraph danach dem Original gleichen.
+
+### F-00.17 Vereinzelter Fehlschlag des Neustart-Tests
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.12
+- Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-10 bei F-21.04.
+- Bearbeiter: offen · Nachweise: offen
+
+In einem Volllauf gegen PostgreSQL scheiterte `tests/test_server.py::test_runs_survive_a_server_restart` mit einem `AssertionError`. Der Lauf dauerte 21 Minuten, der folgende ohne Fehlschlag 6 Minuten. Drei Einzelläufe bestanden ebenfalls. Welche Zusicherung scheiterte, wurde nicht gesichert. Eine überschrittene Wartezeit von 30 s unter Last ist möglich, aber nicht belegt.
+
+- [ ] Die Ursache ist durch eine gesicherte Fehlermeldung belegt und behoben.
+- [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.

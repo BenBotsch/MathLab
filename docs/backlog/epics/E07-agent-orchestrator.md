@@ -52,6 +52,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
+| F-07.21 | Parameterstudien in gestarteten Runs | `todo` | P1 | M2 |
 
 ## Features
 
@@ -357,3 +358,15 @@ Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind
 
 - [x] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Agenten aus und speichert deren Ergebnisse als Ereignisse.
 - [x] Ohne konfigurierte Engines startet der Run wie bisher.
+
+### F-07.21 Parameterstudien in gestarteten Runs
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-07.20, F-05.05
+- Quelle: UI §11.3. Befund aus F-21.04: `RunLauncher._computations` erzeugt nur die Aufgaben `solver` und `counterexample`.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein über `POST /runs` gestarteter Run kann auch Parameterstudien (`sweep`) und symbolische Rechnungen (`calculation`) ausführen. Bisher laufen beide nur über direkt übergebene Aufgaben des Orchestrators.
+
+- [ ] Ein über `POST /runs` gestarteter Run führt eine angeforderte Parameterstudie und eine symbolische Rechnung aus und speichert ihre Ereignisse.
+- [ ] Ein Run ohne solche Anforderung verhält sich wie bisher.

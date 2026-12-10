@@ -52,7 +52,7 @@ from mathlab.engines.obligations import (
 from mathlab.engines.smt_engine import SmtEngine, SmtRequest, SmtResult, SmtStatus
 from mathlab.engines.verification_cache import CachedChecker
 from mathlab.reconstruction import to_lean
-from mathlab.simulation import SimulationSpec, simulate
+from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
 from mathlab.storage.artifacts import ArtifactStore
 
 LEAN_TYPES = {"real": "ℝ", "rational": "ℚ", "integer": "ℤ"}
@@ -434,7 +434,7 @@ async def random_cases(
     created_at: AwareDatetime,
     seed: int = 0,
     store: ArtifactStore | None = None,
-) -> tuple[SimulationRun, list[Candidate]]:
+) -> tuple[SimulationOutcome, list[Candidate]]:
     """Step 2b: random points; each sampled violation is rechecked exactly."""
     formal = check_domains(conjecture)
     claim = formal.claim
@@ -464,13 +464,13 @@ async def random_cases(
     )
     found: list[Candidate] = []
     if bound_relation:
-        return outcome.run, found
+        return outcome, found
     for row in outcome.counterexamples:
         point = row.get("point") or {}
         env = {k: _rational(float(v), conjecture.variables[k]) for k, v in point.items()}
         if formal.in_domain(env) and formal.violates(env):
             found.append(Candidate(env, source, "random"))
-    return outcome.run, found
+    return outcome, found
 
 
 def _rational(value: float, domain: str) -> Fraction:
@@ -660,7 +660,7 @@ async def refute(
     """
     formal = check_domains(conjecture)
     candidates = special_cases(conjecture)
-    run, sampled = await random_cases(
+    outcome, sampled = await random_cases(
         numeric,
         conjecture,
         ctx,
@@ -671,7 +671,7 @@ async def refute(
     )
     smt_result, solved = await smt_cases(smt, conjecture, ctx)
     candidates = [*solved, *candidates, *sampled]
-    result = Refutation(conjecture, current, tuple(candidates), run, smt_result)
+    result = Refutation(conjecture, current, tuple(candidates), outcome.run, smt_result)
     if not candidates:
         return result
     target = refutation_target(conjecture, problem_id=problem_id, created_at=created_at)
@@ -705,7 +705,7 @@ async def refute(
             conjecture,
             level,
             tuple(candidates),
-            run,
+            outcome.run,
             smt_result,
             target=target,
             check=check,
@@ -719,7 +719,7 @@ async def refute(
         conjecture,
         current,
         tuple(candidates),
-        run,
+        outcome.run,
         smt_result,
         target=target,
         rejected=tuple(rejected),

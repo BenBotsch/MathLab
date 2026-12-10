@@ -83,6 +83,7 @@ _AGENT_EVENTS = frozenset(
         "hypothesis.created",
         "counterexample.found",
         "symbolic.calculation.completed",
+        "simulation.run.completed",
         "simulation.sample.received",
         "strategy.selected",
     }
@@ -125,7 +126,14 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
     ),
     AgentRole.EXPERIMENTAL: RolePermissions(
         AgentRole.EXPERIMENTAL,
-        frozenset({"simulation.sample.received", "hypothesis.created", "counterexample.found"}),
+        frozenset(
+            {
+                "simulation.run.completed",
+                "simulation.sample.received",
+                "hypothesis.created",
+                "counterexample.found",
+            }
+        ),
         (ToolGrant(Tool.SIMULATION_RUN),),
     ),
     AgentRole.GENERAL: RolePermissions(

@@ -242,6 +242,20 @@ def experimental(summary: dict[str, Any] | Exception, **kwargs: Any) -> Experime
     return ExperimentalAgent(FakeNumeric(summary), clock=lambda: NOW, **kwargs)
 
 
+@pytest.mark.parametrize("kind", ["simulation", "counterexample"])
+def test_every_simulation_is_written_before_its_samples(kind: str) -> None:
+    agent = experimental({"samples": rows(0.5), "count": 1, "violations": 0, "minimum": 0.5})
+    data = {"spec": SAMPLE} if kind == "simulation" else {"conjecture": conjecture("x**2 >= 0")}
+    sink = execute(agent, kind=kind, problem_id=PROBLEM, **data)
+    [run] = sink.of("simulation.run.completed")
+    [sample] = sink.of("simulation.sample.received")
+    assert sample["simulation_run_id"] == run["simulation_run_id"]
+    types = sink.types()
+    assert types.index("simulation.run.completed") < types.index("simulation.sample.received")
+    assert run["findings"] == {"count": 1, "violations": 0, "minimum": 0.5}
+    assert run["tool_version"] == "numpy@2.3.4" and run["model_version"] is None
+
+
 def test_unviolated_claim_is_numerically_supported(tmp_path: Any) -> None:
     store = FileSystemArtifactStore(tmp_path)
     agent = experimental(

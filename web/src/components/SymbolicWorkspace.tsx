@@ -20,7 +20,7 @@ const TRUST: Record<Trust, { label: string; role: string; sign: string }> = {
 };
 
 /** Trust level with sign and label, so it does not rely on colour (UI §14.2). */
-function TrustBadge({ trust }: { trust: Trust }) {
+export function TrustBadge({ trust }: { trust: Trust }) {
   const { label, role, sign } = TRUST[trust];
   return (
     <span className="status-badge" data-role={role} data-trust={trust}>

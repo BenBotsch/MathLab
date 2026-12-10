@@ -286,6 +286,17 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "epistemic_level": "FORMALLY_VERIFIED",
         "verification_result_id": U + "07",
     },
+    "simulation.run.completed": {
+        "simulation_run_id": U + "11",
+        "experiment": "scan",
+        "parameters": {"expression": "x**2 - 2", "variable": "x", "range": [0, 3]},
+        "seed": 7,
+        "precision": "float64",
+        "tolerance": 1e-9,
+        "tool_version": "numpy@2.3.4",
+        "model_version": "m@1",
+        "findings": {"sign_changes": [{"between": [1.41, 1.42]}]},
+    },
     "simulation.sample.received": {
         "simulation_run_id": U + "11",
         "sample_index": 0,
@@ -470,6 +481,7 @@ EXTENSIONS = [
     "configuration.changed",  # F-15.12, audit event of the system configuration
     "run.start.rejected",  # F-24.10, run start refused by a user quota
     "symbolic.reconstruction.completed",  # F-05.11, outcome of a Lean reconstruction
+    "simulation.run.completed",  # F-21.04, settings and findings of a simulation
 ]
 
 

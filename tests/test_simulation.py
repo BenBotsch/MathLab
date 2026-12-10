@@ -13,6 +13,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from mathlab.core.contracts import (
     EngineFailureError,
@@ -112,6 +113,22 @@ def test_samples_become_simulation_sample_received_payloads() -> None:
     assert EVENT_PAYLOADS["simulation.sample.received"] is type(outcome.samples[0])
 
 
+def test_completed_payload_has_settings_and_findings_but_no_samples() -> None:
+    spec = SimulationSpec(experiment="sample", parameters={"expression": "x"}, seed=3)
+    summary = {**SUMMARY, "precision": "float64", "tolerance": 1e-9}
+    outcome = run(CannedEngine(summary), spec, model_version="model-x@1")
+    payload = outcome.completed()
+    assert EVENT_PAYLOADS["simulation.run.completed"] is type(payload)
+    assert payload.simulation_run_id == outcome.run.id
+    assert (payload.seed, payload.precision, payload.tolerance) == (3, "float64", 1e-9)
+    assert (payload.tool_version, payload.model_version) == ("numpy@2.3.4", "model-x@1")
+    assert payload.parameters == {"expression": "x"}
+    assert payload.findings == {"counterexamples": SUMMARY["counterexamples"]}
+    assert payload.result_class == "EXPERIMENTAL"
+    with pytest.raises(ValidationError):
+        type(payload).model_validate({**payload.model_dump(), "result_class": "FORMALLY_VERIFIED"})
+
+
 def test_unknown_experiment_is_rejected_without_container() -> None:
     request = SimulationRequest(experiment="nope", seed=1)
     with pytest.raises(EngineFailureError) as error:
@@ -195,3 +212,31 @@ def test_unsafe_expression_is_a_syntax_error() -> None:
     with pytest.raises(EngineFailureError) as error:
         numeric(spec)
     assert error.value.failure_code is FailureCode.SYNTAX_ERROR
+
+
+@needs_image
+@pytest.mark.parametrize(
+    ("expression", "steps", "expected"),
+    [
+        ("1 / (x - 1)", 1000, [1.0]),
+        ("1 / (x - 1)", 5, [1.0]),  # the pole is a grid point
+        ("abs(x - 0.3) / (x - 0.3)", 1000, [0.3]),
+        ("log(x - 1)", 1000, [1.0]),
+        ("x^3 - 2*x + 1", 1000, []),
+        ("sqrt(abs(x - 1))", 1000, []),
+        ("2 + 0*x", 1000, []),
+    ],
+)
+def test_scan_reports_discontinuities(expression: str, steps: int, expected: list[float]) -> None:
+    parameters = {"expression": expression, "variable": "x", "range": [0, 2], "steps": steps}
+    summary = numeric(SimulationSpec(experiment="scan", parameters=parameters, seed=0)).summary
+    middles = [sum(d["between"]) / 2 for d in summary["discontinuities"]]
+    assert middles == pytest.approx(expected, abs=1e-6)
+
+
+@needs_image
+def test_scan_reports_extreme_values() -> None:
+    parameters = {"expression": "(x - 1)^2", "variable": "x", "range": [0, 3], "steps": 301}
+    summary = numeric(SimulationSpec(experiment="scan", parameters=parameters, seed=0)).summary
+    assert summary["minimum"]["point"]["x"] == pytest.approx(1.0)
+    assert (summary["maximum"]["value"], summary["non_finite"]) == (pytest.approx(4.0), 0)

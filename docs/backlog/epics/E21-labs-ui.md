@@ -23,16 +23,16 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
-| F-21.04 | Simulation Workspace | `ready` | P1 | M2 |
+| F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
-| F-21.10 | Parameterstudien und Gegenbeispiele | `todo` | P1 | M5 |
+| F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
-| F-21.13 | Live-Visualisierung laufender Analysen | `todo` | P1 | M3 |
+| F-21.13 | Live-Visualisierung laufender Analysen | `ready` | P1 | M3 |
 
 ## Features
 
@@ -72,15 +72,15 @@ Ausdrücke in LaTeX, schrittweise Umformungen als Pipeline mit Zwischenergebniss
 
 ### F-21.04 Simulation Workspace
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.04, F-15.10
 - Quelle: UI §11.2, §11.3, §19 (Plotly), §20 (Stufe 2, Kriterium 3), §21 (Epic UI-08, Live-Simulationsplots)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(web): add simulation workspace` auf `develop`. Backend: Das neue Ereignis `simulation.run.completed` hält Experiment, Parameter, Seed, Präzision, Toleranz, Werkzeug- und Modellversion, Befunde und `result_class` `EXPERIMENTAL` fest. Der Experimental Agent schreibt es vor den Stichproben jeder Simulation. `scan` meldet zusätzlich Diskontinuitäten, Extremwerte und nicht endliche Werte. Oberfläche: Die Seite „Simulation“ (`web/src/simulation.ts`, `web/src/components/SimulationWorkspace.tsx`, `SimulationPlot.tsx`) folgt einem Run über den Event-Stream, vergleicht ihn auf Wunsch mit einem zweiten und zeigt je Simulation Plot, Einstellungen, Ergebnisstatus, Befunde, Vermutungen und Stichprobentabelle. Parameter, zweiter Parameter (Fläche mit dem Wert als Farbe) und Größe sind wählbar. Läufe mit gleichen Parametern und anderem Seed haben gleiche Achsen. Numerik, Symbolik und formale Prüfung sind getrennte Abschnitte mit eigenem Ereignis und Vertrauensstatus. `tests/test_reference_simulation.py` führt das Referenzszenario in einem Run aus, mit Fakes und mit den echten Images für NumPy, SymPy und Lean. Lean bestätigt dabei die Identität (x − r)²(x + 2r) = x³ − 3r²x + 2r³, nicht den kritischen Parameter selbst. Dieser bleibt eine numerisch gestützte Vermutung. Abweichung von UI §19: eigenes SVG statt Plotly, weil die Plots ohne neue Abhängigkeit auskommen. Am 2026-12-10 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (49 Dateien, 521 Tests), `pnpm build` und `pnpm check-pins` ohne Fehler. Die volle `pytest`-Suite lief ohne Engine-Images zweimal gegen PostgreSQL 17.6: im ersten Lauf 2171 passed, 85 skipped und ein Fehlschlag in `test_runs_survive_a_server_restart`, im zweiten auf frischer Datenbank 2172 passed und 85 skipped. Die Ursache des Fehlschlags ist offen und als F-00.17 erfasst. `ruff check`, `ruff format --check`, `mypy src`, `mathlab.api.openapi --check` und `mathlab.schema_compat` ohne Befund. Referenzszenario und rechnende Agenten mit Lean-, SymPy- und Numerik-Image: 25 passed, 1 skipped (SMT-Image nicht gesetzt). Sichtprüfung des Builds in Chrome, hell und dunkel, mit Ausgaben des numerischen Runners in nachgebildeten Ereignissen, nicht mit einem gestarteten Run. Grenzen: Einstellungen und Stichproben erscheinen erst nach Ende der einzelnen Simulation. Die Plots zeigen die gespeicherte Auswahl der Stichproben. Ein Sprung ohne auffälligen Schritt auf dem Gitter wird nicht als Diskontinuität erkannt. Simulationen ohne das neue Ereignis zeigen ihre Einstellungen als „nicht erfasst“. Über `POST /runs` gestartete Runs lösen keine Parameterstudie aus, erfasst als F-07.21.
 
 Live-Plots mit wählbaren Parametern, Zeitreihen, Parameterflächen, Nullstellen, Diskontinuitäten und Extremwerte, Vergleich mehrerer Läufe und Seeds, Anzeige von Präzision, Toleranzen, Bedingungen und Modellversion. Referenzszenario ist f(x, α) = x³ − αx + 1 mit Nullstellen, kritischen Parametern und Vermutungen.
 
-- [ ] Die Simulation zeigt Parameter, Modell, Seed, Präzision und Ergebnisstatus.
-- [ ] Im Referenzszenario haben Symbolik und formale Prüfung getrennte Events und Vertrauensstatus.
+- [x] Die Simulation zeigt Parameter, Modell, Seed, Präzision und Ergebnisstatus.
+- [x] Im Referenzszenario haben Symbolik und formale Prüfung getrennte Events und Vertrauensstatus.
 
 ### F-21.05 Proof Explorer
 
@@ -140,7 +140,7 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 
 ### F-21.10 Parameterstudien und Gegenbeispiele
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-21.04, F-05.05, F-05.07
 - Quelle: UI §2.1 (Experiment Laboratory), §11.2; ARCH §19 (Phase 5)
 - Bearbeiter: offen · Nachweise: offen
@@ -173,7 +173,7 @@ Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die F
 
 ### F-21.13 Live-Visualisierung laufender Analysen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.03, F-21.04
 - Quelle: UI §11; Benutzerwunsch vom 2026-12-09
 - Bearbeiter: offen · Nachweise: offen

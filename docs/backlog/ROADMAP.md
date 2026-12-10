@@ -110,13 +110,13 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E00](epics/E00-projektfundament.md) | keine | F-00.11, F-00.12, F-00.13, F-00.14, F-00.15, F-00.16 | keine |
+| [E00](epics/E00-projektfundament.md) | keine | F-00.11, F-00.12, F-00.13, F-00.14, F-00.15, F-00.16, F-00.17 | keine |
 | [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.11, F-02.12 | keine |
 | [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.11, F-03.14 | keine |
 | [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.18, F-04.19 | keine |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | F-05.03, F-05.04, F-05.05, F-05.06, F-05.10, F-05.11, F-05.12 | keine |
 | [E06](epics/E06-strategy-engine.md) | F-06.01, F-06.02, F-06.03 | F-06.05, F-06.06 | keine |
-| [E07](epics/E07-agent-orchestrator.md) | keine | F-07.06, F-07.07, F-07.08, F-07.10, F-07.13, F-07.15, F-07.19, F-07.20 | keine |
+| [E07](epics/E07-agent-orchestrator.md) | keine | F-07.06, F-07.07, F-07.08, F-07.10, F-07.13, F-07.15, F-07.19, F-07.20, F-07.21 | keine |
 | [E08](epics/E08-proof-search.md) | keine | F-08.06, F-08.07, F-08.08, F-08.10, F-08.12, F-08.13, F-08.14, F-08.15, F-08.16, F-08.17 | keine |
 | [E09](epics/E09-trial-and-error-tracking.md) | keine | F-09.04, F-09.06, F-09.08 | F-09.09 |
 | [E10](epics/E10-wissensgraph.md) | F-10.01, F-10.02, F-10.03 | F-10.13, F-10.14, F-10.15 | keine |

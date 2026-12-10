@@ -15,6 +15,7 @@ import { ProofExplorer } from "./components/ProofExplorer";
 import { ProofGraph } from "./components/ProofGraph";
 import { RunHeader } from "./components/RunHeader";
 import { EscalationTasks } from "./components/EscalationTasks";
+import { SimulationWorkspace } from "./components/SimulationWorkspace";
 import { StatusCards } from "./components/StatusCards";
 import { SystemConfiguration } from "./components/SystemConfiguration";
 import { Timeline } from "./components/Timeline";
@@ -68,6 +69,11 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
             />
           ) : page === "experiments" ? (
             <ExperimentLaboratory fetchFn={fetchFn} />
+          ) : page === "simulation" ? (
+            <SimulationWorkspace
+              fetchFn={fetchFn}
+              initialRunId={state.view.selectedRunId}
+            />
           ) : page === "agents" ? (
             <AgentsPage fetchFn={fetchFn} />
           ) : page === "problems" ? (

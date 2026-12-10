@@ -642,6 +642,28 @@ class SymbolicReconstructionCompleted(Payload):
         return self
 
 
+class SimulationRunCompleted(Payload):
+    """A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.
+
+    The settings suffice to repeat the run. ``findings`` is the summary without the samples, which
+    follow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and
+    formal checks have their own events.
+    """
+
+    simulation_run_id: UUID
+    experiment: str = Field(min_length=1)
+    parameters: JsonObject
+    seed: int
+    precision: str = Field(min_length=1)
+    tolerance: float | None = Field(default=None, ge=0)
+    tool_version: str = Field(min_length=1)
+    model_version: str | None = None
+    """``None`` if no model requested the simulation."""
+    findings: JsonObject = Field(default_factory=dict)
+    result_class: Literal["EXPERIMENTAL"] = "EXPERIMENTAL"
+    result_artifact: ArtifactRef | None = None
+
+
 class SimulationSampleReceived(Payload):
     """A simulation delivered one sample. Evidence only."""
 
@@ -1231,6 +1253,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "counterexample.checked": CounterexampleChecked,
     "symbolic.calculation.completed": SymbolicCalculationCompleted,
     "symbolic.reconstruction.completed": SymbolicReconstructionCompleted,
+    "simulation.run.completed": SimulationRunCompleted,
     "simulation.sample.received": SimulationSampleReceived,
     "proof.completed": ProofCompleted,
     "proof.verification.failed": ProofVerificationFailed,

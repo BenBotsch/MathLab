@@ -70,6 +70,10 @@ export const EVENT_DISPLAY: Readonly<
     severity: "info",
     text: `Symbolische Rechnung ${str(p.operation)}: ${str(p.expression)} → ${str(p.result)}`,
   }),
+  "simulation.run.completed": (p) => ({
+    severity: "info",
+    text: `Simulation ${str(p.experiment)} abgeschlossen (Seed ${str(p.seed)})`,
+  }),
   "simulation.sample.received": (p) => ({
     severity: "info",
     text: `Simulationsprobe ${str(p.sample_index)} empfangen`,

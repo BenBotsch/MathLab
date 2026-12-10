@@ -10,15 +10,17 @@ the six steps of ARCH §12.2 as far as numerics reach:
    same result.
 3. The result names minimum and maximum, outliers (non-finite values or more than four standard
    deviations from the mean), violations of an optional claim as potential counterexamples and,
-   for ``real_root_count``, the parameter intervals where the root count changes.
+   for ``real_root_count``, the parameter intervals where the root count changes. ``scan`` names
+   sign changes and discontinuities found on the grid.
 4. and 5. Conjectures, symbolic candidates and the formal attempt are separate steps: callers
    pass the findings to the SymPy adapter, the reconstruction (F-04.10) and the checker.
 6. Every result carries a ``ResultClass``. A simulation alone is always ``EXPERIMENTAL``;
    ``classify`` lifts it only from the epistemic level a later step reached.
 
 The run is recorded as ``SimulationRun`` (seed, precision, tolerance, parameters, tool version,
-requesting model version, result artifact) and reported samples as ``simulation.sample.received``
-payloads, at most 50 evenly spread over the run.
+requesting model version, result artifact). Events carry it as ``simulation.run.completed`` with
+its settings and findings, and as ``simulation.sample.received`` per reported sample, at most 50
+evenly spread over the run.
 """
 
 import asyncio
@@ -45,7 +47,7 @@ from mathlab.core.contracts import (
     call_engine,
 )
 from mathlab.core.entities import SimulationRun
-from mathlab.core.event_types import SimulationSampleReceived
+from mathlab.core.event_types import SimulationRunCompleted, SimulationSampleReceived
 from mathlab.core.levels import EpistemicLevel
 from mathlab.failures import FailureClass
 from mathlab.sandbox import SandboxLimits, run_sandboxed
@@ -55,6 +57,8 @@ IMAGE = "mathlab-numeric:latest"
 NUMPY_VERSION = "2.3.4"
 """Pinned in ``docker/numeric.Dockerfile``."""
 EXPERIMENTS = ("sample", "real_root_count", "scan", "series")
+_NOT_FINDINGS = {"samples", "precision", "tolerance"}
+"""Parts of a summary that ``simulation.run.completed`` carries elsewhere."""
 _RUNNER = Path(__file__).parent / "engines" / "numeric_runner.py"
 
 
@@ -153,6 +157,23 @@ class SimulationOutcome:
     def counterexamples(self) -> list[dict[str, Any]]:
         """Sampled points that violate the claim (step 3); candidates, not proofs."""
         return list(self.summary.get("counterexamples", []))
+
+    def completed(self) -> SimulationRunCompleted:
+        """The ``simulation.run.completed`` payload: settings and findings without samples."""
+        settings = self.run.model_dump(
+            include={
+                "experiment",
+                "parameters",
+                "seed",
+                "precision",
+                "tolerance",
+                "tool_version",
+                "model_version",
+                "result_artifact",
+            }
+        )
+        findings = {k: v for k, v in self.summary.items() if k not in _NOT_FINDINGS}
+        return SimulationRunCompleted(simulation_run_id=self.run.id, findings=findings, **settings)
 
 
 async def simulate(

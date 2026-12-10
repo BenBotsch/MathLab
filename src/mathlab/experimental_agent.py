@@ -1,6 +1,7 @@
 """Experimental Agent: simulations, parameter sweeps, counterexample tests (ARCH §6.2; F-07.08).
 
-The agent runs one task of one of three kinds:
+The agent runs one task of one of three kinds. Every simulation is written as
+``simulation.run.completed`` with its settings and findings, followed by its samples (F-21.04):
 
 ``simulation``
     Runs a ``SimulationSpec`` (F-05.04) and writes its samples. If the experiment tested a claim
@@ -226,7 +227,7 @@ class ExperimentalAgent:
                 created_at=self._clock(),
                 store=self._store,
             )
-        _emit_samples(ctx, [outcome], data.proof_node_id)
+        _emit_outcomes(ctx, [outcome], data.proof_node_id)
         hypothesis = simulation_hypothesis(data.spec, outcome)
         if hypothesis is not None:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
@@ -271,7 +272,7 @@ class ExperimentalAgent:
                     seed=data.seed,
                     store=self._store,
                 )
-        _emit_samples(ctx, study.outcomes, data.proof_node_id)
+        _emit_outcomes(ctx, study.outcomes, data.proof_node_id)
         for hypothesis in study.hypotheses:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
         return _result(
@@ -285,7 +286,7 @@ class ExperimentalAgent:
         # Exact arithmetic over many points must not stall the server's event loop (F-07.20).
         special = await asyncio.to_thread(special_cases, conjecture)
         with ctx.tool(Tool.SIMULATION_RUN):
-            run, sampled = await random_cases(
+            outcome, sampled = await random_cases(
                 self._engine,
                 conjecture,
                 request,
@@ -294,6 +295,8 @@ class ExperimentalAgent:
                 seed=data.seed,
                 store=self._store,
             )
+        run = outcome.run
+        _emit_outcomes(ctx, [outcome], data.proof_node_id)
         candidates = ordered_candidates([*special, *sampled])
         if candidates:
             events = [counterexample_found(conjecture, c) for c in candidates]
@@ -332,10 +335,12 @@ class ExperimentalAgent:
         )
 
 
-def _emit_samples(
+def _emit_outcomes(
     ctx: AgentContext, outcomes: Iterable[SimulationOutcome], proof_node_id: UUID | None
 ) -> None:
+    """Write each run with its settings and findings, then its samples."""
     for outcome in outcomes:
+        ctx.emit("simulation.run.completed", outcome.completed(), proof_node_id=proof_node_id)
         for sample in _samples(outcome):
             ctx.emit("simulation.sample.received", sample, proof_node_id=proof_node_id)
 

@@ -83,6 +83,12 @@ const CASES: readonly [string, Record<string, unknown>, string, string][] = [
     "Symbolische Rechnung expand: (a+b)^2 → a^2+2ab+b^2",
   ],
   [
+    "simulation.run.completed",
+    { experiment: "scan", seed: 7 },
+    "Info",
+    "Simulation scan abgeschlossen (Seed 7)",
+  ],
+  [
     "simulation.sample.received",
     { sample_index: 3 },
     "Info",
