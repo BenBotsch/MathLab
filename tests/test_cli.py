@@ -5,6 +5,7 @@ those of the UI.
 """
 
 import asyncio
+import contextlib
 import io
 import json
 import socket
@@ -125,6 +126,43 @@ def test_errors_and_unreachable_server(url: str, capsys: pytest.CaptureFixture[s
     assert "error:" in capsys.readouterr().err
     assert call(f"http://127.0.0.1:{free_port()}", "runs", "list")[0] == 2
     assert "not reachable" in capsys.readouterr().err
+
+
+@contextlib.contextmanager
+def stalling_server(answer: bytes) -> Iterator[str]:
+    """Accepts one connection, sends ``answer`` and then stays silent."""
+    done = threading.Event()
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+
+        def accept() -> None:
+            connection, _ = listener.accept()
+            with connection:
+                connection.sendall(answer)
+                done.wait(30)
+
+        thread = threading.Thread(target=accept, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+        finally:
+            done.set()
+            thread.join(10)
+
+
+STALLS = [b"", b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n{"]
+"""No answer at all, and an answer that stops in its body."""
+
+
+@pytest.mark.parametrize("answer", STALLS)
+def test_timeout_is_not_reported_as_unreachable(
+    answer: bytes, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli, "PROPOSAL_TIMEOUT_SECONDS", 0.2)
+    with stalling_server(answer) as url:
+        assert call(url, "runs", "propose", "some-run", "by simp") == (3, "")
+    err = capsys.readouterr().err
+    assert "no answer within 0.2 s" in err and "may still take effect" in err
+    assert "not reachable" not in err
 
 
 def test_url_comes_from_the_environment(url: str) -> None:

@@ -44,7 +44,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
-| F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `todo` | P1 | M2 |
+| F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 
 ## Features
 
@@ -373,12 +373,12 @@ Ist die Schreibwarteschlange voll, bremst der Bus die Schreiber, statt Entwürfe
 
 ### F-14.25 Zeitlimit der Clients für Beweisvorschläge
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.09
 - Quelle: ARCH §18.3. Angelegt am 2026-12-10 bei der Arbeit an F-00.14.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(cli): wait for the verdict on a proposal` auf `develop`. `Client.propose` in `cli.py` gilt für CLI und MCP-Server und wartet 360 s, also die 300 s der Prüfung und Zeit für Archiv und Events. `test_clients_wait_as_long_as_the_server_may_check` vergleicht beide Clients mit dem Limit des Servers. Nimmt der Server die Anfrage an und antwortet nicht rechtzeitig, meldet der Client `no answer within … s` mit dem Hinweis, dass sie noch wirksam werden kann, die CLI mit Exit-Code 3. `test_timeout_is_not_reported_as_unreachable` und `test_timeout_comes_back_as_its_own_tool_error` belegen das ohne Antwort und mit abgebrochenem Antworttext. Am 2026-12-10 gegen einen lokalen Server mit einem Testprüfer, der 35 s braucht: Die alte CLI brach nach 30,0 s mit `server not reachable` ab, die neue meldete nach 35,1 s `VERIFIED`. Die ganze Suite lief ohne externe Dienste mit 1956 passed und 124 skipped, im Arbeitsbaum lagen dabei auch die noch nicht committeten Änderungen zu F-00.12. ruff ohne Befund, mypy nur mit den 4 Fehlern aus F-00.13.
 
 Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` in `api/runs.py`). `mathlab runs propose` und das MCP-Werkzeug `propose_proof` warten nur 30 s (`TIMEOUT_SECONDS` in `cli.py`). Bei voll ausgelastetem Rechner meldete die CLI am 2026-12-10 `server not reachable: … timed out`. Der Server prüfte weiter und schrieb danach `proof.step.verified`. Der Aufrufer hält den Server für nicht erreichbar und reicht denselben Beweis womöglich erneut ein.
 
-- [ ] CLI und MCP-Server warten auf das Urteil mindestens so lange, wie der Server prüfen darf.
-- [ ] Ein Zeitlimit des Clients wird anders gemeldet als ein nicht erreichbarer Server.
+- [x] CLI und MCP-Server warten auf das Urteil mindestens so lange, wie der Server prüfen darf.
+- [x] Ein Zeitlimit des Clients wird anders gemeldet als ein nicht erreichbarer Server.

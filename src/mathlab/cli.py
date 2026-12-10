@@ -10,7 +10,8 @@ The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http:/
 ``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
 
 Exit codes: 0 success, 1 the server refused or failed the request, 2 usage error or the server
-cannot be reached.
+cannot be reached, 3 the server took the request but did not answer in time (F-14.25). After 3 the
+request may still take effect.
 """
 
 import argparse
@@ -31,6 +32,9 @@ REQUESTED_BY = "cli"
 TIMEOUT_SECONDS = 30.0
 SUITE_TIMEOUT_SECONDS = 24 * 3600.0
 """The golden suite answers only after the whole suite ran."""
+PROPOSAL_TIMEOUT_SECONDS = 360.0
+"""The server answers a proposal after the check, which may take
+``mathlab.api.runs.PROPOSAL_TIMEOUT_SECONDS``; the rest is for archiving and storing the verdict."""
 
 
 class ApiError(Exception):
@@ -42,7 +46,17 @@ class ApiError(Exception):
 
 
 class UnreachableError(Exception):
-    """No answer from the server."""
+    """No connection to the server, or it broke off."""
+
+
+class NoAnswerError(Exception):
+    """The server took the request but did not answer in time; it may still work on it."""
+
+    def __init__(self, url: str, timeout: float) -> None:
+        super().__init__(
+            f"no answer within {timeout:g} s: {url}. The request may still take effect; "
+            "check the state on the server before repeating it"
+        )
 
 
 class Client:
@@ -66,20 +80,33 @@ class Client:
                 parsed = {"message": raw.decode("utf-8", "replace")}
             raise ApiError(exc.code, parsed) from None
         except (urllib.error.URLError, OSError) as exc:
+            # urllib wraps a timeout while connecting in URLError; a bare one came afterwards.
+            if timeout is not None and isinstance(exc, TimeoutError):
+                raise NoAnswerError(self._base + path, timeout) from None
             raise UnreachableError(f"{self._base}: {getattr(exc, 'reason', exc)}") from None
 
+    def _request(self, method: str, path: str, body: object | None, timeout: float) -> bytes:
+        with self._open(method, path, body, timeout) as response:
+            try:
+                data: bytes = response.read()
+            except TimeoutError:
+                raise NoAnswerError(self._base + path, timeout) from None
+            return data
+
     def get(self, path: str) -> Any:
-        with self._open("GET", path, None, TIMEOUT_SECONDS) as response:
-            return json.load(response)
+        return json.loads(self._request("GET", path, None, TIMEOUT_SECONDS))
 
     def post(self, path: str, body: object, timeout: float = TIMEOUT_SECONDS) -> Any:
-        with self._open("POST", path, body, timeout) as response:
-            return json.load(response)
+        return json.loads(self._request("POST", path, body, timeout))
+
+    def propose(self, run_id: str, proof: str) -> Any:
+        """Propose ``proof`` for the run's target and wait for the checker's verdict."""
+        return self.post(
+            f"/runs/{run_id}/proposals", {"proof": proof}, timeout=PROPOSAL_TIMEOUT_SECONDS
+        )
 
     def download(self, path: str) -> bytes:
-        with self._open("GET", path, None, TIMEOUT_SECONDS) as response:
-            data: bytes = response.read()
-            return data
+        return self._request("GET", path, None, TIMEOUT_SECONDS)
 
     def stream(self, path: str) -> Iterator[dict[str, Any]]:
         """Events of an SSE stream as envelopes; keep-alive comments are skipped."""
@@ -296,7 +323,7 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         else:
             _print_result(res, out)
     elif action == "propose":
-        verdict = client.post(f"/runs/{args.run_id}/proposals", {"proof": args.proof})
+        verdict = client.propose(args.run_id, args.proof)
         emit(verdict, f"step {verdict['step_id']}: {verdict['status']}")
         return 0 if verdict["status"] == "VERIFIED" else 1
     elif action in ("pause", "resume", "stop"):
@@ -329,6 +356,9 @@ def main(
     except UnreachableError as exc:
         sys.stderr.write(f"error: server not reachable: {exc}\n")
         return 2
+    except NoAnswerError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return 3
 
 
 if __name__ == "__main__":  # pragma: no cover

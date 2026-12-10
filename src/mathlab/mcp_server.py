@@ -22,7 +22,14 @@ from collections.abc import Callable, Mapping
 from typing import Any, TextIO
 from uuid import UUID
 
-from mathlab.cli import API_URL_ENV, DEFAULT_URL, ApiError, Client, UnreachableError
+from mathlab.cli import (
+    API_URL_ENV,
+    DEFAULT_URL,
+    ApiError,
+    Client,
+    NoAnswerError,
+    UnreachableError,
+)
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_INFO = {"name": "mathlab", "version": "0.1.0"}
@@ -143,7 +150,7 @@ def _call(client: Client, name: str, args: dict[str, Any]) -> Any:
     if name == "read_events":
         after = args.get("after_sequence", 0)
         return client.get(f"/runs/{run_id}/events?after={after}")
-    return client.post(f"/runs/{run_id}/proposals", {"proof": args["proof"]})
+    return client.propose(run_id, args["proof"])
 
 
 def _text(value: Any, *, error: bool = False) -> dict[str, Any]:
@@ -182,6 +189,8 @@ def handle(message: Any, client: Client) -> dict[str, Any] | None:
             result = _text({"status": exc.status, **exc.body}, error=True)
         except UnreachableError as exc:
             result = _text(f"server not reachable: {exc}", error=True)
+        except NoAnswerError as exc:
+            result = _text(str(exc), error=True)
     else:
         return _error(id_, METHOD_NOT_FOUND, f"unknown method {method!r}")
     return {"jsonrpc": "2.0", "id": id_, "result": result}

@@ -7,19 +7,22 @@ the golden-suite tests: it accepts every proof except ``sorry``.
 import io
 import json
 import time
+import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
-from mathlab import mcp_server
+from mathlab import cli, mcp_server
 from mathlab.api import API_PREFIX, create_app
+from mathlab.api.runs import PROPOSAL_TIMEOUT_SECONDS
 from mathlab.cli import ApiError, Client
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from test_api_runs import ODD_SUM, system
-from test_cli import call, serve
+from test_cli import STALLS, call, serve, stalling_server
 
 
 @pytest.fixture
@@ -176,6 +179,39 @@ def test_cli_propose(url: str) -> None:
     assert code == 0 and text.strip().endswith("VERIFIED")
     code, text = call(url, "--json", "runs", "propose", run_id, "by sorry")
     assert code == 1 and json.loads(text)["status"] == "REJECTED"
+
+
+def test_clients_wait_as_long_as_the_server_may_check(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mcp = Session(url)
+    run_id = mcp.tool("start_run", golden_task_id=ODD_SUM)["run_id"]
+    mcp.finished(run_id)
+    waits: list[float] = []
+    urlopen = urllib.request.urlopen
+
+    def recording(request: Any, timeout: float) -> Any:
+        waits.append(timeout)
+        return urlopen(request, timeout=timeout)
+
+    monkeypatch.setattr(urllib.request, "urlopen", recording)
+    mcp.tool("propose_proof", run_id=run_id, proof="by omega")
+    assert call(url, "runs", "propose", run_id, "by omega")[0] == 0
+    assert len(waits) == 2 and min(waits) > PROPOSAL_TIMEOUT_SECONDS
+
+
+@pytest.mark.parametrize("answer", STALLS)
+def test_timeout_comes_back_as_its_own_tool_error(
+    answer: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "PROPOSAL_TIMEOUT_SECONDS", 0.2)
+    with stalling_server(answer) as stalled:
+        arguments = {"run_id": str(uuid4()), "proof": "by simp"}
+        params = {"name": "propose_proof", "arguments": arguments}
+        result = Session(stalled).send("tools/call", params)["result"]
+    text = result["content"][0]["text"]
+    assert result["isError"] is True and "no answer within 0.2 s" in text
+    assert "not reachable" not in text
 
 
 LEAN_PROBLEM = "theorem two_eq : (2 : Nat) = 1 + 1"
