@@ -1,6 +1,6 @@
 # E21 Knowledge and Experiment Laboratory UI
 
-- Status: `todo` · Meilenstein: M2, Ausbau M3 bis M5
+- Status: `in-progress` · Meilenstein: M2, Ausbau M3 bis M5
 - Quellen: ARCH §14.1, §14.2, §19 (Phase 5); UI §2.1, §2.2, §6, §11, §12, §13.1 bis §13.4, §20 (Stufe 2), §21 (Epic UI-08)
 - Abhängige Epics: E05, E10, E11, E12, E13, E15
 
@@ -22,7 +22,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
 | F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
-| F-21.03 | Symbolic Workspace | `ready` | P1 | M2 |
+| F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `ready` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
@@ -61,14 +61,14 @@ Vom Beweisknoten zum Lemma springen, verwendete und mögliche Premises hervorheb
 
 ### F-21.03 Symbolic Workspace
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.02, F-15.10, F-05.10, F-05.11
 - Quelle: UI §11.1, §21 (Epic UI-08, symbolische Umformungsanzeige)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(web): add symbolic workspace` auf `develop`. `web/src/symbolic.ts` faltet `symbolic.calculation.completed` und `symbolic.reconstruction.completed` je Run zu Rechnungen. Formal geprüft ist ein Ergebnis nur, wenn die Rekonstruktion derselben `evidence_id` `FORMALLY_VERIFIED`, Taktik und Prüfergebnis-ID nennt. Lean prüft die Gleichung aus Ausgangsausdruck und Ergebnis, deshalb bleiben die Schritte einer mehrstufigen Rechnung symbolisch. Nur ein einziger Schritt übernimmt den Status des Ergebnisses. `web/src/components/SymbolicWorkspace.tsx` zeigt Ausdruck, Schritte und Ergebnis in LaTeX (ohne LaTeX als Text), Quelle mit Version und Vertrauensstatus je Schritt sowie Variablen, Definitionsbereiche und Voraussetzungen. Die Status unterscheiden sich in Text, Zeichen, Linienart und Farbe. Die Ansicht ist der Tab „Symbolik“ der Seite Experiments, weil UI §2.1 die Symbolik dem Experiment Laboratory zuordnet und UI §2.2 keinen eigenen Navigationseintrag hat. Tests: `web/src/symbolic.test.tsx`, 14 Tests. Am 2026-12-10 liefen `pnpm format:check`, `pnpm typecheck`, `pnpm test` (48 Dateien, 505 Tests), `pnpm build` und `pnpm check-pins` ohne Fehler. Sichtprüfung des Builds in Chrome (dunkle Darstellung) mit Beispieldaten, nicht mit einem echten Run. Dabei fiel auf, dass der aktive Tab nicht markiert war, weil `--color-accent` nicht definiert ist. Für Tabs ist das behoben, die zweite Stelle ist F-19.12. Python unverändert.
 
 Ausdrücke in LaTeX, schrittweise Umformungen als Pipeline mit Zwischenergebnissen, Transformationsquelle (SymPy, SageMath, Lean oder eigener Algorithmus), sichtbare Variablentypen, Voraussetzungen und Definitionsbereiche.
 
-- [ ] Jeder Schritt zeigt Quelle und Vertrauensstatus, symbolisch und formal geprüft sind unterscheidbar.
+- [x] Jeder Schritt zeigt Quelle und Vertrauensstatus, symbolisch und formal geprüft sind unterscheidbar.
 
 ### F-21.04 Simulation Workspace
 

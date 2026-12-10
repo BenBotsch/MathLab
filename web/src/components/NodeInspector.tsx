@@ -1,12 +1,11 @@
-import katex from "katex";
-import "katex/dist/katex.min.css";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   getArtifactText,
   getRun,
   sendCommand,
   type EventEnvelope,
 } from "../api";
+import { Latex } from "./Latex";
 import { errorText } from "./RunHeader";
 import {
   alternatives,
@@ -32,29 +31,6 @@ import {
   type StepVerification,
 } from "../verification";
 import { useRunEvents } from "../useRunEvents";
-
-/**
- * LaTeX through KaTeX. Invalid LaTeX is shown as an error inside the formula instead of breaking
- * the inspector; KaTeX escapes the input, so no markup of the event reaches the page.
- */
-function Latex({ source }: { source: string }) {
-  const html = useMemo(
-    () =>
-      katex.renderToString(source, {
-        displayMode: true,
-        throwOnError: false,
-        trust: false,
-      }),
-    [source],
-  );
-  return (
-    <div
-      className="inspector-latex"
-      data-testid="inspector-latex"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
-}
 
 const GOAL_CHANGE: Record<DiffGoal["change"], { sign: string; label: string }> =
   {
@@ -603,7 +579,7 @@ export function NodeInspectorView({
             Keine LaTeX-Fassung für diesen Knoten, siehe Lean-Aussage.
           </p>
         ) : (
-          <Latex source={details.latex} />
+          <Latex source={details.latex} testId="inspector-latex" />
         )}
       </section>
       <section aria-label="Lean-Aussage">
