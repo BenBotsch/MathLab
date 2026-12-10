@@ -33,7 +33,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `in-progress` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `todo` | P1 | M2 |
-| F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `todo` | P1 | M2 |
+| F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 
 ## Features
 
@@ -259,14 +259,14 @@ Nach F-00.10 meldet `uv run mypy` auf `develop` (HEAD `41d80e7`, gelockte Versio
 
 ### F-00.14 Dauerhafter lokaler Betrieb mit Prüfer
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
-- Abhängigkeiten: F-00.04, F-14.23
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.04, F-14.14
 - Quelle: ARCH §3.2 (Portabilität). Angelegt am 2026-12-10 auf Meldung eines Konsumenten (Immobilien-Dashboard, RE-192).
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat: add a durable host database for mathlab-server` auf `develop`. `compose.host.yaml` startet PostgreSQL als eigenes Compose-Projekt mit eigenem Volume, Port nur auf `127.0.0.1` und Pflichtpasswort aus der ignorierten `.env`. Ohne Passwort bricht Compose ab. Am 2026-12-10 unter Windows 11 mit eigenem Projektnamen, Port 15435 und eigenem Datenverzeichnis belegt: `uv run mathlab-server` startete einen Run auf g01, und der Lean-Prüfer bestätigte den Vorschlag `by ring` (`proof.step.verified`). Ein Modell war absichtlich nicht verfügbar, der Run endete deshalb mit `FAILED`. Nach Beenden des Servers, `down` und `up` der Datenbank und Neustart des Servers waren Run-Detail und alle 11 Events bytegleich, ebenso die Events nach einem Neustart der Datenbank bei laufendem Server. Ein falsches Passwort wurde abgelehnt, und das Passwort stand in keinem Serverlog. Port 49700 aus einem reservierten Bereich scheiterte mit der dokumentierten Meldung. `tests/test_compose_host.py` (4 passed), ruff ohne Befund, mypy nur mit den 4 Fehlern aus F-00.13. Die ganze Suite lief ohne externe Dienste mit 1951 passed und 124 skipped, im Arbeitsbaum lagen dabei auch die noch nicht committeten Änderungen zu F-00.12. Nicht geprüft ist `mathlab-backup create` gegen diese Datenbank.
 
-Ein anderes Projekt nutzt MathLab lokal als Entwicklerwerkzeug über den MCP-Server. Runs mit Modell und Lean-Prüfer startet nur `uv run mathlab-server` auf dem Host (F-14.23), und der braucht `MATHLAB_DATABASE_URL`. Die Compose-Datenbank veröffentlicht keinen Port, und die Wegwerf-Datenbank aus `docs/README.md` verliert ihre Daten beim Beenden. Am 2026-12-09 war außerdem Port 55432 unter Windows in einem reservierten Portbereich und ließ sich nicht binden. Es fehlt ein dokumentierter Weg, den Server auf dem Host dauerhaft mit einer Datenbank zu betreiben, deren Daten einen Neustart überstehen.
+Ein anderes Projekt nutzt MathLab lokal als Entwicklerwerkzeug über den MCP-Server. Runs mit Modell und Lean-Prüfer startet nur `uv run mathlab-server` auf dem Host (F-14.14), und der braucht `MATHLAB_DATABASE_URL`. Die Compose-Datenbank veröffentlicht keinen Port, und die Wegwerf-Datenbank aus `docs/README.md` verliert ihre Daten beim Beenden. Am 2026-12-09 war außerdem Port 55432 unter Windows in einem reservierten Portbereich und ließ sich nicht binden. Es fehlt ein dokumentierter Weg, den Server auf dem Host dauerhaft mit einer Datenbank zu betreiben, deren Daten einen Neustart überstehen.
 
-- [ ] Ein dokumentierter Befehl startet eine dauerhafte Datenbank, die nur an `127.0.0.1` gebunden ist, ohne Passwort im Repository.
-- [ ] `uv run mathlab-server` auf dem Host startet damit, und ein Run bleibt nach Neustart von Datenbank und Server abrufbar.
-- [ ] Die Dokumentation nennt, wie ein unter Windows reservierter Port erkannt und ersetzt wird.
-- [ ] Der Ablauf ist unter Windows belegt.
+- [x] Ein dokumentierter Befehl startet eine dauerhafte Datenbank, die nur an `127.0.0.1` gebunden ist, ohne Passwort im Repository.
+- [x] `uv run mathlab-server` auf dem Host startet damit, und ein Run bleibt nach Neustart von Datenbank und Server abrufbar.
+- [x] Die Dokumentation nennt, wie ein unter Windows reservierter Port erkannt und ersetzt wird.
+- [x] Der Ablauf ist unter Windows belegt.

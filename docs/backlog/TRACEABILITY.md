@@ -88,7 +88,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §18 | Datenmodelle, Schnittstellen und Projektstruktur | keine | Oberabschnitt, siehe Unterabschnitte |
 | §18.1 | Kernentitäten | F-01.02, F-03.08, F-05.07 |  |
 | §18.2 | Schnittstellenbeispiele | F-01.04, F-14.01, F-23.01 |  |
-| §18.3 | Projektstruktur | F-00.01, F-00.02, F-14.09, F-14.14, F-14.21, F-15.01 |  |
+| §18.3 | Projektstruktur | F-00.01, F-00.02, F-14.09, F-14.14, F-14.21, F-14.25, F-15.01 |  |
 | §18.4 | Persistenz, Idempotenz und Konsistenz | F-01.03, F-02.04, F-04.04, F-04.09, F-04.15, F-04.16, F-10.02, F-10.03 |  |
 | §19 | Entwicklungsroadmap und Akzeptanzkriterien | F-06.03, F-07.04, F-07.12, F-08.05, F-10.06, F-10.08, F-10.09, F-10.12, F-11.01, F-11.04, F-11.10, F-11.13, F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-13.03, F-13.04, F-13.05, F-14.09, F-21.10, F-25.07, F-25.08, F-25.09, F-25.10 | Phasen, siehe Unterzeilen und ROADMAP.md |
 | §19 Phase 1 | Proof Engine MVP (grob 4–6 Wochen) | F-07.04, F-11.01, F-11.04, F-14.09 |  |

@@ -44,6 +44,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
+| F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `todo` | P1 | M2 |
 
 ## Features
 
@@ -369,3 +370,15 @@ Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den 
 Ist die Schreibwarteschlange voll, bremst der Bus die Schreiber, statt Entwürfe unbegrenzt zu puffern. Reihenfolge und Exactly-once-Persistenz bleiben erhalten.
 
 - [ ] Bei künstlich verzögertem Store bleibt die Zahl gepufferter Entwürfe unter der konfigurierten Grenze, und kein Event geht verloren oder wird doppelt gespeichert.
+
+### F-14.25 Zeitlimit der Clients für Beweisvorschläge
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.09
+- Quelle: ARCH §18.3. Angelegt am 2026-12-10 bei der Arbeit an F-00.14.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` in `api/runs.py`). `mathlab runs propose` und das MCP-Werkzeug `propose_proof` warten nur 30 s (`TIMEOUT_SECONDS` in `cli.py`). Bei voll ausgelastetem Rechner meldete die CLI am 2026-12-10 `server not reachable: … timed out`. Der Server prüfte weiter und schrieb danach `proof.step.verified`. Der Aufrufer hält den Server für nicht erreichbar und reicht denselben Beweis womöglich erneut ein.
+
+- [ ] CLI und MCP-Server warten auf das Urteil mindestens so lange, wie der Server prüfen darf.
+- [ ] Ein Zeitlimit des Clients wird anders gemeldet als ein nicht erreichbarer Server.

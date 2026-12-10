@@ -55,7 +55,7 @@ Diese Tests laufen nur, wenn die jeweilige Variable gesetzt ist.
 
 ## Starten
 
-`uv run mathlab-server` startet die API auf `127.0.0.1:8000` und braucht `MATHLAB_DATABASE_URL`. `cd web` und `pnpm run dev` startet die Oberfläche. `uv run mathlab --help` zeigt die Kommandozeile. Alle Variablen und Container beschreibt [docs/README.md](docs/README.md#entwicklung).
+`uv run mathlab-server` startet die API auf `127.0.0.1:8000` und braucht `MATHLAB_DATABASE_URL`. Eine dauerhafte Datenbank dafür richtet [Dauerhafter Betrieb auf dem Host](docs/README.md#dauerhafter-betrieb-auf-dem-host) ein. `cd web` und `pnpm run dev` startet die Oberfläche. `uv run mathlab --help` zeigt die Kommandozeile. Alle Variablen und Container beschreibt [docs/README.md](docs/README.md#entwicklung).
 
 ## Weiterlesen
 

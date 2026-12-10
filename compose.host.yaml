@@ -1,0 +1,32 @@
+# Durable database for `uv run mathlab-server` on the host (F-00.14).
+#   docker compose -f compose.host.yaml up -d --wait
+#
+# The setup, including the .env file, is described in docs/README.md ("Dauerhafter Betrieb auf
+# dem Host"). The port is published on 127.0.0.1 only. Unlike the database of compose.yaml it is
+# reachable from the host, so it requires a password, which comes from the gitignored .env.
+#
+# This is a project and a volume of its own: a server closes the active runs it finds at start
+# (F-14.13), so the host server must not share a database with the `backend` service.
+name: mathlab-host
+
+services:
+  db:
+    image: postgres:17.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mathlab
+      POSTGRES_DB: mathlab
+      # Applied only when the volume is created; see docs/README.md for a later change.
+      POSTGRES_PASSWORD: ${MATHLAB_DB_PASSWORD:?set MATHLAB_DB_PASSWORD in .env, see docs/README.md}
+    ports:
+      - "127.0.0.1:${MATHLAB_DB_PORT:-15432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during initialisation the server listens on the Unix socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mathlab"]
+      interval: 5s
+      retries: 12
+
+volumes:
+  db-data:

@@ -44,7 +44,7 @@ docker compose up -d --build
 
 `docker compose up -d --build` startet Datenbank und API. Die API ist vom Host unter `http://127.0.0.1:8000/api/v1` erreichbar, Artefakte und Verifikations-Cache liegen im Volume `backend-data` (F-14.21). Die Lean-Engine mit Mathlib baut `docker compose --profile engines build lean`. Der erste Build lädt den Mathlib-Cache von mehreren GB. Die Lean-Version steht in `lean/lean-toolchain`, die Mathlib-Version in `lean/lakefile.toml` und `lean/lake-manifest.json`. Die Datenbank gibt keinen Port zum Host frei. Der Beispielbeweis aus ARCH §15 liegt in `lean/MathlabLean/OddSum.lean`. Die Container-Tests laufen mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest uv run pytest tests/test_lean_engine.py`. Generierter Code läuft über `mathlab.sandbox.run_sandboxed` ohne Netzwerk und mit Ressourcenlimits; die Sandbox-Tests laufen mit `MATHLAB_TEST_SANDBOX_IMAGE=python:3.12-slim uv run pytest tests/test_sandbox.py`. Der SymPy-Adapter braucht das Image aus `docker compose --profile engines build sympy`; seine Tests laufen mit `MATHLAB_TEST_SYMPY_IMAGE=mathlab-sympy:latest uv run pytest tests/test_sympy_engine.py`. Der Model Adapter ruft Claude über die Claude-Code-CLI auf (ADR-0003). Der Test gegen die echte CLI läuft mit `MATHLAB_TEST_CLAUDE_CLI=<gepinnte CLI-Version> uv run pytest tests/test_model_adapter.py` und verbraucht einen kleinen Aufruf der Subscription. Mit beiden Variablen löst `tests/test_tactic_generator.py` die Golden-Aufgabe g01 mit dem echten Modell und prüft den Beweis in Lean.
 
-Die Tests des Event Store brauchen PostgreSQL und laufen nur, wenn `MATHLAB_TEST_DATABASE_URL` gesetzt ist. Eine Wegwerf-Datenbank startet `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.6-bookworm`, die Adresse ist dann `postgresql://postgres@127.0.0.1:55432/postgres`. Die Anwendung liest ihre Datenbank aus `MATHLAB_DATABASE_URL`.
+Die Tests des Event Store brauchen PostgreSQL und laufen nur, wenn `MATHLAB_TEST_DATABASE_URL` gesetzt ist. Eine Wegwerf-Datenbank startet `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.6-bookworm`, die Adresse ist dann `postgresql://postgres@127.0.0.1:55432/postgres`. Die Anwendung liest ihre Datenbank aus `MATHLAB_DATABASE_URL`. Eine Datenbank, die ihre Daten behält, beschreibt [Dauerhafter Betrieb auf dem Host](#dauerhafter-betrieb-auf-dem-host).
 
 Die API startet `uv run mathlab-server` mit uvicorn, dessen Version `uv.lock` festlegt. Der Server bindet standardmäßig nur an `127.0.0.1:8000`, andere Adressen setzen `--host` und `--port`. Er braucht `MATHLAB_DATABASE_URL` und legt Event- und Snapshot-Tabellen beim Start an. Artefakte liegen unter `MATHLAB_DATA_DIR/artifacts`. `uv run mathlab-backup create` sichert sie nach `D:/Sicherungen/MathLab` (anderes Ziel mit `--target`), bei gesetztem `MATHLAB_DATABASE_URL` zusammen mit einem Export aller Events. `uv run mathlab-backup restore <artifacts-…zip> <leeres Verzeichnis>` prüft Prüfsummen und Content-Hashes und stellt die Artefakte wieder her. Sicherungen werden in M1 nicht gelöscht. Die Runs bleiben über einen Neustart erhalten, weil Events, Snapshots und Artefakte dauerhaft gespeichert sind. Der Lean-Prüfer nutzt `MATHLAB_LEAN_IMAGE` (Standard `mathlab-lean:latest`). Mit `MATHLAB_OTEL_EXPORTER=console` gibt der Server OpenTelemetry-Spans als JSON auf stdout aus, ohne die Variable exportiert er keine. Spans gibt es für API-Anfragen (`http.request`), Toolaufrufe der Agenten (`tool.<name>`) und Lean-Prüfungen (`lean.check` mit Ergebnis und `proof_node_id`). Sie enthalten nur IDs, Namen und Zähler, keine Beweise oder Prompts (F-23.02). Der Server archiviert jeden Span zusätzlich unter `MATHLAB_DATA_DIR/spans/spans.jsonl`. `GET /api/v1/runs/{run_id}/attempts/{attempt_id}/spans` liefert die Spans eines Beweisversuchs, `GET /api/v1/runs/{run_id}/traces/{trace_id}` die Events und Spans einer Trace-ID (F-23.04). Das Archiv gehört nicht zur Sicherung, sein Verlust kostet keinen mathematischen Zustand. Optional meldet der Server jeden Modellaufruf als Generation an Langfuse, wenn `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` und `LANGFUSE_SECRET_KEY` gesetzt sind. Ohne diese Variablen läuft er ohne Langfuse, eine unvollständige Angabe bricht den Start ab. Prompt, Systemprompt und Antwort gehen nur mit, wenn `MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION` auf `PUBLIC` oder `INTERNAL` steht. Ohne Angabe gilt `CONFIDENTIAL`, dann gehen nur Modell, Versionen, Prompt-Hash und Tokens hinaus. Secret-Werte aus der Umgebung werden in jedem Text maskiert, und ein Exportfehler bricht keinen Modellaufruf ab (F-23.03). Prüfungen von Vorschlägen landen im Verifikations-Cache unter `MATHLAB_DATA_DIR/verification-cache`. Beim Start liest der Server Toolchain und Lake-Pakete aus `lean/lake-manifest.json`, prüft Einträge älterer Versionen erneut und schreibt den Bericht ins Log. Geänderte Urteile und gescheiterte Nachprüfungen erscheinen als Warnung (F-04.17). Der Cache gehört nicht zur Sicherung. Geht er verloren, wird nur erneut geprüft. Der Tactic Generator braucht `MATHLAB_CLAUDE_CLI_VERSION` und `MATHLAB_MODEL`. Fehlen diese beiden Variablen, beantwortet der Server Lesezugriffe weiterhin, lehnt aber den Start eines Runs mit `503` ab, bevor ein Event geschrieben wird. Runs, die beim Beenden des Servers noch liefen oder pausiert waren, beendet er beim nächsten Start mit einem eigenen `run.completed` (`FAILED`, `BACKEND_RESTART`). Fortgesetzt werden sie nicht, ein neuer Versuch ist ein neuer Run (F-14.13). Agenten, die dabei noch aktiv oder pausiert waren, erhalten vorher je ein eigenes `agent.status.changed` mit `CANCELLED` (F-14.22). Wirft ein Agent eines über die API gestarteten Runs eine Exception, protokolliert der Server sie mit Traceback, und der Run endet mit `FAILED` und `AGENT_FAILED`. Bricht der Orchestrator selbst ab, endet der Run mit `FAILED` und `INTERNAL_ERROR`, die Ursache steht im Log (F-14.17). Im Compose-Dienst `backend` gibt es weder Docker-Client noch Docker-Socket. Der Lean-Prüfer ist dort deshalb nicht verfügbar, ebenso die Claude-Code-CLI. Der Dienst beantwortet Lesezugriffe und den Live-Stream. Runs mit Modell und Prüfer startet weiterhin `uv run mathlab-server` auf dem Host (F-14.23).
 
@@ -53,6 +53,41 @@ Claude Code bedient MathLab lokal über den MCP-Server `uv run mathlab-mcp`, ein
 Die Kommandozeile `uv run mathlab` nutzt dieselbe API wie die Oberfläche (F-14.09). Die Serveradresse kommt aus `--url`, sonst aus `MATHLAB_API_URL`, sonst gilt `http://127.0.0.1:8000`. `runs start g08 --watch` startet einen Run und folgt seinem Live-Stream bis zum Ende. `runs result <id>` zeigt den Status und die verifizierten Schritte mit Taktik und Archivreferenz, `artifacts get <ref> -o datei` lädt ein Archiv herunter. Außerdem gibt es `runs list`, `show`, `watch`, `pause`, `resume`, `stop --yes` und `golden-suite`. Mit `--json` gibt die CLI die Antworten des Servers als JSON aus. Exit-Code 1 bedeutet, dass der Server die Anfrage abgelehnt hat oder sie fehlgeschlagen ist. Exit-Code 2 steht für einen Bedienfehler oder einen nicht erreichbaren Server.
 
 Die Weboberfläche liegt unter `web/` und startet mit `pnpm install` und `pnpm dev`. Prüfungen und Bedienung beschreibt [research-shell.md](reference/research-shell.md).
+
+### Dauerhafter Betrieb auf dem Host
+
+Runs mit Modell und Lean-Prüfer startet `uv run mathlab-server` auf dem Host. Die Datenbank dafür beschreibt `compose.host.yaml` (F-00.14). Sie ist nur unter `127.0.0.1` erreichbar, verlangt ein Passwort und behält ihre Daten im Volume `mathlab-host_db-data`. Nach einem Neustart von Docker startet sie wieder, außer sie wurde vorher gestoppt.
+
+Einmalig erzeugt `uv run python -c "import secrets; print(secrets.token_hex(24))"` ein Passwort. Es kommt in die Datei `.env` im Repository-Wurzelverzeichnis, die Git ignoriert:
+
+```text
+MATHLAB_DB_PASSWORD=<erzeugtes Passwort>
+MATHLAB_DB_PORT=15432
+MATHLAB_DATABASE_URL=postgresql://mathlab:${MATHLAB_DB_PASSWORD}@127.0.0.1:${MATHLAB_DB_PORT}/mathlab
+```
+
+Für Runs mit Modell gehören auch `MATHLAB_CLAUDE_CLI_VERSION` und `MATHLAB_MODEL` in diese Datei. Danach starten Datenbank und Server mit:
+
+```text
+docker compose -f compose.host.yaml up -d --wait
+uv run --env-file .env mathlab-server
+```
+
+Andere Befehle, die `MATHLAB_DATABASE_URL` lesen, brauchen ebenfalls `--env-file .env`, zum Beispiel `mathlab-backup create`. `docker compose -f compose.host.yaml down` beendet die Datenbank und behält die Daten. Mit `-v` löscht derselbe Befehl das Volume und damit alle Runs.
+
+Das Passwort gilt ab dem Anlegen des Volumes. Wer es später ändert, setzt es zuerst in der Datenbank mit `docker compose -f compose.host.yaml exec db psql -U mathlab -c "ALTER USER mathlab PASSWORD '<neu>'"` und danach in `.env`.
+
+Der Dienst `backend` aus `compose.yaml` nutzt eine eigene Datenbank. Beide Server dürfen sich keine teilen, weil jeder beim Start die Runs beendet, die er als aktiv vorfindet. Beide belegen außerdem Port 8000. Laufen sie gleichzeitig, bekommt der Server auf dem Host mit `--port` einen anderen.
+
+#### Reservierte Ports unter Windows
+
+Windows reserviert Portbereiche, zum Beispiel für Hyper-V, und die Bereiche können sich nach einem Neustart ändern. Liegt der Port in einem solchen Bereich, bricht der Start der Datenbank mit `ports are not available` und `An attempt was made to access a socket in a way forbidden by its access permissions` ab, obwohl kein Programm den Port belegt. Die reservierten Bereiche zeigt:
+
+```text
+netsh interface ipv4 show excludedportrange protocol=tcp
+```
+
+Dann bekommt `MATHLAB_DB_PORT` in `.env` einen Port außerhalb dieser Bereiche, und beide Startbefehle laufen erneut. Die Daten bleiben erhalten. Der Standard 15432 liegt unterhalb des dynamischen Portbereichs von Windows, der normalerweise bei 49152 beginnt und aus dem die meisten Reservierungen stammen. Für die Wegwerf-Datenbank der Tests auf Port 55432 gilt dasselbe, dort wird der Port im Befehl und in `MATHLAB_TEST_DATABASE_URL` ersetzt.
 
 ## Leseweg
 
