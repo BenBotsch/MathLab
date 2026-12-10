@@ -26,6 +26,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import (
     DEFAULT_LIMITS,
+    TOOLCHAIN,
     AxiomPolicy,
     CheckOutcome,
     LeanChecker,
@@ -33,12 +34,14 @@ from mathlab.engines.lean_check import (
     lean_source,
     response_from,
 )
+from mathlab.lemmas import LemmaTargets
 from mathlab.permissions import ROLE_PERMISSIONS
 from mathlab.reconstruction import (
     Reconstruction,
     UnsupportedExpressionError,
     identity_statement,
     reconstruct,
+    reconstruct_calculation,
     reconstruction_event,
     reconstruction_target,
     to_lean,
@@ -130,6 +133,16 @@ def test_identity_becomes_a_lean_goal_with_types_and_hypotheses() -> None:
         payload(operation="solve"),
         payload("sin(x)**2 + cos(x)**2", "1", "simplify"),
         payload(assumptions=(SymbolicAssumption(symbol="x", domain="matrix"),)),
+        # Lean would read these with another meaning (F-05.12).
+        payload("x**(1/3)", "x**(1/4)", "simplify"),
+        payload("x**(2 - 3)", "1", "simplify"),
+        payload("n/2", "n/2", "simplify", (SymbolicAssumption(symbol="n", domain="integer"),)),
+        payload("n - n - 1", "0", "simplify", (SymbolicAssumption(symbol="n", domain="natural"),)),
+        payload(assumptions=(SymbolicAssumption(symbol="x", domain="real", condition="1/2 > 0"),)),
+        payload(
+            assumptions=(SymbolicAssumption(symbol="x", domain="real", condition="x**(1/2) > 0"),)
+        ),
+        payload("x +", "x", "simplify"),
     ],
 )
 def test_no_identity_or_unsupported_expression_is_not_reconstructed(
@@ -137,6 +150,11 @@ def test_no_identity_or_unsupported_expression_is_not_reconstructed(
 ) -> None:
     with pytest.raises(UnsupportedExpressionError):
         identity_statement(data, "t")
+
+
+def test_identity_of_numbers_is_not_stated_over_the_naturals() -> None:
+    data = payload("2/4", "1/2", "simplify")
+    assert identity_statement(data, "t") == "theorem t : (2/4 : ℂ) = 1/2"
 
 
 def test_to_lean_rejects_injection() -> None:
@@ -267,3 +285,20 @@ def test_real_lean_reconstructs_a_sympy_expansion(tmp_path: Path) -> None:
     assert verified.level is EpistemicLevel.FORMALLY_VERIFIED
     refused = asyncio.run(reconstruct(wrong, checker, store, ctx(), created_at=NOW))
     assert refused.level is EpistemicLevel.SYMBOLICALLY_DERIVED
+
+
+@pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+def test_real_lean_decides_calculations_over_the_complex_numbers(tmp_path: Path) -> None:
+    """``1/2 = 1/3`` holds for natural division, so it must not be stated there (F-05.12)."""
+    assert IMAGE is not None
+    targets = LemmaTargets(TOOLCHAIN)
+    checker = LeanChecker(IMAGE, targets=targets.get)
+    store = FileSystemArtifactStore(tmp_path)
+    levels = []
+    for data in (payload(), payload("2/4", "1/2", "simplify"), payload("1/2", "1/3", "simplify")):
+        event = asyncio.run(
+            reconstruct_calculation(data, targets, checker, store, ctx(), created_at=NOW)
+        )
+        assert event is not None
+        levels.append(event.epistemic_level)
+    assert levels == ["FORMALLY_VERIFIED", "FORMALLY_VERIFIED", "SYMBOLICALLY_DERIVED"]

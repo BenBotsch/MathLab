@@ -68,6 +68,8 @@ from mathlab.core.event_types import (
     RunCompleted,
     RunCreated,
     RunFork,
+    SymbolicCalculationCompleted,
+    SymbolicReconstructionCompleted,
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.fidelity import FidelityError, FidelityItem
@@ -108,6 +110,7 @@ from mathlab.problem_targets import (
     review_statement,
 )
 from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
+from mathlab.reconstruction import reconstruct_calculation
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -122,6 +125,8 @@ PROPOSAL_AGENT = "claude-code"
 VERIFICATION_AGENT = "verification-backend"
 """Writer of the checker's verdict on a proposal."""
 PROPOSAL_TIMEOUT_SECONDS = 300.0
+RECONSTRUCTION_TIMEOUT_SECONDS = 300.0
+"""Limit per tactic; the run's own time limit applies as well."""
 DEFAULT_ENDED_RUNS = 1024
 """Ended runs whose target the launcher keeps, so proposals to them can still be checked."""
 
@@ -659,6 +664,7 @@ class RunLauncher:
             fail_run_on_agent_failure=True,  # a crashed agent fails the run (F-14.17)
             investigators=self._investigators,
             search_budget=search,
+            reconstruct=self._reconstruct,
         )
         self.controllers[run.id] = orchestrator
         try:
@@ -700,6 +706,23 @@ class RunLauncher:
             problem_id=target.problem_id,
             statement_id=target.id,
             golden_task_id="" if task is None else task.id,
+        )
+
+    async def _reconstruct(
+        self, calculation: SymbolicCalculationCompleted, trace_id: UUID
+    ) -> SymbolicReconstructionCompleted | None:
+        """Check the identity of a run's calculation in Lean, as its own lemma (F-05.12)."""
+        return await reconstruct_calculation(
+            calculation,
+            self._lemmas,
+            self._lemma_checker,
+            self._artifacts,
+            RequestContext(
+                trace_id=trace_id,
+                idempotency_key=f"reconstruct-{calculation.evidence_id}",
+                timeout_seconds=RECONSTRUCTION_TIMEOUT_SECONDS,
+            ),
+            created_at=self._clock(),
         )
 
     async def _execute(self, run_id: UUID, orchestrator: Orchestrator, start: AgentTask) -> object:

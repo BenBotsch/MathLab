@@ -31,7 +31,7 @@ Numerische Evidenz ist kein Beweis und hebt eine Aussage höchstens auf `NUMERIC
 | F-05.09 | ATP-Adapter für Vampire | `ready` | P2 | M6 |
 | F-05.10 | LaTeX-Form symbolischer Ergebnisse | `done` | P1 | M2 |
 | F-05.11 | Rekonstruktionsergebnis als Event | `done` | P1 | M2 |
-| F-05.12 | Rekonstruktion im Run auslösen | `ready` | P1 | M2 |
+| F-05.12 | Rekonstruktion im Run auslösen | `done` | P1 | M2 |
 
 ## Features
 
@@ -183,12 +183,12 @@ Forschungsadapter für prädikatenlogische Teilziele. Gefundene Beweise dienen a
 
 ### F-05.12 Rekonstruktion im Run auslösen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-05.11
 - Quelle: ARCH §13.2; UI §11.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Auslöser ist der Orchestrator (`orchestrator.py`, Parameter `reconstruct`). Schreibt ein Agent `symbolic.calculation.completed`, startet er die Rekonstruktion im Hintergrund und schreibt `symbolic.reconstruction.completed` selbst; keine Agentenrolle darf das. Rekonstruktionen laufen nacheinander, `run.completed` wartet auf sie, Laufzeitbudget und Stopp beenden sie. In der Pause startet keine, und kein Ergebnis wird geschrieben. Ein nicht verfügbarer Prüfer wird geloggt, erzeugt kein Ereignis und beendet den Run nicht. `RunLauncher` in `api/runs.py` verdrahtet `reconstruct_calculation` (`reconstruction.py`) mit den Lemma-Zielen und dem Verifikations-Cache. Die Identität erhält eine eigene `formal_statement_id`, damit das Ereignis nie die Zielaussage des Runs als geprüft ausweist; der Bezug zur Rechnung ist `evidence_id`. `identity_statement` lehnt jetzt Ausdrücke ab, die Lean anders liest als SymPy: Division mit ganzzahligen oder natürlichen Variablen, Subtraktion mit natürlichen, Division oder Subtraktion im Exponenten, Bedingungen ohne Variable. Reine Zahlenausdrücke stehen über ℂ. Tests: `tests/test_run_reconstruction.py` (API-Run mit Identität, unbewiesene Identität, fünf Rechnungen ohne Prüfung, Cache-Treffer im zweiten Run, Prüferausfall, Stopp, Laufzeit- und Modellbudget, Pause) und `tests/test_reconstruction.py`. Die API-Tests verwenden einen Testagenten und einen Fake-Prüfer, weil bis F-07.08 kein Agent symbolische Rechnungen schreibt. `ruff format`, `ruff check`, `mypy`, OpenAPI-Prüfung ohne Befund. `pytest` mit PostgreSQL: 2074 passed, 73 skipped. `test_run_reconstruction.py`, `test_reconstruction.py` und `test_orchestrator.py` mit `mathlab-lean:latest`: 50 passed, darunter `1/2 = 1/3` ohne `FORMALLY_VERIFIED`.
 
-`reconstruct` (F-04.10) und `reconstruction_event` (F-05.11) gibt es, aber kein Ablauf ruft sie auf. Nach einem `symbolic.calculation.completed` mit Identitätsoperation soll der Run die Rekonstruktion anstoßen und `symbolic.reconstruction.completed` anhängen, damit die UI den Prüfstand live zeigt. Beim Arbeiten an F-05.11 aufgefallen. Wer den Aufruf auslöst (Orchestrator, Workflow D oder eigener Dienst), ist bei der Umsetzung zu klären.
+`reconstruct` (F-04.10) und `reconstruction_event` (F-05.11) gibt es, aber kein Ablauf ruft sie auf. Nach einem `symbolic.calculation.completed` mit Identitätsoperation soll der Run die Rekonstruktion anstoßen und `symbolic.reconstruction.completed` anhängen, damit die UI den Prüfstand live zeigt. Beim Arbeiten an F-05.11 aufgefallen. Den Aufruf löst der Orchestrator aus, weil er jedes Agentenereignis des Runs schreibt und Budget, Pause und Ende kennt.
 
-- [ ] Eine symbolische Identität in einem Run führt ohne manuellen Schritt zu einem `symbolic.reconstruction.completed` im selben Run.
-- [ ] Eine Rechnung ohne Identität (`solve`, `evaluate`) oder außerhalb der übersetzten Teilmenge löst keine Prüfung aus und erzeugt kein falsches `FORMALLY_VERIFIED`.
+- [x] Eine symbolische Identität in einem Run führt ohne manuellen Schritt zu einem `symbolic.reconstruction.completed` im selben Run.
+- [x] Eine Rechnung ohne Identität (`solve`, `evaluate`) oder außerhalb der übersetzten Teilmenge löst keine Prüfung aus und erzeugt kein falsches `FORMALLY_VERIFIED`.

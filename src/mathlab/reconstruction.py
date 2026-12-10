@@ -13,6 +13,8 @@ The level stays ``SYMBOLICALLY_DERIVED`` when
 * an operation does not claim an identity (``solve``, ``evaluate``),
 * an expression lies outside the supported subset (arithmetic with ``+ - * / **``, numbers and
   variable names; functions such as ``sin`` are not translated),
+* Lean would read an expression differently: ``/`` with integer or natural variables, ``-`` with
+  natural ones, ``/`` or ``-`` inside an exponent, a condition without a variable (F-05.12),
 * no tactic gets through the checker.
 
 The Lean statement is derived mechanically from the recorded input, output and assumptions, so its
@@ -26,8 +28,12 @@ the expressions.
 
 ``reconstruction_event`` records the outcome as ``symbolic.reconstruction.completed`` (F-05.11),
 so a view can tell a formally verified symbolic result from one that is only symbolically derived.
+``reconstruct_calculation`` does all of this for one calculation; the orchestrator calls it for
+every ``symbolic.calculation.completed`` of a run (F-05.12).
 """
 
+import ast
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -54,6 +60,7 @@ from mathlab.engines.obligations import (
     check_obligation,
 )
 from mathlab.engines.verification_cache import CachedChecker
+from mathlab.lemmas import LemmaTargets
 from mathlab.storage.artifacts import ArtifactStore
 
 IDENTITY_OPERATIONS = frozenset({"simplify", "expand", "factor"})
@@ -65,6 +72,9 @@ TACTICS: tuple[str, ...] = ("by ring", "by ring_nf", "by field_simp; ring", "by 
 DOMAIN_TYPES = {"real": "ℝ", "integer": "ℤ", "natural": "ℕ", "rational": "ℚ", "complex": "ℂ"}
 DEFAULT_TYPE = "ℂ"
 IMPORTS = ("Mathlib",)
+IDENTITY_NAME = "sympy_identity"
+
+log = logging.getLogger(__name__)
 
 _ALLOWED = re.compile(r"^[A-Za-z0-9_+\-*/(). ]+$")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -100,12 +110,41 @@ def _variables(*expressions: str) -> list[str]:
     return list(seen)
 
 
+def _check_meaning(expression: str, domains: set[str]) -> None:
+    """Refuse an expression that Lean accepts with another meaning than SymPy's.
+
+    ``/`` rounds on ``ℕ`` and ``ℤ`` and ``-`` is cut off at 0 on ``ℕ``. Lean reads the numerals of
+    an exponent as ``ℕ``, so ``x**(1/3)`` would become ``x^0``.
+
+    Raises:
+        UnsupportedExpressionError: If the meaning would change or the expression is malformed.
+    """
+    try:
+        tree = ast.parse(expression.strip(), mode="eval")
+    except (SyntaxError, RecursionError) as error:
+        raise UnsupportedExpressionError(f"malformed expression {expression!r}") from error
+    nodes = list(ast.walk(tree))
+    if domains & {"natural", "integer"} and any(isinstance(n, ast.Div) for n in nodes):
+        raise UnsupportedExpressionError(f"division of integers in {expression!r}")
+    if "natural" in domains and any(isinstance(n, ast.Sub | ast.USub) for n in nodes):
+        raise UnsupportedExpressionError(f"subtraction of naturals in {expression!r}")
+    for node in nodes:
+        if (
+            isinstance(node, ast.BinOp)
+            and isinstance(node.op, ast.Pow)
+            and any(isinstance(n, ast.Div | ast.Sub) for n in ast.walk(node.right))
+        ):
+            raise UnsupportedExpressionError(f"unsupported exponent in {expression!r}")
+
+
 def _hypothesis(index: int, assumption: SymbolicAssumption) -> str:
     assert assumption.condition is not None
     match = _CONDITION.match(assumption.condition)
     if match is None:
         raise UnsupportedExpressionError(f"unsupported condition {assumption.condition!r}")
     left, op, right = match.groups()
+    if not _variables(left, right):  # Lean would read the numerals as naturals
+        raise UnsupportedExpressionError(f"condition without variable {assumption.condition!r}")
     return f"(h{index} : {to_lean(left)} {_RELATION[op]} {to_lean(right)})"
 
 
@@ -114,7 +153,7 @@ def identity_statement(payload: SymbolicCalculationCompleted, name: str) -> str:
 
     Raises:
         UnsupportedExpressionError: If an operation claims no identity or an expression or
-            condition is outside the supported subset.
+            condition is outside the supported subset or means something else in Lean.
     """
     operations = [s.operation for s in payload.steps] or [payload.operation]
     if any(op not in IDENTITY_OPERATIONS for op in operations):
@@ -130,6 +169,15 @@ def identity_statement(payload: SymbolicCalculationCompleted, name: str) -> str:
         binders.append(f"({variable} : {type_})")
     conditions = [a for a in payload.assumptions if a.condition]
     binders += [_hypothesis(i, a) for i, a in enumerate(conditions)]
+    sides = [payload.expression, payload.result]
+    for assumption in conditions:
+        match = _CONDITION.match(assumption.condition or "")
+        assert match is not None  # checked by _hypothesis
+        sides += [match[1], match[3]]
+    for side in sides:
+        _check_meaning(side, set(domains.values()))
+    if not _variables(lhs, rhs):
+        lhs = f"({lhs} : {DEFAULT_TYPE})"  # bare numerals would be naturals
     return f"theorem {name} {' '.join(binders)} : {lhs} = {rhs}".replace("  ", " ")
 
 
@@ -139,7 +187,7 @@ def reconstruction_target(
     problem_id: UUID,
     formal_statement_id: UUID,
     created_at: AwareDatetime,
-    name: str = "sympy_identity",
+    name: str = IDENTITY_NAME,
 ) -> ConfirmedStatement:
     """The confirmed Lean statement of the identity, bound to ``formal_statement_id``."""
     lean_code = identity_statement(payload, name)
@@ -211,6 +259,40 @@ async def reconstruct(
             )
             break
     return Reconstruction(target=target, attempts=tuple(attempts), level=level)
+
+
+async def reconstruct_calculation(
+    calculation: SymbolicCalculationCompleted,
+    targets: LemmaTargets,
+    checker: LeanChecker | CachedChecker,
+    store: ArtifactStore,
+    ctx: RequestContext,
+    *,
+    created_at: AwareDatetime,
+) -> SymbolicReconstructionCompleted | None:
+    """Reconstruct ``calculation`` if it claims a translatable identity (F-05.12).
+
+    The identity becomes its own statement in ``targets``, which ``checker`` must look up. The
+    event therefore never claims a level for the statement the calculation is evidence about,
+    e.g. the run's target; ``evidence_id`` links it to the calculation.
+
+    Returns:
+        The event payload; ``None``, without any check, if there is nothing to reconstruct or
+        the calculation has no evidence to refer to.
+
+    Raises:
+        EngineError: If the checker cannot decide; the calculation stays as it was.
+    """
+    if calculation.evidence_id is None:
+        return None
+    try:
+        lean_code = identity_statement(calculation, IDENTITY_NAME)
+    except UnsupportedExpressionError as error:
+        log.info("calculation %s not reconstructed: %s", calculation.evidence_id, error)
+        return None
+    target = targets.confirm(lean_code, IMPORTS, created_at)
+    outcome = await reconstruct(target, checker, store, ctx, created_at=created_at)
+    return reconstruction_event(calculation, outcome)
 
 
 def reconstruction_event(

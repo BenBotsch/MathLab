@@ -26,6 +26,12 @@ Stop criteria and final status:
   run continues, or ends ``FAILED`` when ``fail_run_on_agent_failure`` is set. Runs started over
   the API set it (F-14.17).
 
+A ``symbolic.calculation.completed`` of an agent triggers ``reconstruct`` without a further step
+(F-05.12). The orchestrator, not an agent, writes the resulting
+``symbolic.reconstruction.completed``. Reconstructions run one after the other, the run completes
+only after them, and they end with the run's budget or stop. While the run is paused none starts
+and no outcome is written. A failed one is logged; its calculation stays symbolic evidence.
+
 ``run.completed`` names the criterion that held first as ``stop_reason`` (F-08.04).
 """
 
@@ -65,6 +71,8 @@ from mathlab.core.event_types import (
     RunCompleted,
     RunPaused,
     RunResumed,
+    SymbolicCalculationCompleted,
+    SymbolicReconstructionCompleted,
     ToolGrantRecord,
     UsageRecorded,
 )
@@ -109,6 +117,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "human.escalation.requested",
         "human.escalation.resolved",
         "branch.prioritized",
+        "symbolic.reconstruction.completed",
         "run.created",
         "run.paused",
         "run.resumed",
@@ -116,6 +125,12 @@ ORCHESTRATOR_EVENTS = frozenset(
     }
 )
 """Event types only the orchestrator writes; agents use ``AgentContext.emit`` for the rest."""
+
+
+Reconstructor = Callable[
+    [SymbolicCalculationCompleted, UUID], Awaitable[SymbolicReconstructionCompleted | None]
+]
+"""Reconstructs a calculation under a trace id; ``None`` if it claims no translatable identity."""
 
 
 class EventSink(Protocol):
@@ -357,6 +372,8 @@ class AgentContext:
                 self.execution_id,
                 payload.verification_result_id,
             )
+        if isinstance(payload, SymbolicCalculationCompleted):
+            self._orchestrator._start_reconstruction(payload, proof_node_id)
 
     def record_usage(self, operation: str, **measured: float | int | str | None) -> None:
         """Write ``usage.recorded`` for one call of this agent (F-23.05).
@@ -463,6 +480,7 @@ class Orchestrator:
         reference_solution: str | None = None,
         investigators: Mapping[str, str] | None = None,
         search_budget: SearchBudgetController | None = None,
+        reconstruct: Reconstructor | None = None,
     ) -> None:
         if run.status is not RunStatus.RUNNING:
             raise ValueError(f"run is {run.status.name}, not RUNNING")
@@ -506,6 +524,9 @@ class Orchestrator:
         self._reference = reference_solution
         self._investigators = dict(investigators or {})
         self._search_budget = search_budget
+        self._reconstruct = reconstruct
+        self._reconstructions: set[asyncio.Task[None]] = set()
+        self._reconstructing = asyncio.Lock()
 
     # -- public control ---------------------------------------------------------------------
 
@@ -1001,7 +1022,7 @@ class Orchestrator:
             if self._resumed.is_set():
                 while self._queue:
                     self._launch(self._queue.popleft())
-            if not self._active and not self._queue:
+            if not self._active and not self._queue and not self._reconstructions:
                 self._finish(RunStatus.COMPLETED, StopReason.ALL_TASKS_DONE)
                 return
             self._wakeup.clear()
@@ -1106,6 +1127,47 @@ class Orchestrator:
             self._changed.set()
             self._wakeup.set()
 
+    def _start_reconstruction(
+        self, calculation: SymbolicCalculationCompleted, proof_node_id: UUID | None
+    ) -> None:
+        if self._reconstruct is None or self._final is not None:
+            return
+        handle = asyncio.create_task(
+            self._run_reconstruction(self._reconstruct, calculation, proof_node_id)
+        )
+        self._reconstructions.add(handle)
+
+        def done(task: asyncio.Task[None]) -> None:
+            self._reconstructions.discard(task)
+            self._wakeup.set()
+
+        handle.add_done_callback(done)
+
+    async def _run_reconstruction(
+        self,
+        reconstruct: Reconstructor,
+        calculation: SymbolicCalculationCompleted,
+        proof_node_id: UUID | None,
+    ) -> None:
+        async with self._reconstructing:
+            await self._resumed.wait()
+            if self._final is not None:
+                return
+            try:
+                payload = await reconstruct(calculation, self._trace_id)
+            except Exception:  # no verdict: the calculation stays symbolic evidence
+                log.exception(
+                    "reconstruction of calculation %s failed in run %s",
+                    calculation.evidence_id,
+                    self.run.id,
+                )
+                return
+            await self._resumed.wait()
+            if payload is not None:
+                self._emit(
+                    "symbolic.reconstruction.completed", payload, proof_node_id=proof_node_id
+                )
+
     async def _checkpoint(self, execution_id: UUID) -> None:
         if self._final is not None:
             raise AgentStoppedError
@@ -1120,7 +1182,7 @@ class Orchestrator:
                 raise AgentStoppedError
 
     async def _cancel_agents(self) -> None:
-        handles = [execution.handle for execution in self._active.values()]
+        handles = [e.handle for e in self._active.values()] + list(self._reconstructions)
         for handle in handles:
             handle.cancel()
         if handles:
@@ -1128,7 +1190,7 @@ class Orchestrator:
 
     async def _shutdown(self) -> None:
         self._resumed.set()  # release paused agents so they see the stop
-        handles = [execution.handle for execution in self._active.values()]
+        handles = [e.handle for e in self._active.values()] + list(self._reconstructions)
         if not handles:
             return
         _, pending = await asyncio.wait(handles, timeout=self.control_timeout)
