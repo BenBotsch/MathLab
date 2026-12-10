@@ -45,7 +45,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
-| F-14.26 | Gestarteter Run ist sofort abrufbar | `todo` | P1 | M2 |
+| F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 
 ## Features
 
@@ -386,12 +386,12 @@ Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` 
 
 ### F-14.26 Gestarteter Run ist sofort abrufbar
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.12, F-14.15
 - Quelle: UI §16.4. Angelegt am 2026-12-10 bei der Arbeit an F-00.12.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(api): answer a run start only after run.created is stored` auf `develop`. `RunLauncher.start` speichert `run.created` selbst, bevor der Orchestrator startet. Scheitert das, antwortet die API mit 503 `UNAVAILABLE`, kein Agent läuft, und der Start zählt nicht gegen die Benutzerquote. Das gilt auch für `POST /runs/{id}/fork`. `test_started_run_is_readable_at_once_although_the_store_is_slow` und `test_start_fails_without_a_run_when_run_created_cannot_be_stored` schlagen ohne die Korrektur fehl. Am 2026-12-10 lief die ganze Suite gegen `postgres:17.6-bookworm` mit 2012 passed und 70 skipped. ruff und mypy ohne Befund. Tests mit Lean-, Sandbox- und Engine-Images liefen nicht.
 
 `POST /runs` antwortet mit 202 und der `run_id`, während `run.created` noch in der Schreibwarteschlange steht. Ein Client, der den Run sofort liest, erhält unter Last 404. Die Antwort soll erst kommen, wenn `run.created` gespeichert ist.
 
-- [ ] Bei künstlich verzögertem Store liefert `GET /runs/{run_id}` direkt nach der Antwort auf `POST /runs` den Run.
-- [ ] Scheitert das Speichern von `run.created`, meldet `POST /runs` einen Fehler statt 202.
+- [x] Bei künstlich verzögertem Store liefert `GET /runs/{run_id}` direkt nach der Antwort auf `POST /runs` den Run.
+- [x] Scheitert das Speichern von `run.created`, meldet `POST /runs` einen Fehler statt 202.

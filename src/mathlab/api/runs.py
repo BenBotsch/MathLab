@@ -1,8 +1,10 @@
 """Starting runs and the golden suite (ARCH §18.3, §19; F-14.12).
 
 * ``POST /runs`` starts one attempt on a task of the golden list inside the server process and
-  answers ``202`` with the run id. The run executes in the background on the server's event
-  loop (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream`` shows
+  answers ``202`` with the run id once ``run.created`` is stored, so the run is readable at
+  once; if it cannot be stored, the answer is ``503`` and no run starts (F-14.26). The run
+  executes in the background on the server's event loop (ADR-0004). Its events
+  go through the research event bus, so ``/runs/{id}/stream`` shows
   them live and the read endpoints see them. While it executes, the run is registered as a
   controller of the ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it.
   When the run has ended, whatever its final status, the launcher calls ``on_run_end`` with the
@@ -240,7 +242,7 @@ class RunLauncher:
         self._user_quota = user_quota
         self._run_ids = run_ids
         self._created: dict[UUID, RunCreated] = {}
-        """``run.created`` of every run started here, before the deferred sink stores it."""
+        """``run.created`` of every run started here, also while it is being stored."""
         self.profiles = profiles
         """Store and name of the configured profile; the configuration endpoints use it."""
         self._bus = bus
@@ -407,7 +409,8 @@ class RunLauncher:
         ``started_by`` and checked against its user quota (F-24.10).
 
         Raises:
-            ApiError: ``FORBIDDEN`` if the start would exceed the user quota.
+            ApiError: ``FORBIDDEN`` if the start would exceed the user quota, ``UNAVAILABLE`` if
+                ``run.created`` cannot be stored; the run then does not start.
         """
         task = self._task(request.golden_task_id)
         target = confirm_task(task, self._clock())
@@ -480,12 +483,21 @@ class RunLauncher:
             agents,
             clock=self._clock,
             control_timeout=self._control_timeout,
-            created=created,
             fail_run_on_agent_failure=True,  # a crashed agent fails the run (F-14.17)
             investigators=self._investigators,
             search_budget=search,
         )
         self.controllers[run.id] = orchestrator
+        try:
+            # Event 1 of the run (F-14.18), stored before the answer and the first agent (F-14.26).
+            await self._publish(orchestrator, "run.created", created)
+        except BaseException as error:
+            del self.controllers[run.id], self._created[run.id], self._runs[run.id]
+            del self._targets[target.id]
+            if not isinstance(error, Exception):
+                raise
+            log.exception("could not store run.created of run %s", run.id)
+            raise ApiError(ErrorType.UNAVAILABLE, "the run could not be stored") from error
         running: asyncio.Task[object] = asyncio.create_task(
             self._execute(run.id, orchestrator, start)
         )
@@ -543,21 +555,25 @@ class RunLauncher:
                 final_status=RunStatus.FAILED, stop_reason=StopReason.INTERNAL_ERROR
             )
             try:
-                await self._bus.publish(
-                    EventDraft(
-                        event_id=uuid4(),
-                        timestamp=self._clock(),
-                        type="run.completed",
-                        schema_version=current_version("run.completed"),
-                        run_id=run_id,
-                        trace_id=orchestrator.trace_id,
-                        payload=completed.model_dump(mode="json"),
-                        problem_id=orchestrator.run.problem_id,
-                    )
-                )
+                await self._publish(orchestrator, "run.completed", completed)
             except Exception:
                 # The next server start closes the run with BACKEND_RESTART (F-14.13).
                 log.exception("could not store run.completed for crashed run %s", run_id)
+
+    async def _publish(self, orchestrator: Orchestrator, type_: str, payload: Payload) -> None:
+        """Write an event of the run itself and wait until it is stored."""
+        await self._bus.publish(
+            EventDraft(
+                event_id=uuid4(),
+                timestamp=self._clock(),
+                type=type_,
+                schema_version=current_version(type_),
+                run_id=orchestrator.run.id,
+                trace_id=orchestrator.trace_id,
+                payload=payload.model_dump(mode="json"),
+                problem_id=orchestrator.run.problem_id,
+            )
+        )
 
     async def close(self) -> None:
         """Cancel every executing run and wait until its events are stored (F-00.12).

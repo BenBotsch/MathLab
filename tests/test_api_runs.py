@@ -41,6 +41,7 @@ from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.tactic_generator import VERIFICATION_AGENT
+from mathlab.user_quota import UserQuota
 from test_api_control import MemoryStore
 from test_golden_suite import BUDGET, SorryRejecting, suite
 from test_tactic_generator import NOW
@@ -622,7 +623,7 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
     """F-14.15: a slow store write of the orchestrator does not stall the event loop."""
 
     async def scenario() -> None:
-        store = BlockingFirstWrite("run.created")
+        store = BlockingFirstWrite("agent.started")
         _, bus, runs, commands, read = system(tmp_path, store=store)
         app = create_app(read, bus, commands, runs, keepalive_seconds=0.01)
         live = bus.subscribe()
@@ -630,15 +631,18 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         run_id = started.run_id
         assert await asyncio.to_thread(store.writing.wait, 2)
 
-        stream = event_stream(run_id, 0, events=store, bus=bus, keepalive_seconds=0.01)
+        stream = event_stream(run_id, 1, events=store, bus=bus, keepalive_seconds=0.01)
         assert await asyncio.wait_for(anext(stream), 1) == ": keep-alive\n\n"
         await stream.aclose()
         assert await asyncio.wait_for(commands.state_version(run_id), 1) == 0
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             answer = await asyncio.wait_for(client.get(f"{API_PREFIX}/runs/{run_id}/events"), 1)
-        assert answer.status_code == 200 and answer.json() == []
-        assert store.events == []  # the delayed write is still pending
+        assert answer.status_code == 200
+        assert [e["type"] for e in answer.json()] == ["run.created"]
+        assert [e.type for e in store.events] == [
+            "run.created"
+        ]  # the delayed write is still pending
 
         store.release.set()
         await asyncio.wait_for(runs.wait(run_id), 5)
@@ -651,6 +655,64 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         assert stored[0].type == "run.created" and stored[-1].type == "run.completed"
 
     asyncio.run(scenario())
+
+
+def test_started_run_is_readable_at_once_although_the_store_is_slow(tmp_path: Path) -> None:
+    """F-14.26: ``POST /runs`` answers only after ``run.created`` is stored."""
+
+    async def scenario() -> None:
+        store = BlockingFirstWrite("run.created")
+        _, bus, runs, commands, read = system(tmp_path, store=store)
+        transport = httpx.ASGITransport(app=create_app(read, bus, commands, runs))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            post = asyncio.create_task(
+                client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+            )
+            assert await asyncio.to_thread(store.writing.wait, 2)
+            await asyncio.sleep(0.05)
+            assert not post.done()
+            store.release.set()
+            started = await asyncio.wait_for(post, 5)
+            assert started.status_code == 202
+            run_id = started.json()["run_id"]
+            detail = await client.get(f"{API_PREFIX}/runs/{run_id}")
+            assert detail.status_code == 200
+            assert detail.json()["created"]["title"] == ODD_SUM
+        await asyncio.wait_for(runs.wait(UUID(run_id)), 5)
+
+    asyncio.run(scenario())
+
+
+class FailingCreation(StoreWithRunIds):
+    """Store that cannot write ``run.created`` while ``down``."""
+
+    down = True
+
+    def append(self, d: EventDraft) -> EventEnvelope:
+        if self.down and d.type == "run.created":
+            raise OSError("secret database detail")
+        return super().append(d)
+
+
+def test_start_fails_without_a_run_when_run_created_cannot_be_stored(tmp_path: Path) -> None:
+    store = FailingCreation()
+    ended: list[UUID] = []
+    _, bus, runs, commands, read = system(
+        tmp_path,
+        store=store,
+        on_run_end=ended.append,
+        user_quota=lambda principal: UserQuota(max_runtime_seconds=300),
+    )
+    with TestClient(create_app(read, bus, commands, runs)) as client:
+        failed = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        assert failed.status_code == 503 and failed.json()["error"] == "UNAVAILABLE"
+        assert "secret" not in failed.text
+        assert store.events == [] and ended == []  # no agent ran
+        assert not (runs.controllers or runs._tasks or runs._runs or runs._targets)
+        store.down = False
+        # The failed start does not count against the user quota, which covers one run.
+        again = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        assert again.status_code == 202
 
 
 class Exploding:
@@ -702,8 +764,8 @@ def test_a_crashing_orchestrator_ends_the_run_failed_and_logs_the_cause(
     caplog.set_level(logging.ERROR, logger="mathlab.api.runs")
     store, read, run_id = run_to_end(tmp_path)
     events = store.read(run_id)
-    assert [e.type for e in events] == ["run.completed"]
-    assert events[0].payload == {"final_status": "FAILED", "stop_reason": "INTERNAL_ERROR"}
+    assert [e.type for e in events] == ["run.created", "run.completed"]
+    assert events[1].payload == {"final_status": "FAILED", "stop_reason": "INTERNAL_ERROR"}
     assert get_run(read, run_id).status.value == "FAILED"
     crashed = [r for r in caplog.records if r.getMessage() == f"run {run_id} crashed"]
     assert crashed and "orchestrator bug" in str(crashed[0].exc_info[1])  # type: ignore[index]

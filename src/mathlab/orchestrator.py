@@ -63,7 +63,6 @@ from mathlab.core.event_types import (
     ReferenceSolutionDenied,
     ResourceUsed,
     RunCompleted,
-    RunCreated,
     RunPaused,
     RunResumed,
     ToolGrantRecord,
@@ -461,7 +460,6 @@ class Orchestrator:
         trace_id: UUID | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         monotonic: Callable[[], float] = time.monotonic,
-        created: RunCreated | None = None,
         reference_solution: str | None = None,
         investigators: Mapping[str, str] | None = None,
         search_budget: SearchBudgetController | None = None,
@@ -505,7 +503,6 @@ class Orchestrator:
         self._gpu: float | None = None
         self._agent_usage: dict[UUID, dict[str, float]] = {}
         self._runtime: asyncio.Timeout | None = None
-        self._created = created
         self._reference = reference_solution
         self._investigators = dict(investigators or {})
         self._search_budget = search_budget
@@ -520,15 +517,13 @@ class Orchestrator:
     async def execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
         """Assign ``tasks`` and every handed-back task until a stop criterion holds.
 
-        ``created``, if given, is written first, so it is event 1 of the run (F-14.18). The
-        run's trace id is bound for the whole execution, so agent tasks and logs inherit it.
+        The run's trace id is bound for the whole execution, so agent tasks and logs inherit it.
+        ``run.created`` is stored by the caller before it executes the run (F-14.26).
         """
         with bound_trace(self._trace_id):
             return await self._execute(tasks)
 
     async def _execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
-        if self._created is not None:
-            self._emit("run.created", self._created)
         for task in tasks:
             self._enqueue(task)
         self._started = self._monotonic()

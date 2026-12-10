@@ -330,8 +330,7 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
                 "run_id"
             ]
             deadline = time.monotonic() + 30
-            # The start is answered before run.created is stored, so the first reads may be 404.
-            while client.get(f"{API_PREFIX}/runs/{run_id}").json().get("status") != "COMPLETED":
+            while client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] != "COMPLETED":
                 assert time.monotonic() < deadline, "run did not complete"
                 time.sleep(0.1)
             return {"run_id": run_id, "created": client.get(f"{API_PREFIX}/runs/{run_id}").json()}
