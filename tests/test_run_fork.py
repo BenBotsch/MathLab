@@ -133,8 +133,9 @@ def test_fork_shows_the_source_nodes_up_to_n_and_continues_its_search(tmp_path: 
         assert events_of(client, source) == before
 
         def graph(run: UUID) -> dict[str, Any]:
-            body: dict[str, Any] = client.get(f"{API_PREFIX}/runs/{run}/proof-graph").json()
-            return body["graph"]
+            r = client.get(f"{API_PREFIX}/runs/{run}/proof-graph")
+            body: dict[str, Any] = r.json()["graph"]
+            return body
 
         source_graph, fork_graph = graph(source), graph(fork)
         [root] = source_graph["nodes"]

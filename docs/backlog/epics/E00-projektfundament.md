@@ -32,7 +32,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `in-progress` | P1 | M2 |
-| F-00.13 | Erneute Mypy-Fehler in Testdateien | `todo` | P1 | M2 |
+| F-00.13 | Erneute Mypy-Fehler in Testdateien | `done` | P1 | M2 |
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 
 ## Features
@@ -248,14 +248,14 @@ Zwischenstand vom 2026-12-09: Jede Datenbankoperation der Stores öffnete eine e
 
 ### F-00.13 Erneute Mypy-Fehler in Testdateien
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: keine
 - Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-08 bei F-24.10.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `test: fix the strict type errors in test helpers` auf `develop`. `test_search_policy.py` wandelt den Zieltext in `str`, `test_post_run.py` prüft vor dem Mengenvergleich auf eine Liste, und `test_run_fork.py` annotiert den Graphen aus der Antwort. In `test_replay_marks.py` entfällt die Prüfung `assert mark`, die für eine Funktion immer wahr ist. Am 2026-12-10 in einem sauberen Worktree unter Windows 11: `uv run mypy` ohne Befund (293 Dateien), `ruff check` und `ruff format --check` ohne Befund, `pytest` mit PostgreSQL 2007 passed und 70 skipped. Die CI-Schritte nach den Tests (OpenAPI-Schema, Quellscan des Proof Gate, Schemakompatibilität gegen `e611bc2`) liefen ebenfalls ohne Befund.
 
 Nach F-00.10 meldet `uv run mypy` auf `develop` (HEAD `41d80e7`, gelockte Versionen, mypy 2.4.1, pydantic 2.14.4) wieder 4 Fehler: `tests/test_replay_marks.py:93` (truthy-function), `tests/test_search_policy.py:91` (misc), `tests/test_post_run.py:85` (arg-type) und `tests/test_run_fork.py:137` (no-any-return). Sie betreffen nur Testhilfen.
 
-- [ ] `uv run mypy` läuft ohne Befund.
+- [x] `uv run mypy` läuft ohne Befund.
 
 ### F-00.14 Dauerhafter lokaler Betrieb mit Prüfer
 

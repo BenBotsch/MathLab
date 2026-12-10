@@ -83,7 +83,7 @@ def test_ranking_is_the_order_of_repeated_picks(strategy: Strategy) -> None:
 def chosen_goals(log: Log) -> list[str]:
     """Goal texts in the order they were expanded, independent of the node ids."""
     texts = {
-        e.payload["proof_node_id"]: e.payload["goal"]
+        e.payload["proof_node_id"]: str(e.payload["goal"])
         for e in log.events
         if e.type == "proof.goal.created"
     }

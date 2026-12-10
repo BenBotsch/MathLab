@@ -82,7 +82,9 @@ def test_failed_ingestion_is_recorded_and_the_other_steps_still_run(
     assert [r.message for r in caplog.records] == ["knowledge ingestion failed"]
     [recorded] = events.of_type(POSTPROCESSED)
     assert recorded.payload["knowledge_failed"] is True
-    assert set(recorded.payload["replay_marked"]) == {str(proved), str(failed)}
+    marked = recorded.payload["replay_marked"]
+    assert isinstance(marked, list)
+    assert set(marked) == {str(proved), str(failed)}
 
 
 def test_an_unknown_run_is_not_post_processed() -> None:

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 import mathlab.replay_marks as replay_marks_module
 from mathlab.core.status import VerificationStatus
-from mathlab.replay_marks import MARKED, MARKER, mark, replay_marks, sft_examples
+from mathlab.replay_marks import MARKED, MARKER, replay_marks, sft_examples
 from mathlab.testing.events import Log, attempt_finished, attempt_started, sample_setup
 
 
@@ -90,7 +90,6 @@ def test_unclassified_problem_keeps_an_open_problem_class() -> None:
     attempt(log, uuid4())
     (only,) = replay_marks(log.events)
     assert only.problem_class is None
-    assert mark  # public for Workflow D
 
 
 def test_marking_touches_no_model_weights() -> None:
