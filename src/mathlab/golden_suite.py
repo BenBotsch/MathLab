@@ -39,6 +39,7 @@ from mathlab.core.event_types import validate_payload
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.verification_cache import CachedChecker
 from mathlab.environment import EnvironmentInfo
 from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
@@ -135,7 +136,7 @@ def run_suite(
     tasks: Sequence[GoldenTask],
     targets: Callable[[GoldenTask], ConfirmedStatement],
     model: Callable[[GoldenTask], ModelAdapter],
-    checker: LeanChecker,
+    checker: LeanChecker | CachedChecker,
     store: ArtifactStore,
     *,
     budget: AttemptBudget,
@@ -212,7 +213,7 @@ def prepare_run(
     task_label: str,
     target: ConfirmedStatement,
     model: ModelAdapter,
-    checker: LeanChecker,
+    checker: LeanChecker | CachedChecker,
     store: ArtifactStore,
     budget: AttemptBudget,
     model_name: str,
@@ -220,7 +221,7 @@ def prepare_run(
     clock: Callable[[], datetime],
     search: SearchBudgetController | None = None,
     environment: EnvironmentInfo | None = None,
-    lemmas: tuple[LemmaTargets, LeanChecker] | None = None,
+    lemmas: tuple[LemmaTargets, LeanChecker | CachedChecker] | None = None,
     parallel: ParallelConfig | None = None,
     fork: ForkState | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
@@ -304,7 +305,7 @@ def _sample(
     task: GoldenTask,
     target: ConfirmedStatement,
     model: ModelAdapter,
-    checker: LeanChecker,
+    checker: LeanChecker | CachedChecker,
     store: ArtifactStore,
     budget: AttemptBudget,
     model_name: str,

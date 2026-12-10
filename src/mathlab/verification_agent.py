@@ -20,7 +20,9 @@ Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_s
 
 With ``lemma_checker`` a ``LEMMA`` obligation is checked by that checker, which knows only the
 lemma targets of ``mathlab.lemmas.LemmaTargets``; a ``STEP`` obligation always uses ``checker``
-(F-08.14). So neither checker can verify a statement of the other kind.
+(F-08.14). So neither checker can verify a statement of the other kind, also when both share a
+verification cache (F-04.18). With a cache, a proof the search already checked is recorded with
+that archived result instead of a second Lean run.
 """
 
 from collections.abc import Callable
@@ -40,6 +42,7 @@ from mathlab.engines.obligations import (
     check_obligation,
     completed_proof,
 )
+from mathlab.engines.verification_cache import CachedChecker
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.storage.artifacts import ArtifactStore
@@ -70,11 +73,11 @@ class VerificationAgent:
 
     def __init__(
         self,
-        checker: LeanChecker,
+        checker: LeanChecker | CachedChecker,
         store: ArtifactStore,
         *,
         repair_agent: str | None = None,
-        lemma_checker: LeanChecker | None = None,
+        lemma_checker: LeanChecker | CachedChecker | None = None,
         timeout_seconds: float = 300.0,
         environment_fingerprint: str | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

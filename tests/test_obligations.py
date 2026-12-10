@@ -95,6 +95,9 @@ class FakeChecker(LeanChecker):
         super().__init__("unused")
         self.stdout, self.exit_code, self.error = stdout, exit_code, error
 
+    def matches_target(self, request: VerifyRequest) -> bool:
+        return True  # like check_outcome, which accepts every statement
+
     async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         if self.error is not None:
             raise self.error

@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -37,7 +37,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.15 | Revalidierungslauf nach Versionswechsel | `done` | P1 | M2 |
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
-| F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `ready` | P1 | M2 |
+| F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `done` | P1 | M2 |
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 
 ## Features
@@ -252,15 +252,15 @@ F-04.09 markiert betroffene Cache-Einträge nur, wenn `mark_revalidation` aufger
 
 ### F-04.18 Verifikations-Cache in der Beweissuche der Runs
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.17
 - Quelle: ARCH §18.4; ARCH §7.2 (Schritt 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(verification): use the verification cache in the proof search` auf `develop`. `CachedChecker` erfüllt jetzt `VerificationEngine` (`info`, `verify`). `RunLauncher` legt denselben Cache mit denselben `Dependencies` vor die Prüfer für Beweissuche, Hilfslemmata, Vorschläge und Golden Suite. Ein Treffer gilt nur, wenn der gefragte Prüfer das Ziel selbst kennt (`LeanChecker.matches_target`). Ein als Lemma geprüfter Beweis kann deshalb nicht über den gemeinsamen Cache als Beweis der Zielaussage gelten. Ein Treffer schreibt keine CPU-Zeit. Scheitert das Schreiben eines Eintrags, bleibt das Urteil gültig, und das Log enthält eine Warnung. Auch im selben Run entfällt der zweite Lean-Lauf: Der Verification Agent hält das archivierte Ergebnis der Suche fest. Die Laufzeit der Golden Suite über die API hängt damit vom Füllstand des Caches ab, die Suite über die Kommandozeile prüft weiter ohne Cache. Tests: `tests/test_verification_cache.py`, `tests/test_api_runs.py`. Am 2026-12-10 gelaufen: `ruff check`, `ruff format --check`, `mypy` und OpenAPI `--check` ohne Befund, `pytest` mit PostgreSQL 2047 passed, 72 skipped. Mit `mathlab-lean:latest` liefen die ausgewählten Cache- und Lean-Tests aus fünf Testdateien: 24 passed. Die übrigen Tests mit Werkzeug-Images liefen nicht.
 
-Seit F-04.17 nutzt der Server den Verifikations-Cache nur für Vorschläge über `POST /runs/{id}/proposals`. Die Beweissuche eines Runs (Tactic Generator, Lemma-Prüfer, Golden Suite) prüft weiter mit dem `LeanChecker` ohne Cache. Sie soll denselben Cache und dieselben `Dependencies` nutzen.
+Seit F-04.17 nutzte der Server den Verifikations-Cache nur für Vorschläge über `POST /runs/{id}/proposals`. Die Beweissuche eines Runs (Tactic Generator, Lemma-Prüfer, Golden Suite) prüfte weiter mit dem `LeanChecker` ohne Cache. Sie soll denselben Cache und dieselben `Dependencies` nutzen.
 
-- [ ] Ein in einem Run schon geprüfter Beweis wird in einem späteren Run ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
-- [ ] Ein zur Revalidierung markierter Eintrag führt in der Beweissuche zu einer neuen Prüfung.
+- [x] Ein in einem Run schon geprüfter Beweis wird in einem späteren Run ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
+- [x] Ein zur Revalidierung markierter Eintrag führt in der Beweissuche zu einer neuen Prüfung.
 
 ### F-04.19 `proof.completed` nach vollständigem Beweis
 

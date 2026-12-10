@@ -18,7 +18,12 @@ never served, even if the old dependencies come back, until it is checked again.
 
 Only completed checks are cached, both accepted and rejected; goal mismatches, exceeded limits and
 an unavailable checker raise and leave nothing behind. A hit is verified against the archive, so
-a cache entry whose artifacts are missing or changed is treated as a miss.
+a cache entry whose artifacts are missing or changed is treated as a miss. It also needs the goal
+match of the checker that was asked: checkers with different targets can share one cache, and a
+proof checked as a lemma is not served to a checker that does not know that statement (F-04.18).
+
+``CachedChecker`` is a ``VerificationEngine``, so the proof search of a run uses the cache through
+``verify`` like any other checker.
 
 Entries live as one JSON file per key under the cache root and are written atomically. The cache
 holds derived data only: the archived artifacts stay authoritative, and deleting the cache loses
@@ -27,19 +32,23 @@ nothing but time.
 
 import hashlib
 import json
+import logging
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
-from mathlab.core.contracts import RequestContext, VerifyRequest
+from mathlab.core.contracts import EngineInfo, RequestContext, VerifyRequest, VerifyResponse
 from mathlab.core.entities import VerificationResult
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker, ProtectionLevel
 from mathlab.engines.verification_archive import archive_check, load_manifest
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
+
+logger = logging.getLogger(__name__)
 
 CACHE_SCHEME_VERSION = 3
 """2: the key also covers ``lean_code``, so an equivalent form never hits the target's entry.
@@ -198,6 +207,8 @@ class CachedCheck(BaseModel):
     result: VerificationResult
     hit: bool
     key: str
+    cpu_seconds: float | None = None
+    """Measured CPU time of this check; ``None`` for a hit, which runs no Lean."""
 
 
 class CachedChecker:
@@ -209,11 +220,18 @@ class CachedChecker:
         store: ArtifactStore,
         cache: VerificationCache,
         dependencies: Dependencies,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        self._clock = clock
         self._checker = checker
         self._store = store
         self._cache = cache
         self._dependencies = dependencies
+
+    @property
+    def info(self) -> EngineInfo:
+        return self._checker.info
 
     @property
     def cache(self) -> VerificationCache:
@@ -237,6 +255,20 @@ class CachedChecker:
             protection=self._checker.protection,
         )
 
+    async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
+        """``check`` as a ``VerificationEngine``; a new result is archived without an attempt."""
+        checked = await self.check(request, ctx, result_id=uuid4(), created_at=self._clock())
+        result = checked.result
+        return VerifyResponse(
+            checker=result.checker,
+            checker_version=result.checker_version,
+            valid_steps=result.valid_steps,
+            invalid_steps=result.invalid_steps,
+            unresolved_goals=result.unresolved_goals,
+            messages=result.messages,
+            cpu_seconds=checked.cpu_seconds,
+        )
+
     async def check(
         self,
         request: VerifyRequest,
@@ -250,6 +282,8 @@ class CachedChecker:
         """Answer from the cache if possible, else check, archive and cache.
 
         A hit returns the archived result of the earlier check, with its own ID and attempt.
+        A request the checker would refuse as a goal mismatch is never a hit. If the entry cannot
+        be written, the verdict still stands and the next check runs Lean again.
 
         Raises:
             EngineFailureError, EngineTimeoutError, EngineUnavailableError: From the checker;
@@ -257,7 +291,11 @@ class CachedChecker:
         """
         key = self.key(request)
         entry = self._cache.get(key)
-        if entry is not None and self._archived(entry.result):
+        if (
+            entry is not None
+            and self._checker.matches_target(request)
+            and self._archived(entry.result)
+        ):
             return CachedCheck(result=entry.result, hit=True, key=key)
         outcome = await self._checker.check_outcome(request, ctx)
         result = archive_check(
@@ -268,16 +306,21 @@ class CachedChecker:
             attempt_id=attempt_id,
             environment_fingerprint=environment_fingerprint,
         )
-        self._cache.put(
-            CacheEntry(
-                key=key,
-                statement_hash=request.statement_hash,
-                dependencies=self._dependencies,
-                result=result,
-                request=request,
-            )
+        entry = CacheEntry(
+            key=key,
+            statement_hash=request.statement_hash,
+            dependencies=self._dependencies,
+            result=result,
+            request=request,
         )
-        return CachedCheck(result=result, hit=False, key=key)
+        try:
+            self._cache.put(entry)
+        except OSError as error:
+            # E.g. on Windows while another thread reads the same entry.
+            logger.warning("verification cache entry %s not written: %s", key, error)
+        return CachedCheck(
+            result=result, hit=False, key=key, cpu_seconds=outcome.response.cpu_seconds
+        )
 
     def _archived(self, result: VerificationResult) -> bool:
         try:

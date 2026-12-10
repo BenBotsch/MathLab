@@ -322,14 +322,17 @@ class RunLauncher:
         )
         self._control_timeout = control_timeout
         self._targets: dict[UUID, ConfirmedStatement] = {}
-        self._checker = checker(self._targets.get)
+
+        def cached(targets: TargetLookup) -> LeanChecker | CachedChecker:
+            plain = checker(targets)
+            return plain if cache is None else CachedChecker(plain, artifacts, *cache, clock=clock)
+
+        # Search, lemmas, proposals and the golden suite share one cache (F-04.17, F-04.18).
+        self._checker_factory = cached
+        self._checker = cached(self._targets.get)
         # Lemma obligations get their own checker that knows only lemma targets (F-08.14).
         self._lemmas = LemmaTargets(TOOLCHAIN)
-        self._lemma_checker = checker(self._lemmas.get)
-        self._checker_factory = checker
-        self._proposal_checker: LeanChecker | CachedChecker = (
-            self._checker if cache is None else CachedChecker(self._checker, artifacts, *cache)
-        )
+        self._lemma_checker = cached(self._lemmas.get)
         self._model = model
         self._artifacts = artifacts
         self._model_name = model_name
@@ -808,7 +811,7 @@ class RunLauncher:
         )
         try:
             outcome = await check_obligation(
-                self._proposal_checker,
+                self._checker,
                 self._artifacts,
                 obligation,
                 RequestContext(

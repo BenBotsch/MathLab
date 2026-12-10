@@ -16,12 +16,13 @@ Configuration:
 
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
-Verification cache (F-04.17): checks of proposals are cached in ``<data dir>/verification-cache``
-under the toolchain and the Lake package revisions of ``lean/lake-manifest.json``. At start the
-server reads these dependencies and calls ``revalidate`` (F-04.15) before it serves: entries
-checked under other versions are marked and checked again, and the report goes to the log, a
-changed verdict or a failed recheck as a warning. Without a readable manifest the cache is off.
-If the checker is unavailable the server still starts and the entries stay due for the next start.
+Verification cache (F-04.17, F-04.18): checks of proposals, of the proof search and its lemmas and
+of the golden suite are cached in ``<data dir>/verification-cache`` under the toolchain and the
+Lake package revisions of ``lean/lake-manifest.json``. At start the server reads these dependencies
+and calls ``revalidate`` (F-04.15) before it serves: entries checked under other versions are
+marked and checked again, and the report goes to the log, a changed verdict or a failed recheck as
+a warning. Without a readable manifest the cache is off. If the checker is unavailable the server
+still starts and the entries stay due for the next start.
 """
 
 import argparse

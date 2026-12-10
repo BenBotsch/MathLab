@@ -652,6 +652,16 @@ class LeanChecker:
             current.set_attribute("lean.unresolved_goals", response.unresolved_goals)
             return outcome
 
+    def matches_target(self, request: VerifyRequest) -> bool:
+        """Whether ``request`` asks for a target, or an archived form of it, this checker knows.
+
+        ``check_outcome`` refuses every other request. The verification cache asks before it
+        serves a stored result, so a hit passes the same goal match as a Lean run (F-04.18).
+        """
+        target = None if self._targets is None else self._targets(request.statement_id)
+        mismatches = goal_mismatches(request, target)
+        return not mismatches or self._form_for(request, target, mismatches) is not None
+
     def _run(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         target = None if self._targets is None else self._targets(request.statement_id)
         mismatches = goal_mismatches(request, target)

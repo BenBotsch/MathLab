@@ -29,7 +29,7 @@ from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProofNodeAssessed, validate_payload
 from mathlab.core.provenance import VersionContext
-from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
@@ -621,8 +621,83 @@ def test_a_repeated_proposal_is_answered_from_the_verification_cache(tmp_path: P
         ]
     assert [v["status"] for v in verdicts] == ["VERIFIED", "VERIFIED"]
     assert checker.calls == before + 1  # the second proposal ran no Lean check
-    [entry] = cache.entries()
-    assert entry.dependencies == deps
+    assert all(entry.dependencies == deps for entry in cache.entries())
+
+
+def search_with_cache(
+    tmp_path: Path, cache: VerificationCache, deps: Dependencies
+) -> tuple[int, list[EventEnvelope]]:
+    """Lean runs and events of one odd sum run in a new launcher, as after a server restart."""
+    checker = CountingSorryRejecting()
+    store, bus, runs, commands, backend = system(tmp_path, checker=checker, cache=(cache, deps))
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        run_id = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()[
+            "run_id"
+        ]
+        assert client.portal is not None
+        client.portal.call(runs.wait, UUID(run_id))
+    return checker.calls, store.read(UUID(run_id))
+
+
+def verified_result(log: list[EventEnvelope]) -> JsonValue:
+    [event] = [e for e in log if e.type == "proof.step.verified"]
+    return event.payload["verification_result_id"]
+
+
+def test_proof_search_is_answered_from_the_cache_of_an_earlier_run(tmp_path: Path) -> None:
+    deps = Dependencies(toolchain="leanprover/lean4:v4.36.0", packages={"mathlib": "a" * 40})
+    cache = VerificationCache(tmp_path / "cache")
+    calls, first = search_with_cache(tmp_path, cache, deps)
+    assert calls == len(list(cache.entries())) > 0  # recording the proof ran no second check
+    again, second = search_with_cache(tmp_path, cache, deps)
+    assert again == 0
+    assert final_status(second) == final_status(first) == ["COMPLETED"]
+    assert verified_result(second) == verified_result(first)
+    assert verified_result(first) in {str(e.result.id) for e in cache.entries()}
+
+
+def test_proof_search_checks_an_entry_marked_for_revalidation_again(tmp_path: Path) -> None:
+    deps = Dependencies(toolchain="leanprover/lean4:v4.36.0", packages={"mathlib": "a" * 40})
+    cache = VerificationCache(tmp_path / "cache")
+    calls, first = search_with_cache(tmp_path, cache, deps)
+    marked = cache.mark_revalidation(deps.model_copy(update={"packages": {"mathlib": "c" * 40}}))
+    assert len(marked) == calls
+    again, second = search_with_cache(tmp_path, cache, deps)
+    assert again == calls
+    assert verified_result(second) != verified_result(first)
+    assert cache.revalidation_due() == []
+
+
+@pytest.mark.skipif(LEAN_IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+def test_real_lean_proof_is_served_to_a_later_run(tmp_path: Path) -> None:
+    """The goal match of the real checker accepts the hit for the later run's own target."""
+    deps = Dependencies(toolchain=TOOLCHAIN, packages={"mathlib": "a" * 40})
+    cache = VerificationCache(tmp_path / "cache")
+    logs = []
+    for _ in range(2):
+        store, bus, runs, commands, backend = system(
+            tmp_path, lean_image=LEAN_IMAGE, cache=(cache, deps)
+        )
+        with TestClient(create_app(backend, bus, commands, runs)) as client:
+            started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()
+            assert client.portal is not None
+            client.portal.call(runs.wait, UUID(started["run_id"]))
+        logs.append(store.read(UUID(started["run_id"])))
+    assert verified_result(logs[0]) == verified_result(logs[1])
+    assert any(e.type == "usage.recorded" and e.payload.get("cpu_seconds") for e in logs[0])
+    assert not any(e.type == "usage.recorded" and e.payload.get("cpu_seconds") for e in logs[1])
+
+
+def test_golden_suite_uses_the_verification_cache(tmp_path: Path) -> None:
+    deps = Dependencies(toolchain="leanprover/lean4:v4.36.0", packages={"mathlib": "a" * 40})
+    cache = VerificationCache(tmp_path / "cache")
+    calls, _ = search_with_cache(tmp_path, cache, deps)
+    checker = CountingSorryRejecting()
+    _, _, runs, _, _ = system(tmp_path, checker=checker, cache=(cache, deps))
+    body = GoldenSuiteRequest(task_ids=[ODD_SUM], samples=1, ks=[1])
+    result = asyncio.run(runs.golden_suite(body))
+    assert calls > 0 and checker.calls == 0
+    assert len(result.samples) == 1
 
 
 class BlockingFirstWrite(StoreWithRunIds):

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-348 Features in 26 Epics. Erledigt sind 247 von 348.
+348 Features in 26 Epics. Erledigt sind 248 von 348.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 49 |
-| `ready` | 51 |
+| `ready` | 50 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 247 |
+| `done` | 248 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 3 | 0 | `in-progress` | 10/11 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 9 | 1 | `in-progress` | 13/14 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 11 | 0 | `in-progress` | 18/19 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 11 | 0 | `done` | 19/19 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 9/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 10 | 2 | `in-progress` | 14/18 |
@@ -58,7 +58,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-21.03](epics/E21-labs-ui.md#f-2103-symbolic-workspace) | Symbolic Workspace | P1 | M2 |
 | [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
 | [F-02.11](epics/E02-event-sourcing-persistenz.md#f-0211-versionierte-datenbankmigrationen) | Versionierte Datenbankmigrationen | P1 | M2 |
-| [F-04.18](epics/E04-formal-verification.md#f-0418-verifikations-cache-in-der-beweissuche-der-runs) | Verifikations-Cache in der Beweissuche der Runs | P1 | M2 |
 | [F-05.12](epics/E05-symbolik-smt-numerik.md#f-0512-rekonstruktion-im-run-auslösen) | Rekonstruktion im Run auslösen | P1 | M2 |
 | [F-07.08](epics/E07-agent-orchestrator.md#f-0708-symbolic-agent-und-experimental-agent) | Symbolic Agent und Experimental Agent | P1 | M2 |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |

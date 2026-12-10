@@ -13,9 +13,12 @@ from uuid import uuid4
 import pytest
 
 from mathlab.core.contracts import (
+    EngineFailureError,
     EngineInfo,
     EngineTimeoutError,
+    FailureCode,
     RequestContext,
+    VerificationEngine,
     VerifyRequest,
 )
 from mathlab.core.epistemic import is_complete
@@ -85,6 +88,9 @@ class CountingChecker(LeanChecker):
         super().__init__("unused")
         self.calls = 0
         self.error = error
+
+    def matches_target(self, request: VerifyRequest) -> bool:
+        return True  # like check_outcome, which accepts every statement
 
     async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
         self.calls += 1
@@ -235,6 +241,78 @@ def test_revalidated_check_clears_the_mark(
     cache.mark_revalidation(NEW)
     cached(checker, store, cache, request())  # check again under the old key
     assert cache.revalidation_due() == []
+
+
+class TargetedChecker(CountingChecker):
+    """Canned Lean run with the real goal match against its own targets."""
+
+    def __init__(self, *targets: ConfirmedStatement) -> None:
+        super().__init__()
+        self._targets = {t.id: t for t in targets}.get
+
+    def matches_target(self, request: VerifyRequest) -> bool:
+        return LeanChecker.matches_target(self, request)
+
+    async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
+        if not self.matches_target(request):
+            raise EngineFailureError("goal mismatch", FailureCode.SEMANTIC_MISMATCH)
+        return await super().check_outcome(request, ctx)
+
+
+def test_shared_cache_serves_only_checkers_that_know_the_target(
+    store: FileSystemArtifactStore, cache: VerificationCache
+) -> None:
+    lemmas, goals = TargetedChecker(TARGET), TargetedChecker(confirmed("theorem g : 1 = 1"))
+    cached(lemmas, store, cache, request())
+    assert cached(lemmas, store, cache, request()).hit
+    with pytest.raises(EngineFailureError, match="goal mismatch"):
+        cached(goals, store, cache, request())
+    with pytest.raises(EngineFailureError, match="goal mismatch"):
+        cached(CachelessTargets(), store, cache, request())
+
+
+class CachelessTargets(TargetedChecker):
+    """Checker without any target lookup; it must refuse a hit too."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._targets = None
+
+
+class MeasuredChecker(CountingChecker):
+    async def check_outcome(self, request: VerifyRequest, ctx: RequestContext) -> CheckOutcome:
+        outcome = await super().check_outcome(request, ctx)
+        response = outcome.response.model_copy(update={"cpu_seconds": 2.5})
+        return outcome.model_copy(update={"response": response})
+
+
+@pytest.mark.parametrize("proof", ["by simp", "by sorry"])
+def test_verify_repeats_the_response_without_cpu_time(
+    store: FileSystemArtifactStore, cache: VerificationCache, proof: str
+) -> None:
+    checker = MeasuredChecker()
+    front = CachedChecker(checker, store, cache, OLD, clock=lambda: NOW)
+    assert isinstance(front, VerificationEngine) and front.info == checker.info
+    first = asyncio.run(front.verify(request(proof), ctx()))
+    second = asyncio.run(front.verify(request(proof), ctx()))
+    assert checker.calls == 1 and first.cpu_seconds == 2.5
+    assert second == first.model_copy(update={"cpu_seconds": None})
+    [entry] = cache.entries()
+    assert entry.result.created_at == NOW
+
+
+def test_verdict_survives_a_failed_cache_write(
+    store: FileSystemArtifactStore,
+    cache: VerificationCache,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def locked(entry: object) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(cache, "put", locked)
+    assert is_complete(cached(CountingChecker(), store, cache, request()).result)
+    assert "not written" in caplog.text and list(cache.entries()) == []
 
 
 def test_unreadable_entry_is_a_miss(
