@@ -184,6 +184,6 @@ Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein
 - Quelle: ARCH §17.2
 - Bearbeiter: offen · Nachweise: offen
 
-Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissensspeicher über wiederholbare `migrate()`-Aufrufe angelegt werden, ohne Schemaversion der Datenbank. F-10.01 hatte dafür auf F-02.09 verwiesen, das aber nur die Payload-Schemas der Ereignisse versioniert. Eine Änderung an einer bestehenden Tabelle hat damit keinen geordneten Weg.
+Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissensspeicher über wiederholbare `migrate()`-Aufrufe angelegt werden, ohne Schemaversion der Datenbank. F-10.01 hatte dafür auf F-02.09 verwiesen, das aber nur die Payload-Schemas der Ereignisse versioniert. Eine Änderung an einer bestehenden Tabelle hat damit keinen geordneten Weg. Seit F-00.16 legt `mathlab-backup restore` das Schema selbst an und lädt die Tabellen eines Satzes hinein. Eine Migration muss deshalb auch ältere Sicherungssätze berücksichtigen (`src/mathlab/storage/database_archive.py`).
 
 - [ ] Die Datenbank speichert ihre Schemaversion, und eine Migration von der Vorversion ist getestet.

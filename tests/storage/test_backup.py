@@ -1,16 +1,20 @@
-"""Backup and restore of the data directory (F-00.09)."""
+"""Backup sets of artifacts and database (F-00.09, F-00.16).
+
+The database is a fake here; ``test_database_archive.py`` covers PostgreSQL.
+"""
 
 import hashlib
 import json
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import UUID, uuid4
+from typing import IO
+from uuid import uuid4
 
 import pytest
 
-from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import EVENT_PAYLOADS
 from mathlab.core.primitives import JsonObject
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -25,29 +29,25 @@ def clock() -> datetime:
     return NOW
 
 
-class Events:
-    def __init__(self, refs: list[str], payloads: list[JsonObject] | None = None) -> None:
-        self.run = uuid4()
+class FakeDatabase:
+    """Holds event payloads; ``loaded`` is set once a load is committed."""
+
+    def __init__(self, refs: Sequence[str] = (), payloads: Sequence[JsonObject] = ()) -> None:
         artifacts: list[JsonObject] = [{"artifact": {"ref": ref}} for ref in refs]
-        self.events = [
-            EventEnvelope(
-                event_id=uuid4(),
-                sequence=i + 1,
-                timestamp=NOW,
-                type="artifact.stored",
-                schema_version=1,
-                run_id=self.run,
-                trace_id=uuid4(),
-                payload=payload,
-            )
-            for i, payload in enumerate(artifacts + (payloads or []))
-        ]
+        self.payloads = [*artifacts, *payloads]
+        self.loaded: bytes | None = None
 
-    def run_ids(self) -> list[UUID]:
-        return [self.run]
+    def dump(self, out: IO[bytes], envelope: Callable[[object], None]) -> Mapping[str, int]:
+        for payload in self.payloads:
+            envelope({"type": "artifact.stored", "payload": payload})
+        out.write(b"tables")
+        return {"events": len(self.payloads)}
 
-    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]:
-        return [e for e in self.events if e.sequence > after_sequence]
+    @contextmanager
+    def load(self, archive: Path) -> Iterator[Mapping[str, int]]:
+        content = archive.read_bytes()
+        yield {"events": len(self.payloads)}
+        self.loaded = content
 
 
 def tree(root: Path) -> dict[str, bytes]:
@@ -90,13 +90,51 @@ def test_checksum_file_has_sha256sum_format(data: Path, tmp_path: Path) -> None:
     assert line == f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
 
 
-def test_events_are_exported_and_references_covered(data: Path, tmp_path: Path) -> None:
+def test_database_is_part_of_the_set_and_restored_with_it(data: Path, tmp_path: Path) -> None:
     refs = [f"sha256:{p.name}" for p in (data / "artifacts").rglob("*") if p.is_file()]
-    result = create_backup(data, tmp_path, Events(refs), now=clock)
-    assert result.events == 2
-    lines = (tmp_path / f"events-{STAMP}.jsonl").read_text(encoding="utf-8").splitlines()
-    assert [json.loads(line)["payload"]["artifact"]["ref"] for line in lines] == refs
-    assert (tmp_path / f"events-{STAMP}.jsonl.sha256").exists()
+    database = FakeDatabase(refs)
+    result = create_backup(data, tmp_path / "b", database, now=clock)
+    assert result.rows == {"events": 2}
+    assert sorted(tree(tmp_path / "b")) == [
+        f"artifacts-{STAMP}.zip",
+        f"artifacts-{STAMP}.zip.sha256",
+        f"database-{STAMP}.zip",
+        f"database-{STAMP}.zip.sha256",
+    ]
+    restore_backup(tmp_path / "b" / f"artifacts-{STAMP}.zip", tmp_path / "t", database)
+    assert database.loaded == b"tables"
+    assert tree(tmp_path / "t") == tree(data)
+
+
+def test_failed_artifacts_undo_the_database_and_leave_an_empty_target(
+    data: Path, tmp_path: Path
+) -> None:
+    database = FakeDatabase()
+    create_backup(data, tmp_path / "b", database, now=clock)
+    archive = tmp_path / "b" / f"artifacts-{STAMP}.zip"
+    with zipfile.ZipFile(archive, "a") as zf:
+        zf.writestr(f"artifacts/sha256/ff/{'f' * 64}", b"wrong content")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    Path(f"{archive}.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    with pytest.raises(BackupError, match="does not match its hash"):
+        restore_backup(archive, tmp_path / "t", database)
+    assert database.loaded is None
+    assert tree(tmp_path / "t") == {} and not (tmp_path / "t" / "artifacts").exists()
+
+
+def test_restore_needs_an_intact_database_part(data: Path, tmp_path: Path) -> None:
+    database = FakeDatabase()
+    create_backup(data, tmp_path / "b", database, now=clock)
+    archive = tmp_path / "b" / f"artifacts-{STAMP}.zip"
+    part = tmp_path / "b" / f"database-{STAMP}.zip"
+    part.write_bytes(b"tampered")
+    with pytest.raises(BackupError, match="does not match"):
+        restore_backup(archive, tmp_path / "t", database)
+    part.unlink()
+    with pytest.raises(BackupError, match="--artifacts-only"):
+        restore_backup(archive, tmp_path / "t", database)
+    assert database.loaded is None and not (tmp_path / "t").exists()
+    assert restore_backup(archive, tmp_path / "t") == 2  # a set from before F-00.16
 
 
 def test_missing_referenced_artifact_fails_without_leaving_a_set(
@@ -104,7 +142,7 @@ def test_missing_referenced_artifact_fails_without_leaving_a_set(
 ) -> None:
     target = tmp_path / "backup"
     with pytest.raises(BackupError, match="missing"):
-        create_backup(data, target, Events(["sha256:" + "0" * 64]), now=clock)
+        create_backup(data, target, FakeDatabase(["sha256:" + "0" * 64]), now=clock)
     assert list(target.iterdir()) == []
 
 
@@ -116,7 +154,9 @@ def test_checksums_that_name_no_artifact_do_not_fail_the_backup(data: Path, tmp_
         attempt_started(uuid4()),  # environment_fingerprint and model weights
         {"state_before_fingerprint": digest, "state_after_fingerprint": digest},
     ]
-    assert create_backup(data, tmp_path, Events([], payloads), now=clock).events == 3
+    assert create_backup(data, tmp_path, FakeDatabase([], payloads), now=clock).rows == {
+        "events": 3
+    }
 
 
 def test_missing_artifact_next_to_a_checksum_still_fails(data: Path, tmp_path: Path) -> None:
@@ -125,7 +165,7 @@ def test_missing_artifact_next_to_a_checksum_still_fails(data: Path, tmp_path: P
         "artifact": "sha256:" + "b" * 64,
     }
     with pytest.raises(BackupError, match=r"1 referenced artifact\(s\) missing.*b{64}"):
-        create_backup(data, tmp_path, Events([], [payload]), now=clock)
+        create_backup(data, tmp_path, FakeDatabase([], [payload]), now=clock)
 
 
 def sha256_fields(schema: object) -> Iterator[str]:
@@ -146,7 +186,7 @@ def test_every_checksum_field_of_the_event_schemas_is_known(data: Path, tmp_path
     names = {n for s in EVENT_PAYLOADS.values() for n in sha256_fields(s.model_json_schema())}
     assert {"artifact", "content_hash", "environment_fingerprint"} <= names
     payload: JsonObject = {name: "sha256:" + "a" * 64 for name in names - {"artifact"}}
-    create_backup(data, tmp_path, Events([], [payload]), now=clock)
+    create_backup(data, tmp_path, FakeDatabase([], [payload]), now=clock)
 
 
 def test_corrupt_artifact_fails_the_backup(data: Path, tmp_path: Path) -> None:
@@ -202,8 +242,22 @@ def test_cli_create_and_restore(
     data: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     env = {"MATHLAB_DATA_DIR": str(data)}
-    assert main(["create", "--target", str(tmp_path / "b")], env) == 0
+    create = ["create", "--artifacts-only", "--target", str(tmp_path / "b")]
+    assert main(create, env) == 0
     archive = next((tmp_path / "b").glob("artifacts-*.zip"))
-    assert main(["restore", str(archive), str(tmp_path / "t")], env) == 0
+    restore = ["restore", "--artifacts-only", str(archive), str(tmp_path / "t")]
+    assert main(restore, env) == 0
     assert capsys.readouterr().out.strip().endswith("2")
-    assert main(["restore", str(archive), str(tmp_path / "t")], env) == 1
+    assert main(restore, env) == 1
+
+
+def test_cli_does_not_leave_out_the_database_silently(
+    data: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = {"MATHLAB_DATA_DIR": str(data)}
+    assert main(["create", "--target", str(tmp_path / "b")], env) == 1
+    assert "MATHLAB_DATABASE_URL is not set" in capsys.readouterr().err
+    assert not (tmp_path / "b").exists()
+    broken = env | {"MATHLAB_DATABASE_URL": "postgresql//user:geheim@host/db"}
+    assert main(["create", "--target", str(tmp_path / "b")], broken) == 1
+    assert "geheim" not in capsys.readouterr().err

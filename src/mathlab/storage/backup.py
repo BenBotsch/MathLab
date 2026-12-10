@@ -1,58 +1,62 @@
-"""Backup of the data directory to ``D:/Sicherungen/MathLab`` (ADR-0006; F-00.09).
+"""Backup of artifacts and database to ``D:/Sicherungen/MathLab`` (ADR-0006; F-00.09, F-00.16).
 
 A backup set shares one UTC stamp ``YYYYMMDDTHHMMSSZ`` and consists of
 
 * ``artifacts-<stamp>.zip``: every stored artifact below ``<data dir>/artifacts``, at its path
   relative to the data directory (``artifacts/sha256/<2 hex>/<hex>``);
-* ``events-<stamp>.jsonl`` (only with an event store): every event envelope, one JSON object
-  per line, ordered by run and sequence;
+* ``database-<stamp>.zip``: every table of the database, see ``mathlab.storage.database_archive``;
 * one ``<part>.sha256`` per part in ``sha256sum`` format, so ``sha256sum -c`` checks it.
 
-Consistency with the event store: artifacts are immutable and written before an event refers
-to them, and the store never deletes one (ADR-0006). The events are therefore exported first and
-the artifacts copied afterwards; every artifact an exported event names is then in the archive.
-The backup checks exactly that and fails without leaving a set if a reference is missing.
+Consistency between both parts: artifacts are immutable and written before an event refers to them,
+and the store never deletes one (ADR-0006). The database is therefore read first, in a single
+snapshot, and the artifacts are copied afterwards; every artifact a saved event names is then in the
+archive, also while a server is running. The backup checks exactly that and fails without leaving a
+set if a reference is missing.
 Events also carry checksums in the same ``sha256:<hex>`` form that name no artifact, such as
 ``statement_hash`` or ``environment_fingerprint``. They are told apart by field name; every other
 field counts as a reference, so an unknown field fails the backup instead of hiding a gap (F-00.15).
 Artifacts whose bytes no longer match their hash fail the backup as well, and temporary files of
-unfinished writes (``.tmp-*``) are skipped. The data directory is only read, never changed.
+unfinished writes (``.tmp-*``) are skipped. Data directory and database are only read.
 
 Parts are written to a temporary file in the target directory and renamed into place; the
 ``.sha256`` files come last, so a set without them is incomplete. Retention: none in M1, every
 set is kept, in line with "nothing is deleted" of ADR-0006.
 
-``restore`` unpacks an artifact archive into an empty directory after checking the archive
-against its ``.sha256`` and every artifact against its content hash. Loading the event export
-back into PostgreSQL is not part of this module.
+``restore`` loads a set into an empty directory and an empty database. It checks both parts against
+their ``.sha256`` before it writes anything and every artifact against its content hash. If one
+half fails, the other is undone, so a retry finds empty targets again.
 
 Command line::
 
-    uv run mathlab-backup create [--data-dir DIR] [--target DIR]
-    uv run mathlab-backup restore <artifacts-<stamp>.zip> <empty directory>
+    uv run mathlab-backup create [--data-dir DIR] [--target DIR] [--artifacts-only]
+    uv run mathlab-backup restore <artifacts-<stamp>.zip> <empty directory> [--artifacts-only]
 
-``create`` reads the data directory from ``MATHLAB_DATA_DIR`` (default ``D:/MathLabData``) and
-exports the event store if ``MATHLAB_DATABASE_URL`` is set.
+``create`` reads the data directory from ``MATHLAB_DATA_DIR`` (default ``D:/MathLabData``). Both
+commands use the database of ``MATHLAB_DATABASE_URL`` and fail without it, so no incomplete set
+passes for a whole one; ``--artifacts-only`` leaves the database out on purpose. Sets written before
+F-00.16 have an ``events-<stamp>.jsonl`` instead of the database archive and restore only with
+``--artifacts-only``.
 """
 
 import argparse
 import hashlib
-import json
 import logging
 import os
 import re
+import shutil
 import sys
 import tempfile
 import zipfile
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import IO, Protocol
-from uuid import UUID
 
-from mathlab.core.event import EventEnvelope
 from mathlab.storage.artifacts import REF_PATTERN, data_dir
+from mathlab.storage.database_archive import BackupError, PostgresArchive
+from mathlab.storage.events import DATABASE_URL_ENV
 
 log = logging.getLogger(__name__)
 
@@ -64,16 +68,16 @@ _CHECKSUM_FIELD = re.compile(r"(^|_)(hash|fingerprint|weights)$")
 _CHUNK = 1024 * 1024
 
 
-class BackupError(Exception):
-    """A backup or restore could not be completed; nothing was left half written."""
+class Database(Protocol):
+    """The database side of a backup set."""
 
+    def dump(self, out: IO[bytes], envelope: Callable[[object], None]) -> Mapping[str, int]:
+        """Write all tables to ``out``, pass each event envelope on and return the row counts."""
+        ...
 
-class EventSource(Protocol):
-    """The read side of the event store a backup needs."""
-
-    def run_ids(self) -> list[UUID]: ...
-
-    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]: ...
+    def load(self, archive: Path) -> AbstractContextManager[Mapping[str, int]]:
+        """Load ``archive``; the change is kept only if the block ends without an error."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -81,26 +85,27 @@ class BackupSet:
     stamp: str
     parts: tuple[Path, ...]
     artifacts: int
-    events: int | None
+    rows: Mapping[str, int] | None
+    """Rows per table, ``None`` without a database."""
 
 
 def create_backup(
     data: Path,
     target: Path,
-    events: EventSource | None = None,
+    database: Database | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> BackupSet:
-    """Write one backup set of ``data`` (and of ``events``, if given) into ``target``.
+    """Write one backup set of ``data`` (and of ``database``, if given) into ``target``.
 
     Raises:
-        BackupError: If ``data`` is missing, an artifact is corrupt, an event names an artifact
-            the archive lacks, or a set with the same stamp already exists.
+        BackupError: If ``data`` is missing, the database cannot be read, an artifact is corrupt,
+            an event names an artifact the archive lacks, or a set with the same stamp exists.
     """
     if not data.is_dir():
         raise BackupError(f"data directory {data} does not exist")
     stamp = now().astimezone(UTC).strftime(STAMP_FORMAT)
     target.mkdir(parents=True, exist_ok=True)
-    names = [f"artifacts-{stamp}.zip"] + ([f"events-{stamp}.jsonl"] if events else [])
+    names = [f"artifacts-{stamp}.zip"] + ([f"database-{stamp}.zip"] if database else [])
     for name in names:
         if (target / name).exists() or (target / f"{name}.sha256").exists():
             raise BackupError(f"backup set {stamp} already exists in {target}")
@@ -108,10 +113,12 @@ def create_backup(
     written: list[Path] = []
     try:
         referenced: set[str] = set()
-        event_count: int | None = None
-        if events is not None:
-            path = target / f"events-{stamp}.jsonl"
-            event_count = _write_atomic(path, lambda f: _export_events(events, f, referenced))
+        rows: Mapping[str, int] | None = None
+        if database is not None:
+            path = target / f"database-{stamp}.zip"
+            rows = _write_atomic(
+                path, lambda f: database.dump(f, lambda e: referenced.update(_refs(e)))
+            )
             written.append(path)
         archive = target / f"artifacts-{stamp}.zip"
         stored: set[str] = set()
@@ -128,22 +135,46 @@ def create_backup(
         for part in written:
             part.unlink(missing_ok=True)
         raise
-    log.info("backup %s written to %s: %d artifacts", stamp, target, len(stored))
-    return BackupSet(stamp, tuple(written + sums), len(stored), event_count)
+    log.info("backup %s written to %s: %d artifacts, rows %s", stamp, target, len(stored), rows)
+    return BackupSet(stamp, tuple(written + sums), len(stored), rows)
 
 
-def restore_backup(archive: Path, target: Path) -> int:
-    """Unpack the artifact archive ``archive`` into the empty or missing directory ``target``.
+def restore_backup(archive: Path, target: Path, database: Database | None = None) -> int:
+    """Restore the set of the artifact archive ``archive``.
 
-    Returns the number of restored artifacts.
+    The artifacts go into the empty or missing directory ``target``, the tables into ``database``
+    if it is given. Returns the number of restored artifacts.
 
     Raises:
-        BackupError: If ``target`` is not empty, the checksum file is missing or wrong, the
+        BackupError: If a target is not empty, a part or its checksum file is missing or wrong, the
             archive holds an unexpected path, or an artifact does not match its hash.
     """
     if target.exists() and any(target.iterdir()):
         raise BackupError(f"restore target {target} is not empty")
     _verify_checksum(archive)
+    tables = _database_part(archive)
+    if database is not None:
+        if not tables.exists():
+            raise BackupError(
+                f"{tables.name} is missing; without it only --artifacts-only restores the set"
+            )
+        _verify_checksum(tables)
+    try:
+        with nullcontext() if database is None else database.load(tables) as rows:
+            count = _unpack_artifacts(archive, target)
+    except BaseException:
+        shutil.rmtree(target / "artifacts", ignore_errors=True)  # the target was empty
+        raise
+    log.info("restored %d artifacts, rows %s from %s to %s", count, rows, archive.name, target)
+    return count
+
+
+def _database_part(archive: Path) -> Path:
+    """The database archive of the same set."""
+    return archive.with_name(f"database-{archive.name.removeprefix('artifacts-')}")
+
+
+def _unpack_artifacts(archive: Path, target: Path) -> int:
     count = 0
     with zipfile.ZipFile(archive) as zf:
         for info in zf.infolist():
@@ -161,18 +192,6 @@ def restore_backup(archive: Path, target: Path) -> int:
                     out.write(chunk)
             if digest.hexdigest() != match.group(2):
                 raise BackupError(f"artifact {match.group(2)} does not match its hash")
-            count += 1
-    log.info("restored %d artifacts from %s to %s", count, archive.name, target)
-    return count
-
-
-def _export_events(events: EventSource, out: IO[bytes], referenced: set[str]) -> int:
-    count = 0
-    for run_id in sorted(events.run_ids()):
-        for event in events.read(run_id):
-            line = event.model_dump_json()
-            referenced.update(_refs(json.loads(line)))
-            out.write(line.encode("utf-8") + b"\n")
             count += 1
     return count
 
@@ -218,7 +237,7 @@ def _archive_artifacts(data: Path, out: IO[bytes], stored: set[str]) -> int:
     return len(stored)
 
 
-def _write_atomic(path: Path, write: Callable[[IO[bytes]], int]) -> int:
+def _write_atomic[T](path: Path, write: Callable[[IO[bytes]], T]) -> T:
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     tmp = Path(tmp_name)
     try:
@@ -241,6 +260,8 @@ def _write_checksum(part: Path) -> Path:
 
 
 def _verify_checksum(part: Path) -> None:
+    if not part.is_file():
+        raise BackupError(f"{part} does not exist")
     sums = part.with_name(f"{part.name}.sha256")
     try:
         expected, name = sums.read_text(encoding="ascii").split(maxsplit=1)
@@ -266,30 +287,32 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     create = sub.add_parser("create", help="write a timestamped backup set")
     create.add_argument("--data-dir", type=Path, default=None)
     create.add_argument("--target", type=Path, default=DEFAULT_BACKUP_DIR)
-    restore = sub.add_parser("restore", help="unpack an artifact archive into an empty directory")
+    restore = sub.add_parser("restore", help="load a set into an empty directory and database")
     restore.add_argument("archive", type=Path)
     restore.add_argument("target", type=Path)
+    for command in (create, restore):
+        command.add_argument("--artifacts-only", action="store_true", help="skip the database")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     try:
+        database = None if args.artifacts_only else _database(env)
         if args.command == "create":
-            source = _event_source(env)
-            result = create_backup(args.data_dir or data_dir(env), args.target, source)
+            result = create_backup(args.data_dir or data_dir(env), args.target, database)
             for part in result.parts:
                 print(part)
         else:
-            print(restore_backup(args.archive, args.target))
+            print(restore_backup(args.archive, args.target, database))
     except BackupError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
 
 
-def _event_source(env: Mapping[str, str]) -> EventSource | None:
-    from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
-
+def _database(env: Mapping[str, str]) -> Database:
     url = env.get(DATABASE_URL_ENV, "")
-    return PostgresEventStore(url) if url else None
+    if not url:
+        raise BackupError(f"{DATABASE_URL_ENV} is not set; --artifacts-only skips the database")
+    return PostgresArchive(url)
 
 
 if __name__ == "__main__":
@@ -300,7 +323,7 @@ __all__ = [
     "DEFAULT_BACKUP_DIR",
     "BackupError",
     "BackupSet",
-    "EventSource",
+    "Database",
     "create_backup",
     "main",
     "restore_backup",
