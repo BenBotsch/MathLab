@@ -15,8 +15,9 @@ The Control API is in ``mathlab.api.control`` (F-14.04) and needs a ``CommandSer
 runs and the golden suite is in ``mathlab.api.runs`` (F-14.12) and needs a ``RunLauncher``.
 """
 
+import contextlib
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -117,8 +118,15 @@ def create_app(
     principal: Principal = LOCAL_PROFILE,
     span_archive: SpanArchive | None = None,
 ) -> FastAPI:
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        if run_launcher is not None:
+            await run_launcher.close()
+
     app = FastAPI(
         title="MathLab API",
+        lifespan=lifespan,
         version=API_VERSION,
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url=f"{API_PREFIX}/docs",

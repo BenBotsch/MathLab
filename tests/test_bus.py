@@ -323,6 +323,46 @@ def test_a_cancelled_publish_does_not_break_the_writer() -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("writing", [True, False], ids=["during-a-write", "before-first-step"])
+def test_cancelling_all_tasks_at_shutdown_still_stores_the_queue(writing: bool) -> None:
+    """``asyncio.run`` cancels every task at exit, the writer included (F-00.12)."""
+
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        drafts = [draft(run_id) for _ in range(3)]
+        for d in drafts:
+            bus.enqueue(d)
+        if writing:
+            await asyncio.to_thread(sink.writing.wait, 2)
+        for task in asyncio.all_tasks() - {asyncio.current_task()}:
+            task.cancel()
+        await asyncio.sleep(0)
+        late = draft(run_id)  # such as the CANCELLED status of an agent
+        bus.enqueue(late)
+        await asyncio.sleep(0.05)
+        sink.release.set()
+        await asyncio.wait_for(bus.flush(run_id), 2)
+        assert [sink.events[d.event_id].sequence for d in (*drafts, late)] == [1, 2, 3, 4]
+
+    asyncio.run(scenario())
+
+
+def test_flush_waiting_at_shutdown_returns_when_the_writer_never_started() -> None:
+    async def scenario() -> None:
+        sink = MemorySink()
+        bus = ResearchEventBus(sink)
+        d = draft(uuid4())
+        bus.enqueue(d)
+        for task in asyncio.all_tasks() - {asyncio.current_task()}:
+            task.cancel()
+        await asyncio.wait_for(bus.flush(d.run_id), 2)
+        assert d.event_id in sink.events
+
+    asyncio.run(scenario())
+
+
 def test_dedup_state_stays_bounded_and_still_drops_a_recent_redelivery() -> None:
     async def scenario() -> None:
         sink = MemorySink()

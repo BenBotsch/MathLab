@@ -20,6 +20,10 @@ storing a queued draft fails, the bus marks its run as failed: later drafts of t
 dropped and ``enqueue`` raises ``EventWriteError``, so no event is stored after a missing
 predecessor. ``flush`` waits until the queue is stored.
 
+When the loop shuts down, it cancels every task, the writer included. The writer still stores the
+whole queue (F-00.12): otherwise ``flush`` would wait forever for drafts nobody writes, and a write
+abandoned in its worker thread could race with the next one.
+
 ``append`` stays synchronous for callers that need the stored event at once; it blocks the loop
 for the store call and bypasses the writer queue, so its events can reach subscribers
 before an earlier sequence that ``publish`` is still storing. Consumers that need gap-free order,
@@ -34,6 +38,8 @@ ends with ``SubscriberOverflowError``, so one slow consumer cannot block publish
 """
 
 import asyncio
+import contextlib
+import contextvars
 import logging
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable
@@ -223,17 +229,29 @@ class ResearchEventBus:
     def _put(self, draft: EventDraft, done: "asyncio.Future[EventEnvelope] | None") -> None:
         self._pending.put_nowait((draft, done))
         if self._writer is None or self._writer.done():
-            self._writer = asyncio.get_running_loop().create_task(self._write_pending())
+            self._start_writer()
+
+    def _start_writer(self) -> None:
+        self._writer = asyncio.get_running_loop().create_task(self._write_pending())
+        self._writer.add_done_callback(self._writer_ended)
+
+    def _writer_ended(self, writer: "asyncio.Task[None]") -> None:
+        """Replace a writer that was cancelled before its first step and stored nothing."""
+        if writer is self._writer and not self._pending.empty():
+            self._start_writer()
 
     async def _write_pending(self) -> None:
-        """Store the queue in order; ``publish`` gets its error, a queued draft marks its run."""
+        """Store the queue in order; ``publish`` gets its error, a queued draft marks its run.
+
+        A cancellation does not stop it, see ``_store_in_thread``.
+        """
         while not self._pending.empty():
             draft, done = self._pending.get_nowait()
             try:
                 if done is None and draft.run_id in self._failed:
                     log.error("dropped event %s of failed run %s", draft.event_id, draft.run_id)
                     continue
-                event = await asyncio.to_thread(self._store, draft)
+                event = await self._store_in_thread(draft)
                 self._fan_out(event)
             except Exception as error:
                 if done is not None:
@@ -247,6 +265,19 @@ class ResearchEventBus:
                     done.set_result(event)
             finally:
                 self._pending.task_done()
+
+    async def _store_in_thread(self, draft: EventDraft) -> EventEnvelope:
+        """Store ``draft`` in a worker thread and wait for the result even when cancelled.
+
+        The thread cannot be interrupted. ``run_in_executor`` returns a plain future, which the
+        loop's shutdown does not cancel, unlike a task around ``asyncio.to_thread``.
+        """
+        context = contextvars.copy_context()
+        stored = asyncio.get_running_loop().run_in_executor(None, context.run, self._store, draft)
+        while not stored.done():
+            with contextlib.suppress(asyncio.CancelledError):
+                await asyncio.wait({stored})
+        return stored.result()
 
     def _store(self, draft: EventDraft) -> EventEnvelope:
         if self._artifacts is not None:

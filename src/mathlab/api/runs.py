@@ -559,6 +559,18 @@ class RunLauncher:
                 # The next server start closes the run with BACKEND_RESTART (F-14.13).
                 log.exception("could not store run.completed for crashed run %s", run_id)
 
+    async def close(self) -> None:
+        """Cancel every executing run and wait until its events are stored (F-00.12).
+
+        Call it while the loop still works. When the loop itself cancels the runs at its end, an
+        agent may report its status only after the worker threads are gone, and it is lost.
+        """
+        running = list(self._tasks.values())
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+        await self._bus.flush()
+
     async def wait(self, run_id: UUID) -> None:
         """Wait until ``run_id`` has ended; returns at once if it is not executing."""
         running = self._tasks.get(run_id)

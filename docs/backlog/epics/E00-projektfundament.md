@@ -31,7 +31,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
 | F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
-| F-00.12 | Sporadische Testfehler unter Volllast | `in-progress` | P1 | M2 |
+| F-00.12 | Sporadische Testfehler unter Volllast | `done` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `done` | P1 | M2 |
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 
@@ -228,10 +228,10 @@ Bei F-00.06 fiel am 2026-12-03 auf, dass `.github/workflows/ci.yml` das Frontend
 
 ### F-00.12 Sporadische Testfehler unter Volllast
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: keine
 - Quelle: ARCH §21.1
-- Bearbeiter: Claude (Agent) · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(server): store all events when the server stops` auf `develop`. Am 2026-12-10 gegen `postgres:17.6-bookworm` mit je frischer Datenbank: fünf aufeinanderfolgende Volläufe mit je 2010 passed und 70 skipped (ohne Lean- und Sandbox-Images), davor 30 von 30 Einzelläufen von `test_a_run_active_at_shutdown_is_closed_at_the_next_start`. Während der Volläufe kamen auf `develop` Commits einer anderen Sitzung hinzu (bis `278dde0`), die Dateien dieser Änderung blieben unverändert. `ruff format`, `ruff check` und `python -m mathlab.api.openapi --check` ohne Befund.
 
 Bei F-05.04 fiel am 2026-12-06 auf, dass die volle Suite mit PostgreSQL in einzelnen Läufen an `tests/test_lean_independent.py::test_independent_report_is_archived` (zwei Tests) oder `tests/storage/test_snapshots.py::test_postgres_snapshots_replay_like_live` scheitert. Einzeln laufen beide Dateien dreimal hintereinander fehlerfrei. Die Ursache ist offen, vermutlich Zeit- oder Reihenfolgeabhängigkeit.
 
@@ -243,8 +243,15 @@ Bei F-10.11 scheiterte am 2026-12-09 in der vollen Suite `tests/test_server.py::
 
 Zwischenstand vom 2026-12-09: Jede Datenbankoperation der Stores öffnete eine eigene Verbindung. Nach `tests/storage` standen 565 Verbindungen in TIME_WAIT. `mathlab.storage.connection.connect` teilt jetzt einen `psycopg_pool.ConnectionPool` je Verbindungszeichenkette. Danach sind es 23, und `tests/storage` läuft in 115 statt 172 s. `test_runs_survive_a_server_restart` las den Vergleichsstand bei COMPLETED, bevor der Run-End-Hook `run.postprocessed` anhängt. Der Test wartet jetzt auf dieses Event. `test_a_run_active_at_shutdown_is_closed_at_the_next_start` scheiterte in einem von fünf Volläufen, ohne dass die Meldung gesichert wurde. Die Ursache ist offen. Von fünf Volläufen mit Pool waren drei grün. Danach war der Rechner durch fremde Prozesse ausgelastet, und die fünf Läufe mit beiden Korrekturen stehen aus. Nachweise bisher: `tests/storage/test_connection.py` (3 passed), die beiden Restart-Tests (2 passed), ruff ohne Befund.
 
-- [ ] Ursache ist benannt und behoben.
-- [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
+Abschluss am 2026-12-10, belegt durch gesicherte Stacks und Logs:
+
+- Beim Serverende brach asyncio den Writer des Event Bus mit gefüllter Warteschlange ab. `flush` wartete dann endlos, oder das `CANCELLED` eines Agenten ging verloren, und die Recovery schrieb es vor `run.completed` nach. Der Writer speichert die Warteschlange jetzt trotz Abbruch. Beim Beenden bricht `RunLauncher.close` die Runs ab und wartet auf Agenten und Events, solange die Loop noch arbeitet. Belege: `test_cancelling_all_tasks_at_shutdown_still_stores_the_queue`, `test_flush_waiting_at_shutdown_returns_when_the_writer_never_started`.
+- `POST /runs` antwortet, bevor `run.created` gespeichert ist. Zwei Tests in `tests/test_server.py` lasen den Run sofort und erhielten unter Last 404. Sie warten jetzt. Das Verhalten der API ist als F-14.26 erfasst.
+
+Die Fehlschläge vom 2026-12-06 in `tests/test_lean_independent.py` und `tests/storage/test_snapshots.py` sowie der vom 2026-12-09 in `test_server_start_revalidates_the_cache_after_a_mathlib_change` traten nicht mehr auf. Ihre Meldungen fehlen, die Zuordnung zu einer der Ursachen ist deshalb nicht belegt.
+
+- [x] Ursache ist benannt und behoben.
+- [x] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
 
 ### F-00.13 Erneute Mypy-Fehler in Testdateien
 

@@ -542,6 +542,11 @@ class Orchestrator:
             self._quota_reached(
                 StopReason.RUNTIME_BUDGET, "runtime_seconds", budget.max_runtime_seconds, used
             )
+        except asyncio.CancelledError:
+            # The server stops. The agents write their CANCELLED before the run's task ends, so
+            # its caller can flush them; run.completed follows at the next start (F-14.13).
+            await self._cancel_agents()
+            raise
         await self._shutdown()
         assert self._final is not None
         if self.run.status is not self._final:
@@ -1118,6 +1123,13 @@ class Orchestrator:
                 self._waiting.discard(execution_id)
             if self._final is not None:
                 raise AgentStoppedError
+
+    async def _cancel_agents(self) -> None:
+        handles = [execution.handle for execution in self._active.values()]
+        for handle in handles:
+            handle.cancel()
+        if handles:
+            await asyncio.wait(handles, timeout=self.control_timeout)
 
     async def _shutdown(self) -> None:
         self._resumed.set()  # release paused agents so they see the stop

@@ -163,14 +163,19 @@ def test_a_run_active_at_shutdown_is_closed_at_the_next_start(tmp_path: Path) ->
     with TestClient(app) as client:
         started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
         run_id = started.json()["run_id"]
-        deadline = time.monotonic() + 10
-        while client.get(f"{API_PREFIX}/runs/{run_id}").json()["last_sequence"] < 2:
-            assert time.monotonic() < deadline, "run did not start"
+        store = PostgresEventStore(config(tmp_path).database_url)
+        deadline = time.monotonic() + 30
+        # Wait for the hanging model call: an agent cancelled before its first step cannot write
+        # its own CANCELLED, recovery would add it.
+        while "agent.tool.called" not in {e.type for e in store.read(UUID(run_id))}:
+            assert time.monotonic() < deadline, "agent did not call the model"
             time.sleep(0.05)
         assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "RUNNING"
-    store = PostgresEventStore(config(tmp_path).database_url)
     before = store.read(UUID(run_id))
-    assert before[-1].type != "run.completed"
+    assert "run.completed" not in {e.type for e in before}
+    # The stopping server stored the end of the agent itself, recovery adds only the run's end.
+    ended = [e.payload["status"] for e in before if e.type == "agent.status.changed"]
+    assert ended[-1:] == ["CANCELLED"]
 
     with TestClient(replaying(tmp_path)) as restarted:
         detail = restarted.get(f"{API_PREFIX}/runs/{run_id}").json()
@@ -325,7 +330,8 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
                 "run_id"
             ]
             deadline = time.monotonic() + 30
-            while client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] != "COMPLETED":
+            # The start is answered before run.created is stored, so the first reads may be 404.
+            while client.get(f"{API_PREFIX}/runs/{run_id}").json().get("status") != "COMPLETED":
                 assert time.monotonic() < deadline, "run did not complete"
                 time.sleep(0.1)
             return {"run_id": run_id, "created": client.get(f"{API_PREFIX}/runs/{run_id}").json()}

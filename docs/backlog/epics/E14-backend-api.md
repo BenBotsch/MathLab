@@ -45,6 +45,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
+| F-14.26 | Gestarteter Run ist sofort abrufbar | `todo` | P1 | M2 |
 
 ## Features
 
@@ -382,3 +383,15 @@ Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` 
 
 - [x] CLI und MCP-Server warten auf das Urteil mindestens so lange, wie der Server prüfen darf.
 - [x] Ein Zeitlimit des Clients wird anders gemeldet als ein nicht erreichbarer Server.
+
+### F-14.26 Gestarteter Run ist sofort abrufbar
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.12, F-14.15
+- Quelle: UI §16.4. Angelegt am 2026-12-10 bei der Arbeit an F-00.12.
+- Bearbeiter: offen · Nachweise: offen
+
+`POST /runs` antwortet mit 202 und der `run_id`, während `run.created` noch in der Schreibwarteschlange steht. Ein Client, der den Run sofort liest, erhält unter Last 404. Die Antwort soll erst kommen, wenn `run.created` gespeichert ist.
+
+- [ ] Bei künstlich verzögertem Store liefert `GET /runs/{run_id}` direkt nach der Antwort auf `POST /runs` den Run.
+- [ ] Scheitert das Speichern von `run.created`, meldet `POST /runs` einen Fehler statt 202.
