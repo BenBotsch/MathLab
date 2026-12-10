@@ -8,6 +8,7 @@ A subprocess stands in for the backend. It writes events and is killed mid-run w
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,13 +37,35 @@ def stores() -> tuple[PostgresEventStore, PostgresSnapshotStore]:
     return events, snapshots
 
 
-def run_writer_and_kill(run_id: UUID, after: int) -> list[int]:
-    """Start the writer, kill it once it reported ``after`` commits; return the reports."""
+def wait_for_sessions_to_end(application_name: str, timeout: float = 30) -> None:
+    """Wait until PostgreSQL has closed every session of a killed client.
+
+    The server still finishes a commit it had already received, so the event log of a dead
+    writer is only final once its sessions are gone.
+    """
     assert URL is not None
+    deadline = time.monotonic() + timeout
+    with psycopg.connect(URL, autocommit=True) as conn:
+        while conn.execute(
+            "SELECT 1 FROM pg_stat_activity WHERE application_name = %s", (application_name,)
+        ).fetchone():
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"sessions of {application_name} are still open")
+            time.sleep(0.01)
+
+
+def run_writer_and_kill(run_id: UUID, after: int) -> list[int]:
+    """Start the writer, kill it once it reported ``after`` commits; return the reports.
+
+    On return the writer and its database sessions are gone, so no further event can appear.
+    """
+    assert URL is not None
+    application_name = f"crash-writer-{uuid4()}"
     proc = subprocess.Popen(
         [sys.executable, str(WRITER), URL, str(run_id), str(INTERVAL)],
         stdout=subprocess.PIPE,
         text=True,
+        env={**os.environ, "PGAPPNAME": application_name},
     )
     assert proc.stdout is not None
     reported: list[int] = []
@@ -53,7 +76,10 @@ def run_writer_and_kill(run_id: UUID, after: int) -> list[int]:
     finally:
         proc.kill()
         proc.wait(timeout=30)
+        # On Windows the venv's python.exe is a launcher; the pipe ends with the real writer.
+        proc.stdout.read()
         proc.stdout.close()
+    wait_for_sessions_to_end(application_name)
     return reported
 
 
@@ -91,6 +117,14 @@ def test_run_resumes_from_snapshot_and_events_after_restart(
     runner = resume(run_id, events=events.read, snapshots=snapshots, interval=INTERVAL)
     assert runner.last_sequence(run_id) == len(after)
     assert runner.projection.state() == rebuild(after)
+
+
+def test_wait_for_sessions_to_end_notices_an_open_session() -> None:
+    assert URL is not None
+    name = f"crash-writer-{uuid4()}"
+    with psycopg.connect(URL, application_name=name), pytest.raises(TimeoutError):
+        wait_for_sessions_to_end(name, timeout=0.05)
+    wait_for_sessions_to_end(name)
 
 
 def test_lost_connection_mid_append_leaves_no_gap(

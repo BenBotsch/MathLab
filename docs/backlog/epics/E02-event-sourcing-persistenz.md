@@ -31,7 +31,7 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
 | F-02.10 | Ereignisse für Fortsetzen und Agentenende | `done` | P1 | M2 |
 | F-02.11 | Versionierte Datenbankmigrationen | `ready` | P1 | M2 |
-| F-02.12 | Race Condition im Recovery-Test | `todo` | P1 | M2 |
+| F-02.12 | Race Condition im Recovery-Test | `done` | P1 | M2 |
 
 ## Features
 
@@ -191,11 +191,11 @@ Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissen
 
 ### F-02.12 Race Condition im Recovery-Test
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-02.08
 - Quelle: UI §18.2. Angelegt am 2026-12-10 bei F-07.20.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `test(storage): wait for killed writer sessions to end` auf `develop`. `run_writer_and_kill` gibt dem Schreibprozess über `PGAPPNAME` einen eindeutigen Namen und wartet nach dem Beenden, bis `pg_stat_activity` keine Sitzung dieses Namens mehr zeigt, höchstens 30 s. Ursache am 2026-12-10 mit einem einmaligen Skript nachgestellt: Commit per Trigger um 0,1 s verzögert, Prozess währenddessen beendet. Mit dem alten Code erschien in 25 von 30 Fällen nach dem ersten Lesen noch ein Ereignis, mit dem neuen in keinem von 30. `ruff format`, `ruff check` und `mypy` ohne Befund, `pytest` mit PostgreSQL 17.6 ohne Engine-Images 2149 passed, 76 skipped.
 
 `test_run_resumes_from_snapshot_and_events_after_restart` in `tests/storage/test_recovery.py` schlug in einem Gesamtlauf einmal fehl (`assert 21 == 20`), sechs Wiederholungen der Datei bestanden. Wahrscheinliche Ursache: Der Test liest die Ereignisse direkt nach `proc.kill()`. PostgreSQL kann einen bereits abgeschickten Commit des beendeten Prozesses danach noch abschließen, dann sieht `resume` ein Ereignis mehr als die vorherige Abfrage.
 
-- [ ] Der Test wartet nach dem Beenden des Schreibprozesses, bis dessen Datenbanksitzungen geschlossen sind, und liest erst dann.
+- [x] Der Test wartet nach dem Beenden des Schreibprozesses, bis dessen Datenbanksitzungen geschlossen sind, und liest erst dann.
