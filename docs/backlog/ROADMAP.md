@@ -8,11 +8,11 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
-| [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 119 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 87 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 14 |
-| [M4](#m4) | ML und RL | ARCH Phase 4 | 14 |
-| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 17 |
+| [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 138 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 19 |
+| [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
+| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 18 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
 
 ## M1
@@ -123,7 +123,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E11](epics/E11-benchmarks-evaluation.md) | F-11.10 | F-11.05, F-11.06, F-11.07, F-11.12, F-11.14, F-11.15 | keine |
 | [E12](epics/E12-metriken-lernen.md) | F-12.01 | F-12.08 | keine |
 | [E13](epics/E13-explanation-reports.md) | keine | F-13.01, F-13.04 | keine |
-| [E14](epics/E14-backend-api.md) | keine | F-14.15, F-14.17, F-14.21, F-14.22, F-14.25, F-14.26 | F-14.16, F-14.23, F-14.24 |
+| [E14](epics/E14-backend-api.md) | keine | F-14.15, F-14.17, F-14.21, F-14.22, F-14.25, F-14.26, F-14.27 | F-14.16, F-14.23, F-14.24 |
 | [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.19, F-15.20, F-15.21, F-15.22 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | keine | F-16.07, F-16.08, F-16.10, F-16.11, F-16.12 | keine |
 | [E17](epics/E17-inspector.md) | keine | F-17.07, F-17.08, F-17.12, F-17.14 | keine |

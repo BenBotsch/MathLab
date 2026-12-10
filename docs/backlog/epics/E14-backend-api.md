@@ -46,6 +46,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
+| F-14.27 | Runs auf eigenen Problemen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -395,3 +396,17 @@ Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` 
 
 - [x] Bei künstlich verzögertem Store liefert `GET /runs/{run_id}` direkt nach der Antwort auf `POST /runs` den Run.
 - [x] Scheitert das Speichern von `run.created`, meldet `POST /runs` einen Fehler statt 202.
+
+### F-14.27 Runs auf eigenen Problemen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-03.05, F-03.12, F-07.18, F-14.12
+- Quelle: ADR-0003. Angelegt am 2026-12-10 bei TradingBot FEAT-UI-005.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt keine Zielaussage, kein Endpunkt holt das nach, und `POST /runs` nimmt nur `golden_task_id` an. `propose_proof` braucht einen Run. Wer eine eigene Formel prüfen will, muss deshalb `LeanChecker` aus Python aufrufen. Ein Mensch soll die formale Aussage eines importierten Problems nach der Fidelity-Prüfung bestätigen können. Danach startet ein Run auf dieser Zielaussage.
+
+- [ ] Ein Mensch bestätigt die Zielaussage eines importierten Lean-Problems über die API. Die Fidelity-Prüfung steht als `statement.fidelity.reviewed` im Event Store.
+- [ ] `POST /runs` startet einen Run auf der bestätigten Zielaussage. Ohne Bestätigung lehnt der Endpunkt den Start ab.
+- [ ] Der Run lässt sich ohne konfiguriertes Modell anlegen, wenn er nur Vorschläge über `propose_proof` prüfen soll.
+- [ ] MCP-Server und CLI starten einen solchen Run. Der MCP-Server bietet kein Werkzeug, das eine Zielaussage bestätigt.
