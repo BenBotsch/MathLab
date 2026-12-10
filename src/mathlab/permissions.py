@@ -14,7 +14,7 @@ from enum import StrEnum
 
 log = logging.getLogger(__name__)
 
-VERIFICATION_WRITES = frozenset({"proof.step.verified", "lemma.verified"})
+VERIFICATION_WRITES = frozenset({"proof.step.verified", "lemma.verified", "proof.completed"})
 """Event types that record a formal verification result."""
 
 

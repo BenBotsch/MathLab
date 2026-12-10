@@ -5,6 +5,7 @@ proposed, usually the Tactic Generator (F-07.04), and formulates a ``ProofObliga
 itself is :func:`mathlab.engines.obligations.check_obligation` from E04: goal match, sandboxed
 ``LeanChecker`` and archived ``VerificationResult``. The agent writes the event E04 returns,
 ``proof.step.verified`` or ``lemma.verified`` with the result ID, or ``proof.step.rejected``.
+A verified ``STEP`` of a known attempt proves the target, so ``proof.completed`` follows (F-04.19).
 
 The agent sets no status of its own. Its result message names the part ``proof`` with the
 verdict of E04 and, for ``VERIFIED``, the result ID from the E04 event. The orchestrator adopts the
@@ -33,7 +34,12 @@ from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.run import WorkflowStep
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
-from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
+from mathlab.engines.obligations import (
+    ObligationKind,
+    ProofObligation,
+    check_obligation,
+    completed_proof,
+)
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.storage.artifacts import ArtifactStore
@@ -125,6 +131,10 @@ class VerificationAgent:
                 environment_fingerprint=self._environment_fingerprint,
             )
         ctx.emit(outcome.event_type, outcome.payload)
+        if data.attempt_id is not None:
+            completed = completed_proof(outcome, data.attempt_id)
+            if completed is not None:
+                ctx.emit("proof.completed", completed)
         evidence = () if outcome.result is None else (str(outcome.result.id),)
         if outcome.status is VerificationStatus.VERIFIED:
             assert outcome.result is not None

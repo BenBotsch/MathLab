@@ -215,3 +215,15 @@ def test_lean_check_cpu_time_is_summed_but_is_no_model_call() -> None:
     assert metrics is not None
     assert (metrics.cpu_seconds, metrics.calls_without_token_count) == (1.25, 0)
     assert metrics.usage_by_agent["prover"] == Usage(calls=2, cpu_seconds=1.25)
+
+
+def test_completed_proof_does_not_count_the_check_of_its_step_again() -> None:
+    """F-04.19: both events name the same checker result."""
+    log = Log()
+    step, attempt, result = uuid4(), uuid4(), uuid4()
+    log.add("proof.step.rejected", step_rejected(uuid4()))
+    log.add("proof.step.verified", step_verified(step, result))
+    log.add("proof.completed", {"attempt_id": str(attempt), "verification_result_id": str(result)})
+    metrics = rebuild_run_metrics(log.events).get(log.run_id)
+    assert metrics is not None
+    assert (metrics.checks, metrics.failed_checks, metrics.verified_proofs) == (2, 1, 1)

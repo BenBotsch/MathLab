@@ -23,6 +23,11 @@ policy is answered from the verification cache (F-04.09) without a Lean run. The
 to the archived ``VerificationResult`` of the earlier check, and ``cache_hit`` is set. An entry
 marked for revalidation after a version change is not served, so the obligation is checked again.
 
+Complete proof (F-04.19): a ``STEP`` obligation of a proof attempt carries the attempt's whole
+target statement and a whole proof, while subgoals with a statement of their own are ``LEMMA``
+obligations. ``completed_proof`` therefore returns the ``proof.completed`` payload for a verified
+``STEP`` and nothing for a lemma or a rejection. The caller appends it after the step event.
+
 ``EngineUnavailableError`` (Docker missing) is not caught: an unreachable checker leaves the
 status open and is never taken as a result (E04 invariant).
 """
@@ -41,7 +46,13 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
-from mathlab.core.event_types import LemmaVerified, Payload, ProofStepRejected, ProofStepVerified
+from mathlab.core.event_types import (
+    LemmaVerified,
+    Payload,
+    ProofCompleted,
+    ProofStepRejected,
+    ProofStepVerified,
+)
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_archive import archive_check
@@ -55,7 +66,7 @@ MAX_MESSAGE_CHARS = 2000
 
 class ObligationKind(Enum):
     STEP = "STEP"
-    """Subgoal of a proof step; the ID is the step ID."""
+    """Proof step, checked as a proof of the attempt's target; the ID is the step ID."""
     LEMMA = "LEMMA"
     """Auxiliary lemma; the ID is the lemma ID."""
 
@@ -189,10 +200,22 @@ async def check_obligation(
     )
 
 
+def completed_proof(outcome: ObligationOutcome, attempt_id: UUID) -> ProofCompleted | None:
+    """``proof.completed`` of ``attempt_id`` if ``outcome`` verified its target, else ``None``."""
+    if (
+        outcome.status is not VerificationStatus.VERIFIED
+        or outcome.obligation.kind is not ObligationKind.STEP
+        or outcome.result is None
+    ):
+        return None
+    return ProofCompleted(attempt_id=attempt_id, verification_result_id=outcome.result.id)
+
+
 __all__ = [
     "MAX_MESSAGE_CHARS",
     "ObligationKind",
     "ObligationOutcome",
     "ProofObligation",
     "check_obligation",
+    "completed_proof",
 ]

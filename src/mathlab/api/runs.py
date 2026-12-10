@@ -84,7 +84,12 @@ from mathlab.core.run import (
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-from mathlab.engines.obligations import ObligationKind, ProofObligation, check_obligation
+from mathlab.engines.obligations import (
+    ObligationKind,
+    ProofObligation,
+    check_obligation,
+    completed_proof,
+)
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
@@ -820,6 +825,9 @@ class RunLauncher:
         self._append(
             run_id, target, trace_id, outcome.event_type, outcome.payload, VERIFICATION_AGENT
         )
+        completed = completed_proof(outcome, attempt_id)
+        if completed is not None:
+            self._append(run_id, target, trace_id, "proof.completed", completed, VERIFICATION_AGENT)
         waiter = self._waiters.get(run_id)
         if waiter is not None and outcome.status is VerificationStatus.VERIFIED:
             waiter.accepted.set()

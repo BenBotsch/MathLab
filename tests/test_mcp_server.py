@@ -88,7 +88,7 @@ def test_proposal_is_recorded_as_claude_code_and_judged_by_the_backend(
     assert verdict["status"] == status
 
     new = mcp.tool("read_events", run_id=run_id, after_sequence=before[-1]["sequence"])
-    proposed, judged = new
+    proposed, judged, *completed = new
     assert proposed["type"] == "proof.step.proposed"
     assert proposed["agent_id"] == "claude-code"
     assert proposed["payload"]["tactic"] == proof
@@ -98,6 +98,10 @@ def test_proposal_is_recorded_as_claude_code_and_judged_by_the_backend(
     assert judged["payload"]["step_id"] == verdict["step_id"]
     expected = "proof.step.verified" if status == "VERIFIED" else "proof.step.rejected"
     assert judged["type"] == expected
+    # Only an accepted proof completes the attempt (F-04.19).
+    assert [(e["type"], e["agent_id"]) for e in completed] == (
+        [("proof.completed", "verification-backend")] if status == "VERIFIED" else []
+    )
 
 
 @pytest.mark.parametrize(

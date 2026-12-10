@@ -11,9 +11,10 @@ Definitions:
 * Open obligations are goals of the proof graph whose node is not ``VERIFIED``. ARCH §10.1
   warns that this number can rise with a good decomposition, so it is not a progress value.
 * A check is one checker verdict: ``proof.step.verified``/``rejected``, ``proof.completed`` or
-  ``proof.verification.failed``. The solver error rate and the rate per failure class (F-09.03)
-  are failed checks divided by all checks. A rejection without ``failure_code`` counts as
-  ``UNCLASSIFIED``.
+  ``proof.verification.failed``. A ``proof.completed`` that names the result of a verified step
+  repeats that step's check and is not counted again (F-04.19). The solver error rate
+  and the rate per failure class (F-09.03) are failed checks divided by all checks. A rejection
+  without ``failure_code`` counts as ``UNCLASSIFIED``.
 * Times are seconds from the run's first event to the first ``lemma.verified`` or
   ``proof.completed``.
 * Resources and costs come from ``usage.recorded``, one event per call (F-23.05): tokens, cost,
@@ -161,6 +162,7 @@ class _RunCounters:
         self.proofs: set[UUID] = set()
         self.failures: Counter[FailureClass] = Counter()
         self.checks = 0
+        self.step_results: set[UUID] = set()
         self.usage = Usage()
         self.by_agent: dict[str, Usage] = {}
         self.unmeasured = 0
@@ -194,8 +196,9 @@ class RunMetricsProjection:
             c.first_lemma = elapsed if c.first_lemma is None else c.first_lemma
         elif isinstance(payload, ProofStepVerified):
             c.checks += 1
+            c.step_results.add(payload.verification_result_id)
         elif isinstance(payload, ProofCompleted):
-            c.checks += 1
+            c.checks += payload.verification_result_id not in c.step_results
             c.proofs.add(payload.attempt_id)
             c.first_proof = elapsed if c.first_proof is None else c.first_proof
         elif isinstance(payload, ProofStepRejected | ProofVerificationFailed):

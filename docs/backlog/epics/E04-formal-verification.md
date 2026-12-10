@@ -38,7 +38,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `ready` | P1 | M2 |
-| F-04.19 | `proof.completed` nach vollständigem Beweis | `todo` | P1 | M2 |
+| F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 
 ## Features
 
@@ -264,13 +264,13 @@ Seit F-04.17 nutzt der Server den Verifikations-Cache nur für Vorschläge über
 
 ### F-04.19 `proof.completed` nach vollständigem Beweis
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.12
 - Quelle: Zusatzfund bei F-14.27 am 2026-12-10
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(verification): record proof.completed for accepted proofs` auf `develop`. `completed_proof` in `src/mathlab/engines/obligations.py` liefert das Ereignis nur für einen verifizierten `STEP`, also einen Beweis der Zielaussage. Verification Agent und `RunLauncher.propose` schreiben es direkt nach `proof.step.verified` mit derselben `verification_result_id`. Unter den Agentenrollen darf es nur `VERIFICATION` schreiben. `RunMetrics.checks` zählt die gemeinsame Prüfung einmal. Ein Run mit `proposals_only` schreibt kein `proof.attempt.started`, sein Versuch ist deshalb im Beweisgraphen `VERIFIED` und fehlt in `ProofAttemptProjection`. Bestehende Runs erhalten das Ereignis nicht nachträglich. Am 2026-12-10 gelaufen: `ruff check`, `ruff format --check`, `mypy` und OpenAPI `--check` ohne Befund, `pytest` mit PostgreSQL 2040 passed, 71 skipped. Mit `mathlab-lean:latest` liefen `tests/test_verification_agent.py` und je ein Test für Beweissuche und Vorschläge: 11 passed. Die übrigen Tests mit Werkzeug-Images liefen nicht.
 
-Kein Modul unter `src/mathlab/` schreibt `proof.completed`. Die Übersicht zeigt deshalb nie `PROVED`, und kein Beweisversuch erreicht `VERIFIED`, obwohl `overview.py`, `attempts.py`, `positive_memory.py` und `methods/experience.py` darauf aufbauen. Das Verifikations-Backend soll das Ereignis schreiben, wenn es einen Beweis der Zielaussage akzeptiert hat.
+Vor diesem Feature schrieb kein Modul unter `src/mathlab/` `proof.completed`. Die Übersicht zeigte deshalb nie `PROVED`, und kein Beweisversuch erreichte `VERIFIED`, obwohl `overview.py`, `attempts.py`, `positive_memory.py` und `methods/experience.py` darauf aufbauen. Das Verifikations-Backend schreibt das Ereignis, wenn es einen Beweis der Zielaussage akzeptiert hat.
 
-- [ ] Nach einem akzeptierten Beweis der Zielaussage steht `proof.completed` mit Prüfnachweis im Event Store, sowohl bei der Beweissuche als auch bei Vorschlägen von außen.
-- [ ] Die Übersicht zeigt das Problem als `PROVED`, der Beweisversuch ist `VERIFIED`.
-- [ ] Ein verifiziertes Lemma oder ein abgelehnter Beweis erzeugt kein `proof.completed`.
+- [x] Nach einem akzeptierten Beweis der Zielaussage steht `proof.completed` mit Prüfnachweis im Event Store, sowohl bei der Beweissuche als auch bei Vorschlägen von außen.
+- [x] Die Übersicht zeigt das Problem als `PROVED`, der Beweisversuch ist `VERIFIED`.
+- [x] Ein verifiziertes Lemma oder ein abgelehnter Beweis erzeugt kein `proof.completed`.

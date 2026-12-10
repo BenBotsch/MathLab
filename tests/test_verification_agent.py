@@ -159,11 +159,25 @@ def test_verified_result_comes_from_e04(
     assert verified == outcome.payload.model_dump(mode="json")
     assert verified["step_id"] == str(UUID(int=8))
     result_id = str(outcome.result.id)
+    assert sink.of("proof.completed") == [
+        {"attempt_id": str(UUID(int=7)), "verification_result_id": result_id}
+    ]
     reported = message(sink, VERIFICATION_AGENT)
     assert reported["verification"] == {"proof": "VERIFIED"}
     assert reported["verification_result_ids"] == {"proof": result_id}
     assert reported["evidence_ids"] == [result_id]
     assert load_manifest(store, outcome.result).source == outcome.result.proof_artifact
+
+
+@pytest.mark.parametrize("changes", [{"kind": "LEMMA"}, {"attempt_id": None}])
+def test_lemma_or_step_without_attempt_completes_no_proof(
+    store: FileSystemArtifactStore, changes: dict[str, Any]
+) -> None:
+    start = task("by simp")
+    start = start.model_copy(update={"input": {**start.input, **changes}})
+    _status, sink = execute({VERIFICATION_AGENT: VerificationAgent(FakeChecker(), store)}, start)
+    assert len(sink.of("lemma.verified") + sink.of("proof.step.verified")) == 1
+    assert not sink.of("proof.completed")
 
 
 def test_rejected_proof_goes_to_repair(
@@ -175,7 +189,7 @@ def test_rejected_proof_goes_to_repair(
     agent = VerificationAgent(checker, store, repair_agent="repair")
     status, sink = execute({VERIFICATION_AGENT: agent, "repair": repair}, task("foo"))
     assert status is RunStatus.COMPLETED
-    assert not sink.of("proof.step.verified")
+    assert not sink.of("proof.step.verified") and not sink.of("proof.completed")
     (rejected,) = sink.of("proof.step.rejected")
     assert rejected["failure_code"] == "MISSING_LEMMA"
     reported = message(sink, VERIFICATION_AGENT)

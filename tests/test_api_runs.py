@@ -23,6 +23,7 @@ from mathlab.api.errors import ApiError
 from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, ProposalRequest, RunLauncher, StartRunRequest
 from mathlab.api.stream import event_stream
+from mathlab.attempts import ProofAttemptProjection
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
@@ -109,7 +110,7 @@ def system(
 
 
 def test_odd_sum_run_ends_verified_and_is_readable(tmp_path: Path) -> None:
-    _, bus, runs, commands, backend = system(tmp_path)
+    store, bus, runs, commands, backend = system(tmp_path)
     app = create_app(backend, bus, commands, runs)
     with TestClient(app) as client:
         r = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
@@ -148,6 +149,27 @@ def test_odd_sum_run_ends_verified_and_is_readable(tmp_path: Path) -> None:
         assert m["verified_lemmas"] == types.count("lemma.verified")
         assert "proof.step.verified" in types and types[-1] == "run.completed"
         [verified] = [e for e in events if e["type"] == "proof.step.verified"]
+        # The accepted proof completes the attempt and the problem (F-04.19).
+        [completed] = [e for e in events if e["type"] == "proof.completed"]
+        [attempt_id] = attempts
+        result_id = verified["payload"]["verification_result_id"]
+        assert completed["agent_id"] == VERIFICATION_AGENT
+        assert completed["payload"] == {
+            "attempt_id": attempt_id,
+            "verification_result_id": result_id,
+        }
+        projection = ProofAttemptProjection()
+        for event in store.read(run_id):
+            projection.apply(event)
+        attempt = projection.state()[UUID(attempt_id)]
+        assert attempt.terminal_success and attempt.finished
+        assert str(attempt.verification.verification_result_id) == result_id
+        assert m["verified_proofs"] == 1
+        assert m["checks"] == types.count("proof.step.verified") + types.count(
+            "proof.step.rejected"
+        )
+        [row] = client.get(f"{API_PREFIX}/overview").json()["problems"]
+        assert row["status"] == "PROVED"
         ref = verified["payload"]["artifact"]
         archive = client.get(f"{API_PREFIX}/artifacts/{ref}")
         assert archive.status_code == 200 and archive.content
@@ -559,7 +581,7 @@ def test_lemma_is_verified_although_the_main_proof_fails(tmp_path: Path) -> None
 
     assert len([e for e in log if e.type == "lemma.discovered"]) == 1  # once, not per proposal
     assert len([e for e in log if e.type == "lemma.verified"]) == 1
-    assert all(e.type != "proof.step.verified" for e in log)
+    assert all(e.type not in {"proof.step.verified", "proof.completed"} for e in log)
     plain, plain_id = run_with_reply(tmp_path / "plain", ["by\n  sorry"], MemoryKnowledge())
     assert final_status(log) == final_status(plain.read(plain_id))
     assert [o.name for o in knowledge.objects()] == ["two_pos"]

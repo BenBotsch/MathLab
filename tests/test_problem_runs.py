@@ -17,8 +17,10 @@ from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.fidelity import FidelityItem
+from mathlab.core.status import VerificationStatus
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.projections import ProofGraphProjection
 from test_api_runs import LEAN_IMAGE, ODD_SUM, StoreWithRunIds, system
 from test_cli import call, serve
 from test_mcp_server import Session
@@ -181,7 +183,9 @@ def test_observer_cannot_confirm(tmp_path: Path, store: StoreWithRunIds, api: Ap
     assert store.types() == ["problem.created"]
 
 
-def test_run_without_a_model_waits_for_a_verified_proposal(api: Api) -> None:
+def test_run_without_a_model_waits_for_a_verified_proposal(
+    api: Api, store: StoreWithRunIds
+) -> None:
     problem_id = api.imported()
     reviewed = api.review(problem_id, APPROVAL)
     api.start(problem_id, 503, proposals_only=False)  # a search still needs a model
@@ -192,6 +196,7 @@ def test_run_without_a_model_waits_for_a_verified_proposal(api: Api) -> None:
     time.sleep(0.7)  # longer than one poll of the waiting agent
     detail = api.detail(run_id)
     assert detail["status"] == "RUNNING"
+    assert "proof.completed" not in store.types()
     created = detail["created"]
     assert created["statement_hash"] == reviewed["statement_hash"]
     assert created["lean_code"] == LEAN_CODE and created["title"] == LEAN["title"]
@@ -199,6 +204,20 @@ def test_run_without_a_model_waits_for_a_verified_proposal(api: Api) -> None:
     assert created["max_model_calls"] == 0 and created["mode"] == "BLIND_REDISCOVERY"
     assert api.propose(run_id, "by simp") == "VERIFIED"
     assert api.wait(run_id)["status"] == "COMPLETED"
+    # The accepted proposal completes the proof (F-04.19).
+    log = store.read(UUID(run_id))
+    [verified] = [e for e in log if e.type == "proof.step.verified"]
+    [completed] = [e for e in log if e.type == "proof.completed"]
+    result_id = verified.payload["verification_result_id"]
+    assert completed.payload["verification_result_id"] == result_id
+    assert completed.agent_id == verified.agent_id
+    graph = ProofGraphProjection()
+    for event in log:
+        graph.apply(event)
+    attempt = graph.state()[UUID(run_id)].attempts[UUID(str(completed.payload["attempt_id"]))]
+    assert attempt.verification is VerificationStatus.VERIFIED
+    [row] = api.client.get(f"{API_PREFIX}/overview").json()["problems"]
+    assert (row["problem_id"], row["status"]) == (problem_id, "PROVED")
 
 
 def test_golden_task_also_runs_without_a_model(api: Api) -> None:
