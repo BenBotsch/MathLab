@@ -20,6 +20,7 @@ from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, F
 from mathlab.core.profile import ProfileRef
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
+from mathlab.golden import GoldenTask
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.post_run import POSTPROCESSED
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
@@ -28,6 +29,7 @@ from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.profiles import PostgresProfileStore
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
+from test_problem_runs import APPROVAL, LEAN
 from test_verification_cache import NEW, OLD, TARGET, CountingChecker, cached, request
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
@@ -92,11 +94,16 @@ def config(tmp_path: Path) -> ServerConfig:
     return ServerConfig.from_env({"MATHLAB_DATABASE_URL": URL, "MATHLAB_DATA_DIR": str(tmp_path)})
 
 
+def replay(task: GoldenTask | None) -> FakeModelAdapter:
+    assert task is not None
+    return FakeModelAdapter(REPLIES[task.id])
+
+
 def replaying(tmp_path: Path) -> Any:
     return build_app(
         config(tmp_path),
         checker=lambda targets: SorryRejecting(),
-        model=lambda task: FakeModelAdapter(REPLIES[task.id]),
+        model=replay,
     )
 
 
@@ -137,6 +144,30 @@ def test_starting_a_run_without_a_model_is_refused_before_any_event(
         assert refused.status_code == 503, refused.text
         assert "MATHLAB_CLAUDE_CLI_VERSION" in refused.json()["message"]
         assert len(client.get(f"{API_PREFIX}/runs").json()["runs"]) == count
+
+
+@needs_db
+def test_own_problem_is_proved_without_a_model_across_a_restart(tmp_path: Path) -> None:
+    def app() -> Any:
+        return build_app(config(tmp_path), checker=lambda targets: SorryRejecting())
+
+    with TestClient(app()) as client:
+        problem_id = client.post(f"{API_PREFIX}/problems", json=LEAN).json()["problem_id"]
+        start = {"problem_id": problem_id, "proposals_only": True}
+        assert client.post(f"{API_PREFIX}/runs", json=start).status_code == 409
+        r = client.post(f"{API_PREFIX}/problems/{problem_id}/fidelity-reviews", json=APPROVAL)
+        assert r.status_code == 201, r.text
+    with TestClient(app()) as client:
+        started = client.post(f"{API_PREFIX}/runs", json=start)
+        assert started.status_code == 202, started.text
+        run = f"{API_PREFIX}/runs/{started.json()['run_id']}"
+        verdict = client.post(f"{run}/proposals", json={"proof": "by omega"}).json()
+        assert verdict["status"] == "VERIFIED"
+        deadline = time.monotonic() + 30
+        while POSTPROCESSED not in {e["type"] for e in client.get(f"{run}/events").json()}:
+            assert time.monotonic() < deadline, "run was not post-processed"
+            time.sleep(0.1)
+        assert client.get(run).json()["status"] == "COMPLETED"
 
 
 class Hanging:
@@ -323,7 +354,7 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
         app = build_app(
             cfg,
             checker=lambda targets: SorryRejecting(),
-            model=lambda task: FakeModelAdapter(REPLIES[task.id]),
+            model=replay,
         )
         with TestClient(app) as client:
             run_id = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()[

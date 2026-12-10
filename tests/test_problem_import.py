@@ -54,6 +54,7 @@ def test_import_creates_problem_and_event(item: ProblemInput, tmp_path: Path) ->
         title="Odd sums",
         input_format=item.format.value,
         original=problem.original,
+        informal_statement=item.informal_statement,
     )
     assert problem.input_format == item.format.value and problem.created_at == NOW
     assert problem.informal_statement == (item.informal_statement or item.content)

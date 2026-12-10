@@ -46,7 +46,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
-| F-14.27 | Runs auf eigenen Problemen | `todo` | P1 | M2 |
+| F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
 
 ## Features
 
@@ -399,14 +399,14 @@ Der Server gibt der Prüfung eines Vorschlags 300 s (`PROPOSAL_TIMEOUT_SECONDS` 
 
 ### F-14.27 Runs auf eigenen Problemen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-03.05, F-03.12, F-07.18, F-14.12
 - Quelle: ADR-0003. Angelegt am 2026-12-10 bei TradingBot FEAT-UI-005.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/problem_targets.py` (Prüfung und bestätigte Zielaussage aus dem Problem-Stream), `src/mathlab/proposal_run.py` (wartender Agent ohne Modell), `POST /problems/{id}/fidelity-reviews` und `problem_id`/`proposals_only` für `POST /runs` in `src/mathlab/api/runs.py`, Recht `STATEMENT_CONFIRM` in `src/mathlab/access.py`, dazu MCP-Server und CLI. Tests in `tests/test_problem_runs.py` und, mit PostgreSQL, Neustart und ohne Modell, in `tests/test_server.py`. Am 2026-12-10 liefen `ruff format`, `ruff check`, `mypy` (strict) und `python -m mathlab.api.openapi --check` ohne Befund, `--against` gegen den vorigen Stand meldet keinen Bruch. `pytest` mit PostgreSQL: 2037 passed, 71 skipped. `test_lean_judges_proposals_on_an_own_problem` lief zusätzlich mit `mathlab-lean:latest` und bestand. Nicht gelaufen sind die übrigen Tests mit Werkzeug-Images und die Web-Prüfungen, `web/` ist unverändert. Grenze: Die API hat keine Anmeldung. Dass ein Mensch bestätigt, sichert sie nur über die Rolle und das fehlende MCP-Werkzeug. `golden_task_id` in der Antwort ist bei eigenen Problemen leer, weil API v1 dort einen String zusagt.
 
 Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt keine Zielaussage, kein Endpunkt holt das nach, und `POST /runs` nimmt nur `golden_task_id` an. `propose_proof` braucht einen Run. Wer eine eigene Formel prüfen will, muss deshalb `LeanChecker` aus Python aufrufen. Ein Mensch soll die formale Aussage eines importierten Problems nach der Fidelity-Prüfung bestätigen können. Danach startet ein Run auf dieser Zielaussage.
 
-- [ ] Ein Mensch bestätigt die Zielaussage eines importierten Lean-Problems über die API. Die Fidelity-Prüfung steht als `statement.fidelity.reviewed` im Event Store.
-- [ ] `POST /runs` startet einen Run auf der bestätigten Zielaussage. Ohne Bestätigung lehnt der Endpunkt den Start ab.
-- [ ] Der Run lässt sich ohne konfiguriertes Modell anlegen, wenn er nur Vorschläge über `propose_proof` prüfen soll.
-- [ ] MCP-Server und CLI starten einen solchen Run. Der MCP-Server bietet kein Werkzeug, das eine Zielaussage bestätigt.
+- [x] Ein Mensch bestätigt die Zielaussage eines importierten Lean-Problems über die API. Die Fidelity-Prüfung steht als `statement.fidelity.reviewed` im Event Store.
+- [x] `POST /runs` startet einen Run auf der bestätigten Zielaussage. Ohne Bestätigung lehnt der Endpunkt den Start ab.
+- [x] Der Run lässt sich ohne konfiguriertes Modell anlegen, wenn er nur Vorschläge über `propose_proof` prüfen soll.
+- [x] MCP-Server und CLI starten einen solchen Run. Der MCP-Server bietet kein Werkzeug, das eine Zielaussage bestätigt.

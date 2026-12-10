@@ -97,6 +97,7 @@ def import_problem(
         title=problem.title,
         input_format=item.format.value,
         original=original,
+        informal_statement=item.informal_statement,
     )
     draft = EventDraft(
         event_id=uuid4(),

@@ -20,6 +20,8 @@ class Right(StrEnum):
     """Pause and resume."""
     RUN_STOP = "RUN_STOP"
     BUDGET_CHANGE = "BUDGET_CHANGE"
+    STATEMENT_CONFIRM = "STATEMENT_CONFIRM"
+    """Review the fidelity of a formal statement and so confirm it as target (F-14.27)."""
     TOOL_RIGHTS = "TOOL_RIGHTS"
     CONFIGURATION = "CONFIGURATION"
 
@@ -28,7 +30,7 @@ class HumanRole(StrEnum):
     ADMIN = "ADMIN"
     """All rights, including tool rights and configuration."""
     RESEARCHER = "RESEARCHER"
-    """Starts, controls and stops runs and changes their budget."""
+    """Starts, controls and stops runs, changes their budget and confirms target statements."""
     OBSERVER = "OBSERVER"
     """Reads only."""
 
@@ -36,7 +38,13 @@ class HumanRole(StrEnum):
 ROLE_RIGHTS: Mapping[HumanRole, frozenset[Right]] = {
     HumanRole.ADMIN: frozenset(Right),
     HumanRole.RESEARCHER: frozenset(
-        {Right.RUN_START, Right.RUN_CONTROL, Right.RUN_STOP, Right.BUDGET_CHANGE}
+        {
+            Right.RUN_START,
+            Right.RUN_CONTROL,
+            Right.RUN_STOP,
+            Right.BUDGET_CHANGE,
+            Right.STATEMENT_CONFIRM,
+        }
     ),
     HumanRole.OBSERVER: frozenset(),
 }

@@ -75,13 +75,15 @@ class ProblemCreated(Payload):
     """A problem was registered.
 
     F-03.01 adds the input format and the artifact holding the unchanged original input, both
-    optional so earlier payloads stay valid.
+    optional so earlier payloads stay valid. F-14.27 adds the informal text given next to a Lean
+    statement, which the fidelity review compares it with.
     """
 
     problem_id: UUID
     title: str = Field(min_length=1)
     input_format: Literal["TEXT", "LATEX", "LEAN"] | None = None
     original: ArtifactRef | None = Field(default=None, min_length=1)
+    informal_statement: str | None = Field(default=None, min_length=1)
 
 
 class ProblemFormalized(Payload):

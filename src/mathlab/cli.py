@@ -210,8 +210,15 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument(
         "--status", choices=["RUNNING", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"]
     )
-    start = sub.add_parser("start", help="start a run on a golden task")
-    start.add_argument("task", help="task id of the golden list, e.g. g08")
+    start = sub.add_parser("start", help="start a run on a golden task or problem")
+    subject = start.add_mutually_exclusive_group(required=True)
+    subject.add_argument("task", nargs="?", help="task id of the golden list, e.g. g08")
+    subject.add_argument("--problem", help="id of an imported problem with a confirmed statement")
+    start.add_argument(
+        "--proposals-only",
+        action="store_true",
+        help="ask no model, only check proofs given with 'runs propose'",
+    )
     start.add_argument("--model-calls", type=int, default=4)
     start.add_argument("--runtime-seconds", type=int, default=300)
     start.add_argument("--watch", action="store_true", help="follow the run until it ends")
@@ -298,15 +305,18 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         listed = client.get("/runs" + (f"?status={args.status}" if args.status else ""))
         emit(listed, "\n".join(_summary_line(r) for r in listed["runs"]) or "no runs")
     elif action == "start":
-        started = client.post(
-            "/runs",
-            {
-                "golden_task_id": args.task,
-                "model_calls": args.model_calls,
-                "runtime_seconds": args.runtime_seconds,
-            },
-        )
-        emit(started, f"started run {started['run_id']} on {started['golden_task_id']}")
+        request: dict[str, Any] = {
+            "model_calls": args.model_calls,
+            "runtime_seconds": args.runtime_seconds,
+            "proposals_only": args.proposals_only,
+        }
+        if args.problem is not None:
+            request["problem_id"] = args.problem
+        else:
+            request["golden_task_id"] = args.task
+        started = client.post("/runs", request)
+        subject = started["golden_task_id"] or f"problem {started['problem_id']}"
+        emit(started, f"started run {started['run_id']} on {subject}")
         if args.watch:
             status = watch(client, started["run_id"], out, as_json=args.json)
             return 0 if status == "COMPLETED" else 1

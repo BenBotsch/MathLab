@@ -1,7 +1,20 @@
 {
   "additionalProperties": false,
-  "description": "A problem was registered.\n\nF-03.01 adds the input format and the artifact holding the unchanged original input, both\noptional so earlier payloads stay valid.",
+  "description": "A problem was registered.\n\nF-03.01 adds the input format and the artifact holding the unchanged original input, both\noptional so earlier payloads stay valid. F-14.27 adds the informal text given next to a Lean\nstatement, which the fidelity review compares it with.",
   "properties": {
+    "informal_statement": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Informal Statement"
+    },
     "input_format": {
       "anyOf": [
         {

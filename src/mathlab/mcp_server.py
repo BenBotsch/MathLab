@@ -9,6 +9,8 @@ Claude Code is an agent without special rights. The tools start runs, read their
 events, propose a proof and import a problem (F-07.18). A proposal carries only the proof text;
 the server records it with provenance ``claude-code`` and its verification backend decides. An
 import records ``problem.created`` with the same provenance and confirms no target statement.
+A run works on a golden task or on an imported problem whose statement a person confirmed over
+the API (F-14.27); there is deliberately no tool for that confirmation.
 No tool takes a status, a target statement or a hash, and each tool's input schema forbids extra
 fields.
 
@@ -54,14 +56,25 @@ _RUN_ID = {"type": "string", "format": "uuid", "description": "Run id from start
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "start_run",
-        "description": "Start a run on a task of the golden list; returns run_id.",
+        "description": (
+            "Start a run and return its run_id. Give exactly one of golden_task_id and "
+            "problem_id. An imported LEAN problem is refused until a person has confirmed its "
+            "statement. With proposals_only the server asks no model; the run waits for "
+            "propose_proof until a proof is verified or runtime_seconds are over."
+        ),
         "inputSchema": _schema(
             {
                 "golden_task_id": {"type": "string", "description": "Task id, e.g. g08."},
+                "problem_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Problem id from import_problem.",
+                },
+                "proposals_only": {"type": "boolean"},
                 "model_calls": {"type": "integer", "minimum": 1, "maximum": 100},
                 "runtime_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
             },
-            ["golden_task_id"],
+            [],
         ),
     },
     {
@@ -108,6 +121,7 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 _BY_NAME = {tool["name"]: tool for tool in TOOLS}
+_TYPES: dict[str, type] = {"string": str, "integer": int, "boolean": bool}
 
 
 class InvalidParamsError(Exception):
@@ -127,14 +141,13 @@ def _check(name: str, arguments: Any) -> dict[str, Any]:
         raise InvalidParamsError(f"missing arguments {missing}")
     for key, value in arguments.items():
         expected = schema["properties"][key]["type"]
-        ok = isinstance(value, str) if expected == "string" else type(value) is int
-        if not ok:
+        if type(value) is not _TYPES[expected]:
             raise InvalidParamsError(f"{key} must be a {expected}")
-    if "run_id" in arguments:
+    for key in {"run_id", "problem_id"} & set(arguments):
         try:
-            arguments = {**arguments, "run_id": str(UUID(arguments["run_id"]))}
+            arguments = {**arguments, key: str(UUID(arguments[key]))}
         except ValueError:
-            raise InvalidParamsError("run_id must be a UUID") from None
+            raise InvalidParamsError(f"{key} must be a UUID") from None
     checked: dict[str, Any] = arguments
     return checked
 

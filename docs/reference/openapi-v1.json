@@ -1119,6 +1119,56 @@
         "title": "FailureCode",
         "type": "string"
       },
+      "FidelityItem": {
+        "description": "One question of the review checklist, derived from the canonical form (F-03.02).",
+        "enum": [
+          "VARIABLES_AND_TYPES",
+          "QUANTIFIERS",
+          "HYPOTHESES",
+          "GOAL",
+          "DOMAIN",
+          "EXCEPTIONS",
+          "NOT_TRIVIAL"
+        ],
+        "title": "FidelityItem",
+        "type": "string"
+      },
+      "FidelityReviewRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /problems/{id}/fidelity-reviews``: a person's answers, never a statement.",
+        "properties": {
+          "checklist": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Answer to every checklist item; only all true approves the statement.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/FidelityItem"
+            },
+            "title": "Checklist",
+            "type": "object"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for a rejection.",
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "checklist"
+        ],
+        "title": "FidelityReviewRequest",
+        "type": "object"
+      },
       "ForkRunRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /runs/{id}/fork``; without a value the source run's limit applies.",
@@ -2402,6 +2452,42 @@
         "title": "ResearchState",
         "type": "object"
       },
+      "ReviewedStatement": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "fidelity_review_id": {
+            "format": "uuid",
+            "title": "Fidelity Review Id",
+            "type": "string"
+          },
+          "lean_code": {
+            "title": "Lean Code",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "statement_hash": {
+            "title": "Statement Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "fidelity_review_id",
+          "approved",
+          "statement_hash",
+          "lean_code"
+        ],
+        "title": "ReviewedStatement",
+        "type": "object"
+      },
       "RunBudget": {
         "additionalProperties": false,
         "description": "Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time.\n\nF-24.06 adds optional quotas for reported costs, CPU and GPU seconds and per agent. ADR-0003\nsets no USD budget, so ``max_cost`` is ``None`` by default; it only acts on costs a\nprovider actually reports, never on unmeasured calls.",
@@ -3185,7 +3271,7 @@
       },
       "StartRunRequest": {
         "additionalProperties": false,
-        "description": "Body of ``POST /runs``.",
+        "description": "Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``.",
         "properties": {
           "agent": {
             "anyOf": [
@@ -3199,10 +3285,17 @@
             "description": "Quota of every agent execution."
           },
           "golden_task_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "Task id of the golden list.",
-            "minLength": 1,
-            "title": "Golden Task Id",
-            "type": "string"
+            "title": "Golden Task Id"
           },
           "max_cost": {
             "anyOf": [
@@ -3261,6 +3354,25 @@
             "title": "Model Calls",
             "type": "integer"
           },
+          "problem_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imported Lean problem whose statement a person confirmed.",
+            "title": "Problem Id"
+          },
+          "proposals_only": {
+            "default": false,
+            "description": "Only check proposals from outside; needs no model and ignores model_calls.",
+            "title": "Proposals Only",
+            "type": "boolean"
+          },
           "runtime_seconds": {
             "default": 300,
             "maximum": 3600.0,
@@ -3269,9 +3381,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "golden_task_id"
-        ],
         "title": "StartRunRequest",
         "type": "object"
       },
@@ -3878,6 +3987,70 @@
           }
         },
         "summary": "Import Problem Endpoint",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/problems/{problem_id}/fidelity-reviews": {
+      "post": {
+        "description": "Record a person's fidelity check; an approval confirms the statement as target.",
+        "operationId": "review_problem_endpoint_api_v1_problems__problem_id__fidelity_reviews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "problem_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Problem Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FidelityReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedStatement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Review Problem Endpoint",
         "tags": [
           "runs"
         ]

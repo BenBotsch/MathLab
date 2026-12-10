@@ -10,8 +10,9 @@ Configuration:
 * ``MATHLAB_DATA_DIR``: data directory, artifacts live in ``<data dir>/artifacts`` (ADR-0006).
 * ``MATHLAB_LEAN_IMAGE``: image of the Lean checker, default ``mathlab-lean:latest``.
 * ``MATHLAB_CLAUDE_CLI_VERSION`` and ``MATHLAB_MODEL``: pinned Claude Code CLI and model id of
-  the tactic generator (ADR-0003). Without them the server still serves reads; starting a run
-  then answers with an ``EngineUnavailableError`` before any event is written.
+  the tactic generator (ADR-0003). Without them the server still serves reads and runs that only
+  check proposals (F-14.27); starting any other run then answers with an
+  ``EngineUnavailableError`` before any event is written.
 
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
@@ -137,7 +138,7 @@ def build_app(
     config: ServerConfig,
     *,
     checker: Callable[[TargetLookup], LeanChecker] | None = None,
-    model: Callable[[GoldenTask], ModelAdapter] | None = None,
+    model: Callable[[GoldenTask | None], ModelAdapter] | None = None,
     lake_manifest: Path = LAKE_MANIFEST,
 ) -> FastAPI:
     """Wire the API to PostgreSQL and the file system artifact store.
@@ -166,7 +167,7 @@ def build_app(
     def lean(targets: TargetLookup) -> LeanChecker:
         return LeanChecker(config.lean_image, targets=targets)
 
-    def claude(_: GoldenTask) -> ModelAdapter:
+    def claude(_: GoldenTask | None) -> ModelAdapter:
         if config.cli_version is None or config.model is None:
             raise EngineUnavailableError(
                 f"{CLI_VERSION_ENV} and {MODEL_ENV} must be set, no model available"

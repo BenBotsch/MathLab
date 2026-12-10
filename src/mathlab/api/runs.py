@@ -1,15 +1,16 @@
 """Starting runs and the golden suite (ARCH §18.3, §19; F-14.12).
 
-* ``POST /runs`` starts one attempt on a task of the golden list inside the server process and
-  answers ``202`` with the run id once ``run.created`` is stored, so the run is readable at
-  once; if it cannot be stored, the answer is ``503`` and no run starts (F-14.26). The run
-  executes in the background on the server's event loop (ADR-0004). Its events
-  go through the research event bus, so ``/runs/{id}/stream`` shows
-  them live and the read endpoints see them. While it executes, the run is registered as a
+* ``POST /runs`` starts one attempt on a task of the golden list or on an imported problem with a
+  confirmed target (F-14.27) inside the server process and answers ``202`` with the run id once
+  ``run.created`` is stored, so the run is readable at once; if it cannot be stored, the answer
+  is ``503`` and no run starts (F-14.26). The run executes in the background on the server's
+  event loop (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream``
+  shows them live and the read endpoints see them. While it executes, the run is registered as a
   controller of the ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it.
   When the run has ended, whatever its final status, the launcher calls ``on_run_end`` with the
   run id in a worker thread; the server ingests the run into the knowledge graph there (F-10.13).
-  ``wait`` returns only after that call.
+  ``wait`` returns only after that call. With ``proposals_only`` the run asks no model and
+  stays open until a proposal is verified, its time limit is reached or a person stops it.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -19,12 +20,18 @@
   goes to the artifact store and ``problem.created`` with the caller's provenance to the
   register stream ``PROBLEM_STREAM_ID``. An import confirms no target statement; the fidelity
   check stays with a person.
+* ``POST /problems/{id}/fidelity-reviews`` records a person's fidelity check of an imported Lean
+  problem (F-03.05, F-14.27). An approval confirms the archived statement as target. The body
+  holds checklist and notes only; the reviewer is the caller's principal. The API has no
+  authentication yet, so it cannot tell a person from a program here; the MCP server offers no
+  tool for it.
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
-The client chooses task and budget only. The target statement is confirmed by the server from
-the golden list, and the agents run in ``BLIND_REDISCOVERY``. The server's verification
-backend alone decides ``VERIFIED``.
+The client chooses task or problem and budget only. The target statement comes from the golden
+list or from the archived original a person confirmed, never from the start request, and the
+agents run in ``BLIND_REDISCOVERY``. The server's verification backend alone decides
+``VERIFIED``.
 """
 
 import asyncio
@@ -34,11 +41,11 @@ import logging
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from mathlab.access import (
     MAX_RUN_MODEL_CALLS,
@@ -63,9 +70,17 @@ from mathlab.core.event_types import (
     RunFork,
 )
 from mathlab.core.event_versions import current_version
+from mathlab.core.fidelity import FidelityError, FidelityItem
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.profile import AgentProfile, ProfileRef
-from mathlab.core.run import AgentQuota, RunStatus, StopReason
+from mathlab.core.run import (
+    AgentQuota,
+    OperatingMode,
+    Run,
+    RunBudget,
+    RunStatus,
+    StopReason,
+)
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
@@ -75,9 +90,19 @@ from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
-from mathlab.orchestrator import AgentTask, Orchestrator
+from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
+from mathlab.problem_targets import (
+    NotATargetError,
+    RegisteredStatement,
+    UnknownProblemError,
+    confirmed_target,
+    is_registered,
+    registered_statement,
+    review_statement,
+)
+from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -105,9 +130,18 @@ class _Body(BaseModel):
 
 
 class StartRunRequest(_Body):
-    """Body of ``POST /runs``."""
+    """Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``."""
 
-    golden_task_id: str = Field(min_length=1, description="Task id of the golden list.")
+    golden_task_id: str | None = Field(
+        default=None, min_length=1, description="Task id of the golden list."
+    )
+    problem_id: UUID | None = Field(
+        default=None, description="Imported Lean problem whose statement a person confirmed."
+    )
+    proposals_only: bool = Field(
+        default=False,
+        description="Only check proposals from outside; needs no model and ignores model_calls.",
+    )
     model_calls: int = Field(default=4, ge=1, le=MAX_RUN_MODEL_CALLS)
     runtime_seconds: int = Field(default=300, ge=1, le=MAX_RUN_RUNTIME_SECONDS)
     max_tokens: int | None = Field(default=None, ge=0, description="Token limit of the run.")
@@ -117,6 +151,12 @@ class StartRunRequest(_Body):
     max_cpu_seconds: float | None = Field(default=None, ge=0)
     max_gpu_seconds: float | None = Field(default=None, ge=0)
     agent: AgentQuota | None = Field(default=None, description="Quota of every agent execution.")
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if (self.golden_task_id is None) == (self.problem_id is None):
+            raise ValueError("give exactly one of golden_task_id and problem_id")
+        return self
 
 
 class ForkRunRequest(_Body):
@@ -134,6 +174,7 @@ class StartedRun(_Body):
     problem_id: UUID
     statement_id: UUID
     golden_task_id: str
+    """Empty for a run on an imported problem; API v1 promises a string here."""
 
 
 class ProposalRequest(_Body):
@@ -170,6 +211,27 @@ class ImportedProblem(_Body):
     original: ArtifactRef
 
 
+class FidelityReviewRequest(_Body):
+    """Body of ``POST /problems/{id}/fidelity-reviews``: a person's answers, never a statement."""
+
+    checklist: dict[FidelityItem, StrictBool] = Field(
+        description="Answer to every checklist item; only all true approves the statement."
+    )
+    notes: str | None = Field(
+        default=None, min_length=1, max_length=10_000, description="Required for a rejection."
+    )
+
+
+class ReviewedStatement(_Body):
+    problem_id: UUID
+    fidelity_review_id: UUID
+    approved: bool
+    """Whether ``POST /runs`` now accepts the problem."""
+    statement_hash: str
+    lean_code: str
+    """The reviewed statement, as archived at the import."""
+
+
 class GoldenSuiteRequest(_Body):
     """Body of ``POST /golden-suite/runs``; without ``task_ids`` every task runs."""
 
@@ -188,7 +250,7 @@ class RunLauncher:
     Args:
         bus: Event bus the runs write to; it persists in the event store.
         checker: Builds the Lean checker from the lookup of confirmed targets.
-        model: Model adapter for a task, fresh per run.
+        model: Model adapter for a task, fresh per run; ``None`` stands for an imported problem.
         artifacts: Archive of the verification checks.
         model_name: Model the search agent asks.
         golden: Golden list the tasks come from.
@@ -202,7 +264,8 @@ class RunLauncher:
             under the same versions is answered from the cache (F-04.17).
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
         parallel: Parallel candidates of the search agent in every run (F-08.16).
-        history: Stored events of a run; ``fork`` reads the source run from it (F-19.08).
+        history: Stored events of a run; ``fork`` reads the source run from it (F-19.08), and
+            imported problems and their reviews are read from it (F-14.27).
         user_quota: Quota of a person over all runs they started (F-24.10); ``None`` or a
             missing quota means unlimited.
         run_ids: Ids of the stored runs; with ``history`` the user quota counts runs started
@@ -216,7 +279,7 @@ class RunLauncher:
         self,
         bus: ResearchEventBus,
         checker: Callable[[TargetLookup], LeanChecker],
-        model: Callable[[GoldenTask], ModelAdapter],
+        model: Callable[[GoldenTask | None], ModelAdapter],
         artifacts: ArtifactStore,
         *,
         model_name: str,
@@ -273,6 +336,8 @@ class RunLauncher:
         self._tasks: dict[UUID, asyncio.Task[object]] = {}
         self._runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
         """Target and attempt of executing and recently ended runs; proposals check against them."""
+        self._waiters: dict[UUID, ProposalWaiter] = {}
+        """Waiting agents of the executing proposals-only runs."""
 
     def _runs_of(self, name: str) -> list[RunCreated]:
         """``run.created`` of every run ``name`` started, stored or started here."""
@@ -342,6 +407,71 @@ class RunLauncher:
                 return task
         raise ApiError(ErrorType.NOT_FOUND, f"unknown golden task {task_id!r}")
 
+    def _register(self) -> list[EventEnvelope]:
+        """Events of the problem register."""
+        if self._history is None:
+            raise ApiError(ErrorType.UNAVAILABLE, "run history not configured")
+        return self._history(PROBLEM_STREAM_ID)
+
+    def _statement(self, register: list[EventEnvelope], problem_id: UUID) -> RegisteredStatement:
+        try:
+            return registered_statement(register, problem_id, self._artifacts)
+        except UnknownProblemError as error:
+            raise ApiError(ErrorType.NOT_FOUND, str(error)) from None
+        except NotATargetError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+
+    def review_problem(
+        self, problem_id: UUID, request: FidelityReviewRequest, principal: Principal
+    ) -> ReviewedStatement:
+        """Record the fidelity review ``principal`` made of an imported Lean problem (F-14.27).
+
+        Raises:
+            ApiError: ``NOT_FOUND`` for an unknown problem, ``VALIDATION_ERROR`` if its original
+                is no Lean theorem signature or the review is incomplete.
+        """
+        register = self._register()
+        statement = self._statement(register, problem_id)
+        try:
+            review, drafts = review_statement(
+                register,
+                statement,
+                reviewer=principal.name,
+                checklist=request.checklist,
+                notes=request.notes,
+                now=self._clock(),
+            )
+        except ValueError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+        for draft in drafts:
+            self._bus.append(draft)
+        return ReviewedStatement(
+            problem_id=problem_id,
+            fidelity_review_id=review.id,
+            approved=review.approved,
+            statement_hash=statement.statement_hash,
+            lean_code=statement.draft.lean_code,
+        )
+
+    def _problem_target(self, problem_id: UUID) -> tuple[ConfirmedStatement, str, str | None]:
+        """Confirmed target, title and informal text of an imported problem.
+
+        Raises:
+            ApiError: As ``review_problem``, and ``CONFLICT`` without a valid approval.
+        """
+        register = self._register()
+        statement = self._statement(register, problem_id)
+        try:
+            target = confirmed_target(register, statement)
+        except FidelityError as error:
+            raise ApiError(ErrorType.CONFLICT, f"problem {problem_id}: {error}") from None
+        return target, statement.problem.title, statement.problem.informal_statement
+
+    def _forget_target(self, target: ConfirmedStatement) -> None:
+        """Drop ``target`` unless another held run uses it; runs on a problem share its target."""
+        if all(held.id != target.id for held, _ in self._runs.values()):
+            self._targets.pop(target.id, None)
+
     async def fork(
         self, source_id: UUID, request: ForkRunRequest, principal: Principal | None = None
     ) -> StartedRun:
@@ -376,9 +506,13 @@ class RunLauncher:
                     ErrorType.VALIDATION_ERROR,
                     f"run {source_id} {error}; its search ended with an accepted proof",
                 ) from error
+        imported = is_registered(self._register(), source.problem_id)
         return await self.start(
             StartRunRequest(
-                golden_task_id=source.title,
+                golden_task_id=None if imported else source.title,
+                problem_id=source.problem_id if imported else None,
+                # Only a proposals-only run has no model calls; a fork may ask for some.
+                proposals_only=source.max_model_calls == 0 and request.model_calls is None,
                 model_calls=request.model_calls
                 # prepare_run sets the run limit one call above the requested calls.
                 or max(source.max_model_calls - 1, 1),
@@ -402,45 +536,73 @@ class RunLauncher:
         fork: ForkState | None = None,
         principal: Principal | None = None,
     ) -> StartedRun:
-        """Start an attempt on ``request.golden_task_id``; it runs until it ends by itself.
+        """Start an attempt on the requested task or problem; it runs until it ends by itself.
 
         With ``fork`` the search continues from the source's state (F-19.11). The run quotas of
         the request go into the run budget and ``run.created``; ``principal`` is recorded as
         ``started_by`` and checked against its user quota (F-24.10).
 
         Raises:
-            ApiError: ``FORBIDDEN`` if the start would exceed the user quota, ``UNAVAILABLE`` if
-                ``run.created`` cannot be stored; the run then does not start.
+            ApiError: ``FORBIDDEN`` if the start would exceed the user quota, ``CONFLICT`` if no
+                person confirmed the problem's statement, ``UNAVAILABLE`` if ``run.created``
+                cannot be stored; the run then does not start.
         """
-        task = self._task(request.golden_task_id)
-        target = confirm_task(task, self._clock())
-        self._targets[target.id] = target
+        task: GoldenTask | None = None
+        natural_statement: str | None
+        if request.golden_task_id is not None:
+            task = self._task(request.golden_task_id)
+            target = confirm_task(task, self._clock())
+            title, natural_statement = task.id, task.natural_statement
+        else:
+            assert request.problem_id is not None  # validated by the request
+            target, title, natural_statement = self._problem_target(request.problem_id)
         budget = AttemptBudget(
             model_calls=request.model_calls,
             tokens=request.max_tokens,
             runtime_seconds=request.runtime_seconds,
         )
         attempt_id = uuid4()
-        # The proof search shares its budget controller with the orchestrator, which writes
-        # branch.prioritized for it (ADR-0009; F-20.14).
-        search = SearchBudgetController(
-            SearchLimits(max_iterations=request.model_calls, branch_iterations=request.model_calls)
-        )
-        run, agents, start = prepare_run(
-            task.id,
-            target,
-            self._model(task),
-            self._checker,
-            self._artifacts,
-            budget,
-            self._model_name,
-            attempt_id,
-            self._clock,
-            search=search,
-            lemmas=(self._lemmas, self._lemma_checker),
-            parallel=self._parallel,
-            fork=fork,
-        )
+        search: SearchBudgetController | None = None
+        waiter: ProposalWaiter | None = None
+        if request.proposals_only:
+            waiter = ProposalWaiter()
+            agents: dict[str, Agent] = {PROPOSAL_WAITER: waiter}
+            start = AgentTask(task_id=title, agent_id=PROPOSAL_WAITER)
+            run = Run(
+                id=uuid4(),
+                version=1,
+                created_at=self._clock(),
+                problem_id=target.problem_id,
+                mode=OperatingMode.BLIND_REDISCOVERY,
+                budget=RunBudget(
+                    max_model_calls=0,
+                    max_tokens=request.max_tokens,
+                    max_runtime_seconds=request.runtime_seconds,
+                ),
+            )
+        else:
+            # The proof search shares its budget controller with the orchestrator, which writes
+            # branch.prioritized for it (ADR-0009; F-20.14).
+            search = SearchBudgetController(
+                SearchLimits(
+                    max_iterations=request.model_calls, branch_iterations=request.model_calls
+                )
+            )
+            run, agents, start = prepare_run(
+                title,
+                target,
+                self._model(task),
+                self._checker,
+                self._artifacts,
+                budget,
+                self._model_name,
+                attempt_id,
+                self._clock,
+                search=search,
+                lemmas=(self._lemmas, self._lemma_checker),
+                parallel=self._parallel,
+                fork=fork,
+            )
         run = run.model_copy(
             update={
                 "budget": run.budget.model_copy(
@@ -455,12 +617,12 @@ class RunLauncher:
         )
         created = RunCreated(
             problem_id=target.problem_id,
-            title=task.id,
+            title=title,
             mode=run.mode,
             max_model_calls=run.budget.max_model_calls,
             max_tokens=run.budget.max_tokens,
             max_runtime_seconds=run.budget.max_runtime_seconds,
-            natural_statement=task.natural_statement,
+            natural_statement=natural_statement,
             statement_id=target.id,
             statement_hash=target.statement_hash,
             lean_code=target.lean_code,
@@ -476,7 +638,10 @@ class RunLauncher:
         # cannot both pass on the same remaining quota.
         self._check_user_quota(principal, created)
         self._created[run.id] = created
+        self._targets[target.id] = target
         self._runs[run.id] = (target, attempt_id)
+        if waiter is not None:
+            self._waiters[run.id] = waiter
         orchestrator = Orchestrator(
             run,
             DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)
@@ -493,7 +658,8 @@ class RunLauncher:
             await self._publish(orchestrator, "run.created", created)
         except BaseException as error:
             del self.controllers[run.id], self._created[run.id], self._runs[run.id]
-            del self._targets[target.id]
+            self._waiters.pop(run.id, None)
+            self._forget_target(target)
             if not isinstance(error, Exception):
                 raise
             log.exception("could not store run.created of run %s", run.id)
@@ -510,12 +676,13 @@ class RunLauncher:
             # ledger entry stays, otherwise ended runs would no longer count against the quota.
             self.controllers.pop(run.id, None)
             self._tasks.pop(run.id, None)
+            self._waiters.pop(run.id, None)
             self._ended[run.id] = None
             while len(self._ended) > self._ended_runs:
                 oldest = self._ended.popitem(last=False)[0]
                 forgotten = self._runs.pop(oldest, None)
                 if forgotten is not None:
-                    self._targets.pop(forgotten[0].id, None)
+                    self._forget_target(forgotten[0])
             if self._run_ids is not None and self._history is not None:
                 self._created.pop(run.id, None)
 
@@ -524,7 +691,7 @@ class RunLauncher:
             run_id=run.id,
             problem_id=target.problem_id,
             statement_id=target.id,
-            golden_task_id=task.id,
+            golden_task_id="" if task is None else task.id,
         )
 
     async def _execute(self, run_id: UUID, orchestrator: Orchestrator, start: AgentTask) -> object:
@@ -653,6 +820,9 @@ class RunLauncher:
         self._append(
             run_id, target, trace_id, outcome.event_type, outcome.payload, VERIFICATION_AGENT
         )
+        waiter = self._waiters.get(run_id)
+        if waiter is not None and outcome.status is VerificationStatus.VERIFIED:
+            waiter.accepted.set()
         return ProposalResult(step_id=step_id, status=outcome.status, event_type=outcome.event_type)
 
     def _append(
@@ -795,6 +965,18 @@ async def import_problem_endpoint(
     return runs.import_problem(body, PROPOSAL_AGENT)
 
 
+@router.post("/problems/{problem_id}/fidelity-reviews", status_code=201)
+async def review_problem_endpoint(
+    runs: Launcher, principal: Caller, problem_id: UUID, body: FidelityReviewRequest
+) -> ReviewedStatement:
+    """Record a person's fidelity check; an approval confirms the statement as target."""
+    try:
+        authorize(principal, Right.STATEMENT_CONFIRM)
+    except AccessDeniedError as denied:
+        raise ApiError(ErrorType.FORBIDDEN, str(denied)) from None
+    return runs.review_problem(problem_id, body, principal)
+
+
 @router.post("/runs/{run_id}/proposals")
 async def propose(
     runs: Launcher, principal: Caller, run_id: UUID, body: ProposalRequest
@@ -867,6 +1049,7 @@ async def start_golden_suite(
 
 __all__ = [
     "PROPOSAL_AGENT",
+    "FidelityReviewRequest",
     "ForkRunRequest",
     "GoldenSuiteRequest",
     "ImportProblemRequest",
@@ -874,6 +1057,7 @@ __all__ = [
     "ProfileSummary",
     "ProposalRequest",
     "ProposalResult",
+    "ReviewedStatement",
     "RunLauncher",
     "SavedProfile",
     "StartRunRequest",

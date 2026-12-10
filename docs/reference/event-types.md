@@ -16,7 +16,7 @@ Payload-Schemas nur mit höherer Version zu.
 
 | Eventtyp | Version | Payload | Felder | Beschreibung |
 | --- | --- | --- | --- | --- |
-| `problem.created` | 1 | `ProblemCreated` | `problem_id`, `title`, `input_format`?, `original`? | A problem was registered. |
+| `problem.created` | 1 | `ProblemCreated` | `problem_id`, `title`, `input_format`?, `original`?, `informal_statement`? | A problem was registered. |
 | `configuration.changed` | 1 | `ConfigurationChanged` | `kind`, `name`, `version`, `content_hash`, `previous_version`?, `changed_by`, `changed_by_role` | A new version of a system configuration was saved (F-15.12, UI §2.1). |
 | `run.start.rejected` | 1 | `RunStartRejected` | `title`, `resource`, `limit`, `reserved`, `requested`?, `reason`, `started_by`, `started_by_role` | A run start was refused because it would exceed a user quota (F-24.10; ARCH §21). |
 | `problem.formalized` | 1 | `ProblemFormalized` | `problem_id`, `formal_statement_id`, `statement_hash` | A formal statement was produced for a problem. |

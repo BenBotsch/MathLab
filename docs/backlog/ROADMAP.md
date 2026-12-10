@@ -9,7 +9,7 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 138 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 139 |
 | [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 19 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 18 |
@@ -113,7 +113,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E00](epics/E00-projektfundament.md) | keine | F-00.11, F-00.12, F-00.13, F-00.14 | keine |
 | [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.11 | keine |
 | [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.11, F-03.14 | keine |
-| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.18 | keine |
+| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.18, F-04.19 | keine |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | F-05.03, F-05.04, F-05.05, F-05.06, F-05.10, F-05.11, F-05.12 | keine |
 | [E06](epics/E06-strategy-engine.md) | F-06.01, F-06.02, F-06.03 | F-06.05, F-06.06 | keine |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.06, F-07.07, F-07.08, F-07.10, F-07.13, F-07.15 | keine |

@@ -110,7 +110,13 @@ def test_starting_runs_needs_the_start_right(tmp_path: Path) -> None:
         (HumanRole.ADMIN, set(Right)),
         (
             HumanRole.RESEARCHER,
-            {Right.RUN_START, Right.RUN_CONTROL, Right.RUN_STOP, Right.BUDGET_CHANGE},
+            {
+                Right.RUN_START,
+                Right.RUN_CONTROL,
+                Right.RUN_STOP,
+                Right.BUDGET_CHANGE,
+                Right.STATEMENT_CONFIRM,
+            },
         ),
         (HumanRole.OBSERVER, set()),
     ],

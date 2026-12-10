@@ -38,6 +38,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.16 | Cache in der Prüfung einzelner Beweispflichten | `done` | P1 | M2 |
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `ready` | P1 | M2 |
+| F-04.19 | `proof.completed` nach vollständigem Beweis | `todo` | P1 | M2 |
 
 ## Features
 
@@ -260,3 +261,16 @@ Seit F-04.17 nutzt der Server den Verifikations-Cache nur für Vorschläge über
 
 - [ ] Ein in einem Run schon geprüfter Beweis wird in einem späteren Run ohne Lean-Lauf beantwortet, das Ereignis verweist auf das archivierte Ergebnis.
 - [ ] Ein zur Revalidierung markierter Eintrag führt in der Beweissuche zu einer neuen Prüfung.
+
+### F-04.19 `proof.completed` nach vollständigem Beweis
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.12
+- Quelle: Zusatzfund bei F-14.27 am 2026-12-10
+- Bearbeiter: offen · Nachweise: offen
+
+Kein Modul unter `src/mathlab/` schreibt `proof.completed`. Die Übersicht zeigt deshalb nie `PROVED`, und kein Beweisversuch erreicht `VERIFIED`, obwohl `overview.py`, `attempts.py`, `positive_memory.py` und `methods/experience.py` darauf aufbauen. Das Verifikations-Backend soll das Ereignis schreiben, wenn es einen Beweis der Zielaussage akzeptiert hat.
+
+- [ ] Nach einem akzeptierten Beweis der Zielaussage steht `proof.completed` mit Prüfnachweis im Event Store, sowohl bei der Beweissuche als auch bei Vorschlägen von außen.
+- [ ] Die Übersicht zeigt das Problem als `PROVED`, der Beweisversuch ist `VERIFIED`.
+- [ ] Ein verifiziertes Lemma oder ein abgelehnter Beweis erzeugt kein `proof.completed`.
