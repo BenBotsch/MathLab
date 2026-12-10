@@ -1,4 +1,4 @@
-"""Provider-neutral model adapter (F-07.01).
+"""Provider-neutral model adapter (F-07.01) and its subscription guard (F-07.19).
 
 The real-model test calls the Claude Code CLI and runs only when ``MATHLAB_TEST_CLAUDE_CLI``
 names the pinned CLI version, e.g. ``2.1.322``.
@@ -7,6 +7,7 @@ names the pinned CLI version, e.g. ``2.1.322``.
 import asyncio
 import json
 import os
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from uuid import uuid4
@@ -32,6 +33,7 @@ from mathlab.model_adapter import (
     ProcessResult,
     RecordingModel,
     prompt_sha256,
+    run_process,
 )
 
 CLI_VERSION = os.environ.get("MATHLAB_TEST_CLAUDE_CLI")
@@ -76,14 +78,33 @@ RATE_LIMITED = ProcessResult(
 )
 
 
-class ScriptedRunner:
-    """Returns canned process results in order and records the calls."""
+def login(method: str = "claude.ai", provider: str = "firstParty") -> ProcessResult:
+    """What ``claude auth status`` prints for a login of the given kind."""
+    data = {
+        "loggedIn": method != "none",
+        "authMethod": method,
+        "apiProvider": provider,
+        "email": "person@example.org",
+    }
+    return ProcessResult(exit_code=int(method == "none"), stdout=json.dumps(data), stderr="")
 
-    def __init__(self, *results: ProcessResult) -> None:
+
+class ScriptedRunner:
+    """Returns canned process results in order and records the calls.
+
+    Login checks are answered with ``auth`` and counted apart from the other calls.
+    """
+
+    def __init__(self, *results: ProcessResult, auth: ProcessResult | None = None) -> None:
         self.results = list(results)
+        self.auth = auth or login()
+        self.auth_checks = 0
         self.calls: list[tuple[list[str], str, Path]] = []
 
     async def __call__(self, argv: Sequence[str], stdin: str, cwd: Path) -> ProcessResult:
+        if list(argv[1:]) == ["auth", "status", "--json"]:
+            self.auth_checks += 1
+            return self.auth
         self.calls.append((list(argv), stdin, cwd))
         return self.results.pop(0)
 
@@ -206,6 +227,58 @@ def test_version_check_compares_with_the_pin() -> None:
     asyncio.run(cli.check_version())
     with pytest.raises(EngineUnavailableError, match=r"2\.2\.0"):
         asyncio.run(cli.check_version())
+
+
+@pytest.mark.parametrize(
+    "auth",
+    [
+        login("api_key"),
+        login("api_key_helper"),
+        login("oauth_token"),
+        login("third_party", "bedrock"),
+        login("claude.ai", "bedrock"),
+        login("none"),
+        ProcessResult(exit_code=1, stdout="unknown command person@example.org", stderr=""),
+        ProcessResult(exit_code=0, stdout="[]", stderr=""),
+    ],
+    ids=["key", "helper", "token", "bedrock", "provider", "logged-out", "no-json", "no-object"],
+)
+def test_no_prompt_is_sent_without_a_subscription_login(auth: ProcessResult) -> None:
+    runner = ScriptedRunner(success(), auth=auth)
+    cli, sleeps = adapter(runner)
+    with pytest.raises(EngineUnavailableError, match="subscription") as info:
+        complete(cli)
+    assert runner.calls == [] and runner.auth_checks == 1 and sleeps == []
+    # The status names the account; it must not reach events or logs.
+    assert "person@example.org" not in str(info.value)
+
+
+def test_login_is_checked_before_every_completion() -> None:
+    runner = ScriptedRunner(success(), success())
+    cli, _ = adapter(runner)
+    complete(cli)
+    runner.auth = login("api_key")
+    with pytest.raises(EngineUnavailableError, match="api_key"):
+        complete(cli)
+    assert len(runner.calls) == 1
+
+
+def test_cli_process_gets_no_api_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    removed = [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_BASE_URL",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "CLAUDE_CODE_USE_VERTEX",
+    ]
+    for name in [*removed, "MATHLAB_TEST_KEPT"]:
+        monkeypatch.setenv(name, "dummy")
+    script = "import json, os; print(json.dumps(sorted(os.environ)))"
+    result = asyncio.run(run_process([sys.executable, "-c", script], "", tmp_path))
+    names = json.loads(result.stdout)
+    assert "MATHLAB_TEST_KEPT" in names
+    assert not set(removed) & set(names)
+    assert os.environ["ANTHROPIC_API_KEY"] == "dummy"
 
 
 def test_timeout_and_cancellation_apply() -> None:

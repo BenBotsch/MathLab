@@ -7,8 +7,14 @@ number of attempts, so callers never deal with provider formats.
 
 ``ClaudeCliAdapter`` is the first real model (ADR-0003, option C). It runs the Claude Code CLI as
 ``claude -p --output-format json`` in a subprocess, with the prompt on stdin, all built-in tools
-disabled and one turn. No API key is used. Following ADR-0003, cost is "not measured" (``None``),
-never 0, even though the CLI reports a notional list price; a subscription has no price per call.
+disabled and one turn. Following ADR-0003, cost is "not measured" (``None``), never 0, even though
+the CLI reports a notional list price; a subscription has no price per call.
+
+Only the claude.ai subscription is used, never the paid API (F-07.19). The CLI prefers an API key
+over the subscription when it finds one, so the subprocess gets no API settings from the
+environment (``subscription_env``), and every completion first asks ``claude auth status``. That
+also catches keys and providers from the settings of Claude Code. Any other login is refused
+before a prompt is sent.
 
 Retries: a rate limit or a transient provider error is retried up to ``max_retries`` times with
 exponential backoff. A rate limit that persists raises ``ModelRateLimitedError`` (ADR-0003 asks
@@ -26,7 +32,7 @@ import os
 import shutil
 import tempfile
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
@@ -47,6 +53,10 @@ _DTO = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 CLAUDE_CLI = "claude"
 CLAUDE_PROVIDER = "claude-code-cli"
+SUBSCRIPTION_LOGIN = ("claude.ai", "firstParty")
+"""``authMethod`` and ``apiProvider`` of a subscription login in ``claude auth status``."""
+API_ENV_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
+"""Variables that give the CLI an API key, another endpoint or a provider such as Bedrock."""
 MAX_ERROR_TEXT = 500
 
 
@@ -184,11 +194,20 @@ Runner = Callable[[Sequence[str], str, Path], Awaitable[ProcessResult]]
 """Runs ``argv`` with the given stdin in the given working directory."""
 
 
+def subscription_env(env: Mapping[str, str]) -> dict[str, str]:
+    """``env`` without the variables that would move the CLI off the subscription."""
+    return {k: v for k, v in env.items() if not k.upper().startswith(API_ENV_PREFIXES)}
+
+
 async def run_process(argv: Sequence[str], stdin: str, cwd: Path) -> ProcessResult:
-    """Default ``Runner``; kills the process if the awaiting task is cancelled."""
+    """Default ``Runner``; kills the process if the awaiting task is cancelled.
+
+    The process inherits the environment without API settings, see ``subscription_env``.
+    """
     process = await asyncio.create_subprocess_exec(
         *argv,
         cwd=cwd,
+        env=subscription_env(os.environ),
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
@@ -280,18 +299,42 @@ class ClaudeCliAdapter:
                 f"claude CLI version {found or 'unknown'} != pinned {self._cli_version}"
             )
 
+    async def check_subscription(self) -> None:
+        """Fail unless the CLI is logged in with a claude.ai subscription.
+
+        The error names only the kind of login, because the status also holds the account.
+
+        Raises:
+            EngineUnavailableError: If the CLI is missing, logged out or would use the API.
+        """
+        result = await self._run([self._executable, "auth", "status", "--json"], "")
+        try:
+            data = json.loads(result.stdout)
+        except ValueError:
+            data = None
+        status: dict[str, Any] = data if isinstance(data, dict) else {}
+        found = (status.get("authMethod"), status.get("apiProvider"))
+        if status.get("loggedIn") is not True or found != SUBSCRIPTION_LOGIN:
+            raise EngineUnavailableError(
+                "claude CLI is not logged in with a claude.ai subscription "
+                f"(login {found[0] or 'unknown'}, provider {found[1] or 'unknown'}); "
+                "remove API keys from the Claude Code settings or run 'claude auth login'"
+            )
+
     async def complete(self, request: ModelRequest, ctx: RequestContext) -> ModelCall:
-        """Run one completion, retrying transient failures.
+        """Run one completion on the subscription, retrying transient failures.
 
         Raises:
             ModelRateLimitedError: If the rate limit persists after all retries.
-            EngineUnavailableError: If the CLI is missing or keeps failing.
+            EngineUnavailableError: If the CLI is missing, keeps failing or is not logged in with
+                a subscription.
             EngineFailureError: If the CLI answers with something that is not a result.
             EngineTimeoutError, EngineCancelledError: From ``ctx``.
         """
         return await call_engine(self._complete(request), ctx)
 
     async def _complete(self, request: ModelRequest) -> ModelCall:
+        await self.check_subscription()
         start = self._clock()
         argv = self.argv(request.config)
         last: _TransientError | None = None
@@ -444,4 +487,5 @@ __all__ = [
     "cli_available",
     "prompt_sha256",
     "run_process",
+    "subscription_env",
 ]

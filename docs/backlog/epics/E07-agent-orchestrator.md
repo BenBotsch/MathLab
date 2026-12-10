@@ -50,6 +50,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
+| F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 
 ## Features
 
@@ -330,3 +331,16 @@ Ein Endpunkt importiert ein Problem als Text, LaTeX oder Lean nach F-03.01. MCP-
 
 - [x] Claude Code importiert über MCP ein Problem, und es entsteht `problem.created` mit Provenienz `claude-code`.
 - [x] Ein Import bestätigt keine Zielaussage; die Fidelity-Prüfung bleibt einem Menschen vorbehalten.
+
+### F-07.19 Modellaufrufe nur über die Subscription
+
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-07.01
+- Quelle: ADR-0003. Angelegt am 2026-12-10 auf Wunsch des Benutzers: MathLab soll Claude nur über die Subscription nutzen. Bisher erbte die CLI die ganze Umgebung, und ein gesetzter `ANTHROPIC_API_KEY` hat in der CLI Vorrang vor der Subscription.
+- Bearbeiter: Claude · Nachweise: `subscription_env` in `src/mathlab/model_adapter.py` entfernt Variablen mit den Präfixen `ANTHROPIC_` und `CLAUDE_CODE_USE_` aus der Umgebung des CLI-Prozesses. `ClaudeCliAdapter.check_subscription` fragt vor jedem `complete` `claude auth status --json` ab und verlangt `authMethod` `claude.ai` mit `apiProvider` `firstParty`. Sonst wirft es `EngineUnavailableError`, ohne einen Prompt zu senden. Die Meldung nennt nur Anmeldeart und Anbieter, nicht das Konto. `tests/test_model_adapter.py` mit 10 neuen Testfällen, die vor der Umsetzung fehlschlugen. Mit der echten CLI 2.1.341 geprüft: Der Test mit `claude-haiku-5-5` besteht, obwohl `ANTHROPIC_API_KEY` auf einen Platzhalter gesetzt ist, und ein Schlüssel in den Einstellungen von Claude Code führt zur Ablehnung. `ruff format`, `ruff check` und `mypy` ohne Befund. `pytest` 2002 passed, 127 skipped (Datenbank, Engine-Images und CLI nicht gesetzt). `docs/README.md` und ADR-0003 ergänzt. Die Abfrage dauerte lokal 0,5 bis 1,5 s je Modellaufruf. Grenzen: Eine `ANTHROPIC_BASE_URL` in den Einstellungen von Claude Code meldet `auth status` nicht. Ob im Claude-Konto kostenpflichtige Zusatznutzung eingeschaltet ist, prüft MathLab nicht.
+
+Der Model Adapter ruft Claude nur mit einer Anmeldung über die Subscription auf. API-Schlüssel und andere Anbieter aus der Umgebung erreichen die CLI nicht, jede andere Anmeldung bricht den Aufruf ab.
+
+- [x] API-Schlüssel, Token, Basis-URL und Anbieterschalter aus der Umgebung von MathLab erreichen den CLI-Prozess nicht.
+- [x] Ohne Anmeldung über die Subscription wird kein Prompt gesendet, und der Fehler nennt die gefundene Anmeldeart.
+- [x] Fehlermeldungen enthalten keine Kontodaten aus `claude auth status`.

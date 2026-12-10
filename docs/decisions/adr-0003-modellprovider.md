@@ -3,7 +3,7 @@
 - Status: `accepted`
 - Datum: 2026-11-23
 - Löst: OD-03
-- Betroffene Features: F-07.01, F-07.04, F-07.16, F-12.10
+- Betroffene Features: F-07.01, F-07.04, F-07.16, F-07.19, F-12.10
 
 ## Kontext
 
@@ -34,3 +34,5 @@ Ob die Nutzungsbedingungen der Subscription diese automatisierte Nutzung abdecke
 ## Folgen
 
 F-07.01 bekommt den CLI-Adapter als erstes reales Modell. Kosten werden dort als „nicht gemessen“ geführt, nicht als 0. F-07.16 wird neu angelegt. Benchmarks mit vielen Aufgaben laufen langsamer und können am Rate-Limit abbrechen. Der Runner muss solche Abbrüche als eigenen Fehlertyp führen und fortsetzbar machen. Es bleibt das Risiko, dass sich das Verhalten der CLI zwischen Versionen ändert. Deshalb wird die CLI-Version gepinnt und protokolliert.
+
+Die CLI zieht einen gefundenen API-Schlüssel der Subscription vor. F-07.19 setzt die Entscheidung deshalb technisch durch: Der Adapter entfernt API-Einstellungen aus der Umgebung der CLI und lehnt Aufrufe ohne Anmeldung über die Subscription ab.

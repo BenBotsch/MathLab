@@ -68,7 +68,9 @@ MATHLAB_DB_PORT=15432
 MATHLAB_DATABASE_URL=postgresql://mathlab:${MATHLAB_DB_PASSWORD}@127.0.0.1:${MATHLAB_DB_PORT}/mathlab
 ```
 
-Für Runs mit Modell gehören auch `MATHLAB_CLAUDE_CLI_VERSION` und `MATHLAB_MODEL` in diese Datei. Danach starten Datenbank und Server mit:
+Für Runs mit Modell gehören auch `MATHLAB_CLAUDE_CLI_VERSION` und `MATHLAB_MODEL` in diese Datei. Einen API-Schlüssel braucht MathLab nicht. Es nutzt nur die Subscription, mit der die Claude-Code-CLI angemeldet ist (F-07.19). `claude` muss dafür im `PATH` des Servers liegen, und `claude auth status` muss `"authMethod": "claude.ai"` zeigen. Sonst meldet `claude auth login` die CLI an. Variablen mit den Präfixen `ANTHROPIC_` und `CLAUDE_CODE_USE_` gibt der Server nicht an die CLI weiter. Findet die CLI in ihren eigenen Einstellungen einen API-Schlüssel oder einen anderen Anbieter, lehnt MathLab jeden Modellaufruf ab. Eine kostenpflichtige Zusatznutzung wird im Claude-Konto ein- und ausgeschaltet, MathLab prüft sie nicht.
+
+Danach starten Datenbank und Server mit:
 
 ```text
 docker compose -f compose.host.yaml up -d --wait
