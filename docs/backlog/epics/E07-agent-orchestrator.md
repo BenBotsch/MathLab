@@ -39,18 +39,19 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.05 | Koordination und Isolation | `done` | P0 | M1 |
 | F-07.06 | Proof Planner | `done` | P1 | M2 |
 | F-07.07 | Strategy Agents | `done` | P1 | M2 |
-| F-07.08 | Symbolic Agent und Experimental Agent | `ready` | P1 | M2 |
+| F-07.08 | Symbolic Agent und Experimental Agent | `done` | P1 | M2 |
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
-| F-07.13 | Conjecture Generator und Counterexample Generator | `todo` | P1 | M2 |
+| F-07.13 | Conjecture Generator und Counterexample Generator | `ready` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
 | F-07.17 | Suchversuche des Taktikgenerators als Ereignisse | `done` | P1 | M1 |
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
+| F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `todo` | P1 | M2 |
 
 ## Features
 
@@ -204,14 +205,14 @@ Agenten, die unabhängig je eine Methode verfolgen, etwa Induktion, Widerspruch,
 
 ### F-07.08 Symbolic Agent und Experimental Agent
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.03, F-05.02, F-05.04
 - Quelle: ARCH §6.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(agents): add symbolic and experimental agents` auf `develop`. `src/mathlab/symbolic_agent.py`: `SymbolicAgent` führt CAS-Rechnungen aus (`symbolic.calculation.completed`, `SYMBOLICALLY_DERIVED`) und befragt den SMT-Solver. `unsat` wird eine symbolische Rechnung, ein exakt nachgerechnetes verletzendes Modell wird `counterexample.found` und bleibt `OPEN`, `unknown` schreibt keine Evidenz. `src/mathlab/experimental_agent.py`: `ExperimentalAgent` führt Simulationen, Parametersweeps und Gegenbeispieltests aus. Eine geprüfte, nicht verletzte Behauptung wird, auf den getesteten Bereich beschränkt, eine Hypothese mit `NUMERICALLY_SUPPORTED`. Findet ein Gegenbeispieltest keinen anwendbaren exakten Punkt, bleibt sie `CONJECTURED`. Eine Verletzung allein in Fließkommarechnung gilt nicht als Gegenbeispiel. `permissions.py` enthält die Rollen `SYMBOLIC` und `EXPERIMENTAL` ohne Prüfer, Modell und Verifikationsereignisse. `refutation.py` teilt die exakte Nachrechnung mit den Agenten und bricht bei einem irrationalen SMT-Modellwert nicht mehr ab. `tests/test_computation_agents.py` prüft Erkenntnisstufen, Rechte und Fehlerpfade; zusammen mit `tests/test_refutation.py` und echten SymPy-, SMT-, Numerik- und Lean-Images 35 passed. `ruff format`, `ruff check`, `mypy` und OpenAPI `--check` ohne Befund. `pytest` mit PostgreSQL, ohne Engine-Images: 2096 passed, 75 skipped. Grenze: `RunLauncher` verwendet die Agenten noch nicht, siehe F-07.20.
 
 Der Symbolic Agent steuert CAS, exakte Umformungen und symbolische Solver über E05. Der Experimental Agent führt Simulationen, Parametersweeps und Gegenbeispieltests aus.
 
-- [ ] Ergebnisse tragen die korrekte Erkenntnisstufe.
+- [x] Ergebnisse tragen die korrekte Erkenntnisstufe.
 
 ### F-07.09 Verification Agent
 
@@ -260,7 +261,7 @@ Definiert Hypothesen, Teilfragen, Risiken und einen Forschungsplan innerhalb ein
 
 ### F-07.13 Conjecture Generator und Counterexample Generator
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.08, F-05.07
 - Quelle: ARCH §6.1, §7.5
 - Bearbeiter: offen · Nachweise: offen
@@ -344,3 +345,15 @@ Der Model Adapter ruft Claude nur mit einer Anmeldung über die Subscription auf
 - [x] API-Schlüssel, Token, Basis-URL und Anbieterschalter aus der Umgebung von MathLab erreichen den CLI-Prozess nicht.
 - [x] Ohne Anmeldung über die Subscription wird kein Prompt gesendet, und der Fehler nennt die gefundene Anmeldeart.
 - [x] Fehlermeldungen enthalten keine Kontodaten aus `claude auth status`.
+
+### F-07.20 Symbolic Agent und Experimental Agent in gestarteten Runs
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-07.08
+- Quelle: ARCH §6.2, §7.2. Angelegt am 2026-12-10 bei F-07.08: `RunLauncher` registriert die beiden Agenten nicht, über `POST /runs` gestartete Runs nutzen sie daher nicht.
+- Bearbeiter: offen · Nachweise: offen
+
+Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind, und der Orchestrator erhält Aufgaben für sie.
+
+- [ ] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Agenten aus und speichert deren Ergebnisse als Ereignisse.
+- [ ] Ohne konfigurierte Engines startet der Run wie bisher.

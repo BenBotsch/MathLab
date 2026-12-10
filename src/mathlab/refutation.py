@@ -25,7 +25,7 @@ The five steps of ARCH §7.5 for a conjecture ``∀ vars, hypotheses → claim``
 
 import math
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
@@ -300,6 +300,13 @@ class _Formal:
         except ZeroDivisionError:
             return False
 
+    def confirms(self, env: Assignment) -> bool:
+        """Whether ``env`` satisfies every hypothesis and the claim, exactly."""
+        try:
+            return all(h.holds(env) for h in self.hypotheses) and self.claim.holds(env)
+        except ZeroDivisionError:
+            return False
+
     def in_domain(self, env: Assignment) -> bool:
         return all(
             d != "integer" or env[v].denominator == 1 for v, d in self.conjecture.variables.items()
@@ -365,23 +372,37 @@ def _bounds(formal: _Formal, name: str) -> list[tuple[str, Fraction]]:
     return found
 
 
-def special_cases(conjecture: Conjecture) -> list[Candidate]:
-    """Step 2a: fixed values and hypothesis bounds with neighbours, checked exactly."""
-    formal = check_domains(conjecture)
-    names = list(conjecture.variables)
+def _special_points(formal: _Formal) -> Iterator[Assignment]:
+    """Fixed values and hypothesis bounds with neighbours, within the variables' domains."""
+    names = list(formal.conjecture.variables)
     values: dict[str, list[Fraction]] = {}
     for name in names:
         base = {Fraction(n, d) for n in (-2, -1, 0, 1, 2) for d in (1, 2)}
         for _, c in _bounds(formal, name):
             base |= {c, c - Fraction(1, 2), c + Fraction(1, 2), c - 1, c + 1}
         values[name] = sorted(base)
-    source = SourceRef(kind=SourceKind.SYMBOLIC_ENGINE, identifier="exact-special-cases")
-    found = []
     for combo in product(*(values[n] for n in names)):
         env = dict(zip(names, combo, strict=True))
-        if formal.in_domain(env) and formal.violates(env):
-            found.append(Candidate(env, source, "special"))
-    return found
+        if formal.in_domain(env):
+            yield env
+
+
+def special_cases(conjecture: Conjecture) -> list[Candidate]:
+    """Step 2a: fixed values and hypothesis bounds with neighbours, checked exactly."""
+    formal = check_domains(conjecture)
+    source = SourceRef(kind=SourceKind.SYMBOLIC_ENGINE, identifier="exact-special-cases")
+    return [
+        Candidate(env, source, "special") for env in _special_points(formal) if formal.violates(env)
+    ]
+
+
+def confirming_special_points(conjecture: Conjecture) -> int:
+    """How many special points satisfy the hypotheses and confirm the claim exactly.
+
+    Zero means that the absence of a counterexample among them says nothing (F-07.08).
+    """
+    formal = check_domains(conjecture)
+    return sum(formal.confirms(env) for env in _special_points(formal))
 
 
 def _range(formal: _Formal, name: str) -> list[float]:
@@ -473,7 +494,10 @@ def _model_value(value: Any) -> Fraction:
 async def smt_cases(
     smt: SmtEngine, conjecture: Conjecture, ctx: RequestContext
 ) -> tuple[SmtResult, list[Candidate]]:
-    """Step 3: a model of ``hypotheses ∧ ¬ claim``; ``unknown`` and ``unsat`` give none."""
+    """Step 3: a model of ``hypotheses ∧ ¬ claim``; ``unknown`` and ``unsat`` give none.
+
+    A model with an irrational value gives none either, because it cannot be checked exactly.
+    """
     formal = check_domains(conjecture)
     result = await smt.check(SmtRequest(script=smt_script(conjecture)), ctx)
     if result.status is not SmtStatus.SAT:
@@ -481,10 +505,24 @@ async def smt_cases(
     source = SourceRef(
         kind=SourceKind.SYMBOLIC_ENGINE, identifier=f"{result.solver.value}@{result.solver_version}"
     )
-    env = {n: _model_value(result.model.get(n, 0)) for n in conjecture.variables}
+    try:
+        env = {n: _model_value(result.model.get(n, 0)) for n in conjecture.variables}
+    except ValueError:
+        return result, []
     if not formal.violates(env):
         return result, []
     return result, [Candidate(env, source, "smt")]
+
+
+def counterexample_found(conjecture: Conjecture, candidate: Candidate) -> CounterexampleFound:
+    """The ``counterexample.found`` payload of ``candidate``; unchecked until step 4."""
+    return CounterexampleFound(
+        counterexample_id=uuid4(),
+        formal_statement_id=conjecture.statement_id,
+        assignment=candidate.json(),
+        description=f"{candidate.step} case violating {conjecture.text}",
+        source=candidate.source,
+    )
 
 
 # --- step 4 -------------------------------------------------------------------------------------
@@ -635,30 +673,24 @@ async def refute(
     target = refutation_target(conjecture, problem_id=problem_id, created_at=created_at)
     checker = checker_for(target)
     rejected: list[ObligationOutcome] = []
-    for candidate in _ordered(candidates):
+    for candidate in ordered_candidates(candidates):
         check = await verify_counterexample(
             conjecture, candidate, target, checker, store, ctx, created_at=created_at
         )
         if check.status is not VerificationStatus.VERIFIED or check.result is None:
             rejected.append(check)
             continue
+        found = counterexample_found(conjecture, candidate)
         counterexample = Counterexample(
-            id=uuid4(),
+            id=found.counterexample_id,
             version=1,
             created_at=created_at,
             formal_statement_id=conjecture.statement_id,
-            assignment=candidate.json(),
-            description=f"{candidate.step} case refuting {conjecture.text}",
+            assignment=found.assignment,
+            description=found.description,
             source=candidate.source,
         )
         level = transition(conjecture.statement_id, current, EpistemicLevel.REFUTED, counterexample)
-        found = CounterexampleFound(
-            counterexample_id=counterexample.id,
-            formal_statement_id=conjecture.statement_id,
-            assignment=counterexample.assignment,
-            description=counterexample.description,
-            source=candidate.source,
-        )
         checked = CounterexampleChecked(
             counterexample_id=counterexample.id,
             verification_status="VERIFIED",
@@ -690,7 +722,7 @@ async def refute(
     )
 
 
-def _ordered(candidates: Sequence[Candidate], limit: int = 3) -> list[Candidate]:
+def ordered_candidates(candidates: Sequence[Candidate], limit: int = 3) -> list[Candidate]:
     """SMT model first, then the simplest special case and one sampled point."""
     by_step: dict[str, Candidate] = {}
     for candidate in candidates:
@@ -731,6 +763,9 @@ __all__ = [
     "Refutation",
     "RefutationError",
     "check_domains",
+    "confirming_special_points",
+    "counterexample_found",
+    "ordered_candidates",
     "random_cases",
     "refutation_target",
     "refute",

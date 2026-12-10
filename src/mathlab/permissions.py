@@ -25,6 +25,8 @@ class AgentRole(StrEnum):
     VERIFICATION = "VERIFICATION"
     CRITIC = "CRITIC"
     KNOWLEDGE = "KNOWLEDGE"
+    SYMBOLIC = "SYMBOLIC"
+    EXPERIMENTAL = "EXPERIMENTAL"
     GENERAL = "GENERAL"
 
 
@@ -34,6 +36,8 @@ class Tool(StrEnum):
     MODEL_COMPLETE = "model.complete"
     LEAN_VERIFY = "lean.verify"
     SYMBOLIC_COMPUTE = "symbolic.compute"
+    SMT_SOLVE = "smt.solve"
+    SIMULATION_RUN = "simulation.run"
 
 
 @dataclass(frozen=True)
@@ -113,6 +117,16 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
     ),
     AgentRole.KNOWLEDGE: RolePermissions(
         AgentRole.KNOWLEDGE, frozenset({"knowledge.retrieved"}), ()
+    ),
+    AgentRole.SYMBOLIC: RolePermissions(
+        AgentRole.SYMBOLIC,
+        frozenset({"symbolic.calculation.completed", "counterexample.found"}),
+        (ToolGrant(Tool.SYMBOLIC_COMPUTE), ToolGrant(Tool.SMT_SOLVE)),
+    ),
+    AgentRole.EXPERIMENTAL: RolePermissions(
+        AgentRole.EXPERIMENTAL,
+        frozenset({"simulation.sample.received", "hypothesis.created", "counterexample.found"}),
+        (ToolGrant(Tool.SIMULATION_RUN),),
     ),
     AgentRole.GENERAL: RolePermissions(
         AgentRole.GENERAL,
