@@ -31,41 +31,9 @@ from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
 from mathlab.storage.artifacts import DEFAULT_MAX_INLINE_BYTES, enforce_inline_limit
 from mathlab.storage.connection import connect
+from mathlab.storage.migrations import migrate
 
 DATABASE_URL_ENV = "MATHLAB_DATABASE_URL"
-
-SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS event_sequences (
-    run_id uuid PRIMARY KEY,
-    last_sequence bigint NOT NULL CHECK (last_sequence >= 1)
-);
-
-CREATE TABLE IF NOT EXISTS events (
-    event_id uuid PRIMARY KEY,
-    run_id uuid NOT NULL,
-    sequence bigint NOT NULL CHECK (sequence >= 1),
-    type text NOT NULL,
-    timestamp timestamptz NOT NULL,
-    envelope jsonb NOT NULL,
-    UNIQUE (run_id, sequence)
-);
-
-CREATE OR REPLACE FUNCTION events_reject_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-    RAISE EXCEPTION 'events are append-only: % is not allowed', TG_OP
-        USING ERRCODE = 'insufficient_privilege';
-END;
-$$;
-
-CREATE OR REPLACE TRIGGER events_no_update_delete
-    BEFORE UPDATE OR DELETE ON events
-    FOR EACH ROW EXECUTE FUNCTION events_reject_mutation();
-
-CREATE OR REPLACE TRIGGER events_no_truncate
-    BEFORE TRUNCATE ON events
-    FOR EACH STATEMENT EXECUTE FUNCTION events_reject_mutation();
-"""
 
 NEXT_SEQUENCE_SQL = """
 INSERT INTO event_sequences (run_id, last_sequence) VALUES (%s, 1)
@@ -128,9 +96,8 @@ class PostgresEventStore:
         self._max_inline_bytes = max_inline_bytes
 
     def migrate(self) -> None:
-        """Create tables and triggers; safe to run repeatedly."""
-        with connect(self._conninfo) as conn:
-            conn.execute(SCHEMA_SQL)
+        """Bring the whole database to the latest schema version; safe to run repeatedly."""
+        migrate(self._conninfo)
 
     def append(self, draft: EventDraft) -> EventEnvelope:
         """Store ``draft`` with the next sequence number of its run.
@@ -201,7 +168,6 @@ class PostgresEventStore:
 
 __all__ = [
     "DATABASE_URL_ENV",
-    "SCHEMA_SQL",
     "EventDraft",
     "EventIdConflictError",
     "PostgresEventStore",

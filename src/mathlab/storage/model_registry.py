@@ -41,6 +41,7 @@ from mathlab.core.primitives import JsonObject
 from mathlab.golden_suite import Baseline, regressions
 from mathlab.leakage import DatasetSplit, Leak
 from mathlab.storage.connection import connect
+from mathlab.storage.migrations import migrate
 
 _EPS = 1e-9
 
@@ -173,62 +174,6 @@ def adoption_gate(
     )
 
 
-SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS model_registry_models (
-    model_id uuid PRIMARY KEY,
-    registry text NOT NULL,
-    entry jsonb NOT NULL,
-    code_commit text NOT NULL CHECK (code_commit ~ '^[0-9a-f]{40}$'),
-    split_hash text NOT NULL,
-    evaluation_run_id uuid NOT NULL,
-    registered_at timestamptz NOT NULL
-);
-CREATE TABLE IF NOT EXISTS model_gate_decisions (
-    decision_id uuid PRIMARY KEY,
-    registry text NOT NULL,
-    candidate_id uuid NOT NULL REFERENCES model_registry_models (model_id),
-    active_id uuid REFERENCES model_registry_models (model_id),
-    passed boolean NOT NULL,
-    reasons text[] NOT NULL,
-    leaks integer NOT NULL CHECK (leaks >= 0),
-    decided_at timestamptz NOT NULL,
-    CHECK (passed = (cardinality(reasons) = 0)),
-    CHECK (NOT passed OR leaks = 0),
-    UNIQUE (decision_id, passed)
-);
-CREATE TABLE IF NOT EXISTS model_adoptions (
-    adoption_seq bigserial PRIMARY KEY,
-    decision_id uuid NOT NULL UNIQUE,
-    passed boolean NOT NULL CHECK (passed),
-    registry text NOT NULL,
-    model_id uuid NOT NULL REFERENCES model_registry_models (model_id),
-    adopted_at timestamptz NOT NULL,
-    FOREIGN KEY (decision_id, passed) REFERENCES model_gate_decisions (decision_id, passed)
-);
-CREATE INDEX IF NOT EXISTS model_adoptions_registry ON model_adoptions (registry, adoption_seq);
-CREATE OR REPLACE FUNCTION model_registry_reject_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-    RAISE EXCEPTION 'model registry is append-only: % is not allowed', TG_OP;
-END;
-$$;
-DO $$
-DECLARE t text;
-BEGIN
-    FOREACH t IN ARRAY ARRAY['model_registry_models', 'model_gate_decisions', 'model_adoptions']
-    LOOP
-        EXECUTE format('CREATE OR REPLACE TRIGGER %I BEFORE UPDATE OR DELETE ON %I '
-            'FOR EACH ROW EXECUTE FUNCTION model_registry_reject_mutation()',
-            t || '_no_mutation', t);
-        EXECUTE format('CREATE OR REPLACE TRIGGER %I BEFORE TRUNCATE ON %I '
-            'FOR EACH STATEMENT EXECUTE FUNCTION model_registry_reject_mutation()',
-            t || '_no_truncate', t);
-    END LOOP;
-END;
-$$;
-"""
-
-
 class ModelRegistryConflictError(Exception):
     """A model ID is already registered with different content."""
 
@@ -244,9 +189,8 @@ class PostgresModelRegistry:
         self._conninfo = conninfo
 
     def migrate(self) -> None:
-        """Create tables and triggers; safe to run repeatedly."""
-        with connect(self._conninfo) as conn:
-            conn.execute(SCHEMA_SQL)
+        """Bring the whole database to the latest schema version; safe to run repeatedly."""
+        migrate(self._conninfo)
 
     def register(self, model: RegisteredModel) -> RegisteredModel:
         """Store ``model``; registering identical content again is a no-op.

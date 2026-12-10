@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.core.event import EventEnvelope
 from mathlab.projections import ResearchProjection, ResearchState
 from mathlab.storage.connection import connect
+from mathlab.storage.migrations import migrate
 from mathlab.storage.projection import ProjectionRunner
 
 SNAPSHOT_FORMAT_VERSION = 4
@@ -79,17 +80,6 @@ class InMemorySnapshotStore:
         return max(candidates, key=lambda s: s.sequence, default=None)
 
 
-SNAPSHOT_SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS snapshots (
-    run_id uuid NOT NULL,
-    sequence bigint NOT NULL CHECK (sequence >= 1),
-    snapshot_version integer NOT NULL,
-    state jsonb NOT NULL,
-    PRIMARY KEY (run_id, sequence, snapshot_version)
-);
-"""
-
-
 class PostgresSnapshotStore:
     """Snapshot table next to the event store."""
 
@@ -97,8 +87,8 @@ class PostgresSnapshotStore:
         self._conninfo = conninfo
 
     def migrate(self) -> None:
-        with connect(self._conninfo) as conn:
-            conn.execute(SNAPSHOT_SCHEMA_SQL)
+        """Bring the whole database to the latest schema version; safe to run repeatedly."""
+        migrate(self._conninfo)
 
     def save(self, snapshot: Snapshot) -> None:
         with connect(self._conninfo) as conn:

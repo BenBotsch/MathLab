@@ -80,6 +80,7 @@ from mathlab.storage.artifacts import (
 )
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
+from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.tracing import (
@@ -171,14 +172,11 @@ def build_app(
         model: Replaces the Claude CLI adapter; tests use it to replay fixed replies.
         lake_manifest: Source of the dependencies the cache is keyed under.
     """
+    migrate(config.database_url)
     events = PostgresEventStore(config.database_url)
-    events.migrate()
     snapshots = PostgresSnapshotStore(config.database_url)
-    snapshots.migrate()
     knowledge = PostgresKnowledgeStore(config.database_url)
-    knowledge.migrate()
     profiles = PostgresProfileStore(config.database_url)
-    profiles.migrate()
     profile = profiles.save(DEFAULT_PROFILE, server_profile(config), datetime.now(UTC)).ref
     artifacts = FileSystemArtifactStore(config.artifacts_dir)
     bus = ResearchEventBus(events)

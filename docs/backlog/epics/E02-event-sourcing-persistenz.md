@@ -1,6 +1,6 @@
 # E02 Event Sourcing und Persistenz
 
-- Status: `in-progress` · Meilenstein: M1
+- Status: `done` · Meilenstein: M1
 - Quellen: ARCH §4.2 (Event Sourcing), §9.4, §17.2, §18.4; UI §8.1, §9.3, §15, §16.1, §16.2, §17.2, §18.2 (Epic UI-01)
 - Abhängige Epics: E00, E01
 
@@ -30,7 +30,7 @@ Ereignisse werden nie geändert oder gelöscht. Die Reihenfolge pro Run vergibt 
 | F-02.08 | Integrationstests für Reconnect und Absturz | `done` | P0 | M1 |
 | F-02.09 | Schema-Versionierung und Migration | `done` | P1 | M2 |
 | F-02.10 | Ereignisse für Fortsetzen und Agentenende | `done` | P1 | M2 |
-| F-02.11 | Versionierte Datenbankmigrationen | `ready` | P1 | M2 |
+| F-02.11 | Versionierte Datenbankmigrationen | `done` | P1 | M2 |
 | F-02.12 | Race Condition im Recovery-Test | `done` | P1 | M2 |
 
 ## Features
@@ -180,14 +180,14 @@ Beim Umsetzen von F-02.05 aufgefallen: Der Katalog kennt `run.paused`, aber kein
 
 ### F-02.11 Versionierte Datenbankmigrationen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-02.09
 - Quelle: ARCH §17.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(storage): version the database schema` auf `develop`. `src/mathlab/storage/migrations.py` enthält die Schritte für alle Tabellen, `schema_migrations` in der Datenbank eine Zeile je angewendetem Schritt. Version 1 ist das bisherige Schema mit ausgeschriebenen Enum-Werten. Fehlende Schritte laufen in einer Transaktion unter einer Advisory Lock, eine neuere Datenbank ergibt `SchemaVersionError`. `migrate()` jedes Stores und der Serverstart nutzen diesen Weg. Das Datenbankarchiv hat jetzt Format 2 mit `schema_version`. `restore` legt das Schema dieser Version an, lädt und migriert danach. Format 1 bleibt lesbar. Tests in `tests/storage/test_migrations.py` und `tests/storage/test_database_archive.py`: Übernahme einer Datenbank ohne Version, Migration von der Vorversion mit Daten, Fehlschlag, neuere Version, gleichzeitige Migrationen, unveränderte Schritte, Abgleich der `CHECK`-Listen mit den Enums und Archive der Vorversion. Es gibt bisher nur einen echten Schritt, die Migration von Version 1 auf 2 prüfen die Tests mit einem Testschritt. Am 2026-12-10 zusätzlich einmalig geprüft: Eine Kopie des Schemas der Hostdatenbank (ohne Daten), eine mit dem vorigen Code angelegte Datenbank und deren Archiv in Format 1 haben danach dasselbe Schema wie eine neue Datenbank, die Ereignisse sind unverändert. `ruff format`, `ruff check`, `mypy` und `openapi --check` ohne Befund, `pytest` mit PostgreSQL 17.6 ohne Engine-Images 2165 passed, 76 skipped.
 
 Bei F-02.09 fiel am 2026-12-03 auf, dass die Tabellen von Event Store und Wissensspeicher über wiederholbare `migrate()`-Aufrufe angelegt werden, ohne Schemaversion der Datenbank. F-10.01 hatte dafür auf F-02.09 verwiesen, das aber nur die Payload-Schemas der Ereignisse versioniert. Eine Änderung an einer bestehenden Tabelle hat damit keinen geordneten Weg. Seit F-00.16 legt `mathlab-backup restore` das Schema selbst an und lädt die Tabellen eines Satzes hinein. Eine Migration muss deshalb auch ältere Sicherungssätze berücksichtigen (`src/mathlab/storage/database_archive.py`).
 
-- [ ] Die Datenbank speichert ihre Schemaversion, und eine Migration von der Vorversion ist getestet.
+- [x] Die Datenbank speichert ihre Schemaversion, und eine Migration von der Vorversion ist getestet.
 
 ### F-02.12 Race Condition im Recovery-Test
 

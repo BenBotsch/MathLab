@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-353 Features in 26 Epics. Erledigt sind 255 von 353.
+353 Features in 26 Epics. Erledigt sind 256 von 353.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 48 |
-| `ready` | 49 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 255 |
+| `done` | 256 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -24,7 +24,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 11 | 0 | `in-progress` | 15/16 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
-| E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `in-progress` | 11/12 |
+| E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 4 | 9 | 1 | `in-progress` | 13/14 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 11 | 0 | `done` | 19/19 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
@@ -57,7 +57,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-21.03](epics/E21-labs-ui.md#f-2103-symbolic-workspace) | Symbolic Workspace | P1 | M2 |
 | [F-21.04](epics/E21-labs-ui.md#f-2104-simulation-workspace) | Simulation Workspace | P1 | M2 |
-| [F-02.11](epics/E02-event-sourcing-persistenz.md#f-0211-versionierte-datenbankmigrationen) | Versionierte Datenbankmigrationen | P1 | M2 |
 | [F-07.13](epics/E07-agent-orchestrator.md#f-0713-conjecture-generator-und-counterexample-generator) | Conjecture Generator und Counterexample Generator | P1 | M2 |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-10.14](epics/E10-wissensgraph.md#f-1014-versäumte-aufnahme-nach-neustart-nachholen) | Versäumte Aufnahme nach Neustart nachholen | P1 | M2 |

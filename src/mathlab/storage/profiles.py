@@ -13,29 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from mathlab.core.profile import AgentProfile, ProfileRef, profile_hash
 from mathlab.storage.connection import connect
-
-SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS profile_versions (
-    name text NOT NULL CHECK (name <> ''),
-    version integer NOT NULL CHECK (version >= 1),
-    content_hash text NOT NULL,
-    content jsonb NOT NULL,
-    created_at timestamptz NOT NULL,
-    PRIMARY KEY (name, version)
-);
-CREATE OR REPLACE FUNCTION profile_versions_reject_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-    RAISE EXCEPTION 'profile versions are append-only: % is not allowed', TG_OP;
-END;
-$$;
-CREATE OR REPLACE TRIGGER profile_versions_no_update_delete
-    BEFORE UPDATE OR DELETE ON profile_versions
-    FOR EACH ROW EXECUTE FUNCTION profile_versions_reject_mutation();
-CREATE OR REPLACE TRIGGER profile_versions_no_truncate
-    BEFORE TRUNCATE ON profile_versions
-    FOR EACH STATEMENT EXECUTE FUNCTION profile_versions_reject_mutation();
-"""
+from mathlab.storage.migrations import migrate
 
 
 class ProfileVersion(BaseModel):
@@ -115,9 +93,8 @@ class PostgresProfileStore:
         self._conninfo = conninfo
 
     def migrate(self) -> None:
-        """Create the table and triggers; safe to run repeatedly."""
-        with connect(self._conninfo) as conn:
-            conn.execute(SCHEMA_SQL)
+        """Bring the whole database to the latest schema version; safe to run repeatedly."""
+        migrate(self._conninfo)
 
     def save(self, name: str, profile: AgentProfile, created_at: AwareDatetime) -> ProfileVersion:
         """Store ``profile`` as the next version of ``name``, unless it equals the latest.

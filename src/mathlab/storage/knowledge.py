@@ -69,6 +69,7 @@ from mathlab.fingerprint import (
     parse_term,
 )
 from mathlab.storage.connection import connect
+from mathlab.storage.migrations import migrate
 
 
 class ObjectClass(Enum):
@@ -122,61 +123,6 @@ def _trust(status: VerificationStatus, relation: Relation | None = None) -> Trus
     if status is VerificationStatus.VERIFIED:
         return TrustLevel.VERIFIED
     return TrustLevel.PLAUSIBLE
-
-
-_RELATION_VALUES = ", ".join(f"'{r.value}'" for r in Relation)
-_CLASS_VALUES = ", ".join(f"'{c.value}'" for c in ObjectClass)
-_STATUS_VALUES = ", ".join(f"'{s.value}'" for s in VerificationStatus)
-
-SCHEMA_SQL = f"""
-CREATE TABLE IF NOT EXISTS knowledge_objects (
-    object_id uuid PRIMARY KEY,
-    object_class text NOT NULL CHECK (object_class IN ({_CLASS_VALUES})),
-    name text NOT NULL CHECK (name <> ''),
-    content jsonb NOT NULL,
-    source_id uuid NOT NULL,
-    proof_artifact_id text CHECK (proof_artifact_id <> ''),
-    verification_status text NOT NULL CHECK (verification_status IN ({_STATUS_VALUES})),
-    created_at timestamptz NOT NULL,
-    CONSTRAINT knowledge_objects_verified_needs_proof
-        CHECK (verification_status <> 'VERIFIED' OR proof_artifact_id IS NOT NULL)
-);
-
-CREATE INDEX IF NOT EXISTS knowledge_objects_class_idx ON knowledge_objects (object_class);
-
-CREATE TABLE IF NOT EXISTS knowledge_edges (
-    edge_id uuid PRIMARY KEY,
-    relation text NOT NULL CHECK (relation IN ({_RELATION_VALUES})),
-    from_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
-    to_object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
-    source_id uuid NOT NULL,
-    proof_artifact_id text CHECK (proof_artifact_id <> ''),
-    verification_status text NOT NULL CHECK (verification_status IN ({_STATUS_VALUES})),
-    provenance jsonb NOT NULL,
-    confidence double precision CHECK (confidence BETWEEN 0 AND 1),
-    created_at timestamptz NOT NULL,
-    CONSTRAINT knowledge_edges_no_self_loop CHECK (from_object_id <> to_object_id),
-    CONSTRAINT knowledge_edges_verified_needs_proof
-        CHECK (verification_status <> 'VERIFIED' OR proof_artifact_id IS NOT NULL)
-);
-
-CREATE INDEX IF NOT EXISTS knowledge_edges_from_idx ON knowledge_edges (from_object_id);
-CREATE INDEX IF NOT EXISTS knowledge_edges_to_idx ON knowledge_edges (to_object_id);
-
-CREATE TABLE IF NOT EXISTS knowledge_statements (
-    object_id uuid PRIMARY KEY REFERENCES knowledge_objects (object_id),
-    statement text NOT NULL CHECK (statement <> ''),
-    scheme integer NOT NULL,
-    structure text NOT NULL,
-    dependencies text NOT NULL,
-    symbols text[] NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS knowledge_statements_structure_idx
-    ON knowledge_statements (scheme, structure);
-CREATE INDEX IF NOT EXISTS knowledge_statements_symbols_idx
-    ON knowledge_statements USING gin (symbols);
-"""
 
 
 class KnowledgeObjectConflictError(Exception):
@@ -339,9 +285,8 @@ class PostgresKnowledgeStore:
         self._conninfo = conninfo
 
     def migrate(self) -> None:
-        """Create the table and index; safe to run repeatedly."""
-        with connect(self._conninfo) as conn:
-            conn.execute(SCHEMA_SQL)
+        """Bring the whole database to the latest schema version; safe to run repeatedly."""
+        migrate(self._conninfo)
 
     def add(self, obj: KnowledgeObject) -> KnowledgeObject:
         """Store ``obj``; returns the stored object.
@@ -583,7 +528,6 @@ def _from_row(row: tuple[object, ...]) -> KnowledgeObject:
 
 
 __all__ = [
-    "SCHEMA_SQL",
     "KnowledgeEdge",
     "KnowledgeEdgeConflictError",
     "KnowledgeObject",

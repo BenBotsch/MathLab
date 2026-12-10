@@ -35,7 +35,6 @@ from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.backup import create_backup, main, restore_backup
 from mathlab.storage.database_archive import (
     CREATE_TABLE,
-    SCHEMAS,
     BackupError,
     PostgresArchive,
 )
@@ -47,6 +46,7 @@ from mathlab.storage.knowledge import (
     PostgresKnowledgeStore,
     Relation,
 )
+from mathlab.storage.migrations import MIGRATIONS, VERSION_TABLE, migrate
 from mathlab.storage.model_registry import (
     ModelEvaluation,
     PostgresModelRegistry,
@@ -212,7 +212,7 @@ def source(new_database: Callable[[], str]) -> str:
 
 
 def rows(url: str) -> dict[str, list[str]]:
-    """Every row of every table as text."""
+    """Every row of every store table as text."""
     with psycopg.connect(url) as conn:
         conn.execute("SET timezone = 'UTC'")
         names = [
@@ -220,6 +220,7 @@ def rows(url: str) -> dict[str, list[str]]:
             for (name,) in conn.execute(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1"
             )
+            if name != VERSION_TABLE  # holds the time of the migration
         ]
         return {
             name: sorted(
@@ -254,8 +255,8 @@ def edit_manifest(path: Path, change: Callable[[dict[str, object]], None]) -> No
             zf.writestr(name, content)
 
 
-def test_schemas_cover_every_table_of_the_code() -> None:
-    """A new store must be added to ``SCHEMAS``, otherwise its database cannot be backed up."""
+def test_migrations_cover_every_table_of_the_code() -> None:
+    """Tables belong in ``MIGRATIONS``, otherwise the database cannot be backed up."""
     package = Path(mathlab.__file__).parent
     statement = re.compile(r"CREATE TABLE (?:IF NOT EXISTS )?(\w+)")
     in_code = {
@@ -264,7 +265,8 @@ def test_schemas_cover_every_table_of_the_code() -> None:
         for name in statement.findall(path.read_text(encoding="utf-8"))
         if path.name != "database_archive.py"
     }
-    assert in_code == {name for schema in SCHEMAS for name in CREATE_TABLE.findall(schema)}
+    known = {name for step in MIGRATIONS for name in CREATE_TABLE.findall(step)}
+    assert in_code == known | {VERSION_TABLE}
 
 
 def test_unreachable_database_is_a_backup_error() -> None:
@@ -368,7 +370,11 @@ def test_error_after_loading_leaves_the_database_empty(
 
 
 def _newer_format(manifest: dict[str, object]) -> None:
-    manifest["format_version"] = 2
+    manifest["format_version"] = 3
+
+
+def _newer_schema(manifest: dict[str, object]) -> None:
+    manifest["schema_version"] = len(MIGRATIONS) + 1
 
 
 def _unknown_column(manifest: dict[str, object]) -> None:
@@ -387,7 +393,8 @@ def _no_tables(manifest: dict[str, object]) -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (_newer_format, "format 2 is not supported"),
+        (_newer_format, "format 3 is not supported"),
+        (_newer_schema, "archive has schema version"),
         (_unknown_column, "no column.* colour in events"),
         (_lost_row, "events has 3 rows, expected 4"),
         (_no_tables, "manifest .* unreadable"),
@@ -406,6 +413,65 @@ def test_load_refuses_an_archive_that_does_not_fit(
     with pytest.raises(BackupError, match=message):
         load(target, path)
     assert rows(target) == {}
+
+
+NEXT = (
+    *MIGRATIONS,
+    """
+    ALTER TABLE profile_versions ADD COLUMN label text;
+    UPDATE knowledge_objects SET name = 'renamed';
+    ALTER TABLE knowledge_statements RENAME COLUMN statement TO formal_statement;
+    """,
+)
+"""A following version whose columns no longer match an archive of the current one."""
+
+
+def _format_1(manifest: dict[str, object]) -> None:
+    manifest["format_version"] = 1
+    del manifest["schema_version"]
+
+
+@needs_db
+@pytest.mark.parametrize("change", [lambda _: None, _format_1], ids=["format-2", "format-1"])
+def test_archive_of_the_previous_version_is_migrated_after_loading(
+    source: str,
+    new_database: Callable[[], str],
+    tmp_path: Path,
+    change: Callable[[dict[str, object]], None],
+) -> None:
+    path = write(source, tmp_path / "db.zip")
+    edit_manifest(path, change)
+    target = new_database()
+    with PostgresArchive(target, migrations=NEXT).load(path):
+        pass
+    migrate(source, NEXT)  # the same result as migrating the live database
+    assert rows(target) == rows(source)
+    with psycopg.connect(target) as conn:
+        assert conn.execute("SELECT max(version) FROM schema_migrations").fetchone() == (len(NEXT),)
+        assert conn.execute("SELECT DISTINCT name FROM knowledge_objects").fetchall() == [
+            ("renamed",)
+        ]
+        assert conn.execute(
+            "SELECT count(formal_statement) FROM knowledge_statements"
+        ).fetchone() == (1,)
+
+
+@needs_db
+def test_database_without_version_table_can_be_backed_up(
+    source: str, new_database: Callable[[], str], tmp_path: Path
+) -> None:
+    with psycopg.connect(source) as conn:
+        conn.execute("DROP TABLE schema_migrations")
+    target = new_database()
+    load(target, write(source, tmp_path / "db.zip"))
+    assert rows(target) == rows(source)
+
+
+@needs_db
+def test_dump_refuses_a_newer_schema_version(source: str) -> None:
+    migrate(source, NEXT)
+    with pytest.raises(BackupError, match="database has schema version"):
+        PostgresArchive(source).dump(io.BytesIO(), lambda _: None)
 
 
 @needs_db
