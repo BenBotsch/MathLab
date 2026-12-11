@@ -46,6 +46,7 @@ from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
+from opentelemetry.trace import Span
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mathlab.core.agent_messages import AgentResultMessage
@@ -94,7 +95,15 @@ from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.events import EventDraft
-from mathlab.tracing import bound_span_attributes, bound_trace, current_trace_id, span
+from mathlab.tracing import (
+    activate,
+    bound_span_attributes,
+    bound_trace,
+    current_trace_id,
+    end_span,
+    span,
+    start_span,
+)
 
 log = logging.getLogger(__name__)
 
@@ -413,9 +422,22 @@ class _Execution:
     task: AgentTask
     agent_id: str
     handle: "asyncio.Task[None]"
+    attempt: Span
+    """Span of this attempt, child of the task's span (F-23.06)."""
     requeue: bool = False
     stop_reason: str | None = None
     """Set when a person stops this execution alone (F-18.06)."""
+
+
+@dataclass
+class _TaskTrace:
+    """Span of one task from its first enqueue to its end, over all attempts (F-23.06)."""
+
+    task: AgentTask
+    span: Span
+    queued_at: float
+    queue_seconds: float = 0.0
+    attempts: int = 0
 
 
 _CHANGEABLE_LIMITS = frozenset(
@@ -503,6 +525,7 @@ class Orchestrator:
         self._clock = clock
         self._monotonic = monotonic
         self._queue: deque[AgentTask] = deque()
+        self._task_traces: dict[int, _TaskTrace] = {}
         self._active: dict[UUID, _Execution] = {}
         self._launched: dict[UUID, AgentTask] = {}
         self._hints: dict[UUID, Hint] = {}
@@ -574,8 +597,12 @@ class Orchestrator:
             # The server stops. The agents write their CANCELLED before the run's task ends, so
             # its caller can flush them; run.completed follows at the next start (F-14.13).
             await self._cancel_agents()
+            for record in list(self._task_traces.values()):
+                self._close_task(record, "not_started")
             raise
         await self._shutdown()
+        for record in list(self._task_traces.values()):  # queued, never started
+            self._close_task(record, "not_started")
         assert self._final is not None
         if self.run.status is not self._final:
             self.run = self.run.transition(self._final)
@@ -1062,8 +1089,57 @@ class Orchestrator:
     def _enqueue(self, task: AgentTask) -> None:
         if task.agent_id not in self._agents:
             raise UnknownAgentError(task.agent_id)
+        self._task_traces[id(task)] = _TaskTrace(
+            task,
+            start_span(
+                "agent.task",
+                run_id=str(self.run.id),
+                agent_id=task.agent_id,
+                task_id=task.task_id,
+            ),
+            self._monotonic(),
+        )
         self._queue.append(task)
         self._wakeup.set()
+
+    def _requeue(self, task: AgentTask) -> None:
+        """Put ``task`` back at the head of the queue for another attempt."""
+        if (record := self._task_traces.get(id(task))) is not None:
+            record.queued_at = self._monotonic()
+        self._queue.appendleft(task)
+
+    def _begin_attempt(self, task: AgentTask, execution_id: UUID) -> Span:
+        """Start the span of one attempt and count the time the task waited for it."""
+        record = self._task_traces[id(task)]
+        waited = max(0.0, self._monotonic() - record.queued_at)
+        record.queue_seconds += waited
+        record.attempts += 1
+        return start_span(
+            "agent.attempt",
+            parent=record.span,
+            run_id=str(self.run.id),
+            agent_id=task.agent_id,
+            task_id=task.task_id,
+            execution_id=str(execution_id),
+            attempt=record.attempts,
+            queue_seconds=waited,
+        )
+
+    def _end_attempt(self, execution: _Execution, outcome: str, error: str | None = None) -> None:
+        """End the attempt span; the task span too, unless the task is queued again."""
+        execution.attempt.set_attribute("outcome", outcome)
+        end_span(execution.attempt, error_type=error)
+        record = self._task_traces.get(id(execution.task))
+        if record is None or outcome == "requeued":
+            return
+        self._close_task(record, outcome, error)
+
+    def _close_task(self, record: _TaskTrace, outcome: str, error: str | None = None) -> None:
+        self._task_traces.pop(id(record.task), None)
+        record.span.set_attribute("outcome", outcome)
+        record.span.set_attribute("attempts", record.attempts)
+        record.span.set_attribute("queue_seconds", record.queue_seconds)
+        end_span(record.span, error_type=error)
 
     def _launch(self, task: AgentTask) -> None:
         agent = self._agents[task.agent_id]
@@ -1096,29 +1172,38 @@ class Orchestrator:
             agent_id=task.agent_id,
         )
         handle = asyncio.create_task(self._execute_agent(agent, task, execution_id))
-        self._active[execution_id] = _Execution(task, task.agent_id, handle)
+        self._active[execution_id] = _Execution(
+            task, task.agent_id, handle, self._begin_attempt(task, execution_id)
+        )
         self._launched[execution_id] = task
 
     async def _execute_agent(self, agent: Agent, task: AgentTask, execution_id: UUID) -> None:
         role = getattr(agent, "role", AgentRole.GENERAL)
         ctx = AgentContext(self, task, execution_id, role)
+        execution = self._active[execution_id]
+        outcome = "finished"
+        error: str | None = None
         try:
-            message = await _within(task.max_runtime_seconds, agent.run(task, ctx))
+            with activate(execution.attempt):  # tool and Lean spans become its children
+                message = await _within(task.max_runtime_seconds, agent.run(task, ctx))
         except asyncio.CancelledError:
-            execution = self._active[execution_id]
+            outcome = "requeued" if execution.requeue and self._final is None else "cancelled"
             reason = (
                 "missed the pause deadline"
                 if execution.requeue
                 else (execution.stop_reason or "stopped")
             )
             self._status(execution_id, AgentStatus.CANCELLED, reason)
-            if execution.requeue and self._final is None:
-                self._queue.appendleft(task)
+            if outcome == "requeued":
+                self._requeue(task)
         except AgentQuotaExceededError as exc:
+            outcome = "cancelled"
             self._status(execution_id, AgentStatus.CANCELLED, str(exc))
         except AgentStoppedError:
+            outcome = "cancelled"
             self._status(execution_id, AgentStatus.CANCELLED, "stopped")
         except Exception as exc:  # an agent crash must not end the orchestrator
+            outcome, error = "failed", type(exc).__name__
             log.error(
                 "agent %s failed in run %s (execution %s)",
                 task.agent_id,
@@ -1135,6 +1220,7 @@ class Orchestrator:
             )
             self._status(execution_id, AgentStatus.FINISHED)
         finally:
+            self._end_attempt(execution, outcome, error)
             self._active.pop(execution_id, None)
             self._waiting.discard(execution_id)
             self._changed.set()

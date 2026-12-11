@@ -1,6 +1,6 @@
 # E23 Observability und Tracing
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §3.2 (Nachvollziehbarkeit), §17.1, §18.2 (Trace-IDs); UI §12.1, §16.2, §17.1, §19
 - Abhängige Epics: E02, E07, E14
 
@@ -25,7 +25,7 @@ Keine Secrets in Logs, Spans oder Traces (UI §18.3). Jedes Event und jeder Span
 | F-23.03 | Langfuse-Anbindung | `done` | P2 | M2 |
 | F-23.04 | Verknüpfung technischer und mathematischer Traces | `done` | P1 | M2 |
 | F-23.05 | Strukturiertes Logging, Ressourcen- und Kostenerfassung | `done` | P0 | M1 |
-| F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `ready` | P1 | M2 |
+| F-23.06 | Spans für Agentenläufe, Queuezeiten und Retries | `done` | P1 | M2 |
 
 ## Features
 
@@ -45,7 +45,7 @@ Eine Trace-ID entsteht beim Kommando oder Run-Start und wird über API, Bus, Orc
 - Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.01
 - Quelle: UI §17.1, §19; ARCH §17.1
-- Bearbeiter: Claude · Nachweise: Neue Abhängigkeit `opentelemetry-sdk` 1.45.2 (mit `opentelemetry-semantic-conventions`, beide Apache-2.0, im Lizenzinventar). `src/mathlab/tracing.py`: `span(name, **attrs)` öffnet einen Span mit gebundener Trace-ID (`mathlab.trace_id`) und den mit `bound_span_attributes` gebundenen Attributen; eine Exception setzt Status `ERROR` und `error.type` (nur der Typ, keine Nachricht). `configure_spans(exporter)` installiert den Provider, ohne ihn ist die OTel-API ein No-op. `MATHLAB_OTEL_EXPORTER=console` aktiviert im Server den Konsolen-Export. Spans: `lean.check` in `LeanChecker.check_outcome` mit `lean.result` (`passed`/`failed`), `lean.invalid_steps`, `lean.unresolved_goals`, `lean.version`, `statement_id`; `tool.<name>` in `AgentContext.tool` mit `agent_id`, `execution_id`, `call_id`; `http.request` in der API-Middleware mit Methode, Routenvorlage und Statuscode. Tactic Generator, Search Agent und Verification Agent binden die `proof_node_id` des geprüften Knotens; Verifikationsaufträge tragen sie dafür als optionales Feld `proof_node_id`. `tests/test_otel_spans.py`: Odd-Sum-Run über `POST /runs`, jeder Lean-Aufruf ist ein `lean.check`-Span mit Dauer, Ergebnis, `proof_node_id` aus `proof.goal.created` und Trace-ID, Kind von `tool.lean.verify`; fehlgeschlagener Aufruf als `ERROR`; Bindung nur im Block; Exporter aus der Umgebung; echter Lean-Aufruf mit Image. `ruff format --check`, `ruff check`, `mypy` (strict), `openapi --check`, `schema_compat` (0 inkompatibel) grün, `pytest` mit Lean-Image 1914 bestanden, 74 übersprungen (SymPy-Image, Postgres, Claude-CLI). Queuezeiten, Retries und Agentenläufe als eigene Spans sind in F-23.06 ausgelagert.
+- Bearbeiter: Claude · Nachweise: Neue Abhängigkeit `opentelemetry-sdk` 1.45.2 (mit `opentelemetry-semantic-conventions`, beide Apache-2.0, im Lizenzinventar). `src/mathlab/tracing.py`: `span(name, **attrs)` öffnet einen Span mit gebundener Trace-ID (`mathlab.trace_id`) und den mit `bound_span_attributes` gebundenen Attributen; eine Exception setzt Status `ERROR` und `error.type` (nur der Typ, keine Nachricht). `configure_spans(exporter)` installiert den Provider, ohne ihn ist die OTel-API ein No-op. `MATHLAB_OTEL_EXPORTER=console` aktiviert im Server den Konsolen-Export. Spans: `lean.check` in `LeanChecker.check_outcome` mit `lean.result` (`passed`/`failed`), `lean.invalid_steps`, `lean.unresolved_goals`, `lean.version`, `statement_id`; `tool.<name>` in `AgentContext.tool` mit `agent_id`, `execution_id`, `call_id`; `http.request` in der API-Middleware mit Methode, Routenvorlage und Statuscode. Tactic Generator, Search Agent und Verification Agent binden die `proof_node_id` des geprüften Knotens; Verifikationsaufträge tragen sie dafür als optionales Feld `proof_node_id`. `tests/test_otel_spans.py`: Odd-Sum-Run über `POST /runs`, jeder Lean-Aufruf ist ein `lean.check`-Span mit Dauer, Ergebnis, `proof_node_id` aus `proof.goal.created` und Trace-ID, Kind von `tool.lean.verify`; fehlgeschlagener Aufruf als `ERROR`; Bindung nur im Block; Exporter aus der Umgebung; echter Lean-Aufruf mit Image. `ruff format --check`, `ruff check`, `mypy` (strict), `openapi --check`, `schema_compat` (0 inkompatibel) grün, `pytest` mit Lean-Image 1914 bestanden, 74 übersprungen (SymPy-Image, Postgres, Claude-CLI). Queuezeiten, Retries und Agentenläufe als eigene Spans folgen in F-23.06.
 
 Spans für Agenten-Calls, Toolaufträge, Queuezeiten, API-Aufrufe, Retries und Fehler mit OTel-Export.
 
@@ -91,11 +91,11 @@ JSON-Logs mit Trace-ID sowie Erfassung von CPU, GPU, Speicher, Token und Modellk
 
 ### F-23.06 Spans für Agentenläufe, Queuezeiten und Retries
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.02
 - Quelle: UI §17.1, §19; ARCH §17.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/tracing.py` ergänzt `start_span`, `end_span` und `activate` für Spans, die über mehrere asyncio-Tasks laufen und nicht an einen Block gebunden sind. Der Orchestrator öffnet beim ersten Einreihen eines Auftrags den Span `agent.task` (`run_id`, `agent_id`, `task_id`) und je Start des Agenten ein Kind `agent.attempt` mit `attempt` (Versuchszähler ab 1), `execution_id` und `queue_seconds` (Wartezeit in der Queue vor diesem Versuch). Der Versuch ist während des Agentenlaufs der aktuelle Span, daher hängen `tool.<name>` und `lean.check` darunter. Der Task-Span endet mit dem letzten Versuch und trägt `attempts`, die summierte `queue_seconds` und `outcome` (`finished`, `failed`, `cancelled`, `not_started`). Ein Fehler setzt Status `ERROR` und `error.type` (nur der Typ). Ein Versuch, den ein verpasstes Pausen-Limit abbricht, endet mit `outcome=requeued`, der Auftrag wird wieder eingereiht, seine Wartezeit zählt neu. Tests `tests/test_agent_spans.py` (5 Tests: Task-Span mit Kind-Span, Trace-ID und `run_id`; wiederholter Auftrag mit zwei Versuchen, Queuezeit über 0,09 s während der Pause und `attempts=2`; abgestürzter Agent als `ERROR`; gestoppter Auftrag als `cancelled`; Toolaufruf als Kind des Versuchs). `ruff format`, `ruff check` ohne Befund, `pytest` 2126 bestanden, 169 übersprungen (PostgreSQL, Lean-Image), `mypy` nur die 13 bekannten Fehler aus F-00.10. Annahme: Als Wiederholung zählt in der heutigen Codebasis nur die Neueinreihung nach einem verpassten Pausen-Limit. Einen automatischen Neuversuch nach einem Agentenfehler gibt es nicht, ein abgestürzter Agent bleibt `FAILED`. Kommt er, zählt er über denselben Versuchszähler. Die Wiederholungen der Beweisversuche aus Modellaufrufen (`attempt_recording.py`) sind ein anderer Begriff und nicht Teil dieser Spans.
 
 F-23.02 erfasst API-Anfragen, Toolaufrufe und Lean-Prüfungen. Es fehlen Spans für den Lauf eines Agenten vom Start bis zum Ergebnis, für die Wartezeit eines Auftrags in der Queue des Orchestrators und für Wiederholungen nach Fehlern, jeweils mit Versuchszähler.
 
-- [ ] Ein wiederholter Agentenauftrag erscheint als Span mit Queuezeit und je einem Kind-Span pro Versuch.
+- [x] Ein wiederholter Agentenauftrag erscheint als Span mit Queuezeit und je einem Kind-Span pro Versuch.

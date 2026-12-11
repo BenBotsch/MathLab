@@ -70,6 +70,14 @@ def bound_span_attributes(**attributes: AttributeValue | None) -> Iterator[None]
         _attributes.reset(token)
 
 
+def _merged(attributes: Mapping[str, AttributeValue]) -> dict[str, AttributeValue]:
+    merged: dict[str, AttributeValue] = {**dict(_attributes.get()), **attributes}
+    trace_id = _current.get()
+    if trace_id is not None:
+        merged["mathlab.trace_id"] = str(trace_id)
+    return merged
+
+
 @contextmanager
 def span(name: str, **attributes: AttributeValue) -> Iterator[Span]:
     """Open span ``name`` with the bound trace id and attributes plus ``attributes``.
@@ -77,13 +85,9 @@ def span(name: str, **attributes: AttributeValue) -> Iterator[Span]:
     An exception from the block marks the span as failed, records the error type and is
     re-raised. The duration is the span's start and end time.
     """
-    merged: dict[str, AttributeValue] = {**dict(_attributes.get()), **attributes}
-    trace_id = _current.get()
-    if trace_id is not None:
-        merged["mathlab.trace_id"] = str(trace_id)
     tracer = trace.get_tracer(TRACER_NAME)
     with tracer.start_as_current_span(
-        name, attributes=merged, record_exception=False, set_status_on_exception=False
+        name, attributes=_merged(attributes), record_exception=False, set_status_on_exception=False
     ) as current:
         try:
             yield current
@@ -92,6 +96,38 @@ def span(name: str, **attributes: AttributeValue) -> Iterator[Span]:
             current.set_attribute("error.type", type(error).__name__)
             current.set_status(Status(StatusCode.ERROR))
             raise
+
+
+def start_span(name: str, *, parent: Span | None = None, **attributes: AttributeValue) -> Span:
+    """Start a span that is not tied to a block, for work that spans several asyncio tasks.
+
+    The caller ends it with :func:`end_span`. ``parent`` makes it a child of that span;
+    without it the span is a root. It carries the bound trace id and attributes like
+    :func:`span`, but is not the current span until :func:`activate` makes it so.
+    """
+    tracer = trace.get_tracer(TRACER_NAME)
+    context = None if parent is None else trace.set_span_in_context(parent)
+    return tracer.start_span(name, context=context, attributes=_merged(attributes))
+
+
+def end_span(span_: Span, *, error_type: str | None = None) -> None:
+    """End ``span_``; ``error_type`` marks it as failed and records the type only."""
+    if error_type is not None:
+        span_.set_attribute("error.type", error_type)
+        span_.set_status(Status(StatusCode.ERROR))
+    span_.end()
+
+
+@contextmanager
+def activate(span_: Span) -> Iterator[None]:
+    """Make ``span_`` the current span in the block, so spans opened inside become its children.
+
+    It does not end the span.
+    """
+    with trace.use_span(
+        span_, end_on_exit=False, record_exception=False, set_status_on_exception=False
+    ):
+        yield
 
 
 class _Fanout(SpanProcessor):
@@ -196,10 +232,13 @@ __all__ = [
     "EXPORTER_ENV",
     "JsonLogFormatter",
     "TraceIdFilter",
+    "activate",
     "add_span_exporter",
     "bound_span_attributes",
     "bound_trace",
     "current_trace_id",
+    "end_span",
     "exporter_from_env",
     "span",
+    "start_span",
 ]
