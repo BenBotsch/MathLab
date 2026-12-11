@@ -85,8 +85,8 @@ Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das
 | `jsdom` | 26.1.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/jsdom) |
 | `prettier` | 3.5.3 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/prettier) |
 | `typescript` | 5.8.3 | Apache-2.0 | Entwicklung | [npm](https://www.npmjs.com/package/typescript) |
-| `vite` | 6.3.5 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vite) |
-| `vitest` | 3.2.4 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vitest) |
+| `vite` | 6.4.6 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vite) |
+| `vitest` | 4.1.12 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vitest) |
 
 Transitive Laufzeitpakete im Bundle: `@xyflow/system`, `classcat`, `commander`, `scheduler`, `use-sync-external-store`, `zustand` und die `@types/d3-*`-Typen unter MIT, `d3-color`, `d3-dispatch`, `d3-drag`, `d3-interpolate`, `d3-selection`, `d3-timer`, `d3-transition` und `d3-zoom` unter ISC sowie `d3-ease` unter BSD-3-Clause.
 

@@ -31,7 +31,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
 | F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
-| F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `ready` | P2 | M2 |
+| F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
 
 ## Features
 
@@ -192,12 +192,12 @@ Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebung
 
 ### F-24.12 Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-24.08
 - Quelle: ARCH §21.1 (Sicherheitschecks für externe Abhängigkeiten). Angelegt am 2026-12-11 bei F-24.08: `pnpm audit` meldet für `web/` 19 bekannte Schwachstellen (4 low, 10 moderate, 2 high, 3 critical), alle über `vitest` 3.2.4 und `vite` 6.3.5, etwa GHSA-5xrq-8626-4rwp (Vitest-UI-Server) und GHSA-p9ff-h696-f583 (Vite-Dev-Server). Sie betreffen Entwicklungswerkzeuge und nicht das Bundle.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(web): update vite and vitest to versions without known advisories` auf `develop`. Am 2026-12-11 gelaufen: `pnpm audit --audit-level=high` in `web/` Exit 0, es bleibt eine Meldung `low` (`katex` 0.16.47, behoben ab 0.18.2; Laufzeitabhängigkeit, deshalb nicht Teil dieses Features, der Laufzeit-Audit mit `--audit-level=moderate` besteht). `vite` 6.3.5 → 6.4.6 und `vitest` 3.2.4 → 4.1.12. Die 3.x-Reihe von `vitest` blieb unzureichend: Die behobene Version von `tinypool` (>= 2.1.2) und `@vitest/mocker` (>= 4.1.12) gibt es nur mit `vitest` 4. `pnpm test` 49 Dateien, 521 Tests bestanden; `pnpm build` (mit `tsc --noEmit`), `pnpm check-pins` und `pnpm format:check` ohne Befund; `uv run ruff format .`, `uv run ruff check .` und `uv run pytest tests/test_ci_gates.py tests/test_license_inventory.py` (62 bestanden) ohne Befund. Der CI-Schritt heißt jetzt `Dependency audit (web, development)` und hat kein `continue-on-error` mehr; `tests/test_ci_gates.py` prüft, dass er `audit --audit-level=high` ausführt und dass kein Schritt des Jobs `checks` Fehlschläge toleriert. Das Lizenzinventar nennt `vite` 6.4.6 und `vitest` 4.1.12. Nicht geprüft: der Lauf des Schritts in GitHub Actions selbst.
 
 `vitest` und `vite` werden auf Versionen gehoben, die der Audit nicht mehr beanstandet, ohne dass `pnpm test`, `pnpm build` und `pnpm check-pins` brechen. Das Lizenzinventar nennt die neuen Versionen. Danach läuft der Audit-Schritt für die Entwicklungswerkzeuge in der CI ohne `continue-on-error`.
 
-- [ ] `pnpm audit --audit-level=high` meldet für `web/` nichts mehr.
-- [ ] Der CI-Schritt `Dependency audit (web, development, report only)` lässt den Job bei einem Fund fehlschlagen.
+- [x] `pnpm audit --audit-level=high` meldet für `web/` nichts mehr.
+- [x] Der CI-Schritt `Dependency audit (web, development)` lässt den Job bei einem Fund fehlschlagen.

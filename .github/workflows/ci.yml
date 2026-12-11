@@ -81,9 +81,8 @@ jobs:
       - name: Dependency audit (web, runtime)
         working-directory: web
         run: npx --yes pnpm@12.16.1 audit --prod --audit-level=moderate
-      - name: Dependency audit (web, development, report only)
+      - name: Dependency audit (web, development)
         working-directory: web
-        continue-on-error: true
         run: npx --yes pnpm@12.16.1 audit --audit-level=high
       # Base: the target of a pull request, else the commit before the push; a new branch or an
       # unknown commit falls back to the parent commit.

@@ -1,4 +1,4 @@
-"""The CI workflow runs the provenance and security gates and the dependency audits (F-24.08)."""
+"""The CI workflow runs the provenance and security gates and the audits (F-24.08, F-24.12)."""
 
 from pathlib import Path
 
@@ -20,6 +20,7 @@ def steps(job: str) -> dict[str, dict[str, object]]:
         ("Security gate (container images)", "mathlab.security_gate"),
         ("Dependency audit (Python)", "pip-audit==2.10.1"),
         ("Dependency audit (web, runtime)", "audit --prod --audit-level=moderate"),
+        ("Dependency audit (web, development)", "audit --audit-level=high"),
     ],
 )
 def test_the_checks_job_runs_the_gate(step: str, command: str) -> None:
@@ -29,7 +30,7 @@ def test_the_checks_job_runs_the_gate(step: str, command: str) -> None:
     assert found.get("continue-on-error") is not True
 
 
-def test_only_the_report_of_the_web_development_tools_may_fail_without_failing_the_job() -> None:
-    reported = {n for n, s in steps("checks").items() if s.get("continue-on-error") is True}
+def test_no_step_of_the_checks_job_may_fail_without_failing_the_job() -> None:
+    tolerated = {n for n, s in steps("checks").items() if s.get("continue-on-error") is True}
 
-    assert reported == {"Dependency audit (web, development, report only)"}
+    assert tolerated == set()
