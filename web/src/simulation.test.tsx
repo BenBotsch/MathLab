@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,10 +17,10 @@ afterEach(cleanup);
 type Payload = Record<string, unknown>;
 type Entry = [string, Payload];
 
-function events(list: Entry[], run = "r1"): EventEnvelope[] {
+function events(list: Entry[], run = "r1", offset = 0): EventEnvelope[] {
   return list.map(([type, payload], i) => ({
-    event_id: `${run}-${i}`,
-    sequence: i + 1,
+    event_id: `${run}-${i + offset}`,
+    sequence: i + 1 + offset,
     timestamp: "2026-12-10T12:00:00Z",
     type,
     schema_version: 1,
@@ -120,6 +121,20 @@ function api(runs: Record<string, EventEnvelope[] | null>): typeof fetch {
     );
   }) as typeof fetch;
 }
+
+/** The agent's report of a finished task, naming the simulations as evidence. */
+const reported = (kind: string, ...ids: string[]): Entry => [
+  "agent.result.reported",
+  {
+    message: {
+      agent: "experimental",
+      task_id: `task-${ids.join("-")}`,
+      status: "SUCCESS",
+      method: `experimental ${kind}`,
+      evidence_ids: ids,
+    },
+  },
+];
 
 describe("simulationsOf", () => {
   it("joins settings, samples and hypotheses of a simulation", () => {
@@ -329,5 +344,218 @@ describe("SimulationWorkspace", () => {
     render(<App fetchFn={api({})} />);
     fireEvent.click(screen.getByRole("button", { name: "Simulation" }));
     expect(await screen.findByText("Keine Runs vorhanden.")).toBeTruthy();
+  });
+});
+
+describe("experiment change (F-20.18)", () => {
+  /** A server with one live run; `push` writes events to its stream like the backend would. */
+  function liveServer(
+    stored: EventEnvelope[],
+    {
+      status = "RUNNING",
+      reject = false,
+    }: { status?: string; reject?: boolean } = {},
+  ) {
+    const sent: Record<string, unknown>[] = [];
+    const encoder = new TextEncoder();
+    let stream: ReadableStreamDefaultController<Uint8Array> | null = null;
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://x");
+      if (init?.method === "POST") {
+        sent.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return reject
+          ? new Response(
+              JSON.stringify({ error: "CONFLICT", message: "run has ended" }),
+              { status: 409 },
+            )
+          : new Response(JSON.stringify({ state_version: 8 }));
+      }
+      if (url.pathname.endsWith("/stream"))
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start: (controller) => {
+              stream = controller;
+            },
+          }),
+        );
+      if (url.pathname.endsWith("/events")) {
+        const after = Number(url.searchParams.get("after"));
+        return new Response(
+          JSON.stringify(stored.filter((e) => e.sequence > after)),
+        );
+      }
+      if (url.pathname.endsWith("/runs"))
+        return new Response(
+          JSON.stringify({
+            runs: [{ run_id: "r1", status, last_sequence: stored.length }],
+          }),
+        );
+      return new Response(JSON.stringify({ run_id: "r1", state_version: 7 }));
+    }) as typeof fetch;
+    const push = (list: Entry[]) => {
+      for (const e of events(list, "r1", stored.length)) {
+        stored.push(e);
+        stream?.enqueue(
+          encoder.encode(
+            `id: ${e.sequence}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`,
+          ),
+        );
+      }
+    };
+    return { fetchFn, sent, push };
+  }
+
+  const firstRun = () => events([...cubic("s1"), reported("simulation", "s1")]);
+  const open = async () =>
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Parameter ändern" }),
+    );
+  const field = (label: RegExp | string) => screen.getByLabelText(label);
+
+  it("reads version, origin and the kind of task from the events", () => {
+    const [a, b, c] = simulationsOf(
+      events([
+        ...cubic("s1"),
+        reported("simulation", "s1"),
+        completed("s2", { version: 2, derived_from: "s1" }),
+        completed("s3"),
+        reported("sweep", "s3"),
+      ]),
+    );
+    expect(
+      [a, b, c].map((s) => [s?.version, s?.derivedFrom, s?.single]),
+    ).toEqual([
+      [null, null, true],
+      [2, "s1", false],
+      [null, null, false],
+    ]);
+  });
+
+  it("sends only the changed fields and shows the new version next to the old one after the events", async () => {
+    const { fetchFn, sent, push } = liveServer(firstRun());
+    render(<SimulationWorkspace fetchFn={fetchFn} />);
+    await open();
+    const parameters = {
+      coefficients: ["1", "0", "-a", "1"],
+      parameter: "a",
+      range: [0, 5],
+    };
+    fireEvent.change(field(/^Parameter \(JSON/), {
+      target: { value: JSON.stringify(parameters) },
+    });
+    fireEvent.change(field("Seed"), { target: { value: "99" } });
+    fireEvent.change(field("Begründung (optional)"), {
+      target: { value: "wider range" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Neue Version anfordern" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "angefordert",
+    );
+    expect(sent).toEqual([
+      expect.objectContaining({
+        type: "experiment.change_parameters",
+        run_id: "r1",
+        expected_state_version: 7,
+        parameters: {
+          simulation_run_id: "s1",
+          changes: { parameters: { range: [0, 5] }, seed: 99 },
+          reason: "wider range",
+        },
+      }),
+    ]);
+    // The acknowledgement alone shows nothing new.
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+
+    push([
+      completed("s2", { version: 2, derived_from: "s1", seed: 99, parameters }),
+      sample("s2", 0, { point: { a: 0 }, value: 1, roots: [-1] }),
+      sample("s2", 1, { point: { a: 5 }, value: 4, roots: [-2.4, 0.2, 2.2] }),
+      reported("simulation", "s2"),
+    ]);
+    const [older, newer] = await waitFor(() => {
+      const articles = screen.getAllByRole("article");
+      expect(articles).toHaveLength(2);
+      return articles;
+    });
+    expect(older?.getAttribute("aria-label")).toBe(
+      "Anzahl reeller Nullstellen, Seed 7",
+    );
+    expect(older?.textContent).toContain("Seed7");
+    expect(older?.textContent).not.toContain("abgeleitet von");
+    expect(newer?.getAttribute("aria-label")).toContain("Seed 99, Version 2");
+    expect(newer?.textContent).toContain("abgeleitet von");
+    expect(newer?.textContent).toContain("s1");
+    expect(newer?.textContent).toContain("Seed99");
+  });
+
+  it("shows a rejection of the backend and a form without change", async () => {
+    const { fetchFn, sent } = liveServer(firstRun(), { reject: true });
+    render(<SimulationWorkspace fetchFn={fetchFn} />);
+    await open();
+    const submit = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Neue Version anfordern" }),
+      );
+    submit();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Keine Änderung",
+    );
+    expect(sent).toEqual([]);
+    fireEvent.change(field("Seed"), { target: { value: "8" } });
+    submit();
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        "CONFLICT: run has ended",
+      ),
+    );
+    expect(sent).toHaveLength(1);
+    fireEvent.change(field("Toleranz"), { target: { value: "-1" } });
+    submit();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Toleranz",
+    );
+    expect(sent).toHaveLength(1);
+  });
+
+  it("offers no change without a live run, in replay or for other tasks", async () => {
+    const offered = async (
+      list: EventEnvelope[],
+      options: Parameters<typeof liveServer>[1] = {},
+      replayAt: number | null = null,
+    ) => {
+      render(
+        <SimulationWorkspace
+          fetchFn={liveServer(list, options).fetchFn}
+          replayAt={replayAt}
+        />,
+      );
+      await screen.findAllByRole("article");
+      const found = screen.queryByRole("button", { name: "Parameter ändern" });
+      cleanup();
+      return found !== null;
+    };
+    expect(await offered(firstRun())).toBe(true);
+    expect(await offered(firstRun(), { status: "COMPLETED" })).toBe(false);
+    expect(await offered(firstRun(), { status: "FAILED" })).toBe(false);
+    expect(await offered(firstRun(), {}, 3)).toBe(false);
+    expect(
+      await offered(events([...cubic("s1"), reported("sweep", "s1")])),
+    ).toBe(false);
+    expect(
+      await offered(events([...cubic("s1"), reported("counterexample", "s1")])),
+    ).toBe(false);
+    // Before the task has reported, its kind is not known.
+    expect(await offered(events(cubic("s1")))).toBe(false);
+    // Samples without settings cannot be changed.
+    expect(
+      await offered(
+        events([
+          sample("s1", 0, { point: { x: 1 }, value: 1 }),
+          reported("simulation", "s1"),
+        ]),
+      ),
+    ).toBe(false);
   });
 });

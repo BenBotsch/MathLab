@@ -73,6 +73,7 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
             <SimulationWorkspace
               fetchFn={fetchFn}
               initialRunId={state.view.selectedRunId}
+              replayAt={state.replay.atSequence}
             />
           ) : page === "agents" ? (
             <AgentsPage fetchFn={fetchFn} />

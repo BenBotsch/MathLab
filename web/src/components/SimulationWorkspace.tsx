@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { listRuns } from "../api";
+import { listRuns, type RunStatus } from "../api";
 import { LEVEL_LABEL } from "../hypothesis";
 import {
   comparisonKey,
@@ -20,6 +20,7 @@ import {
   sampleText,
   SimulationPlot,
 } from "./SimulationPlot";
+import { ExperimentChange } from "./ExperimentChange";
 import { TrustBadge } from "./SymbolicWorkspace";
 
 const MISSING = "nicht erfasst";
@@ -48,10 +49,13 @@ function RunFeed({
   return null;
 }
 
-const nameOf = ({ id, settings }: Simulation): string =>
+const nameOf = ({ id, settings, version }: Simulation): string =>
   settings === null
     ? `Simulation ${id}`
-    : `${EXPERIMENT_LABEL[settings.experiment] ?? settings.experiment}, Seed ${settings.seed ?? MISSING}`;
+    : `${EXPERIMENT_LABEL[settings.experiment] ?? settings.experiment}, Seed ${settings.seed ?? MISSING}${version !== null && version > 1 ? `, Version ${version}` : ""}`;
+
+/** Runs in which a command still takes effect (Control API: running or paused). */
+const CHANGEABLE: readonly RunStatus[] = ["RUNNING", "PAUSED"];
 
 const show = (value: unknown): string =>
   typeof value === "string" ? value : JSON.stringify(value);
@@ -279,6 +283,8 @@ function SimulationCard({
   xChoice,
   yChoice,
   measureChoice,
+  canChange,
+  fetchFn,
 }: {
   simulation: Simulation;
   /** Shown simulations with the same experiment and parameters, including this one. */
@@ -286,6 +292,9 @@ function SimulationCard({
   xChoice: string | undefined;
   yChoice: string;
   measureChoice: Measure;
+  /** The run is live and this simulation can be changed (F-20.18). */
+  canChange: boolean;
+  fetchFn: typeof fetch;
 }) {
   // A choice this simulation has no data for falls back to its own parameter or the value.
   const names = parametersOf([s]);
@@ -317,6 +326,13 @@ function SimulationCard({
       </h3>
       <p className="inspector-source">
         Run <code>{s.runId}</code> · Simulation <code>{s.id}</code>
+        {s.derivedFrom !== null && (
+          <>
+            {" "}
+            · Version {s.version ?? "?"}, abgeleitet von{" "}
+            <code>{s.derivedFrom}</code>
+          </>
+        )}
       </p>
       {xName !== undefined && xExtent && yExtent && values ? (
         <SimulationPlot
@@ -334,6 +350,7 @@ function SimulationCard({
       <Settings simulation={s} />
       <Findings simulation={s} />
       <SampleTable simulation={s} measure={measure} />
+      {canChange && <ExperimentChange simulation={s} fetchFn={fetchFn} />}
     </article>
   );
 }
@@ -371,11 +388,17 @@ function Legend() {
 export function SimulationWorkspace({
   fetchFn = fetch,
   initialRunId = null,
+  replayAt = null,
 }: {
   fetchFn?: typeof fetch;
   initialRunId?: string | null;
+  /** Set in replay: a historical state is read-only, so no parameter can be changed (UI §9.3). */
+  replayAt?: number | null;
 }) {
   const [runs, setRuns] = useState<readonly string[] | null>(null);
+  const [statuses, setStatuses] = useState<Readonly<Record<string, RunStatus>>>(
+    {},
+  );
   const [runsFailed, setRunsFailed] = useState(false);
   const [chosenRun, setChosenRun] = useState(initialRunId);
   const [otherRun, setOtherRun] = useState("");
@@ -388,7 +411,13 @@ export function SimulationWorkspace({
   useEffect(() => {
     let active = true;
     listRuns(fetchFn).then(
-      (r) => active && setRuns(r.runs.map(({ run_id }) => run_id)),
+      (r) => {
+        if (!active) return;
+        setRuns(r.runs.map(({ run_id }) => run_id));
+        setStatuses(
+          Object.fromEntries(r.runs.map((x) => [x.run_id, x.status])),
+        );
+      },
       () => active && setRunsFailed(true),
     );
     return () => {
@@ -427,10 +456,19 @@ export function SimulationWorkspace({
   if (runs === null) return <p role="status">Runs laden …</p>;
 
   // Each run starts with its first simulations, so a second run is visible at once.
-  const isShown = (s: Simulation) =>
-    toggled[s.id] ??
-    simulations.filter((o) => o.runId === s.runId).indexOf(s) <
-      SHOWN / followed.length;
+  // A changed version is shown next to the simulation it derives from (F-20.18).
+  const byId = new Map(simulations.map((s) => [s.id, s]));
+  const byDefault = (s: Simulation, depth = 0): boolean => {
+    const origin = s.derivedFrom === null ? undefined : byId.get(s.derivedFrom);
+    return (
+      simulations.filter((o) => o.runId === s.runId).indexOf(s) <
+        SHOWN / followed.length ||
+      (origin !== undefined && depth < simulations.length
+        ? byDefault(origin, depth + 1)
+        : false)
+    );
+  };
+  const isShown = (s: Simulation) => toggled[s.id] ?? byDefault(s);
   const shown = simulations.filter(isShown);
   const names = parametersOf(shown);
   const x = xChoice !== null && names.includes(xChoice) ? xChoice : names[0];
@@ -554,6 +592,13 @@ export function SimulationWorkspace({
                       xChoice={x}
                       yChoice={y}
                       measureChoice={measure}
+                      canChange={
+                        replayAt === null &&
+                        s.single &&
+                        s.settings !== null &&
+                        CHANGEABLE.includes(statuses[s.runId] ?? "COMPLETED")
+                      }
+                      fetchFn={fetchFn}
                     />
                   ))}
                 </div>

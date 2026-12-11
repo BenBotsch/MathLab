@@ -202,6 +202,7 @@ export type CommandType =
   | "branch.investigate"
   | "hint.add"
   | "lemma.recheck"
+  | "experiment.change_parameters"
   | "escalation.resolve";
 
 /** Target of a command that does not apply to the whole run (F-18.06). */

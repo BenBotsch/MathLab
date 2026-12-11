@@ -44,6 +44,15 @@ export interface Simulation {
   readonly id: string;
   readonly runId: string;
   readonly settings: SimulationSettings | null;
+  /** Version of the experiment, 1 for the first run (F-20.08); `null` without settings. */
+  readonly version: number | null;
+  /** The simulation this one is a changed version of; `null` for a first version. */
+  readonly derivedFrom: string | null;
+  /**
+   * The task that produced it was a single simulation, the only kind whose parameters can be
+   * changed (F-20.08). Known only from the agent's `agent.result.reported`.
+   */
+  readonly single: boolean;
   /** Evaluated points; more than `samples`, which are thinned. */
   readonly count: number | null;
   readonly nonFinite: number | null;
@@ -136,6 +145,21 @@ function violatesClaim(row: Json, claim: Json, tolerance: number): boolean {
   }
 }
 
+/** IDs of the simulations whose task was reported as a single simulation (`simulation` kind). */
+function singleSimulations(events: readonly EventEnvelope[]): Set<string> {
+  const ids = new Set<string>();
+  for (const { type, payload } of events) {
+    if (type !== "agent.result.reported") continue;
+    const message = object(payload.message);
+    if (message.method !== "experimental simulation") continue;
+    for (const id of list(message.evidence_ids)) {
+      const text = str(id);
+      if (text !== null) ids.add(text);
+    }
+  }
+  return ids;
+}
+
 /** Simulations of one run in event order. */
 export function simulationsOf(events: readonly EventEnvelope[]): Simulation[] {
   const found = new Map<
@@ -163,6 +187,7 @@ export function simulationsOf(events: readonly EventEnvelope[]): Simulation[] {
     }
   }
   const hypotheses = hypothesesOf(events);
+  const single = singleSimulations(events);
   return [...found].map(([id, { runId, completed, rows }]) => {
     const findings = object(completed?.findings);
     const parameters = object(completed?.parameters);
@@ -174,6 +199,9 @@ export function simulationsOf(events: readonly EventEnvelope[]): Simulation[] {
     return {
       id,
       runId,
+      version: num(completed?.version),
+      derivedFrom: str(completed?.derived_from),
+      single: single.has(id),
       settings: completed && {
         experiment: str(completed.experiment) ?? "",
         parameters,

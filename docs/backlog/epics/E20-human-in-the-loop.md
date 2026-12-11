@@ -1,6 +1,6 @@
 # E20 Human-in-the-Loop
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §3.1, §21; UI §5.3, §10, §18.3, §20 (Stufe 1 und 2), §21 (Epic UI-07)
 - Abhängige Epics: E07, E14, E15, E24
 
@@ -37,7 +37,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
 | F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `done` | P1 | M2 |
 | F-20.17 | Wartende Zweige im Proof Graph markieren | `done` | P1 | M2 |
-| F-20.18 | Experimentparameter in der Oberfläche ändern | `ready` | P1 | M2 |
+| F-20.18 | Experimentparameter in der Oberfläche ändern | `done` | P1 | M2 |
 
 ## Features
 
@@ -242,12 +242,12 @@ Ein Zielknoten mit offener Eskalation und alle Knoten darunter tragen im Proof G
 
 ### F-20.18 Experimentparameter in der Oberfläche ändern
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-20.08, F-21.04
 - Quelle: UI §10.1 (Experiment, Parameter ändern), §11.2. Angelegt am 2026-12-11 bei F-20.08.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `web/src/components/ExperimentChange.tsx` (Aktion „Parameter ändern“ mit Formular für Parameter als JSON, Seed, Präzision, Toleranz und Begründung; `changesOf` sendet nur Felder, die von der angezeigten Version abweichen, und meldet fehlende Änderung, ungültiges JSON, nicht ganzzahligen Seed und negative Toleranz lokal). Der Befehl `experiment.change_parameters` geht mit der `state_version` aus `GET /runs/{run_id}` an das Backend (`CommandType` in `web/src/api.ts`). Nach der Bestätigung zeigt die Oberfläche nichts Neues; die neue Version erscheint erst mit den Events des Backends. `simulationsOf` (`web/src/simulation.ts`) liest `version` und `derived_from` aus `simulation.run.completed` und erkennt eine einzelne Simulation daran, dass `agent.result.reported` die Methode `experimental simulation` meldet und die Simulation als Evidenz nennt. Die Karte zeigt „Version n, abgeleitet von …“. Eine Version wird standardmäßig mit der Simulation angezeigt, von der sie abstammt, auch jenseits der ersten vier. Die Aktion fehlt, wenn der Run nicht `RUNNING` oder `PAUSED` ist, im Replay (`replayAt`, von `App.tsx` aus dem Replay-Zustand übergeben), ohne erfasste Einstellungen und solange die Aufgabe nicht als einzelne Simulation gemeldet ist (Sweep, Gegenbeispieltest). Tests: `web/src/simulation.test.tsx` (4 neue: Ableitung von Version, Herkunft und Aufgabenart; Befehl mit nur geänderten Feldern, `expected_state_version` 7, Begründung, danach über den Event-Stream beide Versionen nebeneinander mit unveränderter alter Karte; sichtbare Ablehnung `CONFLICT` des Backends, keine Änderung, negative Toleranz ohne Befehl; kein Angebot bei beendetem oder fehlgeschlagenem Run, im Replay, für Sweep, Gegenbeispieltest, unbekannte Aufgabenart und Simulationen ohne Einstellungen). `vitest`: 49 Dateien, 526 Tests bestanden. `tsc --noEmit`, `prettier --check src`, `pnpm build` und `pnpm check-pins` ohne Befund; `pytest` 2190 bestanden, 169 übersprungen. Nicht geprüft: Anzeige im Browser und ein Lauf gegen das echte Backend mit Numerik-Engine. Abweichung: Die Seite Simulation zeigt auch im Replay den Live-Stand der Events und sperrt nur die Aktion; ein Zeitschnitt der Plots ist nicht Teil dieses Features.
 
 Der Simulation Workspace bietet an einem Lauf die Aktion „Parameter ändern“ und sendet `experiment.change_parameters` über F-14.04. Nach der Bestätigung des Backends erscheint die neue Version neben der alten, mit `version` und `derived_from`.
 
-- [ ] Nach der Bestätigung des Backends zeigt der Simulation Workspace beide Versionen mit ihren Ergebnissen nebeneinander (UI-Test).
-- [ ] Ohne Run, im Replay und für Läufe, deren Aufgabe keine einzelne Simulation war, gibt es die Aktion nicht (UI-Test).
+- [x] Nach der Bestätigung des Backends zeigt der Simulation Workspace beide Versionen mit ihren Ergebnissen nebeneinander (UI-Test).
+- [x] Ohne Run, im Replay und für Läufe, deren Aufgabe keine einzelne Simulation war, gibt es die Aktion nicht (UI-Test).
