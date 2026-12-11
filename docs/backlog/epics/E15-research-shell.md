@@ -41,7 +41,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.19 | Flächenebenen, Schatten und Radien | `ready` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
-| F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `ready` | P1 | M2 |
+| F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 
 ## Features
 
@@ -307,11 +307,11 @@ Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspa
 
 ### F-15.22 Konfiguration beim Serverstart nicht zurücksetzen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.12
 - Quelle: UI §2.1 (System Configuration). Angelegt am 2026-12-08 bei F-15.12, weil `build_app` in `src/mathlab/server.py` bei jedem Start das Profil aus der Umgebung als neue Version von `default` speichert und damit eine Änderung aus der Oberfläche überdeckt.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(server): keep the configuration saved from the UI across restarts` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` 2102 passed, 168 übersprungen; `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den geänderten Dateien. `build_app` ruft `startup_profile` (`src/mathlab/server.py`) auf. Die Funktion legt das Profil aus der Umgebung nur an, wenn `default` noch keine Version hat, sonst bleibt die neueste gespeicherte Version die aktuelle. Tests in `tests/test_configuration.py`: `test_restart_keeps_the_version_saved_through_the_api` speichert über `PUT /profiles/default` Version 2, startet mit anderer Umgebung neu und belegt, dass keine dritte Version entsteht und ein neuer Run Version 2 in `run.created` trägt; `test_first_start_stores_the_profile_from_the_environment` belegt den Erststart. Geändert: Der PostgreSQL-Test `test_runs_reference_the_profile_version_they_started_with` in `tests/test_server.py` ließ die neue Version bisher durch eine geänderte Umgebung entstehen; er speichert sie jetzt vor dem Start im Profilspeicher. Nicht geprüft: dieser Test und der Start gegen PostgreSQL, weil `MATHLAB_TEST_DATABASE_URL` fehlt und kein Docker verfügbar ist. Folge: Eine geänderte Umgebung (`MATHLAB_MODEL`, `MATHLAB_CLAUDE_CLI_VERSION`) ändert das Profil `default` nach dem ersten Start nicht mehr; das Profil kann vom tatsächlich genutzten Adapter abweichen, bis es über die Oberfläche angepasst wird.
 
 Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Version gibt, oder unter einem eigenen Namen. Eine Änderung aus der Oberfläche bleibt nach einem Neustart die aktuelle Version.
 
-- [ ] Ein Test belegt, dass nach einem Neustart die über `PUT /profiles/default` gespeicherte Version für neue Runs gilt.
+- [x] Ein Test belegt, dass nach einem Neustart die über `PUT /profiles/default` gespeicherte Version für neue Runs gilt.

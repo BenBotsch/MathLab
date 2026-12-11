@@ -48,7 +48,7 @@ from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
-from mathlab.core.profile import AgentProfile
+from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
 from mathlab.core.target import ConfirmedStatement
@@ -81,7 +81,7 @@ from mathlab.storage.artifacts import (
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
-from mathlab.storage.profiles import PostgresProfileStore
+from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.tracing import (
     JsonLogFormatter,
@@ -177,7 +177,7 @@ def build_app(
     snapshots = PostgresSnapshotStore(config.database_url)
     knowledge = PostgresKnowledgeStore(config.database_url)
     profiles = PostgresProfileStore(config.database_url)
-    profile = profiles.save(DEFAULT_PROFILE, server_profile(config), datetime.now(UTC)).ref
+    profile = startup_profile(profiles, config, datetime.now(UTC))
     artifacts = FileSystemArtifactStore(config.artifacts_dir)
     bus = ResearchEventBus(events)
 
@@ -239,8 +239,21 @@ DEFAULT_PROFILE = "default"
 """Name of the profile the server's runs use (F-07.15)."""
 
 
+def startup_profile(store: ProfileStore, config: ServerConfig, now: datetime) -> ProfileRef:
+    """The profile version new runs use after a start (F-15.22).
+
+    The profile from the environment is stored only if ``DEFAULT_PROFILE`` has no version yet.
+    Otherwise the latest stored version stays current, so a change saved from the UI (F-15.12)
+    survives a restart instead of being covered by a new version from the environment.
+    """
+    versions = store.versions(DEFAULT_PROFILE)
+    if versions:
+        return versions[-1].ref
+    return store.save(DEFAULT_PROFILE, server_profile(config), now).ref
+
+
 def server_profile(config: ServerConfig) -> AgentProfile:
-    """The agent profile of the configured model; a changed model makes a new profile version."""
+    """The agent profile of the configured model; it seeds ``DEFAULT_PROFILE`` on a first start."""
     return AgentProfile(
         provider="claude-cli",
         model=config.model or "unconfigured",

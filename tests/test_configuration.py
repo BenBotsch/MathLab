@@ -6,14 +6,26 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
+from mathlab import server
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.configuration import CONFIGURATION_STREAM_ID, secret_keys
 from mathlab.core.profile import AgentProfile
 from mathlab.storage.profiles import InMemoryProfileStore
 from test_api_runs import ODD_SUM, system
+from test_tactic_generator import NOW
 
 PROFILE = {"provider": "anthropic", "model": "claude", "model_version": "v1"}
+
+
+def environment(model: str) -> server.ServerConfig:
+    return server.ServerConfig.from_env(
+        {
+            "MATHLAB_DATABASE_URL": "postgresql://unused",
+            "MATHLAB_MODEL": model,
+            "MATHLAB_CLAUDE_CLI_VERSION": "1.0",
+        }
+    )
 
 
 def client(tmp_path: Path, principal: Principal | None = None) -> tuple[TestClient, Any, Any]:
@@ -107,6 +119,43 @@ def test_running_run_keeps_its_version_new_run_gets_the_new_one(tmp_path: Path) 
     created = {e.run_id: e.payload for e in store.events if e.type == "run.created"}
     assert created[old]["profile"]["version"] == 1
     assert created[new]["profile"]["version"] == 2
+
+
+def test_first_start_stores_the_profile_from_the_environment(tmp_path: Path) -> None:
+    store = InMemoryProfileStore()
+    ref = server.startup_profile(store, environment("model-a"), NOW)
+    assert (ref.name, ref.version) == (server.DEFAULT_PROFILE, 1)
+    assert store.get(ref.name, 1).profile.model == "model-a"
+    assert server.startup_profile(store, environment("model-a"), NOW) == ref
+
+
+def test_restart_keeps_the_version_saved_through_the_api(tmp_path: Path) -> None:
+    profiles = InMemoryProfileStore()
+    first = server.startup_profile(profiles, environment("model-a"), NOW)
+    store, bus, runs, commands, backend = system(
+        tmp_path, profiles=(profiles, server.DEFAULT_PROFILE), profile=first
+    )
+    with TestClient(create_app(backend, bus, commands, runs)) as http:
+        saved = http.put(f"{API_PREFIX}/profiles/default", json=PROFILE).json()
+    assert saved["version"]["ref"]["version"] == 2
+
+    # The restart: a new launcher on the same profile store, started with another environment.
+    current = server.startup_profile(profiles, environment("model-b"), NOW)
+    assert current == profiles.versions(server.DEFAULT_PROFILE)[-1].ref
+    assert current.version == 2 and len(profiles.versions(server.DEFAULT_PROFILE)) == 2
+    store, bus, runs, commands, backend = system(
+        tmp_path, profiles=(profiles, server.DEFAULT_PROFILE), profile=current
+    )
+    with TestClient(create_app(backend, bus, commands, runs)) as http:
+        run = UUID(
+            http.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()["run_id"]
+        )
+        assert http.portal is not None
+        http.portal.call(runs.wait, run)
+    created = next(e.payload for e in store.events if e.type == "run.created")
+    profile = created["profile"]
+    assert isinstance(profile, dict) and profile["version"] == 2
+    assert profiles.get(server.DEFAULT_PROFILE, 2).profile.model == "claude"
 
 
 def test_without_store_the_endpoints_are_unavailable(tmp_path: Path) -> None:

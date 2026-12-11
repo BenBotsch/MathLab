@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-357 Features in 26 Epics. Erledigt sind 260 von 357.
+357 Features in 26 Epics. Erledigt sind 261 von 357.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 50 |
-| `ready` | 46 |
+| `ready` | 45 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 260 |
+| `done` | 261 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 4/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `todo` | 0/11 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 4 | `in-progress` | 23/27 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 13/22 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 14/22 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 10/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 11/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `in-progress` | 7/8 |
@@ -65,7 +65,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.18](epics/E15-research-shell.md#f-1518-komponenten-nach-panelbreite) | Komponenten nach Panelbreite | P1 | M2 |
 | [F-15.19](epics/E15-research-shell.md#f-1519-flächenebenen-schatten-und-radien) | Flächenebenen, Schatten und Radien | P2 | M2 |
 | [F-15.21](epics/E15-research-shell.md#f-1521-befehlspalette-und-breadcrumbs) | Befehlspalette und Breadcrumbs | P2 | M2 |
-| [F-15.22](epics/E15-research-shell.md#f-1522-konfiguration-beim-serverstart-nicht-zurücksetzen) | Konfiguration beim Serverstart nicht zurücksetzen | P1 | M2 |
 | [F-16.12](epics/E16-proof-graph-ui.md#f-1612-aggregierte-updates-und-layout-im-hintergrund) | Aggregierte Updates und Layout im Hintergrund | P1 | M2 |
 | [F-17.12](epics/E17-inspector.md#f-1712-vollständiger-proof-state-im-diff) | Vollständiger Proof State im Diff | P1 | M2 |
 | [F-17.14](epics/E17-inspector.md#f-1714-hypothesen-mit-formaler-aussage-gegenbeispielen-und-theoremen-verknüpfen) | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | P1 | M2 |

@@ -7,6 +7,7 @@ import asyncio
 import logging
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -391,7 +392,14 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
     models = (f"model-{uuid4()}", f"model-{uuid4()}")
 
     def start(model: str) -> dict[str, Any]:
-        cfg = config(tmp_path).model_copy(update={"model": model, "cli_version": "1.0"})
+        # A change from the UI (F-15.12) before the start; the environment no longer
+        # overrides the current version (F-15.22).
+        cfg = config(tmp_path).model_copy(update={"model": "environment", "cli_version": "1.0"})
+        PostgresProfileStore(URL).save(
+            server.DEFAULT_PROFILE,
+            server.server_profile(cfg).model_copy(update={"model": model}),
+            datetime.now(UTC),
+        )
         app = build_app(
             cfg,
             checker=lambda targets: SorryRejecting(),
