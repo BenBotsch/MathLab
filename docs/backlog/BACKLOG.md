@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-357 Features in 26 Epics. Erledigt sind 261 von 357.
+357 Features in 26 Epics. Erledigt sind 262 von 357.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 50 |
-| `ready` | 45 |
+| `ready` | 44 |
 | `in-progress` | 0 |
 | `review` | 1 |
-| `done` | 261 |
+| `done` | 262 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -46,7 +46,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 12 | 0 | `in-progress` | 7/13 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `in-progress` | 5/6 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 0 | `in-progress` | 8/11 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 0 | `in-progress` | 9/11 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
 ## Now
@@ -72,7 +72,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-20.08](epics/E20-human-in-the-loop.md#f-2008-experimentparameter-als-neue-version) | Experimentparameter als neue Version | P1 | M2 |
 | [F-23.06](epics/E23-observability.md#f-2306-spans-für-agentenläufe-queuezeiten-und-retries) | Spans für Agentenläufe, Queuezeiten und Retries | P1 | M2 |
 | [F-24.08](epics/E24-sicherheit-sandbox.md#f-2408-ci-gates-für-provenienz-und-sicherheit) | CI-Gates für Provenienz und Sicherheit | P1 | M2 |
-| [F-24.11](epics/E24-sicherheit-sandbox.md#f-2411-benutzerquoten-im-server-konfigurieren) | Benutzerquoten im Server konfigurieren | P1 | M2 |
 | [F-10.19](epics/E10-wissensgraph.md#f-1019-semantische-retrieval-stufe-mit-ollama-und-pgvector) | Semantische Retrieval-Stufe mit Ollama und pgvector | P1 | M3 |
 | [F-10.10](epics/E10-wissensgraph.md#f-1010-premise-index-für-mathlib) | Premise-Index für Mathlib | P1 | M3 |
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |

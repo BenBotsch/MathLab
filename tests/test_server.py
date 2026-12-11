@@ -32,6 +32,7 @@ from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.profiles import PostgresProfileStore
+from mathlab.user_quota import UserQuota
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
 from test_problem_runs import APPROVAL, LEAN
@@ -65,6 +66,42 @@ def test_config_reads_the_environment() -> None:
         "2.1.322",
         "claude-haiku-5-5",
     )
+
+
+def test_config_reads_the_user_quota() -> None:
+    config = ServerConfig.from_env(
+        {
+            "MATHLAB_DATABASE_URL": "postgresql://db",
+            "MATHLAB_USER_MAX_COST": "2.5",
+            "MATHLAB_USER_MAX_TOKENS": "100000",
+        }
+    )
+    assert config.user_quota == UserQuota(max_cost=2.5, max_tokens=100_000)
+    runtime = ServerConfig.from_env(
+        {"MATHLAB_DATABASE_URL": "postgresql://db", "MATHLAB_USER_MAX_RUNTIME_SECONDS": " 3600 "}
+    )
+    assert runtime.user_quota == UserQuota(max_runtime_seconds=3600)
+    blank = ServerConfig.from_env(
+        {"MATHLAB_DATABASE_URL": "postgresql://db", "MATHLAB_USER_MAX_COST": " "}
+    )
+    assert blank.user_quota is None
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("MATHLAB_USER_MAX_COST", "abc"),
+        ("MATHLAB_USER_MAX_COST", "0"),
+        ("MATHLAB_USER_MAX_COST", "-1"),
+        ("MATHLAB_USER_MAX_COST", "nan"),
+        ("MATHLAB_USER_MAX_COST", "inf"),
+        ("MATHLAB_USER_MAX_TOKENS", "1.5"),
+        ("MATHLAB_USER_MAX_RUNTIME_SECONDS", "0"),
+    ],
+)
+def test_an_invalid_user_quota_stops_the_start(name: str, value: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        ServerConfig.from_env({"MATHLAB_DATABASE_URL": "postgresql://db", name: value})
 
 
 @pytest.mark.parametrize("env", [{}, {"MATHLAB_DATABASE_URL": ""}])
@@ -427,3 +464,14 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
     profiles = PostgresProfileStore(URL)
     assert profiles.resolve(ProfileRef.model_validate(old)).profile.model == models[0]
     assert profiles.resolve(ProfileRef.model_validate(new)).profile.model == models[1]
+
+
+@needs_db
+def test_server_refuses_a_run_start_over_the_configured_user_quota(tmp_path: Path) -> None:
+    cfg = config(tmp_path).model_copy(update={"user_quota": UserQuota(max_cost=0.0001)})
+    app = build_app(cfg, checker=lambda targets: SorryRejecting(), model=replay)
+    with TestClient(app) as client:
+        body = {"golden_task_id": ODD_SUM, "max_cost": 1.0}
+        refused = client.post(f"{API_PREFIX}/runs", json=body)
+    assert refused.status_code == 403
+    assert "cost" in refused.json()["message"]

@@ -40,6 +40,7 @@ import uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.access import Principal
 from mathlab.api import create_app
 from mathlab.api.control import CommandService
 from mathlab.api.read import ReadBackend
@@ -89,6 +90,7 @@ from mathlab.tracing import (
     add_span_exporter,
     exporter_from_env,
 )
+from mathlab.user_quota import UserQuota
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -98,6 +100,9 @@ SMT_IMAGE_ENV = "MATHLAB_SMT_IMAGE"
 NUMERIC_IMAGE_ENV = "MATHLAB_NUMERIC_IMAGE"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
+USER_MAX_COST_ENV = "MATHLAB_USER_MAX_COST"
+USER_MAX_TOKENS_ENV = "MATHLAB_USER_MAX_TOKENS"
+USER_MAX_RUNTIME_ENV = "MATHLAB_USER_MAX_RUNTIME_SECONDS"
 LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
 REVALIDATION_TIMEOUT_SECONDS = 300.0
 """Time limit of each recheck at start, as for a proposal."""
@@ -126,12 +131,14 @@ class ServerConfig(BaseModel):
     """Optional Langfuse export of model calls (F-23.03); ``None`` runs without Langfuse."""
     masked_secrets: frozenset[str] = Field(default=frozenset(), repr=False)
     """Secret values of the environment, masked in every exported text."""
+    user_quota: UserQuota | None = None
+    """What each person may reserve over all their runs (F-24.11); ``None`` is unlimited."""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
         """Raises:
-        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty, or only one of the two
-            images of the Symbolic Agent is set.
+        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty, only one of the two
+            images of the Symbolic Agent is set, or a user quota is not a positive number.
         """
         url = env.get(DATABASE_URL_ENV, "")
         if not url:
@@ -151,7 +158,41 @@ class ServerConfig(BaseModel):
             spans_path=data_dir(env) / "spans" / "spans.jsonl",
             langfuse=LangfuseConfig.from_env(env),
             masked_secrets=secret_values(env),
+            user_quota=user_quota_from_env(env),
         )
+
+
+def user_quota_from_env(env: Mapping[str, str]) -> UserQuota | None:
+    """The quota every person gets from ``MATHLAB_USER_MAX_*``; ``None`` if none is set (F-24.11).
+
+    Raises:
+        ValueError: If a value is not a positive number; a typo must not switch the quota off.
+    """
+    cost = _positive(env, USER_MAX_COST_ENV, float)
+    tokens = _positive(env, USER_MAX_TOKENS_ENV, int)
+    runtime = _positive(env, USER_MAX_RUNTIME_ENV, int)
+    if cost is None and tokens is None and runtime is None:
+        return None
+    return UserQuota(max_cost=cost, max_tokens=tokens, max_runtime_seconds=runtime)
+
+
+def quota_policy(config: ServerConfig) -> Callable[[Principal], UserQuota | None] | None:
+    """The user quota the launcher checks every run start against; ``None`` checks none."""
+    quota = config.user_quota
+    return None if quota is None else lambda _: quota
+
+
+def _positive[T: (int, float)](env: Mapping[str, str], name: str, kind: type[T]) -> T | None:
+    text = env.get(name, "").strip()
+    if not text:
+        return None
+    try:
+        value = kind(text)
+    except ValueError:
+        raise ValueError(f"{name} must be a number, got {text!r}") from None
+    if not value > 0 or value == float("inf"):
+        raise ValueError(f"{name} must be a positive finite number, got {text!r}")
+    return value
 
 
 def build_app(
@@ -221,6 +262,8 @@ def build_app(
         profile=profile,
         profiles=(profiles, DEFAULT_PROFILE),
         history=events.read,
+        user_quota=quota_policy(config),
+        run_ids=events.run_ids,
         symbolic=symbolic,
         numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
     )

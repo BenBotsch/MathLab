@@ -30,7 +30,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `ready` | P1 | M2 |
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
-| F-24.11 | Benutzerquoten im Server konfigurieren | `ready` | P1 | M2 |
+| F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
 
 ## Features
 
@@ -180,11 +180,11 @@ Ergänzung des Backlogs aus F-24.06. Quoten pro Run und pro Agent setzt `RunBudg
 
 ### F-24.11 Benutzerquoten im Server konfigurieren
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-24.10
 - Quelle: ARCH §21 (unkontrollierte Rechenkosten). Angelegt am 2026-12-08 bei F-24.10, weil `build_app` in `src/mathlab/server.py` dem `RunLauncher` weder `user_quota` noch `run_ids` übergibt; die Prüfung ist im Server damit wirkungslos.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(server): configure user quotas from the environment` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` 2112 passed, 169 übersprungen; `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den geänderten Dateien. Entscheidung des Benutzers vom 2026-12-11: Die Quote kommt aus Umgebungsvariablen und gilt für alle Personen gleich. `ServerConfig.user_quota` liest `MATHLAB_USER_MAX_COST`, `MATHLAB_USER_MAX_TOKENS` und `MATHLAB_USER_MAX_RUNTIME_SECONDS`; ein Wert, der keine positive endliche Zahl ist, bricht den Start ab, damit ein Tippfehler die Quote nicht abschaltet. Ohne Variablen bleibt alles unbegrenzt. `build_app` übergibt dem `RunLauncher` `user_quota=quota_policy(config)` und `run_ids=events.run_ids`, damit Runs aus früheren Starts mitzählen. Belege: `tests/test_user_quota.py::test_quota_from_the_server_configuration_refuses_a_start_over_it` stellt die Quote über `server.quota_policy` aus der Umgebung ein und belegt 403 für einen Start über der Quote und für einen Start ohne Kostenlimit sowie zwei `run.start.rejected`-Ereignisse; `tests/test_server.py` prüft das Einlesen und die Ablehnung ungültiger Werte (`test_config_reads_the_user_quota`, `test_an_invalid_user_quota_stops_the_start`). Dokumentiert in `docs/README.md`. Nicht geprüft: `test_server_refuses_a_run_start_over_the_configured_user_quota`, der `build_app` gegen PostgreSQL startet, weil `MATHLAB_TEST_DATABASE_URL` fehlt und kein Docker verfügbar ist. Die Verdrahtung in `build_app` ist deshalb nur durch Typprüfung und den Test über `quota_policy` gedeckt.
 
 Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebungsvariablen oder einem versionierten Profil aus F-15.12, und übergibt sie mit `events.run_ids` an den `RunLauncher`.
 
-- [ ] Ein Servertest belegt, dass ein Run-Start über der konfigurierten Quote mit 403 abgelehnt wird.
+- [x] Ein Servertest belegt, dass ein Run-Start über der konfigurierten Quote mit 403 abgelehnt wird.

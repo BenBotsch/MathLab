@@ -7,12 +7,13 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
+from mathlab import server
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.read import list_runs
 from mathlab.core.event_types import RunCreated
 from mathlab.user_quota import QUOTA_STREAM_ID, UserQuota, check_user_quota
-from test_api_runs import ODD_SUM, system
+from test_api_runs import ODD_SUM, StoreWithRunIds, system
 
 RESEARCHER = Principal(name="r1", role=HumanRole.RESEARCHER)
 
@@ -158,3 +159,35 @@ def test_check_user_quota_allows_exactly_the_limit() -> None:
     violation = check_user_quota(quota, [run(0.5), run(None)], run(0.6))
     assert violation is not None and violation.reserved == 0.5
     assert check_user_quota(UserQuota(), [run(5)], run(None)) is None
+
+
+def test_quota_from_the_server_configuration_refuses_a_start_over_it(tmp_path: Path) -> None:
+    config = server.ServerConfig.from_env(
+        {"MATHLAB_DATABASE_URL": "postgresql://unused", "MATHLAB_USER_MAX_COST": "1.0"}
+    )
+    store = StoreWithRunIds()
+    _, bus, runs, commands, backend = system(
+        tmp_path,
+        store=store,
+        user_quota=server.quota_policy(config),
+        run_ids=lambda: store.run_ids(),
+        history=lambda run_id: [e for e in store.events if e.run_id == run_id],
+    )
+    app = create_app(backend, bus, commands, runs)
+    app.state.principal = RESEARCHER
+    with TestClient(app) as client:
+        first = start(client, max_cost=0.6)
+        over = start(client, max_cost=0.6)
+        unlimited = start(client)
+        assert first.status_code == 202
+        finish(client, runs, UUID(first.json()["run_id"]))
+    assert over.status_code == 403 and "cost" in over.json()["message"]
+    assert unlimited.status_code == 403 and "must limit it too" in unlimited.json()["message"]
+    assert [e.type for e in store.events if e.run_id == QUOTA_STREAM_ID] == [
+        "run.start.rejected"
+    ] * 2
+
+
+def test_without_a_configured_quota_nothing_is_limited() -> None:
+    config = server.ServerConfig.from_env({"MATHLAB_DATABASE_URL": "postgresql://unused"})
+    assert config.user_quota is None and server.quota_policy(config) is None
