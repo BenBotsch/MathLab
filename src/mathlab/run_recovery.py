@@ -16,6 +16,9 @@ as active.
 Resuming instead would need the in-flight state of every agent (open tasks, pending model calls,
 the tactic generator's position), which the events do not yet carry completely. A person can
 start a new run on the same task; that is a new attempt, not a mutation of the old one.
+
+``postprocess_missed_runs`` then catches up the end-of-run hook for runs that ended but were not
+post-processed, such as a run whose server stopped right after ``run.completed`` (F-10.14).
 """
 
 import logging
@@ -35,6 +38,7 @@ from mathlab.core.event_versions import current_version
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
 from mathlab.orchestrator import EventSink
+from mathlab.post_run import POSTPROCESSED
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import bound_trace
 
@@ -104,6 +108,29 @@ def close_orphaned_runs(
             )
         closed.append(summary.run_id)
     return closed
+
+
+def postprocess_missed_runs(read: ReadBackend, hook: Callable[[UUID], None]) -> list[UUID]:
+    """Run the end-of-run hook for every ended run whose post-processing never finished (F-10.14).
+
+    A run counts as missed when its log holds ``run.completed`` but no ``run.postprocessed``:
+    the server stopped between the end of the run and its ingestion into the knowledge graph.
+    Call it after ``close_orphaned_runs`` and before the first run starts, so the runs closed at
+    this start are covered too. ``hook`` is ``post_process_on_end``; it does nothing for a run
+    that was post-processed and logs instead of raising, so a failing run does not stop the others.
+
+    Returns:
+        The ids of the runs the hook was called for, in the order of ``read.events.run_ids()``.
+    """
+    missed: list[UUID] = []
+    for summary in list_runs(read).runs:
+        types = {event.type for event in read.events.read(summary.run_id)}
+        if "run.completed" in types and POSTPROCESSED not in types:
+            missed.append(summary.run_id)
+            hook(summary.run_id)
+    if missed:
+        log.info("post-processed %d run(s) the last shutdown interrupted", len(missed))
+    return missed
 
 
 def _active_agents(events: Sequence[EventEnvelope]) -> list[tuple[str, UUID]]:

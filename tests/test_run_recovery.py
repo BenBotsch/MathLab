@@ -9,11 +9,12 @@ from mathlab.api.read import ReadBackend, get_agent_graph, get_run
 from mathlab.core.event_types import AgentStatusChanged, RunCompleted, validate_payload
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
-from mathlab.run_recovery import close_orphaned_runs
+from mathlab.post_run import post_process_on_end
+from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from test_api_runs import StoreWithRunIds
+from test_api_runs import VERSIONS, MemoryKnowledge, StoreWithRunIds
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 PROBLEM = uuid4()
@@ -144,3 +145,79 @@ def test_agents_left_active_by_a_crash_are_cancelled_with_their_own_events(
         "searcher": AgentStatus.CANCELLED,
     }
     assert not any(s in (AgentStatus.RUNNING, AgentStatus.PAUSED) for s in statuses.values())
+
+
+def ended_run_with_lemma(store: StoreWithRunIds) -> tuple[UUID, UUID]:
+    """A run that verified one lemma and ended, but whose post-processing never ran."""
+    run_id, lemma_id = uuid4(), uuid4()
+    write(store, run_id, "run.resumed", {})
+    write(store, run_id, "proof.goal.created", {"proof_node_id": str(lemma_id), "goal": "g"})
+    write(store, run_id, "lemma.discovered", {"lemma_id": str(lemma_id), "name": "odd_add_odd"})
+    write(
+        store,
+        run_id,
+        "lemma.verified",
+        {
+            "lemma_id": str(lemma_id),
+            "verification_result_id": str(uuid4()),
+            "artifact": "sha256:" + "a" * 64,
+        },
+    )
+    write(store, run_id, "run.completed", {"final_status": "COMPLETED"})
+    return run_id, lemma_id
+
+
+def test_an_ended_run_without_postprocessing_is_ingested_at_start(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    run_id, lemma_id = ended_run_with_lemma(store)
+    hook = post_process_on_end(store, knowledge, VERSIONS)
+
+    assert postprocess_missed_runs(backend(store, tmp_path), hook) == [run_id]
+
+    [lemma] = knowledge.objects()
+    assert lemma.object_id == lemma_id and lemma.source_id == run_id
+    types = [e.type for e in store.read(run_id)]
+    assert types.index("run.completed") < types.index("knowledge.updated")
+    assert types[-1] == "run.postprocessed"
+
+
+def test_an_ingested_run_creates_no_events_at_the_next_start(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    ended_run_with_lemma(store)
+    read = backend(store, tmp_path)
+    hook = post_process_on_end(store, knowledge, VERSIONS)
+    postprocess_missed_runs(read, hook)
+    count = len(store.events)
+
+    called: list[UUID] = []
+    assert postprocess_missed_runs(read, called.append) == []
+    assert called == [] and len(store.events) == count
+    assert len(knowledge.objects()) == 1
+
+
+def test_an_active_run_is_left_alone_and_a_closed_orphan_is_ingested(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    orphan = uuid4()
+    write(store, orphan, "run.resumed", {})
+    read = backend(store, tmp_path)
+    called: list[UUID] = []
+
+    assert postprocess_missed_runs(read, called.append) == []  # still active, not ended
+    assert called == []
+
+    close_orphaned_runs(read, store, clock=lambda: NOW)
+    hook = post_process_on_end(store, knowledge, VERSIONS)
+    assert postprocess_missed_runs(read, hook) == [orphan]
+    assert store.read(orphan)[-1].type == "run.postprocessed"
+
+
+def test_a_failing_hook_call_does_not_stop_the_other_runs(tmp_path: Path) -> None:
+    store = StoreWithRunIds()
+    first, _ = ended_run_with_lemma(store)
+    second, _ = ended_run_with_lemma(store)
+    knowledge = MemoryKnowledge(fail=True)
+    hook = post_process_on_end(store, knowledge, VERSIONS)
+
+    assert set(postprocess_missed_runs(backend(store, tmp_path), hook)) == {first, second}
+    for run_id in (first, second):
+        assert store.read(run_id)[-1].type == "run.postprocessed"

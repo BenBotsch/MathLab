@@ -33,12 +33,13 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
-| F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `ready` | P1 | M2 |
+| F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `done` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `done` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `ready` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
+| F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -205,15 +206,15 @@ Methodentransfer zwischen Problemklassen. Erste Implementierung über Graph-Retr
 
 ### F-10.14 Versäumte Aufnahme nach Neustart nachholen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.13
 - Quelle: ARCH §7.2 (Schritt 6), §7.4. Angelegt am 2026-12-03 bei F-10.13.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): ingest ended runs that the last shutdown interrupted` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` ohne Datenbank und ohne Lean-Image (2100 passed, 168 übersprungen). `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10 in zwei bestehenden Testdateien, keinen neuen. Die Tests gegen PostgreSQL und das Lean-Image liefen nicht, sie sind übersprungen; die Verdrahtung in `build_app` ist deshalb nur durch Import und Typprüfung abgedeckt, nicht durch einen Serverstart. `postprocess_missed_runs` in `src/mathlab/run_recovery.py` ruft den Run-Ende-Hook für jeden Run mit `run.completed` und ohne `run.postprocessed`. `build_app` ruft es nach `close_orphaned_runs` auf, damit auch die beim Start geschlossenen Runs aufgenommen werden. Tests in `tests/test_run_recovery.py`. Belege: Ein beendeter Run mit verifiziertem Lemma ohne Nachbearbeitung steht nach dem Aufruf im Wissensgraphen, `knowledge.updated` folgt auf `run.completed`, `run.postprocessed` schließt den Log. Ein zweiter Aufruf ruft den Hook nicht auf und erzeugt kein Ereignis. Ein aktiver Run bleibt unberührt, ein beim Start geschlossener Run wird aufgenommen. Ein ausfallender Wissensspeicher stoppt die übrigen Runs nicht. Annahmen: Auch Runs aus der Zeit vor F-09.06 tragen kein `run.postprocessed` und werden beim ersten Start einmal nachbearbeitet. Schlug die Aufnahme selbst fehl, steht `run.postprocessed` mit `knowledge_failed` im Log und der Run wird nicht erneut versucht; das ist als F-10.20 erfasst.
 
 F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der Server zwischen `run.completed` und der Aufnahme, wird der Run nie aufgenommen. Beim Start soll der Server beendete Runs ohne abgeschlossene Aufnahme erkennen und `ingest_run` für sie aufrufen. Die Aufnahme ist idempotent, ein doppelter Aufruf schadet nicht.
 
-- [ ] Ein beendeter Run, dessen Aufnahme nicht lief, steht nach einem Serverneustart im Wissensgraphen.
-- [ ] Ein bereits aufgenommener Run erzeugt beim Neustart keine weiteren Ereignisse.
+- [x] Ein beendeter Run, dessen Aufnahme nicht lief, steht nach einem Serverneustart im Wissensgraphen.
+- [x] Ein bereits aufgenommener Run erzeugt beim Neustart keine weiteren Ereignisse.
 
 ### F-10.15 Wissensereignisse über den Event Bus schreiben
 
@@ -274,3 +275,16 @@ Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, 
 - [ ] Speicherbedarf und Laufzeit des Modells auf der vorhandenen GPU sind gemessen und dokumentiert.
 - [ ] Premise Recall@k (F-11.09) ist mit und ohne semantische Stufe gemessen.
 - [ ] Ohne erreichbares Modell bleibt die Stufe abgeschaltet und die übrigen Stufen liefern weiter (Test).
+
+### F-10.20 Fehlgeschlagene Aufnahme wiederholen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-10.14
+- Quelle: ARCH §7.4. Angelegt am 2026-12-11 bei F-10.14.
+- Bearbeiter: offen · Nachweise: offen
+
+`post_process` schreibt `run.postprocessed` auch dann, wenn die Aufnahme in den Wissensgraphen fehlschlägt, und vermerkt dort `knowledge_failed`. Die Ereignis-ID ist vom Run abgeleitet, deshalb gilt der Run danach als nachbearbeitet, und F-10.14 versucht ihn beim Neustart nicht erneut. Ein Run mit fehlgeschlagener Aufnahme soll beim nächsten Start nur die Aufnahme wiederholen, ohne die übrigen Schritte doppelt auszuführen. Das Ergebnis der Wiederholung ist ein neues Ereignis, denn `run.postprocessed` bleibt unverändert (append-only). Offen ist, welches Ereignis den Erfolg festhält und ob die Zahl der Versuche begrenzt wird; das wird vor `ready` geklärt.
+
+- [ ] Ein Run mit `knowledge_failed` steht nach einem Neustart bei erreichbarem Wissensspeicher im Wissensgraphen (Test).
+- [ ] Die Wiederholung schreibt ein neues Ereignis und ändert `run.postprocessed` nicht (Test).
+- [ ] Ein Run, dessen Aufnahme gelang, erzeugt beim Neustart keine Ereignisse (Test).

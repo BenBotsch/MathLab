@@ -69,7 +69,7 @@ from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
-from mathlab.run_recovery import close_orphaned_runs
+from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive
 from mathlab.storage.artifacts import (
@@ -203,19 +203,20 @@ def build_app(
     if config.symbolic_images is not None:
         sympy, smt = config.symbolic_images
         symbolic = (SymPyEngine(sympy), SmtEngine(smt))
+    on_run_end = post_process_on_end(
+        BusRunEvents(events, bus),
+        knowledge,
+        checker_versions(),
+        artifacts=artifacts,
+        statements=knowledge,
+    )
     runs = RunLauncher(
         bus,
         checker or lean,
         model or claude,
         artifacts,
         model_name=config.model or "unconfigured",
-        on_run_end=post_process_on_end(
-            BusRunEvents(events, bus),
-            knowledge,
-            checker_versions(),
-            artifacts=artifacts,
-            statements=knowledge,
-        ),
+        on_run_end=on_run_end,
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
         profiles=(profiles, DEFAULT_PROFILE),
@@ -226,6 +227,7 @@ def build_app(
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
+    postprocess_missed_runs(read, on_run_end)  # also the runs closed just now (F-10.14)
     archive = None
     if config.spans_path is not None:
         archive = SpanArchive(config.spans_path)
