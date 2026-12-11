@@ -5,6 +5,19 @@
   "additionalProperties": false,
   "description": "A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.\n\nThe settings suffice to repeat the run. ``findings`` is the summary without the samples, which\nfollow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and\nformal checks have their own events.",
   "properties": {
+    "derived_from": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Derived From"
+    },
     "experiment": {
       "minLength": 1,
       "title": "Experiment",
@@ -85,6 +98,12 @@
       "minLength": 1,
       "title": "Tool Version",
       "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
     }
   },
   "required": [

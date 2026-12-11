@@ -27,7 +27,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.05 | Mathematischer Hinweis als versioniertes Artefakt | `done` | P1 | M2 |
 | F-20.06 | Folgetask und Alternativmodell | `done` | P1 | M2 |
 | F-20.07 | Lemma erneut prüfen | `done` | P1 | M2 |
-| F-20.08 | Experimentparameter als neue Version | `ready` | P1 | M2 |
+| F-20.08 | Experimentparameter als neue Version | `done` | P1 | M2 |
 | F-20.09 | Bestätigung kostspieliger und destruktiver Aktionen | `done` | P0 | M1 |
 | F-20.10 | Berechtigungs- und Auditregeln | `done` | P0 | M1 |
 | F-20.11 | Eskalation an einen Menschen | `done` | P1 | M2 |
@@ -37,6 +37,7 @@ Eine Schaltfläche zeigt einen neuen Zustand erst nach Backendbestätigung (UI �
 | F-20.15 | Lemma erneut prüfen in der Oberfläche | `done` | P1 | M2 |
 | F-20.16 | Eskalationen als Aufgaben in der Oberfläche | `done` | P1 | M2 |
 | F-20.17 | Wartende Zweige im Proof Graph markieren | `done` | P1 | M2 |
+| F-20.18 | Experimentparameter in der Oberfläche ändern | `ready` | P1 | M2 |
 
 ## Features
 
@@ -121,14 +122,14 @@ Ein neuer Verifikationslauf für ein Lemma, etwa nach einem Mathlib-Wechsel.
 
 ### F-20.08 Experimentparameter als neue Version
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.04, F-05.05
 - Quelle: UI §10.1 (Experiment, Parameter ändern)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(control): create a new experiment version when parameters change` auf `develop`. Entscheidung des Benutzers vom 2026-12-11: Eine Änderung erzeugt einen neuen Lauf mit Versionskette, keine eigene Experiment-Entität; es gilt nur für Aufgaben der Art `simulation`. Neues Kommando `experiment.change_parameters` (Recht `RUN_CONTROL`, `src/mathlab/access.py`, `src/mathlab/api/control.py`): `parameters.simulation_run_id` nennt einen Simulationslauf dieses Runs, `parameters.changes` die neuen Einstellungen (`parameters` Schlüssel für Schlüssel eingemischt, `seed`, `precision`, `tolerance`; das Experiment selbst bleibt), `parameters.reason` ist optional. Ungültige Angaben sind `VALIDATION_ERROR`, ein fremder Lauf, ein Sweep oder Gegenbeispieltest, von der Engine abgelehnte Einstellungen, Änderungen ohne Wirkung und ein beendeter Run sind `CONFLICT`. `Orchestrator.change_experiment` schreibt `experiment.version.requested` (neues Event, nur vom Orchestrator geschrieben; Schema und Eventreferenz neu erzeugt) und stellt die ursprüngliche Aufgabe mit den geänderten Einstellungen, `version` und `derived_from` erneut ein. Eine Version eines Laufs startet von dessen Einstellungen, auch wenn dieser selbst eine Version ist; die Nummer zählt pro Kette weiter (2, 3, …) und gehört zur Anfrage, ein fehlgeschlagener Lauf lässt seine Nummer unbenutzt. `SimulationRunCompleted` und `SimulationRun` tragen `version` und `derived_from` (abwärtskompatibel, Schemaprüfung gegen `HEAD`: 0 inkompatible Änderungen). Beide Versionen bleiben getrennt abrufbar: Jede hat eigene Run-ID, eigene `simulation.sample.received`-Events und eigenes Ergebnisartefakt; frühere Events bleiben unverändert (`store.events[:n] == before`). Tests: `tests/test_experiment_versions.py` (18): neue Version mit Verknüpfung und unveränderter Historie, getrennte Artefakte und Samples (Seed 7 gegen 99), Version einer Version mit Weiterzählen, abgewiesene Anfragen, Sweep, zehn ungültige Kommandos, Agent-Angabe, fehlendes Recht, plus Beispielpayload in `tests/core/test_event_types.py`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10; `uv run pytest` 2190 bestanden, 169 übersprungen (PostgreSQL und Lean-Image fehlen hier); `python -m mathlab.proof_gate` ohne Befund. Nicht geprüft: ein Lauf mit der echten Numerik-Engine (`MATHLAB_TEST_NUMERIC_IMAGE` fehlt); die Tests nutzen eine Fake-Engine, die ihre Anfrage zurückgibt. Die Oberfläche ist als F-20.18 erfasst.
 
 Parameteränderungen an einem Experiment erzeugen eine neue Experimentversion.
 
-- [ ] Ergebnisse beider Versionen bleiben getrennt abrufbar.
+- [x] Ergebnisse beider Versionen bleiben getrennt abrufbar.
 
 ### F-20.09 Bestätigung kostspieliger und destruktiver Aktionen
 
@@ -238,3 +239,15 @@ Ein Zielknoten mit offener Eskalation und alle Knoten darunter tragen im Proof G
 
 - [x] Der eskalierte Knoten und seine Nachfahren sind markiert, andere Knoten nicht (Test).
 - [x] Nach `human.escalation.resolved` ist die Markierung weg (Test).
+
+### F-20.18 Experimentparameter in der Oberfläche ändern
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-20.08, F-21.04
+- Quelle: UI §10.1 (Experiment, Parameter ändern), §11.2. Angelegt am 2026-12-11 bei F-20.08.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Simulation Workspace bietet an einem Lauf die Aktion „Parameter ändern“ und sendet `experiment.change_parameters` über F-14.04. Nach der Bestätigung des Backends erscheint die neue Version neben der alten, mit `version` und `derived_from`.
+
+- [ ] Nach der Bestätigung des Backends zeigt der Simulation Workspace beide Versionen mit ihren Ergebnissen nebeneinander (UI-Test).
+- [ ] Ohne Run, im Replay und für Läufe, deren Aufgabe keine einzelne Simulation war, gibt es die Aktion nicht (UI-Test).

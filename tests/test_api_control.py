@@ -116,6 +116,14 @@ class FakeController:
         self.calls.append(f"recheck_lemma:{lemma_id}:{reason}")
         return "recheck-1"
 
+    def change_experiment(
+        self, simulation_run_id: UUID, changes: Mapping[str, Any], reason: str | None = None
+    ) -> str:
+        self.calls.append(
+            f"change_experiment:{simulation_run_id}:{sorted(changes.items())}:{reason}"
+        )
+        return "experiment-version-1"
+
     def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
         self.calls.append(f"resolve_escalation:{escalation_id}:{resolution}")
 

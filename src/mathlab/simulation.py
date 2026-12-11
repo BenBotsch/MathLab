@@ -169,11 +169,14 @@ class SimulationOutcome:
                 "tolerance",
                 "tool_version",
                 "model_version",
+                "derived_from",
                 "result_artifact",
             }
         )
         findings = {k: v for k, v in self.summary.items() if k not in _NOT_FINDINGS}
-        return SimulationRunCompleted(simulation_run_id=self.run.id, findings=findings, **settings)
+        return SimulationRunCompleted(
+            simulation_run_id=self.run.id, version=self.run.version, findings=findings, **settings
+        )
 
 
 async def simulate(
@@ -185,6 +188,8 @@ async def simulate(
     created_at: AwareDatetime,
     store: ArtifactStore | None = None,
     model_version: str | None = None,
+    version: int = 1,
+    derived_from: UUID | None = None,
 ) -> SimulationOutcome:
     """Run ``spec`` (steps 1 to 3 and 6) and record it as a ``SimulationRun``.
 
@@ -201,7 +206,7 @@ async def simulate(
         artifact = store.put(data, "application/json")
     run = SimulationRun(
         id=uuid4(),
-        version=1,
+        version=version,
         created_at=created_at,
         problem_id=problem_id,
         parameters=dict(spec.parameters),
@@ -211,6 +216,7 @@ async def simulate(
         experiment=spec.experiment,
         tool_version=f"{engine.info.name}@{engine.info.version}",
         model_version=model_version,
+        derived_from=derived_from,
         result_artifact=artifact,
     )
     samples = tuple(

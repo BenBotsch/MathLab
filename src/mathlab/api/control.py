@@ -6,8 +6,8 @@ separate from the read endpoints (UI §5.3); the UI shows a state such as "pause
 the acknowledgement (UI §10.2).
 
 Command types; all but ``branch.investigate``, ``branch.prioritize``, ``agent.follow_up``,
-``agent.stop`` and ``hint.add`` are run-wide; ``lemma.recheck`` and ``escalation.resolve`` name
-their lemma or escalation in the parameters:
+``agent.stop`` and ``hint.add`` are run-wide; ``lemma.recheck``, ``escalation.resolve`` and
+``experiment.change_parameters`` name their lemma, escalation or simulation in the parameters:
 
 * ``run.pause``: needs a running run; ``parameters.reason`` is optional.
 * ``run.resume``: needs a paused run.
@@ -55,6 +55,17 @@ their lemma or escalation in the parameters:
   ``lemma.recheck.requested`` and checks the lemma again with the original verification task;
   the new check archives its own verification result, the earlier one stays. A lemma without
   verification in this run is a ``CONFLICT``.
+
+* ``experiment.change_parameters``: needs a running or paused run; ``parameters.simulation_run_id``
+  names a simulation this run has completed and ``parameters.changes`` the new settings, at
+  least one of ``parameters`` (an object, merged key by key into the settings of that run),
+  ``seed`` (integer), ``precision`` (``float32`` or ``float64``) and ``tolerance`` (a number of
+  at least 0); ``parameters.reason`` is optional (UI §10.1; F-20.08). The run writes
+  ``experiment.version.requested`` and starts the simulation again with the changed settings as
+  the next version of the experiment. The new run has its own result and samples; the earlier
+  version stays retrievable under its run id. A simulation of another run, a task that is not a
+  single simulation, settings the engine rejects and changes that change nothing are a
+  ``CONFLICT``.
 
 * ``escalation.resolve``: needs a running or paused run; ``parameters.escalation_id`` names an
   open ``human.escalation.requested``, ``parameters.resolution`` is the person's non-empty answer
@@ -119,10 +130,12 @@ from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.run import BranchPriority, Run, RunStatus
 from mathlab.core.secrets import redact
 from mathlab.orchestrator import (
+    EXPERIMENT_CHANGES,
     AgentStopError,
     BranchPriorityError,
     BudgetChangeError,
     EscalationError,
+    ExperimentChangeError,
     FollowUpError,
     HintError,
     InvestigationError,
@@ -194,6 +207,12 @@ class RunController(Protocol):
 
     def recheck_lemma(self, lemma_id: UUID, reason: str | None = None) -> str:
         """Raises ``LemmaRecheckError`` if the run has no verified lemma ``lemma_id``."""
+        ...
+
+    def change_experiment(
+        self, simulation_run_id: UUID, changes: JsonObject, reason: str | None = None
+    ) -> str:
+        """Raises ``ExperimentChangeError`` if the run cannot start the new version."""
         ...
 
     def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
@@ -278,6 +297,7 @@ COMMAND_TYPES = frozenset(
         "agent.stop",
         "hint.add",
         "lemma.recheck",
+        "experiment.change_parameters",
         "escalation.resolve",
     }
 )
@@ -291,6 +311,7 @@ _REQUIRED_STATUS = {
     "agent.follow_up": {RunStatus.RUNNING, RunStatus.PAUSED},
     "agent.stop": {RunStatus.RUNNING, RunStatus.PAUSED},
     "lemma.recheck": {RunStatus.RUNNING, RunStatus.PAUSED},
+    "experiment.change_parameters": {RunStatus.RUNNING, RunStatus.PAUSED},
     "escalation.resolve": {RunStatus.RUNNING, RunStatus.PAUSED},
     "hint.add": {RunStatus.RUNNING, RunStatus.PAUSED},
 }
@@ -497,6 +518,14 @@ class CommandService:
             try:
                 controller.recheck_lemma(lemma_id, reason)
             except LemmaRecheckError as error:
+                raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
+        elif request.type == "experiment.change_parameters":
+            simulation_run_id = _uuid(request.parameters, "simulation_run_id")
+            changes = _experiment_changes(request.parameters)
+            reason = _optional_text(request.parameters, "reason")
+            try:
+                controller.change_experiment(simulation_run_id, changes, reason)
+            except ExperimentChangeError as error:
                 raise _RejectedError(ErrorType.CONFLICT, str(error)) from None
         elif request.type == "escalation.resolve":
             escalation_id = _uuid(request.parameters, "escalation_id")
@@ -714,6 +743,42 @@ def _follow_up(parameters: JsonObject) -> tuple[UUID, dict[str, Any]]:
             " or max_runtime_seconds",
         )
     return execution_id, fields
+
+
+def _experiment_changes(parameters: JsonObject) -> JsonObject:
+    """Validate ``parameters.changes`` of ``experiment.change_parameters`` (F-20.08)."""
+    changes = parameters.get("changes")
+    if not isinstance(changes, dict) or not changes:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.changes must be a non-empty object"
+        )
+    unknown = sorted(set(changes) - EXPERIMENT_CHANGES)
+    if unknown:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR,
+            f"parameters.changes names unknown settings {unknown}; "
+            f"changeable: {sorted(EXPERIMENT_CHANGES)}",
+        )
+    if "parameters" in changes and not isinstance(changes["parameters"], dict):
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.changes.parameters must be an object"
+        )
+    seed = changes.get("seed", 0)
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.changes.seed must be an integer"
+        )
+    if "precision" in changes and changes["precision"] not in {"float32", "float64"}:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR, "parameters.changes.precision must be float32 or float64"
+        )
+    tolerance = changes.get("tolerance", 0)
+    if isinstance(tolerance, bool) or not isinstance(tolerance, int | float) or tolerance < 0:
+        raise _RejectedError(
+            ErrorType.VALIDATION_ERROR,
+            "parameters.changes.tolerance must be a number of at least 0",
+        )
+    return changes
 
 
 def _priority(parameters: JsonObject) -> tuple[BranchPriority, str | None]:

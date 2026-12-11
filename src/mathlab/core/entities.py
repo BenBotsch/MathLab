@@ -184,6 +184,9 @@ class SimulationRun(Entity):
     """Engine name and pinned version, e.g. ``numpy@2.3.4``."""
     model_version: str | None = None
     """Version of the model that requested the run (UI §11.2); ``None`` for a person."""
+    derived_from: UUID | None = None
+    """The run whose settings a person changed to get this one (F-20.08); ``version`` counts the
+    chain, the earlier run stays unchanged."""
 
 
 class Evidence(Entity):

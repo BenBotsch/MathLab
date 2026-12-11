@@ -353,6 +353,15 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "agent_id": "verifier",
         "reason": "Mathlib update",
     },
+    "experiment.version.requested": {
+        "origin_simulation_run_id": U + "0b",
+        "origin_execution_id": U + "14",
+        "version": 2,
+        "changes": {"seed": 8, "parameters": {"samples": 20}},
+        "task_id": "experiment-version-1",
+        "agent_id": "experimental",
+        "reason": "more points",
+    },
     "agent.follow_up.requested": {
         "origin_execution_id": U + "14",
         "origin_agent_id": "induction-agent-01",
@@ -455,6 +464,7 @@ EXTENSIONS = [
     "hint.added",  # F-20.05, UI §5.3/§10.1 mathematical hint as versioned artifact
     "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
     "lemma.recheck.requested",  # F-20.07, UI §10.1 new verification run of a lemma
+    "experiment.version.requested",  # F-20.08, UI §10.1 new experiment version, changed settings
     "human.escalation.requested",  # F-20.11, ARCH §21 an agent asks a person
     "human.escalation.resolved",  # F-20.11, UI §10 a person answers an escalation
     "proof.node.assessed",  # F-16.10, UI §4.2 estimated solvability of a proof node

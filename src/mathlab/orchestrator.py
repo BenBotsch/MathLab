@@ -60,6 +60,7 @@ from mathlab.core.event_types import (
     BranchPrioritized,
     BudgetUpdated,
     EscalationReason,
+    ExperimentVersionRequested,
     HintAdded,
     HumanEscalationRequested,
     HumanEscalationResolved,
@@ -72,6 +73,7 @@ from mathlab.core.event_types import (
     RunCompleted,
     RunPaused,
     RunResumed,
+    SimulationRunCompleted,
     SymbolicCalculationCompleted,
     SymbolicReconstructionCompleted,
     ToolGrantRecord,
@@ -94,6 +96,7 @@ from mathlab.messaging import VerificationResults, adopt
 from mathlab.model_adapter import InferenceConfig
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
 from mathlab.search_budget import SearchBudgetController
+from mathlab.simulation import SimulationSpec
 from mathlab.storage.events import EventDraft
 from mathlab.tracing import (
     activate,
@@ -123,6 +126,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "agent.follow_up.requested",
         "hint.added",
         "lemma.recheck.requested",
+        "experiment.version.requested",
         "human.escalation.requested",
         "human.escalation.resolved",
         "branch.prioritized",
@@ -388,6 +392,12 @@ class AgentContext:
                 self.execution_id,
                 payload.verification_result_id,
             )
+        if isinstance(payload, SimulationRunCompleted):
+            self._orchestrator._simulations[payload.simulation_run_id] = (
+                self.execution_id,
+                payload.version,
+                payload.derived_from,
+            )
         if isinstance(payload, SymbolicCalculationCompleted):
             self._orchestrator._start_reconstruction(payload, proof_node_id)
 
@@ -483,6 +493,14 @@ class LemmaRecheckError(ValueError):
     """A lemma the run cannot verify again (F-20.07)."""
 
 
+EXPERIMENT_CHANGES = frozenset({"parameters", "seed", "precision", "tolerance"})
+"""Settings of a simulation a person may change; the experiment itself stays (F-20.08)."""
+
+
+class ExperimentChangeError(ValueError):
+    """Experiment settings the run cannot change into a new version (F-20.08)."""
+
+
 class EscalationError(ValueError):
     """An escalation the run cannot resolve (F-20.11)."""
 
@@ -532,6 +550,10 @@ class Orchestrator:
         self._instructions: dict[UUID, int] = {}
         self._verified_lemmas: dict[UUID, tuple[UUID, UUID]] = {}
         """Per lemma the execution and verification result of its latest ``lemma.verified``."""
+        self._simulations: dict[UUID, tuple[UUID, int, UUID | None]] = {}
+        """Per simulation run of this run its execution, experiment version and origin run."""
+        self._experiment_versions: dict[UUID, int] = {}
+        """Per first run of an experiment the highest version asked for so far (F-20.08)."""
         self._escalated: dict[UUID, UUID] = {}
         """Open escalations (F-20.11): escalation id to the affected proof node."""
         self._resolved = asyncio.Event()
@@ -984,6 +1006,97 @@ class Orchestrator:
         )
         self._enqueue(task)
         return task.task_id
+
+    def change_experiment(
+        self, simulation_run_id: UUID, changes: JsonObject, reason: str | None = None
+    ) -> str:
+        """Queue a new version of a simulation with changed settings (UI §10.1; F-20.08).
+
+        ``changes`` may hold ``parameters`` (merged key by key into the settings of the run),
+        ``seed``, ``precision`` and ``tolerance``. The task of the execution that wrote
+        ``simulation.run.completed`` for ``simulation_run_id`` runs again on the same agent with
+        the changed settings, so the new run starts from the settings of the run it is based on,
+        also when that run was a version itself. The request is written as
+        ``experiment.version.requested``. The new run has its own id, samples and result
+        artifact and writes ``simulation.run.completed`` with ``version`` and ``derived_from``;
+        the earlier run, its samples, artifact and events are not touched. A version number
+        belongs to a request: if the run fails, its number stays unused.
+
+        Returns:
+            The task id of the new run; its ``agent.started`` names it.
+
+        Raises:
+            ExperimentChangeError: The run has ended, ``simulation_run_id`` is no simulation of
+                this run, the task was no single ``simulation``, the settings are invalid or
+                ``changes`` changes nothing.
+        """
+        if self._final is not None:
+            raise ExperimentChangeError("run has ended")
+        known = self._simulations.get(simulation_run_id)
+        if known is None:
+            raise ExperimentChangeError(f"simulation {simulation_run_id} is not part of this run")
+        execution_id = known[0]
+        unknown = sorted(set(changes) - EXPERIMENT_CHANGES)
+        if unknown:
+            raise ExperimentChangeError(
+                f"unknown settings {unknown}; changeable: {sorted(EXPERIMENT_CHANGES)}"
+            )
+        origin = self._launched[execution_id]
+        old = origin.input.get("spec")
+        if origin.input.get("kind") != "simulation" or not isinstance(old, dict):
+            raise ExperimentChangeError(
+                "only the settings of a single simulation task can be changed"
+            )
+        new: JsonObject = {**old, **{k: v for k, v in changes.items() if k != "parameters"}}
+        if "parameters" in changes:
+            extra = changes["parameters"]
+            before = old.get("parameters", {})
+            if not isinstance(extra, dict) or not isinstance(before, dict):
+                raise ExperimentChangeError("changes.parameters must be an object")
+            new["parameters"] = {**before, **extra}
+        try:
+            SimulationSpec.model_validate(new)
+        except ValueError as error:
+            raise ExperimentChangeError(f"the changed settings are invalid: {error}") from None
+        if new == old:
+            raise ExperimentChangeError("the changes leave the settings as they are")
+        root = self._root_simulation(simulation_run_id)
+        version = self._experiment_versions.get(root, self._simulations[root][1]) + 1
+        self._experiment_versions[root] = version
+        task = AgentTask(
+            task_id=f"experiment-version-{uuid4()}",
+            agent_id=origin.agent_id,
+            workflow_step=origin.workflow_step,
+            input={
+                **origin.input,
+                "spec": new,
+                "version": version,
+                "derived_from": str(simulation_run_id),
+            },
+            parent_task_id=origin.task_id,
+            max_runtime_seconds=origin.max_runtime_seconds,
+        )
+        self._emit(
+            "experiment.version.requested",
+            ExperimentVersionRequested(
+                origin_simulation_run_id=simulation_run_id,
+                origin_execution_id=execution_id,
+                version=version,
+                changes=dict(changes),
+                task_id=task.task_id,
+                agent_id=origin.agent_id,
+                reason=reason,
+            ),
+        )
+        self._enqueue(task)
+        return task.task_id
+
+    def _root_simulation(self, simulation_run_id: UUID) -> UUID:
+        """The first run of the chain ``simulation_run_id`` belongs to."""
+        current = simulation_run_id
+        while (origin := self._simulations[current][2]) is not None and origin in self._simulations:
+            current = origin
+        return current
 
     def resolve_escalation(self, escalation_id: UUID, resolution: str) -> None:
         """Answer an open escalation; its branch is searched again (UI §10; F-20.11).

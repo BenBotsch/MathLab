@@ -67,6 +67,10 @@ class _Input(BaseModel):
 class SimulationInput(_Input):
     kind: Literal["simulation"]
     spec: SimulationSpec
+    version: int = Field(default=1, ge=1)
+    """Experiment version; the orchestrator raises it when a person changes the settings."""
+    derived_from: UUID | None = None
+    """The simulation run whose settings were changed (F-20.08)."""
 
 
 class RootCountSweep(BaseModel):
@@ -226,6 +230,8 @@ class ExperimentalAgent:
                 problem_id=data.problem_id,
                 created_at=self._clock(),
                 store=self._store,
+                version=data.version,
+                derived_from=data.derived_from,
             )
         _emit_outcomes(ctx, [outcome], data.proof_node_id)
         hypothesis = simulation_hypothesis(data.spec, outcome)

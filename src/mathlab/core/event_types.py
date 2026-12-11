@@ -659,6 +659,11 @@ class SimulationRunCompleted(Payload):
     tool_version: str = Field(min_length=1)
     model_version: str | None = None
     """``None`` if no model requested the simulation."""
+    version: int = Field(default=1, ge=1)
+    """Experiment version (F-20.08): 1 for a run as planned, higher after a person changed the
+    settings of an earlier run. Each version has its own run id, samples and result."""
+    derived_from: UUID | None = None
+    """The run whose settings were changed; it keeps its own result."""
     findings: JsonObject = Field(default_factory=dict)
     result_class: Literal["EXPERIMENTAL"] = "EXPERIMENTAL"
     result_artifact: ArtifactRef | None = None
@@ -996,6 +1001,26 @@ class LemmaRecheckRequested(Payload):
     reason: str | None = Field(default=None, min_length=1)
 
 
+class ExperimentVersionRequested(Payload):
+    """A person changed the settings of a simulation and so asked for a new version (UI §10.1;
+    F-20.08).
+
+    ``origin_simulation_run_id`` is the run whose settings were changed, ``changes`` holds only
+    what differs (``parameters`` merged key by key, ``seed``, ``precision``, ``tolerance``).
+    The orchestrator queues ``task_id`` for ``agent_id`` with the settings of the origin plus
+    ``changes``. The new run writes its own ``simulation.run.completed`` with ``version`` and
+    ``derived_from``; the origin run, its samples and its result artifact stay as they are.
+    """
+
+    origin_simulation_run_id: UUID
+    origin_execution_id: UUID
+    version: int = Field(ge=2)
+    changes: JsonObject
+    task_id: str = Field(min_length=1)
+    agent_id: str = Field(min_length=1)
+    reason: str | None = Field(default=None, min_length=1)
+
+
 EscalationReason = Literal["AMBIGUOUS_FORMALIZATION", "DIVERGENT_FORMALIZATIONS", "OTHER"]
 """Why an agent asks for a person (ARCH §21, UI §10; F-20.11)."""
 
@@ -1275,6 +1300,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "agent.follow_up.requested": AgentFollowUpRequested,
     "hint.added": HintAdded,
     "lemma.recheck.requested": LemmaRecheckRequested,
+    "experiment.version.requested": ExperimentVersionRequested,
     "human.escalation.requested": HumanEscalationRequested,
     "human.escalation.resolved": HumanEscalationResolved,
     "run.created": RunCreated,
