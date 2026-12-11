@@ -133,6 +133,7 @@ Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, 
 | Node.js | 22 | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
 | pnpm | 12.16.1 | MIT | Entwicklung | [pnpm/pnpm](https://github.com/pnpm/pnpm) |
 | Ollama | 0.40.16 | MIT | Werkzeug | [ollama/ollama](https://github.com/ollama/ollama) |
+| pip-audit | 2.10.1 | Apache-2.0 | Entwicklung | [pypa/pip-audit](https://github.com/pypa/pip-audit) |
 
 Vermerk zur Weitergabe: Die Images werden nur lokal gebaut und nicht verteilt. Wer ein Debian-basiertes Image weitergibt, übernimmt die Pflichten der enthaltenen GPL-Pakete, etwa das Angebot der Quellen. Grundlage sind die Dateien `/usr/share/doc/*/copyright` im Image.
 

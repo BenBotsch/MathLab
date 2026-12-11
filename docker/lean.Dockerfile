@@ -8,6 +8,7 @@ RUN apt-get update \
 RUN useradd --create-home --uid 1000 lean
 USER lean
 ENV ELAN_HOME=/home/lean/.elan PATH=/home/lean/.elan/bin:$PATH
+# security-gate: allow download-pipe elan has no versioned installer URL; the toolchain it installs is pinned by lean/lean-toolchain
 RUN curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
     | sh -s -- -y --no-modify-path --default-toolchain none
 WORKDIR /home/lean/project

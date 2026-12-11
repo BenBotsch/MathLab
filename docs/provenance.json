@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "artifacts": [
+    {
+      "id": "golden-m1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Formulierungen mathematischer Standardresultate, siehe docs/decisions/adr-0007-golden-problemliste-m1.md",
+      "license": "own-work",
+      "origin": "F-11.01, ADR-0007",
+      "paths": [
+        "benchmarks/golden/m1"
+      ],
+      "sha256": "1fe4e2e6069480bd0af604c8d1858afd6b781f1bd510282528a8a37e96eeb8b6"
+    },
+    {
+      "id": "formalization-tasks",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Aufgaben mit Referenzaussage in Lean",
+      "license": "own-work",
+      "origin": "F-03.04",
+      "paths": [
+        "benchmarks/formalization/tasks-v1.json"
+      ],
+      "sha256": "0a5d86b83a955d3ba6743475cdb1cc427eca0ba4ca04ecc06fa10cb684489ae1"
+    },
+    {
+      "id": "special-tests",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Sonderfälle je Kategorie aus ARCH §16.2",
+      "license": "own-work",
+      "origin": "F-11.05",
+      "paths": [
+        "benchmarks/special/v1/tasks.json"
+      ],
+      "sha256": "fa5ae44c13ac12900eda7005e4171e40ada1a8f386fc47e1f91e9edb2b0d02e1"
+    },
+    {
+      "id": "qwen3:8b",
+      "kind": "model",
+      "version": "Q4_K_M",
+      "source": "https://ollama.com/library/qwen3",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "qwen3.8:27b",
+      "kind": "model",
+      "version": "Q4_K_M",
+      "source": "Ollama, Metadaten /api/show",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "llama3:latest",
+      "kind": "model",
+      "version": "8B Q4_0",
+      "source": "https://ollama.com/library/llama3",
+      "license": "Meta Llama 3 Community License",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "local-model-benchmark",
+      "kind": "experiment",
+      "version": "2026-11-30",
+      "source": "mathlab-local-bench auf Quadro RTX 4000 (8 GB), Ollama 0.40.16",
+      "license": "own-work",
+      "origin": "F-12.10",
+      "paths": [
+        "docs/reference/local-model-benchmark.json",
+        "docs/reference/local-model-benchmark.md"
+      ],
+      "sha256": "4705521d1193e982cef575175abc41377d4cd307bb6c7def477b285e7d1ff133",
+      "inputs": [
+        "golden-m1",
+        "qwen3:8b",
+        "qwen3.8:27b",
+        "llama3:latest"
+      ]
+    },
+    {
+      "id": "formalization-m2",
+      "kind": "experiment",
+      "version": "2026-12-09",
+      "source": "mathlab.autoformalization.measure mit qwen3.8:27b über Ollama, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-03.14",
+      "paths": [
+        "benchmarks/reports/formalization-m2"
+      ],
+      "sha256": "b17c271bb8e559cddb1275b154bf6bfe76a38f6404de2af1b40e2bf195759848",
+      "inputs": [
+        "formalization-tasks",
+        "qwen3.8:27b"
+      ]
+    },
+    {
+      "id": "strategy-comparison-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.strategy_comparison mit festem Ersatzmodell, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-11.10",
+      "paths": [
+        "benchmarks/reports/strategy-comparison-m2"
+      ],
+      "sha256": "fe24102ad9d373aae6c39b71e0e97d6e70bc86e2946a452818412f18b2e83f3d",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "proof-comparison-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.proof_comparison, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-11.14",
+      "paths": [
+        "benchmarks/reports/proof-comparison-m2"
+      ],
+      "sha256": "af88fc9afbd8a4bf4f2dda440f12c52aabda34ec13fa6e5b2f56182315f24e8f",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "alternative-proofs-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "Suche nach alternativen Beweisen mit anderen Methoden, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-08.10",
+      "paths": [
+        "benchmarks/reports/alternative-proofs-m2"
+      ],
+      "sha256": "bc92cd535a0d7cefd1d4561ac8ded08d44b59e3d1907521abbced79ad30fb9ef",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "reference-odd-sum-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.reference_example: Summe ungerader Zahlen mit numerischer Hypothese, Seed 0, float64",
+      "license": "own-work",
+      "origin": "F-11.15",
+      "paths": [
+        "benchmarks/reports/reference-odd-sum-m2"
+      ],
+      "sha256": "d2e4fbc38095bb5a7b27f001b5faed70337549c3608f5d9ac42daeef72ead445",
+      "inputs": [
+        "golden-m1"
+      ]
+    }
+  ]
+}

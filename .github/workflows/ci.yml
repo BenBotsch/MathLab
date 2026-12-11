@@ -3,6 +3,9 @@
 # PostgreSQL runs as a service so the event store tests are executed instead of skipped.
 # Domain gates (F-00.06): released proofs without `sorry` or foreign axioms, schemas compatible
 # with the base commit, and the golden smoke run under a fixed time limit (job `lean`).
+# Provenance and security gates (F-24.08): every dataset, model and experiment result is in
+# docs/provenance.json with an unchanged digest, container images are pinned and unprivileged,
+# and the dependencies are audited for known vulnerabilities (pip-audit over uv.lock, pnpm audit).
 name: ci
 
 on:
@@ -63,6 +66,25 @@ jobs:
         run: uv run python -m mathlab.api.openapi --check
       - name: Proof gate (source scan)
         run: uv run python -m mathlab.proof_gate
+      - name: Provenance gate
+        run: uv run python -m mathlab.provenance_gate
+      - name: Security gate (container images)
+        run: uv run python -m mathlab.security_gate
+      # Known vulnerabilities of the locked Python packages; the advisory database needs the
+      # network. The tool is pinned, it is not a dependency of the project.
+      - name: Dependency audit (Python)
+        run: |
+          uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+      # Packages that end up in the web bundle fail the job from "moderate" on. The development
+      # tools are reported without failing it, see F-24.12.
+      - name: Dependency audit (web, runtime)
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 audit --prod --audit-level=moderate
+      - name: Dependency audit (web, development, report only)
+        working-directory: web
+        continue-on-error: true
+        run: npx --yes pnpm@12.16.1 audit --audit-level=high
       # Base: the target of a pull request, else the commit before the push; a new branch or an
       # unknown commit falls back to the parent commit.
       - name: Schema compatibility

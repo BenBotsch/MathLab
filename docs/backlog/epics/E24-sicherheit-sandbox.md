@@ -27,10 +27,11 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.05 | Externe Daten als nicht vertrauenswürdig | `ready` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `done` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
-| F-24.08 | CI-Gates für Provenienz und Sicherheit | `ready` | P1 | M2 |
+| F-24.08 | CI-Gates für Provenienz und Sicherheit | `done` | P1 | M2 |
 | F-24.09 | Risikoregister | `done` | P0 | M1 |
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
 | F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
+| F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `ready` | P2 | M2 |
 
 ## Features
 
@@ -120,15 +121,15 @@ Der Client hat keine Datenbankzugangsdaten. Schreibzugriffe laufen ausschließli
 
 ### F-24.08 CI-Gates für Provenienz und Sicherheit
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.06, F-24.04
 - Quelle: ARCH §21.1 (letzte zwei Gates)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(security): gate provenance and container images in CI` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` 2168 bestanden, 169 übersprungen (PostgreSQL und Lean-Image fehlen hier); `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den neuen Dateien. **Provenienz:** `docs/provenance.json` führt jeden Datensatz, jedes Modell und jedes Experimentergebnis mit `id`, `kind`, `version`, `source`, `license` und `origin`. Datensätze und Experimente nennen zusätzlich `paths` und den `sha256` über Pfade und Inhalt (Zeilenenden auf LF normalisiert, damit ein Windows-Checkout mit `core.autocrlf` denselben Wert liefert wie die CI); Experimente nennen ihre `inputs`. `python -m mathlab.provenance_gate` schlägt fehl bei einer Datei unter `benchmarks/` ohne `dataset`-Eintrag, einem Ergebnis unter `benchmarks/reports/` ohne `experiment`-Eintrag, einem Modell der Gewichtetabelle in `docs/licenses.md` ohne `model`-Eintrag, einem leeren Pflichtfeld, einem unbekannten `kind`, einer doppelten `id`, einem fehlenden Pfad, einem unbekannten Input und einem geänderten Inhalt. Dadurch kann eine fixierte Liste wie die Golden-Liste v1 (ADR-0007) nicht unbemerkt ändern; `--update` erneuert die Hashes und der Diff wird geprüft. **Sicherheit ausführbarer Artefakte:** `python -m mathlab.security_gate` liest `docker/*.Dockerfile` und `compose*.yaml` ohne Docker und lehnt ein Basisimage ohne Versionstag oder mit `latest`, `pip install` ohne `==`, `ADD` einer URL, einen Download in eine Shell (`curl … | sh`) und ein Image ab, das als root endet; lokal gebaute `mathlab-*`-Images, `scratch` und frühere Build-Stufen sind ausgenommen. Die einzige Ausnahme im Repository ist der elan-Installer in `docker/lean.Dockerfile`, markiert mit `# security-gate: allow download-pipe <Grund>`; ohne Grund zählt die Markierung nicht. **Abhängigkeiten:** Die CI-Schritte `Dependency audit (Python)` (`pip-audit` 2.10.1 über `uv export` von `uv.lock`) und `Dependency audit (web, runtime)` (`pnpm audit --prod --audit-level=moderate`) lassen den Job bei bekannten Schwachstellen fehlschlagen; `Dependency audit (web, development, report only)` meldet nur. Die Läufe liefen hier tatsächlich: `pip-audit` meldete „No known vulnerabilities found“; `pnpm audit --prod` Exit 0 (eine Meldung `low`); `pnpm audit` über alle Pakete Exit 1 mit 19 Funden (4 low, 10 moderate, 2 high, 3 critical), alle über `vitest` und `vite` aus den Entwicklungswerkzeugen, daher als F-24.12 angelegt. Tests: `tests/test_provenance_gate.py` (18 Fälle: vollständiges Register, jede der Regeln oben, Zeilenenden, `--update`, unlesbares Register, Kommando mit Exit 1, Register des Repositories), `tests/test_security_gate.py` (19 Fälle, darunter Fortsetzungszeilen und die Markierung mit und ohne Grund) und `tests/test_ci_gates.py` (die Schritte stehen in `ci.yml` und nur der Entwicklungs-Report darf ohne Fehlschlag laufen). Abweichung von der Absprache: Basisimages müssen einen Versionstag tragen, einen Digest verlangt das Gate nicht, weil die vorhandenen Images per Tag gepinnt sind und die Digests ohne Docker nicht prüfbar sind; ein Digest wird akzeptiert. Nicht geprüft: der Lauf der neuen Schritte in GitHub Actions selbst (Node und Netzzugang des Runners), `npx --yes pnpm@12.16.1` lief lokal.
 
 CI prüft Datensatz-, Modell- und Experiment-Provenienz sowie ausführbare Agentenartefakte und externe Abhängigkeiten auf Sicherheitsprobleme.
 
-- [ ] Ein Artefakt ohne Provenienzangabe lässt das Gate fehlschlagen.
-- [ ] Abhängigkeiten werden auf bekannte Schwachstellen geprüft.
+- [x] Ein Artefakt ohne Provenienzangabe lässt das Gate fehlschlagen.
+- [x] Abhängigkeiten werden auf bekannte Schwachstellen geprüft.
 
 ### F-24.09 Risikoregister
 
@@ -188,3 +189,15 @@ Ergänzung des Backlogs aus F-24.06. Quoten pro Run und pro Agent setzt `RunBudg
 Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebungsvariablen oder einem versionierten Profil aus F-15.12, und übergibt sie mit `events.run_ids` an den `RunLauncher`.
 
 - [x] Ein Servertest belegt, dass ein Run-Start über der konfigurierten Quote mit 403 abgelehnt wird.
+
+### F-24.12 Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-24.08
+- Quelle: ARCH §21.1 (Sicherheitschecks für externe Abhängigkeiten). Angelegt am 2026-12-11 bei F-24.08: `pnpm audit` meldet für `web/` 19 bekannte Schwachstellen (4 low, 10 moderate, 2 high, 3 critical), alle über `vitest` 3.2.4 und `vite` 6.3.5, etwa GHSA-5xrq-8626-4rwp (Vitest-UI-Server) und GHSA-p9ff-h696-f583 (Vite-Dev-Server). Sie betreffen Entwicklungswerkzeuge und nicht das Bundle.
+- Bearbeiter: offen · Nachweise: offen
+
+`vitest` und `vite` werden auf Versionen gehoben, die der Audit nicht mehr beanstandet, ohne dass `pnpm test`, `pnpm build` und `pnpm check-pins` brechen. Das Lizenzinventar nennt die neuen Versionen. Danach läuft der Audit-Schritt für die Entwicklungswerkzeuge in der CI ohne `continue-on-error`.
+
+- [ ] `pnpm audit --audit-level=high` meldet für `web/` nichts mehr.
+- [ ] Der CI-Schritt `Dependency audit (web, development, report only)` lässt den Job bei einem Fund fehlschlagen.
