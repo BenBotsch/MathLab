@@ -20,6 +20,13 @@ storing a queued draft fails, the bus marks its run as failed: later drafts of t
 dropped and ``enqueue`` raises ``EventWriteError``, so no event is stored after a missing
 predecessor. ``flush`` waits until the queue is stored.
 
+The writer queue is bounded (``max_pending``, F-14.24): a slow store must not let it grow without
+limit. ``publish`` waits for room before it queues, so its callers are held back and the limit
+holds for them exactly. ``enqueue`` is synchronous and never loses a draft, so it may exceed the
+limit; its callers wait at an await point with ``wait_for_capacity``, which the orchestrator does
+between its steps and in ``AgentContext.checkpoint``. Waiting does not reorder anything: the queue
+stays first in, first out and the writer stores each draft once.
+
 When the loop shuts down, it cancels every task, the writer included. The writer still stores the
 whole queue (F-00.12): otherwise ``flush`` would wait forever for drafts nobody writes, and a write
 abandoned in its worker thread could race with the next one.
@@ -59,6 +66,8 @@ from mathlab.storage.artifacts import (
 from mathlab.storage.events import EventDraft
 
 DEFAULT_QUEUE_SIZE = 1000
+DEFAULT_MAX_PENDING = 10_000
+"""Drafts the writer queue holds before ``publish`` and ``wait_for_capacity`` wait (F-14.24)."""
 DEFAULT_DEDUP_WINDOW = 65_536
 """Event ids the bus remembers to drop a redelivered event instead of fanning it out twice."""
 
@@ -146,9 +155,15 @@ class ResearchEventBus:
         artifacts: ArtifactStore | None = None,
         max_inline_bytes: int = DEFAULT_MAX_INLINE_BYTES,
         dedup_window: int = DEFAULT_DEDUP_WINDOW,
+        max_pending: int = DEFAULT_MAX_PENDING,
     ) -> None:
         if dedup_window < 1:
             raise ValueError("dedup_window must be at least 1")
+        if max_pending < 1:
+            raise ValueError("max_pending must be at least 1")
+        self._max_pending = max_pending
+        self._room: list[asyncio.Future[None]] = []
+        """Callers of ``wait_for_capacity`` and ``publish`` waiting for the queue to drain."""
         self._sink = sink
         self._dedup_window = dedup_window
         self._artifacts = artifacts
@@ -192,9 +207,39 @@ class ResearchEventBus:
         in store order. Errors from the sink, such as schema violations or
         ``EventIdConflictError``, propagate and nothing is delivered.
         """
+        await self.wait_for_capacity()
         done: asyncio.Future[EventEnvelope] = asyncio.get_running_loop().create_future()
         self._put(draft, done)
         return await done
+
+    @property
+    def pending(self) -> int:
+        """Drafts waiting in the writer queue, not counting the one being stored."""
+        return self._pending.qsize()
+
+    async def wait_for_capacity(self) -> None:
+        """Wait until the writer queue has room for another draft (F-14.24).
+
+        Writers that cannot wait while they queue, such as the orchestrator's ``enqueue``, call
+        this between their steps. It returns at once while the queue is below ``max_pending``.
+        There is no await between the return and the caller's next put, so ``publish`` never
+        exceeds the limit.
+        """
+        while self._pending.qsize() >= self._max_pending:
+            waiting: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+            self._room.append(waiting)
+            try:
+                await waiting
+            finally:
+                if waiting in self._room:
+                    self._room.remove(waiting)
+
+    def _release_waiters(self) -> None:
+        """Wake the callers waiting for room; each checks the queue again."""
+        room, self._room = self._room, []
+        for waiting in room:
+            if not waiting.done():
+                waiting.set_result(None)
 
     def append(self, draft: EventDraft) -> EventEnvelope:
         """Persist and deliver ``draft`` synchronously; call it only from the loop's thread.
@@ -274,6 +319,7 @@ class ResearchEventBus:
         """
         while not self._pending.empty():
             draft, done = self._pending.get_nowait()
+            self._release_waiters()
             try:
                 if done is None and draft.run_id in self._failed:
                     log.error("dropped event %s of failed run %s", draft.event_id, draft.run_id)
@@ -356,7 +402,11 @@ class BusRunEvents:
 
 
 class DeferredSink:
-    """Write-behind view of a bus for the orchestrator; ``append`` queues and returns ``None``."""
+    """Write-behind view of a bus for the orchestrator; ``append`` queues and returns ``None``.
+
+    ``wait_for_capacity`` lets the orchestrator hold back while a slow store keeps the writer
+    queue full (F-14.24).
+    """
 
     def __init__(self, bus: ResearchEventBus) -> None:
         self._bus = bus
@@ -364,9 +414,13 @@ class DeferredSink:
     def append(self, draft: EventDraft) -> None:
         self._bus.enqueue(draft)
 
+    async def wait_for_capacity(self) -> None:
+        await self._bus.wait_for_capacity()
+
 
 __all__ = [
     "DEFAULT_DEDUP_WINDOW",
+    "DEFAULT_MAX_PENDING",
     "DEFAULT_QUEUE_SIZE",
     "BusRunEvents",
     "DeferredSink",

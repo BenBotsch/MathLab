@@ -326,3 +326,44 @@ def test_agent_cannot_write_orchestrator_events() -> None:
     assert sink.of("run.completed") == [
         {"final_status": "COMPLETED", "stop_reason": "ALL_TASKS_DONE"}
     ]
+
+
+class FullSink(MemorySink):
+    """Write-behind sink that asks the orchestrator to wait while ``full`` is set (F-14.24)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.full = asyncio.Event()
+        self.waits = 0
+
+    async def wait_for_capacity(self) -> None:
+        self.waits += 1
+        await self.full.wait()
+
+
+def test_orchestrator_holds_back_its_agents_while_the_sink_is_full() -> None:
+    async def scenario() -> None:
+        sink = FullSink()
+        orch = orchestrator(sink, {"a": Scripted(steps=2)})
+        execution = asyncio.ensure_future(orch.execute([task("a", "t1")]))
+        await asyncio.sleep(0.05)
+        started = sink.types().count("agent.started")
+        assert started == 1 and sink.waits >= 1  # the agent reached its first checkpoint
+        assert not execution.done() and "run.completed" not in sink.types()
+        sink.full.set()
+        assert await asyncio.wait_for(execution, 5) is RunStatus.COMPLETED
+
+    asyncio.run(scenario())
+
+
+def test_orchestrator_stops_while_the_sink_is_full() -> None:
+    async def scenario() -> None:
+        sink = FullSink()
+        orch = orchestrator(sink, {"a": Scripted(steps=2)})
+        execution = asyncio.ensure_future(orch.execute([task("a", "t1")]))
+        await asyncio.sleep(0.05)
+        assert sink.waits >= 1 and not execution.done()
+        orch.stop()  # the agent waits at its checkpoint, the stop must not
+        assert await asyncio.wait_for(execution, 5) is RunStatus.CANCELLED
+
+    asyncio.run(scenario())

@@ -3,6 +3,7 @@
 import asyncio
 import os
 import threading
+import time
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -467,3 +468,141 @@ def test_dedup_state_stays_bounded_and_still_drops_a_recent_redelivery() -> None
 def test_dedup_window_must_be_positive() -> None:
     with pytest.raises(ValueError, match="dedup_window"):
         ResearchEventBus(MemorySink(), dedup_window=0)
+
+
+class SlowSink(MemorySink):
+    """Stores slowly and notes how many drafts waited in the bus at each write."""
+
+    def __init__(self, bus_pending: "list[int]", delay: float = 0.002) -> None:
+        super().__init__()
+        self.observed = bus_pending
+        self.bus: ResearchEventBus | None = None
+        self.delay = delay
+        self.writes: list[UUID] = []
+
+    def append(self, d: EventDraft) -> EventEnvelope:
+        time.sleep(self.delay)
+        if self.bus is not None:
+            self.observed.append(self.bus.pending)
+        self.writes.append(d.event_id)
+        return super().append(d)
+
+
+def test_publish_waits_while_the_writer_queue_is_full_and_keeps_order() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink, max_pending=2)
+        run_id = uuid4()
+        queued = [draft(run_id) for _ in range(3)]
+        for d in queued:
+            bus.enqueue(d)  # a synchronous writer may pass the limit, nothing is lost
+        assert bus.pending == 3
+        late = draft(run_id)
+        published = asyncio.ensure_future(bus.publish(late))
+        await asyncio.to_thread(sink.writing.wait, 2)
+        await asyncio.sleep(0.05)
+        assert not published.done() and late.event_id not in sink.events
+        assert bus.pending == 2  # the writer took the first draft and is stuck storing it
+        sink.release.set()
+        stored = await asyncio.wait_for(published, 2)
+        await asyncio.wait_for(bus.flush(run_id), 2)
+        assert [sink.events[d.event_id].sequence for d in queued] == [1, 2, 3]
+        assert stored.sequence == 4 and sink.events[late.event_id] == stored
+        assert len(sink.events) == 4
+
+    asyncio.run(scenario())
+
+
+def test_concurrent_publishers_never_exceed_the_limit_and_lose_nothing() -> None:
+    async def scenario() -> None:
+        observed: list[int] = []
+        sink = SlowSink(observed)
+        bus = ResearchEventBus(sink, max_pending=3)
+        sink.bus = bus
+        live = bus.subscribe(maxsize=1000)
+        run_id = uuid4()
+        drafts = [draft(run_id) for _ in range(40)]
+        results = await asyncio.wait_for(asyncio.gather(*(bus.publish(d) for d in drafts)), 10)
+        assert max(observed) <= 3 and bus.pending == 0
+        assert sorted(e.sequence for e in results) == list(range(1, 41))
+        assert sorted(sink.writes) == sorted(d.event_id for d in drafts)
+        assert len(set(sink.writes)) == 40
+        delivered = await drain(live)
+        assert [e.sequence for e in delivered] == list(range(1, 41))
+
+    asyncio.run(scenario())
+
+
+def test_a_writer_that_waits_between_enqueues_stays_within_the_limit() -> None:
+    async def scenario() -> None:
+        observed: list[int] = []
+        sink = SlowSink(observed)
+        bus = ResearchEventBus(sink, max_pending=4)
+        sink.bus = bus
+        run_id = uuid4()
+        drafts = [draft(run_id) for _ in range(40)]
+        for d in drafts:
+            await bus.wait_for_capacity()
+            bus.enqueue(d)
+        await asyncio.wait_for(bus.flush(run_id), 10)
+        assert max(observed) <= 4
+        assert [sink.events[d.event_id].sequence for d in drafts] == list(range(1, 41))
+        assert sink.writes == [d.event_id for d in drafts]
+
+    asyncio.run(scenario())
+
+
+def test_wait_for_capacity_returns_at_once_below_the_limit() -> None:
+    async def scenario() -> None:
+        bus = ResearchEventBus(MemorySink(), max_pending=1)
+        await asyncio.wait_for(bus.wait_for_capacity(), 0.5)
+        assert bus.pending == 0
+
+    asyncio.run(scenario())
+
+
+def test_a_cancelled_waiter_leaves_the_queue_working() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink, max_pending=1)
+        run_id = uuid4()
+        first, second = draft(run_id), draft(run_id)
+        bus.enqueue(first)
+        bus.enqueue(second)
+        waiting = asyncio.ensure_future(bus.publish(draft(run_id)))
+        await asyncio.to_thread(sink.writing.wait, 2)
+        await asyncio.sleep(0.02)
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+        assert bus._room == []
+        sink.release.set()
+        await asyncio.wait_for(bus.flush(run_id), 2)
+        assert sorted(e.sequence for e in sink.events.values()) == [1, 2]
+        assert (await asyncio.wait_for(bus.publish(draft(run_id)), 2)).sequence == 3
+
+    asyncio.run(scenario())
+
+
+def test_max_pending_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="max_pending"):
+        ResearchEventBus(MemorySink(), max_pending=0)
+
+
+def test_deferred_sink_waits_for_the_bus() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        bus = ResearchEventBus(sink, max_pending=1)
+        deferred = DeferredSink(bus)
+        run_id = uuid4()
+        deferred.append(draft(run_id))
+        deferred.append(draft(run_id))
+        waiting = asyncio.ensure_future(deferred.wait_for_capacity())
+        await asyncio.to_thread(sink.writing.wait, 2)
+        await asyncio.sleep(0.02)
+        assert not waiting.done()
+        sink.release.set()
+        await asyncio.wait_for(waiting, 2)
+        await asyncio.wait_for(bus.flush(run_id), 2)
+
+    asyncio.run(scenario())

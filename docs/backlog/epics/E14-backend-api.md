@@ -43,7 +43,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.21 | API-Server im Compose-Dienst `backend` | `done` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
 | F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
-| F-14.24 | Begrenzte Schreibwarteschlange des Busses | `ready` | P2 | M2 |
+| F-14.24 | Begrenzte Schreibwarteschlange des Busses | `done` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
@@ -364,14 +364,14 @@ Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den 
 
 ### F-14.24 Begrenzte Schreibwarteschlange des Busses
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-14.15
 - Quelle: ADR-0004. Angelegt am 2026-12-08 bei der Arbeit an F-14.16: Die Warteschlange `ResearchEventBus._pending` nimmt Entwürfe ohne Obergrenze an. Ein dauerhaft langsamer Store lässt sie unbegrenzt wachsen.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(bus): bound the write queue of the event bus` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` 2121 passed, 169 übersprungen; `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10, keinen in den geänderten Dateien. Entscheidung des Benutzers vom 2026-12-11: Weil `enqueue`, `Orchestrator._emit` und `AgentContext.emit` synchron schreiben und nicht warten können, gilt die Grenze für `publish` hart und für `enqueue` weich. `ResearchEventBus(max_pending=…)` (Vorgabe `DEFAULT_MAX_PENDING` = 10 000, mindestens 1) begrenzt die Schreibwarteschlange. `publish` wartet vor dem Einreihen auf Platz (`wait_for_capacity`), ohne `await` zwischen letzter Prüfung und Einreihen, die Grenze gilt für diese Schreiber also exakt. `enqueue` verliert nie einen Entwurf und darf die Grenze kurz überschreiten. Der Schreiber weckt wartende Aufrufer nach jedem entnommenen Entwurf. Ein abgebrochener Wartender hinterlässt keinen Eintrag. Reihenfolge und Exactly-once-Speicherung bleiben, die Warteschlange ist weiter FIFO. `DeferredSink.wait_for_capacity` gibt dies an den Orchestrator weiter: Er wartet in jeder Runde seiner Schleife und in `AgentContext.checkpoint`, falls die Senke `CapacityAwareSink` erfüllt. Ein `stop` beendet dieses Warten sofort (`_stopped`), ein hängender Store hält einen Abbruch also nicht auf. Belege in `tests/test_bus.py`: `test_publish_waits_while_the_writer_queue_is_full_and_keeps_order`, `test_concurrent_publishers_never_exceed_the_limit_and_lose_nothing` (40 Schreiber, Grenze 3, langsamer Store: höchstens 3 gepuffert, 40 verschiedene Events, Sequenzen 1 bis 40 lückenlos, an Abonnenten in Reihenfolge), `test_a_writer_that_waits_between_enqueues_stays_within_the_limit` (Grenze 4, Speicherreihenfolge gleich Einreihreihenfolge), `test_a_cancelled_waiter_leaves_the_queue_working`, `test_max_pending_must_be_positive`, `test_deferred_sink_waits_for_the_bus`; in `tests/test_orchestrator.py`: `test_orchestrator_holds_back_its_agents_while_the_sink_is_full` und `test_orchestrator_stops_while_the_sink_is_full`. Grenzen: Ein Agent, der zwischen zwei `ctx.emit`-Aufrufen nie `checkpoint` erreicht, kann die Grenze weiter überschreiten. Der Server setzt die Grenze nicht aus der Umgebung, es gilt die Vorgabe. Nicht gegen PostgreSQL gemessen; die Tests nutzen einen verzögerten Speicher im Prozess.
 
 Ist die Schreibwarteschlange voll, bremst der Bus die Schreiber, statt Entwürfe unbegrenzt zu puffern. Reihenfolge und Exactly-once-Persistenz bleiben erhalten.
 
-- [ ] Bei künstlich verzögertem Store bleibt die Zahl gepufferter Entwürfe unter der konfigurierten Grenze, und kein Event geht verloren oder wird doppelt gespeichert.
+- [x] Bei künstlich verzögertem Store bleibt die Zahl gepufferter Entwürfe unter der konfigurierten Grenze, und kein Event geht verloren oder wird doppelt gespeichert.
 
 ### F-14.25 Zeitlimit der Clients für Beweisvorschläge
 

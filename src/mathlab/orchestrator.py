@@ -143,6 +143,13 @@ class EventSink(Protocol):
     def append(self, draft: EventDraft) -> object: ...
 
 
+@runtime_checkable
+class CapacityAwareSink(Protocol):
+    """A write-behind sink that can tell the orchestrator to wait while its queue is full."""
+
+    async def wait_for_capacity(self) -> None: ...
+
+
 class AgentTask(BaseModel):
     """One unit of work for one agent. Carries only what the agent needs (ARCH §6.4)."""
 
@@ -512,6 +519,8 @@ class Orchestrator:
         self._resumed.set()
         self._changed = asyncio.Event()
         self._wakeup = asyncio.Event()
+        self._stopped = asyncio.Event()
+        """Set when the run has its final status; ends the wait for sink capacity."""
         self._final: RunStatus | None = None
         self._stop_reason: StopReason | None = None
         self._model_calls = 0
@@ -1030,6 +1039,7 @@ class Orchestrator:
                 return
             self._wakeup.clear()
             await self._wakeup.wait()
+            await self._wait_for_sink()  # a stop during the wait ends the loop
 
     def _reference_solution(self, agent_id: str, execution_id: UUID) -> str:
         if not self.run.rules.reference_solution_access:
@@ -1171,7 +1181,20 @@ class Orchestrator:
                     "symbolic.reconstruction.completed", payload, proof_node_id=proof_node_id
                 )
 
+    async def _wait_for_sink(self) -> None:
+        """Hold back while a write-behind sink is full; ``_emit`` itself cannot wait (F-14.24)."""
+        if self._final is not None or not isinstance(self._sink, CapacityAwareSink):
+            return
+        capacity = asyncio.ensure_future(self._sink.wait_for_capacity())
+        stopped = asyncio.ensure_future(self._stopped.wait())
+        try:
+            await asyncio.wait({capacity, stopped}, return_when=asyncio.FIRST_COMPLETED)
+        finally:  # a stop must not wait for a store that does not answer
+            capacity.cancel()
+            stopped.cancel()
+
     async def _checkpoint(self, execution_id: UUID) -> None:
+        await self._wait_for_sink()
         if self._final is not None:
             raise AgentStoppedError
         if not self._resumed.is_set():
@@ -1300,6 +1323,7 @@ class Orchestrator:
             self._stop_reason = reason
         self._resumed.set()
         self._resolved.set()
+        self._stopped.set()
         self._wakeup.set()
 
     def _status(self, execution_id: UUID, status: AgentStatus, reason: str | None = None) -> None:
