@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.bus import (
+    BusRunEvents,
     DeferredSink,
     EventWriteError,
     ResearchEventBus,
@@ -187,6 +188,90 @@ def test_sync_append_persists_and_fans_out_once() -> None:
         assert await drain(live) == [first]
 
     asyncio.run(scenario())
+
+
+def test_append_from_thread_reaches_subscribers_in_store_order() -> None:
+    async def scenario() -> None:
+        sink = MemorySink()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        live = bus.subscribe(run_id=run_id)
+        first = await bus.publish(draft(run_id))
+        second = await asyncio.to_thread(bus.append_from_thread, draft(run_id))
+        assert second.sequence == first.sequence + 1
+        assert await drain(live) == [first, second]
+
+    asyncio.run(scenario())
+
+
+def test_append_from_thread_is_idempotent_per_event_id() -> None:
+    async def scenario() -> None:
+        bus = ResearchEventBus(MemorySink())
+        live = bus.subscribe()
+        d = draft(uuid4())
+        await bus.publish(d)
+        again = await asyncio.to_thread(bus.append_from_thread, d)
+        assert again.event_id == d.event_id
+        assert len(await drain(live)) == 1  # a redelivery is stored and delivered once
+
+    asyncio.run(scenario())
+
+
+def test_append_from_thread_stores_before_the_bus_has_a_loop() -> None:
+    sink = MemorySink()
+    bus = ResearchEventBus(sink)
+    stored = bus.append_from_thread(draft(uuid4()))
+    assert sink.events == {stored.event_id: stored}
+
+
+def test_append_from_thread_refuses_to_block_its_own_loop() -> None:
+    async def scenario() -> None:
+        bus = ResearchEventBus(MemorySink())
+        await bus.publish(draft(uuid4()))  # the bus learns its loop
+        with pytest.raises(RuntimeError, match="own loop"):
+            bus.append_from_thread(draft(uuid4()))
+
+    asyncio.run(scenario())
+
+
+def test_append_from_thread_propagates_a_store_error() -> None:
+    async def scenario() -> None:
+        sink = GatedSink()
+        sink.release.set()
+        bus = ResearchEventBus(sink)
+        failing = draft(uuid4())
+        sink.failing.add(failing.event_id)
+        await bus.publish(draft(uuid4()))
+        with pytest.raises(OSError, match="database unavailable"):
+            await asyncio.to_thread(bus.append_from_thread, failing)
+
+    asyncio.run(scenario())
+
+
+def test_run_events_read_the_store_and_append_through_the_bus() -> None:
+    async def scenario() -> None:
+        sink = MemorySink()
+        bus = ResearchEventBus(sink)
+        run_id = uuid4()
+        live = bus.subscribe(run_id=run_id)
+        events = BusRunEvents(StoredReader(sink), bus)
+        await bus.publish(draft(run_id))
+        stored = await asyncio.to_thread(events.append, draft(run_id))
+        assert [e.sequence for e in events.read(run_id)] == [1, 2]
+        assert (await drain(live))[-1] == stored
+
+    asyncio.run(scenario())
+
+
+class StoredReader:
+    """``PostgresEventStore.read`` over a ``MemorySink``."""
+
+    def __init__(self, sink: MemorySink) -> None:
+        self._sink = sink
+
+    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]:
+        found = [e for e in self._sink.events.values() if e.run_id == run_id]
+        return sorted((e for e in found if e.sequence > after_sequence), key=lambda e: e.sequence)
 
 
 class GatedSink(MemorySink):

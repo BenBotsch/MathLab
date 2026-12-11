@@ -24,6 +24,9 @@ When the loop shuts down, it cancels every task, the writer included. The writer
 whole queue (F-00.12): otherwise ``flush`` would wait forever for drafts nobody writes, and a write
 abandoned in its worker thread could race with the next one.
 
+Code in a worker thread, such as the end-of-run hook, appends through ``append_from_thread``: it
+hands the draft to the loop's writer queue and waits until it is stored (F-10.15).
+
 ``append`` stays synchronous for callers that need the stored event at once; it blocks the loop
 for the store call and bypasses the writer queue, so its events can reach subscribers
 before an earlier sequence that ``publish`` is still storing. Consumers that need gap-free order,
@@ -160,6 +163,8 @@ class ResearchEventBus:
             asyncio.Queue()
         )
         self._writer: asyncio.Task[None] | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        """Loop of the last draft put on the queue; ``append_from_thread`` hands over to it."""
         self._failed: dict[UUID, BaseException] = {}
 
     def subscribe(self, *, run_id: UUID | None = None, maxsize: int | None = None) -> Subscription:
@@ -200,6 +205,27 @@ class ResearchEventBus:
         self._fan_out(event)
         return event
 
+    def append_from_thread(self, draft: EventDraft) -> EventEnvelope:
+        """Persist and deliver ``draft`` from a worker thread; it waits until the event is stored.
+
+        The draft joins the writer queue on the bus's loop like ``publish``, so subscribers get
+        it in store order and the loop is not blocked. Before the bus has seen any draft, or once
+        its loop is closed, no subscriber can be served; the draft is then only stored.
+
+        Raises:
+            RuntimeError: If called from the bus's own loop thread, where waiting would deadlock.
+        """
+        loop = self._loop
+        if loop is None or loop.is_closed():
+            return self._store(draft)
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if running is loop:
+            raise RuntimeError("append_from_thread would block the bus's own loop; use publish")
+        return asyncio.run_coroutine_threadsafe(self.publish(draft), loop).result()
+
     def enqueue(self, draft: EventDraft) -> None:
         """Queue ``draft`` for the writer task and return without waiting for the store.
 
@@ -227,6 +253,7 @@ class ResearchEventBus:
             raise EventWriteError(f"an event of run {run_id} was not stored") from failure
 
     def _put(self, draft: EventDraft, done: "asyncio.Future[EventEnvelope] | None") -> None:
+        self._loop = asyncio.get_running_loop()
         self._pending.put_nowait((draft, done))
         if self._writer is None or self._writer.done():
             self._start_writer()
@@ -303,6 +330,31 @@ class ResearchEventBus:
             self._unsubscribe(subscription)
 
 
+class RunEventReader(Protocol):
+    """Reading side of ``PostgresEventStore``."""
+
+    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]: ...
+
+
+class BusRunEvents:
+    """Event log for code in worker threads: reads the store, appends through the bus.
+
+    The end-of-run hooks run in a worker thread and write ``knowledge.updated`` and the other
+    events of the post-processing. Appending through the bus lets the live stream of the run show
+    them (F-10.15) while the store stays the single place of record.
+    """
+
+    def __init__(self, reader: RunEventReader, bus: ResearchEventBus) -> None:
+        self._reader = reader
+        self._bus = bus
+
+    def read(self, run_id: UUID, after_sequence: int = 0) -> list[EventEnvelope]:
+        return self._reader.read(run_id, after_sequence)
+
+    def append(self, draft: EventDraft) -> EventEnvelope:
+        return self._bus.append_from_thread(draft)
+
+
 class DeferredSink:
     """Write-behind view of a bus for the orchestrator; ``append`` queues and returns ``None``."""
 
@@ -316,10 +368,12 @@ class DeferredSink:
 __all__ = [
     "DEFAULT_DEDUP_WINDOW",
     "DEFAULT_QUEUE_SIZE",
+    "BusRunEvents",
     "DeferredSink",
     "EventSink",
     "EventWriteError",
     "ResearchEventBus",
+    "RunEventReader",
     "SubscriberOverflowError",
     "Subscription",
 ]

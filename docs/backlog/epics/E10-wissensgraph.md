@@ -34,7 +34,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `ready` | P1 | M2 |
-| F-10.15 | Wissensereignisse über den Event Bus schreiben | `ready` | P1 | M2 |
+| F-10.15 | Wissensereignisse über den Event Bus schreiben | `done` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `ready` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
@@ -217,14 +217,14 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 
 ### F-10.15 Wissensereignisse über den Event Bus schreiben
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.13
 - Quelle: ARCH §7.4; UI §20 (Stufe 2). Angelegt am 2026-12-03 bei F-10.13.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): write knowledge events through the event bus` auf `develop`. Am 2026-12-11 gelaufen: `uv run ruff format .`, `uv run ruff check .`, beide ohne Befund; `uv run pytest` ohne Datenbank und ohne Lean-Image (2096 passed, 168 übersprungen). `uv run mypy` meldet unverändert die 13 Fehler aus F-00.10 in zwei bestehenden Testdateien, keinen neuen. Die Tests gegen PostgreSQL und das Lean-Image liefen nicht, sie sind übersprungen. `ResearchEventBus.append_from_thread` in `src/mathlab/bus.py` übergibt einen Entwurf aus einem Worker-Thread an die Schreibwarteschlange der Bus-Schleife und wartet, bis er gespeichert ist. `BusRunEvents` liest aus dem Store und hängt über den Bus an. `build_app` in `src/mathlab/server.py` übergibt diese Sicht an `post_process_on_end`. Tests in `tests/test_bus.py` und `tests/test_api_runs.py`. Belege: Ein Abonnent des Runs erhält `knowledge.updated` und `run.postprocessed` des Run-Ende-Hooks in Store-Reihenfolge und identisch zum gespeicherten Ereignis. Ein erneut zugestellter Entwurf wird einmal gespeichert und einmal ausgeliefert. Ein Speicherfehler erreicht den Aufrufer. Aufruf aus der Schleife des Busses löst `RuntimeError` aus statt eines Deadlocks. Annahmen: Kennt der Bus noch keine Schleife oder ist sie geschlossen, wird nur gespeichert, weil dann kein Abonnent bedient werden kann. Die Aufnahme beim Neustart (F-10.14) kann denselben Weg nutzen, sobald der Bus läuft.
 
 `ingest_on_end` schreibt `knowledge.updated` direkt in den Event Store. Der Research Event Bus sieht diese Ereignisse nicht, deshalb erscheinen sie nicht in `/runs/{id}/stream`. Die Aufnahme soll ihre Ereignisse über den Bus schreiben.
 
-- [ ] Ein Client am Live-Stream eines Runs erhält dessen `knowledge.updated`-Ereignisse, ohne neu zu laden.
+- [x] Ein Client am Live-Stream eines Runs erhält dessen `knowledge.updated`-Ereignisse, ohne neu zu laden.
 
 ### F-10.16 Validierungsworkflow für Einträge in Quarantäne
 

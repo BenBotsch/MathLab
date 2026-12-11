@@ -24,7 +24,7 @@ from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, ProposalRequest, RunLauncher, StartRunRequest
 from mathlab.api.stream import event_stream
 from mathlab.attempts import ProofAttemptProjection
-from mathlab.bus import ResearchEventBus
+from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProofNodeAssessed, validate_payload
@@ -89,10 +89,11 @@ def system(
     checker: Any = None,
     lean_image: str | None = None,
     store: StoreWithRunIds | None = None,
+    bus: ResearchEventBus | None = None,
     **launcher: Any,
 ) -> tuple[StoreWithRunIds, ResearchEventBus, RunLauncher, CommandService, ReadBackend]:
     store = StoreWithRunIds() if store is None else store
-    bus = ResearchEventBus(store)
+    bus = ResearchEventBus(store) if bus is None else bus
     artifacts = FileSystemArtifactStore(tmp_path / "artifacts")
     runs = RunLauncher(
         bus,
@@ -408,21 +409,35 @@ VERSIONS = VersionContext(toolchain="leanprover/lean4:v4.36.0")
 
 
 def run_with_lemma(
-    tmp_path: Path, knowledge: MemoryKnowledge
+    tmp_path: Path, knowledge: MemoryKnowledge, streamed: list[EventEnvelope] | None = None
 ) -> tuple[StoreWithRunIds, UUID, UUID, ResearchEventBus, RunLauncher, CommandService]:
-    """A run that verifies one lemma while its model waits, then ends by itself."""
+    """A run that verifies one lemma while its model waits, then ends by itself.
+
+    The end-of-run hook writes through the bus like the server (F-10.15). With ``streamed``, the
+    events that reach a live subscriber of the run are collected there.
+    """
 
     async def scenario() -> tuple[Any, UUID, UUID, Any, Any, Any]:
         gate = asyncio.Event()
         store = StoreWithRunIds()
+        bus = ResearchEventBus(store)
         system_ = system(
             tmp_path,
             model=lambda task: Gated(FakeModelAdapter(REPLIES[task.id]), gate),
-            on_run_end=post_process_on_end(store, knowledge, VERSIONS),
+            on_run_end=post_process_on_end(BusRunEvents(store, bus), knowledge, VERSIONS),
             store=store,
+            bus=bus,
         )
         _, bus, runs, commands, _ = system_
         started = await runs.start(StartRunRequest(golden_task_id=ODD_SUM))
+        live = bus.subscribe(run_id=started.run_id)
+
+        async def collect() -> None:
+            async for event in live:
+                if streamed is not None:
+                    streamed.append(event)
+
+        collector = asyncio.create_task(collect())
         lemma_id = uuid4()
         while not store.read(started.run_id):  # the orchestrator writes run.created first
             await asyncio.sleep(0.01)
@@ -456,6 +471,8 @@ def run_with_lemma(
             )
         gate.set()
         await asyncio.wait_for(runs.wait(started.run_id), 5)
+        live.close()
+        await collector
         return store, started.run_id, lemma_id, bus, runs, commands
 
     return asyncio.run(scenario())
@@ -484,6 +501,18 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     assert types.index("knowledge.updated") < [e.type for e in store.read(run_id)].index(
         "run.postprocessed"
     )
+
+
+def test_knowledge_updates_reach_the_live_stream_of_the_run(tmp_path: Path) -> None:
+    streamed: list[EventEnvelope] = []
+    store, run_id, lemma_id, _, _, _ = run_with_lemma(tmp_path, MemoryKnowledge(), streamed)
+
+    [update] = [e for e in streamed if e.type == "knowledge.updated"]
+    assert update.payload["entity_id"] == str(lemma_id)
+    assert update == next(e for e in store.read(run_id) if e.type == "knowledge.updated")
+    assert "run.postprocessed" in [e.type for e in streamed]  # the other hook events as well
+    order = [e.sequence for e in streamed]
+    assert order == sorted(order)
 
 
 def test_failed_ingestion_is_logged_and_keeps_the_final_status(

@@ -44,7 +44,7 @@ from mathlab.api import create_app
 from mathlab.api.control import CommandService
 from mathlab.api.read import ReadBackend
 from mathlab.api.runs import RunLauncher
-from mathlab.bus import ResearchEventBus
+from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
@@ -210,7 +210,11 @@ def build_app(
         artifacts,
         model_name=config.model or "unconfigured",
         on_run_end=post_process_on_end(
-            events, knowledge, checker_versions(), artifacts=artifacts, statements=knowledge
+            BusRunEvents(events, bus),
+            knowledge,
+            checker_versions(),
+            artifacts=artifacts,
+            statements=knowledge,
         ),
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
