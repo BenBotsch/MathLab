@@ -29,7 +29,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.07 | Positive Memory | `done` | P1 | M3 |
 | F-10.08 | Negative Memory | `done` | P1 | M3 |
 | F-10.09 | Problemübergreifende Wiederverwendung | `done` | P0 | M3 |
-| F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
+| F-10.10 | Premise-Index für Mathlib | `done` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
@@ -43,6 +43,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
+| F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `todo` | P1 | M3 |
 
 ## Features
 
@@ -162,15 +163,15 @@ Ein Lemma aus einem früheren Run wird bei einem zweiten Problem gefunden und an
 
 ### F-10.10 Premise-Index für Mathlib
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-04.01
 - Quelle: ARCH §11.3; LeanSearch v2, LeanGraphSearch, TheoremGraph und DAPS in ARCH §2.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): index the theorems of the pinned Mathlib as premises` auf `develop`. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy src tests` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest` ohne Lean-Image: 2211 passed, 172 übersprungen; `tests/test_premise_index.py::test_the_lean_image_exports_mathlib_theorems_with_their_references` mit Lean-Image `mathlab-lean:latest`: passed in 19 min 28 s. Umsetzung in `src/mathlab/premise_index.py`: `export_premises` lässt im Lean-Image ein Lean-Programm laufen, das jedes Theorem aus einem `Mathlib`-Modul mit Name, Modul, Typ und den Konstanten des Typs als JSON-Zeile schreibt (Theoreme des Lean-Kerns gehören nicht dazu). `pinned_version` liest Mathlib-Revision und Toolchain aus `lean/lake-manifest.json` und `lean/lean-toolchain`. Jeder Treffer trägt `reference` = `Mathlib@<rev>/<modul>:<name>`, ein Name außerhalb des Index ist kein Mathlib-Satz dieser Version. `PremiseIndex.search` bewertet Bezeichner und gängige Notationen (`+`, `≤`, `∑` usw.) gegen die Konstanten der Typen. `load_or_build` baut den Index neu, wenn die gespeicherte Datei zu einer anderen Revision oder Toolchain gehört oder unlesbar ist, und ersetzt sie erst vollständig geschrieben. Belege: `test_every_hit_carries_the_exact_reference_and_version`, `test_a_name_outside_the_index_is_no_premise`, `test_a_version_change_rebuilds_the_index`, `test_an_unreadable_index_is_rebuilt` und der Lean-Test oben (mehr als 100 000 Theoreme, `Finset.sum_range_succ` mit Referenz, `Nat.add_comm` als Kernsatz nicht enthalten). Nicht enthalten: Die Retrieval-Pipeline und die Agenten fragen den Index noch nicht ab, erfasst als F-10.24.
 
 Mathlib-Theoreme der gepinnten Version werden mit Namen, Typ und Abhängigkeiten indexiert, damit der Premise Retriever erlaubte Hilfssätze mit exakter Bibliotheksreferenz liefert.
 
-- [ ] Jeder Treffer trägt eine exakte Mathlib-Referenz und Version (ARCH §21, halluzinierte Lemmata).
-- [ ] Ein Versionswechsel baut den Index neu auf.
+- [x] Jeder Treffer trägt eine exakte Mathlib-Referenz und Version (ARCH §21, halluzinierte Lemmata).
+- [x] Ein Versionswechsel baut den Index neu auf.
 
 ### F-10.11 Äquivalenz und Ähnlichkeit trennen
 
@@ -328,3 +329,15 @@ Der Tactic Generator findet verifizierte Lemmata aus früheren Runs, bietet sie 
 `golden_suite.confirm_task` vergibt bei jedem Start einer Golden-Aufgabe über `POST /runs` eine neue `problem_id`. `blind_reuse` erkennt Runs derselben Aufgabe deshalb nicht als dasselbe Problem. Ein nicht äquivalentes Lemma aus einem früheren Run derselben Golden-Aufgabe wird angeboten. Lemmata mit dem Struktur-Fingerprint der Zielaussage filtert der Strukturfilter weiterhin. Zu klären ist, ob die Aufgabe eine feste `problem_id` erhält oder der Filter Runs mit gleichem `statement_hash` einbezieht.
 
 - [x] Ein Lemma aus einem früheren Run derselben Golden-Aufgabe wird in `POST /runs` nicht angeboten (Test).
+
+### F-10.24 Mathlib-Premissen im Prompt der Beweisagenten
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.10
+- Quelle: ARCH §11.3, §21 (halluzinierte Lemmata). Angelegt am 2026-12-14 bei F-10.10.
+- Bearbeiter: offen · Nachweise: offen
+
+F-10.10 baut den Premise-Index der gepinnten Mathlib, aber weder die Retrieval-Pipeline noch der Search Agent oder der Tactic Generator fragen ihn ab. Der Server baut den Index beim Start mit `load_or_build` (Export knapp 20 Minuten) oder liest ihn, und die Beweisagenten nennen passende Premissen mit Referenz im Prompt. Offen ist, wo der Index liegt und ob der Export beim Bau des Lean-Images entsteht.
+
+- [ ] Ein Run über `POST /runs` erhält passende Mathlib-Premissen mit Referenz im Prompt (Test).
+- [ ] Ein vom Modell genannter Name außerhalb des Index wird als nicht existierende Premisse erkannt (Test).
