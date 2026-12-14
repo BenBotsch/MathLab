@@ -42,7 +42,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
-| F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `todo` | P1 | M3 |
+| F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
 
 ## Features
 
@@ -320,11 +320,11 @@ Der Tactic Generator findet verifizierte Lemmata aus früheren Runs, bietet sie 
 
 ### F-10.23 Stabile Problemidentität für Golden-Aufgaben in `POST /runs`
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.22
 - Quelle: [ADR-0013](../../decisions/adr-0013-wiederverwendung-blind-rediscovery.md); ARCH §19 (Phase 3). Angelegt am 2026-12-14 bei F-10.22.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(knowledge): treat earlier runs on the same golden task as the same problem` auf `develop`. Entscheidung am 2026-12-14 durch den Benutzer: Variante „gleicher `statement_hash`“ statt fester `problem_id`, weil sie lokal bleibt und bestehende Ereignisse nicht berührt. Umsetzung in `RunLauncher._reuse` (`src/mathlab/api/runs.py`): Ein Run mit dem `statement_hash` der Zielaussage zählt für den Problemfilter aus ADR-0013 als Run auf deren Problem. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy src tests` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest`: 2203 passed, 171 übersprungen; `tests/test_search_knowledge.py` mit Lean-Image `mathlab-lean:latest`: 6 passed, 1 übersprungen (PostgreSQL). Beleg: `test_a_lemma_of_an_earlier_run_on_the_same_golden_task_is_not_offered`, schlägt ohne die Änderung fehl (geprüft).
 
 `golden_suite.confirm_task` vergibt bei jedem Start einer Golden-Aufgabe über `POST /runs` eine neue `problem_id`. `blind_reuse` erkennt Runs derselben Aufgabe deshalb nicht als dasselbe Problem. Ein nicht äquivalentes Lemma aus einem früheren Run derselben Golden-Aufgabe wird angeboten. Lemmata mit dem Struktur-Fingerprint der Zielaussage filtert der Strukturfilter weiterhin. Zu klären ist, ob die Aufgabe eine feste `problem_id` erhält oder der Filter Runs mit gleichem `statement_hash` einbezieht.
 
-- [ ] Ein Lemma aus einem früheren Run derselben Golden-Aufgabe wird in `POST /runs` nicht angeboten (Test).
+- [x] Ein Lemma aus einem früheren Run derselben Golden-Aufgabe wird in `POST /runs` nicht angeboten (Test).

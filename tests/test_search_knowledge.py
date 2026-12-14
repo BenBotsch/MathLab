@@ -14,7 +14,7 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.testing.knowledge import FakeSource, knowledge_object
-from test_api_runs import LEAN_IMAGE, ODD_SUM, StoreWithRunIds, system
+from test_api_runs import LEAN_IMAGE, ODD_SUM, REPLIES, StoreWithRunIds, system
 from test_problem_runs import APPROVAL, Api
 from test_tactic_generator import OTHER_PROBLEM, stored_lemma
 
@@ -106,6 +106,30 @@ def test_a_lemma_of_a_run_on_the_same_problem_is_not_offered(tmp_path: Path) -> 
         api.wait(second)
     assert OTHER_LEMMA in model.prompts[0]
     assert "zero_add_right" not in model.prompts[0]
+
+
+def test_a_lemma_of_an_earlier_run_on_the_same_golden_task_is_not_offered(
+    tmp_path: Path,
+) -> None:
+    # Every start of a golden task gets a new problem id; the statement hash ties them (F-10.23).
+    store, _, runs, _, _ = system(tmp_path, model=lambda task: FakeModelAdapter(REPLIES[task.id]))
+    first, first_problem = start(runs, calls=len(REPLIES[ODD_SUM]))
+    source = FakeSource()
+    artifacts = FileSystemArtifactStore(tmp_path / "artifacts")
+    stored_lemma(artifacts, source, ODD_STEP, OTHER_PROBLEM, first)
+    model = Recording("by sorry")
+    _, _, again, _, _ = system(
+        tmp_path,
+        model=model,
+        store=store,
+        history=store.read,
+        run_ids=store.run_ids,
+        knowledge=source,
+    )
+    run_id, problem_id = start(again)
+    assert problem_id != first_problem
+    assert all("odd_step" not in p for p in model.prompts)
+    assert all(p["sources"] == [] for p in proposals(store, run_id))
 
 
 def test_a_lemma_equivalent_to_the_target_is_not_offered(tmp_path: Path) -> None:

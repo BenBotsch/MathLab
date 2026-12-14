@@ -395,20 +395,31 @@ class RunLauncher:
                     found[run_id] = RunCreated.model_validate_json(json.dumps(created.payload))
         return [c for c in found.values() if c.started_by == name]
 
-    def _run_problem(self, run_id: UUID) -> UUID | None:
-        """Problem of ``run_id`` from its ``run.created``; ``None`` if unknown."""
+    def _run_created(self, run_id: UUID) -> RunCreated | None:
+        """``run.created`` of ``run_id``; ``None`` if unknown."""
         created = self._created.get(run_id)
-        if created is not None:
-            return created.problem_id
-        if self._history is None:
-            return None
+        if created is not None or self._history is None:
+            return created
         event = next((e for e in self._history(run_id) if e.type == "run.created"), None)
-        return None if event is None else UUID(str(event.payload["problem_id"]))
+        return None if event is None else RunCreated.model_validate_json(json.dumps(event.payload))
 
     def _reuse(self, target: ConfirmedStatement) -> TargetLemmas | None:
-        """Lemmas a run on ``target`` may reuse (ADR-0013; F-10.22)."""
+        """Lemmas a run on ``target`` may reuse (ADR-0013; F-10.22).
+
+        A run on the same statement counts as a run on the target's problem, whatever problem id
+        it got: a golden task gets a new one at every start (F-10.23).
+        """
         if self._knowledge is None:
             return None
+
+        def run_problem(run_id: UUID) -> UUID | None:
+            created = self._run_created(run_id)
+            if created is None:
+                return None
+            if created.statement_hash == target.statement_hash:
+                return target.problem_id
+            return created.problem_id
+
         variants = ProblemVariantProjection()
         if self._history is not None:
             for event in self._history(PROBLEM_STREAM_ID):
@@ -417,7 +428,7 @@ class RunLauncher:
             self._knowledge,
             self._artifacts,
             target,
-            run_problem=self._run_problem,
+            run_problem=run_problem,
             variants=variants,
         )
 
