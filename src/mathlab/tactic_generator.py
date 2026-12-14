@@ -51,7 +51,7 @@ from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofS
 from mathlab.core.run import WorkflowStep
 from mathlab.engines.obligations import ObligationKind
 from mathlab.failures import classify
-from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, with_lemmas
+from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
@@ -350,12 +350,7 @@ class TacticGenerator:
         lemmas: tuple[ReusableLemma, ...] = (),
     ) -> str:
         prompt = f"Prove this Lean 4 theorem:\n\n{statement}\n"
-        if lemmas:
-            listed = "\n".join(f"- {lemma.statement}" for lemma in lemmas)
-            prompt += (
-                "\nThese verified lemmas are available by name; use one if it helps, "
-                f"without restating or proving it:\n{listed}\n"
-            )
+        prompt += prompt_hint(lemmas)
         if goal != statement:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:

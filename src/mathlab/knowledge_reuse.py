@@ -233,6 +233,17 @@ def blind_reuse(
     return TargetLemmas(source, artifacts, frozenset(problems), frozenset(prints), run_problem)
 
 
+def prompt_hint(lemmas: Sequence[ReusableLemma]) -> str:
+    """The prompt part that offers ``lemmas`` to the model; empty without lemmas."""
+    if not lemmas:
+        return ""
+    listed = "\n".join(f"- {lemma.statement}" for lemma in lemmas)
+    return (
+        "\nThese verified lemmas are available by name; use one if it helps, "
+        f"without restating or proving it:\n{listed}\n"
+    )
+
+
 def reuse_counts(events: Iterable[EventEnvelope]) -> Counter[UUID]:
     """Verified steps per reused knowledge object; unverified steps count nothing."""
     cited: dict[str, set[UUID]] = {}

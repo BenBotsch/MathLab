@@ -266,6 +266,7 @@ def build_app(
         run_ids=events.run_ids,
         symbolic=symbolic,
         numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
+        knowledge=knowledge,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)

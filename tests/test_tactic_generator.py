@@ -362,9 +362,29 @@ def library(
     tmp_path: Path, lean_code: str = SQ_SUM_LE, *, origin_problem: UUID = OTHER_PROBLEM, **kw: Any
 ) -> tuple[TargetLemmas, UUID]:
     """A verified lemma from a run on ``origin_problem``, as seen by a run on ``TWO_SQ``."""
+    store = FileSystemArtifactStore(tmp_path)
+    src = FakeSource()
+    origin_run = uuid4()
+    object_id = stored_lemma(store, src, lean_code, origin_problem, origin_run)
+    found = blind_reuse(src, store, TWO_SQ, run_problem={origin_run: origin_problem}.get, **kw)
+    assert found is not None
+    return found, object_id
+
+
+def stored_lemma(
+    store: FileSystemArtifactStore,
+    src: Any,
+    lean_code: str,
+    origin_problem: UUID,
+    origin_run: UUID,
+    proof_code: str = "by nlinarith [Nat.zero_le (a * b)]",
+) -> UUID:
+    """Archive a verified proof of ``lean_code`` from ``origin_run`` and list it in ``src``.
+
+    ``src`` has the ``add`` of ``FakeSource``.
+    """
     from mathlab.core.target import statement_hash
 
-    store = FileSystemArtifactStore(tmp_path)
     imports = ("Mathlib",)
     target = ConfirmedStatement(
         id=uuid4(),
@@ -393,20 +413,16 @@ def library(
         source=store.put(lean_code.encode(), "text/plain"),
         log=store.put(b"ok", "text/plain"),
         axiom_report=None,
-        proof_code="by nlinarith [Nat.zero_le (a * b)]",
+        proof_code=proof_code,
     )
     ref = store.put(manifest.model_dump_json().encode(), "application/json")
-    src = FakeSource()
-    origin_run = uuid4()
-    object_id = src.add(
+    object_id: UUID = src.add(
         theorem_name(lean_code),
         statement_text(lean_code),
         source_id=origin_run,
         proof_artifact_id=ref,
     )
-    found = blind_reuse(src, store, TWO_SQ, run_problem={origin_run: origin_problem}.get, **kw)
-    assert found is not None
-    return found, object_id
+    return object_id
 
 
 def test_a_found_lemma_is_offered_inlined_and_cited(tmp_path: Path) -> None:

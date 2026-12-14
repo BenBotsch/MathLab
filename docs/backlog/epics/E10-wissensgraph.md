@@ -28,7 +28,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
 | F-10.07 | Positive Memory | `done` | P1 | M3 |
 | F-10.08 | Negative Memory | `done` | P1 | M3 |
-| F-10.09 | Problemübergreifende Wiederverwendung | `blocked` | P0 | M3 |
+| F-10.09 | Problemübergreifende Wiederverwendung | `done` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
@@ -41,7 +41,8 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
 | F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
-| F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `ready` | P0 | M3 |
+| F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
+| F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `todo` | P1 | M3 |
 
 ## Features
 
@@ -149,10 +150,10 @@ Speichert Gegenbeispiele, inkonsistente Voraussetzungen, fehlgeschlagene Methode
 
 ### F-10.09 Problemübergreifende Wiederverwendung
 
-- Status: `blocked` · Priorität: P0 · Meilenstein: M3
+- Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.06, F-07.11
 - Quelle: ARCH §19 (Phase 3, Akzeptanz), §1.1 (Fähigkeit 6); UI §12.2 (Knowledge Reuse)
-- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): reuse verified lemmas across problems` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/test_knowledge_reuse.py` mit Lean-Image `mathlab-lean:latest` (Lean 4.36.0): 4 passed; volle Suite `uv run pytest` gegen PostgreSQL ohne Lean-Image: 1968 passed, 70 übersprungen. Ein erster Volllauf meldete einen Fehlschlag, der sich in zwei weiteren Läufen nicht wiederholte und nicht zugeordnet ist. Umsetzung in `src/mathlab/knowledge_reuse.py`, Tests in `tests/test_knowledge_reuse.py`. Belege: `test_lemma_of_one_problem_is_found_and_applied_to_another` prüft ein Lemma mit Lean, archiviert es, findet es über den Knowledge Agent bei einem zweiten Problem mit Vertrauensebene `VERIFIED` und Herkunft (Ursprungs-Run, Archivmanifest), bettet es mit `inline` als `have` in den neuen Beweis ein und lässt Lean diesen Beweis prüfen. Ein verändertes Archiv wird nicht wiederverwendet. `reuse_counts` zählt nur Schritte, die das Wissensobjekt in `sources` nennen und `proof.step.verified` erhalten haben, `test_only_verified_steps_count_as_reuse`. Stand 2026-12-14: F-10.17 indexiert die Aussagen, F-10.21 lässt den Tactic Generator Lemmata finden, einbetten und zitieren. OD-12 ist mit [ADR-0013](../../decisions/adr-0013-wiederverwendung-blind-rediscovery.md) entschieden (Option B). `knowledge_reuse.blind_reuse` filtert danach Lemmata mit dem Struktur-Fingerprint der Zielaussage oder einer Variante und Lemmata aus Runs desselben oder eines verbundenen Problems. Commit `feat(knowledge): hide the target's solution from reused lemmas in blind rediscovery` auf `develop`. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest`: 2198 passed, 169 übersprungen (kein Lean-Image, kein Docker, kein PostgreSQL). Belege in `tests/test_tactic_generator.py`: `test_blind_rediscovery_hides_a_proof_of_the_target_itself`, `test_blind_rediscovery_hides_lemmas_of_runs_on_the_same_problem`, `test_blind_rediscovery_hides_lemmas_of_runs_on_a_variant`, `test_a_target_the_fingerprint_parser_cannot_read_gets_no_lemmas`, dazu `test_a_found_lemma_is_offered_inlined_and_cited` mit einem allgemeineren Lemma aus einem Run auf einem anderen Problem. Warum `blocked`: `POST /runs` sucht über den Search Agent, der noch keine Lemmata erhält. Die Abnahme im laufenden System braucht F-10.22.
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): reuse verified lemmas across problems` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/test_knowledge_reuse.py` mit Lean-Image `mathlab-lean:latest` (Lean 4.36.0): 4 passed; volle Suite `uv run pytest` gegen PostgreSQL ohne Lean-Image: 1968 passed, 70 übersprungen. Ein erster Volllauf meldete einen Fehlschlag, der sich in zwei weiteren Läufen nicht wiederholte und nicht zugeordnet ist. Umsetzung in `src/mathlab/knowledge_reuse.py`, Tests in `tests/test_knowledge_reuse.py`. Belege: `test_lemma_of_one_problem_is_found_and_applied_to_another` prüft ein Lemma mit Lean, archiviert es, findet es über den Knowledge Agent bei einem zweiten Problem mit Vertrauensebene `VERIFIED` und Herkunft (Ursprungs-Run, Archivmanifest), bettet es mit `inline` als `have` in den neuen Beweis ein und lässt Lean diesen Beweis prüfen. Ein verändertes Archiv wird nicht wiederverwendet. `reuse_counts` zählt nur Schritte, die das Wissensobjekt in `sources` nennen und `proof.step.verified` erhalten haben, `test_only_verified_steps_count_as_reuse`. Stand 2026-12-14: F-10.17 indexiert die Aussagen, F-10.21 lässt den Tactic Generator Lemmata finden, einbetten und zitieren. OD-12 ist mit [ADR-0013](../../decisions/adr-0013-wiederverwendung-blind-rediscovery.md) entschieden (Option B). `knowledge_reuse.blind_reuse` filtert danach Lemmata mit dem Struktur-Fingerprint der Zielaussage oder einer Variante und Lemmata aus Runs desselben oder eines verbundenen Problems. Commit `feat(knowledge): hide the target's solution from reused lemmas in blind rediscovery` auf `develop`. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest`: 2198 passed, 169 übersprungen (kein Lean-Image, kein Docker, kein PostgreSQL). Belege in `tests/test_tactic_generator.py`: `test_blind_rediscovery_hides_a_proof_of_the_target_itself`, `test_blind_rediscovery_hides_lemmas_of_runs_on_the_same_problem`, `test_blind_rediscovery_hides_lemmas_of_runs_on_a_variant`, `test_a_target_the_fingerprint_parser_cannot_read_gets_no_lemmas`, dazu `test_a_found_lemma_is_offered_inlined_and_cited` mit einem allgemeineren Lemma aus einem Run auf einem anderen Problem. Warum `blocked`: `POST /runs` sucht über den Search Agent, der noch keine Lemmata erhält. Die Abnahme im laufenden System braucht F-10.22. Stand 2026-12-14: F-10.22 ist `done`; `test_lean_verifies_a_run_that_reuses_a_lemma[postgres]` in `tests/test_search_knowledge.py` belegt die Abnahme über `POST /runs` mit Lean und PostgreSQL. Status `done`.
 
 Ein Lemma aus einem früheren Run wird bei einem zweiten Problem gefunden und angewendet. Knowledge Reuse zählt nur echte Wiederverwendung im verifizierten Beweis.
 
@@ -306,13 +307,24 @@ Der Tactic Generator findet verifizierte Lemmata aus früheren Runs, bietet sie 
 
 ### F-10.22 Verifizierte Lemmata im Search Agent und in `POST /runs`
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M3
+- Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.21, F-20.14
 - Quelle: ARCH §19 (Phase 3), §11.3; [ADR-0013](../../decisions/adr-0013-wiederverwendung-blind-rediscovery.md). Angelegt am 2026-12-14 bei F-10.09.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): reuse verified lemmas in the search agent of POST /runs` auf `develop`. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy src tests` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest` ohne Lean-Image und PostgreSQL: 2202 passed, 171 übersprungen; `tests/test_search_knowledge.py` mit Lean-Image `mathlab-lean:latest` und PostgreSQL 17 (Wegwerf-Container): 6 passed; `tests/test_knowledge_reuse.py` und `tests/test_tactic_generator.py` mit Lean-Image: 26 passed, 1 übersprungen (Claude CLI). Umsetzung: `SearchAgent` erhält `knowledge` (`TargetLemmas`), sucht die Lemmata einmal pro Agent, nennt sie über `knowledge_reuse.prompt_hint` im Prompt (gemeinsam mit dem Tactic Generator) und bettet ein genanntes Lemma mit `with_lemmas` als `have` am Anfang des vorgeschlagenen Beweises ein; `proof.step.proposed.sources` zitiert es, im sequentiellen und im parallelen Pfad. `prepare_run` reicht `knowledge` nur an den Search Agent, die Golden Suite bleibt ohne Lemmata. `RunLauncher` baut `blind_reuse` aus dem Wissensgraphen, dem Artefaktspeicher, dem Problem eines Runs aus `run.created` und den Varianten aus dem Problemregister; `server.py` übergibt den `PostgresKnowledgeStore`. Belege: `test_lean_verifies_a_run_that_reuses_a_lemma[postgres]` (Lemma `odd_step` aus einem Run auf einem anderen Problem, Lean verifiziert den Induktionsbeweis von g08, `reuse_counts` zählt aus den gespeicherten Ereignissen), `test_a_run_reuses_and_cites_a_lemma_of_another_problem`, `test_a_lemma_of_a_run_on_the_same_problem_is_not_offered` (schlägt ohne den Problemfilter fehl, geprüft), `test_a_lemma_equivalent_to_the_target_is_not_offered`. Gefunden: Golden-Aufgaben erhalten in `POST /runs` bei jedem Start eine neue `problem_id`, der Problemfilter greift dort nicht, erfasst als F-10.23.
 
 `POST /runs` sucht über den Search Agent (ADR-0009), der Taktiken schrittweise vorschlägt und `proof.step.proposed` mit leeren `sources` schreibt. Der Search Agent erhält eine `TargetLemmas` aus `knowledge_reuse.blind_reuse`, nennt die gefundenen Lemmata im Prompt und zitiert ein Lemma, sobald ein Schritt es verwendet. Offen ist, wie ein Lemma in die schrittweise Suche kommt, etwa als `have` am Wurzelknoten. Der Server baut `TargetLemmas` aus dem Wissensgraphen, dem Artefaktspeicher, dem Problem eines Runs aus `run.created` und den Varianten aus dem Problemregister.
 
-- [ ] Ein Run über `POST /runs` findet ein Lemma aus einem Run auf einem anderen Problem, wendet es an, und Lean verifiziert den Beweis (Test mit Lean-Image und PostgreSQL).
-- [ ] `reuse_counts` zählt die Wiederverwendung aus den gespeicherten Ereignissen dieses Runs (Test).
-- [ ] Ein Lemma aus einem Run auf demselben Problem wird nicht angeboten (Test).
+- [x] Ein Run über `POST /runs` findet ein Lemma aus einem Run auf einem anderen Problem, wendet es an, und Lean verifiziert den Beweis (Test mit Lean-Image und PostgreSQL).
+- [x] `reuse_counts` zählt die Wiederverwendung aus den gespeicherten Ereignissen dieses Runs (Test).
+- [x] Ein Lemma aus einem Run auf demselben Problem wird nicht angeboten (Test).
+
+### F-10.23 Stabile Problemidentität für Golden-Aufgaben in `POST /runs`
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.22
+- Quelle: [ADR-0013](../../decisions/adr-0013-wiederverwendung-blind-rediscovery.md); ARCH §19 (Phase 3). Angelegt am 2026-12-14 bei F-10.22.
+- Bearbeiter: offen · Nachweise: offen
+
+`golden_suite.confirm_task` vergibt bei jedem Start einer Golden-Aufgabe über `POST /runs` eine neue `problem_id`. `blind_reuse` erkennt Runs derselben Aufgabe deshalb nicht als dasselbe Problem. Ein nicht äquivalentes Lemma aus einem früheren Run derselben Golden-Aufgabe wird angeboten. Lemmata mit dem Struktur-Fingerprint der Zielaussage filtert der Strukturfilter weiterhin. Zu klären ist, ob die Aufgabe eine feste `problem_id` erhält oder der Filter Runs mit gleichem `statement_hash` einbezieht.
+
+- [ ] Ein Lemma aus einem früheren Run derselben Golden-Aufgabe wird in `POST /runs` nicht angeboten (Test).

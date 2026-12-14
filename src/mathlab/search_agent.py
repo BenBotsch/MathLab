@@ -43,6 +43,12 @@ candidates than either allows. A pause cancels the running round; the candidates
 checked so far are kept, so the resumed round neither loses a written step nor checks a
 candidate again.
 
+With ``knowledge`` (``knowledge_reuse.TargetLemmas`` for the run's target, filtered as ADR-0013
+requires) the agent looks up verified lemmas from earlier runs once and lists them in every
+prompt. A proposal that names one gets the lemma inlined as ``have`` and cites it in
+``proof.step.proposed.sources`` (F-10.22), so ``knowledge_reuse.reuse_counts`` counts it once the
+step is verified.
+
 With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
 ``SearchSession.take_ranked`` (F-08.12); without, the session's strategy does.
 """
@@ -75,8 +81,10 @@ from mathlab.core.event_types import (
     ProofStepProposed,
     ProofStepRejected,
 )
+from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
 from mathlab.failures import classify
+from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
@@ -162,6 +170,8 @@ class _Search:
     last_step: UUID | None = None
     raw: str | None = None
     """Model reply of the proposal being written."""
+    sources: tuple[SourceRef, ...] = ()
+    """Reused knowledge the proposal being written cites (F-10.22)."""
     records_attempt: bool = False
     """True if this task writes the attempt events of the run (F-07.17)."""
     round: dict[int, _Candidate] = field(default_factory=dict)
@@ -195,6 +205,7 @@ class SearchAgent:
         policy: SearchPolicy | None = None,
         estimator: SolvabilityEstimator | None = None,
         fork: ForkState | None = None,
+        knowledge: TargetLemmas | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -227,6 +238,9 @@ class SearchAgent:
         self._goals: dict[UUID, str] = {}
         self._fork = fork
         """Search state of the source run the start task continues from (F-19.11)."""
+        self._knowledge = knowledge
+        self._reusable: tuple[ReusableLemma, ...] | None = None
+        """Verified lemmas found for the target, once looked up."""
 
     @property
     def inference(self) -> InferenceConfig:
@@ -277,7 +291,9 @@ class SearchAgent:
                         stop_reason = "frontier_empty"
                         break
                 await ctx.checkpoint()
-                search.raw, proof, lemmas = await self._ask(search, search.current.goal, task, ctx)
+                search.raw, proof, lemmas, search.sources = await self._ask(
+                    search, search.current.goal, task, ctx
+                )
                 # The proposal is written before the check, as a step still waiting, so the
                 # log keeps it even when the checker fails.
                 session.apply(
@@ -403,10 +419,10 @@ class SearchAgent:
             return candidate.result.model_copy(update={"charged": True})
         if candidate is None:
             await ctx.checkpoint()
-            raw, proof, lemmas = await self._ask(search, current.goal, task, ctx)
+            raw, proof, lemmas, sources = await self._ask(search, current.goal, task, ctx)
             # No await between writing the step and reading its id: candidates run
             # concurrently, but each writes its proposal in one piece.
-            search.raw = raw
+            search.raw, search.sources = raw, sources
             session.apply(
                 current,
                 [Outcome(action_kind=ActionKind.TACTIC, action=proof or "<empty>")],
@@ -573,7 +589,7 @@ class SearchAgent:
                         tactic=payload.action,
                         state_before_fingerprint=fingerprint(self._goals.get(node, "")),
                         raw_response=search.raw or "",
-                        sources=(),
+                        sources=search.sources,
                         library_references=(),
                     ),
                     proof_node_id=node,
@@ -585,10 +601,15 @@ class SearchAgent:
 
     async def _ask(
         self, search: _Search, goal: str, task: AgentTask, ctx: AgentContext
-    ) -> tuple[str, str, tuple[LemmaCandidate, ...]]:
+    ) -> tuple[str, str, tuple[LemmaCandidate, ...], tuple[SourceRef, ...]]:
+        """Model reply, proposal with reused lemmas inlined, new lemmas and cited sources."""
+        reusable = self._reused()
         with ctx.tool(Tool.MODEL_COMPLETE):
             call = await self._model.complete(
-                ModelRequest(prompt=self._prompt(goal, search.feedback), config=self._config),
+                ModelRequest(
+                    prompt=self._prompt(goal, search.feedback) + prompt_hint(reusable),
+                    config=self._config,
+                ),
                 self._ctx(ctx, task),
             )
             tokens = (
@@ -607,10 +628,19 @@ class SearchAgent:
                 output_tokens=call.output_tokens,
                 cost=call.cost,
             )
-        if self._lemmas is None:
-            return call.text, extract_proof(call.text), ()
-        lemmas, rest = split_lemmas(call.text)
-        return call.text, extract_proof(rest), lemmas
+        lemmas: tuple[LemmaCandidate, ...] = ()
+        rest = call.text
+        if self._lemmas is not None:
+            lemmas, rest = split_lemmas(call.text)
+        proof, sources = with_lemmas(extract_proof(rest), reusable)
+        return call.text, proof, lemmas, sources
+
+    def _reused(self) -> tuple[ReusableLemma, ...]:
+        if self._reusable is None:
+            self._reusable = (
+                () if self._knowledge is None else self._knowledge.find(self.target.lean_statement)
+            )
+        return self._reusable
 
     def _prompt(self, goal: str, feedback: str | None) -> str:
         statement = self.target.lean_statement

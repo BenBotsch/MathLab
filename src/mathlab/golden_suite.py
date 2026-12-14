@@ -43,6 +43,7 @@ from mathlab.engines.verification_cache import CachedChecker
 from mathlab.environment import EnvironmentInfo
 from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
+from mathlab.knowledge_reuse import TargetLemmas
 from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
@@ -224,6 +225,7 @@ def prepare_run(
     lemmas: tuple[LemmaTargets, LeanChecker | CachedChecker] | None = None,
     parallel: ParallelConfig | None = None,
     fork: ForkState | None = None,
+    knowledge: TargetLemmas | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
@@ -236,6 +238,8 @@ def prepare_run(
     collects auxiliary lemmas and the Verification Agent checks them with that checker (F-08.14).
     ``parallel`` sets the parallel candidates of the search agent (F-08.16). With ``fork`` the
     search agent continues the source run's search instead of starting afresh (F-19.11).
+    ``knowledge`` gives the search agent verified lemmas of earlier runs to reuse (F-10.22); the
+    tactic generator of the golden suite gets none, so the benchmark stays comparable.
     """
     attempts = AttemptSpec(
         problem_id=target.problem_id,
@@ -287,6 +291,7 @@ def prepare_run(
             clock=clock,
             parallel=parallel or ParallelConfig(),
             fork=fork,
+            knowledge=knowledge,
         )
     start = AgentTask(
         task_id=task_label,

@@ -106,6 +106,7 @@ from mathlab.engines.verification_cache import CachedChecker, Dependencies, Veri
 from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
+from mathlab.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
@@ -120,8 +121,10 @@ from mathlab.problem_targets import (
     registered_statement,
     review_statement,
 )
+from mathlab.problem_variants import ProblemVariantProjection
 from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
 from mathlab.reconstruction import reconstruct_calculation
+from mathlab.retrieval import KnowledgeSource
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -302,6 +305,9 @@ class RunLauncher:
             without a stored version ``profile`` is used.
         symbolic: CAS and SMT engine of the Symbolic Agent; ``None`` runs without it (F-07.20).
         numeric: Engine of the Experimental Agent; ``None`` runs without it (F-07.20).
+        knowledge: Verified results of earlier runs; the search agent reuses their lemmas,
+            filtered for ``BLIND_REDISCOVERY`` as ADR-0013 requires (F-10.22). ``None`` runs
+            without them.
     """
 
     def __init__(
@@ -327,12 +333,14 @@ class RunLauncher:
         ended_runs: int = DEFAULT_ENDED_RUNS,
         symbolic: tuple[SymbolicEngine, SmtEngine] | None = None,
         numeric: SimulationEngine | None = None,
+        knowledge: KnowledgeSource | None = None,
     ) -> None:
         if ended_runs < 0:
             raise ValueError("ended_runs must not be negative")
         self._ended_runs = ended_runs
         self._symbolic = symbolic
         self._numeric = numeric
+        self._knowledge = knowledge
         self._ended: OrderedDict[UUID, None] = OrderedDict()
         """Ended runs whose target and attempt are still held for proposals, oldest first."""
         self._user_quota = user_quota
@@ -386,6 +394,32 @@ class RunLauncher:
                 if created is not None:
                     found[run_id] = RunCreated.model_validate_json(json.dumps(created.payload))
         return [c for c in found.values() if c.started_by == name]
+
+    def _run_problem(self, run_id: UUID) -> UUID | None:
+        """Problem of ``run_id`` from its ``run.created``; ``None`` if unknown."""
+        created = self._created.get(run_id)
+        if created is not None:
+            return created.problem_id
+        if self._history is None:
+            return None
+        event = next((e for e in self._history(run_id) if e.type == "run.created"), None)
+        return None if event is None else UUID(str(event.payload["problem_id"]))
+
+    def _reuse(self, target: ConfirmedStatement) -> TargetLemmas | None:
+        """Lemmas a run on ``target`` may reuse (ADR-0013; F-10.22)."""
+        if self._knowledge is None:
+            return None
+        variants = ProblemVariantProjection()
+        if self._history is not None:
+            for event in self._history(PROBLEM_STREAM_ID):
+                variants.apply(event)
+        return blind_reuse(
+            self._knowledge,
+            self._artifacts,
+            target,
+            run_problem=self._run_problem,
+            variants=variants,
+        )
 
     def _check_user_quota(self, principal: Principal | None, created: RunCreated) -> None:
         """Refuse and audit a start that would exceed the user quota (F-24.10).
@@ -679,6 +713,7 @@ class RunLauncher:
                 lemmas=(self._lemmas, self._lemma_checker),
                 parallel=self._parallel,
                 fork=fork,
+                knowledge=self._reuse(target),
             )
         run = run.model_copy(
             update={
