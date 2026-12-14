@@ -1,4 +1,4 @@
-"""Verified lemmas of earlier runs in the search agent of ``POST /runs`` (F-10.22)."""
+"""Verified lemmas (F-10.22) and Mathlib premises (F-10.24) in the search agent of POST /runs."""
 
 import asyncio
 import os
@@ -11,6 +11,7 @@ import pytest
 from mathlab.api.runs import StartRunRequest
 from mathlab.knowledge_reuse import reuse_counts
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.premise_index import MathlibVersion, Premise, PremiseIndex
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.testing.knowledge import FakeSource, knowledge_object
@@ -186,3 +187,48 @@ def test_lean_verifies_a_run_that_reuses_a_lemma(tmp_path: Path, database: bool)
     events = [e for e in store.events if e.run_id == run_id]
     assert "proof.step.verified" in [e.type for e in events]
     assert reuse_counts(events) == {object_id: 1}
+
+
+PINNED = MathlibVersion(mathlib_rev="c" * 40, toolchain="leanprover/lean4:v4.36.0")
+SUM_STEP = Premise(
+    name="Finset.sum_Icc_succ_top",
+    module="Mathlib.Algebra.BigOperators.Intervals",
+    type="a ≤ b + 1 → ∑ k ∈ Finset.Icc a (b + 1), f k = ...",
+    dependencies=("Finset.sum", "Finset.Icc", "HAdd.hAdd", "LE.le"),
+    version=PINNED,
+)
+UNRELATED = Premise(
+    name="Real.sqrt_nonneg",
+    module="Mathlib.Analysis.SpecialFunctions.Pow.NNRpow",
+    type="0 ≤ √x",
+    dependencies=("Real.sqrt", "LE.le"),
+    version=PINNED,
+)
+
+
+def test_a_run_lists_mathlib_premises_with_their_reference(tmp_path: Path) -> None:
+    index = PremiseIndex(PINNED, [SUM_STEP, UNRELATED])
+    model = Recording("by rw [Finset.sum_Icc_succ_top]; omega")
+    _, _, runs, _, _ = system(tmp_path, model=model, premises=lambda: index)
+    start(runs)
+    assert SUM_STEP.reference in model.prompts[0]
+    assert SUM_STEP.reference.startswith(f"Mathlib@{'c' * 40}/Mathlib.")
+
+
+def test_a_hallucinated_premise_is_named_in_the_next_prompt(tmp_path: Path) -> None:
+    index = PremiseIndex(PINNED, [SUM_STEP, UNRELATED])
+    model = Recording("by rw [Finset.sum_Icc_odd_square]; sorry")
+    _, _, runs, _, _ = system(tmp_path, model=model, premises=lambda: index)
+    start(runs, calls=2)
+    assert len(model.prompts) >= 2
+    assert (
+        "Not a Mathlib theorem of the pinned version: Finset.sum_Icc_odd_square"
+        in (model.prompts[1])
+    )
+
+
+def test_a_run_started_while_the_index_builds_has_no_premises(tmp_path: Path) -> None:
+    model = Recording("by rw [Finset.sum_Icc_odd_square]; sorry")
+    _, _, runs, _, _ = system(tmp_path, model=model, premises=lambda: None)
+    start(runs, calls=2)
+    assert all("Mathlib@" not in p and "Not a Mathlib theorem" not in p for p in model.prompts)

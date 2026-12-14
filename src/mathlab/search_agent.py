@@ -49,6 +49,11 @@ prompt. A proposal that names one gets the lemma inlined as ``have`` and cites i
 ``proof.step.proposed.sources`` (F-10.22), so ``knowledge_reuse.reuse_counts`` counts it once the
 step is verified.
 
+With ``premises`` (the ``premise_index.PremiseIndex`` of the pinned Mathlib) every prompt lists
+the Mathlib theorems the index finds for the current goal, each with its exact reference. When a
+proposal fails, the feedback also names the qualified theorem names it used that are no Mathlib
+theorem of this version, so a hallucinated lemma is called out (F-10.24, ARCH §21).
+
 With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
 ``SearchSession.take_ranked`` (F-08.12); without, the session's strategy does.
 """
@@ -56,7 +61,7 @@ With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
 import functools
 import random
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -90,6 +95,7 @@ from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
+from mathlab.premise_index import PremiseIndex, premise_hint, unknown_names
 from mathlab.proof_state import ActionKind
 from mathlab.run_fork import ForkState
 from mathlab.search_budget import SearchBudgetController, Usage
@@ -115,6 +121,8 @@ from mathlab.tracing import bound_span_attributes
 VERSION = "0.1.0"
 STRATEGY = "proof-search"
 """Strategy of the attempt the agent records (F-07.17)."""
+PREMISE_COUNT = 8
+"""Mathlib premises listed per prompt (F-10.24)."""
 LEMMA_HINT = (
     "\nYou may state reusable auxiliary lemmas before the proof, each as its own "
     "`theorem name ... := by ...` block starting a line. They are checked separately; the "
@@ -206,6 +214,7 @@ class SearchAgent:
         estimator: SolvabilityEstimator | None = None,
         fork: ForkState | None = None,
         knowledge: TargetLemmas | None = None,
+        premises: PremiseIndex | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -241,6 +250,7 @@ class SearchAgent:
         self._knowledge = knowledge
         self._reusable: tuple[ReusableLemma, ...] | None = None
         """Verified lemmas found for the target, once looked up."""
+        self._premises = premises
 
     @property
     def inference(self) -> InferenceConfig:
@@ -332,7 +342,7 @@ class SearchAgent:
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
-            search.feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            search.feedback = self._feedback(response.messages, proof)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
@@ -452,7 +462,7 @@ class SearchAgent:
         ok = accepted(response)
         feedback = None
         if not ok:
-            feedback = "\n".join(response.messages) or "the checker rejected the proof"
+            feedback = self._feedback(response.messages, candidate.proof)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
@@ -607,7 +617,9 @@ class SearchAgent:
         with ctx.tool(Tool.MODEL_COMPLETE):
             call = await self._model.complete(
                 ModelRequest(
-                    prompt=self._prompt(goal, search.feedback) + prompt_hint(reusable),
+                    prompt=self._prompt(goal, search.feedback)
+                    + prompt_hint(reusable)
+                    + self._premise_hint(goal),
                     config=self._config,
                 ),
                 self._ctx(ctx, task),
@@ -634,6 +646,20 @@ class SearchAgent:
             lemmas, rest = split_lemmas(call.text)
         proof, sources = with_lemmas(extract_proof(rest), reusable)
         return call.text, proof, lemmas, sources
+
+    def _premise_hint(self, goal: str) -> str:
+        if self._premises is None:
+            return ""
+        return premise_hint(self._premises.search(goal, PREMISE_COUNT))
+
+    def _feedback(self, messages: Sequence[str], proof: str) -> str:
+        """Checker messages of a failed ``proof``, plus the names no Mathlib theorem carries."""
+        feedback = "\n".join(messages) or "the checker rejected the proof"
+        if self._premises is not None:
+            unknown = unknown_names(proof, self._premises)
+            if unknown:
+                feedback += "\nNot a Mathlib theorem of the pinned version: " + ", ".join(unknown)
+        return feedback
 
     def _reused(self) -> tuple[ReusableLemma, ...]:
         if self._reusable is None:

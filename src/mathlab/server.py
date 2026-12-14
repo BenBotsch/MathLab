@@ -16,6 +16,12 @@ Configuration:
   check proposals (F-14.27); starting any other run then answers with an
   ``EngineUnavailableError`` before any event is written.
 
+Mathlib premises (F-10.24): with ``MATHLAB_PREMISES=on`` the server reads the premise index of
+the pinned Mathlib from ``<data dir>/premises`` or, if it is missing or of another version, exports
+it from the Lean image in the background (``premise_index.build_in_background``, about 20 minutes).
+Runs started before it is ready run without premises. Off by default, because the export needs
+the Lean image and takes long.
+
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
 Verification cache (F-04.17, F-04.18): checks of proposals, of the proof search and its lemmas and
@@ -70,6 +76,12 @@ from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
+from mathlab.premise_index import (
+    PremiseSource,
+    build_in_background,
+    export_premises,
+    pinned_version,
+)
 from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive
@@ -100,6 +112,7 @@ SMT_IMAGE_ENV = "MATHLAB_SMT_IMAGE"
 NUMERIC_IMAGE_ENV = "MATHLAB_NUMERIC_IMAGE"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
+PREMISES_ENV = "MATHLAB_PREMISES"
 USER_MAX_COST_ENV = "MATHLAB_USER_MAX_COST"
 USER_MAX_TOKENS_ENV = "MATHLAB_USER_MAX_TOKENS"
 USER_MAX_RUNTIME_ENV = "MATHLAB_USER_MAX_RUNTIME_SECONDS"
@@ -132,6 +145,8 @@ class ServerConfig(BaseModel):
     masked_secrets: frozenset[str] = Field(default=frozenset(), repr=False)
     """Secret values of the environment, masked in every exported text."""
     user_quota: UserQuota | None = None
+    premise_dir: Path | None = None
+    """Directory of the Mathlib premise index (F-10.24); ``None`` runs without premises."""
     """What each person may reserve over all their runs (F-24.11); ``None`` is unlimited."""
 
     @classmethod
@@ -159,7 +174,20 @@ class ServerConfig(BaseModel):
             langfuse=LangfuseConfig.from_env(env),
             masked_secrets=secret_values(env),
             user_quota=user_quota_from_env(env),
+            premise_dir=premise_dir_from_env(env),
         )
+
+
+def premise_dir_from_env(env: Mapping[str, str]) -> Path | None:
+    """``<data dir>/premises`` if ``MATHLAB_PREMISES`` is ``on``, else ``None`` (F-10.24).
+
+    Raises:
+        ValueError: If the value is neither ``on``, ``off`` nor empty.
+    """
+    value = env.get(PREMISES_ENV, "").strip().lower()
+    if value not in ("", "on", "off"):
+        raise ValueError(f"{PREMISES_ENV} must be on or off, got {value!r}")
+    return data_dir(env) / "premises" if value == "on" else None
 
 
 def user_quota_from_env(env: Mapping[str, str]) -> UserQuota | None:
@@ -267,6 +295,7 @@ def build_app(
         symbolic=symbolic,
         numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
         knowledge=knowledge,
+        premises=premise_source(config),
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
@@ -277,6 +306,17 @@ def build_app(
         archive = SpanArchive(config.spans_path)
         add_span_exporter(archive)
     return create_app(read, bus, commands, runs, span_archive=archive)
+
+
+def premise_source(config: ServerConfig) -> PremiseSource | None:
+    """The premise index, built in the background from the Lean image (F-10.24)."""
+    if config.premise_dir is None:
+        return None
+    return build_in_background(
+        config.premise_dir,
+        pinned_version(),
+        lambda version: export_premises(config.lean_image, version),
+    )
 
 
 DEFAULT_PROFILE = "default"

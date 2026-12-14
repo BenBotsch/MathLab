@@ -42,6 +42,16 @@ URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
 
 
+def test_the_premise_index_is_off_unless_switched_on() -> None:
+    env = {"MATHLAB_DATABASE_URL": "postgresql://db", "MATHLAB_DATA_DIR": "E:/data"}
+    assert ServerConfig.from_env(env).premise_dir is None
+    assert ServerConfig.from_env({**env, "MATHLAB_PREMISES": "off"}).premise_dir is None
+    on = ServerConfig.from_env({**env, "MATHLAB_PREMISES": "on"})
+    assert on.premise_dir == Path("E:/data") / "premises"
+    with pytest.raises(ValueError, match="MATHLAB_PREMISES"):
+        ServerConfig.from_env({**env, "MATHLAB_PREMISES": "yes"})
+
+
 def test_config_reads_the_environment() -> None:
     config = ServerConfig.from_env(
         {"MATHLAB_DATABASE_URL": "postgresql://db", "MATHLAB_DATA_DIR": "E:/data"}

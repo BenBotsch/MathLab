@@ -1,7 +1,9 @@
-"""Premise index of the pinned Mathlib (F-10.10)."""
+"""Premise index of the pinned Mathlib (F-10.10) and its use in prompts (F-10.24)."""
 
 import json
 import os
+import threading
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -11,9 +13,12 @@ from mathlab.premise_index import (
     MathlibVersion,
     Premise,
     PremiseIndex,
+    build_in_background,
     export_premises,
     load_or_build,
     pinned_version,
+    premise_hint,
+    unknown_names,
 )
 
 LEAN_IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
@@ -96,6 +101,59 @@ def test_an_unreadable_index_is_rebuilt(tmp_path: Path) -> None:
     (tmp_path / INDEX_NAME).write_text("not json\n", encoding="utf-8")
     index = load_or_build(tmp_path, NEW, lambda v: PREMISES)
     assert len(index) == len(PREMISES)
+
+
+def test_the_hint_lists_each_premise_with_its_reference() -> None:
+    hits = PremiseIndex(NEW, PREMISES).search("Finset.sum Finset.range", 2)
+    hint = premise_hint(hits)
+    for hit in hits:
+        assert f"{hit.name} : {hit.type}" in hint
+        assert hit.reference in hint
+    assert premise_hint([]) == ""
+
+
+def test_a_hallucinated_name_is_reported_as_no_mathlib_theorem() -> None:
+    index = PremiseIndex(NEW, PREMISES)
+    proof = (
+        "by rw [Finset.sum_range_succ, Finset.sum_range_bogus]\n"
+        "  simp [Nat.add_comm, Nat.add_bogus, Finset.sum_range_bogus, h.le, Foo.bar]"
+    )
+    # Known names, local projections and unknown namespaces are not reported; repeats once.
+    assert unknown_names(proof, index) == ("Finset.sum_range_bogus", "Nat.add_bogus")
+    assert unknown_names("by simp [Nat.add_comm]", index) == ()
+
+
+def test_the_background_build_answers_once_the_index_is_ready(tmp_path: Path) -> None:
+    release = threading.Event()
+    done = threading.Event()
+
+    def build(version: MathlibVersion) -> Iterable[Premise]:
+        release.wait(10)
+        return PREMISES
+
+    source = build_in_background(tmp_path, NEW, build)
+    assert source() is None
+    release.set()
+    for _ in range(200):
+        if source() is not None:
+            break
+        done.wait(0.05)
+    index = source()
+    assert index is not None and index.get("Nat.add_comm") is not None
+    assert (tmp_path / INDEX_NAME).exists()
+
+
+def test_a_failed_background_build_leaves_runs_without_premises(tmp_path: Path) -> None:
+    finished = threading.Event()
+
+    def build(version: MathlibVersion) -> Iterable[Premise]:
+        finished.set()
+        raise RuntimeError("lean image missing")
+
+    source = build_in_background(tmp_path, NEW, build)
+    assert finished.wait(10)
+    finished.wait(0.2)
+    assert source() is None
 
 
 def test_the_pinned_version_comes_from_the_lean_project() -> None:

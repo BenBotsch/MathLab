@@ -9,12 +9,17 @@ The index is exported from the Lean image (``export_premises``) and stored as on
 the first line is the ``MathlibVersion`` it was built from, every further line one ``Premise``.
 ``load_or_build`` rebuilds it when the pinned version differs from the stored one, so a Mathlib
 or toolchain change never serves premises of another version.
+
+The proof agents use it through ``premise_hint`` (premises for a goal, with reference, in the
+prompt) and ``unknown_names`` (names of a failed proposal that are no Mathlib theorem of this
+version, F-10.24). ``build_in_background`` lets the server start while the export runs.
 """
 
 import json
 import logging
 import re
 import tempfile
+import threading
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -30,9 +35,13 @@ __all__ = [
     "Premise",
     "PremiseExportError",
     "PremiseIndex",
+    "PremiseSource",
+    "build_in_background",
     "export_premises",
     "load_or_build",
     "pinned_version",
+    "premise_hint",
+    "unknown_names",
 ]
 
 log = logging.getLogger(__name__)
@@ -146,6 +155,7 @@ class PremiseIndex:
         self.version = version
         self._premises: dict[str, Premise] = {}
         self._by_constant: dict[str, set[str]] = {}
+        self._namespaces: frozenset[str] | None = None
         for premise in premises:
             if premise.version != version:
                 raise ValueError(f"{premise.name} belongs to another version than the index")
@@ -155,6 +165,16 @@ class PremiseIndex:
 
     def __len__(self) -> int:
         return len(self._premises)
+
+    def namespaces(self) -> frozenset[str]:
+        """Every namespace prefix of an indexed name, e.g. ``Finset`` and ``Nat.Prime``."""
+        if self._namespaces is None:
+            self._namespaces = frozenset(
+                name.rsplit(".", i)[0]
+                for name in self._premises
+                for i in range(1, name.count(".") + 1)
+            )
+        return self._namespaces
 
     def get(self, name: str) -> Premise | None:
         """The premise ``name``; ``None`` if this Mathlib version has no such theorem."""
@@ -266,3 +286,61 @@ def export_premises(
                 for line in lines
                 if line.strip()
             ]
+
+
+PremiseSource = Callable[[], "PremiseIndex | None"]
+"""The premise index once available; ``None`` while it is still being built or failed."""
+
+_QUALIFIED = re.compile(r"(?<![\w.'])(?:[A-Z][\w']*\.)+[A-Za-z_][\w']*")
+
+
+def premise_hint(premises: Iterable[Premise]) -> str:
+    """Prompt text listing ``premises`` with their exact references; empty without any."""
+    lines = [f"- {p.name} : {p.type}\n  ({p.reference})" for p in premises]
+    if not lines:
+        return ""
+    return (
+        "\n\nMathlib theorems of the pinned version that may help, with their references:\n"
+        + "\n".join(lines)
+        + "\nUse only theorems that exist in this Mathlib version.\n"
+    )
+
+
+def unknown_names(proof: str, index: PremiseIndex) -> tuple[str, ...]:
+    """Qualified theorem names in ``proof`` that are not in ``index``, in order of appearance.
+
+    Only names of a namespace the index knows count (``Nat.foo``, ``Finset.bar``), so tactic
+    keywords and local names are left out. The index holds the Mathlib theorems only: a name of
+    the Lean core is reported too, as not being a Mathlib theorem of this version.
+    """
+    namespaces = index.namespaces()
+    found: list[str] = []
+    for name in _QUALIFIED.findall(proof):
+        if name in found or index.get(name) is not None:
+            continue
+        if name.rsplit(".", 1)[0] in namespaces:
+            found.append(name)
+    return tuple(found)
+
+
+def build_in_background(
+    directory: Path,
+    version: MathlibVersion,
+    build: Callable[[MathlibVersion], Iterable[Premise]],
+) -> PremiseSource:
+    """Start ``load_or_build`` in a daemon thread; the result answers ``None`` until it is done.
+
+    A failed build is logged and leaves the source at ``None``, so runs start without premises.
+    """
+    ready: list[PremiseIndex] = []
+
+    def work() -> None:
+        try:
+            ready.append(load_or_build(directory, version, build))
+        except Exception:
+            log.exception("premise index unavailable, runs start without Mathlib premises")
+        else:
+            log.info("premise index ready: %d Mathlib theorems", len(ready[0]))
+
+    threading.Thread(target=work, name="premise-index", daemon=True).start()
+    return lambda: ready[0] if ready else None

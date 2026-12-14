@@ -43,7 +43,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
-| F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `todo` | P1 | M3 |
+| F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
 
 ## Features
 
@@ -332,12 +332,12 @@ Der Tactic Generator findet verifizierte Lemmata aus früheren Runs, bietet sie 
 
 ### F-10.24 Mathlib-Premissen im Prompt der Beweisagenten
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.10
 - Quelle: ARCH §11.3, §21 (halluzinierte Lemmata). Angelegt am 2026-12-14 bei F-10.10.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): list Mathlib premises in the prompts of the search agent` auf `develop`. Am 2026-12-15 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy src tests` mit den 13 bestehenden Fehlern in `tests/test_reference_simulation.py` und `tests/test_simulation.py`; volle Suite `uv run pytest` ohne Lean-Image und ohne Datenbank: 2219 passed, 172 übersprungen. Umsetzung: `premise_index.premise_hint` listet Premissen mit Typ und Referenz `Mathlib@<rev>/<modul>:<name>`, `unknown_names` findet qualifizierte Namen eines Vorschlags, die kein Mathlib-Satz der Version sind, `build_in_background` baut den Index mit `load_or_build` in einem Hintergrund-Thread. Der Search Agent (`premises`) nennt pro Prompt bis zu acht Premissen zum aktuellen Ziel und hängt bei einem abgelehnten Vorschlag die unbekannten Namen an die Rückmeldung für den nächsten Prompt. `RunLauncher` übergibt jedem Run den beim Start verfügbaren Index, der Server baut ihn bei `MATHLAB_PREMISES=on` unter `<data dir>/premises`. Belege: `tests/test_search_knowledge.py::test_a_run_lists_mathlib_premises_with_their_reference`, `::test_a_hallucinated_premise_is_named_in_the_next_prompt`, `::test_a_run_started_while_the_index_builds_has_no_premises`; `tests/test_premise_index.py::test_a_hallucinated_name_is_reported_as_no_mathlib_theorem`, `::test_the_hint_lists_each_premise_with_its_reference` und die beiden Tests zum Hintergrundbau; `tests/test_server.py::test_the_premise_index_is_off_unless_switched_on`. Entscheidung zur offenen Frage: Der Index liegt im Datenordner und wird beim ersten Serverstart mit `MATHLAB_PREMISES=on` exportiert, nicht beim Bau des Lean-Images. So bleibt der Image-Bau unverändert, und ein Versionswechsel baut den Index über `load_or_build` neu. Standardmäßig aus, weil der Export das Lean-Image braucht und knapp 20 Minuten dauert. Runs, die vorher starten, laufen ohne Premissen. Annahmen: Der Index enthält nur Mathlib-Sätze, ein Name aus dem Lean-Kern (etwa `Nat.add_comm`) wird deshalb ebenfalls als „kein Mathlib-Satz der gepinnten Version“ gemeldet; die Meldung erscheint nur nach einer Ablehnung durch den Prüfer. Der Tactic Generator der Golden Suite erhält wie bei F-10.22 keine Premissen, damit der Benchmark vergleichbar bleibt. Mathlib-Sätze gelten in `BLIND_REDISCOVERY` nicht als Referenzlösung, weil der Prüfer Mathlib ohnehin importiert.
 
 F-10.10 baut den Premise-Index der gepinnten Mathlib, aber weder die Retrieval-Pipeline noch der Search Agent oder der Tactic Generator fragen ihn ab. Der Server baut den Index beim Start mit `load_or_build` (Export knapp 20 Minuten) oder liest ihn, und die Beweisagenten nennen passende Premissen mit Referenz im Prompt. Offen ist, wo der Index liegt und ob der Export beim Bau des Lean-Images entsteht.
 
-- [ ] Ein Run über `POST /runs` erhält passende Mathlib-Premissen mit Referenz im Prompt (Test).
-- [ ] Ein vom Modell genannter Name außerhalb des Index wird als nicht existierende Premisse erkannt (Test).
+- [x] Ein Run über `POST /runs` erhält passende Mathlib-Premissen mit Referenz im Prompt (Test).
+- [x] Ein vom Modell genannter Name außerhalb des Index wird als nicht existierende Premisse erkannt (Test).

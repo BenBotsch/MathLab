@@ -48,6 +48,7 @@ from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
+from mathlab.premise_index import PremiseIndex
 from mathlab.run_fork import ForkState
 from mathlab.search_agent import SearchAgent, SearchTarget
 from mathlab.search_budget import SearchBudgetController
@@ -226,6 +227,7 @@ def prepare_run(
     parallel: ParallelConfig | None = None,
     fork: ForkState | None = None,
     knowledge: TargetLemmas | None = None,
+    premises: PremiseIndex | None = None,
 ) -> tuple[Run, dict[str, Agent], AgentTask]:
     """Run, agents and start task of one attempt on ``target`` in ``BLIND_REDISCOVERY``.
 
@@ -239,7 +241,9 @@ def prepare_run(
     ``parallel`` sets the parallel candidates of the search agent (F-08.16). With ``fork`` the
     search agent continues the source run's search instead of starting afresh (F-19.11).
     ``knowledge`` gives the search agent verified lemmas of earlier runs to reuse (F-10.22); the
-    tactic generator of the golden suite gets none, so the benchmark stays comparable.
+    tactic generator of the golden suite gets none, so the benchmark stays comparable. The same
+    holds for ``premises``, the Mathlib premise index the search agent lists in its prompts
+    (F-10.24).
     """
     attempts = AttemptSpec(
         problem_id=target.problem_id,
@@ -292,6 +296,7 @@ def prepare_run(
             parallel=parallel or ParallelConfig(),
             fork=fork,
             knowledge=knowledge,
+            premises=premises,
         )
     start = AgentTask(
         task_id=task_label,

@@ -111,6 +111,7 @@ from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
+from mathlab.premise_index import PremiseSource
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
 from mathlab.problem_targets import (
     NotATargetError,
@@ -308,6 +309,9 @@ class RunLauncher:
         knowledge: Verified results of earlier runs; the search agent reuses their lemmas,
             filtered for ``BLIND_REDISCOVERY`` as ADR-0013 requires (F-10.22). ``None`` runs
             without them.
+        premises: Source of the Mathlib premise index; each run takes the index available at
+            its start, the search agent lists fitting premises in its prompts (F-10.24).
+            ``None``, or a source still building, runs without them.
     """
 
     def __init__(
@@ -334,6 +338,7 @@ class RunLauncher:
         symbolic: tuple[SymbolicEngine, SmtEngine] | None = None,
         numeric: SimulationEngine | None = None,
         knowledge: KnowledgeSource | None = None,
+        premises: PremiseSource | None = None,
     ) -> None:
         if ended_runs < 0:
             raise ValueError("ended_runs must not be negative")
@@ -341,6 +346,7 @@ class RunLauncher:
         self._symbolic = symbolic
         self._numeric = numeric
         self._knowledge = knowledge
+        self._premises = premises
         self._ended: OrderedDict[UUID, None] = OrderedDict()
         """Ended runs whose target and attempt are still held for proposals, oldest first."""
         self._user_quota = user_quota
@@ -725,6 +731,7 @@ class RunLauncher:
                 parallel=self._parallel,
                 fork=fork,
                 knowledge=self._reuse(target),
+                premises=None if self._premises is None else self._premises(),
             )
         run = run.model_copy(
             update={
