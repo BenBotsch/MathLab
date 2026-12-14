@@ -142,13 +142,13 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 
 | Kriterium | Nachweis durch |
 | --- | --- |
-| Ein nachgewiesenes Lemma wird bei einem zweiten Problem wiedergefunden und mit dokumentierter Provenienz erfolgreich angewendet. | F-10.06, F-10.09, F-10.21 |
+| Ein nachgewiesenes Lemma wird bei einem zweiten Problem wiedergefunden und mit dokumentierter Provenienz erfolgreich angewendet. | F-10.06, F-10.09, F-10.21, F-10.22 |
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | keine |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
-| [E10](epics/E10-wissensgraph.md) | F-10.06, F-10.09, F-10.21 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19 | keine |
+| [E10](epics/E10-wissensgraph.md) | F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19 | keine |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13 | keine |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |

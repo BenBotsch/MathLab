@@ -161,6 +161,29 @@ class Leak(BaseModel):
     reason: str
 
 
+def related_problems(
+    problem_id: UUID | None,
+    structure_fingerprint: str | None,
+    variants: ProblemVariantProjection,
+) -> tuple[set[UUID], set[str]]:
+    """Problems and structure fingerprints reachable from a problem through recorded variants.
+
+    The result includes ``problem_id`` and ``structure_fingerprint`` themselves. Knowledge reuse
+    in ``BLIND_REDISCOVERY`` excludes the same set (ADR-0013).
+    """
+    problems = set() if problem_id is None else {problem_id}
+    prints = set() if structure_fingerprint is None else {structure_fingerprint}
+    if problem_id is not None:
+        prints |= {
+            v.structure_fingerprint
+            for v in variants.variants_of(problem_id)
+            if v.structure_fingerprint is not None
+        }
+    for fp in list(prints):
+        problems |= {v.problem_id for v in variants.with_structure(fp)}
+    return problems, prints
+
+
 def find_leaks(
     split: DatasetSplit,
     items: Sequence[SplitItem],
@@ -178,18 +201,7 @@ def find_leaks(
     projection = variants or ProblemVariantProjection()
 
     def related(item: SplitItem) -> tuple[set[UUID], set[str]]:
-        """Problems and structure fingerprints reachable through recorded variants."""
-        problems = set() if item.problem_id is None else {item.problem_id}
-        prints = set() if item.structure_fingerprint is None else {item.structure_fingerprint}
-        if item.problem_id is not None:
-            prints |= {
-                v.structure_fingerprint
-                for v in projection.variants_of(item.problem_id)
-                if v.structure_fingerprint is not None
-            }
-        for fp in list(prints):
-            problems |= {v.problem_id for v in projection.with_structure(fp)}
-        return problems, prints
+        return related_problems(item.problem_id, item.structure_fingerprint, projection)
 
     leaks = []
     for test_id in split.test:
@@ -218,6 +230,7 @@ __all__ = [
     "SplitItem",
     "SplitStrategy",
     "find_leaks",
+    "related_problems",
     "split_by_family",
     "split_by_time",
 ]

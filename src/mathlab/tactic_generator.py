@@ -26,11 +26,12 @@ the goal. Every proposal and rejection carries that node in the envelope, so the
 of the run shows the node and the Verification Agent's ``proof.step.verified`` marks it
 ``VERIFIED`` (F-08.13).
 
-With ``knowledge`` (knowledge graph and artifact store) the generator looks up verified lemmas
-for the target once per task (F-10.21, F-10.09). The prompt lists them as available; a proposed
-proof that names one gets the lemma inlined as ``have`` and cites it in
-``proof.step.proposed.sources``, so ``knowledge_reuse.reuse_counts`` counts the reuse once the
-checker verified the step. Lean checks the inlined lemma again inside the new proof.
+With ``knowledge`` (``knowledge_reuse.TargetLemmas``, already filtered for the run's target as
+ADR-0013 requires) the generator looks up verified lemmas once per task (F-10.21, F-10.09).
+The prompt lists them as available; a proposed proof that names one gets the lemma inlined as
+``have`` and cites it in ``proof.step.proposed.sources``, so ``knowledge_reuse.reuse_counts``
+counts the reuse once the checker verified the step. Lean checks the inlined lemma again inside
+the new proof.
 
 With ``attempts`` the generator writes ``proof.attempt.started`` before its first proposal and
 ``proof.attempt.finished`` when the task ends, both with the task's ``attempt_id`` (F-07.17).
@@ -50,13 +51,11 @@ from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofS
 from mathlab.core.run import WorkflowStep
 from mathlab.engines.obligations import ObligationKind
 from mathlab.failures import classify
-from mathlab.knowledge_reuse import ReusableLemma, find_reusable, with_lemmas
+from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.repair import Response, decide
-from mathlab.retrieval import KnowledgeSource
-from mathlab.storage.artifacts import ArtifactStore
 from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
@@ -148,7 +147,7 @@ class TacticGenerator:
         attempts: AttemptSpec | None = None,
         system_prompt: str = SYSTEM_PROMPT,
         prompt_version: str = PROMPT_VERSION,
-        knowledge: tuple[KnowledgeSource, ArtifactStore] | None = None,
+        knowledge: TargetLemmas | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -200,9 +199,7 @@ class TacticGenerator:
         node = progress.node
         if progress.lemmas is None:
             progress.lemmas = (
-                ()
-                if self._knowledge is None
-                else find_reusable(*self._knowledge, data.lean_statement)
+                () if self._knowledge is None else self._knowledge.find(data.lean_statement)
             )
         lemmas = progress.lemmas
         if self._attempts is not None:

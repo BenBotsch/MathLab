@@ -15,7 +15,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `decided` ([ADR-0012](adr-0012-embedding-retrieval.md)) | F-10.06 |
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
-| OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `open` | F-10.09 |
+| OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `decided` ([ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md)) | F-10.09 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -126,7 +126,7 @@ Bei A sind die Lizenzen (MLflow und DVC unter Apache 2.0) und die Images in das 
 
 ## OD-12 Wissen aus früheren Runs in `BLIND_REDISCOVERY`
 
-Offen. Erfasst 2026-12-14 bei F-10.09.
+Entschieden am 2026-12-14 für Option B, siehe [ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md). Erfasst 2026-12-14 bei F-10.09.
 
 Seit F-10.21 kann der Tactic Generator verifizierte Lemmata aus dem Wissensgraphen finden, dem Modell anbieten und in den Beweis einbetten. Alle Runs, die `POST /runs` und die Golden Suite starten, laufen in `BLIND_REDISCOVERY`. In diesem Modus bleiben Referenzbeweis und bekannte Lösung verborgen (ARCH Tabelle der Betriebsmodi, [glossary.md](../glossary.md)). Der Wissensgraph enthält aber auch Ergebnisse früherer Runs desselben Problems oder einer äquivalenten Aussage. Die Suche findet eine alpha-äquivalente Aussage exakt, der Generator würde dann die eigene Lösung eines früheren Runs als Lemma anbieten. Die Abnahme von F-10.09 im laufenden System verlangt dagegen, dass ein Lemma aus einem früheren Run bei einem zweiten Problem angewendet wird.
 

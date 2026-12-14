@@ -17,6 +17,12 @@ as proof artifact (F-10.03). A later run on another problem finds it with the Kn
 target; ``with_lemmas`` does steps 2 and 3 for a proposed proof, for exactly the lemmas the proof
 names. The Tactic Generator uses both (F-10.21).
 
+In ``BLIND_REDISCOVERY`` the known solution stays hidden. ``blind_reuse`` binds the lookup to one
+target and drops every lemma that could reveal it (ADR-0013): a lemma whose statement has the
+structure fingerprint of the target or of a recorded variant (F-03.07, F-03.08), and a lemma
+from a run on the same problem or on a variant. A statement the fingerprint parser cannot read
+is dropped, because its equivalence cannot be ruled out; a target it cannot read gets no lemmas.
+
 ``reuse_counts`` counts a reuse only when the step that names the lemma was verified by the
 checker (``proof.step.verified``). A proposal, an accepted step or a rejected step counts
 nothing (UI §12.2: only real reuse).
@@ -25,7 +31,8 @@ nothing (UI §12.2: only real reuse).
 import logging
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -34,10 +41,14 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
+from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
+from mathlab.fingerprint import fingerprint, parse_term
 from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.knowledge_ingest import statement_text
+from mathlab.leakage import related_problems
+from mathlab.problem_variants import ProblemVariantProjection
 from mathlab.retrieval import KnowledgeSource
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 
@@ -160,6 +171,66 @@ def with_lemmas(proof: str, lemmas: Sequence[ReusableLemma]) -> tuple[str, tuple
     rest = proof[2:].lstrip(" ")
     body = rest if rest.startswith("\n") else f"\n  {rest}"
     return f"by{haves}{body}", tuple(source_ref(lemma) for lemma in used)
+
+
+def structure_of(lean_code: str) -> str:
+    """Structure fingerprint of a theorem header (F-03.07).
+
+    Raises:
+        ValueError: If ``lean_code`` is no theorem header the fingerprint parser reads.
+    """
+    return fingerprint(parse_term(statement_text(lean_code))).structure
+
+
+@dataclass(frozen=True)
+class TargetLemmas:
+    """Verified lemmas a run on one target may reuse without seeing its solution (ADR-0013)."""
+
+    source: KnowledgeSource
+    artifacts: ArtifactStore
+    problems: frozenset[UUID]
+    """The target's problem and the problems linked to it by variants."""
+    structures: frozenset[str]
+    """Structure fingerprints of the target and of its variants."""
+    run_problem: Callable[[UUID], UUID | None]
+    """Problem of a run; ``None`` if the origin is no known run, e.g. an import."""
+
+    def allows(self, lemma: ReusableLemma) -> bool:
+        """Whether ``lemma`` neither states the target nor comes from a run on a related problem."""
+        if self.run_problem(lemma.origin_source_id) in self.problems:
+            return False
+        try:
+            return structure_of(lemma.statement) not in self.structures
+        except ValueError:
+            return False
+
+    def find(self, lean_statement: str) -> tuple[ReusableLemma, ...]:
+        """``find_reusable`` for ``lean_statement`` without the lemmas ``allows`` rejects."""
+        found = find_reusable(self.source, self.artifacts, lean_statement)
+        return tuple(lemma for lemma in found if self.allows(lemma))
+
+
+def blind_reuse(
+    source: KnowledgeSource,
+    artifacts: ArtifactStore,
+    target: ConfirmedStatement,
+    *,
+    run_problem: Callable[[UUID], UUID | None],
+    variants: ProblemVariantProjection | None = None,
+) -> TargetLemmas | None:
+    """The lemmas a ``BLIND_REDISCOVERY`` run on ``target`` may reuse.
+
+    ``None`` if the fingerprint parser cannot read the target: then equivalence of a lemma with
+    the target cannot be ruled out, and the run gets no lemmas.
+    """
+    try:
+        structure = structure_of(target.lean_code)
+    except ValueError:
+        return None
+    problems, prints = related_problems(
+        target.problem_id, structure, variants or ProblemVariantProjection()
+    )
+    return TargetLemmas(source, artifacts, frozenset(problems), frozenset(prints), run_problem)
 
 
 def reuse_counts(events: Iterable[EventEnvelope]) -> Counter[UUID]:
