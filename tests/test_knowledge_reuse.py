@@ -25,6 +25,7 @@ from mathlab.knowledge_reuse import (
     load_reusable,
     reuse_counts,
     source_ref,
+    with_lemmas,
 )
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
 from mathlab.testing.events import Log, step_proposed, step_rejected, step_verified
@@ -166,3 +167,19 @@ def test_lemma_of_one_problem_is_found_and_applied_to_another(tmp_path: Path) ->
     source_path.write_bytes(b"tampered")
     with pytest.raises(ArtifactIntegrityError):
         load_reusable(src, store, lemma_id)
+
+
+def test_with_lemmas_inlines_and_cites_only_named_lemmas() -> None:
+    aux = lemma("theorem aux (a : Nat) : a ≤ a + 1")
+    have = inline(aux)
+    assert with_lemmas("by exact aux n", [aux]) == (
+        f"by\n  {have}\n  exact aux n",
+        (source_ref(aux),),
+    )
+    assert with_lemmas("by\n  have h := aux n\n  omega", [aux]) == (
+        f"by\n  {have}\n  have h := aux n\n  omega",
+        (source_ref(aux),),
+    )
+    # A longer name, a qualified name or no ``by`` is no use of ``aux``.
+    for proof in ("by exact aux2 n", "by exact Nat.aux n", "fun n => aux n"):
+        assert with_lemmas(proof, [aux]) == (proof, ())

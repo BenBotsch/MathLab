@@ -26,6 +26,12 @@ the goal. Every proposal and rejection carries that node in the envelope, so the
 of the run shows the node and the Verification Agent's ``proof.step.verified`` marks it
 ``VERIFIED`` (F-08.13).
 
+With ``knowledge`` (knowledge graph and artifact store) the generator looks up verified lemmas
+for the target once per task (F-10.21, F-10.09). The prompt lists them as available; a proposed
+proof that names one gets the lemma inlined as ``have`` and cites it in
+``proof.step.proposed.sources``, so ``knowledge_reuse.reuse_counts`` counts the reuse once the
+checker verified the step. Lean checks the inlined lemma again inside the new proof.
+
 With ``attempts`` the generator writes ``proof.attempt.started`` before its first proposal and
 ``proof.attempt.finished`` when the task ends, both with the task's ``attempt_id`` (F-07.17).
 """
@@ -44,10 +50,13 @@ from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofS
 from mathlab.core.run import WorkflowStep
 from mathlab.engines.obligations import ObligationKind
 from mathlab.failures import classify
+from mathlab.knowledge_reuse import ReusableLemma, find_reusable, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.repair import Response, decide
+from mathlab.retrieval import KnowledgeSource
+from mathlab.storage.artifacts import ArtifactStore
 from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
@@ -121,6 +130,8 @@ class _Progress:
     """Whether ``pending`` is a portfolio candidate rather than a model reply."""
     node: UUID | None = None
     """The proof node the task works on, once known or written."""
+    lemmas: tuple[ReusableLemma, ...] | None = None
+    """Verified lemmas found for the target, once looked up."""
 
 
 class TacticGenerator:
@@ -137,6 +148,7 @@ class TacticGenerator:
         attempts: AttemptSpec | None = None,
         system_prompt: str = SYSTEM_PROMPT,
         prompt_version: str = PROMPT_VERSION,
+        knowledge: tuple[KnowledgeSource, ArtifactStore] | None = None,
     ) -> None:
         if max_proposals < 1:
             raise ValueError("max_proposals must be at least 1")
@@ -153,6 +165,7 @@ class TacticGenerator:
         self.max_proposals = max_proposals
         self.timeout_seconds = timeout_seconds
         self._progress: dict[str, _Progress] = {}
+        self._knowledge = knowledge
 
     @property
     def inference(self) -> InferenceConfig:
@@ -185,6 +198,13 @@ class TacticGenerator:
             else:
                 progress.node = data.proof_node_id
         node = progress.node
+        if progress.lemmas is None:
+            progress.lemmas = (
+                ()
+                if self._knowledge is None
+                else find_reusable(*self._knowledge, data.lean_statement)
+            )
+        lemmas = progress.lemmas
         if self._attempts is not None:
             self._attempts.start(ctx, data.attempt_id, data.statement_id, self._config)
         while (
@@ -196,7 +216,7 @@ class TacticGenerator:
                 # A portfolio candidate costs no model call; a rejection moves on to the
                 # next one without feedback and without spending a proposal.
                 await ctx.checkpoint()
-                proof = data.candidates[progress.tried]
+                proof, sources = with_lemmas(data.candidates[progress.tried], lemmas)
                 step_id = uuid4()
                 ctx.emit(
                     "proof.step.proposed",
@@ -206,7 +226,7 @@ class TacticGenerator:
                         tactic=proof,
                         state_before_fingerprint=fingerprint(goal),
                         raw_response="",
-                        sources=(),
+                        sources=sources,
                         library_references=(),
                     ),
                     proof_node_id=node,
@@ -219,7 +239,9 @@ class TacticGenerator:
                 with ctx.tool(Tool.MODEL_COMPLETE):
                     call = await self._model.complete(
                         ModelRequest(
-                            prompt=self._prompt(data.lean_statement, goal, progress.feedback),
+                            prompt=self._prompt(
+                                data.lean_statement, goal, progress.feedback, lemmas
+                            ),
                             config=self._config,
                         ),
                         self._ctx(ctx, task),
@@ -234,7 +256,7 @@ class TacticGenerator:
                         output_tokens=call.output_tokens,
                         cost=call.cost,
                     )
-                proof = extract_proof(call.text)
+                proof, sources = with_lemmas(extract_proof(call.text), lemmas)
                 step_id = uuid4()
                 ctx.emit(
                     "proof.step.proposed",
@@ -244,7 +266,7 @@ class TacticGenerator:
                         tactic=proof or "<empty>",
                         state_before_fingerprint=fingerprint(goal),
                         raw_response=call.text,
-                        sources=(),
+                        sources=sources,
                         library_references=(),
                     ),
                     proof_node_id=node,
@@ -323,8 +345,20 @@ class TacticGenerator:
         if self._attempts is not None:
             self._attempts.finish(ctx, attempt_id, reason, remaining)
 
-    def _prompt(self, statement: str, goal: str, feedback: str | None) -> str:
+    def _prompt(
+        self,
+        statement: str,
+        goal: str,
+        feedback: str | None,
+        lemmas: tuple[ReusableLemma, ...] = (),
+    ) -> str:
         prompt = f"Prove this Lean 4 theorem:\n\n{statement}\n"
+        if lemmas:
+            listed = "\n".join(f"- {lemma.statement}" for lemma in lemmas)
+            prompt += (
+                "\nThese verified lemmas are available by name; use one if it helps, "
+                f"without restating or proving it:\n{listed}\n"
+            )
         if goal != statement:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:

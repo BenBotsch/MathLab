@@ -13,13 +13,19 @@ as proof artifact (F-10.03). A later run on another problem finds it with the Kn
    That reference is the documented provenance: knowledge object, and through it the origin
    run and the archive manifest of the first check.
 
+``find_reusable`` does step 1 for every ``VERIFIED`` premise the Knowledge Agent finds for a
+target; ``with_lemmas`` does steps 2 and 3 for a proposed proof, for exactly the lemmas the proof
+names. The Tactic Generator uses both (F-10.21).
+
 ``reuse_counts`` counts a reuse only when the step that names the lemma was verified by the
 checker (``proof.step.verified``). A proposal, an accepted step or a rejected step counts
 nothing (UI §12.2: only real reuse).
 """
 
+import logging
+import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,8 +36,12 @@ from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
+from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge_ingest import statement_text
 from mathlab.retrieval import KnowledgeSource
-from mathlab.storage.artifacts import ArtifactStore
+from mathlab.storage.artifacts import ArtifactError, ArtifactStore
+
+log = logging.getLogger(__name__)
 
 PREFIX = "knowledge:"
 """``SourceRef.identifier`` prefix of a reused knowledge object."""
@@ -100,6 +110,56 @@ def inline(lemma: ReusableLemma) -> str:
 def source_ref(lemma: ReusableLemma) -> SourceRef:
     """The provenance an agent puts into ``proof.step.proposed.sources``."""
     return SourceRef(kind=SourceKind.VERIFIER, identifier=f"{PREFIX}{lemma.object_id}")
+
+
+def find_reusable(
+    source: KnowledgeSource, artifacts: ArtifactStore, lean_statement: str
+) -> tuple[ReusableLemma, ...]:
+    """Verified lemmas from the knowledge graph that may help to prove ``lean_statement``.
+
+    Only usable premises with trust level ``VERIFIED`` and an intact archive are returned. A
+    premise that cannot be loaded is skipped and logged; a target that is no theorem header
+    yields nothing.
+    """
+    try:
+        goal = statement_text(lean_statement)
+    except ValueError:
+        return ()
+    try:
+        found = KnowledgeAgent(source).lookup(KnowledgeInput(goal=goal))
+    except ValueError:
+        return ()
+    lemmas: list[ReusableLemma] = []
+    for premise in found.premises:
+        if not premise.usable or premise.trust_level != "VERIFIED":
+            continue
+        try:
+            lemmas.append(load_reusable(source, artifacts, premise.object_id))
+        except (ReuseError, ArtifactError, ValueError) as error:
+            log.warning("knowledge object %s not reusable: %s", premise.object_id, error)
+    return tuple(lemmas)
+
+
+def _names(proof: str, name: str) -> bool:
+    return re.search(rf"(?<![\w.']){re.escape(name)}(?![\w'])", proof) is not None
+
+
+def with_lemmas(proof: str, lemmas: Sequence[ReusableLemma]) -> tuple[str, tuple[SourceRef, ...]]:
+    """``proof`` with a ``have`` for every lemma it names, and the provenance of those lemmas.
+
+    A lemma the proof does not name is neither inlined nor cited, so only real use is recorded.
+    A proof that does not start with ``by`` is returned unchanged.
+    """
+    used = [lemma for lemma in lemmas if _names(proof, lemma.name)]
+    if not used or not proof.startswith("by"):
+        return proof, ()
+    try:
+        haves = "".join(f"\n  {inline(lemma)}" for lemma in used)
+    except ReuseError:
+        return proof, ()
+    rest = proof[2:].lstrip(" ")
+    body = rest if rest.startswith("\n") else f"\n  {rest}"
+    return f"by{haves}{body}", tuple(source_ref(lemma) for lemma in used)
 
 
 def reuse_counts(events: Iterable[EventEnvelope]) -> Counter[UUID]:

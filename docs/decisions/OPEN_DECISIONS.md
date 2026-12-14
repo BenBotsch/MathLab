@@ -15,6 +15,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-09 | Beweissuche in einem über `POST /runs` gestarteten Run | `decided` ([ADR-0009](adr-0009-beweissuche-im-run.md)) | F-20.14 |
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `decided` ([ADR-0012](adr-0012-embedding-retrieval.md)) | F-10.06 |
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
+| OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `open` | F-10.09 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -122,3 +123,19 @@ Optionen:
 - C: B jetzt, MLflow und DVC später als Export- oder Tracking-Ziel, wenn das Training (F-12.07, F-12.09) real läuft.
 
 Bei A sind die Lizenzen (MLflow und DVC unter Apache 2.0) und die Images in das Lizenzinventar einzutragen. B und C erfüllen die Akzeptanzkriterien ohne neue Abhängigkeit, weichen aber von ARCH §17.1 ab. Die Entscheidung betrifft Abhängigkeiten, Betrieb und Architektur und liegt deshalb beim Benutzer.
+
+## OD-12 Wissen aus früheren Runs in `BLIND_REDISCOVERY`
+
+Offen. Erfasst 2026-12-14 bei F-10.09.
+
+Seit F-10.21 kann der Tactic Generator verifizierte Lemmata aus dem Wissensgraphen finden, dem Modell anbieten und in den Beweis einbetten. Alle Runs, die `POST /runs` und die Golden Suite starten, laufen in `BLIND_REDISCOVERY`. In diesem Modus bleiben Referenzbeweis und bekannte Lösung verborgen (ARCH Tabelle der Betriebsmodi, [glossary.md](../glossary.md)). Der Wissensgraph enthält aber auch Ergebnisse früherer Runs desselben Problems oder einer äquivalenten Aussage. Die Suche findet eine alpha-äquivalente Aussage exakt, der Generator würde dann die eigene Lösung eines früheren Runs als Lemma anbieten. Die Abnahme von F-10.09 im laufenden System verlangt dagegen, dass ein Lemma aus einem früheren Run bei einem zweiten Problem angewendet wird.
+
+Zu entscheiden ist, ob und unter welchen Bedingungen ein Run in `BLIND_REDISCOVERY` Wissen aus früheren Runs erhält.
+
+Optionen:
+
+- A: Nie. Wiederverwendung gilt nur in einem anderen Modus, zum Beispiel einem eigenen Forschungsmodus. `POST /runs` braucht dafür eine Moduswahl.
+- B: Ja, aber gefiltert: Ausgeschlossen werden Lemmata, deren Aussage äquivalent zur Zielaussage ist (gleicher Struktur-Fingerprint, F-03.07), und alle Ergebnisse aus Runs desselben Problems oder einer erfassten Variante (F-03.08), wie die Leakage-Prüfung in F-11.08.
+- C: Ja, ungefiltert. Das widerspricht der Definition des Modus.
+
+B erfüllt die Abnahme von F-10.09 im bestehenden Modus, macht Benchmark-Ergebnisse aber von der Reihenfolge der Runs abhängig. A hält die Benchmarks sauber und braucht eine Erweiterung der Run-API. Die Entscheidung betrifft die Bedeutung eines Betriebsmodus und die Vergleichbarkeit von Benchmarks und liegt deshalb beim Benutzer.

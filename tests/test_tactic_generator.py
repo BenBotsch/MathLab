@@ -7,6 +7,7 @@ the pinned Claude Code CLI (``MATHLAB_TEST_CLAUDE_CLI``).
 import asyncio
 import os
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, ClassVar
 from uuid import UUID, uuid4
 
@@ -20,10 +21,13 @@ from mathlab.core.event_types import validate_payload
 from mathlab.core.fidelity import CHECKLIST, FidelityReview
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.core.target import ConfirmedStatement
-from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
+from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker
+from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.golden import load_golden
 from mathlab.model_adapter import ClaudeCliAdapter, FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask, Orchestrator
+from mathlab.sandbox import SandboxLimits
+from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import (
     PROMPT_VERSION,
@@ -31,6 +35,7 @@ from mathlab.tactic_generator import (
     TacticGenerator,
     extract_proof,
 )
+from mathlab.testing.knowledge import FakeSource
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 CLI_VERSION = os.environ.get("MATHLAB_TEST_CLAUDE_CLI")
@@ -336,3 +341,96 @@ def test_a_proof_with_a_typo_in_a_tactic_is_verified_after_repair() -> None:
     assert rejected["failure_code"] == "SYNTAX_ERROR"
     assert (second.valid_steps, second.invalid_steps, second.unresolved_goals) == (1, 0, 0)
     assert stub.tasks[0].input["proof_code"] == "by ring"
+
+
+def reusable_lemma(tmp_path: Path) -> tuple[FakeSource, FileSystemArtifactStore, UUID]:
+    """A verified lemma ``my_add_comm`` in a knowledge graph, with an intact archive (F-10.21)."""
+    from mathlab.core.target import statement_hash
+
+    store = FileSystemArtifactStore(tmp_path)
+    lean_code = "theorem my_add_comm (x y : Nat) : x + y = y + x"
+    imports = ("Mathlib",)
+    target = ConfirmedStatement(
+        id=uuid4(),
+        version=1,
+        created_at=NOW,
+        problem_id=uuid4(),
+        formal_statement_id=uuid4(),
+        lean_code=lean_code,
+        imports=imports,
+        toolchain=TOOLCHAIN,
+        statement_hash=statement_hash(lean_code, imports, TOOLCHAIN),
+    )
+    manifest = VerificationManifest(
+        verification_result_id=uuid4(),
+        target=target,
+        statement_hash=target.statement_hash,
+        toolchain=TOOLCHAIN,
+        checker="lean",
+        checker_version="test",
+        image="mathlab-lean:test",
+        image_id=None,
+        limits=SandboxLimits(),
+        policy=AxiomPolicy(),
+        marker="test",
+        environment_fingerprint=None,
+        source=store.put(lean_code.encode(), "text/plain"),
+        log=store.put(b"ok", "text/plain"),
+        axiom_report=None,
+        proof_code="by omega",
+    )
+    ref = store.put(manifest.model_dump_json().encode(), "application/json")
+    src = FakeSource()
+    object_id = src.add(
+        "my_add_comm", "∀ (x y : Nat), x + y = y + x", source_id=uuid4(), proof_artifact_id=ref
+    )
+    return src, store, object_id
+
+
+def test_a_found_lemma_is_offered_inlined_and_cited(tmp_path: Path) -> None:
+    src, store, object_id = reusable_lemma(tmp_path)
+    prompts: list[str] = []
+
+    def reply(prompt: str) -> str:
+        prompts.append(prompt)
+        return "by exact my_add_comm a b" if len(prompts) == 1 else "by omega"
+
+    inlined = (
+        "by\n  have my_add_comm := fun (x y : Nat) => (show x + y = y + x from by omega)"
+        "\n  exact my_add_comm a b"
+    )
+    status, sink, stub = solve(
+        FakeModelAdapter(reply), ScriptedVerifier(inlined), TARGET, knowledge=(src, store)
+    )
+    assert status is RunStatus.COMPLETED
+    assert "theorem my_add_comm (x y : Nat) : x + y = y + x" in prompts[0]
+    (proposed,) = sink.of("proof.step.proposed")
+    assert proposed["tactic"] == inlined
+    assert proposed["sources"] == [{"kind": "VERIFIER", "identifier": f"knowledge:{object_id}"}]
+    assert stub.tasks[0].input["proof_code"] == inlined
+
+
+def test_a_proof_that_does_not_use_the_lemma_cites_nothing(tmp_path: Path) -> None:
+    src, store, _ = reusable_lemma(tmp_path)
+    status, sink, _ = solve(
+        FakeModelAdapter(["by omega"]), ScriptedVerifier("by omega"), TARGET, knowledge=(src, store)
+    )
+    assert status is RunStatus.COMPLETED
+    (proposed,) = sink.of("proof.step.proposed")
+    assert proposed["tactic"] == "by omega" and proposed["sources"] == []
+
+
+def test_a_tampered_archive_is_not_offered(tmp_path: Path) -> None:
+    src, store, _ = reusable_lemma(tmp_path)
+    for path in tmp_path.rglob("*"):
+        if path.is_file() and path.read_bytes() == b"ok":
+            path.write_bytes(b"tampered")
+    prompts: list[str] = []
+
+    def reply(prompt: str) -> str:
+        prompts.append(prompt)
+        return "by exact my_add_comm a b"
+
+    _, sink, _ = solve(FakeModelAdapter(reply), ScriptedVerifier(), TARGET, knowledge=(src, store))
+    assert "my_add_comm" not in prompts[0]
+    assert all(p["sources"] == [] for p in sink.of("proof.step.proposed"))

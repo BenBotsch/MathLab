@@ -28,7 +28,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.06 | Hybride Retrieval-Pipeline | `done` | P0 | M3 |
 | F-10.07 | Positive Memory | `done` | P1 | M3 |
 | F-10.08 | Negative Memory | `done` | P1 | M3 |
-| F-10.09 | Problemübergreifende Wiederverwendung | `review` | P0 | M3 |
+| F-10.09 | Problemübergreifende Wiederverwendung | `blocked` | P0 | M3 |
 | F-10.10 | Premise-Index für Mathlib | `ready` | P1 | M3 |
 | F-10.11 | Äquivalenz und Ähnlichkeit trennen | `done` | P1 | M3 |
 | F-10.12 | Transfer Model | `ready` | P2 | M6 |
@@ -40,6 +40,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
 | F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
+| F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 
 ## Features
 
@@ -147,10 +148,10 @@ Speichert Gegenbeispiele, inkonsistente Voraussetzungen, fehlgeschlagene Methode
 
 ### F-10.09 Problemübergreifende Wiederverwendung
 
-- Status: `review` · Priorität: P0 · Meilenstein: M3
+- Status: `blocked` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.06, F-07.11
 - Quelle: ARCH §19 (Phase 3, Akzeptanz), §1.1 (Fähigkeit 6); UI §12.2 (Knowledge Reuse)
-- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): reuse verified lemmas across problems` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/test_knowledge_reuse.py` mit Lean-Image `mathlab-lean:latest` (Lean 4.36.0): 4 passed; volle Suite `uv run pytest` gegen PostgreSQL ohne Lean-Image: 1968 passed, 70 übersprungen. Ein erster Volllauf meldete einen Fehlschlag, der sich in zwei weiteren Läufen nicht wiederholte und nicht zugeordnet ist. Umsetzung in `src/mathlab/knowledge_reuse.py`, Tests in `tests/test_knowledge_reuse.py`. Belege: `test_lemma_of_one_problem_is_found_and_applied_to_another` prüft ein Lemma mit Lean, archiviert es, findet es über den Knowledge Agent bei einem zweiten Problem mit Vertrauensebene `VERIFIED` und Herkunft (Ursprungs-Run, Archivmanifest), bettet es mit `inline` als `have` in den neuen Beweis ein und lässt Lean diesen Beweis prüfen. Ein verändertes Archiv wird nicht wiederverwendet. `reuse_counts` zählt nur Schritte, die das Wissensobjekt in `sources` nennen und `proof.step.verified` erhalten haben, `test_only_verified_steps_count_as_reuse`. Warum `review`: Der Test legt die Aussage des Lemmas selbst mit an, weil `ingest_run` sie noch nicht indexiert (F-10.17). Kein Agent trägt `source_ref` bisher von sich aus in `proof.step.proposed` ein. Die Abnahme im laufenden System braucht F-10.17 und diese Verdrahtung im Tactic Generator.
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): reuse verified lemmas across problems` auf `develop`. Am 2026-12-09 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (vier bestehende Fehler in anderen Testdateien); `uv run pytest tests/test_knowledge_reuse.py` mit Lean-Image `mathlab-lean:latest` (Lean 4.36.0): 4 passed; volle Suite `uv run pytest` gegen PostgreSQL ohne Lean-Image: 1968 passed, 70 übersprungen. Ein erster Volllauf meldete einen Fehlschlag, der sich in zwei weiteren Läufen nicht wiederholte und nicht zugeordnet ist. Umsetzung in `src/mathlab/knowledge_reuse.py`, Tests in `tests/test_knowledge_reuse.py`. Belege: `test_lemma_of_one_problem_is_found_and_applied_to_another` prüft ein Lemma mit Lean, archiviert es, findet es über den Knowledge Agent bei einem zweiten Problem mit Vertrauensebene `VERIFIED` und Herkunft (Ursprungs-Run, Archivmanifest), bettet es mit `inline` als `have` in den neuen Beweis ein und lässt Lean diesen Beweis prüfen. Ein verändertes Archiv wird nicht wiederverwendet. `reuse_counts` zählt nur Schritte, die das Wissensobjekt in `sources` nennen und `proof.step.verified` erhalten haben, `test_only_verified_steps_count_as_reuse`. Stand 2026-12-14: F-10.17 indexiert die Aussagen, F-10.21 lässt den Tactic Generator Lemmata finden, einbetten und zitieren. Warum `blocked`: Alle Runs über `POST /runs` laufen in `BLIND_REDISCOVERY`. Ob der Generator dort Wissen aus früheren Runs erhalten darf, ist offen ([OD-12](../../decisions/OPEN_DECISIONS.md#od-12-wissen-aus-früheren-runs-in-blind_rediscovery)). Bis zur Entscheidung übergibt der Server dem Generator keinen Wissensgraphen, und die Abnahme im laufenden System steht aus.
 
 Ein Lemma aus einem früheren Run wird bei einem zweiten Problem gefunden und angewendet. Knowledge Reuse zählt nur echte Wiederverwendung im verifizierten Beweis.
 
@@ -288,3 +289,16 @@ Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, 
 - [ ] Ein Run mit `knowledge_failed` steht nach einem Neustart bei erreichbarem Wissensspeicher im Wissensgraphen (Test).
 - [ ] Die Wiederholung schreibt ein neues Ereignis und ändert `run.postprocessed` nicht (Test).
 - [ ] Ein Run, dessen Aufnahme gelang, erzeugt beim Neustart keine Ereignisse (Test).
+
+### F-10.21 Verifizierte Lemmata im Tactic Generator anbieten und zitieren
+
+- Status: `done` · Priorität: P0 · Meilenstein: M3
+- Abhängigkeiten: F-10.09, F-10.17, F-07.04
+- Quelle: ARCH §19 (Phase 3), §11.3; UI §12.2. Angelegt am 2026-12-14 bei F-10.09.
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): offer and cite verified lemmas in the tactic generator` auf `develop`. Am 2026-12-14 gelaufen: `uv run ruff format .` und `uv run ruff check .` ohne Befund; `uv run mypy` ohne Befund in den geänderten Dateien (13 bestehende Fehler in `tests/test_reference_simulation.py` und `tests/test_simulation.py`, ohne die Änderung gleich); volle Suite `uv run pytest`: 2194 passed, 169 übersprungen (kein Lean-Image, kein Docker, kein PostgreSQL). Umsetzung: `TacticGenerator` nimmt optional `knowledge` (Wissensgraph und Artefaktspeicher), sucht einmal pro Task mit `knowledge_reuse.find_reusable` die verwendbaren `VERIFIED`-Prämissen mit intaktem Archiv und nennt sie im Prompt. `knowledge_reuse.with_lemmas` bettet in einen vorgeschlagenen Beweis genau die Lemmata als `have` ein, die er beim Namen nennt, und liefert ihre `source_ref` für `proof.step.proposed.sources`. Belege: `test_a_found_lemma_is_offered_inlined_and_cited`, `test_a_proof_that_does_not_use_the_lemma_cites_nothing`, `test_a_tampered_archive_is_not_offered` in `tests/test_tactic_generator.py`, `test_with_lemmas_inlines_and_cites_only_named_lemmas` in `tests/test_knowledge_reuse.py`. Im Server ist `knowledge` nicht gesetzt, siehe OD-12.
+
+Der Tactic Generator findet verifizierte Lemmata aus früheren Runs, bietet sie dem Modell an und zitiert sie mit Provenienz, sobald ein Vorschlag sie verwendet.
+
+- [x] Ein Vorschlag, der ein gefundenes Lemma nennt, enthält es als `have` und nennt es in `sources` (Test).
+- [x] Ein Vorschlag, der kein Lemma nennt, zitiert nichts (Test).
+- [x] Ein Lemma mit verändertem Archiv wird nicht angeboten (Test).
