@@ -28,7 +28,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.06 | Beitrag E Continual Mathematical Knowledge Acquisition | `todo` | P2 | M6 |
 | F-25.07 | Workflows für Vermutungsforschung und Exploration | `todo` | P1 | M6 |
 | F-25.08 | Automatische Lemma-Extraktion | `ready` | P1 | M6 |
-| F-25.09 | Expertenreview | `todo` | P1 | M6 |
+| F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `todo` | P2 | M6 |
 
 ## Features
@@ -123,7 +123,7 @@ Aus verifizierten Beweisen werden allgemeine Hilfssätze extrahiert, formal neu 
 
 ### F-25.09 Expertenreview
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-13.04, F-20.11
 - Quelle: ARCH §19 (Phase 6, Expertenreview)
 - Bearbeiter: offen · Nachweise: offen

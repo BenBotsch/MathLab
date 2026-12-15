@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-364 Features in 26 Epics. Erledigt sind 278 von 364.
+365 Features in 26 Epics. Erledigt sind 279 von 365.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 41 |
-| `ready` | 44 |
-| `in-progress` | 1 |
+| `todo` | 40 |
+| `ready` | 46 |
+| `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 278 |
+| `done` | 279 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -35,7 +35,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 14 | 1 | `in-progress` | 19/24 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 11/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 4/15 |
-| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 6 | 4 | `in-progress` | 1/11 |
+| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 4 | `in-progress` | 2/12 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 4 | `in-progress` | 24/27 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 14/22 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 11/12 |
@@ -87,6 +87,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.02](epics/E13-explanation-reports.md#f-1302-explanation-agent-mit-erklärungstiefen) | Explanation Agent mit Erklärungstiefen | P1 | M5 |
+| [F-13.05](epics/E13-explanation-reports.md#f-1305-exporte-markdown-latex-pdf-und-lean) | Exporte Markdown, LaTeX, PDF und Lean | P1 | M5 |
 | [F-13.06](epics/E13-explanation-reports.md#f-1306-abfrage-warum-ist-dieser-schritt-gültig) | Abfrage „Warum ist dieser Schritt gültig?“ | P1 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |
@@ -94,6 +95,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
+| [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |
 | [F-25.02](epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs) | Beitrag A Learning from Failed Proofs | P1 | M6 |
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
@@ -113,8 +115,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 5 | 0 | 4 | 1 |
+| [M2](ROADMAP.md#m2) | 4 | 0 | 3 | 1 |
 | [M3](ROADMAP.md#m3) | 1 | 0 | 1 | 0 |
 | [M4](ROADMAP.md#m4) | 10 | 0 | 10 | 0 |
-| [M5](ROADMAP.md#m5) | 12 | 1 | 6 | 5 |
-| [M6](ROADMAP.md#m6) | 17 | 0 | 8 | 9 |
+| [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
+| [M6](ROADMAP.md#m6) | 16 | 0 | 7 | 9 |
