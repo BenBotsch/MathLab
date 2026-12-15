@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-368 Features in 26 Epics. Erledigt sind 283 von 368.
+368 Features in 26 Epics. Erledigt sind 284 von 368.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 36 |
+| `todo` | 35 |
 | `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 283 |
+| `done` | 284 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 3 | 10 | 1 | `in-progress` | 13/14 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 1 | `in-progress` | 20/21 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 1 | `done` | 21/21 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 13 | 2 | `in-progress` | 17/21 |
@@ -118,7 +118,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 4 | 0 | 2 | 2 |
+| [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
 | [M3](ROADMAP.md#m3) | 2 | 0 | 1 | 1 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |

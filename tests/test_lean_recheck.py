@@ -9,7 +9,7 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -136,7 +136,8 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
 
     def recheck(image: str, source: str, limits: SandboxLimits, *, fresh: bool) -> RecheckReport:
         fresh_flags.append(fresh)
-        return report("bad" not in source, output="leanchecker found a problem")
+        # The whole proof text: the random hex marker in the source can contain "bad".
+        return report("by exact bad" not in source, output="leanchecker found a problem")
 
     monkeypatch.setattr(lean_check, "run_check", check)
     monkeypatch.setattr(lean_check, "run_recheck", recheck)
@@ -155,6 +156,20 @@ def test_recheck_runs_only_after_a_complete_check(no_docker: list[bool]) -> None
     assert rejected.recheck is not None and not rejected.recheck.passed
     assert rejected.response.valid_steps == 0
     assert no_docker == [False, False]
+
+
+def test_marker_does_not_decide_the_fake_recheck_result(
+    no_docker: list[bool], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-04.21: the random marker is hexadecimal and may contain ``bad``."""
+    marker = UUID("00000bad-0000-4000-8000-000000000000")
+    monkeypatch.setattr(lean_check, "uuid4", lambda: marker)
+    target = confirmed(FALSE)
+    checker = LeanChecker("unused", targets={target.id: target}.get)
+    accepted = outcome(checker, target, "by simp").recheck
+    rejected = outcome(checker, target, "by exact bad").recheck
+    assert accepted is not None and accepted.passed
+    assert rejected is not None and not rejected.passed
 
 
 def test_fresh_recheck_is_configurable(no_docker: list[bool]) -> None:

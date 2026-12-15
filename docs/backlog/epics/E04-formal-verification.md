@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -40,7 +40,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `done` | P1 | M2 |
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
-| F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `todo` | P2 | M2 |
+| F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
 
 ## Features
 
@@ -292,11 +292,11 @@ Der Prüfpfad setzt Importe, Zielaussage und Beweis zusammen und verlangt, dass 
 
 ### F-04.21 Sporadischer Fehlschlag im Test des unabhängigen Kernels
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-04.13
 - Quelle: Zusatzfund bei F-12.07 am 2026-12-16
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `test(verification): stop random markers from failing the fake checkers` auf `develop`. Die Testersatzfunktionen entscheiden jetzt nach dem Beweistext `by exact bad`. Derselbe Fehler steckte in `tests/test_lean_recheck.py` und ist mit behoben. Belege: `test_marker_does_not_decide_the_fake_kernel_result` und `test_marker_does_not_decide_the_fake_recheck_result`, beide scheitern mit dem alten Testersatz. Am 2026-12-16 gelaufen: `ruff format`, `ruff check` und `mypy` ohne Befund; `pytest` ohne PostgreSQL und Werkzeug-Images 2344 passed, 195 skipped.
 
 Der Testersatz für nanoda in `tests/test_lean_independent.py` lehnt jede Quelle ab, die `bad` enthält. Die Quelle trägt aber eine zufällige Markierung aus `uuid4().hex`, und `bad` ist eine gültige Hex-Folge. Dadurch schlägt ein Test mit gültigem Beweis in etwa 0,7 % der Prüfungen fehl. Mit einer erzwungenen Markierung, die `bad` enthält, scheitern zwei Tests zuverlässig. Der Prüfer selbst ist nicht betroffen.
 
-- [ ] Die Tests laufen mit einer Markierung durch, die `bad` enthält.
+- [x] Die Tests laufen mit einer Markierung durch, die `bad` enthält.

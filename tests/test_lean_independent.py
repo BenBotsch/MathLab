@@ -9,7 +9,7 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -86,7 +86,7 @@ def high(target: ConfirmedStatement, image: str = "unused") -> LeanChecker:
 
 @pytest.fixture
 def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Fake sandbox runs; nanoda rejects sources containing ``bad``. Returns checked theorems.
+    """Fake sandbox runs; nanoda rejects the proof ``by exact bad``. Returns checked theorems.
 
     The runs take 1.0, 0.5 and 0.25 CPU seconds; the recheck of a source containing
     ``unmeasured`` reports none.
@@ -117,7 +117,8 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         image: str, source: str, limits: SandboxLimits, theorem: str, policy: AxiomPolicy
     ) -> IndependentCheckReport:
         theorems.append(theorem)
-        passed = "bad" not in source
+        # The whole proof text: the random hex marker in the source can contain "bad".
+        passed = "by exact bad" not in source
         return IndependentCheckReport(
             theorem=theorem,
             passed=passed,
@@ -148,6 +149,19 @@ def test_rejection_by_the_independent_kernel_is_not_verified(no_docker: list[str
     assert checked.independent is not None and not checked.independent.passed
     assert checked.response.valid_steps == 0 and checked.response.invalid_steps == 1
     assert "error: nanoda independent check failed" in checked.response.messages[-1]
+
+
+def test_marker_does_not_decide_the_fake_kernel_result(
+    no_docker: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-04.21: the random marker is hexadecimal and may contain ``bad``."""
+    marker = UUID("00000bad-0000-4000-8000-000000000000")
+    monkeypatch.setattr(lean_check, "uuid4", lambda: marker)
+    target = confirmed(STATEMENT)
+    accepted = outcome(high(target), target, "by simp").independent
+    rejected = outcome(high(target), target, "by exact bad").independent
+    assert accepted is not None and accepted.passed
+    assert rejected is not None and not rejected.passed
 
 
 def test_independent_kernel_runs_only_when_needed(no_docker: list[str]) -> None:
