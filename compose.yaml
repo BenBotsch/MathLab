@@ -9,7 +9,7 @@ name: mathlab
 
 services:
   db:
-    image: postgres:17.6-bookworm
+    image: pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21
     environment:
       POSTGRES_USER: mathlab
       POSTGRES_DB: mathlab
@@ -32,6 +32,10 @@ services:
       # unavailable here (see docs/README.md). Model variables are passed through from the host.
       MATHLAB_CLAUDE_CLI_VERSION: ${MATHLAB_CLAUDE_CLI_VERSION:-}
       MATHLAB_MODEL: ${MATHLAB_MODEL:-}
+      # Semantic retrieval (F-10.19) is off without a model. Ollama runs on the host and has to
+      # listen on an address the container reaches.
+      MATHLAB_EMBEDDING_MODEL: ${MATHLAB_EMBEDDING_MODEL:-}
+      MATHLAB_OLLAMA_URL: ${MATHLAB_OLLAMA_URL:-http://host.docker.internal:11434}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

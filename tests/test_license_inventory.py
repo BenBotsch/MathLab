@@ -54,3 +54,28 @@ def test_lean_toolchain_and_mathlib_revision_are_listed() -> None:
 def test_inventory_covers_models_and_datasets() -> None:
     for heading in ("## Modellgewichte", "## Datensätze", "## Lean und Mathlib"):
         assert heading in INVENTORY
+
+
+def test_database_image_with_pgvector_is_listed() -> None:
+    """The images of Compose and CI are the one of the inventory, pinned by digest (F-10.19)."""
+    used = {
+        image
+        for name in ("compose.yaml", "compose.host.yaml", ".github/workflows/ci.yml")
+        for image in re.findall(r"image: (pgvector/\S+)", (ROOT / name).read_text(encoding="utf-8"))
+    }
+    (image,) = used
+    tag, digest = image.split("@sha256:")
+    version = re.fullmatch(r"pgvector/pgvector:([\d.]+)-pg17", tag)
+    assert version is not None and len(digest) == 64
+    assert f"| pgvector | {version[1]} (`{tag}`) | PostgreSQL License |" in INVENTORY
+
+
+def test_measured_embedding_models_are_listed_with_version_and_licence() -> None:
+    path = ROOT / "docs" / "reference" / "retrieval-benchmark.json"
+    models = json.loads(path.read_text(encoding="utf-8"))["models"]
+    assert models
+    for model in models:
+        name, digest = model["model_id"].split("@")
+        row = next(line for line in INVENTORY.splitlines() if line.startswith(f"| `{name}` "))
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        assert digest in cells[0] and cells[1] == model["info"]["quantization"] and cells[2]

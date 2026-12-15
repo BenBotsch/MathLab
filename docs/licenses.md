@@ -123,7 +123,8 @@ Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, 
 | Python | 3.12.12 (`python:3.12.12-slim-bookworm`) | PSF-2.0 | Laufzeit | [python.org](https://www.python.org/) |
 | Debian | bookworm (`debian:bookworm-20251208-slim`) | gemischt, GPL und permissiv | Werkzeug | [debian.org](https://www.debian.org/legal/licenses/) |
 | uv | 0.11.28 | MIT oder Apache-2.0 | Entwicklung | [astral-sh/uv](https://github.com/astral-sh/uv) |
-| PostgreSQL | 17.6 (`postgres:17.6-bookworm`) | PostgreSQL License | Werkzeug | [postgresql.org](https://www.postgresql.org/about/licence/) |
+| PostgreSQL | 17.8, im Image von pgvector | PostgreSQL License | Werkzeug | [postgresql.org](https://www.postgresql.org/about/licence/) |
+| pgvector | 0.8.1 (`pgvector/pgvector:0.8.1-pg17`) | PostgreSQL License | Werkzeug, Vektoren des semantischen Retrievals (F-10.19) | [pgvector/pgvector](https://github.com/pgvector/pgvector) |
 | SymPy | 1.13.3 | BSD-3-Clause | Werkzeug | [sympy/sympy](https://github.com/sympy/sympy) |
 | mpmath | 1.3.0 | BSD-3-Clause | Werkzeug | [mpmath/mpmath](https://github.com/mpmath/mpmath) |
 | Z3 (`z3-solver`) | 4.15.4.0 | MIT | Werkzeug | [Z3Prover/z3](https://github.com/Z3Prover/z3) |
@@ -146,11 +147,18 @@ Quelle: Lizenztext in den Ollama-Metadaten (`/api/show`). Die Modelle laufen lok
 | `qwen3:8b` | Q4_K_M | Apache-2.0 | Werkzeug | [ollama.com/library/qwen3](https://ollama.com/library/qwen3) |
 | `qwen3.8:27b` | Q4_K_M | Apache-2.0 | Werkzeug | Ollama, Metadaten `/api/show` |
 | `llama3:latest` (8B) | Q4_0 | Meta Llama 3 Community License | Werkzeug | [ollama.com/library/llama3](https://ollama.com/library/llama3) |
+| `bge-m3:latest` (`790764642607`) | F16 | MIT | Nur Vergleichsmessung | [ollama.com/library/bge-m3](https://ollama.com/library/bge-m3) |
+| `embeddinggemma:latest` (`85462619ee72`) | BF16 | Gemma Terms of Use | Nur Vergleichsmessung | [ollama.com/library/embeddinggemma](https://ollama.com/library/embeddinggemma) |
+| `qwen3-embedding:0.6b` (`ac6da0dfba84`) | Q8_0 | Apache-2.0 | Werkzeug, gewählt für das semantische Retrieval | [ollama.com/library/qwen3-embedding](https://ollama.com/library/qwen3-embedding) |
+| `nomic-embed-text:latest` (`0a109f422b47`) | F16 | Apache-2.0 | Nur Vergleichsmessung | [ollama.com/library/nomic-embed-text](https://ollama.com/library/nomic-embed-text) |
+| `mxbai-embed-large:latest` (`468836162de7`) | F16 | Apache-2.0 | Nur Vergleichsmessung | [ollama.com/library/mxbai-embed-large](https://ollama.com/library/mxbai-embed-large) |
 
 Vermerke:
 
 - Apache-2.0 erlaubt Nutzung, Änderung und Weitergabe mit Lizenztext und Hinweisen.
 - Die Meta Llama 3 Community License verlangt bei Weitergabe den Lizenztext und den sichtbaren Hinweis „Built with Meta Llama 3“. Sie bindet an die Acceptable Use Policy und verlangt ab 700 Millionen monatlich aktiven Nutzern eine eigene Lizenz von Meta.
+- Die fünf Embedding-Modelle hat F-10.19 verglichen, siehe [Benchmark der semantischen Retrieval-Stufe](reference/retrieval-benchmark.md). In Klammern steht der Anfang des Digests der Gewichte. Die Ollama-Metadaten von `qwen3-embedding` nennen keine Lizenz, die Angabe stammt aus der [Modellkarte](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) (abgerufen am 2026-12-15).
+- Die Gemma Terms of Use sind keine Open-Source-Lizenz. Sie verlangen bei Weitergabe den Lizenztext und binden die Nutzung an die Gemma Prohibited Use Policy.
 - **Wichtig für E12:** Abschnitt 1.b.v der Llama-3-Lizenz verbietet, Ausgaben von Llama 3 zum Verbessern anderer großer Sprachmodelle zu verwenden. Beweise, die llama3 vorgeschlagen hat, dürfen deshalb nicht in Trainings- oder Fine-Tuning-Daten für andere Modelle fließen (ARCH §17.3 Punkt 6).
 - Externe Provider wie Claude über die Claude-CLI (F-07.01) laufen unter den Nutzungsbedingungen des Anbieters. Sie sind keine eingesetzten Gewichte.
 
@@ -164,9 +172,11 @@ Vermerke:
 | miniF2F, Lean-4-Port | v1, Commit `f0a20e14` | Apache-2.0 | Test | `benchmarks/minif2f/v1/`, https://github.com/google-deepmind/miniF2F |
 | ProofNet-Verified | v1, Commit `57c4e005` | Apache-2.0 | Test | `benchmarks/proofnet/v1/`, https://github.com/marcusm117/ProofNet-Verified |
 | PutnamBench, Lean-Teil | v1, Commit `5fb50bbc` | Apache-2.0 | Test | `benchmarks/putnambench/v1/`, https://github.com/trishullab/PutnamBench |
+| Retrieval-Datensatz aus Lean und Mathlib | v1, Mathlib v4.36.0 (`fc4f59e5`) | Apache-2.0 | Test | `benchmarks/retrieval/v1/`, https://github.com/leanprover-community/mathlib4, https://github.com/leanprover/lean4, https://github.com/leanprover-community/batteries |
 
 Vermerke:
 
 - Golden List, Formalization Tasks und Special Tests sind eigene Formulierungen mathematischer Standardresultate.
 - Bei miniF2F, ProofNet-Verified und PutnamBench (F-11.06) liegt der Lizenztext neben den Daten, die README nennt Herkunft und Änderungen. Übernommen sind nur formale Aussagen und bei PutnamBench die Antworten. Die natürlichen Aufgabentexte stammen aus Lehrbüchern und Wettbewerben. Ihre Rechte sind nicht geklärt, deshalb enthält das Repository nur ihre Hashes.
+- Der Retrieval-Datensatz (F-10.19) enthält Aussagen und Docstrings aus den Quelldateien. Der Lizenztext liegt daneben, die README nennt Auswahl und Änderungen.
 - ProofNet-Verified baut auf ProofNet und ProofNet# auf, beide MIT.

@@ -202,7 +202,21 @@ END;
 $$;
 """
 
-MIGRATIONS: tuple[str, ...] = (_BASELINE,)
+_EMBEDDINGS = """
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
+
+CREATE TABLE IF NOT EXISTS knowledge_embeddings (
+    object_id uuid NOT NULL REFERENCES knowledge_objects (object_id),
+    kind text NOT NULL CHECK (kind IN ('FORMAL', 'NATURAL_LANGUAGE', 'LATEX')),
+    model text NOT NULL CHECK (model <> ''),
+    text_hash text NOT NULL,
+    embedding public.vector NOT NULL,
+    PRIMARY KEY (object_id, kind, model)
+);
+"""
+"""Semantic retrieval (F-10.19). Needs a PostgreSQL image with pgvector and a superuser."""
+
+MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS)
 
 _LOCK_KEY = 0x6D6C_0211
 """Advisory lock that serialises migrating processes; any constant no other lock uses."""

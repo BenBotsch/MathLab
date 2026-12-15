@@ -74,6 +74,18 @@
       "sha256": "fccf98ba8ffb00d2b247815eccaa5d9752d2df95a44f69a375062455d98800d1"
     },
     {
+      "id": "retrieval-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/leanprover-community/mathlib4/tree/v4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-10.19",
+      "paths": [
+        "benchmarks/retrieval"
+      ],
+      "sha256": "6186b656dc5efe72654f8786f2e0a51a7e760e9f91f00c02ba14c673d7a7fa62"
+    },
+    {
       "id": "qwen3:8b",
       "kind": "model",
       "version": "Q4_K_M",
@@ -98,6 +110,46 @@
       "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
     },
     {
+      "id": "bge-m3:latest",
+      "kind": "model",
+      "version": "F16, 790764642607",
+      "source": "https://ollama.com/library/bge-m3",
+      "license": "MIT",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "embeddinggemma:latest",
+      "kind": "model",
+      "version": "BF16, 85462619ee72",
+      "source": "https://ollama.com/library/embeddinggemma",
+      "license": "Gemma Terms of Use",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "qwen3-embedding:0.6b",
+      "kind": "model",
+      "version": "Q8_0, ac6da0dfba84",
+      "source": "https://ollama.com/library/qwen3-embedding",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "nomic-embed-text:latest",
+      "kind": "model",
+      "version": "F16, 0a109f422b47",
+      "source": "https://ollama.com/library/nomic-embed-text",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "mxbai-embed-large:latest",
+      "kind": "model",
+      "version": "F16, 468836162de7",
+      "source": "https://ollama.com/library/mxbai-embed-large",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
       "id": "local-model-benchmark",
       "kind": "experiment",
       "version": "2026-11-30",
@@ -114,6 +166,27 @@
         "qwen3:8b",
         "qwen3.8:27b",
         "llama3:latest"
+      ]
+    },
+    {
+      "id": "retrieval-benchmark",
+      "kind": "experiment",
+      "version": "2026-12-15",
+      "source": "mathlab-retrieval-bench auf Quadro RTX 4000 (8 GB), Ollama 0.40.16, pgvector 0.8.1",
+      "license": "own-work",
+      "origin": "F-10.19",
+      "paths": [
+        "docs/reference/retrieval-benchmark.json",
+        "docs/reference/retrieval-benchmark.md"
+      ],
+      "sha256": "9e8e4d5e278332f152463f60d752da1793eae2585babed4e7808407f19bfb1d8",
+      "inputs": [
+        "retrieval-v1",
+        "bge-m3:latest",
+        "embeddinggemma:latest",
+        "qwen3-embedding:0.6b",
+        "nomic-embed-text:latest",
+        "mxbai-embed-large:latest"
       ]
     },
     {

@@ -494,6 +494,30 @@ def test_blind_rediscovery_hides_lemmas_of_runs_on_the_same_problem(tmp_path: Pa
     assert "sq_sum_le" not in offered(lemmas)[0]
 
 
+class Nearest:
+    """Semantic stage that finds every object in ``ids``."""
+
+    def __init__(self) -> None:
+        self.ids: list[UUID] = []
+
+    def nearest(self, goal: str, limit: int) -> list[UUID]:
+        return self.ids[:limit]
+
+
+UNRELATED = "theorem one_lt_two_again : 1 < 2"
+"""Shares neither structure nor symbols with ``TWO_SQ``."""
+
+
+@pytest.mark.parametrize("same_problem", [False, True])
+def test_semantic_hits_pass_the_blind_filter_too(tmp_path: Path, same_problem: bool) -> None:
+    search = Nearest()
+    origin = TWO_SQ.problem_id if same_problem else OTHER_PROBLEM
+    lemmas, object_id = library(tmp_path, UNRELATED, origin_problem=origin, semantic=search)
+    assert lemmas.find(TWO_SQ.lean_code) == ()
+    search.ids = [object_id]
+    assert len(lemmas.find(TWO_SQ.lean_code)) == (0 if same_problem else 1)
+
+
 def test_blind_rediscovery_hides_lemmas_of_runs_on_a_variant(tmp_path: Path) -> None:
     variant = new_variant(
         id=uuid4(),

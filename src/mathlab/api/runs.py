@@ -125,7 +125,7 @@ from mathlab.problem_targets import (
 from mathlab.problem_variants import ProblemVariantProjection
 from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
 from mathlab.reconstruction import reconstruct_calculation
-from mathlab.retrieval import KnowledgeSource
+from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
@@ -309,6 +309,7 @@ class RunLauncher:
         knowledge: Verified results of earlier runs; the search agent reuses their lemmas,
             filtered for ``BLIND_REDISCOVERY`` as ADR-0013 requires (F-10.22). ``None`` runs
             without them.
+        semantic: Semantic retrieval stage for ``knowledge`` (F-10.19); ``None`` runs without it.
         premises: Source of the Mathlib premise index; each run takes the index available at
             its start, the search agent lists fitting premises in its prompts (F-10.24).
             ``None``, or a source still building, runs without them.
@@ -338,6 +339,7 @@ class RunLauncher:
         symbolic: tuple[SymbolicEngine, SmtEngine] | None = None,
         numeric: SimulationEngine | None = None,
         knowledge: KnowledgeSource | None = None,
+        semantic: SemanticSearch | None = None,
         premises: PremiseSource | None = None,
     ) -> None:
         if ended_runs < 0:
@@ -346,6 +348,7 @@ class RunLauncher:
         self._symbolic = symbolic
         self._numeric = numeric
         self._knowledge = knowledge
+        self._semantic = semantic
         self._premises = premises
         self._ended: OrderedDict[UUID, None] = OrderedDict()
         """Ended runs whose target and attempt are still held for proposals, oldest first."""
@@ -436,6 +439,7 @@ class RunLauncher:
             target,
             run_problem=run_problem,
             variants=variants,
+            semantic=self._semantic,
         )
 
     def _check_user_quota(self, principal: Principal | None, created: RunCreated) -> None:

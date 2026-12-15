@@ -72,6 +72,20 @@ def test_hits_carry_trust_level_and_origin(src: FakeSource) -> None:
     assert "SEMANTIC" not in found.stages
 
 
+def test_semantic_hits_are_marked_as_such(src: FakeSource) -> None:
+    near = src.add("near", None)
+
+    class Search:
+        def nearest(self, goal: str, limit: int) -> list[UUID]:
+            assert goal == GOAL
+            return [near]
+
+    found = KnowledgeAgent(src, semantic=Search()).lookup(KnowledgeInput(goal=GOAL))
+    (premise,) = found.premises
+    assert premise.object_id == near and premise.found_by == ("SEMANTIC",)
+    assert "SEMANTIC" in found.stages
+
+
 def test_rejected_hits_are_reported_as_not_usable(src: FakeSource) -> None:
     lemma = src.add(
         "open_comm",

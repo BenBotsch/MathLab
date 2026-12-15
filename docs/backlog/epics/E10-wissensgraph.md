@@ -38,7 +38,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
-| F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
+| F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `done` | P1 | M3 |
 | F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
@@ -269,17 +269,17 @@ F-10.05 sucht über ganze Aussagen und einzelne Symbole. Es fehlen Teilbaum-Must
 
 ### F-10.19 Semantische Retrieval-Stufe mit Ollama und pgvector
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.06
 - Quelle: ARCH §11.3 (Schritt 2), §17.1, §17.2, §17.3; [ADR-0012](../../decisions/adr-0012-embedding-retrieval.md). Angelegt am 2026-12-06 bei der Entscheidung von OD-10.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): add semantic retrieval stage with ollama and pgvector` auf `develop`. Am 2026-12-15 gelaufen: `uv run ruff format .`, `uv run ruff check .` und `uv run mypy` ohne Befund; volle Suite `uv run pytest` mit PostgreSQL 17 und pgvector: 2414 passed, 98 übersprungen; Provenance- und Security-Gate ohne Befund. Umsetzung: `semantic.SemanticIndex` bettet die normalisierte Aussage sowie `natural_language` und `latex` aus `content` ein, `storage/embeddings.py` speichert die Vektoren in pgvector (Migration 2). `RetrievalPipeline` nimmt die Treffer als Kandidaten auf, die Validierung gilt für sie unverändert. `RetrievalResult.stages` nennt die Stufen, die wirklich liefen. Der Server schaltet die Stufe mit `MATHLAB_EMBEDDING_MODEL` ein. Messung am 2026-12-15 auf der Quadro RTX 4000 mit `mathlab-retrieval-bench` über 242 Testabfragen aus Mathlib: Premise Recall@10 ohne Stufe 41,6 %, mit `qwen3-embedding:0.6b` 49,0 %. Das Modell belegt 1,14 GiB GPU-Speicher und braucht im Median 81 ms je Abfrage, siehe [Benchmark](../../reference/retrieval-benchmark.md). Der Nutzen für LaTeX und für den eigenen Wissensgraphen ist nicht gemessen. Belege: `test_database_image_with_pgvector_is_listed` und `test_measured_embedding_models_are_listed_with_version_and_licence` in `tests/test_license_inventory.py`, `test_without_a_reachable_model_the_other_stages_answer` in `tests/test_retrieval.py`, `tests/test_semantic.py`, `tests/storage/test_embeddings.py`, `tests/test_retrieval_benchmark.py`.
 
 Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, LaTeX und normalisierte Formalisierungen, erzeugt von einem lokalen Modell über Ollama und gespeichert in pgvector. Das Datenbank-Image wechselt auf PostgreSQL 17 mit pgvector in CI, Compose und README.
 
-- [ ] Modell und Image stehen mit Lizenz und Version im Lizenzinventar (`tests/test_license_inventory.py`).
-- [ ] Speicherbedarf und Laufzeit des Modells auf der vorhandenen GPU sind gemessen und dokumentiert.
-- [ ] Premise Recall@k (F-11.09) ist mit und ohne semantische Stufe gemessen.
-- [ ] Ohne erreichbares Modell bleibt die Stufe abgeschaltet und die übrigen Stufen liefern weiter (Test).
+- [x] Modell und Image stehen mit Lizenz und Version im Lizenzinventar (`tests/test_license_inventory.py`).
+- [x] Speicherbedarf und Laufzeit des Modells auf der vorhandenen GPU sind gemessen und dokumentiert.
+- [x] Premise Recall@k (F-11.09) ist mit und ohne semantische Stufe gemessen.
+- [x] Ohne erreichbares Modell bleibt die Stufe abgeschaltet und die übrigen Stufen liefern weiter (Test).
 
 ### F-10.20 Fehlgeschlagene Aufnahme wiederholen
 

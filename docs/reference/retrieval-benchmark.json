@@ -1,0 +1,503 @@
+{
+  "created_at": "2026-12-15T21:44:03.477080Z",
+  "gpu": "NVIDIA Quadro RTX 4000 (8 GiB)",
+  "ollama_version": "0.40.16",
+  "corpus": 3688,
+  "dev_queries": 262,
+  "test_queries": 242,
+  "data_version": "sha256:c55783f58770e368ddaa48c1afa9d675a61e7bbc4e4fe768d8cb1de982b40151",
+  "query_version": "sha256:26c96a06e664b3b2d0cf9529bfe2de92dedd187d3216d168e15b46d8e345489f",
+  "baseline_dev": 0.342480144961061,
+  "baseline": [
+    {
+      "k": 5,
+      "stages": [
+        "EXACT",
+        "GRAPH",
+        "RERANK",
+        "VALIDATE"
+      ],
+      "recall": 0.3305293191656828
+    },
+    {
+      "k": 10,
+      "stages": [
+        "EXACT",
+        "GRAPH",
+        "RERANK",
+        "VALIDATE"
+      ],
+      "recall": 0.41583038173947257
+    },
+    {
+      "k": 20,
+      "stages": [
+        "EXACT",
+        "GRAPH",
+        "RERANK",
+        "VALIDATE"
+      ],
+      "recall": 0.4896694214876032
+    }
+  ],
+  "models": [
+    {
+      "info": {
+        "model": "bge-m3",
+        "parameters": "566.70M",
+        "quantization": "F16",
+        "max_context": 8192,
+        "thinking": false,
+        "licence": "MIT License"
+      },
+      "model_id": "bge-m3:latest@790764642607",
+      "dimensions": 1024,
+      "load_seconds": 4.444006500008982,
+      "size_bytes": 689187061,
+      "vram_bytes": 689187061,
+      "texts": 4158,
+      "index_seconds": 108.46978460001992,
+      "query_seconds_median": 0.09895050001796335,
+      "dev_recall": {
+        "0.25": 0.41364352356718775,
+        "0.5": 0.409445050284745,
+        "1.0": 0.3925875439234218,
+        "2.0": 0.3916333454501394,
+        "4.0": 0.392269477765661
+      },
+      "weight": 0.25,
+      "test": [
+        {
+          "k": 5,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3761806375442739
+        },
+        {
+          "k": 10,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.48292994883903967
+        },
+        {
+          "k": 20,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5379771743408106
+        }
+      ],
+      "semantic_only": [
+        {
+          "k": 5,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3686048799685163
+        },
+        {
+          "k": 10,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.47018890200708374
+        },
+        {
+          "k": 20,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5375836284927195
+        }
+      ]
+    },
+    {
+      "info": {
+        "model": "embeddinggemma",
+        "parameters": "307.58M",
+        "quantization": "BF16",
+        "max_context": 2048,
+        "thinking": false,
+        "licence": "Gemma Terms of Use"
+      },
+      "model_id": "embeddinggemma:latest@85462619ee72",
+      "dimensions": 768,
+      "load_seconds": 1.1237697000033222,
+      "size_bytes": 685642874,
+      "vram_bytes": 685642874,
+      "texts": 4158,
+      "index_seconds": 59.104192099999636,
+      "query_seconds_median": 0.10020859999349341,
+      "dev_recall": {
+        "0.25": 0.43577184054283297,
+        "0.5": 0.4315733672603902,
+        "1.0": 0.4337998303647159,
+        "2.0": 0.43125530110262944,
+        "4.0": 0.4382527565733673
+      },
+      "weight": 4.0,
+      "test": [
+        {
+          "k": 5,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.41956906729633997
+        },
+        {
+          "k": 10,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.47569854388036203
+        },
+        {
+          "k": 20,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5418142463597009
+        }
+      ],
+      "semantic_only": [
+        {
+          "k": 5,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.41956906729633997
+        },
+        {
+          "k": 10,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.47569854388036203
+        },
+        {
+          "k": 20,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5418142463597009
+        }
+      ]
+    },
+    {
+      "info": {
+        "model": "qwen3-embedding:0.6b",
+        "parameters": "595.78M",
+        "quantization": "Q8_0",
+        "max_context": 32768,
+        "thinking": true,
+        "licence": "unknown"
+      },
+      "model_id": "qwen3-embedding:0.6b@ac6da0dfba84",
+      "dimensions": 1024,
+      "load_seconds": 12.058463599998504,
+      "size_bytes": 1228857671,
+      "vram_bytes": 1228857671,
+      "texts": 4158,
+      "index_seconds": 69.81169669999508,
+      "query_seconds_median": 0.08050500001991168,
+      "dev_recall": {
+        "0.25": 0.43822549375984493,
+        "0.5": 0.4478310917242216,
+        "1.0": 0.4527293105537381,
+        "2.0": 0.4463679873985218,
+        "4.0": 0.4384163334545015
+      },
+      "weight": 1.0,
+      "test": [
+        {
+          "k": 5,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.4051062573789847
+        },
+        {
+          "k": 10,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.4904073199527744
+        },
+        {
+          "k": 20,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5796340023612749
+        }
+      ],
+      "semantic_only": [
+        {
+          "k": 5,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.4051062573789847
+        },
+        {
+          "k": 10,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.48627508854781576
+        },
+        {
+          "k": 20,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5755017709563163
+        }
+      ]
+    },
+    {
+      "info": {
+        "model": "nomic-embed-text",
+        "parameters": "137M",
+        "quantization": "F16",
+        "max_context": 2048,
+        "thinking": false,
+        "licence": "Apache License"
+      },
+      "model_id": "nomic-embed-text:latest@0a109f422b47",
+      "dimensions": 768,
+      "load_seconds": 2.0943247000104748,
+      "size_bytes": 335743549,
+      "vram_bytes": 335743549,
+      "texts": 4158,
+      "index_seconds": 94.9024536999641,
+      "query_seconds_median": 0.1070717999828048,
+      "dev_recall": {
+        "0.25": 0.4047376711498849,
+        "0.5": 0.3886071731491579,
+        "1.0": 0.36869623167333093,
+        "2.0": 0.3672967405791834,
+        "4.0": 0.36252574821277117
+      },
+      "weight": 0.25,
+      "test": [
+        {
+          "k": 5,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3585202676111767
+        },
+        {
+          "k": 10,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.4539059425423061
+        },
+        {
+          "k": 20,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5212022825659188
+        }
+      ],
+      "semantic_only": [
+        {
+          "k": 5,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3488783943329399
+        },
+        {
+          "k": 10,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.43393349075167253
+        },
+        {
+          "k": 20,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.47318968909877995
+        }
+      ]
+    },
+    {
+      "info": {
+        "model": "mxbai-embed-large",
+        "parameters": "334M",
+        "quantization": "F16",
+        "max_context": 512,
+        "thinking": false,
+        "licence": "Apache License"
+      },
+      "model_id": "mxbai-embed-large:latest@468836162de7",
+      "dimensions": 1024,
+      "load_seconds": 1.1712651000125334,
+      "size_bytes": 624678665,
+      "vram_bytes": 624678665,
+      "texts": 4158,
+      "index_seconds": 179.1263590999879,
+      "query_seconds_median": 0.123474600026384,
+      "dev_recall": {
+        "0.25": 0.40282927420332004,
+        "0.5": 0.4021931418877984,
+        "1.0": 0.38851629710408336,
+        "2.0": 0.39137889252393065,
+        "4.0": 0.38310917242214954
+      },
+      "weight": 0.25,
+      "test": [
+        {
+          "k": 5,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3778040141676505
+        },
+        {
+          "k": 10,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.46113734750098384
+        },
+        {
+          "k": 20,
+          "stages": [
+            "EXACT",
+            "SEMANTIC",
+            "GRAPH",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5317689885871704
+        }
+      ],
+      "semantic_only": [
+        {
+          "k": 5,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.3743604879968517
+        },
+        {
+          "k": 10,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.45975993703266427
+        },
+        {
+          "k": 20,
+          "stages": [
+            "SEMANTIC",
+            "RERANK",
+            "VALIDATE"
+          ],
+          "recall": 0.5266036993309721
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Gewählt ist `qwen3-embedding:0.6b` mit Gewicht 1,0, dem höchsten Recall@10 auf `dev`. Der Teil `test` war an der Wahl nicht beteiligt.",
+    "Konfidenzintervalle sind nicht berechnet. Die Abstände zwischen den Modellen auf `test` sind klein und belegen keine Rangfolge.",
+    "„Nur semantisch“ lässt die exakte und die graphbasierte Stufe weg. Reranking und Validierung laufen weiter, das Reranking vergleicht auch Symbole.",
+    "Das Laden von `qwen3-embedding:0.6b` dauerte 12,1 s. Eine Abfrage wartet höchstens 5 s. Die erste Abfrage nach mehr als 30 Minuten Leerlauf kann deshalb ohne semantische Stufe laufen.",
+    "Während der Messung liefen zeitweise Tests auf demselben Rechner. Welche Modelle das betraf, ist nicht festgehalten. Die Laufzeiten können dadurch zu hoch sein.",
+    "Der Datensatz enthält Aussagen im lesbaren Teil von Mathlib und keine LaTeX-Texte. Der Nutzen für LaTeX und für den eigenen Wissensgraphen ist nicht gemessen."
+  ]
+}

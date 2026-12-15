@@ -2,7 +2,7 @@
 
 These tests need PostgreSQL. They run when ``MATHLAB_TEST_DATABASE_URL`` is set, for example
 against ``docker run --rm -p 127.0.0.1:55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust
-postgres:17.6-bookworm`` with ``postgresql://postgres@127.0.0.1:55432/postgres``.
+pgvector/pgvector:0.8.1-pg17`` with ``postgresql://postgres@127.0.0.1:55432/postgres``.
 """
 
 import os

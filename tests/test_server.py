@@ -34,6 +34,7 @@ from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_ar
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
+from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.profiles import PostgresProfileStore
 from mathlab.user_quota import UserQuota
 from test_api_runs import ODD_SUM, REPLIES
@@ -86,6 +87,19 @@ def test_config_reads_the_environment() -> None:
         "2.1.322",
         "claude-haiku-5-5",
     )
+
+
+def test_semantic_retrieval_is_off_unless_a_model_is_named() -> None:
+    env = {"MATHLAB_DATABASE_URL": "postgresql://db"}
+    knowledge = PostgresKnowledgeStore("postgresql://db")
+    off = ServerConfig.from_env({**env, "MATHLAB_EMBEDDING_MODEL": ""})
+    assert off.embedding_model is None and off.ollama_url == "http://127.0.0.1:11434"
+    assert server.semantic_index(off, knowledge) is None
+    on = ServerConfig.from_env(
+        {**env, "MATHLAB_EMBEDDING_MODEL": "bge-m3", "MATHLAB_OLLAMA_URL": "http://ollama:1"}
+    )
+    assert (on.embedding_model, on.ollama_url) == ("bge-m3", "http://ollama:1")
+    assert server.semantic_index(on, knowledge) is not None
 
 
 def test_config_reads_the_user_quota() -> None:

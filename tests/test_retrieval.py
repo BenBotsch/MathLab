@@ -1,9 +1,10 @@
 """Hybrid premise retrieval (F-10.06)."""
 
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
 from mathlab.core.status import VerificationStatus
 from mathlab.retrieval import (
     ProofState,
@@ -61,9 +62,66 @@ def test_every_stage_can_be_switched_off(src: FakeSource) -> None:
     for stage in Stage:
         config = RetrievalConfig(stages=frozenset(set(Stage) - {stage}))
         RetrievalPipeline(src, config).retrieve(ProofState(goal=GOAL))
-    assert Stage.SEMANTIC not in RetrievalConfig().stages
     empty = RetrievalPipeline(src, RetrievalConfig(stages=frozenset()))
     assert empty.retrieve(ProofState(goal=GOAL)).usable == ()
+
+
+class Nearest:
+    """Semantic search with a fixed answer."""
+
+    def __init__(self, *found: UUID, error: Exception | None = None) -> None:
+        self.found = found
+        self.error = error
+        self.calls = 0
+
+    def nearest(self, goal: str, limit: int) -> list[UUID]:
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return list(self.found[:limit])
+
+
+def test_semantic_stage_adds_candidates_and_ranks_them_by_nearness(src: FakeSource) -> None:
+    near = src.add("near", None)
+    far = src.add("far", None)
+    state = ProofState(goal=GOAL)
+    assert RetrievalPipeline(src).retrieve(state).usable == ()
+    result = RetrievalPipeline(src, semantic=Nearest(near, uuid4(), far)).retrieve(state)
+    assert [c.object_id for c in result.usable] == [near, far]  # the unknown object is ignored
+    assert result.usable[0].stages == (Stage.SEMANTIC,)
+    assert result.stages == tuple(Stage)
+
+
+def test_semantic_hits_still_have_to_pass_validation(src: FakeSource) -> None:
+    wrong_type = src.add("Real.f", f"{ALL} x : {REAL}, f x = 0")
+    result = RetrievalPipeline(src, semantic=Nearest(wrong_type)).retrieve(ProofState(goal=GOAL))
+    assert result.usable == ()
+    assert ids(result.rejected) == {wrong_type}
+
+
+@pytest.mark.parametrize(
+    "error",
+    [EngineUnavailableError("down"), EngineFailureError("broken", FailureCode.SYNTAX_ERROR)],
+)
+def test_without_a_reachable_model_the_other_stages_answer(
+    src: FakeSource, error: Exception, caplog: pytest.LogCaptureFixture
+) -> None:
+    comm = src.add("Nat.add_comm", f"{ALL} x y : {NAT}, x + y = y + x")
+    dep = src.add("Nat.add_succ", None)
+    src.link(Relation.DEPENDS_ON, comm, dep)
+    state = ProofState(goal=GOAL)
+    result = RetrievalPipeline(src, semantic=Nearest(error=error)).retrieve(state)
+    assert result == RetrievalPipeline(src).retrieve(state)
+    assert ids(result.usable) == {comm, dep}
+    assert Stage.SEMANTIC not in result.stages
+    assert "semantic retrieval stage skipped" in caplog.text
+
+
+def test_switched_off_semantic_stage_does_not_ask_the_model(src: FakeSource) -> None:
+    search = Nearest()
+    config = RetrievalConfig(stages=frozenset(Stage) - {Stage.SEMANTIC})
+    RetrievalPipeline(src, config, search).retrieve(ProofState(goal=GOAL))
+    assert search.calls == 0
 
 
 def test_failed_validation_is_never_usable(src: FakeSource) -> None:

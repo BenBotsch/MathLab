@@ -33,7 +33,10 @@ from mathlab.storage.migrations import (
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
 
-RELEASED = ("2f45cab865fbc4edc5688c76ace5e2fb4cf6ae5b28b5a8f1369393287b65be0e",)
+RELEASED = (
+    "2f45cab865fbc4edc5688c76ace5e2fb4cf6ae5b28b5a8f1369393287b65be0e",
+    "d9ec4db5d2c5ce35ff55b1f1a48c466f351440d4442ce8dec9764d22f65cc232",
+)
 """SHA-256 of every step; a new step adds a line, existing lines never change."""
 
 ADD_LABEL = "ALTER TABLE events ADD COLUMN label text NOT NULL DEFAULT 'none';"

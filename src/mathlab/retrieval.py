@@ -1,20 +1,24 @@
 """Hybrid premise retrieval: the five stages of ARCH §11.3 (F-10.06).
 
 The pipeline proposes premises; it never proves anything. Every stage can be switched off
-for ablations (F-11.11). The semantic stage exists but stays disabled until F-10.19
-supplies embeddings (ADR-0012). A candidate that fails validation is reported under
-``rejected`` and never under ``usable``.
+for ablations (F-11.11). The semantic stage (F-10.19, ADR-0012) needs a ``SemanticSearch``; without
+one, or while its model is unavailable, it is skipped and the other stages answer alone.
+``RetrievalResult.stages`` names the stages that really ran. A candidate that fails validation is
+reported under ``rejected`` and never under ``usable``.
 """
 
 import hashlib
 import json
+import logging
 from collections.abc import Iterable, Sequence
 from enum import Enum
+from functools import lru_cache
 from typing import Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.core.contracts import EngineFailureError, EngineUnavailableError
 from mathlab.fingerprint import Term, TermKind, normalize, parse_term
 from mathlab.storage.knowledge import (
     KnowledgeEdge,
@@ -23,6 +27,8 @@ from mathlab.storage.knowledge import (
     StatementIndex,
     index_statement,
 )
+
+log = logging.getLogger(__name__)
 
 
 class KnowledgeSource(Protocol):
@@ -34,6 +40,18 @@ class KnowledgeSource(Protocol):
     def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]: ...
     def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]: ...
     def statement(self, object_id: UUID) -> str | None: ...
+
+
+class SemanticSearch(Protocol):
+    """The side of ``mathlab.semantic.SemanticIndex`` the pipeline needs."""
+
+    def nearest(self, goal: str, limit: int) -> list[UUID]:
+        """Objects nearest to ``goal``, nearest first.
+
+        Raises:
+            EngineUnavailableError, EngineFailureError: If the model cannot answer.
+        """
+        ...
 
 
 class Stage(Enum):
@@ -60,10 +78,15 @@ _GRAPH_RELATIONS = frozenset(
 class RetrievalConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    stages: frozenset[Stage] = frozenset({Stage.EXACT, Stage.GRAPH, Stage.RERANK, Stage.VALIDATE})
-    """SEMANTIC is off by default and a no-op until F-10.19 (ADR-0012)."""
+    stages: frozenset[Stage] = frozenset(Stage)
+    """SEMANTIC only runs if the pipeline has a ``SemanticSearch``."""
     k: int = Field(default=10, ge=1)
     graph_depth: int = Field(default=1, ge=0)
+    semantic_k: int = Field(default=50, ge=1)
+    """Candidates of the semantic stage."""
+    semantic_weight: float = Field(default=1.0, ge=0)
+    """Score the nearest candidate gains; it falls linearly to zero at rank ``semantic_k``.
+    Chosen by measurement, see ``docs/reference/retrieval-benchmark.md``."""
 
 
 class ProofState(BaseModel):
@@ -93,8 +116,11 @@ class RetrievalResult(BaseModel):
 
     usable: tuple[Candidate, ...]
     rejected: tuple[Candidate, ...]
+    stages: tuple[Stage, ...]
+    """The stages that ran; without SEMANTIC if its model was unavailable."""
 
 
+@lru_cache(maxsize=16384)
 def _index(text: str) -> StatementIndex | None:
     try:
         return index_statement(text)
@@ -111,6 +137,11 @@ def _binder_types(term: Term) -> set[str]:
     return found
 
 
+@lru_cache(maxsize=16384)
+def _types(statement: str) -> frozenset[str]:
+    return frozenset(_binder_types(normalize(parse_term(statement))[0]))
+
+
 def _walk(term: Term) -> Iterable[Term]:
     yield term
     for arg in term.args:
@@ -118,8 +149,14 @@ def _walk(term: Term) -> Iterable[Term]:
 
 
 class RetrievalPipeline:
-    def __init__(self, source: KnowledgeSource, config: RetrievalConfig | None = None) -> None:
+    def __init__(
+        self,
+        source: KnowledgeSource,
+        config: RetrievalConfig | None = None,
+        semantic: SemanticSearch | None = None,
+    ) -> None:
         self._source = source
+        self._semantic = semantic
         self.config = config or RetrievalConfig()
 
     def retrieve(self, state: ProofState) -> RetrievalResult:
@@ -150,6 +187,14 @@ class RetrievalPipeline:
                 named = any(obj.name == p or obj.name.endswith("." + p) for p in state.plan)
                 if same or named:
                     found.setdefault(oid, []).append(Stage.EXACT)
+        similar = self._similar(state.goal)
+        for oid in similar or ():
+            if oid in objects:
+                found.setdefault(oid, []).append(Stage.SEMANTIC)
+        nearness = {
+            oid: self.config.semantic_weight * (1 - rank / self.config.semantic_k)
+            for rank, oid in enumerate(similar or ())
+        }
         if Stage.GRAPH in on:
             frontier = set(found)
             for _ in range(self.config.graph_depth):
@@ -182,12 +227,12 @@ class RetrievalPipeline:
                 s += 1.0
             if Stage.EXACT not in found[oid]:
                 s -= 0.25
-            return s
+            return s + nearness.get(oid, 0.0)
 
         ranked = sorted(found, key=lambda o: (-score(o), objects[o].name, str(o)))
         usable: list[Candidate] = []
         rejected: list[Candidate] = []
-        goal_types = _binder_types(normalize(parse_term(state.goal))[0]) | set(goal.symbols)
+        goal_types = _types(state.goal) | set(goal.symbols)
         for oid in ranked:
             reason = self._validate(oid, idx(oid), goal_types, hyp_structures, objects)
             cand = Candidate(
@@ -201,13 +246,28 @@ class RetrievalPipeline:
                 rejected.append(cand)
             elif len(usable) < self.config.k:
                 usable.append(cand)
-        return RetrievalResult(usable=tuple(usable), rejected=tuple(rejected))
+        ran = on if similar is not None else on - {Stage.SEMANTIC}
+        return RetrievalResult(
+            usable=tuple(usable),
+            rejected=tuple(rejected),
+            stages=tuple(s for s in Stage if s in ran),
+        )
+
+    def _similar(self, goal: str) -> list[UUID] | None:
+        """Hits of the semantic stage; ``None`` if it is off or its model is unavailable."""
+        if self._semantic is None or Stage.SEMANTIC not in self.config.stages:
+            return None
+        try:
+            return self._semantic.nearest(goal, self.config.semantic_k)
+        except (EngineUnavailableError, EngineFailureError) as error:
+            log.warning("semantic retrieval stage skipped, model unavailable: %s", error)
+            return None
 
     def _validate(
         self,
         oid: UUID,
         index: StatementIndex | None,
-        goal_types: set[str],
+        goal_types: frozenset[str] | set[str],
         hyp_structures: set[str],
         objects: dict[UUID, KnowledgeObject],
     ) -> str:
@@ -219,7 +279,7 @@ class RetrievalPipeline:
         if text is not None and index is None:
             return "statement outside the parsable subset"
         if text is not None:
-            missing = _binder_types(normalize(parse_term(text))[0]) - goal_types
+            missing = _types(text) - goal_types
             if missing:
                 return "types not in goal: " + ", ".join(sorted(missing))
         for edge in self._source.edges_from(oid):
@@ -248,6 +308,7 @@ class RecallReport(BaseModel):
     data_version: str
     query_version: str
     stages: tuple[Stage, ...]
+    """The stages that ran for every query."""
 
 
 def data_version(source: KnowledgeSource) -> str:
@@ -286,8 +347,11 @@ def premise_recall(
     if not queries:
         raise ValueError("recall needs at least one query")
     total = 0.0
+    ran = set(Stage)
     for q in queries:
-        got = {c.object_id for c in pipeline.retrieve(q.state).usable}
+        result = pipeline.retrieve(q.state)
+        ran.intersection_update(result.stages)
+        got = {c.object_id for c in result.usable}
         total += len(got & q.relevant) / len(q.relevant)
     return RecallReport(
         k=pipeline.config.k,
@@ -295,5 +359,5 @@ def premise_recall(
         queries=len(queries),
         data_version=data_version(source),
         query_version=query_version(queries),
-        stages=tuple(s for s in Stage if s in pipeline.config.stages),
+        stages=tuple(s for s in Stage if s in ran),
     )

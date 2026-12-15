@@ -25,3 +25,9 @@ Angenommen am 2026-12-06 durch den Benutzer: zuerst Option D, danach Option A. F
 ## Folgen
 
 F-10.06 ist nicht mehr blockiert und kommt ohne neue Abhängigkeit aus. F-10.19 wechselt das Datenbank-Image auf ein Image mit pgvector, ergänzt das Lizenzinventar um Modell und Image und vergleicht Premise Recall@k mit und ohne semantische Stufe. Bis dahin findet das Retrieval keine nur semantisch ähnlichen Aussagen.
+
+## Nachtrag vom 2026-12-15: gewähltes Modell
+
+F-10.19 hat fünf Modelle gemessen, siehe [Benchmark der semantischen Retrieval-Stufe](../reference/retrieval-benchmark.md). Gewählt ist `qwen3-embedding:0.6b` (Q8_0, Digest `ac6da0dfba84`, Apache-2.0) mit Gewicht 1,0. Es erreichte auf den 262 Auswahlabfragen den höchsten Recall@10. Auf den 242 davon getrennten Testabfragen steigt Recall@10 mit der semantischen Stufe von 41,6 % auf 49,0 %. Das Modell belegt 1,14 GiB GPU-Speicher.
+
+Das Datenbank-Image ist `pgvector/pgvector:0.8.1-pg17`. Die Suche vergleicht alle Vektoren exakt, ein Näherungsindex ist nicht angelegt. Die Stufe bleibt ohne `MATHLAB_EMBEDDING_MODEL` abgeschaltet.

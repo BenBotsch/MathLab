@@ -22,6 +22,11 @@ it from the Lean image in the background (``premise_index.build_in_background``,
 Runs started before it is ready run without premises. Off by default, because the export needs
 the Lean image and takes long.
 
+Semantic retrieval (F-10.19): ``MATHLAB_EMBEDDING_MODEL`` names an embedding model of the Ollama
+instance at ``MATHLAB_OLLAMA_URL`` (default ``http://127.0.0.1:11434``). The server embeds the
+knowledge graph in the background at start and after every run. Without the variable, or while
+Ollama or the model is unavailable, lemmas are retrieved without the semantic stage.
+
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
 Proof reports (F-13.04): after a run with a checked proof the server creates its report in the
@@ -78,6 +83,7 @@ from mathlab.engines.verification_cache import (
 from mathlab.environment import mathlib_version
 from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
+from mathlab.local_models import DEFAULT_OLLAMA_URL
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.premise_index import (
@@ -90,6 +96,7 @@ from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
 from mathlab.proof_steps import run_extraction
 from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
+from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive
 from mathlab.storage.artifacts import (
@@ -98,6 +105,7 @@ from mathlab.storage.artifacts import (
     FileSystemArtifactStore,
     data_dir,
 )
+from mathlab.storage.embeddings import PostgresEmbeddingStore
 from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
@@ -120,6 +128,8 @@ NUMERIC_IMAGE_ENV = "MATHLAB_NUMERIC_IMAGE"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 MODEL_ENV = "MATHLAB_MODEL"
 PREMISES_ENV = "MATHLAB_PREMISES"
+EMBEDDING_MODEL_ENV = "MATHLAB_EMBEDDING_MODEL"
+OLLAMA_URL_ENV = "MATHLAB_OLLAMA_URL"
 USER_MAX_COST_ENV = "MATHLAB_USER_MAX_COST"
 USER_MAX_TOKENS_ENV = "MATHLAB_USER_MAX_TOKENS"
 USER_MAX_RUNTIME_ENV = "MATHLAB_USER_MAX_RUNTIME_SECONDS"
@@ -151,9 +161,12 @@ class ServerConfig(BaseModel):
     """Optional Langfuse export of model calls (F-23.03); ``None`` runs without Langfuse."""
     masked_secrets: frozenset[str] = Field(default=frozenset(), repr=False)
     """Secret values of the environment, masked in every exported text."""
-    user_quota: UserQuota | None = None
     premise_dir: Path | None = None
     """Directory of the Mathlib premise index (F-10.24); ``None`` runs without premises."""
+    embedding_model: str | None = None
+    """Ollama model of the semantic retrieval stage (F-10.19); ``None`` runs without it."""
+    ollama_url: str = DEFAULT_OLLAMA_URL
+    user_quota: UserQuota | None = None
     """What each person may reserve over all their runs (F-24.11); ``None`` is unlimited."""
 
     @classmethod
@@ -182,6 +195,8 @@ class ServerConfig(BaseModel):
             masked_secrets=secret_values(env),
             user_quota=user_quota_from_env(env),
             premise_dir=premise_dir_from_env(env),
+            embedding_model=env.get(EMBEDDING_MODEL_ENV) or None,
+            ollama_url=env.get(OLLAMA_URL_ENV) or DEFAULT_OLLAMA_URL,
         )
 
 
@@ -294,8 +309,12 @@ def build_app(
         )
     )
 
+    semantic = semantic_index(config, knowledge)
+
     def on_run_end(run_id: UUID) -> None:
         post_process_run(run_id)
+        if semantic is not None:
+            semantic.refresh_in_background()
         reports.submit(run_id)  # needs Lean for a while, so the run does not wait for it
 
     runs = RunLauncher(
@@ -314,12 +333,15 @@ def build_app(
         symbolic=symbolic,
         numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
         knowledge=knowledge,
+        semantic=semantic,
         premises=premise_source(config),
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
+    if semantic is not None:
+        semantic.refresh_in_background()
     for run_id in runs_to_report(events):  # left over from the last shutdown (F-13.04)
         reports.submit(run_id)
     archive = None
@@ -337,6 +359,17 @@ def premise_source(config: ServerConfig) -> PremiseSource | None:
         config.premise_dir,
         pinned_version(),
         lambda version: export_premises(config.lean_image, version),
+    )
+
+
+def semantic_index(config: ServerConfig, knowledge: PostgresKnowledgeStore) -> SemanticIndex | None:
+    """The embeddings of the knowledge graph, if an embedding model is configured (F-10.19)."""
+    if config.embedding_model is None:
+        return None
+    return SemanticIndex(
+        knowledge,
+        PostgresEmbeddingStore(config.database_url),
+        OllamaEmbedder(config.embedding_model, config.ollama_url),
     )
 
 

@@ -49,7 +49,7 @@ from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.knowledge_ingest import statement_text
 from mathlab.leakage import related_problems
 from mathlab.problem_variants import ProblemVariantProjection
-from mathlab.retrieval import KnowledgeSource
+from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 
 log = logging.getLogger(__name__)
@@ -124,7 +124,10 @@ def source_ref(lemma: ReusableLemma) -> SourceRef:
 
 
 def find_reusable(
-    source: KnowledgeSource, artifacts: ArtifactStore, lean_statement: str
+    source: KnowledgeSource,
+    artifacts: ArtifactStore,
+    lean_statement: str,
+    semantic: SemanticSearch | None = None,
 ) -> tuple[ReusableLemma, ...]:
     """Verified lemmas from the knowledge graph that may help to prove ``lean_statement``.
 
@@ -137,7 +140,7 @@ def find_reusable(
     except ValueError:
         return ()
     try:
-        found = KnowledgeAgent(source).lookup(KnowledgeInput(goal=goal))
+        found = KnowledgeAgent(source, semantic=semantic).lookup(KnowledgeInput(goal=goal))
     except ValueError:
         return ()
     lemmas: list[ReusableLemma] = []
@@ -194,6 +197,8 @@ class TargetLemmas:
     """Structure fingerprints of the target and of its variants."""
     run_problem: Callable[[UUID], UUID | None]
     """Problem of a run; ``None`` if the origin is no known run, e.g. an import."""
+    semantic: SemanticSearch | None = None
+    """Semantic retrieval stage (F-10.19); its hits pass ``allows`` like any other."""
 
     def allows(self, lemma: ReusableLemma) -> bool:
         """Whether ``lemma`` neither states the target nor comes from a run on a related problem."""
@@ -206,7 +211,7 @@ class TargetLemmas:
 
     def find(self, lean_statement: str) -> tuple[ReusableLemma, ...]:
         """``find_reusable`` for ``lean_statement`` without the lemmas ``allows`` rejects."""
-        found = find_reusable(self.source, self.artifacts, lean_statement)
+        found = find_reusable(self.source, self.artifacts, lean_statement, self.semantic)
         return tuple(lemma for lemma in found if self.allows(lemma))
 
 
@@ -217,6 +222,7 @@ def blind_reuse(
     *,
     run_problem: Callable[[UUID], UUID | None],
     variants: ProblemVariantProjection | None = None,
+    semantic: SemanticSearch | None = None,
 ) -> TargetLemmas | None:
     """The lemmas a ``BLIND_REDISCOVERY`` run on ``target`` may reuse.
 
@@ -230,7 +236,9 @@ def blind_reuse(
     problems, prints = related_problems(
         target.problem_id, structure, variants or ProblemVariantProjection()
     )
-    return TargetLemmas(source, artifacts, frozenset(problems), frozenset(prints), run_problem)
+    return TargetLemmas(
+        source, artifacts, frozenset(problems), frozenset(prints), run_problem, semantic
+    )
 
 
 def prompt_hint(lemmas: Sequence[ReusableLemma]) -> str:

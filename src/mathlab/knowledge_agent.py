@@ -29,7 +29,7 @@ from mathlab.retrieval import (
     ProofState,
     RetrievalConfig,
     RetrievalPipeline,
-    Stage,
+    SemanticSearch,
     data_version,
 )
 from mathlab.storage.knowledge import KnowledgeObject, Relation
@@ -79,11 +79,13 @@ class KnowledgeAgent:
         source: KnowledgeSource,
         config: RetrievalConfig | None = None,
         negative: Callable[[], Iterable[NegativeEvidence]] | None = None,
+        semantic: SemanticSearch | None = None,
     ) -> None:
-        """``negative`` returns the current negative evidence, e.g. from the event log."""
+        """``negative`` returns the current negative evidence, e.g. from the event log;
+        ``semantic`` adds the semantic stage (F-10.19)."""
         self._source = source
         self._negative = negative
-        self._pipeline = RetrievalPipeline(source, config)
+        self._pipeline = RetrievalPipeline(source, config, semantic)
 
     @property
     def version(self) -> str:
@@ -112,7 +114,7 @@ class KnowledgeAgent:
                 related.append(entry(target, (edge.relation.value,)))
         return KnowledgeRetrieved(
             goal=data.goal,
-            stages=tuple(s.value for s in Stage if s in self._pipeline.config.stages),
+            stages=tuple(s.value for s in result.stages),
             data_version=data_version(self._source),
             premises=tuple(premises),
             related=tuple(related),

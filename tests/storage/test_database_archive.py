@@ -38,6 +38,7 @@ from mathlab.storage.database_archive import (
     BackupError,
     PostgresArchive,
 )
+from mathlab.storage.embeddings import PostgresEmbeddingStore, TextKind
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
     KnowledgeEdge,
@@ -205,10 +206,21 @@ def source(new_database: Callable[[], str]) -> str:
         )
     )
     knowledge.add_statement(first.object_id, f"∀ x : {NAT}, x + 0 = x")
+    PostgresEmbeddingStore(url).put(
+        "embedder@1", [(first.object_id, TextKind.FORMAL, "0" * 64, (0.1, -2.5e-07))]
+    )
     registry = PostgresModelRegistry(url)
     registry.migrate()
     registry.adopt(registry.register(model()).model_id, BASELINE, (), NOW)
     return url
+
+
+def to_baseline(url: str) -> None:
+    """Turn the database into one of schema version 1, the first that had a version."""
+    with psycopg.connect(url) as conn:
+        conn.execute("DROP TABLE knowledge_embeddings")
+        conn.execute("DROP EXTENSION vector")
+        conn.execute("DELETE FROM schema_migrations WHERE version > 1")
 
 
 def rows(url: str) -> dict[str, list[str]]:
@@ -283,7 +295,7 @@ def test_set_restores_runs_profiles_and_knowledge_graph(
     data = tmp_path / "data"
     ref = FileSystemArtifactStore(data / "artifacts").put(b"lemma", "text/plain")
     before = rows(source)
-    assert all(before.values()) and len(before) == 10  # nothing is compared empty
+    assert all(before.values()) and len(before) == 11  # nothing is compared empty
     result = create_backup(data, tmp_path / "b", PostgresArchive(source))
     assert result.rows == {name: len(content) for name, content in before.items()}
     assert rows(source) == before
@@ -432,15 +444,18 @@ def _format_1(manifest: dict[str, object]) -> None:
 
 
 @needs_db
-@pytest.mark.parametrize("change", [lambda _: None, _format_1], ids=["format-2", "format-1"])
+@pytest.mark.parametrize("old_format", [False, True], ids=["format-2", "format-1"])
 def test_archive_of_the_previous_version_is_migrated_after_loading(
     source: str,
     new_database: Callable[[], str],
     tmp_path: Path,
-    change: Callable[[dict[str, object]], None],
+    old_format: bool,
 ) -> None:
+    if old_format:  # format 1 was only written for schema version 1
+        to_baseline(source)
     path = write(source, tmp_path / "db.zip")
-    edit_manifest(path, change)
+    if old_format:
+        edit_manifest(path, _format_1)
     target = new_database()
     with PostgresArchive(target, migrations=NEXT).load(path):
         pass
@@ -460,11 +475,12 @@ def test_archive_of_the_previous_version_is_migrated_after_loading(
 def test_database_without_version_table_can_be_backed_up(
     source: str, new_database: Callable[[], str], tmp_path: Path
 ) -> None:
+    to_baseline(source)
     with psycopg.connect(source) as conn:
         conn.execute("DROP TABLE schema_migrations")
     target = new_database()
     load(target, write(source, tmp_path / "db.zip"))
-    assert rows(target) == rows(source)
+    assert rows(target) == rows(source) | {"knowledge_embeddings": []}
 
 
 @needs_db
