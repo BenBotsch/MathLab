@@ -24,7 +24,7 @@ from mathlab.core.contracts import (
     SimulationRequest,
     SimulationResponse,
 )
-from mathlab.core.event_types import EVENT_PAYLOADS
+from mathlab.core.event_types import EVENT_PAYLOADS, SimulationRunCompleted
 from mathlab.core.levels import EpistemicLevel
 from mathlab.simulation import (
     NumericEngine,
@@ -119,6 +119,7 @@ def test_completed_payload_has_settings_and_findings_but_no_samples() -> None:
     outcome = run(CannedEngine(summary), spec, model_version="model-x@1")
     payload = outcome.completed()
     assert EVENT_PAYLOADS["simulation.run.completed"] is type(payload)
+    assert isinstance(payload, SimulationRunCompleted)
     assert payload.simulation_run_id == outcome.run.id
     assert (payload.seed, payload.precision, payload.tolerance) == (3, "float64", 1e-9)
     assert (payload.tool_version, payload.model_version) == ("numpy@2.3.4", "model-x@1")

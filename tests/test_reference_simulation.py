@@ -8,10 +8,11 @@ identity checked by Lean. The test with real engines needs ``MATHLAB_TEST_NUMERI
 import asyncio
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic import JsonValue
 
 from mathlab.core.contracts import (
     RequestContext,
@@ -22,6 +23,7 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.event_types import SymbolicCalculationCompleted, SymbolicReconstructionCompleted
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
+from mathlab.engines.smt_engine import SmtStatus
 from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.lemmas import LemmaTargets
@@ -30,7 +32,7 @@ from mathlab.reconstruction import reconstruct_calculation
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.symbolic_agent import SymbolicAgent
-from test_computation_agents import PROBLEM, STATEMENT, FakeCas, FakeNumeric, FakeSmt, SmtStatus
+from test_computation_agents import PROBLEM, STATEMENT, FakeCas, FakeNumeric, FakeSmt
 from test_orchestrator import NOW, MemorySink, orchestrator
 from test_run_reconstruction import LemmaChecker
 
@@ -50,8 +52,8 @@ class CubicNumeric(FakeNumeric):
         super().__init__({})
 
     async def simulate(self, request: SimulationRequest, ctx: RequestContext) -> SimulationResponse:
-        low, high = request.parameters["range"]  # type: ignore[misc]
-        width = (float(high) - float(low)) / 1000  # type: ignore[arg-type]
+        low, high = cast("list[float]", request.parameters["range"])
+        width = (high - low) / 1000
         between = [CRITICAL - width / 2, CRITICAL + width / 2]
         rows = [
             {"index": i, "point": {"a": a}, "value": count}
@@ -86,7 +88,7 @@ def reference_run(
             cas, FakeSmt(SmtStatus.UNKNOWN), clock=lambda: NOW, timeout_seconds=60
         ),
     }
-    sweep = {
+    sweep: dict[str, JsonValue] = {
         "study": "root_count",
         "polynomial": "x^3 - a*x + 1",
         "coefficients": ["1", "0", "-a", "1"],
@@ -94,7 +96,7 @@ def reference_run(
         "low": 0,
         "high": 4,
     }
-    calculation = {
+    calculation: dict[str, JsonValue] = {
         "kind": "calculation",
         "formal_statement_id": STATEMENT,
         "expression": "(x - r)**2*(x + 2*r)",
