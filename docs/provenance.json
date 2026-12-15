@@ -38,6 +38,42 @@
       "sha256": "fa5ae44c13ac12900eda7005e4171e40ada1a8f386fc47e1f91e9edb2b0d02e1"
     },
     {
+      "id": "minif2f-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/google-deepmind/miniF2F/tree/f0a20e14c1eeccd859d51bb4c2b3ee487889c303",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/minif2f"
+      ],
+      "sha256": "c5b6417568d1fc1886a0840f636297f2bb13d3ace94d4a96584b8457372a375e"
+    },
+    {
+      "id": "proofnet-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/marcusm117/ProofNet-Verified/tree/57c4e00534b242138713909050dcaf2162e34c4b",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/proofnet"
+      ],
+      "sha256": "1429faf76fe439ac22fae54ddd644b930733cde84a31ffff5234b36e841caa55"
+    },
+    {
+      "id": "putnambench-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/trishullab/PutnamBench/tree/5fb50bbcdc24954889e571005dee91c199384360",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/putnambench"
+      ],
+      "sha256": "fccf98ba8ffb00d2b247815eccaa5d9752d2df95a44f69a375062455d98800d1"
+    },
+    {
       "id": "qwen3:8b",
       "kind": "model",
       "version": "Q4_K_M",

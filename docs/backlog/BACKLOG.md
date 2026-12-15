@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-365 Features in 26 Epics. Erledigt sind 279 von 365.
+366 Features in 26 Epics. Erledigt sind 280 von 366.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 40 |
-| `ready` | 46 |
+| `todo` | 39 |
+| `ready` | 47 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 279 |
+| `done` | 280 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,14 +26,14 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 3 | 10 | 1 | `in-progress` | 13/14 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 11 | 0 | `done` | 19/19 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 0 | `in-progress` | 19/20 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 13 | 2 | `in-progress` | 17/21 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 7/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 14 | 1 | `in-progress` | 19/24 |
-| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 11/16 |
+| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 12/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 4/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 4 | `in-progress` | 2/12 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 4 | `in-progress` | 24/27 |
@@ -58,7 +58,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-07.13](epics/E07-agent-orchestrator.md#f-0713-conjecture-generator-und-counterexample-generator) | Conjecture Generator und Counterexample Generator | P1 | M2 |
 | [F-07.21](epics/E07-agent-orchestrator.md#f-0721-parameterstudien-in-gestarteten-runs) | Parameterstudien in gestarteten Runs | P1 | M2 |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
-| [F-11.06](epics/E11-benchmarks-evaluation.md#f-1106-externe-benchmarks-minif2f-proofnet-und-putnambench) | Externe Benchmarks miniF2F, ProofNet und PutnamBench | P1 | M2 |
+| [F-11.07](epics/E11-benchmarks-evaluation.md#f-1107-discover-and-prove-trennung) | Discover-and-Prove-Trennung | P1 | M2 |
 | [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
 | [F-15.16](epics/E15-research-shell.md#f-1516-projekte-in-der-research-overview) | Projekte in der Research Overview | P1 | M2 |
 | [F-15.18](epics/E15-research-shell.md#f-1518-komponenten-nach-panelbreite) | Komponenten nach Panelbreite | P1 | M2 |
@@ -101,6 +101,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
 | [F-25.05](epics/E25-forschungsbeitraege.md#f-2505-beitrag-d-proof-diversity-optimization) | Beitrag D Proof Diversity Optimization | P2 | M6 |
 | [F-08.11](epics/E08-proof-search.md#f-0811-evolutionäre-suche-und-counterexample-guided-search) | Evolutionäre Suche und Counterexample-Guided Search | P2 | M6 |
+| [F-11.13](epics/E11-benchmarks-evaluation.md#f-1113-forschungsnahe-benchmarks) | Forschungsnahe Benchmarks | P2 | M6 |
 
 ## Next
 
@@ -119,4 +120,4 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M3](ROADMAP.md#m3) | 1 | 0 | 1 | 0 |
 | [M4](ROADMAP.md#m4) | 10 | 0 | 10 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
-| [M6](ROADMAP.md#m6) | 16 | 0 | 7 | 9 |
+| [M6](ROADMAP.md#m6) | 15 | 0 | 7 | 8 |

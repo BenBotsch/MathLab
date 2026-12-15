@@ -25,14 +25,14 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.03 | Golden-Suite-Runner und Regressionsgate | `done` | P0 | M1 |
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
 | F-11.05 | Spezialtests | `done` | P1 | M2 |
-| F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `ready` | P1 | M2 |
-| F-11.07 | Discover-and-Prove-Trennung | `todo` | P1 | M2 |
+| F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `done` | P1 | M2 |
+| F-11.07 | Discover-and-Prove-Trennung | `ready` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `done` | P0 | M2 |
 | F-11.11 | Ablationsstudien | `ready` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
-| F-11.13 | Forschungsnahe Benchmarks | `todo` | P2 | M6 |
+| F-11.13 | Forschungsnahe Benchmarks | `ready` | P2 | M6 |
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `done` | P1 | M2 |
 | F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `done` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
@@ -136,19 +136,19 @@ Testaufgaben für falsche Aussagen, fehlende Voraussetzungen, mehrdeutige Texte,
 
 ### F-11.06 Externe Benchmarks miniF2F, ProofNet und PutnamBench
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2, PutnamBench in M4
+- Status: `done` · Priorität: P1 · Meilenstein: M2, PutnamBench in M4
 - Abhängigkeiten: F-11.03, F-00.07
 - Quelle: ARCH §16.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/external_benchmarks.py` liest die drei Quellen an fest hinterlegten Commits (Prüfsumme über die Dateien), entfernt Beweise, Hilfslemmata und Kommentare und prüft jede Aussage mit `by sorry` in der Lean-REPL. Stände: `benchmarks/minif2f/v1/` (500 Aussagen, 3 inkompatibel), `benchmarks/proofnet/v1/` (367, 1 inkompatibel), `benchmarks/putnambench/v1/` (672, 20 inkompatibel), geprüft mit `mathlab-lean:latest`, Lean v4.36.0. Inkompatible Aufgaben tragen die Lean-Meldung. Gegenprobe mit `lean` außerhalb der REPL: Die 21 inkompatiblen Aussagen aus ProofNet und PutnamBench scheitern auch im Originaltext, die 3 aus miniF2F in der importierten Fassung. Vier Aussagen aus ProofNet kompilieren nur mit `autoImplicit` und sind als `auto_implicit` markiert. Lizenzinventar und Herkunftsregister (`docs/provenance.json`) mit Commit und Lizenz je Datensatz, Lizenztexte und Änderungen neben den Daten. `tests/test_external_benchmarks.py`: 25 Tests mit Lean-Image bestanden. `ruff format`, `ruff check` und `mypy` ohne Befund, `pytest` mit Test-DB ohne Lean-Image 2355 bestanden, 93 übersprungen, 1 Fehlschlag wegen des fehlenden Eintrags im Herkunftsregister, nach dem Eintrag bestanden. Entscheidungen: ProofNet liegt im Original nur in Lean 3 vor, verwendet wird der Port ProofNet-Verified. Natürliche Aufgabentexte sind wegen ungeklärter Rechte nur als Hash enthalten. PutnamBench ist schon jetzt enthalten, weil derselbe Importer genügt. Die Antworten zu PutnamBench liegen getrennt unter `benchmarks/putnambench/answers/`. Grenze: Der Prüfpfad der Runs kennt keinen Kontext (`open`, Hilfsdefinitionen) vor der Aussage, siehe F-04.20.
 
 Import mit Versionsstand und Lizenzprüfung. miniF2F dient dem Einstieg in Lean-Proof-Search, ProofNet der Autoformalisierung und dem Beweisen, PutnamBench komplexen Methoden und Agenten.
 
-- [ ] Jeder Datensatz ist mit Version und Lizenz im Inventar (F-00.07) erfasst.
-- [ ] Die Lean-Aussagen kompilieren mit der gepinnten Toolchain oder sind als inkompatibel markiert.
+- [x] Jeder Datensatz ist mit Version und Lizenz im Inventar (F-00.07) erfasst.
+- [x] Die Lean-Aussagen kompilieren mit der gepinnten Toolchain oder sind als inkompatibel markiert.
 
 ### F-11.07 Discover-and-Prove-Trennung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.06
 - Quelle: ARCH §16.1; Discover and Prove in ARCH §2.2
 - Bearbeiter: offen · Nachweise: offen
@@ -216,7 +216,7 @@ Wiederholungen mit mehreren Seeds, statistische Streuung und Konfidenzintervalle
 
 ### F-11.13 Forschungsnahe Benchmarks
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-11.06
 - Quelle: ARCH §16.1 (TheoremBench, MathAdv, First Proof), §16.2 (Level 4 bis 6), §19 (Phase 6); ARCH §2.4
 - Bearbeiter: offen · Nachweise: offen

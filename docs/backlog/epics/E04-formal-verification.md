@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -39,6 +39,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `done` | P1 | M2 |
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
+| F-04.20 | Kontext vor der Zielaussage | `todo` | P1 | M2 |
 
 ## Features
 
@@ -274,3 +275,16 @@ Vor diesem Feature schrieb kein Modul unter `src/mathlab/` `proof.completed`. Di
 - [x] Nach einem akzeptierten Beweis der Zielaussage steht `proof.completed` mit Prüfnachweis im Event Store, sowohl bei der Beweissuche als auch bei Vorschlägen von außen.
 - [x] Die Übersicht zeigt das Problem als `PROVED`, der Beweisversuch ist `VERIFIED`.
 - [x] Ein verifiziertes Lemma oder ein abgelehnter Beweis erzeugt kein `proof.completed`.
+
+### F-04.20 Kontext vor der Zielaussage
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-01.03, F-04.04, F-11.06
+- Quelle: Zusatzfund bei F-11.06 am 2026-12-15; ARCH §16.1
+- Bearbeiter: offen · Nachweise: offen
+
+Der Prüfpfad setzt Importe, Zielaussage und Beweis zusammen und verlangt, dass die Zielaussage mit `theorem` beginnt. Die Aufgaben aus miniF2F, ProofNet und PutnamBench brauchen davor `open`-Zeilen, Optionen oder Definitionen. Ohne diesen Kontext kann kein Run sie bearbeiten. Der Kontext gehört zur Zielaussage und damit in ihren Hash.
+
+- [ ] Eine Aufgabe mit `open`-Zeilen und eine mit Hilfsdefinition werden im Run geprüft.
+- [ ] Ein geänderter Kontext ändert den Hash der Zielaussage und wird als Abweichung abgelehnt.
+- [ ] Ein Beweis kann den Kontext nicht verändern.
