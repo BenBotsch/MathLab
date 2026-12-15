@@ -45,6 +45,7 @@ from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
 from mathlab.engines.lean_check import GOAL_NAME, LEAN_CHECK, SOURCE_NAME, theorem_name
 from mathlab.engines.verification_archive import load_manifest
+from mathlab.lean_context import split_context
 from mathlab.sandbox import WORKDIR, SandboxLimits, run_sandboxed
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.knowledge import ObjectClass
@@ -627,20 +628,25 @@ def extract_steps(
         raise StepExtractionError(f"unreadable step record: {error}") from error
 
     constants = {c.name: c for c in export.constants}
-    raw = _merged(_accepted(export.steps))
+    # Definitions in the context of the statement (F-04.20) are not part of the proof.
+    context, _ = split_context(manifest.target.lean_code)
+    begin = text.index(context) + len(context) if context else 0
+    begin_bytes = len(text[:begin].encode("utf-8"))
+    raw = _merged(_accepted(tuple(s for s in export.steps if s.start >= begin_bytes)))
+    in_proof = [c for c in export.cited if c.position >= begin_bytes]
     citations: dict[int, set[str]] = {}
-    for citation in export.cited:
+    for citation in in_proof:
         around = [i for i, s in enumerate(raw) if s.start <= citation.position < s.stop]
         if around:
             citations.setdefault(around[-1], set()).add(citation.name)
     # ``#print axioms`` at the end of the file names the theorem itself.
-    cited = {c.name for c in export.cited} - {theorem}
+    cited = {c.name for c in in_proof} - {theorem}
     used = set(export.theorems)
     cited_in_proof = {n for n in cited if n in used} | set().union(*citations.values())
     steps = _steps(raw, citations, constants, source)
     premises = _premises(used, cited_in_proof, constants)
     if not steps:
-        position = text.find(manifest.proof_code)
+        position = text.find(manifest.proof_code, begin)
         steps = (
             ProofStep(
                 index=0,

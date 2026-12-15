@@ -18,6 +18,7 @@ from mathlab.api import API_PREFIX, create_app
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.fidelity import FidelityItem
 from mathlab.core.status import VerificationStatus
+from mathlab.external_benchmarks import load_external
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.projections import ProofGraphProjection
@@ -156,6 +157,9 @@ def test_invalid_reviews_are_refused(
         {"content": LEAN_CODE + " := by simp"},
         {"content": LEAN_CODE + " sorry"},
         {"content": "def x : Nat"},
+        {"content": "def x : Nat := sorry\n\n" + LEAN_CODE},
+        {"content": "axiom x : False\n\n" + LEAN_CODE},
+        {"content": "open Nat\n\n" + LEAN_CODE + " := by simp"},
     ],
 )
 def test_only_bare_lean_theorems_can_be_confirmed(api: Api, changes: dict[str, str]) -> None:
@@ -306,6 +310,66 @@ def test_lean_judges_proposals_on_an_own_problem(tmp_path: Path, store: StoreWit
         run_id = api.start(problem_id)["run_id"]
         assert api.propose(run_id, "by exact absurd rfl") == "REJECTED"
         assert api.propose(run_id, "by simp") == "VERIFIED"
+        assert api.wait(run_id)["status"] == "COMPLETED"
+
+
+def test_lemmas_of_the_search_are_stated_in_the_context_of_the_target(
+    tmp_path: Path, store: StoreWithRunIds
+) -> None:
+    """F-04.20: a lemma may use the definitions the model was shown with the target."""
+    context = "def Small (n : Nat) : Prop := n < 2"
+    reply = "theorem one_small : Small 1 := by decide\nby simp"
+    with Api(tmp_path, store, model=lambda task: FakeModelAdapter([reply])) as api:
+        problem_id = api.imported(content=f"{context}\n\ntheorem own : Small 0")
+        api.review(problem_id, APPROVAL)
+        api.wait(api.start(problem_id, proposals_only=False)["run_id"])
+    goals = [e.payload["goal"] for e in store.events if e.type == "proof.goal.created"]
+    assert f"{context}\n\ntheorem one_small : Small 1" in goals
+
+
+def test_context_is_part_of_the_confirmed_statement(api: Api) -> None:
+    """F-04.20: another context is another problem statement with a hash of its own."""
+    hashes = set()
+    for bound in (2, 3):
+        code = f"open Nat\n\ndef Small (n : Nat) : Prop := n < {bound}\n\ntheorem own : Small 0"
+        reviewed = api.review(api.imported(content=code), APPROVAL)
+        assert reviewed["lean_code"] == code
+        hashes.add(reviewed["statement_hash"])
+    assert len(hashes) == 2
+
+
+@pytest.mark.skipif(LEAN_IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+@pytest.mark.parametrize(
+    ("benchmark", "task_id", "wrong", "proof"),
+    [
+        # ``9!`` needs ``open scoped Nat``.
+        ("minif2f", "mathd_numbertheory_739", "by omega", "by decide"),
+        # The context defines ``Subgroup.relindex``.
+        (
+            "proofnet",
+            "Dummit_Foote_exercise_3_2_11",
+            "by simp",
+            "by\n  unfold Subgroup.relindex\n  rw [mul_comm]\n"
+            "  exact (Subgroup.relIndex_mul_index hHK).symm",
+        ),
+    ],
+)
+def test_lean_checks_benchmark_tasks_with_context_in_a_run(
+    tmp_path: Path,
+    store: StoreWithRunIds,
+    benchmark: str,
+    task_id: str,
+    wrong: str,
+    proof: str,
+) -> None:
+    """F-04.20: the hash of the run target is the one the benchmark records."""
+    task = next(t for t in load_external(benchmark).tasks if t.id == task_id)
+    with Api(tmp_path, store, lean_image=LEAN_IMAGE) as api:
+        problem_id = api.imported(content=task.source)
+        assert api.review(problem_id, APPROVAL)["statement_hash"] == task.statement_hash
+        run_id = api.start(problem_id)["run_id"]
+        assert api.propose(run_id, wrong) == "REJECTED"
+        assert api.propose(run_id, proof) == "VERIFIED"
         assert api.wait(run_id)["status"] == "COMPLETED"
 
 

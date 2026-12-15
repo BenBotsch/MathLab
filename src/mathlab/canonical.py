@@ -30,6 +30,7 @@ from mathlab.core.entities import Entity
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCanonicalized, validate_payload
 from mathlab.core.primitives import JsonObject
+from mathlab.lean_context import split_context
 
 HASH_SCHEME_VERSION = 1
 
@@ -182,13 +183,16 @@ def _split_binders(text: str) -> tuple[list[str], str]:
 def signature_prop(statement: str) -> str:
     """The proposition a theorem signature states: ``∀ (a : T) (h : P), goal`` or ``goal``.
 
+    It holds in the context of ``statement`` (F-04.20), which is not part of the result.
+
     Raises:
         ValueError: If the signature is outside the supported subset.
     """
-    head = _HEAD.match(statement)
+    _, signature = split_context(statement)
+    head = _HEAD.match(signature)
     if head is None:
-        raise ValueError("statement must start with 'theorem <name>'")
-    groups, goal = _split_binders(statement[head.end() :])
+        raise ValueError("statement must declare 'theorem <name>'")
+    groups, goal = _split_binders(signature[head.end() :])
     if not goal:
         raise ValueError("empty goal")
     if not groups:
@@ -198,6 +202,9 @@ def signature_prop(statement: str) -> str:
 
 def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalContent:
     """Derive the canonical content from a Lean theorem signature without proof.
+
+    A statement with Lean context before the theorem (F-04.20) is outside the subset, because
+    definitions and ``open`` can change what the signature means.
 
     Raises:
         ValueError: If the signature is outside the supported subset.

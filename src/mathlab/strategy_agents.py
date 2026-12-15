@@ -54,6 +54,7 @@ from mathlab.core.event_types import (
     StrategySelected,
 )
 from mathlab.engines.obligations import ObligationKind
+from mathlab.lean_context import join_source, split_context
 from mathlab.lemmas import LemmaTargets
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
@@ -155,13 +156,17 @@ def induction_obligations(lean_statement: str) -> InductionObligations:
     The variable is the first binder of type ``ℕ`` that occurs in the conclusion. Hypotheses
     ``c ≤ n``, ``n ≥ c``, ``c < n``, ``n > c`` and ``n ≠ 0`` set the start value; the base case is
     the conclusion at the start value, the step assumes it at a fresh ``m ≥ start`` and proves it
-    at ``m + 1``. Other binders are kept in both.
+    at ``m + 1``. Other binders are kept in both, and both stand below the statement's context.
 
     Raises:
         UnsupportedStatementError: No such variable, or another hypothesis mentions it, so
             induction would need a stronger hypothesis than this split gives.
     """
-    head = _HEAD.match(lean_statement)
+    try:
+        context, signature = split_context(lean_statement)
+    except ValueError as error:
+        raise UnsupportedStatementError(str(error)) from None
+    head = _HEAD.match(signature)
     if head is None:
         raise UnsupportedStatementError("not a theorem declaration")
     name = head[1]
@@ -209,8 +214,8 @@ def induction_obligations(lean_statement: str) -> InductionObligations:
     return InductionObligations(
         variable=variable,
         start=start,
-        base=Obligation("base_case", f"{name}_base", base),
-        step=Obligation("induction_step", f"{name}_step", step),
+        base=Obligation("base_case", f"{name}_base", join_source(context, base)),
+        step=Obligation("induction_step", f"{name}_step", join_source(context, step)),
     )
 
 

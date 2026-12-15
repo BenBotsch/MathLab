@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -39,7 +39,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.17 | Revalidierung beim Start des Prüfdienstes | `done` | P1 | M2 |
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `done` | P1 | M2 |
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
-| F-04.20 | Kontext vor der Zielaussage | `todo` | P1 | M2 |
+| F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
 
 ## Features
 
@@ -278,13 +278,13 @@ Vor diesem Feature schrieb kein Modul unter `src/mathlab/` `proof.completed`. Di
 
 ### F-04.20 Kontext vor der Zielaussage
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-01.03, F-04.04, F-11.06
 - Quelle: Zusatzfund bei F-11.06 am 2026-12-15; ARCH §16.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(verification): support context before the target statement` auf `develop`. Der Kontext bleibt Teil von `lean_code`, deshalb ändern sich Hash-Schema, Cache, Archiv und Events nicht. `split_context` in `src/mathlab/lean_context.py` trennt ihn als einzige Stelle ab und verbietet darin `theorem`, `lemma`, `axiom`, `sorry`, `import` und `namespace`. Lemmata der Beweissuche und Induktionspflichten werden im Kontext des Ziels geprüft, eine äquivalente Form muss denselben Kontext haben, und Befehle im Kontext zählen nicht als Beweisschritte. Belege: Runs mit einer miniF2F-Aufgabe mit `open` und einer ProofNet-Aufgabe mit Hilfsdefinition in `tests/test_problem_runs.py::test_lean_checks_benchmark_tasks_with_context_in_a_run`; `tests/test_lean_context.py::test_changed_context_changes_the_hash_and_is_rejected_before_lean` und `::test_container_proof_cannot_change_the_context`. Am 2026-12-15 gelaufen: `ruff format --check`, `ruff check`, `mypy` und Provenance-Gate ohne Befund; `pytest` mit PostgreSQL 2383 passed, 98 skipped; die sechs betroffenen Testdateien mit Lean-Image 142 passed. Grenzen: Wissensgraph, Lemma-Wiederverwendung und Widerlegung lehnen Aussagen mit Kontext ab, und 12 Benchmark-Aufgaben mit `:=` in der Signatur lassen sich nicht als eigenes Problem importieren (F-10.25). 334 PutnamBench-Aufgaben mit offener Antwort (`sorry`) gehören zu F-11.07.
 
 Der Prüfpfad setzt Importe, Zielaussage und Beweis zusammen und verlangt, dass die Zielaussage mit `theorem` beginnt. Die Aufgaben aus miniF2F, ProofNet und PutnamBench brauchen davor `open`-Zeilen, Optionen oder Definitionen. Ohne diesen Kontext kann kein Run sie bearbeiten. Der Kontext gehört zur Zielaussage und damit in ihren Hash.
 
-- [ ] Eine Aufgabe mit `open`-Zeilen und eine mit Hilfsdefinition werden im Run geprüft.
-- [ ] Ein geänderter Kontext ändert den Hash der Zielaussage und wird als Abweichung abgelehnt.
-- [ ] Ein Beweis kann den Kontext nicht verändern.
+- [x] Eine Aufgabe mit `open`-Zeilen und eine mit Hilfsdefinition werden im Run geprüft.
+- [x] Ein geänderter Kontext ändert den Hash der Zielaussage und wird als Abweichung abgelehnt.
+- [x] Ein Beweis kann den Kontext nicht verändern.

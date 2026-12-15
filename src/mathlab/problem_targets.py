@@ -29,6 +29,7 @@ from mathlab.core.fidelity import FidelityError, FidelityItem, FidelityReview
 from mathlab.core.fidelity_events import FIDELITY_REVIEWED, reviewed_payload
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_parts
+from mathlab.lean_context import split_context
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
@@ -67,7 +68,8 @@ def registered_statement(
 
     Raises:
         UnknownProblemError: If ``events`` register no such problem.
-        NotATargetError: If the original is not Lean or not a bare theorem signature.
+        NotATargetError: If the original is not Lean or not a theorem signature, optionally below
+            a context (F-04.20).
     """
     event = next(
         (e for e in events if e.type == "problem.created" and e.problem_id == problem_id), None
@@ -80,10 +82,11 @@ def registered_statement(
         raise NotATargetError(f"problem {problem_id} was not imported as a Lean statement")
     lean_code = store.get(problem.original).decode("utf-8")
     try:
-        _, conclusion = theorem_parts(lean_code)
+        _, signature = split_context(lean_code)
+        _, conclusion = theorem_parts(signature)
     except ValueError as error:
         raise NotATargetError(str(error)) from None
-    if not conclusion or ":=" in lean_code or "sorry" in lean_code:
+    if not conclusion or ":=" in signature or "sorry" in lean_code:
         raise NotATargetError("the statement must be a theorem signature without ':=' or 'sorry'")
     content_hash = statement_hash(lean_code, IMPORTS, TOOLCHAIN)
     draft = FormalStatement(

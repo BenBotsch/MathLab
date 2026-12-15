@@ -23,7 +23,8 @@ additional trust such as ``native_decide`` (``Lean.ofReduceBool``, ``Lean.trustC
 Result:
 
 * time or memory limit exceeded: ``EngineTimeoutError`` (``RESOURCE_EXHAUSTION``),
-* ``lean_code`` not starting with ``theorem <name>``: ``EngineFailureError`` (``SYNTAX_ERROR``),
+* ``lean_code`` without ``theorem <name>`` or with a forbidden context (F-04.20):
+  ``EngineFailureError`` (``SYNTAX_ERROR``),
 * otherwise a ``VerifyResponse``: one valid step only if Lean exits with 0, reports no error and
   no ``sorry``, and the axiom report contains only allowed axioms,
 * Docker missing: ``EngineUnavailableError``.
@@ -38,6 +39,12 @@ target's own ``lean_code`` and imports, never from the request. A proof can only
 after ``:=``, so it cannot change the type of the declared theorem; extra declarations after it
 are not the checked theorem, and the axiom query uses ``_root_.<name>``. Without ``targets``
 every check is rejected.
+
+Context (F-04.20): ``lean_code`` may start with ``open`` lines, options and definitions, see
+:mod:`mathlab.lean_context`. They are covered by the statement hash like the theorem itself, so a
+changed context is a mismatch. The proof comes after the context and cannot change it: Lean has
+elaborated definitions and signature before it reads the proof. An equivalent form has to use the
+context of its target.
 
 Controlled equivalent form (F-04.12, ARCH §13.2): a request may prove another statement than the
 confirmed one if ``forms`` returns an archived ``EquivalentForm`` for the target and the hash of
@@ -107,8 +114,9 @@ from mathlab.core.contracts import (
     VerifyResponse,
     call_engine,
 )
-from mathlab.core.target import ConfirmedStatement, statement_hash
+from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
 from mathlab.failures import FailureClass
+from mathlab.lean_context import split_context, split_scoped
 from mathlab.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
 from mathlab.tracing import span
 
@@ -261,9 +269,11 @@ def equivalent_form(
     """An equivalent form of ``target``; the equivalence is checked with every proof of it.
 
     Raises:
-        ValueError: If ``lean_code`` is no supported signature or equals the target.
+        ValueError: If ``lean_code`` is no supported signature, has another context than the
+            target or equals the target.
     """
     theorem_name(lean_code)
+    _require_same_context(target.lean_code, lean_code)
     signature_prop(lean_code)
     form_hash = statement_hash(lean_code, target.imports, target.toolchain)
     if form_hash == target.statement_hash:
@@ -276,6 +286,14 @@ def equivalent_form(
         form_hash=form_hash,
         equivalence_proof=equivalence_proof,
     )
+
+
+def _require_same_context(target: str, form: str) -> str:
+    """The common context of both statements."""
+    context, _ = split_context(target)
+    if normalize_lean(split_context(form)[0]) != normalize_lean(context):
+        raise ValueError("the form must have the context of the confirmed target")
+    return context
 
 
 CheckOutcome.model_rebuild()
@@ -293,12 +311,16 @@ def equivalence_source(
     """The checked file for a proof of ``form``: see the module docstring."""
     header = "".join(f"import {name}\n" for name in target.imports)
     form_name = theorem_name(form.lean_code)
+    context, scoped = split_scoped(_require_same_context(target.lean_code, form.lean_code))
+    before = f"{context}\n\n" if context else ""
+    each = f"{scoped}\n" if scoped else ""
+    _, signature = split_context(form.lean_code)
     return (
-        f"{header}\n"
-        f"def {TARGET_PROP} : Prop := {signature_prop(target.lean_code)}\n"
-        f"def {FORM_PROP} : Prop := {signature_prop(form.lean_code)}\n\n"
-        f"{form.lean_code} := {proof_code}\n\n"
-        f"theorem {EQUIV_NAME} : {TARGET_PROP} ↔ {FORM_PROP} := {form.equivalence_proof}\n\n"
+        f"{header}\n{before}"
+        f"{each}def {TARGET_PROP} : Prop := {signature_prop(target.lean_code)}\n"
+        f"{each}def {FORM_PROP} : Prop := {signature_prop(form.lean_code)}\n\n"
+        f"{each}{signature} := {proof_code}\n\n"
+        f"{each}theorem {EQUIV_NAME} : {TARGET_PROP} ↔ {FORM_PROP} := {form.equivalence_proof}\n\n"
         f"theorem {GOAL_NAME} : {TARGET_PROP} := {EQUIV_NAME}.mpr _root_.{form_name}\n"
         f'\n#eval IO.println "{marker}"\n'
         f"#print axioms _root_.{GOAL_NAME}\n"
@@ -314,14 +336,14 @@ def goal_type_matches(output: str, marker: str) -> bool:
 
 
 def theorem_name(lean_code: str) -> str:
-    """Name of the theorem declared by ``lean_code``.
+    """Name of the theorem declared by ``lean_code`` after its context, if any.
 
     Raises:
-        ValueError: If ``lean_code`` does not start with ``theorem <name>``.
+        ValueError: If ``lean_code`` declares no ``theorem <name>`` or its context is not allowed.
     """
-    match = _NAME.match(lean_code)
+    match = _NAME.match(split_context(lean_code)[1])
     if match is None:
-        raise ValueError("lean_code must start with 'theorem <name>'")
+        raise ValueError("lean_code must declare 'theorem <name>'")
     return match[1]
 
 
@@ -329,9 +351,12 @@ def theorem_parts(lean_code: str) -> tuple[str, str]:
     """Binders and conclusion of ``theorem <name> <binders> : <conclusion>``.
 
     Raises:
-        ValueError: If ``lean_code`` is no theorem header with a top-level ``:``.
+        ValueError: If ``lean_code`` is no theorem header with a top-level ``:``. A context is
+            refused as well, because the parts alone would lose it.
     """
     theorem_name(lean_code)
+    if split_context(lean_code)[0]:
+        raise ValueError("the theorem has a context, its parts do not stand alone")
     parts = lean_code.split(None, 2)
     rest = parts[2] if len(parts) == 3 else ""
     depth = 0

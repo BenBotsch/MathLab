@@ -44,6 +44,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
+| F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
 
 ## Features
 
@@ -341,3 +342,16 @@ F-10.10 baut den Premise-Index der gepinnten Mathlib, aber weder die Retrieval-P
 
 - [x] Ein Run über `POST /runs` erhält passende Mathlib-Premissen mit Referenz im Prompt (Test).
 - [x] Ein vom Modell genannter Name außerhalb des Index wird als nicht existierende Premisse erkannt (Test).
+
+### F-10.25 Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-04.20, F-10.17, F-10.22
+- Quelle: Zusatzfund bei F-04.20 am 2026-12-15; ARCH §11, §16.1
+- Bearbeiter: offen · Nachweise: offen
+
+Seit F-04.20 darf vor dem `theorem` einer Zielaussage ein Kontext aus `open`-Zeilen und Definitionen stehen. Der Index des Wissensgraphen, die Wiederverwendung von Lemmata und die Übernahme einer Zielaussage als Vermutung für die Widerlegung verstehen nur die reine Signatur und lehnen Aussagen mit Kontext ab. Das ist sicher, aber solche Aussagen nutzen dem System später nichts. Außerdem lehnt der Import eines eigenen Problems jede Signatur mit `:=` ab, auch wenn es zu einem `let` oder einem benannten Argument gehört. Das betrifft 12 Aufgaben aus F-11.06.
+
+- [ ] Ein verifiziertes Lemma mit Kontext wird indexiert und nur in Runs angeboten, deren Zielaussage denselben Kontext hat.
+- [ ] Eine Zielaussage mit Kontext wird entweder in diesem Kontext widerlegt oder mit einer benannten Begründung ausgelassen.
+- [ ] Eine Signatur mit `let` oder benanntem Argument lässt sich als eigenes Problem importieren, ein angehängter Beweis wird weiter abgelehnt.

@@ -37,7 +37,13 @@ Nach dem Beweis hängt der Prüfer zwei Befehle an:
 
 Gewertet wird nur die Ausgabe nach dem letzten Vorkommen der zufälligen Markierung. Ein Beweis kann deshalb keinen gefälschten Report ausgeben. `_root_` verhindert, dass ein im Beweis geöffneter `namespace` den Namen auf ein anderes Theorem umlenkt. Der gemeldete Name muss dem Theorem aus `lean_code` entsprechen. Fehlt der Report oder passt der Name nicht, gilt der Beweis als abgelehnt („axiom report missing“).
 
-`lean_code` muss mit `theorem <name>` beginnen, sonst endet die Prüfung mit `SYNTAX_ERROR`.
+`lean_code` muss genau eine Signatur `theorem <name>` enthalten, vor der ein Kontext stehen darf. Sonst endet die Prüfung mit `SYNTAX_ERROR`.
+
+## Kontext vor der Zielaussage
+
+Der Kontext umfasst alles vor der ersten Zeile, die mit `theorem` beginnt, also `open`-Zeilen, Optionen, Notation und Definitionen (F-04.20). Er ist Teil von `lean_code` und damit des Hashs der Zielaussage. Ein geänderter Kontext wird deshalb wie eine geänderte Aussage abgelehnt. Ein Beweis steht hinter dem Kontext und kann ihn nicht ändern. Eine äquivalente Form muss denselben Kontext haben wie das Ziel.
+
+Außerhalb von Kommentaren und Zeichenketten sind im Kontext `theorem`, `lemma`, `axiom`, `sorry`, `import` und `namespace` verboten. Sie würden etwas beweisen oder annehmen, die Importe verändern oder den Namen des Theorems verschieben. Die Trennung übernimmt allein `split_context` in `src/mathlab/lean_context.py`.
 
 ## Unabhängige Nachprüfung
 

@@ -90,6 +90,7 @@ from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
 from mathlab.failures import classify
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
+from mathlab.lean_context import join_source, split_context
 from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
@@ -488,15 +489,21 @@ class SearchAgent:
         """Open a node for every new lemma and hand it to the Verification Agent."""
         if self._lemmas is None:
             return
+        try:
+            context, _ = split_context(self.target.lean_statement)
+        except ValueError:
+            context = ""
         for lemma in lemmas:
             if lemma.lean_statement in self._lemma_nodes:
                 continue
-            target = self._lemmas.confirm(lemma.lean_statement, self._imports, self._clock())
+            # The model states a lemma in the context of the target it was shown (F-04.20).
+            statement = join_source(context, lemma.lean_statement)
+            target = self._lemmas.confirm(statement, self._imports, self._clock())
             node = uuid4()
             self._lemma_nodes[lemma.lean_statement] = node
             ctx.emit(
                 "proof.goal.created",
-                ProofGoalCreated(proof_node_id=node, goal=lemma.lean_statement),
+                ProofGoalCreated(proof_node_id=node, goal=statement),
                 proof_node_id=node,
             )
             ctx.emit(

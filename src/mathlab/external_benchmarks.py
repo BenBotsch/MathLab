@@ -38,6 +38,7 @@ from mathlab.core.contracts import EngineTimeoutError, RequestContext, VerifyReq
 from mathlab.core.target import HASH_PREFIX, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_name
 from mathlab.engines.lean_repl import LeanReplEngine
+from mathlab.lean_context import join_source
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BENCHMARKS = REPO_ROOT / "benchmarks"
@@ -181,10 +182,6 @@ class Source(_Model):
     upstream: Upstream
     patterns: tuple[str, ...]
     parse: Callable[[Mapping[str, str]], list[ParsedTask]]
-
-
-def join_source(context: str, statement: str) -> str:
-    return f"{context}\n\n{statement}" if context else statement
 
 
 def _hash(text: str) -> str:
