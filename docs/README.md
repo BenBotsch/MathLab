@@ -22,6 +22,8 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/retrieval-benchmark.md](reference/retrieval-benchmark.md) | Speicher, Laufzeit und Premise Recall@k der Embedding-Modelle |
 | [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
+| [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
+| [../benchmarks/](../benchmarks/) | Golden List, miniF2F, ProofNet, PutnamBench und Retrieval-Datensatz, siehe [Benchmarks](#benchmarks) |
 
 ## Entwicklung
 
@@ -34,6 +36,36 @@ uv run ruff check .
 uv run mypy
 uv run pytest
 ```
+
+### Befehle
+
+Jeder Befehl läuft mit `uv run` und zeigt mit `--help` seine Optionen.
+
+| Befehl | Zweck |
+| --- | --- |
+| `mathlab` | Kommandozeile für Runs, Probleme, Artefakte und Golden Suite über die API |
+| `mathlab-server` | API-Server |
+| `mathlab-mcp` | MCP-Server für Claude Code |
+| `mathlab-backup` | Artefakte und Datenbank sichern und wiederherstellen |
+| `mathlab-replay` | Trainingsdatensätze bauen, prüfen und exportieren |
+| `mathlab-local-bench` | Lokale Modelle über Ollama messen |
+| `mathlab-retrieval-bench` | Embedding-Modelle für das Retrieval messen |
+| `python -m mathlab.golden_suite` | Golden Suite ohne Server ausführen |
+| `python -m mathlab.external_benchmarks` | Externe Benchmarks importieren und gegen die Toolchain prüfen |
+
+Unter Windows sperrt ein laufender Befehl seine Datei in `.venv`. `uv sync` scheitert dann, bis zum Beispiel der MCP-Server beendet ist.
+
+### Benchmarks
+
+| Datensatz | Umfang | Zweck |
+| --- | --- | --- |
+| [Golden List M1](../benchmarks/golden/m1/README.md) | 24 Aufgaben | Regressionsgate |
+| [miniF2F](../benchmarks/minif2f/README.md) | 500 Aussagen | Einstieg in die Beweissuche |
+| [ProofNet](../benchmarks/proofnet/README.md) | 367 Aussagen | Autoformalisierung und Beweise |
+| [PutnamBench](../benchmarks/putnambench/README.md) | 672 Aussagen | Komplexe Methoden und Agenten |
+| [Retrieval](../benchmarks/retrieval/README.md) | Sätze aus Lean und Mathlib | Premise Recall@k |
+
+Ein eingecheckter Stand wird nicht geändert, Korrekturen erhalten eine neue Version. Referenzlösungen und Antworten liegen getrennt von den Aufgaben, Agenten im Modus `BLIND_REDISCOVERY` dürfen sie nicht lesen.
 
 ### Container
 
@@ -124,20 +156,7 @@ Schritt 3 legt die Tabelle `dataset_versions` für den Replay Buffer an (F-12.07
 
 #### Replay Buffer
 
-`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze. Er startet kein Training.
-
-```text
-uv run --env-file .env mathlab-replay build --test-problem <Problem-ID>
-uv run --env-file .env mathlab-replay list
-uv run --env-file .env mathlab-replay verify --version 1
-uv run --env-file .env mathlab-replay export <neuer Ordner>
-```
-
-`build` speichert nur dann eine neue Version, wenn sich Beispiele oder Aufteilung geändert haben. Weggelassene Optionen übernehmen den Wert der letzten Version. `verify` baut eine Version aus den Ereignissen neu und vergleicht sie mit der gespeicherten. `export` schreibt `train.jsonl`, `test.jsonl` und `manifest.json`.
-
-Problemfamilien liegen immer ganz im Training oder ganz im Test. Neue Familien kommen mit der Wahrscheinlichkeit `--test-share` (Standard 0,2) in den Test, bei wenigen Familien kann der Testteil deshalb leer bleiben. Benchmark-Aufgaben erkennt der Befehl nicht von selbst. Probleme, die nicht ins Training dürfen, werden einzeln mit `--test-problem` genannt.
-
-Der Datensatz enthält Lösungen und Ereignisse aller Datenschutzstufen. Er darf weder einem Agenten im Modus `BLIND_REDISCOVERY` noch einem externen Dienst übergeben werden.
+`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md).
 
 #### Reservierte Ports unter Windows
 

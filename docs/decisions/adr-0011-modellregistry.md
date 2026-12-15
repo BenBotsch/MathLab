@@ -24,3 +24,7 @@ Angenommen am 2026-12-05: Option C. Die Registry liegt in PostgreSQL (`src/mathl
 ## Folgen
 
 F-12.13 ist nicht mehr blockiert. Es kommt keine neue Abhängigkeit hinzu, das Lizenzinventar bleibt unverändert. Die Anbindung von MLflow und DVC ist ein eigenes Feature, das mit F-12.09 umgesetzt wird. Bis dahin gibt es keine Oberfläche für Trainingsmetriken.
+
+## Nachtrag vom 2026-12-16: Datensatzversionen
+
+F-12.07 speichert Datensatzversionen nach derselben Entscheidung ohne DVC. Die Manifeste liegen in PostgreSQL (`dataset_versions`), die Beispiele im Artefaktspeicher, siehe [Replay Buffer](../reference/replay-buffer.md). `mathlab-replay export` schreibt eine Version als Dateien, die DVC später aufnehmen kann (F-12.14).

@@ -74,4 +74,9 @@ Quelle: ARCH §11.2. Eine Kante ist entweder formal verifiziert oder abgeleitet,
 | Quote | Obergrenze für Aufrufe, Tokens, Laufzeit, Kosten, CPU- oder GPU-Zeit eines Runs oder einer Agentenausführung (F-24.06). |
 | Early Stopping | Stopp eines Runs oder Agenten, sobald eine Quote erreicht ist, mit `quota.exceeded` und eigenem `stop_reason`. |
 | Golden Task | Fest versionierte Benchmarkaufgabe mit bekanntem Ergebnis (ARCH §16.2). |
+| Kontext | `open`-Zeilen, Optionen und Definitionen vor der Zielaussage. Er gehört zur Aussage und damit zum Ziel-Hash (F-04.20). |
+| Semantische Stufe | Teil des Retrievals, der Aussagen über Embeddings vergleicht. Ihre Treffer belegen nur Ähnlichkeit (F-10.19, ADR-0012). |
+| Replay Buffer | Versionierter Datensatz aus markierten Versuchen für spätere Trainingsläufe, siehe [replay-buffer.md](reference/replay-buffer.md) (F-12.07). |
+| Problemfamilie | Aufgaben, die über Problem, Ziel-Hash, Struktur oder erfasste Varianten zusammenhängen. Sie liegt immer ganz im Training oder ganz im Test (F-11.08). |
+| SFT | Supervised Fine-Tuning, überwachtes Training auf formal bewiesenen Versuchen (ARCH §10.4). |
 | ARCH, UI | Kurzbezeichnung der beiden Konzeptdokumente in `docs/research/`. `ARCH §9.3` verweist auf Abschnitt 9.3 des Architekturkonzepts. |
