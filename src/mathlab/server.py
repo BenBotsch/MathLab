@@ -24,6 +24,10 @@ the Lean image and takes long.
 
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
+Proof reports (F-13.04): after a run with a checked proof the server creates its report in the
+background (``proof_report.ReportWriter``). Reports that are missing or lack the derivation are
+caught up at start.
+
 Verification cache (F-04.17, F-04.18): checks of proposals, of the proof search and its lemmas and
 of the golden suite are cached in ``<data dir>/verification-cache`` under the toolchain and the
 Lake package revisions of ``lean/lake-manifest.json``. At start the server reads these dependencies
@@ -82,6 +86,9 @@ from mathlab.premise_index import (
     export_premises,
     pinned_version,
 )
+from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.proof_report import ReportWriter, create_report, runs_to_report
+from mathlab.proof_steps import run_extraction
 from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive
@@ -272,13 +279,25 @@ def build_app(
     if config.symbolic_images is not None:
         sympy, smt = config.symbolic_images
         symbolic = (SymPyEngine(sympy), SmtEngine(smt))
-    on_run_end = post_process_on_end(
-        BusRunEvents(events, bus),
+    run_events = BusRunEvents(events, bus)
+    post_process_run = post_process_on_end(
+        run_events,
         knowledge,
         checker_versions(),
         artifacts=artifacts,
         statements=knowledge,
     )
+    step_runner = run_extraction
+    reports = ReportWriter(
+        lambda run_id: create_report(
+            run_events, artifacts, run_id, problem_stream=PROBLEM_STREAM_ID, runner=step_runner
+        )
+    )
+
+    def on_run_end(run_id: UUID) -> None:
+        post_process_run(run_id)
+        reports.submit(run_id)  # needs Lean for a while, so the run does not wait for it
+
     runs = RunLauncher(
         bus,
         checker or lean,
@@ -300,7 +319,9 @@ def build_app(
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
-    postprocess_missed_runs(read, on_run_end)  # also the runs closed just now (F-10.14)
+    postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
+    for run_id in runs_to_report(events):  # left over from the last shutdown (F-13.04)
+        reports.submit(run_id)
     archive = None
     if config.spans_path is not None:
         archive = SpanArchive(config.spans_path)

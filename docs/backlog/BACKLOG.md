@@ -4,13 +4,13 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-364 Features in 26 Epics. Erledigt sind 277 von 364.
+364 Features in 26 Epics. Erledigt sind 278 von 364.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 41 |
-| `ready` | 45 |
-| `in-progress` | 0 |
+| `ready` | 44 |
+| `in-progress` | 1 |
 | `review` | 0 |
 | `done` | 278 |
 | `blocked` | 0 |
@@ -59,7 +59,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-07.21](epics/E07-agent-orchestrator.md#f-0721-parameterstudien-in-gestarteten-runs) | Parameterstudien in gestarteten Runs | P1 | M2 |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-11.06](epics/E11-benchmarks-evaluation.md#f-1106-externe-benchmarks-minif2f-proofnet-und-putnambench) | Externe Benchmarks miniF2F, ProofNet und PutnamBench | P1 | M2 |
-| [F-13.04](epics/E13-explanation-reports.md#f-1304-beweisbericht) | Beweisbericht | P1 | M2 |
 | [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
 | [F-15.16](epics/E15-research-shell.md#f-1516-projekte-in-der-research-overview) | Projekte in der Research Overview | P1 | M2 |
 | [F-15.18](epics/E15-research-shell.md#f-1518-komponenten-nach-panelbreite) | Komponenten nach Panelbreite | P1 | M2 |

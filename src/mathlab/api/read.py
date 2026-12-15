@@ -17,6 +17,8 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   replayed sequence.
 * ``GET /runs/{run_id}/proof-nodes/{node_id}`` returns a node with its steps. The node is
   nested under its run because the store has no index from node to run.
+* ``GET /runs/{run_id}/reports`` lists the versions of the proof report (F-13.04) and
+  ``GET /runs/{run_id}/reports/{version}`` returns one of them as stored.
 * ``GET /knowledge-graph`` returns every object and edge of the knowledge graph (F-21.01). It
   answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
   verification status and, for edges, its provenance, so the client can mark everything below
@@ -33,6 +35,7 @@ pool, which keeps the blocking store calls off the event loop (ADR-0004).
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Protocol
 from uuid import UUID
 
@@ -43,12 +46,13 @@ from mathlab.agent_graph import AgentEdge, AgentExecutionNode, build_agent_graph
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import BudgetUpdated, RunCreated, validate_payload
+from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
+from mathlab.proof_report import ProofReport, created_reports, load_report
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
     REF_PATTERN,
@@ -164,6 +168,17 @@ class ProofNodeDetail(_Body):
     sequence: int
     node: NodeView
     steps: dict[UUID, StepView] = Field(description="Steps proposed for this node.")
+
+
+class ReportVersion(ReportCreated):
+    """One ``report.created`` with its time."""
+
+    created_at: datetime
+
+
+class ReportList(_Body):
+    run_id: UUID
+    reports: list[ReportVersion] = Field(description="Oldest first; empty without a proof.")
 
 
 class KnowledgeGraph(_Body):
@@ -307,6 +322,35 @@ def get_proof_node(read: Backend, run_id: UUID, node_id: UUID) -> ProofNodeDetai
     )
 
 
+def _reports(read: ReadBackend, run_id: UUID) -> list[tuple[EventEnvelope, ReportCreated]]:
+    _replay(read, run_id)  # answers NOT_FOUND for an unknown run
+    return created_reports(read.events.read(run_id))
+
+
+@router.get("/runs/{run_id}/reports")
+def get_reports(read: Backend, run_id: UUID) -> ReportList:
+    return ReportList(
+        run_id=run_id,
+        reports=[
+            ReportVersion(created_at=event.timestamp, **created.model_dump())
+            for event, created in _reports(read, run_id)
+        ],
+    )
+
+
+@router.get("/runs/{run_id}/reports/{version}")
+def get_report(read: Backend, run_id: UUID, version: int) -> ProofReport:
+    created = next((c for _, c in _reports(read, run_id) if c.version == version), None)
+    if created is None:
+        raise ApiError(ErrorType.NOT_FOUND, f"run {run_id} has no report version {version}")
+    try:
+        return load_report(read.artifacts, created)
+    except ArtifactNotFoundError:
+        raise ApiError(ErrorType.NOT_FOUND, f"artifact {created.artifact} not found") from None
+    except ArtifactIntegrityError:
+        raise ApiError(ErrorType.INTERNAL_ERROR, "artifact failed its integrity check") from None
+
+
 @router.get("/overview")
 def get_overview(read: Backend) -> Overview:
     run_ids = [r for r in read.events.run_ids() if r not in NON_RUN_STREAMS]
@@ -354,6 +398,8 @@ __all__ = [
     "ProofGraph",
     "ProofNodeDetail",
     "ReadBackend",
+    "ReportList",
+    "ReportVersion",
     "RunDetail",
     "RunList",
     "RunSummary",

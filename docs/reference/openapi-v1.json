@@ -450,6 +450,92 @@
         "title": "ArchivedSpan",
         "type": "object"
       },
+      "AttemptAlternative": {
+        "additionalProperties": false,
+        "description": "One attempt of a run as compared by Workflow D (ARCH §7.4 step 2; F-09.06).\n\nThe dimensions stay separate: correctness (checker status and step counts), length (steps),\ncompute cost (model calls, tokens, duration) and method. There is no total score.",
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "invalid_steps": {
+            "minimum": 0.0,
+            "title": "Invalid Steps",
+            "type": "integer"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "model_calls": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Calls"
+          },
+          "steps": {
+            "minimum": 0.0,
+            "title": "Steps",
+            "type": "integer"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "valid_steps": {
+            "minimum": 0.0,
+            "title": "Valid Steps",
+            "type": "integer"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "method",
+          "verification_status",
+          "valid_steps",
+          "invalid_steps",
+          "steps"
+        ],
+        "title": "AttemptAlternative",
+        "type": "object"
+      },
       "AttemptBudget": {
         "additionalProperties": false,
         "description": "Limits per ADR-0003: model calls, tokens (``None``: not limited) and runtime.",
@@ -485,6 +571,98 @@
         "title": "AttemptBudget",
         "type": "object"
       },
+      "AttemptSection": {
+        "additionalProperties": false,
+        "description": "One attempt with its origin, result and run time.",
+        "properties": {
+          "agent_id": {
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Version"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/AttemptAlternative"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "parent_attempt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Attempt Id"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          }
+        },
+        "required": [
+          "comparison",
+          "parent_attempt_id",
+          "agent_id",
+          "agent_version",
+          "model_name",
+          "model_version",
+          "failure_code",
+          "stop_reason"
+        ],
+        "title": "AttemptSection",
+        "type": "object"
+      },
       "AttemptView": {
         "additionalProperties": false,
         "properties": {
@@ -517,6 +695,61 @@
           }
         },
         "title": "AttemptView",
+        "type": "object"
+      },
+      "AxiomReport": {
+        "additionalProperties": false,
+        "description": "Axioms of one checked theorem, classified against an ``AxiomPolicy``.",
+        "properties": {
+          "axioms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Axioms",
+            "type": "array"
+          },
+          "custom": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Custom",
+            "type": "array"
+          },
+          "extra_trust": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra Trust",
+            "type": "array"
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "sorry": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sorry",
+            "type": "array"
+          },
+          "theorem": {
+            "title": "Theorem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "theorem",
+          "axioms",
+          "rejected",
+          "sorry",
+          "extra_trust",
+          "custom"
+        ],
+        "title": "AxiomReport",
         "type": "object"
       },
       "BenchmarkRef": {
@@ -749,6 +982,58 @@
           "expected_state_version"
         ],
         "title": "CommandRequest",
+        "type": "object"
+      },
+      "Concept": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc"
+          },
+          "in_statement": {
+            "title": "In Statement",
+            "type": "boolean"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "object_class": {
+            "$ref": "#/components/schemas/ObjectClass"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "object_class",
+          "type",
+          "module",
+          "doc",
+          "in_statement"
+        ],
+        "title": "Concept",
         "type": "object"
       },
       "Cost": {
@@ -1216,6 +1501,28 @@
         "title": "ForkRunRequest",
         "type": "object"
       },
+      "Goal": {
+        "additionalProperties": false,
+        "properties": {
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/Hypothesis"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "hypotheses"
+        ],
+        "title": "Goal",
+        "type": "object"
+      },
       "GoldenSuiteRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /golden-suite/runs``; without ``task_ids`` every task runs.",
@@ -1291,6 +1598,25 @@
           "api_version"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "Hypothesis": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "Hypothesis",
         "type": "object"
       },
       "ImportProblemRequest": {
@@ -1385,6 +1711,64 @@
           "original"
         ],
         "title": "ImportedProblem",
+        "type": "object"
+      },
+      "IndependentCheckReport": {
+        "additionalProperties": false,
+        "description": "Result of the external kernel check of one theorem (F-04.13).",
+        "properties": {
+          "cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Seconds"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "theorem": {
+            "title": "Theorem",
+            "type": "string"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          },
+          "tool": {
+            "default": "nanoda",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "theorem",
+          "passed",
+          "exit_code",
+          "timed_out",
+          "output"
+        ],
+        "title": "IndependentCheckReport",
         "type": "object"
       },
       "Insight": {
@@ -1615,6 +1999,75 @@
           "quarantined"
         ],
         "title": "KnowledgeObject",
+        "type": "object"
+      },
+      "LemmaSection": {
+        "additionalProperties": false,
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive"
+          },
+          "lemma_id": {
+            "format": "uuid",
+            "title": "Lemma Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proof_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Code"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "verification_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Result Id"
+          }
+        },
+        "required": [
+          "lemma_id",
+          "name",
+          "status"
+        ],
+        "title": "LemmaSection",
         "type": "object"
       },
       "LibraryReference": {
@@ -1879,6 +2332,48 @@
         "title": "OverviewWarning",
         "type": "object"
       },
+      "Premise": {
+        "additionalProperties": false,
+        "description": "A theorem or axiom a step relies on.",
+        "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "module",
+          "kind",
+          "cited"
+        ],
+        "title": "Premise",
+        "type": "object"
+      },
       "ProblemRow": {
         "additionalProperties": false,
         "properties": {
@@ -1959,6 +2454,97 @@
           "recommendation"
         ],
         "title": "ProblemRow",
+        "type": "object"
+      },
+      "ProblemSection": {
+        "additionalProperties": false,
+        "description": "The problem as submitted.",
+        "properties": {
+          "informal_statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Informal Statement"
+          },
+          "input_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Format"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original"
+          },
+          "original_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Text"
+          },
+          "problem_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "mode"
+        ],
+        "title": "ProblemSection",
         "type": "object"
       },
       "ProblemStatus": {
@@ -2168,6 +2754,272 @@
         "title": "ProofNodeStatus",
         "type": "string"
       },
+      "ProofReport": {
+        "additionalProperties": false,
+        "description": "One immutable version of the report of a run.",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ReportContent"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "previous_report_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Report Id"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scheme": {
+            "default": 1,
+            "title": "Scheme",
+            "type": "integer"
+          },
+          "sequence": {
+            "minimum": 1.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "run_id",
+          "version",
+          "previous_report_id",
+          "sequence",
+          "created_at",
+          "content"
+        ],
+        "title": "ProofReport",
+        "type": "object"
+      },
+      "ProofSection": {
+        "additionalProperties": false,
+        "description": "One checked proof of the target.",
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "derivation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProofSteps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proof_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Code"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/VerificationSection"
+          },
+          "verification_result_id": {
+            "format": "uuid",
+            "title": "Verification Result Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "verification_result_id",
+          "verification"
+        ],
+        "title": "ProofSection",
+        "type": "object"
+      },
+      "ProofStep": {
+        "additionalProperties": false,
+        "properties": {
+          "declaration": {
+            "title": "Declaration",
+            "type": "string"
+          },
+          "goals_after": {
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "title": "Goals After",
+            "type": "array"
+          },
+          "goals_before": {
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "title": "Goals Before",
+            "type": "array"
+          },
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/UsedHypothesis"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "line": {
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          },
+          "opened_by": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Opened By",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "premises": {
+            "items": {
+              "$ref": "#/components/schemas/Premise"
+            },
+            "title": "Premises",
+            "type": "array"
+          },
+          "proved_by": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Proved By",
+            "type": "array"
+          },
+          "tactic": {
+            "title": "Tactic",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "parent",
+          "declaration",
+          "tactic",
+          "text",
+          "line",
+          "goals_before",
+          "goals_after",
+          "opened_by",
+          "proved_by",
+          "hypotheses",
+          "premises"
+        ],
+        "title": "ProofStep",
+        "type": "object"
+      },
+      "ProofSteps": {
+        "additionalProperties": false,
+        "description": "Accepted steps and concepts of one archived proof.",
+        "properties": {
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/Concept"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "formal_statement_id": {
+            "format": "uuid",
+            "title": "Formal Statement Id",
+            "type": "string"
+          },
+          "premises": {
+            "items": {
+              "$ref": "#/components/schemas/Premise"
+            },
+            "title": "Premises",
+            "type": "array"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "statement_hash": {
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProofStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "theorem": {
+            "title": "Theorem",
+            "type": "string"
+          },
+          "verification_result_id": {
+            "format": "uuid",
+            "title": "Verification Result Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verification_result_id",
+          "formal_statement_id",
+          "statement_hash",
+          "theorem",
+          "statement",
+          "steps",
+          "premises",
+          "concepts"
+        ],
+        "title": "ProofSteps",
+        "type": "object"
+      },
       "ProposalRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /runs/{id}/proposals``: only the proof, never a target or a status.",
@@ -2269,6 +3121,64 @@
           "version_context"
         ],
         "title": "Provenance",
+        "type": "object"
+      },
+      "RecheckReport": {
+        "additionalProperties": false,
+        "description": "Result of the independent recheck of one source (F-04.06).",
+        "properties": {
+          "cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Seconds"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "fresh": {
+            "title": "Fresh",
+            "type": "boolean"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          },
+          "tool": {
+            "default": "leanchecker",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fresh",
+          "passed",
+          "exit_code",
+          "timed_out",
+          "output"
+        ],
+        "title": "RecheckReport",
         "type": "object"
       },
       "Recommendation": {
@@ -2394,6 +3304,230 @@
           "snapshot_sequence"
         ],
         "title": "ReplayedState",
+        "type": "object"
+      },
+      "ReportContent": {
+        "additionalProperties": false,
+        "description": "Everything a report says; two versions differ only if this differs.",
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptSection"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "comparison_note": {
+            "default": "Correctness, length, cost and method are separate dimensions without a total score. Length is no criterion of truth.",
+            "title": "Comparison Note",
+            "type": "string"
+          },
+          "final_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Status"
+          },
+          "lemmas": {
+            "items": {
+              "$ref": "#/components/schemas/LemmaSection"
+            },
+            "title": "Lemmas",
+            "type": "array"
+          },
+          "library_references": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryReference"
+            },
+            "title": "Library References",
+            "type": "array"
+          },
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySelected"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/RunMetrics"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "pending": {
+            "default": [
+              "EXPLANATIONS",
+              "DIAGRAMS"
+            ],
+            "items": {
+              "enum": [
+                "EXPLANATIONS",
+                "DIAGRAMS"
+              ],
+              "type": "string"
+            },
+            "title": "Pending",
+            "type": "array"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ProblemSection"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/ProofSection"
+            },
+            "minItems": 1,
+            "title": "Proofs",
+            "type": "array"
+          },
+          "simulations": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationRunCompleted"
+            },
+            "title": "Simulations",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "symbolic_results": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolicCalculationCompleted"
+            },
+            "title": "Symbolic Results",
+            "type": "array"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "final_status",
+          "problem",
+          "target",
+          "methods",
+          "proofs",
+          "lemmas",
+          "simulations",
+          "symbolic_results",
+          "sources",
+          "library_references",
+          "attempts",
+          "metrics"
+        ],
+        "title": "ReportContent",
+        "type": "object"
+      },
+      "ReportList": {
+        "additionalProperties": false,
+        "properties": {
+          "reports": {
+            "description": "Oldest first; empty without a proof.",
+            "items": {
+              "$ref": "#/components/schemas/ReportVersion"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "reports"
+        ],
+        "title": "ReportList",
+        "type": "object"
+      },
+      "ReportVersion": {
+        "additionalProperties": false,
+        "description": "One ``report.created`` with its time.",
+        "properties": {
+          "artifact": {
+            "title": "Artifact",
+            "type": "string"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "covered_sequence": {
+            "minimum": 1.0,
+            "title": "Covered Sequence",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "previous_report_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Report Id"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "verification_result_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Verification Result Ids",
+            "type": "array"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "report_id",
+          "version",
+          "artifact",
+          "covered_sequence",
+          "verification_result_ids",
+          "complete",
+          "created_at"
+        ],
+        "title": "ReportVersion",
         "type": "object"
       },
       "ResearchState": {
@@ -3234,6 +4368,118 @@
         "title": "SavedProfile",
         "type": "object"
       },
+      "SimulationRunCompleted": {
+        "additionalProperties": false,
+        "description": "A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.\n\nThe settings suffice to repeat the run. ``findings`` is the summary without the samples, which\nfollow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and\nformal checks have their own events.",
+        "properties": {
+          "derived_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived From"
+          },
+          "experiment": {
+            "minLength": 1,
+            "title": "Experiment",
+            "type": "string"
+          },
+          "findings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Findings",
+            "type": "object"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "precision": {
+            "minLength": 1,
+            "title": "Precision",
+            "type": "string"
+          },
+          "result_artifact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Artifact"
+          },
+          "result_class": {
+            "const": "EXPERIMENTAL",
+            "default": "EXPERIMENTAL",
+            "title": "Result Class",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "simulation_run_id": {
+            "format": "uuid",
+            "title": "Simulation Run Id",
+            "type": "string"
+          },
+          "tolerance": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance"
+          },
+          "tool_version": {
+            "minLength": 1,
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "simulation_run_id",
+          "experiment",
+          "parameters",
+          "seed",
+          "precision",
+          "tool_version"
+        ],
+        "title": "SimulationRunCompleted",
+        "type": "object"
+      },
       "SourceKind": {
         "description": "Where a claim comes from.",
         "enum": [
@@ -3416,6 +4662,67 @@
         "title": "StartedRun",
         "type": "object"
       },
+      "StatementFidelityReviewed": {
+        "additionalProperties": false,
+        "description": "A person approved or rejected a formal statement against the original (F-03.12).\n\nMirrors ``mathlab.core.fidelity.FidelityReview``; ``approved`` must agree with the\nchecklist, so an event cannot claim an approval the checklist does not support.",
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "checklist": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/FidelityItem"
+            },
+            "title": "Checklist",
+            "type": "object"
+          },
+          "fidelity_review_id": {
+            "format": "uuid",
+            "title": "Fidelity Review Id",
+            "type": "string"
+          },
+          "formal_statement_id": {
+            "format": "uuid",
+            "title": "Formal Statement Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reviewer": {
+            "minLength": 1,
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "statement_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Statement Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fidelity_review_id",
+          "formal_statement_id",
+          "statement_hash",
+          "reviewer",
+          "checklist",
+          "approved"
+        ],
+        "title": "StatementFidelityReviewed",
+        "type": "object"
+      },
       "StepView": {
         "additionalProperties": false,
         "properties": {
@@ -3468,6 +4775,124 @@
           "proof_node_id"
         ],
         "title": "StepView",
+        "type": "object"
+      },
+      "StrategyAlternative": {
+        "additionalProperties": false,
+        "description": "A method the policy considered but did not choose, with the reason (F-06.06).",
+        "properties": {
+          "method": {
+            "minLength": 1,
+            "title": "Method",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "reason"
+        ],
+        "title": "StrategyAlternative",
+        "type": "object"
+      },
+      "StrategySelected": {
+        "additionalProperties": false,
+        "description": "A proof method was chosen.\n\nF-06.06 adds the method version, the problem, the reason and the alternatives considered,\nplus the policy that decided. They are optional so earlier payloads stay valid; a policy\nalways fills them, and a payload naming a policy must give a reason.",
+        "properties": {
+          "alternatives": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StrategyAlternative"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "method": {
+            "minLength": 1,
+            "title": "Method",
+            "type": "string"
+          },
+          "method_version": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Version"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "problem_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "StrategySelected",
         "type": "object"
       },
       "SuccessMetrics": {
@@ -3532,6 +4957,252 @@
           "samples"
         ],
         "title": "SuiteResult",
+        "type": "object"
+      },
+      "SymbolicAssumption": {
+        "additionalProperties": false,
+        "description": "Type, domain or precondition of one variable, e.g. ``n`` in ``integer, n >= 1``.",
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "domain": {
+            "minLength": 1,
+            "title": "Domain",
+            "type": "string"
+          },
+          "symbol": {
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "domain"
+        ],
+        "title": "SymbolicAssumption",
+        "type": "object"
+      },
+      "SymbolicCalculationCompleted": {
+        "additionalProperties": false,
+        "description": "A symbolic computation finished. Evidence only, never a proof (ARCH §13.2).\n\nF-05.02 adds intermediate steps, transformation source and version, assumptions, the\nstatement and evidence it belongs to, and the fixed level ``SYMBOLICALLY_DERIVED``. All\nadditions have defaults, so earlier payloads stay valid. F-05.10 adds the optional LaTeX\nforms of expression and result, produced by the engine, for display only.",
+        "properties": {
+          "assumptions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SymbolicAssumption"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "epistemic_level": {
+            "const": "SYMBOLICALLY_DERIVED",
+            "default": "SYMBOLICALLY_DERIVED",
+            "title": "Epistemic Level",
+            "type": "string"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "expression": {
+            "minLength": 1,
+            "title": "Expression",
+            "type": "string"
+          },
+          "expression_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expression Latex"
+          },
+          "formal_statement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formal Statement Id"
+          },
+          "operation": {
+            "minLength": 1,
+            "title": "Operation",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "result_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Latex"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SymbolicStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operation",
+          "expression",
+          "result"
+        ],
+        "title": "SymbolicCalculationCompleted",
+        "type": "object"
+      },
+      "SymbolicStep": {
+        "additionalProperties": false,
+        "description": "One intermediate result of a symbolic pipeline.\n\nF-05.10 adds the optional LaTeX forms of input and output for display.",
+        "properties": {
+          "input": {
+            "minLength": 1,
+            "title": "Input",
+            "type": "string"
+          },
+          "input_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Latex"
+          },
+          "operation": {
+            "minLength": 1,
+            "title": "Operation",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "output_latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Latex"
+          }
+        },
+        "required": [
+          "operation",
+          "input",
+          "output"
+        ],
+        "title": "SymbolicStep",
+        "type": "object"
+      },
+      "TargetSection": {
+        "additionalProperties": false,
+        "description": "The confirmed formal target the run worked on.",
+        "properties": {
+          "fidelity_reviews": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StatementFidelityReviewed"
+            },
+            "title": "Fidelity Reviews",
+            "type": "array"
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          },
+          "lean_code": {
+            "title": "Lean Code",
+            "type": "string"
+          },
+          "statement_hash": {
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_id",
+          "statement_hash",
+          "lean_code"
+        ],
+        "title": "TargetSection",
         "type": "object"
       },
       "TraceView": {
@@ -3651,6 +5322,149 @@
           }
         },
         "title": "Usage",
+        "type": "object"
+      },
+      "UsedHypothesis": {
+        "additionalProperties": false,
+        "properties": {
+          "introduced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Introduced By"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "introduced_by"
+        ],
+        "title": "UsedHypothesis",
+        "type": "object"
+      },
+      "VerificationSection": {
+        "additionalProperties": false,
+        "description": "The archived check of one proof.",
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive"
+          },
+          "archive_confirms": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Confirms"
+          },
+          "axioms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxiomReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checker"
+          },
+          "checker_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checker Version"
+          },
+          "environment_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Fingerprint"
+          },
+          "independent_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndependentCheckReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recheck": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecheckReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "toolchain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolchain"
+          }
+        },
+        "required": [
+          "status",
+          "archive_confirms",
+          "archive"
+        ],
+        "title": "VerificationSection",
         "type": "object"
       },
       "VerificationStatus": {
@@ -4888,6 +6702,121 @@
         "summary": "Propose",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/reports": {
+      "get": {
+        "operationId": "get_reports_api_v1_runs__run_id__reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Reports",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/reports/{version}": {
+      "get": {
+        "operationId": "get_report_api_v1_runs__run_id__reports__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "read"
         ]
       }
     },

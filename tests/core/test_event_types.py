@@ -218,6 +218,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "negative_evidence": [],
         "replay_marked": [U + "03"],
     },
+    "report.created": {
+        "report_id": U + "16",
+        "version": 1,
+        "artifact": "sha256:" + "a" * 64,
+        "covered_sequence": 9,
+        "verification_result_ids": [U + "17"],
+        "complete": True,
+    },
     "replay.data.marked": {
         "attempt_id": U + "03",
         "marker": "replay-marker/1",
@@ -453,6 +461,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 
 EXTENSIONS = [
     "run.postprocessed",  # F-09.06, Workflow D after every run
+    "report.created",  # F-13.04, versions of the proof report
     "replay.data.marked",  # F-12.08, replay marker per attempt
     "proof.attempt.finished",  # F-09.01, rebuilds an ARCH §9.1 attempt
     "agent.result.reported",  # F-07.02, logs an ARCH §6.3 agent message

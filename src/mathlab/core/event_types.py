@@ -1185,6 +1185,24 @@ class RunPostprocessed(Payload):
     """The proof report (F-13.04) is requested; it is produced outside this workflow."""
 
 
+class ReportCreated(Payload):
+    """A new version of the proof report was stored (UI §13.4; F-13.04).
+
+    The report itself is the immutable JSON artifact; a correction is a new version that names its
+    predecessor. The report describes the checks of ``verification_result_ids`` and is no check.
+    """
+
+    report_id: UUID
+    version: int = Field(ge=1)
+    artifact: ArtifactRef
+    previous_report_id: UUID | None = None
+    covered_sequence: int = Field(ge=1)
+    """Last event of the run the report covers."""
+    verification_result_ids: tuple[UUID, ...] = Field(min_length=1)
+    complete: bool
+    """``False`` if a proof has no derivation, e.g. because Lean was unavailable."""
+
+
 class CommandRecord(Payload):
     """A command as submitted to the Control API (UI §10.2, §16.3; F-14.04).
 
@@ -1308,6 +1326,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "run.resumed": RunResumed,
     "run.completed": RunCompleted,
     "run.postprocessed": RunPostprocessed,
+    "report.created": ReportCreated,
     "command.accepted": CommandAccepted,
     "command.rejected": CommandRejected,
 }

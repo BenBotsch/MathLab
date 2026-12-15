@@ -23,7 +23,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `done` | P1 | M2 |
 | F-13.02 | Explanation Agent mit Erklärungstiefen | `ready` | P1 | M5 |
 | F-13.03 | Belegpflicht für Behauptungen | `todo` | P0 | M5 |
-| F-13.04 | Beweisbericht | `ready` | P1 | M2 |
+| F-13.04 | Beweisbericht | `in-progress` | P1 | M2 |
 | F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `todo` | P1 | M5 |
 | F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
 | F-13.07 | Illustrationen, Diagramme und Animationen | `todo` | P2 | M5 |
@@ -69,10 +69,11 @@ Jede mathematische Aussage einer Erklärung verweist auf ein verifiziertes Artef
 
 ### F-13.04 Beweisbericht
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2, vollständig M5
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2, vollständig M5
 - Abhängigkeiten: F-13.01, F-09.05
 - Quelle: ARCH §7.4 (Schritt 6), §19 (Phase 5, Akzeptanz); UI §13.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise (Anteil M2): `src/mathlab/proof_report.py` stellt den Bericht aus Run-Events, Problemregister und Prüfarchiv zusammen, `archived_result` in `src/mathlab/engines/verification_archive.py` leitet das Prüfergebnis aus dem Archiv ab. Jede Version ist ein unveränderliches JSON-Artefakt, das Event `report.created` nennt Version, Artefakt und Vorgänger. Gleicher Inhalt erzeugt keine neue Version. Der Server erstellt Berichte im Hintergrund und holt fehlende oder unvollständige beim Start nach. Abruf über `GET /runs/{run_id}/reports` und `GET /runs/{run_id}/reports/{version}`. Der Bericht setzt keinen Status; nicht lesbare Archive und eine fehlende Herleitung stehen als Vermerk darin. Tests: `tests/test_proof_report.py` (einer davon mit dem Lean-Image) und `tests/test_server.py` (Bericht eines eigenen Problems über die API mit PostgreSQL, Lean-Antwort aufgezeichnet). Volllauf mit PostgreSQL: 2332 bestanden, 92 übersprungen; ruff und mypy ohne Befund.
+- Offen (Anteil M5): Erklärungen aus F-13.02 und F-13.03 sowie Diagramme. Der Bericht führt beide unter `pending`. Das Abnahmekriterium verlangt eine lesbare Herleitung und bleibt bis dahin offen; vorhanden ist die formale Herleitung aus F-13.01.
 
 Ein versionierter Bericht mit den acht Inhalten aus UI §13.4: ursprüngliche Problemdefinition, endgültige formale Zielaussage, verwendete Definitionen und Beweismethoden, Prüfstatus und Axiomreport, Erklärungen, Diagramme und Simulationen, referenzierte Quellen sowie durchgeführte Versuche mit Ergebnisvergleich. M2 liefert die Inhalte ohne Erklärungen und Diagramme.
 

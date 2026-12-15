@@ -46,12 +46,14 @@ from mathlab.engines.lean_check import (
     AxiomPolicy,
     AxiomReport,
     CheckOutcome,
+    IndependentCheckReport,
     RecheckReport,
     parse_axiom_report,
     response_from,
     run_check,
     run_recheck,
     theorem_name,
+    with_independent_check,
     with_recheck,
 )
 from mathlab.sandbox import SandboxLimits, SandboxResult
@@ -199,6 +201,53 @@ def archive_check(
     )
 
 
+def archived_result(
+    store: ArtifactStore, archive: ArtifactRef, *, created_at: AwareDatetime
+) -> VerificationResult:
+    """The verification result of the manifest ``archive``, derived from the archived reports.
+
+    Events name only the manifest. The result follows from the stored Lean log, axiom report and
+    rechecks by the rules of the original check; nothing is run.
+
+    Raises:
+        ArtifactNotFoundError, ArtifactIntegrityError: From the store.
+        ValueError: If an artifact is no valid manifest, log or report.
+    """
+
+    def read[M: BaseModel](ref: ArtifactRef | None, model: type[M]) -> M | None:
+        return None if ref is None else model.model_validate_json(store.get(ref))
+
+    manifest = VerificationManifest.model_validate_json(store.get(archive))
+    raw = SandboxResult.model_validate(
+        {**json.loads(store.get(manifest.log)), "failure_class": None}
+    )
+    response = response_from(
+        raw,
+        EngineInfo(name=manifest.checker, version=manifest.checker_version),
+        read(manifest.axiom_report, AxiomReport),
+        require_axioms=True,
+    )
+    if (recheck := read(manifest.recheck, RecheckReport)) is not None:
+        response = with_recheck(response, recheck)
+    independent = read(manifest.independent_check, IndependentCheckReport)
+    if independent is not None:
+        response = with_independent_check(response, independent)
+    return VerificationResult(
+        id=manifest.verification_result_id,
+        version=1,
+        created_at=created_at,
+        formal_statement_id=manifest.target.formal_statement_id,
+        checker=manifest.checker,
+        checker_version=manifest.checker_version,
+        valid_steps=response.valid_steps,
+        invalid_steps=response.invalid_steps,
+        unresolved_goals=response.unresolved_goals,
+        messages=response.messages,
+        proof_artifact=manifest.source,
+        archive_artifact=archive,
+    )
+
+
 def load_manifest(store: ArtifactStore, result: VerificationResult) -> VerificationManifest:
     """The manifest of ``result`` after checking that all named artifacts exist and match.
 
@@ -310,6 +359,7 @@ __all__ = [
     "Reproduction",
     "VerificationManifest",
     "archive_check",
+    "archived_result",
     "docker_image_id",
     "load_manifest",
     "reproduce",

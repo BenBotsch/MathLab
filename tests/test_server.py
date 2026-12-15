@@ -29,7 +29,7 @@ from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.golden import GoldenTask
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.post_run import POSTPROCESSED
+from mathlab.proof_report import CREATED, ProofReport
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -39,10 +39,17 @@ from mathlab.user_quota import UserQuota
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
 from test_problem_runs import APPROVAL, LEAN
+from test_proof_steps import record
 from test_verification_cache import NEW, OLD, TARGET, CountingChecker, cached, request
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+
+
+@pytest.fixture(autouse=True)
+def recorded_steps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Proof reports get a recorded answer, so no test needs the Lean image for them."""
+    monkeypatch.setattr(server, "run_extraction", lambda *_: record())
 
 
 def test_the_premise_index_is_off_unless_switched_on() -> None:
@@ -209,11 +216,11 @@ def test_waiting_for_an_event_fails_only_when_the_run_stalls() -> None:
         """One more event every 20 s, at most four."""
         nonlocal now
         now += 20
-        names = ["run.created", "agent.started", "run.completed", POSTPROCESSED]
+        names = ["run.created", "agent.started", "run.completed", CREATED]
         return [SimpleNamespace(type=name) for name in names[: int(now // 20)]]
 
     run_id = str(uuid4())
-    wait_for_event(read, run_id, POSTPROCESSED, stalled_after=30, clock=lambda: now)
+    wait_for_event(read, run_id, CREATED, stalled_after=30, clock=lambda: now)
     assert now == 80
     with pytest.raises(AssertionError, match=r"no proof.completed, run stalled after .*created"):
         wait_for_event(read, run_id, "proof.completed", stalled_after=30, clock=lambda: now)
@@ -247,10 +254,10 @@ def test_runs_survive_a_server_restart(tmp_path: Path) -> None:
         started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
         assert started.status_code == 202, started.text
         run_id = started.json()["run_id"]
-        # COMPLETED is visible before the run-end hook appends run.postprocessed, so wait for
-        # that event; otherwise ``before`` may miss it.
+        # COMPLETED is visible before the report, the last event of the run, is stored in the
+        # background, so wait for that event; otherwise ``before`` may miss it.
         store = PostgresEventStore(config(tmp_path).database_url)
-        wait_for_event(store.read, run_id, POSTPROCESSED)
+        wait_for_event(store.read, run_id, CREATED)
         before = client.get(f"{API_PREFIX}/runs/{run_id}").json()
 
     with TestClient(replaying(tmp_path)) as restarted:
@@ -296,8 +303,14 @@ def test_own_problem_is_proved_without_a_model_across_a_restart(tmp_path: Path) 
         verdict = client.post(f"{run}/proposals", json={"proof": "by omega"}).json()
         assert verdict["status"] == "VERIFIED"
         store = PostgresEventStore(config(tmp_path).database_url)
-        wait_for_event(store.read, run_id, POSTPROCESSED)
+        wait_for_event(store.read, run_id, CREATED)
         assert client.get(run).json()["status"] == "COMPLETED"
+        report = ProofReport.model_validate_json(client.get(f"{run}/reports/1").content)
+    # The report combines the problem register, the run and the archive (F-13.04).
+    [proof] = report.content.proofs
+    assert report.content.problem.original_text == LEAN["content"]
+    assert proof.proof_code == "by omega" and proof.verification.archive_confirms
+    assert proof.derivation is not None and report.content.notes == ()
 
 
 class Hanging:
