@@ -7,8 +7,10 @@ import asyncio
 import logging
 import os
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,6 +21,7 @@ from mathlab import server
 from mathlab.api import API_PREFIX
 from mathlab.api.runs import RunLauncher
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
+from mathlab.core.event import EventEnvelope
 from mathlab.core.profile import ProfileRef
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.smt_engine import SmtEngine
@@ -174,6 +177,48 @@ def replaying(tmp_path: Path) -> Any:
     )
 
 
+def wait_for_event(
+    read: Callable[[UUID], list[EventEnvelope]],
+    run_id: str,
+    event_type: str,
+    *,
+    stalled_after: float = 60,
+    clock: Callable[[], float] = time.monotonic,
+) -> None:
+    """Wait until ``run_id`` has an event of ``event_type``.
+
+    Only a run that stores no new event for ``stalled_after`` seconds fails. A limit on the total
+    time fails on a busy machine, where storing the events of a correct run took longer than
+    30 s (F-00.17).
+    """
+    seen, deadline = 0, clock() + stalled_after
+    while True:
+        types = [e.type for e in read(UUID(run_id))]
+        if event_type in types:
+            return
+        if len(types) > seen:
+            seen, deadline = len(types), clock() + stalled_after
+        assert clock() < deadline, f"no {event_type}, run stalled after {types}"
+        time.sleep(0.05)
+
+
+def test_waiting_for_an_event_fails_only_when_the_run_stalls() -> None:
+    now = 0.0
+
+    def read(run_id: UUID) -> list[Any]:
+        """One more event every 20 s, at most four."""
+        nonlocal now
+        now += 20
+        names = ["run.created", "agent.started", "run.completed", POSTPROCESSED]
+        return [SimpleNamespace(type=name) for name in names[: int(now // 20)]]
+
+    run_id = str(uuid4())
+    wait_for_event(read, run_id, POSTPROCESSED, stalled_after=30, clock=lambda: now)
+    assert now == 80
+    with pytest.raises(AssertionError, match=r"no proof.completed, run stalled after .*created"):
+        wait_for_event(read, run_id, "proof.completed", stalled_after=30, clock=lambda: now)
+
+
 @needs_db
 def test_server_passes_the_configured_engines_to_its_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -202,13 +247,10 @@ def test_runs_survive_a_server_restart(tmp_path: Path) -> None:
         started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
         assert started.status_code == 202, started.text
         run_id = started.json()["run_id"]
-        deadline = time.monotonic() + 30
         # COMPLETED is visible before the run-end hook appends run.postprocessed, so wait for
         # that event; otherwise ``before`` may miss it.
         store = PostgresEventStore(config(tmp_path).database_url)
-        while [e.type for e in store.read(UUID(run_id))][-1:] != [POSTPROCESSED]:
-            assert time.monotonic() < deadline, "run was not post-processed"
-            time.sleep(0.1)
+        wait_for_event(store.read, run_id, POSTPROCESSED)
         before = client.get(f"{API_PREFIX}/runs/{run_id}").json()
 
     with TestClient(replaying(tmp_path)) as restarted:
@@ -249,13 +291,12 @@ def test_own_problem_is_proved_without_a_model_across_a_restart(tmp_path: Path) 
     with TestClient(app()) as client:
         started = client.post(f"{API_PREFIX}/runs", json=start)
         assert started.status_code == 202, started.text
-        run = f"{API_PREFIX}/runs/{started.json()['run_id']}"
+        run_id = started.json()["run_id"]
+        run = f"{API_PREFIX}/runs/{run_id}"
         verdict = client.post(f"{run}/proposals", json={"proof": "by omega"}).json()
         assert verdict["status"] == "VERIFIED"
-        deadline = time.monotonic() + 30
-        while POSTPROCESSED not in {e["type"] for e in client.get(f"{run}/events").json()}:
-            assert time.monotonic() < deadline, "run was not post-processed"
-            time.sleep(0.1)
+        store = PostgresEventStore(config(tmp_path).database_url)
+        wait_for_event(store.read, run_id, POSTPROCESSED)
         assert client.get(run).json()["status"] == "COMPLETED"
 
 
@@ -284,12 +325,9 @@ def test_a_run_active_at_shutdown_is_closed_at_the_next_start(tmp_path: Path) ->
         started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
         run_id = started.json()["run_id"]
         store = PostgresEventStore(config(tmp_path).database_url)
-        deadline = time.monotonic() + 30
         # Wait for the hanging model call: an agent cancelled before its first step cannot write
         # its own CANCELLED, recovery would add it.
-        while "agent.tool.called" not in {e.type for e in store.read(UUID(run_id))}:
-            assert time.monotonic() < deadline, "agent did not call the model"
-            time.sleep(0.05)
+        wait_for_event(store.read, run_id, "agent.tool.called")
         assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "RUNNING"
     before = store.read(UUID(run_id))
     assert "run.completed" not in {e.type for e in before}
@@ -456,11 +494,10 @@ def test_runs_reference_the_profile_version_they_started_with(tmp_path: Path) ->
             run_id = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()[
                 "run_id"
             ]
-            deadline = time.monotonic() + 30
-            while client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] != "COMPLETED":
-                assert time.monotonic() < deadline, "run did not complete"
-                time.sleep(0.1)
-            return {"run_id": run_id, "created": client.get(f"{API_PREFIX}/runs/{run_id}").json()}
+            wait_for_event(PostgresEventStore(URL).read, run_id, "run.completed")
+            detail = client.get(f"{API_PREFIX}/runs/{run_id}").json()
+            assert detail["status"] == "COMPLETED"
+            return {"run_id": run_id, "created": detail}
 
     first = start(models[0])
     second = start(models[1])

@@ -1,6 +1,6 @@
 # E00 Projektfundament
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §3.2, §17, §18.3, §21.1, §22; UI §19
 - Abhängige Epics: keine. Alle anderen Epics bauen hierauf auf.
 
@@ -36,7 +36,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 | F-00.15 | Sicherung nach echten Runs | `done` | P1 | M2 |
 | F-00.16 | Ganze Datenbank sichern und zurückspielen | `done` | P1 | M2 |
-| F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `in-progress` | P1 | M2 |
+| F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `done` | P1 | M2 |
 | F-00.18 | Mypy-Fehler in den Simulationstests | `done` | P1 | M2 |
 
 ## Features
@@ -309,15 +309,19 @@ Der Event-Export aus F-00.09 enthielt weder die Profilversionen, auf die `run.cr
 
 ### F-00.17 Vereinzelter Fehlschlag des Neustart-Tests
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.12
 - Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-10 bei F-21.04.
-- Bearbeiter: Claude (Agent) · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `test(server): wait for run progress instead of a fixed time` auf `develop`. Am 2026-12-15 unter Windows 11 gegen `postgres:17.6-bookworm`: fünf aufeinanderfolgende Volläufe mit je frischer Datenbank und je 2311 passed, 88 skipped (ohne Lean- und Engine-Images). Unter künstlicher CPU-Last (140 rechnende Prozesse auf 12 Kernen) scheiterte der Neustart-Test vorher in zwei von zwei Läufen und bestand danach fünfmal hintereinander. `ruff format`, `ruff check` und `mypy` ohne Befund.
 
 In einem Volllauf gegen PostgreSQL scheiterte `tests/test_server.py::test_runs_survive_a_server_restart` mit einem `AssertionError`. Der Lauf dauerte 21 Minuten, der folgende ohne Fehlschlag 6 Minuten. Drei Einzelläufe bestanden ebenfalls. Welche Zusicherung scheiterte, wurde nicht gesichert. Eine überschrittene Wartezeit von 30 s unter Last ist möglich, aber nicht belegt.
 
-- [ ] Die Ursache ist durch eine gesicherte Fehlermeldung belegt und behoben.
-- [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
+Ursache: `AssertionError: run was not post-processed` in `tests/test_server.py:210`, die feste Wartezeit von 30 s. Die gespeicherten Events zeigen, dass der Run nicht hing: Der Orchestrator war nach etwa 3 s fertig, nur das Speichern der 26 Events dauerte unter Last länger. Die Meldung vom 2026-12-10 fehlt weiterhin. Dass sie dieselbe war, ist wegen gleichem Test, gleichem Ausnahmetyp und langer Laufzeit wahrscheinlich.
+
+Behebung: `wait_for_event` in `tests/test_server.py` bricht erst ab, wenn ein Run 60 s lang kein neues Event speichert, und nennt dann die vorhandenen Events. Die drei anderen Tests der Datei mit derselben 30-s-Frist nutzen die Funktion ebenfalls. `test_waiting_for_an_event_fails_only_when_the_run_stalls` sichert das Verhalten ab. Der Server blieb unverändert.
+
+- [x] Die Ursache ist durch eine gesicherte Fehlermeldung belegt und behoben.
+- [x] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
 
 ### F-00.18 Mypy-Fehler in den Simulationstests
 
