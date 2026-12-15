@@ -9,9 +9,9 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 45 |
-| `ready` | 44 |
+| `ready` | 43 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 275 |
 | `blocked` | 0 |
 | `dropped` | 0 |
@@ -55,7 +55,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-00.11](epics/E00-projektfundament.md#f-0011-frontend-prüfungen-in-ci) | Frontend-Prüfungen in CI | P1 | M2 |
 | [F-00.17](epics/E00-projektfundament.md#f-0017-vereinzelter-fehlschlag-des-neustart-tests) | Vereinzelter Fehlschlag des Neustart-Tests | P1 | M2 |
 | [F-07.13](epics/E07-agent-orchestrator.md#f-0713-conjecture-generator-und-counterexample-generator) | Conjecture Generator und Counterexample Generator | P1 | M2 |
 | [F-07.21](epics/E07-agent-orchestrator.md#f-0721-parameterstudien-in-gestarteten-runs) | Parameterstudien in gestarteten Runs | P1 | M2 |

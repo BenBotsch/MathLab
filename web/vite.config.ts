@@ -9,5 +9,10 @@ const backend = process.env["MATHLAB_API_URL"] ?? "http://127.0.0.1:8000";
 export default defineConfig({
   plugins: [react()],
   server: { proxy: { "/api": backend } },
-  test: { environment: "jsdom", setupFiles: ["src/testSetup.ts"] },
+  // Tests that render the whole app exceed the default limit of 5 s on a loaded machine (F-00.11).
+  test: {
+    environment: "jsdom",
+    setupFiles: ["src/testSetup.ts"],
+    testTimeout: 30_000,
+  },
 });

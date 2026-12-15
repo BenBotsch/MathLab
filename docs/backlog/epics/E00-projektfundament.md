@@ -30,7 +30,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
-| F-00.11 | Frontend-Prüfungen in CI | `ready` | P1 | M2 |
+| F-00.11 | Frontend-Prüfungen in CI | `review` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `done` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `done` | P1 | M2 |
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
@@ -221,10 +221,10 @@ Bei F-10.01 fiel am 2026-12-03 auf, dass `uv run mypy` 13 Fehler in `tests/test_
 
 ### F-00.11 Frontend-Prüfungen in CI
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `review` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: keine
 - Quelle: ARCH §21.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Job `web` in `.github/workflows/ci.yml` mit Pin-Prüfung, Installation aus dem Lockfile, Formatprüfung, Typprüfung, Tests und Build; Node 22.23.4 und pnpm 12.16.1 sind gepinnt, `actions/setup-node` per Commit-SHA. `tests/test_ci_gates.py` prüft die Schritte, die pnpm-Version gegen `web/package.json` und dass kein Schritt Fehler toleriert. Befund dabei: Unter Last scheiterten zwei bis vier Frontend-Tests pro Lauf am Vitest-Standardlimit von 5 s, keiner an einer Zusicherung. `web/vite.config.ts` setzt `testTimeout` deshalb auf 30 s. Am 2026-12-15 unter Windows 11: drei gleichzeitige Läufe vorher 2, 4 und 3 Fehlschläge, danach dreimal 526 passed. Formatprüfung, Typprüfung, Build und Pin-Prüfung ohne Befund, `actionlint` ohne Befund, `tests/test_ci_gates.py` 13 passed, `ruff` und `mypy` ohne Befund. Eine Probedatei mit Typfehler und fehlschlagendem Test ließ `typecheck` mit Exit-Code 2 und `test` mit Exit-Code 1 enden. Offen: der Nachweis durch einen CI-Lauf auf GitHub, er braucht einen Push.
 
 Bei F-00.06 fiel am 2026-12-03 auf, dass `.github/workflows/ci.yml` das Frontend unter `web/` nicht prüft. Tests, Typprüfung, Formatprüfung, Build und Pin-Prüfung (`pnpm test`, `typecheck`, `format:check`, `build`, `check-pins`) laufen bisher nur lokal.
 

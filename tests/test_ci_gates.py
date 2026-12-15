@@ -1,5 +1,6 @@
-"""The CI workflow runs the provenance and security gates and the audits (F-24.08, F-24.12)."""
+"""The CI workflow runs the gates, the audits and the web checks (F-00.11, F-24.08, F-24.12)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -30,7 +31,26 @@ def test_the_checks_job_runs_the_gate(step: str, command: str) -> None:
     assert found.get("continue-on-error") is not True
 
 
-def test_no_step_of_the_checks_job_may_fail_without_failing_the_job() -> None:
-    tolerated = {n for n, s in steps("checks").items() if s.get("continue-on-error") is True}
+@pytest.mark.parametrize(
+    ("step", "command"),
+    [
+        ("Pinned versions", "node scripts/check-pins.mjs"),
+        ("Install", "install --frozen-lockfile"),
+        ("Format", "run format:check"),
+        ("Type check", "run typecheck"),
+        ("Tests", "test"),
+        ("Build", "run build"),
+    ],
+)
+def test_the_web_job_runs_the_check_with_the_pinned_pnpm(step: str, command: str) -> None:
+    package = json.loads((WORKFLOW.parents[2] / "web" / "package.json").read_text("utf-8"))
+    expected = command if command.startswith("node ") else f"{package['packageManager']} {command}"
+
+    assert str(steps("web")[step]["run"]).removeprefix("npx --yes ") == expected
+
+
+@pytest.mark.parametrize("job", ["checks", "web"])
+def test_no_step_of_the_job_may_fail_without_failing_the_job(job: str) -> None:
+    tolerated = {n for n, s in steps(job).items() if s.get("continue-on-error") is True}
 
     assert tolerated == set()
