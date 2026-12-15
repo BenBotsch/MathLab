@@ -1,6 +1,6 @@
 # E13 Explanation Engine und Research Reports
 
-- Status: `todo` · Meilenstein: M5, Vorstufe M2
+- Status: `in-progress` · Meilenstein: M5, Vorstufe M2
 - Quellen: ARCH §4.1 (Explanation Engine), §6.1, §7.4 (Schritt 6), §14.1 bis §14.3, §16.3, §19 (Phase 5); UI §7.1, §13.4
 - Abhängige Epics: E04, E09, E10
 
@@ -20,15 +20,15 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `ready` | P1 | M2 |
-| F-13.02 | Explanation Agent mit Erklärungstiefen | `todo` | P1 | M5 |
+| F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `done` | P1 | M2 |
+| F-13.02 | Explanation Agent mit Erklärungstiefen | `ready` | P1 | M5 |
 | F-13.03 | Belegpflicht für Behauptungen | `todo` | P0 | M5 |
-| F-13.04 | Beweisbericht | `todo` | P1 | M2 |
+| F-13.04 | Beweisbericht | `ready` | P1 | M2 |
 | F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `todo` | P1 | M5 |
-| F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
+| F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
 | F-13.07 | Illustrationen, Diagramme und Animationen | `todo` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
-| F-13.09 | Lean Blueprint und ProofWidgets4 | `todo` | P2 | M5 |
+| F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
 | F-13.10 | Explanation Viewer | `todo` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `todo` | P2 | M5 |
 
@@ -36,18 +36,18 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 
 ### F-13.01 Extraktion akzeptierter Schritte und Konzepte
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.04, F-10.01
 - Quelle: ARCH §14.3 (Schritte 1 und 2)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `extract_steps` in `src/mathlab/proof_steps.py`, Tests in `tests/test_proof_steps.py`. Die Funktion liest den Beweis aus dem Verifikationsarchiv (F-04.07) und lässt Lean die archivierte Quelle in der Sandbox erneut elaborieren. Je Taktik entstehen Ziele, verwendete Hypothesen mit Herkunftsschritt, Theoreme (im Quelltext genannt oder von der Automatik gefunden) und die Schritte, auf denen sie aufbaut. Dazu kommen Definitionen und Konzepte der Aussage und der genannten Theoreme mit Modul und Docstring. Nur ein vollständiges `VerificationResult` wird gelesen, die Extraktion vergibt keinen Status. Am 2026-12-15: `ruff format`, `ruff check` und `mypy` (319 Dateien) ohne Befund, Volllauf `pytest` mit PostgreSQL 2321 bestanden und 91 übersprungen (Werkzeug-Images nicht gesetzt), `tests/test_proof_steps.py` mit Lean-Image 13 von 13 bestanden. Annahmen: Typen und Klassen gelten als `Concept`, übrige Definitionen als `Definition`. Grenzen: Ein Beweis ohne Taktiken ist ein einziger Schritt. Umschließt ein Term die Taktiken, stehen seine Theoreme nur in der Gesamtliste `premises`. Die Schritte werden bei Bedarf berechnet und nicht gespeichert; ein API-Endpunkt gehört zu F-13.06.
 
 Formal akzeptierte Schritte mit ihren Abhängigkeiten sowie die relevanten Definitionen und Konzepte werden aus dem Beweisartefakt extrahiert.
 
-- [ ] Für den Odd-Sum-Beweis liegt eine Schrittliste mit Abhängigkeiten vor.
+- [x] Für den Odd-Sum-Beweis liegt eine Schrittliste mit Abhängigkeiten vor. `test_odd_sum_proof_yields_steps_with_dependencies` prüft g08 mit dem echten Lean-Image: acht Schritte von `induction` bis `ring`. Der Schritt `rw` hängt von der Induktion (Hypothese `ih`) und der Fallunterscheidung (`hm`) ab und nennt `Finset.sum_Icc_succ_top`.
 
 ### F-13.02 Explanation Agent mit Erklärungstiefen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.01, F-07.03
 - Quelle: ARCH §14.3 (Schritte 3 und 4), §6.1 (Explanation Model), §6.2
 - Bearbeiter: offen · Nachweise: offen
@@ -69,7 +69,7 @@ Jede mathematische Aussage einer Erklärung verweist auf ein verifiziertes Artef
 
 ### F-13.04 Beweisbericht
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2, vollständig M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M2, vollständig M5
 - Abhängigkeiten: F-13.01, F-09.05
 - Quelle: ARCH §7.4 (Schritt 6), §19 (Phase 5, Akzeptanz); UI §13.4
 - Bearbeiter: offen · Nachweise: offen
@@ -90,7 +90,7 @@ Ein versionierter Bericht mit den acht Inhalten aus UI §13.4: ursprüngliche Pr
 
 ### F-13.06 Abfrage „Warum ist dieser Schritt gültig?“
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.01
 - Quelle: ARCH §14.3 (letzter Absatz); UI §7.1
 - Bearbeiter: offen · Nachweise: offen
@@ -123,7 +123,7 @@ Statischer Export von Proof-Bäumen und Abhängigkeitsgraphen.
 
 ### F-13.09 Lean Blueprint und ProofWidgets4
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-13.01
 - Quelle: ARCH §14.2
 - Bearbeiter: offen · Nachweise: offen
