@@ -21,14 +21,14 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-12.01 | Metrikebenen | `done` | P0 | M2 |
-| F-12.02 | Policy-Baseline | `todo` | P1 | M4 |
-| F-12.03 | Value Model V(s,b) | `todo` | P1 | M4 |
+| F-12.02 | Policy-Baseline | `ready` | P1 | M4 |
+| F-12.03 | Value Model V(s,b) | `ready` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `ready` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `todo` | P1 | M4 |
-| F-12.06 | Taktikbasierte Lernsignale | `todo` | P1 | M4 |
-| F-12.07 | Replay Buffer | `ready` | P1 | M4 |
+| F-12.06 | Taktikbasierte Lernsignale | `ready` | P1 | M4 |
+| F-12.07 | Replay Buffer | `done` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
-| F-12.09 | Lernstufen SFT, Preference Learning und RL | `todo` | P1 | M4 |
+| F-12.09 | Lernstufen SFT, Preference Learning und RL | `ready` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
@@ -62,7 +62,7 @@ Die sieben Metrikebenen aus ARCH §10.1 als getrennte, typisierte Gruppen.
 
 ### F-12.02 Policy-Baseline
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-11.03
 - Quelle: ARCH §19 (Phase 4), §6.1 (Policy Model)
 - Bearbeiter: offen · Nachweise: offen
@@ -73,7 +73,7 @@ Eine erste gelernte Policy, die Aktionen oder Strategien für einen Proof State 
 
 ### F-12.03 Value Model V(s,b)
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.01, F-12.07
 - Quelle: ARCH §10.2, §6.1; HTPS in ARCH §2.1
 - Bearbeiter: offen · Nachweise: offen
@@ -108,7 +108,7 @@ Systematischer Vergleich von Reward-Varianten, um Reward Hacking und Fehlanreize
 
 ### F-12.06 Taktikbasierte Lernsignale
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-04.04
 - Quelle: ARCH §10.4 (Stufe 3), §19 (Phase 4); Process-Verified RL in ARCH §2.4
 - Bearbeiter: offen · Nachweise: offen
@@ -119,14 +119,16 @@ Lean-Feedback pro Taktik als dichteres Signal statt nur Endergebnis.
 
 ### F-12.07 Replay Buffer
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.08
 - Quelle: ARCH §19 (Phase 4), §10.4 (Stufe 4)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(learning): add versioned replay buffer split by problem family` auf `develop`. Am 2026-12-15 gelaufen: `uv run ruff format --check .`, `uv run ruff check .` und `uv run mypy` ohne Befund; volle Suite `uv run pytest` mit PostgreSQL 17 und pgvector: 2438 passed, 98 skipped, 1 failed. Der Fehlschlag `test_independent_report_is_archived` ist sporadisch und stammt aus dem Testersatz für nanoda, nicht aus dieser Änderung (F-04.21). Einzeln wiederholt läuft `tests/test_lean_independent.py` durch; Provenance- und Security-Gate ohne Befund. Umsetzung: `replay_buffer.build_dataset` ist eine reine Funktion aus Ereignissen, Rezept und Aufteilung der Vorversion. `storage/datasets.py` speichert Manifeste in `dataset_versions` (Migration 3, Trigger gegen `UPDATE`, `DELETE` und `TRUNCATE`) und die Beispiele als Artefakt unter ihrem Hash. Unveränderlichkeit: `test_database_rejects_changes_of_a_version`. Reproduzierbarkeit: `test_every_version_is_reproduced_after_later_events`, `test_verify_reports_damage_and_foreign_builds` und `test_output_of_the_builder_version_is_pinned`. Bedienung über `mathlab-replay`, siehe [docs/README.md](../../README.md#replay-buffer).
 
 Versionierter Datensatz aus markierten Versuchen mit DVC, getrennt nach Problemfamilien gemäß F-11.08.
 
-- [ ] Jede Datensatzversion ist unveränderlich und reproduzierbar erzeugt.
+- [x] Jede Datensatzversion ist unveränderlich und reproduzierbar erzeugt.
+
+Abweichung vom Text: Die Versionen liegen nach [ADR-0011](../../decisions/adr-0011-modellregistry.md) in PostgreSQL und im Artefaktspeicher. DVC folgt mit F-12.14. Benchmark-Aufgaben werden nicht automatisch erkannt, sondern mit `--test-problem` genannt.
 
 ### F-12.08 Replay-Daten markieren
 
@@ -142,7 +144,7 @@ Workflow D markiert geeignete Versuche für spätere Trainingsläufe. Es findet 
 
 ### F-12.09 Lernstufen SFT, Preference Learning und RL
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-12.13
 - Quelle: ARCH §10.4 (Stufen 1 bis 3), §19 (Phase 4, SFT/RL-Pipeline)
 - Bearbeiter: offen · Nachweise: offen

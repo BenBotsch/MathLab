@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-367 Features in 26 Epics. Erledigt sind 282 von 367.
+368 Features in 26 Epics. Erledigt sind 283 von 368.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 39 |
-| `ready` | 46 |
+| `todo` | 36 |
+| `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 282 |
+| `done` | 283 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2 und M5 | 3 | 10 | 1 | `in-progress` | 13/14 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 0 | `done` | 20/20 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 1 | `in-progress` | 20/21 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 0 | `in-progress` | 5/7 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 13 | 2 | `in-progress` | 17/21 |
@@ -34,7 +34,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 7/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 14 | 2 | `in-progress` | 20/25 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 12/16 |
-| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 4/15 |
+| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 4 | `in-progress` | 2/12 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 4 | `in-progress` | 24/27 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 14/22 |
@@ -78,7 +78,10 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.08](epics/E14-backend-api.md#f-1408-endpunkt-für-wissenssuche) | Endpunkt für Wissenssuche | P1 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-11.11](epics/E11-benchmarks-evaluation.md#f-1111-ablationsstudien) | Ablationsstudien | P1 | M4 |
-| [F-12.07](epics/E12-metriken-lernen.md#f-1207-replay-buffer) | Replay Buffer | P1 | M4 |
+| [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
+| [F-12.03](epics/E12-metriken-lernen.md#f-1203-value-model-vsb) | Value Model V(s,b) | P1 | M4 |
+| [F-12.06](epics/E12-metriken-lernen.md#f-1206-taktikbasierte-lernsignale) | Taktikbasierte Lernsignale | P1 | M4 |
+| [F-12.09](epics/E12-metriken-lernen.md#f-1209-lernstufen-sft-preference-learning-und-rl) | Lernstufen SFT, Preference Learning und RL | P1 | M4 |
 | [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
 | [F-12.15](epics/E12-metriken-lernen.md#f-1215-übernahmegate-mit-seeds-und-konfidenzintervall) | Übernahmegate mit Seeds und Konfidenzintervall | P1 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
@@ -115,8 +118,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
+| [M2](ROADMAP.md#m2) | 4 | 0 | 2 | 2 |
 | [M3](ROADMAP.md#m3) | 2 | 0 | 1 | 1 |
-| [M4](ROADMAP.md#m4) | 10 | 0 | 10 | 0 |
+| [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
 | [M6](ROADMAP.md#m6) | 15 | 0 | 7 | 8 |

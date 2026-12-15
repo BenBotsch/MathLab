@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -40,6 +40,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.18 | Verifikations-Cache in der Beweissuche der Runs | `done` | P1 | M2 |
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
+| F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `todo` | P2 | M2 |
 
 ## Features
 
@@ -288,3 +289,14 @@ Der Prüfpfad setzt Importe, Zielaussage und Beweis zusammen und verlangt, dass 
 - [x] Eine Aufgabe mit `open`-Zeilen und eine mit Hilfsdefinition werden im Run geprüft.
 - [x] Ein geänderter Kontext ändert den Hash der Zielaussage und wird als Abweichung abgelehnt.
 - [x] Ein Beweis kann den Kontext nicht verändern.
+
+### F-04.21 Sporadischer Fehlschlag im Test des unabhängigen Kernels
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-04.13
+- Quelle: Zusatzfund bei F-12.07 am 2026-12-16
+- Bearbeiter: offen · Nachweise: offen
+
+Der Testersatz für nanoda in `tests/test_lean_independent.py` lehnt jede Quelle ab, die `bad` enthält. Die Quelle trägt aber eine zufällige Markierung aus `uuid4().hex`, und `bad` ist eine gültige Hex-Folge. Dadurch schlägt ein Test mit gültigem Beweis in etwa 0,7 % der Prüfungen fehl. Mit einer erzwungenen Markierung, die `bad` enthält, scheitern zwei Tests zuverlässig. Der Prüfer selbst ist nicht betroffen.
+
+- [ ] Die Tests laufen mit einer Markierung durch, die `bad` enthält.

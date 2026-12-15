@@ -31,6 +31,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.golden_suite import Baseline
 from mathlab.leakage import DatasetSplit, SplitStrategy
 from mathlab.projections import rebuild
+from mathlab.replay_buffer import DatasetManifest, Recipe
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.backup import create_backup, main, restore_backup
 from mathlab.storage.database_archive import (
@@ -38,6 +39,7 @@ from mathlab.storage.database_archive import (
     BackupError,
     PostgresArchive,
 )
+from mathlab.storage.datasets import PostgresDatasetStore
 from mathlab.storage.embeddings import PostgresEmbeddingStore, TextKind
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -212,12 +214,29 @@ def source(new_database: Callable[[], str]) -> str:
     registry = PostgresModelRegistry(url)
     registry.migrate()
     registry.adopt(registry.register(model()).model_id, BASELINE, (), NOW)
+    PostgresDatasetStore(url).add(
+        DatasetManifest(
+            name=SPLIT.name,
+            version=SPLIT.version,
+            builder="replay-buffer/1",
+            recipe=Recipe(),
+            streams={RUN: 3},
+            split=SPLIT,
+            content="sha256:" + "0" * 64,
+            examples=2,
+            sft_examples=1,
+            excluded=(),
+            created_at=NOW,
+        )
+    )
     return url
 
 
 def to_baseline(url: str) -> None:
     """Turn the database into one of schema version 1, the first that had a version."""
     with psycopg.connect(url) as conn:
+        conn.execute("DROP TABLE dataset_versions")
+        conn.execute("DROP FUNCTION dataset_versions_reject_mutation")
         conn.execute("DROP TABLE knowledge_embeddings")
         conn.execute("DROP EXTENSION vector")
         conn.execute("DELETE FROM schema_migrations WHERE version > 1")
@@ -295,7 +314,7 @@ def test_set_restores_runs_profiles_and_knowledge_graph(
     data = tmp_path / "data"
     ref = FileSystemArtifactStore(data / "artifacts").put(b"lemma", "text/plain")
     before = rows(source)
-    assert all(before.values()) and len(before) == 11  # nothing is compared empty
+    assert all(before.values()) and len(before) == 12  # nothing is compared empty
     result = create_backup(data, tmp_path / "b", PostgresArchive(source))
     assert result.rows == {name: len(content) for name, content in before.items()}
     assert rows(source) == before
@@ -480,7 +499,7 @@ def test_database_without_version_table_can_be_backed_up(
         conn.execute("DROP TABLE schema_migrations")
     target = new_database()
     load(target, write(source, tmp_path / "db.zip"))
-    assert rows(target) == rows(source) | {"knowledge_embeddings": []}
+    assert rows(target) == rows(source) | {"knowledge_embeddings": [], "dataset_versions": []}
 
 
 @needs_db

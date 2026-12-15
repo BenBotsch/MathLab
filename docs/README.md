@@ -120,6 +120,25 @@ Eine Schemaänderung ist immer ein neuer Schritt am Ende von `MIGRATIONS`. Vorha
 
 Schritt 2 legt die Erweiterung pgvector und die Tabelle `knowledge_embeddings` an (F-10.19). Er läuft auch, wenn kein Embedding-Modell gesetzt ist. Die Datenbank braucht deshalb ein Image mit pgvector und der Datenbankbenutzer Superuser-Rechte. Beides ist in `compose.yaml` und `compose.host.yaml` gegeben. Mit dem bisherigen Image `postgres:17.6-bookworm` scheitert der Schritt mit `extension "vector" is not available`, die Daten bleiben dabei unverändert. Vorhandene Volumes laufen mit dem neuen Image weiter, weil beide PostgreSQL 17 unter Debian 12 enthalten. Der Wechsel besteht aus einer Sicherung und `docker compose -f compose.host.yaml up -d --wait`.
 
+Schritt 3 legt die Tabelle `dataset_versions` für den Replay Buffer an (F-12.07).
+
+#### Replay Buffer
+
+`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze. Er startet kein Training.
+
+```text
+uv run --env-file .env mathlab-replay build --test-problem <Problem-ID>
+uv run --env-file .env mathlab-replay list
+uv run --env-file .env mathlab-replay verify --version 1
+uv run --env-file .env mathlab-replay export <neuer Ordner>
+```
+
+`build` speichert nur dann eine neue Version, wenn sich Beispiele oder Aufteilung geändert haben. Weggelassene Optionen übernehmen den Wert der letzten Version. `verify` baut eine Version aus den Ereignissen neu und vergleicht sie mit der gespeicherten. `export` schreibt `train.jsonl`, `test.jsonl` und `manifest.json`.
+
+Problemfamilien liegen immer ganz im Training oder ganz im Test. Neue Familien kommen mit der Wahrscheinlichkeit `--test-share` (Standard 0,2) in den Test, bei wenigen Familien kann der Testteil deshalb leer bleiben. Benchmark-Aufgaben erkennt der Befehl nicht von selbst. Probleme, die nicht ins Training dürfen, werden einzeln mit `--test-problem` genannt.
+
+Der Datensatz enthält Lösungen und Ereignisse aller Datenschutzstufen. Er darf weder einem Agenten im Modus `BLIND_REDISCOVERY` noch einem externen Dienst übergeben werden.
+
 #### Reservierte Ports unter Windows
 
 Windows reserviert Portbereiche, zum Beispiel für Hyper-V, und die Bereiche können sich nach einem Neustart ändern. Liegt der Port in einem solchen Bereich, bricht der Start der Datenbank mit `ports are not available` und `An attempt was made to access a socket in a way forbidden by its access permissions` ab, obwohl kein Programm den Port belegt. Die reservierten Bereiche zeigt:

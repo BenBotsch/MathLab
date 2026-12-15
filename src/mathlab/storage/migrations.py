@@ -216,7 +216,32 @@ CREATE TABLE IF NOT EXISTS knowledge_embeddings (
 """
 """Semantic retrieval (F-10.19). Needs a PostgreSQL image with pgvector and a superuser."""
 
-MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS)
+_DATASETS = """
+CREATE TABLE IF NOT EXISTS dataset_versions (
+    name text NOT NULL CHECK (name <> ''),
+    version integer NOT NULL CHECK (version >= 1),
+    content_ref text NOT NULL CHECK (content_ref ~ '^sha256:[0-9a-f]{64}$'),
+    split_hash text NOT NULL CHECK (split_hash ~ '^sha256:[0-9a-f]{64}$'),
+    manifest jsonb NOT NULL,
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (name, version)
+);
+CREATE OR REPLACE FUNCTION dataset_versions_reject_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'dataset_versions is append-only: % is not allowed', TG_OP;
+END;
+$$;
+CREATE OR REPLACE TRIGGER dataset_versions_no_mutation
+    BEFORE UPDATE OR DELETE ON dataset_versions
+    FOR EACH ROW EXECUTE FUNCTION dataset_versions_reject_mutation();
+CREATE OR REPLACE TRIGGER dataset_versions_no_truncate
+    BEFORE TRUNCATE ON dataset_versions
+    FOR EACH STATEMENT EXECUTE FUNCTION dataset_versions_reject_mutation();
+"""
+"""Versions of the replay buffer (F-12.07)."""
+
+MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS, _DATASETS)
 
 _LOCK_KEY = 0x6D6C_0211
 """Advisory lock that serialises migrating processes; any constant no other lock uses."""
