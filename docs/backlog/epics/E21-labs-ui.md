@@ -21,7 +21,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
-| F-21.02 | Interaktionen im Wissensgraphen | `todo` | P1 | M3 |
+| F-21.02 | Interaktionen im Wissensgraphen | `ready` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
@@ -50,7 +50,7 @@ Netzwerkansicht der Knotentypen aus UI §6.1 und der Beziehungstypen aus UI §6.
 
 ### F-21.02 Interaktionen im Wissensgraphen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.01, F-10.09, F-10.11
 - Quelle: UI §6.3
 - Bearbeiter: offen · Nachweise: offen

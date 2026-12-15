@@ -31,7 +31,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `done` | P1 | M2 |
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
-| F-19.12 | Markierung der gewählten Timeline-Zeile | `todo` | P2 | M2 |
+| F-19.12 | Markierung der gewählten Timeline-Zeile | `ready` | P2 | M2 |
 
 ## Features
 
@@ -160,7 +160,7 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 ### F-19.12 Markierung der gewählten Timeline-Zeile
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-19.01
 - Quelle: Befund aus F-21.03
 - Bearbeiter: offen · Nachweise: offen

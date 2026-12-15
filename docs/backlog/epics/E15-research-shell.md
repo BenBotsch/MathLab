@@ -32,7 +32,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.10 | UX-Regeln, Suche und mathematische Notation | `done` | P1 | M1 |
 | F-15.11 | Research Overview | `done` | P0 | M2 |
 | F-15.12 | System Configuration | `done` | P1 | M2 |
-| F-15.13 | Desktop-Verteilung | `todo` | P2 | M5 |
+| F-15.13 | Desktop-Verteilung | `ready` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
 | F-15.16 | Projekte in der Research Overview | `ready` | P1 | M2 |
@@ -202,7 +202,7 @@ Verwaltung von Providern, Methoden, Prompts, Budgets und Berechtigungen. Jede Ä
 
 ### F-15.13 Desktop-Verteilung
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-15.01 (OD-01)
 - Quelle: UI §19 (Desktop-Verteilung), §19.1; ARCH §3.2 (Portabilität), §17.1
 - Bearbeiter: offen · Nachweise: offen

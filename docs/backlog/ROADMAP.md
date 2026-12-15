@@ -9,8 +9,8 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 146 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 19 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 151 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 23 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 18 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
@@ -56,8 +56,8 @@ Exit-Kriterien aus UI §20, Stufe 1:
 | [E09](epics/E09-trial-and-error-tracking.md) | F-09.01, F-09.02, F-09.03, F-09.05 | keine | keine |
 | [E11](epics/E11-benchmarks-evaluation.md) | F-11.01, F-11.02, F-11.03, F-11.04, F-11.09 | keine | keine |
 | [E12](epics/E12-metriken-lernen.md) | keine | F-12.10 | keine |
-| [E14](epics/E14-backend-api.md) | F-14.01, F-14.02, F-14.03, F-14.04, F-14.05, F-14.06, F-14.07, F-14.09, F-14.11, F-14.12, F-14.13, F-14.14, F-14.18, F-14.19, F-14.20 | keine | keine |
-| [E15](epics/E15-research-shell.md) | F-15.01, F-15.02, F-15.03, F-15.04, F-15.05, F-15.06, F-15.07, F-15.09 | F-15.10 | keine |
+| [E14](epics/E14-backend-api.md) | F-14.01, F-14.02, F-14.03, F-14.04, F-14.05, F-14.06, F-14.07, F-14.09, F-14.11, F-14.12, F-14.13, F-14.14, F-14.18 | F-14.19, F-14.20 | keine |
+| [E15](epics/E15-research-shell.md) | F-15.01, F-15.02, F-15.03, F-15.04, F-15.05, F-15.06, F-15.09 | F-15.07, F-15.10 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | F-16.01, F-16.02, F-16.03, F-16.05, F-16.06 | F-16.04, F-16.09 | keine |
 | [E17](epics/E17-inspector.md) | F-17.01, F-17.02, F-17.03, F-17.04, F-17.05 | F-17.06, F-17.09, F-17.11, F-17.13 | keine |
 | [E18](epics/E18-agent-explorer.md) | F-18.01, F-18.02 | F-18.03, F-18.04 | keine |
@@ -110,21 +110,21 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E00](epics/E00-projektfundament.md) | keine | F-00.11, F-00.12, F-00.13, F-00.14, F-00.15, F-00.16, F-00.17 | keine |
-| [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.11, F-02.12 | keine |
-| [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.11, F-03.14 | keine |
-| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.18, F-04.19 | keine |
+| [E00](epics/E00-projektfundament.md) | keine | F-00.06, F-00.10, F-00.11, F-00.12, F-00.13, F-00.14, F-00.15, F-00.16, F-00.17, F-00.18 | keine |
+| [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.10, F-02.11, F-02.12 | keine |
+| [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.07, F-03.08, F-03.11, F-03.14 | keine |
+| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.12, F-04.13, F-04.14, F-04.15, F-04.16, F-04.17, F-04.18, F-04.19 | keine |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | F-05.03, F-05.04, F-05.05, F-05.06, F-05.10, F-05.11, F-05.12 | keine |
 | [E06](epics/E06-strategy-engine.md) | F-06.01, F-06.02, F-06.03 | F-06.05, F-06.06 | keine |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.06, F-07.07, F-07.08, F-07.10, F-07.13, F-07.15, F-07.19, F-07.20, F-07.21 | keine |
 | [E08](epics/E08-proof-search.md) | keine | F-08.06, F-08.07, F-08.08, F-08.10, F-08.12, F-08.13, F-08.14, F-08.15, F-08.16, F-08.17 | keine |
 | [E09](epics/E09-trial-and-error-tracking.md) | keine | F-09.04, F-09.06, F-09.08 | F-09.09 |
 | [E10](epics/E10-wissensgraph.md) | F-10.01, F-10.02, F-10.03 | F-10.13, F-10.14, F-10.15, F-10.20 | keine |
-| [E11](epics/E11-benchmarks-evaluation.md) | F-11.10 | F-11.05, F-11.06, F-11.07, F-11.12, F-11.14, F-11.15 | keine |
+| [E11](epics/E11-benchmarks-evaluation.md) | F-11.08, F-11.10 | F-11.05, F-11.06, F-11.07, F-11.12, F-11.14, F-11.15 | keine |
 | [E12](epics/E12-metriken-lernen.md) | F-12.01 | F-12.08 | keine |
 | [E13](epics/E13-explanation-reports.md) | keine | F-13.01, F-13.04 | keine |
 | [E14](epics/E14-backend-api.md) | keine | F-14.15, F-14.17, F-14.21, F-14.22, F-14.25, F-14.26, F-14.27 | F-14.16, F-14.23, F-14.24 |
-| [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.19, F-15.20, F-15.21, F-15.22 | keine |
+| [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.22 | F-15.19, F-15.20, F-15.21 |
 | [E16](epics/E16-proof-graph-ui.md) | keine | F-16.07, F-16.08, F-16.10, F-16.11, F-16.12 | keine |
 | [E17](epics/E17-inspector.md) | keine | F-17.07, F-17.08, F-17.12, F-17.14 | keine |
 | [E18](epics/E18-agent-explorer.md) | keine | F-18.05, F-18.06, F-18.07 | F-18.08 |
@@ -148,7 +148,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | --- | --- | --- | --- |
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | keine |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
-| [E10](epics/E10-wissensgraph.md) | F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24 | keine |
+| [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24 | keine |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13 | keine |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |

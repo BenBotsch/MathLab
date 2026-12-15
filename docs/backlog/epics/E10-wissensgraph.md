@@ -35,7 +35,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `done` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `done` | P1 | M2 |
-| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `ready` | P1 | M3 |
+| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `ready` | P1 | M3 |
@@ -233,7 +233,7 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 
 ### F-10.16 Validierungsworkflow für Einträge in Quarantäne
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.04
 - Quelle: ARCH §11.2, §21 (Validierungsworkflow, Quarantäne). Angelegt am 2026-12-05 bei F-10.04.
 - Bearbeiter: offen · Nachweise: offen

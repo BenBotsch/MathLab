@@ -52,7 +52,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
-| F-07.21 | Parameterstudien in gestarteten Runs | `todo` | P1 | M2 |
+| F-07.21 | Parameterstudien in gestarteten Runs | `ready` | P1 | M2 |
 
 ## Features
 
@@ -361,7 +361,7 @@ Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind
 
 ### F-07.21 Parameterstudien in gestarteten Runs
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.20, F-05.05
 - Quelle: UI §11.3. Befund aus F-21.04: `RunLauncher._computations` erzeugt nur die Aufgaben `solver` und `counterexample`.
 - Bearbeiter: offen · Nachweise: offen

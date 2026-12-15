@@ -30,13 +30,14 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.08 | Entwickler-Setup dokumentieren | `done` | P1 | M1 |
 | F-00.09 | Sicherung des Datenordners | `done` | P1 | M1 |
 | F-00.10 | Mypy-Fehler in Testdateien beheben | `done` | P1 | M2 |
-| F-00.11 | Frontend-Prüfungen in CI | `todo` | P1 | M2 |
+| F-00.11 | Frontend-Prüfungen in CI | `ready` | P1 | M2 |
 | F-00.12 | Sporadische Testfehler unter Volllast | `done` | P1 | M2 |
 | F-00.13 | Erneute Mypy-Fehler in Testdateien | `done` | P1 | M2 |
 | F-00.14 | Dauerhafter lokaler Betrieb mit Prüfer | `done` | P1 | M2 |
 | F-00.15 | Sicherung nach echten Runs | `done` | P1 | M2 |
 | F-00.16 | Ganze Datenbank sichern und zurückspielen | `done` | P1 | M2 |
-| F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `todo` | P1 | M2 |
+| F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `ready` | P1 | M2 |
+| F-00.18 | Mypy-Fehler in den Simulationstests | `done` | P1 | M2 |
 
 ## Features
 
@@ -220,7 +221,7 @@ Bei F-10.01 fiel am 2026-12-03 auf, dass `uv run mypy` 13 Fehler in `tests/test_
 
 ### F-00.11 Frontend-Prüfungen in CI
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: keine
 - Quelle: ARCH §21.1
 - Bearbeiter: offen · Nachweise: offen
@@ -308,7 +309,7 @@ Der Event-Export aus F-00.09 enthielt weder die Profilversionen, auf die `run.cr
 
 ### F-00.17 Vereinzelter Fehlschlag des Neustart-Tests
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.12
 - Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-10 bei F-21.04.
 - Bearbeiter: offen · Nachweise: offen
@@ -317,3 +318,14 @@ In einem Volllauf gegen PostgreSQL scheiterte `tests/test_server.py::test_runs_s
 
 - [ ] Die Ursache ist durch eine gesicherte Fehlermeldung belegt und behoben.
 - [ ] Fünf aufeinanderfolgende Läufe der vollen Suite mit PostgreSQL sind fehlerfrei.
+
+### F-00.18 Mypy-Fehler in den Simulationstests
+
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: keine
+- Quelle: AGENTS.md (Definition of Done). Angelegt am 2026-12-15, weil der CI-Job `checks` auf `develop` in den Läufen 49257108907 und 49415199079 am Schritt „Type check (strict)“ scheiterte.
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `test: fix the strict type errors in the simulation tests` auf `develop`. `test_simulation.py` grenzt die Payload auf `SimulationRunCompleted` ein. `test_reference_simulation.py` importiert `SmtStatus` aus `mathlab.engines.smt_engine`, annotiert die Aufgabeneingaben als `dict[str, JsonValue]` und wandelt den Parameterbereich mit `cast`. Am 2026-12-15 unter Windows 11: `uv run mypy` ohne Befund (317 Dateien), `ruff format` und `ruff check` ohne Befund, `uv run pytest` ohne PostgreSQL und ohne Engine-Images 2219 passed und 172 skipped. Die CI-Schritte nach den Tests (OpenAPI-Schema, Proof Gate, Provenance Gate, Security Gate, Dependency-Audits, Schemakompatibilität) liefen lokal mit Exit-Code 0. Ein CI-Lauf mit PostgreSQL steht bis zum nächsten Push aus.
+
+`uv run mypy` meldet 13 Fehler in `tests/test_simulation.py` und `tests/test_reference_simulation.py`. Der Job bricht dort ab, deshalb laufen Tests, Gates und Dependency-Audits in CI nicht.
+
+- [x] `uv run mypy` läuft ohne Befund.
