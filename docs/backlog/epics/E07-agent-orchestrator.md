@@ -52,10 +52,11 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.18 | Problemimport über API, MCP und CLI | `done` | P1 | M1 |
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
-| F-07.21 | Parameterstudien in gestarteten Runs | `ready` | P1 | M2 |
+| F-07.21 | Parameterstudien in gestarteten Runs | `done` | P1 | M2 |
 | F-07.22 | Conjecture Generator und Counterexample Generator in gestarteten Runs | `done` | P1 | M2 |
 | F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `done` | P2 | M2 |
 | F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `done` | P2 | M2 |
+| F-07.25 | Studien beim Run-Start über MCP und CLI | `todo` | P2 | M2 |
 
 ## Features
 
@@ -364,15 +365,15 @@ Der `RunLauncher` registriert beide Agenten, wenn ihre Engines konfiguriert sind
 
 ### F-07.21 Parameterstudien in gestarteten Runs
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.20, F-05.05
 - Quelle: UI §11.3. Befund aus F-21.04: `RunLauncher._computations` erzeugt nur die Aufgaben `solver` und `counterexample`.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(api): carry out studies requested in started runs` auf `develop`. `StartRunRequest` in `src/mathlab/api/runs.py` nimmt das Feld `studies` an, höchstens 8 je Run (`MAX_STUDIES`), Standard leer. Die Modelle stehen neu in `src/mathlab/api/studies.py`, unterschieden durch `study`: `root_count` (Polynom, 2 bis 16 Koeffizienten, Parameter, Bereich `low < high`), `sign_changes` (Ausdruck, Variable, Bereich) und `calculation` (Ausdruck, 1 bis 8 Operationen aus `simplify`, `expand`, `factor`, `solve`, `evaluate`). Jedes Modell ist unveränderlich und verbietet unbekannte Felder. Formeln sind auf 500 Zeichen und auf Ziffern, Buchstaben, `_`, Leerzeichen und `+ - * / ^ ( ) . ,` begrenzt und dürfen kein `__` enthalten, Grenzen müssen endlich sein. `task_input` macht aus einer Studie die Eingabe des Agenten und bindet sie an die Zielaussage des Runs: eine Rechnung an `formal_statement_id` der bestätigten Aussage, ein Sweep an deren `problem_id`. Der Client kann weder eine andere Aussage noch eine Erkenntnisstufe nennen. `RunLauncher._computations` legt je Studie eine Aufgabe `<Titel>:study-<n>` für den Symbolic Agent (Rechnung) oder den Experimental Agent (Sweep) an, mit denselben Zeitgrenzen wie die Agenten aus F-07.20. Die Studien laufen auch, wenn die Zielaussage außerhalb des Fragments der Generatoren liegt, dann ohne deren Aufgaben. Fehlt das nötige Image, lehnt `start` die Anforderung mit `503` (`UNAVAILABLE`) ab, bevor ein Ereignis geschrieben wird. Ein ausgefallener Engine-Aufruf lässt nur die Aufgabe scheitern, nicht den Run. Das Modellaufruf-Limit des Runs ändert sich nicht. `docs/reference/openapi-v1.json` neu erzeugt (+163 Zeilen, nur hinzugefügt, `--against` das Dokument von `HEAD` ohne Bruch). `docs/README.md` und das Modul `api/runs.py` nennen die Anforderung. `tests/test_run_studies.py`: 36 Tests, darunter Eingabe der beiden Sweep-Arten, Bindung der Rechnung an die Zielaussage, Gleichheit der Operationen mit `OPERATIONS` der SymPy-Engine, 20 abgelehnte Studien (unbekannte Art, Anführungszeichen, `__`, Klammer, Zeilenumbruch, zu lang, falsche Koeffizientenzahl, Name, Bereich, NaN und unendlich, Zusatzfeld), Grenze von 8, ein Run mit drei Studien auf g01 (`COMPLETED`, drei Ergebnisse `SUCCESS`, `hypothesis.created` mit `NUMERICALLY_SUPPORTED`, `symbolic.calculation.completed` zur Aussage des Runs, genau ein `proof.step.verified`, kein `counterexample.found`), ein Run ohne Studien mit denselben Ereignistypen wie bisher, Studien auf g08, ausgefallene Engine, fehlendes Image (`503` ohne Ereignis, drei Fälle), ungültige Studie (`422` ohne Ereignis) und unverändertes Modellaufruf-Limit. `ruff format`, `ruff check`, `mypy` (347 Dateien) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` 2589 passed, 195 skipped (Datenbank-, Lean-, SymPy-, SMT-, Numerik- und Sandbox-Image nicht gesetzt). Der Test mit echten Engines (`test_started_run_with_real_engines`) lief nicht, weil `MATHLAB_TEST_SYMPY_IMAGE`, `MATHLAB_TEST_SMT_IMAGE` und `MATHLAB_TEST_NUMERIC_IMAGE` fehlen, und kein Test lief gegen die Claude-CLI. Grenzen: `sympy_runner.py` wertet Ausdrücke mit `parse_expr` aus. Der Schutz vor einer fremden Formel ist die Sandbox ohne Netz, mit schreibgeschütztem Wurzeldateisystem und ohne Capabilities. Der zugelassene Zeichensatz und die Längen sind nur eine zusätzliche Hürde. Die API kennt noch keine Anmeldung. Die Studien stehen nicht in `run.created`, nur in den Ereignissen der Agenten. Ein Fork wiederholt sie nicht. Die Rechnung kennt keine Annahmen. Das MCP-Werkzeug `start_run` und `mathlab runs start` kennen `studies` nicht, siehe F-07.25. Die Ergebnisse sind Evidenz und kein Beweis.
 
 Ein über `POST /runs` gestarteter Run kann auch Parameterstudien (`sweep`) und symbolische Rechnungen (`calculation`) ausführen. Bisher laufen beide nur über direkt übergebene Aufgaben des Orchestrators.
 
-- [ ] Ein über `POST /runs` gestarteter Run führt eine angeforderte Parameterstudie und eine symbolische Rechnung aus und speichert ihre Ereignisse.
-- [ ] Ein Run ohne solche Anforderung verhält sich wie bisher.
+- [x] Ein über `POST /runs` gestarteter Run führt eine angeforderte Parameterstudie und eine symbolische Rechnung aus und speichert ihre Ereignisse.
+- [x] Ein Run ohne solche Anforderung verhält sich wie bisher.
 
 ### F-07.22 Conjecture Generator und Counterexample Generator in gestarteten Runs
 
@@ -409,3 +410,15 @@ Fällt das Modell aus (`EngineUnavailableError`, Zeitüberschreitung des Aufrufs
 
 - [x] Bei ausgefallenem Modell speichert der Generator die Regelvermutungen als `hypothesis.created` und meldet `PARTIAL_SUCCESS`.
 - [x] Ein Run mit ausgefallenem Modell des Generators läuft weiter, und der Ausfall steht im Ergebnis des Agenten.
+
+### F-07.25 Studien beim Run-Start über MCP und CLI
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-07.21
+- Quelle: UI §11.3. Angelegt am 2026-12-16 bei F-07.21: `POST /runs` nimmt `studies` an, das Werkzeug `start_run` des MCP-Servers (`src/mathlab/mcp_server.py`) und `mathlab runs start` (`src/mathlab/cli.py`) haben für das Feld keinen Parameter und können keine Studie anfordern.
+- Bearbeiter: offen · Nachweise: offen
+
+Das Werkzeug `start_run` und der Befehl `runs start` reichen `studies` an `POST /runs` weiter. Das Schema der Eingabe übernimmt die Grenzen der API (höchstens 8 Studien, Zeichensatz der Formeln) und hält sie nicht ein zweites Mal von Hand fest.
+
+- [ ] Ein über das MCP-Werkzeug `start_run` gestarteter Run führt eine angeforderte Studie aus.
+- [ ] `mathlab runs start` nimmt Studien an, und eine ungültige Studie wird mit der Meldung der API abgelehnt.

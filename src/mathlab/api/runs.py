@@ -18,6 +18,10 @@
   counterexamples only, and their failure does not fail the run. Unless the run is
   ``proposals_only``, the Conjecture Generator also asks the model once for conjectures; that
   call counts against the run's model call limit, which is raised by it (F-07.23).
+  With ``studies`` the client also asks for parameter studies and calculations, which the
+  Experimental and the Symbolic Agent carry out next to the search (F-07.21). A study names a
+  kind and numbers or a formula, bound to the run's own target; a missing engine refuses the
+  request with ``503`` before any event. A fork does not repeat them.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -42,9 +46,9 @@
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
-The client chooses task or problem and budget only. The target statement comes from the golden
-list or from the archived original a person confirmed, never from the start request, and the
-agents run in ``BLIND_REDISCOVERY``. The server's verification backend alone decides
+The client chooses task or problem, budget and the studies only. The target statement comes from
+the golden list or from the archived original a person confirmed, never from the start request,
+and the agents run in ``BLIND_REDISCOVERY``. The server's verification backend alone decides
 ``VERIFIED``.
 """
 
@@ -54,7 +58,7 @@ import contextlib
 import json
 import logging
 from collections import OrderedDict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
@@ -72,6 +76,7 @@ from mathlab.access import (
 )
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
+from mathlab.api.studies import MAX_STUDIES, AnyStudy, CalculationStudy, Study, task_input
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.configuration import save_profile
 from mathlab.conjecture_generator import ConjectureAgent
@@ -247,6 +252,14 @@ class StartRunRequest(_Body):
     max_cpu_seconds: float | None = Field(default=None, ge=0)
     max_gpu_seconds: float | None = Field(default=None, ge=0)
     agent: AgentQuota | None = Field(default=None, description="Quota of every agent execution.")
+    studies: tuple[Study, ...] = Field(
+        default=(),
+        max_length=MAX_STUDIES,
+        description=(
+            "Parameter studies and symbolic calculations the run carries out next to its search "
+            "(F-07.21). They are evidence about the run's own target and need the engine images."
+        ),
+    )
 
     @model_validator(mode="after")
     def _one_source(self) -> Self:
@@ -761,6 +774,7 @@ class RunLauncher:
         target: ConfirmedStatement,
         runtime_seconds: float,
         task: GoldenTask | None,
+        studies: Sequence[AnyStudy] = (),
         *,
         ask_model: bool,
     ) -> tuple[dict[str, Agent], list[AgentTask]]:
@@ -773,73 +787,122 @@ class RunLauncher:
         which ``start`` adds to the run's limit (``MODEL_CALLS_OF_GENERATOR``). If that call
         fails the generator keeps its rule conjectures and the run goes on (F-07.24). The
         Counterexample Generator needs the SMT and the numeric engine.
+
+        Every requested study adds a task of its own for the Symbolic or the Experimental Agent,
+        also when the target lies outside the fragment of the generators (F-07.21).
+
+        Raises:
+            ApiError: ``UNAVAILABLE`` if a study needs an engine that is not configured; the run
+                does not start then.
         """
+        self._require_engines(studies)
         agents: dict[str, Agent] = {}
         tasks: list[AgentTask] = []
         if self._symbolic is None and self._numeric is None:
             return agents, tasks
         conjecture = conjecture_from_target(target)
-        if conjecture is None:
+        if conjecture is None and not studies:
             log.info("no computing agents for %s: target outside their fragment", title)
             return agents, tasks
         limit = min(COMPUTATION_TIMEOUT_SECONDS, runtime_seconds / 2)
 
-        def add(agent_id: str, agent: Agent, kind: str, data: JsonObject | None = None) -> None:
+        def add(agent_id: str, agent: Agent, name: str, data: JsonObject) -> None:
             agents[agent_id] = agent
             tasks.append(
                 AgentTask(
-                    task_id=f"{title}:{kind}",
+                    task_id=f"{title}:{name}",
                     agent_id=agent_id,
-                    input={
-                        "kind": kind,
-                        "goal": conjecture.text,
-                        "problem_id": str(target.problem_id),
-                        "conjecture": conjecture.model_dump(mode="json"),
-                    }
-                    if data is None
-                    else {"kind": kind, **data},
+                    input=data,
                     max_runtime_seconds=limit,
                 )
             )
 
-        if self._symbolic is not None:
-            cas, smt = self._symbolic
-            symbolic = SymbolicAgent(cas, smt, timeout_seconds=limit, clock=self._clock)
-            add(SYMBOLIC_AGENT, symbolic, "solver")
-        if self._numeric is not None:
-            experimental = ExperimentalAgent(
+        symbolic = (
+            None
+            if self._symbolic is None
+            else SymbolicAgent(*self._symbolic, timeout_seconds=limit, clock=self._clock)
+        )
+        experimental = (
+            None
+            if self._numeric is None
+            else ExperimentalAgent(
                 self._numeric, store=self._artifacts, timeout_seconds=limit, clock=self._clock
             )
-            add(EXPERIMENTAL_AGENT, experimental, "counterexample")
-        generator = (
-            ConjectureAgent(self._model(task), model_name=self._model_name, timeout_seconds=limit)
-            if ask_model
-            else ConjectureAgent(timeout_seconds=limit)
         )
-        add(
-            CONJECTURE_AGENT,
-            generator,
-            "conjectures",
-            {"statement_id": str(target.id), "lean_statement": target.lean_code},
-        )
-        if self._symbolic is not None and self._numeric is not None:
-            refuter = CounterexampleAgent(
-                self._symbolic[1],
-                self._numeric,
-                store=self._artifacts,
-                timeout_seconds=limit,
-                clock=self._clock,
-            )
-            add(
-                COUNTEREXAMPLE_AGENT,
-                refuter,
-                "refutation",
-                {
+        if conjecture is not None:
+
+            def goal(kind: str) -> JsonObject:
+                return {
+                    "kind": kind,
+                    "goal": conjecture.text,
                     "problem_id": str(target.problem_id),
                     "conjecture": conjecture.model_dump(mode="json"),
+                }
+
+            if symbolic is not None:
+                add(SYMBOLIC_AGENT, symbolic, "solver", goal("solver"))
+            if experimental is not None:
+                add(EXPERIMENTAL_AGENT, experimental, "counterexample", goal("counterexample"))
+            generator = (
+                ConjectureAgent(
+                    self._model(task), model_name=self._model_name, timeout_seconds=limit
+                )
+                if ask_model
+                else ConjectureAgent(timeout_seconds=limit)
+            )
+            add(
+                CONJECTURE_AGENT,
+                generator,
+                "conjectures",
+                {
+                    "kind": "conjectures",
+                    "statement_id": str(target.id),
+                    "lean_statement": target.lean_code,
                 },
             )
+            if self._symbolic is not None and self._numeric is not None:
+                refuter = CounterexampleAgent(
+                    self._symbolic[1],
+                    self._numeric,
+                    store=self._artifacts,
+                    timeout_seconds=limit,
+                    clock=self._clock,
+                )
+                add(
+                    COUNTEREXAMPLE_AGENT,
+                    refuter,
+                    "refutation",
+                    {
+                        "kind": "refutation",
+                        "problem_id": str(target.problem_id),
+                        "conjecture": conjecture.model_dump(mode="json"),
+                    },
+                )
+        else:
+            log.info("no generators for %s: target outside their fragment", title)
+        for number, study in enumerate(studies, start=1):
+            if isinstance(study, CalculationStudy):
+                assert symbolic is not None  # checked by _require_engines
+                add(SYMBOLIC_AGENT, symbolic, f"study-{number}", task_input(study, target))
+            else:
+                assert experimental is not None  # checked by _require_engines
+                add(EXPERIMENTAL_AGENT, experimental, f"study-{number}", task_input(study, target))
         return agents, tasks
+
+    def _require_engines(self, studies: Iterable[AnyStudy]) -> None:
+        """Reject a study whose engine is not configured, before anything is written.
+
+        Raises:
+            ApiError: ``UNAVAILABLE`` naming the missing engine.
+        """
+        for study in studies:
+            if isinstance(study, CalculationStudy):
+                if self._symbolic is None:
+                    raise ApiError(
+                        ErrorType.UNAVAILABLE, "a calculation needs the symbolic engine images"
+                    )
+            elif self._numeric is None:
+                raise ApiError(ErrorType.UNAVAILABLE, "a parameter study needs the numeric image")
 
     async def start(
         self,
@@ -919,7 +982,12 @@ class RunLauncher:
                 premises=None if self._premises is None else self._premises(),
             )
         computing, computations = self._computations(
-            title, target, request.runtime_seconds, task, ask_model=not request.proposals_only
+            title,
+            target,
+            request.runtime_seconds,
+            task,
+            request.studies,
+            ask_model=not request.proposals_only,
         )
         # The generator's call counts against the run, so the limit rises by it; otherwise the
         # run could end on its model call budget while the last proposal of the search is checked.

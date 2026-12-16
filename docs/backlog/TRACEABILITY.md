@@ -160,7 +160,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §11 | Simulationen und symbolische Mathematik | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Symbolic Workspace | F-05.02, F-21.03 |  |
 | §11.2 | Simulation Workspace | F-05.04, F-21.04, F-21.10 |  |
-| §11.3 | Beispiel | F-05.05, F-07.21, F-21.04 |  |
+| §11.3 | Beispiel | F-05.05, F-07.21, F-07.25, F-21.04 |  |
 | §12 | Metriken und Dashboards | keine | Oberabschnitt, siehe Unterabschnitte |
 | §12.1 | Run-Kennzahlen | F-09.05, F-14.19, F-15.05, F-18.04, F-21.07, F-23.05 |  |
 | §12.2 | Wissenschaftliche Qualitätsmetriken | F-10.09, F-11.09, F-21.07 |  |

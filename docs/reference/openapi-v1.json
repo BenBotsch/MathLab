@@ -849,6 +849,47 @@
         "title": "BenchmarkReport",
         "type": "object"
       },
+      "CalculationStudy": {
+        "additionalProperties": false,
+        "description": "CAS ``operations`` applied in order to ``expression``, as evidence about the run's target.",
+        "properties": {
+          "expression": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_ +\\-*/^().,]+$",
+            "title": "Expression",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "enum": [
+                "simplify",
+                "expand",
+                "factor",
+                "solve",
+                "evaluate"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "study": {
+            "const": "calculation",
+            "title": "Study",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study",
+          "expression",
+          "operations"
+        ],
+        "title": "CalculationStudy",
+        "type": "object"
+      },
       "CommandAck": {
         "additionalProperties": false,
         "description": "Server acknowledgement of an executed command.",
@@ -3780,6 +3821,60 @@
         "title": "ReviewedStatement",
         "type": "object"
       },
+      "RootCountStudy": {
+        "additionalProperties": false,
+        "description": "Where does the number of real roots change as ``parameter`` runs from ``low`` to ``high``?",
+        "properties": {
+          "coefficients": {
+            "description": "Coefficients from the highest power down; they may depend on the parameter.",
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_ +\\-*/^().,]+$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Coefficients",
+            "type": "array"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "parameter": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Parameter",
+            "type": "string"
+          },
+          "polynomial": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_ +\\-*/^().,]+$",
+            "title": "Polynomial",
+            "type": "string"
+          },
+          "study": {
+            "const": "root_count",
+            "title": "Study",
+            "type": "string"
+          }
+        },
+        "required": [
+          "low",
+          "high",
+          "study",
+          "polynomial",
+          "coefficients",
+          "parameter"
+        ],
+        "title": "RootCountStudy",
+        "type": "object"
+      },
       "RunBudget": {
         "additionalProperties": false,
         "description": "Hard limits of a run (ADR-0003): model calls, tokens and wall-clock time.\n\nF-24.06 adds optional quotas for reported costs, CPU and GPU seconds and per agent. ADR-0003\nsets no USD budget, so ``max_cost`` is ``None`` by default; it only acts on costs a\nprovider actually reports, never on unmeasured calls.",
@@ -4560,6 +4655,46 @@
         "title": "SectionInfo",
         "type": "object"
       },
+      "SignChangeStudy": {
+        "additionalProperties": false,
+        "description": "Where does ``expression`` change its sign as ``variable`` runs from ``low`` to ``high``?",
+        "properties": {
+          "expression": {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_ +\\-*/^().,]+$",
+            "title": "Expression",
+            "type": "string"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "study": {
+            "const": "sign_changes",
+            "title": "Study",
+            "type": "string"
+          },
+          "variable": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "low",
+          "high",
+          "study",
+          "expression",
+          "variable"
+        ],
+        "title": "SignChangeStudy",
+        "type": "object"
+      },
       "SimulationRunCompleted": {
         "additionalProperties": false,
         "description": "A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.\n\nThe settings suffice to repeat the run. ``findings`` is the summary without the samples, which\nfollow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and\nformal checks have their own events.",
@@ -4878,6 +5013,34 @@
             "minimum": 1.0,
             "title": "Runtime Seconds",
             "type": "integer"
+          },
+          "studies": {
+            "default": [],
+            "description": "Parameter studies and symbolic calculations the run carries out next to its search (F-07.21). They are evidence about the run's own target and need the engine images.",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "calculation": "#/components/schemas/CalculationStudy",
+                  "root_count": "#/components/schemas/RootCountStudy",
+                  "sign_changes": "#/components/schemas/SignChangeStudy"
+                },
+                "propertyName": "study"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RootCountStudy"
+                },
+                {
+                  "$ref": "#/components/schemas/SignChangeStudy"
+                },
+                {
+                  "$ref": "#/components/schemas/CalculationStudy"
+                }
+              ]
+            },
+            "maxItems": 8,
+            "title": "Studies",
+            "type": "array"
           }
         },
         "title": "StartRunRequest",
