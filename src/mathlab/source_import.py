@@ -38,7 +38,18 @@ EVENT_TYPE = "source.imported"
 MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
 MAX_SECTION_CHARS = 100_000
 """Longest section that becomes a problem; the same limit as ``POST /problems``."""
+MAX_SECTIONS = 5_000
+"""Most headings a paper may have; a longer list is no useful choice and costs time and memory."""
+MAX_HEADING_CHARS = 500
+"""Longest heading text kept in a ``Section``; a longer one is cut."""
 MAX_TITLE_CHARS = 500
+MAX_ORIGIN_CHARS = 2_000
+MAX_MEDIA_TYPE_CHARS = 200
+MEDIA_TYPE_PATTERN = (
+    r"^[A-Za-z0-9][A-Za-z0-9_.+-]*/[A-Za-z0-9][A-Za-z0-9_.+-]*"
+    r"(?:[ ]*;[ ]*[A-Za-z0-9_-]+=[A-Za-z0-9_.+-]+)*$"
+)
+"""``type/subtype`` with optional plain parameters, e.g. ``text/x-tex; charset=utf-8``."""
 
 LATEX_MEDIA_TYPES = ("application/x-latex", "application/x-tex", "text/x-tex")
 
@@ -52,15 +63,30 @@ class DocumentKind(StrEnum):
 
 
 class SourceInput(BaseModel):
-    """One document as submitted. ``content`` stays exactly as given; the title is one line."""
+    """One document as submitted. ``content`` stays exactly as given.
+
+    Title and origin come from outside; each becomes one plain line (F-24.05).
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     kind: DocumentKind
     content: bytes = Field(min_length=1, max_length=MAX_DOCUMENT_BYTES)
     title: str = Field(min_length=1)
-    media_type: str = Field(min_length=1)
+    media_type: str = Field(
+        min_length=1, max_length=MAX_MEDIA_TYPE_CHARS, pattern=MEDIA_TYPE_PATTERN
+    )
     origin: str | None = Field(default=None, min_length=1)
+
+    @field_validator("origin")
+    @classmethod
+    def _plain_origin(cls, origin: str | None) -> str | None:
+        if origin is None:
+            return None
+        plain = one_line(origin, MAX_ORIGIN_CHARS)
+        if not plain:
+            raise ValueError("the origin is empty after control characters are removed")
+        return plain
 
     @field_validator("title")
     @classmethod
@@ -80,6 +106,7 @@ class SourceInput(BaseModel):
                 raise ValueError("a paper must be UTF-8 text or LaTeX") from None
             if not text.strip():
                 raise ValueError("a paper must not be blank")
+            sections(text, paper_format(self.media_type))
         return self
 
 
@@ -202,40 +229,78 @@ class Section(BaseModel):
 
 
 _LATEX_LEVELS = {"chapter": 0, "section": 1, "subsection": 2, "subsubsection": 3, "paragraph": 4}
+# Possessive quantifiers (Python 3.11+) keep both heading patterns linear: nothing a possessive
+# part consumed could be given back to let the rest match, so failing never backtracks.
 _LATEX_HEADING = re.compile(
-    r"^[ \t]*\\(?P<command>chapter|section|subsection|subsubsection|paragraph)\*?[ \t]*"
-    r"(?:\[[^\]\n]*\])?[ \t]*\{(?P<title>(?:[^{}\n]|\{[^{}\n]*\})*)\}",
+    r"^[ \t]*+\\(?P<command>chapter|section|subsection|subsubsection|paragraph)\*?[ \t]*+"
+    r"(?:\[[^\]\n]*+\][ \t]*+)?\{(?P<title>(?:[^{}\n]++|\{[^{}\n]*+\})*+)\}",
     re.MULTILINE,
 )
-_TEXT_HEADING = re.compile(r"^(?P<marks>#{1,6})[ \t]+(?P<title>.+?)[ \t]*#*[ \t]*$", re.MULTILINE)
+# The title is cut out whole and trimmed in Python: a lazy title between optional blanks and hashes
+# backtracks cubically on a long run of blanks (a 32 MiB upload would stall).
+_TEXT_HEADING = re.compile(r"^(?P<marks>#{1,6})[ \t]+(?P<title>[^\n]*)$", re.MULTILINE)
 _END_DOCUMENT = re.compile(r"^[ \t]*\\end\{document\}", re.MULTILINE)
+
+
+def _heading_text(raw: str) -> str:
+    """The text of a Markdown heading line without blanks and a closing run of hashes."""
+    title = raw.strip()
+    bare = title.rstrip("#")
+    if bare != title and (not bare or bare[-1] in " \t"):
+        title = bare.rstrip()
+    return title
 
 
 def sections(text: str, format: InputFormat, *, title: str = "document") -> tuple[Section, ...]:
     """The sections of ``text`` in order of appearance; nested ones are listed too.
 
     Text before the first heading belongs to no section. A text without headings is one section
-    named ``title``.
+    named ``title``. A heading longer than ``MAX_HEADING_CHARS`` is cut. The work grows linearly
+    with the length of ``text``.
+
+    Raises:
+        ValueError: If ``text`` has more than ``MAX_SECTIONS`` headings.
     """
     headings: list[tuple[int, int, str]] = []
     if format is InputFormat.LATEX:
-        for match in _LATEX_HEADING.finditer(text):
-            level = _LATEX_LEVELS[match["command"]]
-            headings.append((match.start(), level, match["title"]))
+        found_headings = (
+            (match.start(), _LATEX_LEVELS[match["command"]], match["title"])
+            for match in _LATEX_HEADING.finditer(text)
+        )
         stop = _END_DOCUMENT.search(text)
         limit = stop.start() if stop else len(text)
     else:
-        for match in _TEXT_HEADING.finditer(text):
-            headings.append((match.start(), len(match["marks"]) - 1, match["title"]))
+        found_headings = (
+            (match.start(), len(match["marks"]) - 1, _heading_text(match["title"]))
+            for match in _TEXT_HEADING.finditer(text)
+        )
         limit = len(text)
-    headings = [h for h in headings if h[0] < limit]
+    for heading in found_headings:
+        if heading[0] >= limit:
+            break
+        if len(headings) == MAX_SECTIONS:
+            raise ValueError(f"the document has more than {MAX_SECTIONS} headings")
+        headings.append(heading)
     if not headings:
         return (Section(index=0, level=0, heading=title, start=0, end=len(text)),) if text else ()
-    found: list[Section] = []
-    for position, (start, level, heading) in enumerate(headings):
-        end = next((h[0] for h in headings[position + 1 :] if h[1] <= level), limit)
-        found.append(Section(index=position, level=level, heading=heading, start=start, end=end))
-    return tuple(found)
+    # A section ends where a heading of the same or a higher level begins; a stack of the open
+    # sections finds every end in one pass.
+    ends = [limit] * len(headings)
+    open_sections: list[int] = []
+    for position, (start, level, _) in enumerate(headings):
+        while open_sections and headings[open_sections[-1]][1] >= level:
+            ends[open_sections.pop()] = start
+        open_sections.append(position)
+    return tuple(
+        Section(
+            index=position,
+            level=level,
+            heading=heading[:MAX_HEADING_CHARS],
+            start=start,
+            end=ends[position],
+        )
+        for position, (start, level, heading) in enumerate(headings)
+    )
 
 
 class SourceReference(BaseModel):
@@ -336,7 +401,13 @@ def section_of(
 __all__ = [
     "EVENT_TYPE",
     "MAX_DOCUMENT_BYTES",
+    "MAX_HEADING_CHARS",
+    "MAX_MEDIA_TYPE_CHARS",
+    "MAX_ORIGIN_CHARS",
+    "MAX_SECTIONS",
     "MAX_SECTION_CHARS",
+    "MAX_TITLE_CHARS",
+    "MEDIA_TYPE_PATTERN",
     "DocumentKind",
     "ImportedSource",
     "Section",

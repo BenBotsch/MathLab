@@ -2,9 +2,11 @@
 
 The CLI is a client of the same API as the UI and holds no state of its own: every command is a
 request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
-pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), shows
-the result and downloads artifacts, and runs the golden suite. ``--json`` prints the server's
-answers unchanged for scripts.
+pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), imports
+papers, datasets and simulation models as sources and problems from the sections of a paper
+(F-14.28), shows the result and downloads artifacts, and runs the golden suite. ``--json`` prints
+the server's answers unchanged for scripts. Titles, origins and headings come from imported
+documents; the server reduces each to one plain line, and the CLI prints them as text only.
 
 The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http://127.0.0.1:8000``.
 ``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
@@ -15,12 +17,13 @@ request may still take effect.
 """
 
 import argparse
+import base64
 import json
 import os
 import sys
 import urllib.error
 import urllib.request
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 from uuid import uuid4
@@ -198,6 +201,48 @@ def _print_result(res: Mapping[str, Any], out: TextIO) -> None:
         out.write(f"verified: {step['tactic']}\n  archive: {step['artifact']}\n")
 
 
+def _source_text(source: Mapping[str, Any]) -> str:
+    lines = [f"{source['kind']} {source['source_id']}: {source['title']}"]
+    lines.append(f"  media type: {source['media_type']}")
+    if source["origin"]:
+        lines.append(f"  origin: {source['origin']}")
+    for section in source["sections"] or ():
+        lines.append(
+            f"  [{section['index']}] {'  ' * section['level']}{section['heading']}"
+            f" (characters {section['start']}-{section['end']})"
+        )
+    return "\n".join(lines)
+
+
+def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str], None]) -> int:
+    """The ``sources`` commands: import a document, show it, make a section a problem."""
+    if args.action == "import":
+        # Bytes, not read_text: the document must reach the server unchanged.
+        raw = sys.stdin.buffer.read() if str(args.file) == "-" else args.file.read_bytes()
+        document: dict[str, Any] = {
+            "kind": args.kind,
+            "title": args.title,
+            "media_type": args.media_type,
+        }
+        try:
+            document.update(content=raw.decode("utf-8"), content_encoding="utf-8")
+        except UnicodeDecodeError:
+            document.update(
+                content=base64.b64encode(raw).decode("ascii"), content_encoding="base64"
+            )
+        if args.origin:
+            document["origin"] = args.origin
+        imported = client.post("/sources", document)
+        emit(imported, f"imported source {imported['source_id']}")
+    elif args.action == "show":
+        source = client.get(f"/sources/{args.source_id}")
+        emit(source, _source_text(source))
+    else:
+        made = client.post(f"/sources/{args.source_id}/problems", {"section": args.section})
+        emit(made, f"imported problem {made['problem_id']} from {made['source']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mathlab", description=__doc__.split("\n")[0])
     parser.add_argument("--url", help=f"API base URL (default: ${API_URL_ENV} or {DEFAULT_URL})")
@@ -248,6 +293,23 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--informal", help="informal statement; required for LEAN")
     imp.add_argument("--source")
 
+    sources = groups.add_parser("sources", help="import papers, datasets and simulation models")
+    src = sources.add_subparsers(dest="action", required=True)
+    add = src.add_parser("import", help="archive a document; nothing in it is a claim")
+    add.add_argument("file", type=Path, help="the document; '-' reads stdin")
+    add.add_argument("--kind", required=True, choices=["PAPER", "DATASET", "SIMULATION_MODEL"])
+    add.add_argument("--title", required=True)
+    add.add_argument(
+        "--media-type", required=True, help="e.g. application/x-latex, text/markdown or text/csv"
+    )
+    add.add_argument("--origin", help="where the document came from, e.g. a URL")
+    src.add_parser("show", help="kind, title, origin and the sections of a paper").add_argument(
+        "source_id"
+    )
+    section = src.add_parser("problem", help="make a section of a paper a problem")
+    section.add_argument("source_id")
+    section.add_argument("section", type=int, help="index of the section from 'sources show'")
+
     artifacts = groups.add_parser("artifacts", help="download artifacts")
     art = artifacts.add_subparsers(dest="action", required=True)
     get = art.add_parser("get", help="download an artifact by reference")
@@ -287,6 +349,8 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         imported = client.post("/problems", problem)
         emit(imported, f"imported problem {imported['problem_id']}")
         return 0
+    if args.group == "sources":
+        return _sources(args, client, emit)
     if args.group == "golden-suite":
         body: dict[str, Any] = {
             "samples": args.samples,

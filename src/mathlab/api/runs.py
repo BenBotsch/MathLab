@@ -23,6 +23,13 @@
   goes to the artifact store and ``problem.created`` with the caller's provenance to the
   register stream ``PROBLEM_STREAM_ID``. An import confirms no target statement; the fidelity
   check stays with a person.
+* ``POST /sources`` archives a paper, dataset or simulation model byte for byte and writes
+  ``source.imported`` with the caller's provenance to the register stream (F-03.09, F-14.28).
+  ``GET /sources/{id}`` shows kind, title, origin and, for a paper, its sections.
+  ``POST /sources/{id}/problems`` makes one section a problem like ``POST /problems`` does, with
+  a reference to the document and the character range. All of it comes from outside: title,
+  origin and headings are reduced to one plain line, and nothing in a document is read as an
+  instruction. A PDF is not read (F-03.15).
 * ``POST /problems/{id}/fidelity-reviews`` records a person's fidelity check of an imported Lean
   problem (F-03.05, F-14.27). An approval confirms the archived statement as target. The body
   holds checklist and notes only; the reviewer is the caller's principal. The API has no
@@ -38,6 +45,7 @@ agents run in ``BLIND_REDISCOVERY``. The server's verification backend alone dec
 """
 
 import asyncio
+import base64
 import contextlib
 import json
 import logging
@@ -48,7 +56,7 @@ from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, model_validator
 
 from mathlab.access import (
     MAX_RUN_MODEL_CALLS,
@@ -112,7 +120,13 @@ from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
 from mathlab.premise_index import PremiseSource
-from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, ProblemInput, import_problem
+from mathlab.problem_import import (
+    PROBLEM_STREAM_ID,
+    ImportResult,
+    InputFormat,
+    ProblemInput,
+    import_problem,
+)
 from mathlab.problem_targets import (
     NotATargetError,
     RegisteredStatement,
@@ -128,6 +142,24 @@ from mathlab.reconstruction import reconstruct_calculation
 from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
+from mathlab.source_import import (
+    MAX_DOCUMENT_BYTES,
+    MAX_MEDIA_TYPE_CHARS,
+    MAX_ORIGIN_CHARS,
+    MAX_TITLE_CHARS,
+    MEDIA_TYPE_PATTERN,
+    DocumentKind,
+    ImportedSource,
+    Section,
+    SourceConflictError,
+    SourceInput,
+    document_text,
+    import_section,
+    import_source,
+    imported_sources,
+    paper_format,
+    sections,
+)
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
@@ -135,6 +167,7 @@ from mathlab.symbolic_agent import SymbolicAgent
 from mathlab.tactic_generator import fingerprint
 from mathlab.target_conjecture import conjecture_from_target
 from mathlab.tracing import bound_trace
+from mathlab.untrusted import one_line
 from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 
 PROPOSAL_AGENT = "claude-code"
@@ -240,6 +273,74 @@ class ImportedProblem(_Body):
     """Run id of the problem register; read its events under ``/runs/{stream_id}/events``."""
     event_id: UUID
     original: ArtifactRef
+
+
+_MAX_BASE64_CHARS = 4 * ((MAX_DOCUMENT_BYTES + 2) // 3)
+_MAX_HEADING_SHOWN = 200
+
+
+class ImportSourceRequest(_Body):
+    """Body of ``POST /sources``: the document and what it is, never a claim about its content."""
+
+    kind: DocumentKind
+    title: str = Field(min_length=1, max_length=MAX_TITLE_CHARS)
+    content: str = Field(
+        min_length=1,
+        max_length=_MAX_BASE64_CHARS,
+        description=f"The document, at most {MAX_DOCUMENT_BYTES} bytes once decoded.",
+    )
+    content_encoding: Literal["utf-8", "base64"] = Field(
+        default="utf-8", description="Use base64 for a document that is not UTF-8 text."
+    )
+    media_type: str = Field(
+        min_length=1,
+        max_length=MAX_MEDIA_TYPE_CHARS,
+        pattern=MEDIA_TYPE_PATTERN,
+        description="A paper must be text or LaTeX, e.g. text/markdown or application/x-latex.",
+    )
+    origin: str | None = Field(
+        default=None, min_length=1, max_length=MAX_ORIGIN_CHARS, description="Where it came from."
+    )
+
+
+class ImportedDocument(_Body):
+    source_id: UUID
+    stream_id: UUID
+    """Run id of the problem register; read its events under ``/runs/{stream_id}/events``."""
+    event_id: UUID
+    document: ArtifactRef
+
+
+class SectionInfo(_Body):
+    index: int
+    level: int
+    heading: str
+    """One plain line; the document is untrusted."""
+    start: int
+    end: int
+    """Character range in the decoded document; ``end`` is exclusive."""
+
+
+class SourceDetail(_Body):
+    source_id: UUID
+    kind: DocumentKind
+    title: str
+    media_type: str
+    origin: str | None
+    document: ArtifactRef
+    sections: list[SectionInfo] | None
+    """The sections of a paper; ``None`` for a dataset or a simulation model."""
+
+
+class ImportSectionRequest(_Body):
+    """Body of ``POST /sources/{id}/problems``."""
+
+    section: int = Field(ge=0, description="Index of the section from ``GET /sources/{id}``.")
+
+
+class ImportedSection(ImportedProblem):
+    source: str
+    """Reference to the document and the character range of the section."""
 
 
 class FidelityReviewRequest(_Body):
@@ -1040,6 +1141,150 @@ class RunLauncher:
             original=imported.problem.original,
         )
 
+    def import_source(self, request: ImportSourceRequest, agent_id: str) -> ImportedDocument:
+        """Archive the document and append ``source.imported`` written by ``agent_id``.
+
+        Raises:
+            ApiError: ``VALIDATION_ERROR`` if the content cannot be decoded, is over the size
+                limit, or a paper is not text or LaTeX.
+        """
+        try:
+            if request.content_encoding == "base64":
+                content = base64.b64decode(request.content, validate=True)
+            else:
+                content = request.content.encode("utf-8")
+        except ValueError:
+            raise ApiError(
+                ErrorType.VALIDATION_ERROR, f"the content is not valid {request.content_encoding}"
+            ) from None
+        try:
+            item = SourceInput(
+                kind=request.kind,
+                content=content,
+                title=request.title,
+                media_type=request.media_type,
+                origin=request.origin,
+            )
+        except ValidationError as error:
+            # Without the input: the document must not come back in an error message.
+            problems = "; ".join(
+                f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
+                for e in error.errors(include_input=False, include_url=False, include_context=False)
+            )
+            raise ApiError(ErrorType.VALIDATION_ERROR, problems) from None
+        imported = import_source(
+            item,
+            self._artifacts,
+            run_id=PROBLEM_STREAM_ID,
+            trace_id=uuid4(),
+            now=self._clock(),
+        )
+        draft = imported.draft.model_copy(update={"agent_id": agent_id})
+        self._bus.append(draft)
+        return ImportedDocument(
+            source_id=imported.source.source_id,
+            stream_id=PROBLEM_STREAM_ID,
+            event_id=draft.event_id,
+            document=imported.source.document,
+        )
+
+    def _source(self, source_id: UUID) -> ImportedSource:
+        try:
+            sources = imported_sources(self._register())
+        except SourceConflictError as error:
+            raise ApiError(ErrorType.CONFLICT, str(error)) from None
+        if source_id not in sources:
+            raise ApiError(ErrorType.NOT_FOUND, f"unknown source {source_id}")
+        return sources[source_id]
+
+    def _sections(self, source: ImportedSource) -> tuple[Section, ...]:
+        """The sections of a paper, read from the archive; runs in a worker thread."""
+        try:
+            text = document_text(source, self._artifacts)
+            return sections(text, paper_format(source.media_type), title=source.title)
+        except ValueError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+
+    async def source_detail(self, source_id: UUID) -> SourceDetail:
+        """Kind, title, origin and, for a paper, the sections of an imported source."""
+        source = self._source(source_id)
+        found = (
+            await asyncio.to_thread(self._sections, source)
+            if source.kind is DocumentKind.PAPER
+            else None
+        )
+        return SourceDetail(
+            source_id=source.source_id,
+            kind=source.kind,
+            title=source.title,
+            media_type=source.media_type,
+            origin=source.origin,
+            document=source.document,
+            sections=None
+            if found is None
+            else [
+                SectionInfo(
+                    index=s.index,
+                    level=s.level,
+                    heading=one_line(s.heading, _MAX_HEADING_SHOWN),
+                    start=s.start,
+                    end=s.end,
+                )
+                for s in found
+            ],
+        )
+
+    def _section_problem(self, source: ImportedSource, index: int, now: datetime) -> ImportResult:
+        """Build the problem of section ``index``; runs in a worker thread."""
+        found = self._sections(source)
+        if index >= len(found):
+            raise ApiError(
+                ErrorType.VALIDATION_ERROR,
+                f"the paper has {len(found)} sections; there is no section {index}",
+            )
+        try:
+            return import_section(
+                source,
+                found[index],
+                self._artifacts,
+                run_id=PROBLEM_STREAM_ID,
+                trace_id=uuid4(),
+                now=now,
+            )
+        except ValueError as error:
+            raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None
+
+    async def import_section(
+        self, source_id: UUID, request: ImportSectionRequest, agent_id: str
+    ) -> ImportedSection:
+        """Make one section of an imported paper a problem, written by ``agent_id``.
+
+        Like ``import_problem`` it confirms no target; the fidelity check stays with a person.
+
+        Raises:
+            ApiError: ``NOT_FOUND`` for an unknown source; ``VALIDATION_ERROR`` if the source is
+                no paper, the section does not exist or it is longer than a problem may be.
+        """
+        source = self._source(source_id)
+        if source.kind is not DocumentKind.PAPER:
+            raise ApiError(
+                ErrorType.VALIDATION_ERROR,
+                f"a {source.kind.value.lower()} has no sections to make a problem of",
+            )
+        imported = await asyncio.to_thread(
+            self._section_problem, source, request.section, self._clock()
+        )
+        draft = imported.draft.model_copy(update={"agent_id": agent_id})
+        self._bus.append(draft)
+        assert imported.problem.original is not None and imported.problem.source is not None
+        return ImportedSection(
+            problem_id=imported.problem.id,
+            stream_id=PROBLEM_STREAM_ID,
+            event_id=draft.event_id,
+            original=imported.problem.original,
+            source=imported.problem.source,
+        )
+
     async def golden_suite(self, request: GoldenSuiteRequest) -> SuiteResult:
         """Run the golden suite in a worker thread with its own checker and targets."""
         wanted = request.task_ids
@@ -1122,6 +1367,30 @@ async def import_problem_endpoint(
     """Import a problem; it gets no confirmed target until a person checks its fidelity."""
     _may_start(principal)
     return runs.import_problem(body, PROPOSAL_AGENT)
+
+
+@router.post("/sources", status_code=201)
+async def import_source_endpoint(
+    runs: Launcher, principal: Caller, body: ImportSourceRequest
+) -> ImportedDocument:
+    """Archive a paper, dataset or simulation model; nothing in it is a claim."""
+    _may_start(principal)
+    return runs.import_source(body, PROPOSAL_AGENT)
+
+
+@router.get("/sources/{source_id}")
+async def read_source(runs: Launcher, source_id: UUID) -> SourceDetail:
+    """Kind, title, origin and, for a paper, its sections."""
+    return await runs.source_detail(source_id)
+
+
+@router.post("/sources/{source_id}/problems", status_code=201)
+async def import_section_endpoint(
+    runs: Launcher, principal: Caller, source_id: UUID, body: ImportSectionRequest
+) -> ImportedSection:
+    """Make one section of a paper a problem; it gets no confirmed target until a fidelity check."""
+    _may_start(principal)
+    return await runs.import_section(source_id, body, PROPOSAL_AGENT)
 
 
 @router.post("/problems/{problem_id}/fidelity-reviews", status_code=201)
@@ -1212,13 +1481,19 @@ __all__ = [
     "ForkRunRequest",
     "GoldenSuiteRequest",
     "ImportProblemRequest",
+    "ImportSectionRequest",
+    "ImportSourceRequest",
+    "ImportedDocument",
     "ImportedProblem",
+    "ImportedSection",
     "ProfileSummary",
     "ProposalRequest",
     "ProposalResult",
     "ReviewedStatement",
     "RunLauncher",
     "SavedProfile",
+    "SectionInfo",
+    "SourceDetail",
     "StartRunRequest",
     "StartedRun",
     "router",

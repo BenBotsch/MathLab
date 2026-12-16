@@ -67,7 +67,16 @@ def test_claude_code_starts_a_run_and_reads_its_events(url: str) -> None:
     init = mcp.send("initialize", {"protocolVersion": mcp_server.PROTOCOL_VERSION})["result"]
     assert init["serverInfo"]["name"] == "mathlab" and "tools" in init["capabilities"]
     names = {t["name"] for t in mcp.send("tools/list")["result"]["tools"]}
-    assert names == {"start_run", "get_run", "read_events", "propose_proof", "import_problem"}
+    assert names == {
+        "start_run",
+        "get_run",
+        "read_events",
+        "propose_proof",
+        "import_problem",
+        "import_source",
+        "read_source",
+        "import_section",
+    }
 
     started = mcp.tool("start_run", golden_task_id=ODD_SUM)
     events = mcp.finished(started["run_id"])

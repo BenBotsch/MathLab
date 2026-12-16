@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-370 Features in 26 Epics. Erledigt sind 286 von 370.
+371 Features in 26 Epics. Erledigt sind 287 von 371.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 35 |
-| `ready` | 49 |
+| `todo` | 36 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 286 |
+| `done` | 287 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 12/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 4 | `in-progress` | 2/12 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 5 | `in-progress` | 24/28 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 6 | `in-progress` | 25/29 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 5 | `in-progress` | 14/22 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 0 | `in-progress` | 11/12 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 11/14 |
@@ -93,7 +93,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
-| [F-14.28](epics/E14-backend-api.md#f-1428-endpunkt-für-den-import-von-papers-und-datensätzen) | Endpunkt für den Import von Papers und Datensätzen | P2 | M5 |
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |

@@ -47,7 +47,8 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
-| F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `ready` | P2 | M5 |
+| F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
+| F-14.29 | Größenlimit für Request-Bodys | `todo` | P2 | M5 |
 
 ## Features
 
@@ -414,13 +415,25 @@ Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt
 
 ### F-14.28 Endpunkt für den Import von Papers und Datensätzen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-03.09, F-14.27
 - Quelle: ARCH §3.1, §7.1 (Schritt 1). Angelegt am 2026-12-16 bei der Arbeit an F-03.09.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/api/runs.py`: `POST /sources` (Body `kind`, `title`, `content`, `content_encoding` `utf-8` oder `base64`, `media_type`, optional `origin`) archiviert das Dokument über `import_source` und schreibt `source.imported` mit Provenienz `claude-code` in den Problem-Stream, `GET /sources/{id}` zeigt Art, Titel, Medientyp, Herkunft, Archivreferenz und bei einem Paper die Abschnitte (`index`, `level`, `heading`, `start`, `end`), `POST /sources/{id}/problems` (Body `section`) legt den Abschnitt über `import_section` als Problem an, und `problem.created` trägt `source:<id>#chars=<von>-<bis>`. Schreiben verlangt wie `POST /problems` das Recht `RUN_START`, Lesen kein Recht. Fehler sind `VALIDATION_ERROR` (Größe, PDF, kein UTF-8, ungültiges Base64, leeres oder zu langes Paper, unbekannter Abschnitt, Datensatz ohne Abschnitte, Abschnitt über `MAX_SECTION_CHARS`), `NOT_FOUND` (unbekannte Quelle) und `CONFLICT` (zwei widersprüchliche `source.imported`). Eine Fehlermeldung enthält nie das Dokument. Abschnitte und Dokument werden in einem Worker-Thread gelesen, damit ein großes Paper die Event-Schleife nicht blockiert. MCP-Werkzeuge `import_source`, `read_source` und `import_section` in `src/mathlab/mcp_server.py`, CLI `mathlab sources import|show|problem` in `src/mathlab/cli.py` (Binärdateien gehen als Base64). Die Antworten geben Titel, Herkunft und Überschriften als eine einfache Zeile aus. Die MCP-Antworten sind JSON ohne Datenblock mit Markierung. Beim Schreiben der Endpunkte fiel in `src/mathlab/source_import.py` auf: Die Überschriftenmuster für Markdown brauchten für 2000 Leerzeichen in einer Zeile 23 s (kubisch), ein 32-MiB-Dokument hätte den Server blockiert. Die LaTeX-Muster waren bei Leerzeichen nach dem Befehl quadratisch, und die Abschnittsenden wurden quadratisch berechnet. Jetzt sind beide Muster linear (possessive Quantifizierer, Titel in Python getrimmt), die Enden kommen aus einem Durchlauf mit Stapel, ein Dokument darf höchstens `MAX_SECTIONS` (5000) Überschriften haben und eine Überschrift wird bei `MAX_HEADING_CHARS` (500) gekürzt. Außerdem prüft `SourceInput` jetzt Herkunft (eine einfache Zeile) und Medientyp (`type/subtype` mit einfachen Parametern), weil beide von außen kommen und im Event stehen. `tests/test_source_api.py` (43 Tests): Paper und LaTeX-Paper archiviert, aufgezeichnet und gelistet, Datensatz und Binärmodell nur archiviert (Base64-Rundlauf), feindliche Titel, Herkunft und Überschriften als eine Zeile, Abschnitt als Problem mit Verweis und `problem.created` im Problem-Stream (ohne Formalisierung oder Bestätigung), Ablehnungen (Dokument über 32 MiB, auch nach Base64, PDF, kein UTF-8, leer, zu viele Überschriften, falscher Medientyp, fremde Felder, falscher oder unbekannter Abschnitt, Datensatz, zu langer Abschnitt, unbekannte Quelle), Beobachter ohne Schreibrecht, CLI (Import, Anzeige, Abschnitt, Binärdatei, ANSI-Escape in Titel und Überschrift) und MCP (Rundlauf, Argumentprüfung, Fehler des Servers). `tests/test_source_import.py` wuchs von 28 auf 56 Tests (Medientyp, Herkunft, Überschriften, Laufzeit feindlicher Dokumente mit Zeitgrenze). `tests/test_mcp_server.py` kennt die drei neuen Werkzeuge. `docs/reference/openapi-v1.json` neu erzeugt (nur Ergänzungen), `python -m mathlab.api.openapi --check` und `--against` gegen den vorigen Stand ohne Befund. Am 2026-12-16 liefen `ruff format`, `ruff check` und `mypy` (strict, 341 Dateien) ohne Befund, `pytest`: 2479 bestanden, 195 übersprungen (Test-Datenbank und Werkzeug-Images nicht gesetzt). Grenzen: PDF wird nicht gelesen (F-03.15). Datensätze und Simulationsmodelle werden nur archiviert, es entstehen keine Probleme daraus. Ein Abschnitt ist kein Ziel, bis eine formale Aussage vorliegt und ein Mensch die Treue bestätigt hat. `GET /artifacts/{ref}` liefert Dokumente weiter als `application/octet-stream`. Die Oberfläche zeigt den Quellenverweis eines Problems noch nicht. Die API liest den Body vollständig, bevor sie ihn prüft, siehe F-14.29.
 
 `import_source` und `import_section` aus F-03.09 sind nur aus Python erreichbar. Ein Endpunkt nimmt ein Dokument entgegen, listet die Abschnitte eines Papers und legt aus einem Abschnitt ein Problem an. Er schreibt wie `POST /problems` in den Problem-Stream und verlangt dasselbe Recht. MCP-Server und CLI bieten dazu je ein Werkzeug bzw. einen Befehl. Die Antworten geben Titel und Quelle nur als Text aus, ohne sie als Anweisung zu behandeln.
 
-- [ ] `POST /sources` archiviert ein Dokument, und `GET /sources/{id}` zeigt Art, Titel, Herkunft und bei einem Paper die Abschnitte.
-- [ ] Ein Abschnitt lässt sich über die API als Problem mit Quellenverweis anlegen, und das `problem.created` im Problem-Stream trägt den Verweis.
-- [ ] Ein Dokument über der Größengrenze, ein PDF als Paper und ein unbekannter Abschnitt werden mit `VALIDATION_ERROR` abgelehnt.
+- [x] `POST /sources` archiviert ein Dokument, und `GET /sources/{id}` zeigt Art, Titel, Herkunft und bei einem Paper die Abschnitte.
+- [x] Ein Abschnitt lässt sich über die API als Problem mit Quellenverweis anlegen, und das `problem.created` im Problem-Stream trägt den Verweis.
+- [x] Ein Dokument über der Größengrenze, ein PDF als Paper und ein unbekannter Abschnitt werden mit `VALIDATION_ERROR` abgelehnt.
+
+### F-14.29 Größenlimit für Request-Bodys
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.28
+- Quelle: ARCH §18.3. Angelegt am 2026-12-16 bei der Arbeit an F-14.28.
+- Bearbeiter: offen · Nachweise: offen
+
+FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Modell ihn prüft. Eine Grenze für die Größe fehlt in der ganzen API. `POST /sources` begrenzt `content` auf 32 MiB, aber erst nach dem Lesen: Eine größere Anfrage füllt zuerst den Speicher und wird danach abgelehnt. Die Grenze soll vorher greifen, am `Content-Length`-Header und beim Lesen des Streams. Welche Grenze ein Endpunkt hat, hängt von seinem Body ab. `POST /sources` braucht mehr als jeder andere Endpunkt.
+
+- [ ] Eine Anfrage, die die Grenze ihres Endpunkts überschreitet, wird mit einem typisierten Fehler abgelehnt, bevor der Body vollständig gelesen ist.
+- [ ] Die Grenze je Endpunkt steht in der OpenAPI-Beschreibung, und eine Anfrage knapp unter der Grenze wird angenommen.

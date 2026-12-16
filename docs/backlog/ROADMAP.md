@@ -12,7 +12,7 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 153 |
 | [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 24 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
-| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 21 |
+| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 22 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
 
 ## M1
@@ -188,7 +188,7 @@ Exit-Kriterium aus ARCH §19, Phase 5:
 | [E07](epics/E07-agent-orchestrator.md) | keine | keine | F-07.14 |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.16 |
 | [E13](epics/E13-explanation-reports.md) | F-13.03 | F-13.02, F-13.05, F-13.06, F-13.10, F-13.12 | F-13.07, F-13.08, F-13.09, F-13.11 |
-| [E14](epics/E14-backend-api.md) | keine | keine | F-14.28 |
+| [E14](epics/E14-backend-api.md) | keine | keine | F-14.29 |
 | [E15](epics/E15-research-shell.md) | keine | keine | F-15.13, F-15.14 |
 | [E17](epics/E17-inspector.md) | keine | F-17.10 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.08, F-21.10 | keine |

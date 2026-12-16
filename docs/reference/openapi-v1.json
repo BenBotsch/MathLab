@@ -1068,6 +1068,16 @@
         "title": "Cost",
         "type": "object"
       },
+      "DocumentKind": {
+        "description": "What an imported document is.",
+        "enum": [
+          "PAPER",
+          "DATASET",
+          "SIMULATION_MODEL"
+        ],
+        "title": "DocumentKind",
+        "type": "string"
+      },
       "EpistemicLevel": {
         "description": "The seven epistemic levels of ARCH §1.2.",
         "enum": [
@@ -1681,6 +1691,117 @@
         "title": "ImportProblemRequest",
         "type": "object"
       },
+      "ImportSectionRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /sources/{id}/problems``.",
+        "properties": {
+          "section": {
+            "description": "Index of the section from ``GET /sources/{id}``.",
+            "minimum": 0.0,
+            "title": "Section",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section"
+        ],
+        "title": "ImportSectionRequest",
+        "type": "object"
+      },
+      "ImportSourceRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /sources``: the document and what it is, never a claim about its content.",
+        "properties": {
+          "content": {
+            "description": "The document, at most 33554432 bytes once decoded.",
+            "maxLength": 44739244,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "content_encoding": {
+            "default": "utf-8",
+            "description": "Use base64 for a document that is not UTF-8 text.",
+            "enum": [
+              "utf-8",
+              "base64"
+            ],
+            "title": "Content Encoding",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "media_type": {
+            "description": "A paper must be text or LaTeX, e.g. text/markdown or application/x-latex.",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*/[A-Za-z0-9][A-Za-z0-9_.+-]*(?:[ ]*;[ ]*[A-Za-z0-9_-]+=[A-Za-z0-9_.+-]+)*$",
+            "title": "Media Type",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it came from.",
+            "title": "Origin"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "content",
+          "media_type"
+        ],
+        "title": "ImportSourceRequest",
+        "type": "object"
+      },
+      "ImportedDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "title": "Document",
+            "type": "string"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "stream_id": {
+            "format": "uuid",
+            "title": "Stream Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "stream_id",
+          "event_id",
+          "document"
+        ],
+        "title": "ImportedDocument",
+        "type": "object"
+      },
       "ImportedProblem": {
         "additionalProperties": false,
         "properties": {
@@ -1711,6 +1832,43 @@
           "original"
         ],
         "title": "ImportedProblem",
+        "type": "object"
+      },
+      "ImportedSection": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stream_id": {
+            "format": "uuid",
+            "title": "Stream Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "stream_id",
+          "event_id",
+          "original",
+          "source"
+        ],
+        "title": "ImportedSection",
         "type": "object"
       },
       "IndependentCheckReport": {
@@ -4368,6 +4526,40 @@
         "title": "SavedProfile",
         "type": "object"
       },
+      "SectionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "level",
+          "heading",
+          "start",
+          "end"
+        ],
+        "title": "SectionInfo",
+        "type": "object"
+      },
       "SimulationRunCompleted": {
         "additionalProperties": false,
         "description": "A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.\n\nThe settings suffice to repeat the run. ``findings`` is the summary without the samples, which\nfollow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and\nformal checks have their own events.",
@@ -4478,6 +4670,67 @@
           "tool_version"
         ],
         "title": "SimulationRunCompleted",
+        "type": "object"
+      },
+      "SourceDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "title": "Document",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SectionInfo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "kind",
+          "title",
+          "media_type",
+          "origin",
+          "document",
+          "sections"
+        ],
+        "title": "SourceDetail",
         "type": "object"
       },
       "SourceKind": {
@@ -7029,6 +7282,176 @@
         "summary": "Get Trace",
         "tags": [
           "traces"
+        ]
+      }
+    },
+    "/api/v1/sources": {
+      "post": {
+        "description": "Archive a paper, dataset or simulation model; nothing in it is a claim.",
+        "operationId": "import_source_endpoint_api_v1_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedDocument"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Import Source Endpoint",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}": {
+      "get": {
+        "description": "Kind, title, origin and, for a paper, its sections.",
+        "operationId": "read_source_api_v1_sources__source_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Read Source",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/problems": {
+      "post": {
+        "description": "Make one section of a paper a problem; it gets no confirmed target until a fidelity check.",
+        "operationId": "import_section_endpoint_api_v1_sources__source_id__problems_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportSectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedSection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Import Section Endpoint",
+        "tags": [
+          "runs"
         ]
       }
     }
