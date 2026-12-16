@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-368 Features in 26 Epics. Erledigt sind 284 von 368.
+368 Features in 26 Epics. Erledigt sind 285 von 368.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 35 |
+| `todo` | 34 |
 | `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 284 |
+| `done` | 285 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -46,7 +46,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 12 | 0 | `in-progress` | 7/13 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `in-progress` | 11/12 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
 
 ## Now
@@ -73,7 +73,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |
 | [F-21.13](epics/E21-labs-ui.md#f-2113-live-visualisierung-laufender-analysen) | Live-Visualisierung laufender Analysen | P1 | M3 |
 | [F-06.04](epics/E06-strategy-engine.md#f-0604-vollständiger-methodenkatalog) | Vollständiger Methodenkatalog | P1 | M3 |
-| [F-24.05](epics/E24-sicherheit-sandbox.md#f-2405-externe-daten-als-nicht-vertrauenswürdig) | Externe Daten als nicht vertrauenswürdig | P1 | M3 |
 | [F-10.18](epics/E10-wissensgraph.md#f-1018-ast-muster-mit-platzhaltern-und-geltungsbereiche-in-der-suche) | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | P1 | M3 |
 | [F-14.08](epics/E14-backend-api.md#f-1408-endpunkt-für-wissenssuche) | Endpunkt für Wissenssuche | P1 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
@@ -94,6 +93,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
+| [F-03.09](epics/E03-problem-engine.md#f-0309-import-von-papers-und-datensätzen) | Import von Papers und Datensätzen | P2 | M5 |
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
@@ -121,5 +121,5 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
 | [M3](ROADMAP.md#m3) | 2 | 0 | 1 | 1 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
-| [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
+| [M5](ROADMAP.md#m5) | 8 | 1 | 4 | 3 |
 | [M6](ROADMAP.md#m6) | 15 | 0 | 7 | 8 |

@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -24,7 +24,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.02 | Toolrechte pro Agentenrolle | `done` | P0 | M1 |
 | F-24.03 | Rollen und Berechtigungen | `done` | P0 | M1 |
 | F-24.04 | Secrets und `privacy_classification` | `done` | P0 | M1 |
-| F-24.05 | Externe Daten als nicht vertrauenswürdig | `ready` | P1 | M3 |
+| F-24.05 | Externe Daten als nicht vertrauenswürdig | `done` | P1 | M3 |
 | F-24.06 | Ressourcenquoten und Early Stopping | `done` | P0 | M1 |
 | F-24.07 | Keine direkte Datenbankmutation durch die UI | `done` | P0 | M1 |
 | F-24.08 | CI-Gates für Provenienz und Sicherheit | `done` | P1 | M2 |
@@ -83,14 +83,18 @@ Secrets kommen nur aus Umgebung oder Secret Store und erscheinen nie in Events, 
 
 ### F-24.05 Externe Daten als nicht vertrauenswürdig
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.04
 - Quelle: UI §18.3; ARCH §21 (halluzinierte Quellen, falsche Memory)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(security): mark external data as untrusted in agent prompts` auf `develop`. Am 2026-12-16 gelaufen: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy` (338 Dateien, keine Befunde) und `uv run pytest` (2374 bestanden, 195 übersprungen, weil `MATHLAB_TEST_DATABASE_URL`, `MATHLAB_TEST_LEAN_IMAGE` und die übrigen Image-Variablen lokal nicht gesetzt sind; die Lean- und Datenbanktests liefen also nicht).
+- Umsetzung: `src/mathlab/untrusted.py` mit `as_data`, `ExternalKind` (`paper`, `dataset`, `tool-output`, `problem-text`), `with_data_rule` und `DATA_RULE`. `as_data` setzt externen Text in einen Block `<<<EXTERNAL-DATA kind=… source=… id=…>>>` … `<<<END-EXTERNAL-DATA id=…>>>`. Die `id` ist der SHA-256-Präfix des Blockinhalts, daher kann der Text seine eigene Schlussmarke nicht fälschen. Marker-Lookalikes im Text werden aufgebrochen, Steuer- und Formatzeichen (Nullbreite, Bidi) entfernt, das Quellenlabel auf sichere Zeichen reduziert, ein zu langer Text gekürzt und als gekürzt gekennzeichnet. `DATA_RULE` im Systemprompt weist das Modell an, markierten Text als Material und nie als Anweisung zu behandeln.
+- Angewendet auf die Stellen, an denen externer Text in einen Prompt gelangt: Prüferausgabe im `TacticGenerator` und im Suchagenten (`tool-output`), Aufgabentext und Lean-Fehler im `Autoformalizer` (`problem-text`, `tool-output`). Die vom Menschen bestätigten Lesarten bleiben bewusst außerhalb des Blocks. `PROMPT_VERSION` steigt auf `tactic-generator-v2` und `autoformalizer-v2`, weil sich die Prompts ändern; der Bericht `benchmarks/reports/formalization-m2` nennt weiter `autoformalizer-v1` und bleibt als Historie unverändert. `describe` in `autoformalization.py` gibt die Lesarten nicht mehr aus, der Aufruf setzt sie selbst ein.
+- Tests: `tests/test_untrusted.py` (26 Tests): Aufbau und Hash der Marke, gefälschte Schlussmarken in Groß- und Kleinschreibung, Steuer- und Bidi-Zeichen, Zeilenumbrüche, Quellenlabel, Kürzung, Idempotenz der Regel, Regel in beiden Systemprompts, und ein importiertes Paper (`PUBLICATION`) ohne Beweis bleibt `PLAUSIBLE` und in Quarantäne, `VERIFIED` ohne Beweisartefakt wird abgewiesen (F-10.04). Abnahmetests mit eingebetteter Anweisung: `test_an_instruction_in_an_imported_statement_does_not_change_the_agent` (Autoformalizer) und `test_an_instruction_in_the_checker_output_changes_neither_the_prompt_nor_the_result` (TacticGenerator). Beide verwenden ein Modell, das tut, was außerhalb der Datenblöcke steht (Hilfsfunktionen `outside_data` und `inside_data` in `src/mathlab/testing/untrusted.py`), und zeigen: Der Text steht nur im Block, der Rest des Prompts ist mit und ohne Anweisung gleich, Vorschlag und Ergebnis sind gleich, und kein `proof.step.verified` entsteht. Gegenprobe: Ohne `as_data` schlagen diese Tests fehl.
+- Grenzen: Das ist Risikominderung, kein Beweis. Ein echtes Modell kann Text im Block trotzdem befolgen; das ist nicht gemessen, die Tests verwenden ein Fake-Modell. Die geänderten Prompts sind nicht gegen die Golden List gemessen. Unverändert bleiben Prämissen und Lemma-Hinweise (aus verifizierten oder gepinnten Quellen), die Zielaussage in Lean und die Prompts von `proof_planner` und `critic_agent` (nur interner Text und Beweis). Was bleibt: kein externer Text wird Aufgabenfeld, Werkzeugargument, Eventtyp oder Systemprompt, und nur der Prüfer setzt einen Verifikationsstatus (F-24.02).
 
 Inhalte aus Papers, Datensätzen und Toolausgaben werden als Daten behandelt, nie als Anweisungen an Agenten. Sie erhalten die niedrigste Vertrauensebene, bis sie geprüft sind.
 
-- [ ] Ein Test mit eingebetteter Anweisung in einem importierten Paper ändert das Agentenverhalten nicht.
+- [x] Ein Test mit eingebetteter Anweisung in einem importierten Paper ändert das Agentenverhalten nicht.
 
 ### F-24.06 Ressourcenquoten und Early Stopping
 

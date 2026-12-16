@@ -50,7 +50,7 @@ def test_generator_records_one_attempt_around_its_proposals() -> None:
     assert started["parent_attempt_id"] is None
     setup = started["setup"]
     assert setup["model"]["name"] == "claude-haiku-5-5"
-    assert setup["model"]["prompt_version"] == "tactic-generator-v1"
+    assert setup["model"]["prompt_version"] == "tactic-generator-v2"
     assert setup["environment"]["git_commit"] == SAMPLE_ENVIRONMENT.git_commit
     assert setup["hardware"] == "test:1 cpus" and setup["seed"] == 0
     assert finished["stop_reason"] == "proof_accepted"

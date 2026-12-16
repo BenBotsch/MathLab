@@ -11,6 +11,7 @@ from mathlab.api.runs import StartRunRequest
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.model_adapter import FakeModelAdapter, ModelCall, ModelRequest
 from mathlab.parallel_candidates import ParallelConfig
+from mathlab.testing.untrusted import inside_data, outside_data
 from test_api_runs import ODD_SUM, REPLIES, StoreWithRunIds, system
 
 GOOD = REPLIES[ODD_SUM][-1]
@@ -87,6 +88,9 @@ def test_rejections_of_a_round_feed_the_next_round(tmp_path: Path) -> None:
     assert types(store).count("proof.step.rejected") == 2
     assert all("linarith failed" not in p for p in model.prompts[:2])
     assert all("linarith failed" in p for p in model.prompts[2:])
+    # The checker output is marked as data, not left among the instructions (F-24.05).
+    assert all("linarith failed" in inside_data(p) for p in model.prompts[2:])
+    assert all("linarith failed" not in outside_data(p) for p in model.prompts[2:])
     assert "proof.step.verified" in types(store)
 
 

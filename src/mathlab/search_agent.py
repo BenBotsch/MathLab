@@ -118,6 +118,7 @@ from mathlab.tactic_generator import (
     record_check_usage,
 )
 from mathlab.tracing import bound_span_attributes
+from mathlab.untrusted import ExternalKind, as_data
 
 VERSION = "0.1.0"
 STRATEGY = "proof-search"
@@ -681,7 +682,11 @@ class SearchAgent:
         if goal != statement:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:
-            prompt += f"\nYour previous proof failed with:\n{feedback}\n\nGive a corrected proof."
+            prompt += (
+                "\nYour previous proof failed with this checker output:\n"
+                f"{as_data(feedback, ExternalKind.TOOL_OUTPUT, source='lean')}\n\n"
+                "Give a corrected proof."
+            )
         if self._lemmas is not None:
             prompt += LEMMA_HINT
         return prompt

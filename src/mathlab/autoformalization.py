@@ -42,9 +42,10 @@ from mathlab.core.contracts import EngineFailureError, RequestContext
 from mathlab.fingerprint import fingerprint
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
-PROMPT_VERSION = "autoformalizer-v1"
-SYSTEM_PROMPT = (
+PROMPT_VERSION = "autoformalizer-v2"
+SYSTEM_PROMPT = with_data_rule(
     "You are a Lean 4 and Mathlib expert. Translate the given statement into one Lean theorem "
     "signature: start with `theorem`, give binders and the statement, no `:=`, no proof, no "
     "explanation, no code fence."
@@ -97,8 +98,8 @@ def extract_statement(text: str) -> str:
     return body.split(":=", 1)[0].strip()
 
 
-def describe(content: CanonicalContent, readings: Sequence[Reading] = ()) -> str:
-    """Plain text of the canonical content and the chosen readings for the prompt."""
+def describe(content: CanonicalContent) -> str:
+    """Plain text of the canonical content for the prompt."""
     lines: list[str] = []
     for v in content.variables:
         kind = "for all" if v.quantifier == Quantifier.UNIVERSAL else "there exists"
@@ -108,7 +109,6 @@ def describe(content: CanonicalContent, readings: Sequence[Reading] = ()) -> str
     lines += [f"Scope: {s}" for s in content.scope]
     lines += [f"Exception: {e}" for e in content.exceptions]
     lines += [f"Context: {c}" for c in content.context]
-    lines += [f"Confirmed reading: {r.interpretation}" for r in readings]
     return "\n".join(lines)
 
 
@@ -166,12 +166,17 @@ class Autoformalizer:
     def _prompt(
         self, content: CanonicalContent, readings: Sequence[Reading], earlier: Sequence[Candidate]
     ) -> str:
-        prompt = f"Statement:\n{describe(content, readings)}"
+        # The statement comes from an imported problem or paper, so it is marked as data. The
+        # readings are what a person chose, so they stay outside the block as instructions.
+        statement = as_data(describe(content), ExternalKind.PROBLEM_TEXT)
+        prompt = f"Statement:\n{statement}"
+        prompt += "".join(f"\nConfirmed reading: {r.interpretation}" for r in readings)
         if earlier:
             last = earlier[-1]
+            error = as_data(last.error or "", ExternalKind.TOOL_OUTPUT, source="lean")
             prompt += (
                 f"\n\nYour previous candidate:\n{last.statement}\n"
-                f"Lean rejected it:\n{last.error}\nReply with a corrected signature."
+                f"Lean rejected it:\n{error}\nReply with a corrected signature."
             )
         return prompt
 

@@ -28,7 +28,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.06 | Problem Classifier | `done` | P1 | M2 |
 | F-03.07 | AST-Normalisierung und Fingerprints | `done` | P1 | M2 |
 | F-03.08 | Problemvarianten | `done` | P1 | M2 |
-| F-03.09 | Import von Papers und Datensätzen | `todo` | P2 | M5 |
+| F-03.09 | Import von Papers und Datensätzen | `ready` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `done` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
@@ -133,7 +133,7 @@ Varianten eines Problems werden als `ProblemVariant` mit Verweis auf das Ursprun
 
 ### F-03.09 Import von Papers und Datensätzen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-03.04, F-24.05
 - Quelle: ARCH §3.1, §7.1 (Schritt 1)
 - Bearbeiter: offen · Nachweise: offen

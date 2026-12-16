@@ -57,10 +57,11 @@ from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.repair import Response, decide
 from mathlab.tracing import bound_span_attributes
+from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
 VERSION = "0.1.0"
-PROMPT_VERSION = "tactic-generator-v1"
-SYSTEM_PROMPT = (
+PROMPT_VERSION = "tactic-generator-v2"
+SYSTEM_PROMPT = with_data_rule(
     "You are a Lean 4 and Mathlib expert. Given a theorem statement, reply with a complete "
     "tactic proof only: start with `by`, no explanation, no code fence, no `sorry`."
 )
@@ -159,7 +160,9 @@ class TacticGenerator:
             else AttemptLog(attempts, agent_version=VERSION, strategy_id=STRATEGY)
         )
         self._config = InferenceConfig(
-            model=model_name, system_prompt=system_prompt, prompt_version=prompt_version
+            model=model_name,
+            system_prompt=with_data_rule(system_prompt),
+            prompt_version=prompt_version,
         )
         self.max_proposals = max_proposals
         self.timeout_seconds = timeout_seconds
@@ -354,7 +357,11 @@ class TacticGenerator:
         if goal != statement:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:
-            prompt += f"\nYour previous proof failed with:\n{feedback}\n\nGive a corrected proof."
+            prompt += (
+                "\nYour previous proof failed with this checker output:\n"
+                f"{as_data(feedback, ExternalKind.TOOL_OUTPUT, source='lean')}\n\n"
+                "Give a corrected proof."
+            )
         return prompt
 
     def _ctx(self, ctx: AgentContext, task: AgentTask) -> RequestContext:
