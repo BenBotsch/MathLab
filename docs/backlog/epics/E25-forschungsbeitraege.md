@@ -20,7 +20,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-25.01 | Neuheitsprüfung und Literaturpflege | `todo` | P1 | M6 |
+| F-25.01 | Neuheitsprüfung und Literaturpflege | `ready` | P1 | M6 |
 | F-25.02 | Beitrag A Learning from Failed Proofs | `ready` | P1 | M6 |
 | F-25.03 | Beitrag B Cross-Domain Mathematical Transfer | `todo` | P2 | M6 |
 | F-25.04 | Beitrag C Adaptive Hybrid Proof Systems | `todo` | P1 | M6 |
@@ -35,7 +35,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 
 ### F-25.01 Neuheitsprüfung und Literaturpflege
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-07.12
 - Quelle: ARCH §2, §20 (letzter Absatz), §23
 - Bearbeiter: offen · Nachweise: offen

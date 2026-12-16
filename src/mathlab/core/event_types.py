@@ -465,6 +465,90 @@ class ProofCritiqueReported(Payload):
     model_version: str | None = None
 
 
+class PlanHypothesis(BaseModel):
+    """One hypothesis of a research plan, at the level ``CONJECTURED`` (F-07.12)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    hypothesis_id: UUID
+    """The statement id the hypothesis gets when it is researched (``hypothesis.created``)."""
+    statement: str = Field(min_length=1)
+    source: Literal["target", "rule", "model"]
+    """``target`` for the statement the plan is about, ``rule`` for a neighbour of it by rule."""
+
+
+class PlanQuestion(BaseModel):
+    """One sub-question of a research plan with its share of the budget (F-07.12)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    question: str = Field(min_length=1)
+    hypothesis_id: UUID
+    """The plan hypothesis the question is about."""
+    step: Literal["FORMULATE", "TEST_NUMERICALLY", "SEARCH_COUNTEREXAMPLES", "ATTEMPT_PROOF"] | None
+    """The step of the mode's workflow (F-25.07) that answers it; ``None`` for a model question."""
+    model_calls: int = Field(ge=0)
+    runtime_seconds: int = Field(ge=0)
+    source: Literal["rule", "model"]
+
+
+class PlanRisk(BaseModel):
+    """One risk of a research plan (F-07.12)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    description: str = Field(min_length=1)
+    severity: Literal["LOW", "MEDIUM", "HIGH"]
+    mitigation: str | None = None
+    source: Literal["rule", "model"]
+
+
+class PlanBudget(BaseModel):
+    """The budget a research plan stays within (F-07.12)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    model_calls: int = Field(ge=0)
+    runtime_seconds: int = Field(ge=1)
+    max_tokens: int | None = Field(default=None, ge=0)
+    """``None`` when no token limit applies."""
+
+
+class ResearchPlanCreated(Payload):
+    """The Research Agent defined a research plan (ARCH §6.2; F-07.12).
+
+    A plan has at least one hypothesis, one sub-question and one risk, and a budget. Every
+    sub-question is about a hypothesis of the plan, and the sub-questions' shares of model calls
+    and runtime add up to at most the budget, so a plan that does not fit is not stored. A plan
+    is a proposal: it changes no epistemic level and no verification status.
+    """
+
+    plan_id: UUID
+    statement_id: UUID
+    """The statement the plan investigates."""
+    mode: OperatingMode
+    goal: str = Field(min_length=1)
+    hypotheses: tuple[PlanHypothesis, ...] = Field(min_length=1)
+    questions: tuple[PlanQuestion, ...] = Field(min_length=1)
+    risks: tuple[PlanRisk, ...] = Field(min_length=1)
+    budget: PlanBudget
+    model_version: str | None = None
+    """The model that added items; ``None`` for a plan from rules alone."""
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "ResearchPlanCreated":
+        ids = [h.hypothesis_id for h in self.hypotheses]
+        if len(set(ids)) != len(ids):
+            raise ValueError("hypothesis ids must be unique")
+        if any(q.hypothesis_id not in ids for q in self.questions):
+            raise ValueError("every question must be about a hypothesis of the plan")
+        if sum(q.model_calls for q in self.questions) > self.budget.model_calls:
+            raise ValueError("the questions use more model calls than the budget allows")
+        if sum(q.runtime_seconds for q in self.questions) > self.budget.runtime_seconds:
+            raise ValueError("the questions use more runtime than the budget allows")
+        return self
+
+
 class ProofExpansionCreated(Payload):
     """An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).
 
@@ -1358,6 +1442,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.node.assessed": ProofNodeAssessed,
     "proof.goal.abandoned": ProofGoalAbandoned,
     "proof.critique.reported": ProofCritiqueReported,
+    "research.plan.created": ResearchPlanCreated,
     "knowledge.retrieved": KnowledgeRetrieved,
     "proof.expansion.created": ProofExpansionCreated,
     "proof.relation.added": ProofRelationAdded,

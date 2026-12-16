@@ -262,6 +262,29 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "statement_id": U + "02",
         "findings": [{"kind": "GAP", "message": "the proof contains sorry", "source": "rule"}],
     },
+    "research.plan.created": {
+        "plan_id": U + "0a",
+        "statement_id": U + "02",
+        "mode": "CONJECTURE_RESEARCH",
+        "goal": "x > 1 → x ** 2 > x",
+        "hypotheses": [
+            {"hypothesis_id": U + "02", "statement": "x > 1 → x ** 2 > x", "source": "target"}
+        ],
+        "questions": [
+            {
+                "question": "Can the statement be stated precisely?",
+                "hypothesis_id": U + "02",
+                "step": "FORMULATE",
+                "model_calls": 1,
+                "runtime_seconds": 60,
+                "source": "rule",
+            }
+        ],
+        "risks": [
+            {"description": "numerical support is evidence", "severity": "MEDIUM", "source": "rule"}
+        ],
+        "budget": {"model_calls": 4, "runtime_seconds": 600},
+    },
     "knowledge.retrieved": {
         "goal": "a + b = b + a",
         "stages": ["EXACT"],
@@ -495,6 +518,7 @@ EXTENSIONS = [
     "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
     "knowledge.retrieved",  # F-07.11, lookup of the Knowledge Agent
     "proof.critique.reported",  # F-07.10, independent review by the Critic Agent
+    "research.plan.created",  # F-07.12, research plan of the Research Agent
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
     "command.accepted",  # F-14.04, audit event of the Control API
     "command.rejected",  # F-14.04, audit event of the Control API

@@ -43,7 +43,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
-| F-07.12 | Research Agent | `ready` | P2 | M6 |
+| F-07.12 | Research Agent | `done` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `done` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
@@ -255,14 +255,14 @@ Findet relevante Aussagen, Methoden, negative Versuche und Abhängigkeiten im Wi
 
 ### F-07.12 Research Agent
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M6
+- Status: `done` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-07.11, F-25.07
 - Quelle: ARCH §6.2, §19 (Phase 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(agents): add research agent that stores research plans` auf `develop`. Am 2026-12-16 gelaufen: `uv run ruff format`, `uv run ruff check src tests` und `uv run mypy` (351 Dateien) ohne Befund, `python -m mathlab.api.openapi --check` ohne Befund; `uv run pytest`: 2689 passed, 195 übersprungen (kein Docker: Datenbank-, Lean-, SymPy-, SMT-, Numerik-, Sandbox- und Claude-CLI-Tests laufen nicht). Umsetzung in `src/mathlab/research_agent.py`, neues Event `research.plan.created` (`ResearchPlanCreated` mit `PlanHypothesis`, `PlanQuestion`, `PlanRisk`, `PlanBudget`, Schema `schemas/events/research.plan.created.schema.json`) und neue Rolle `RESEARCH`, die nur dieses Event schreiben und nur `MODEL_COMPLETE` aufrufen darf. Belege: `test_a_plan_is_stored_with_hypotheses_questions_risks_and_budget` und `test_the_payload_needs_every_part_of_a_plan` (Hypothesen, Teilfragen, Risiken und Budget sind nicht leer und im Event gespeichert), `test_the_questions_stay_within_the_budget`, `test_a_plan_that_exceeds_its_budget_is_refused` und `test_split_budget_rounds_down` (die Teilfragen überschreiten das Budget nicht, die Nutzlast lehnt einen Plan über dem Budget ab). Die Teilfragen zum Ziel folgen den Schritten aus `WORKFLOWS` (F-25.07), `test_the_sub_questions_follow_the_workflow_of_the_mode`. Mutationsproben: Prüfung der Laufzeit, Prüfung unbekannter Hypothesen, Abrunden der Anteile, `one_line` auf Modelltext und Weiterreichen des Abbruchs ausgeschaltet; jeweils schlagen 1 bis 7 Tests fehl, die Quellen wurden danach wiederhergestellt. Der Plan ändert keine Erkenntnisstufe und keinen Verifikationsstatus (`test_the_plan_changes_no_level`). Modelltext ist untrusted (F-24.05): als Daten markiert, auf eine Zeile bereinigt, auf 300 Zeichen und je drei Einträge begrenzt, Quelle `model`. Fällt der Modellaufruf aus, bleibt der Regelplan mit `PARTIAL_SUCCESS` und einem MEDIUM-Risiko; der Fehlertext erreicht weder Events noch Ergebnis. Annahmen und Grenzen: Gewichte der Teilfragen (1, 2, 3, 4), die Schwelle von 30 s je Teilfrage und die Fragetexte sind feste Annahmen. Es werden nur die zwei Forschungsmodi mit Workflow angenommen. Der Rest des Budgets bleibt als Reserve, der eigene Modellaufruf des Agenten zählt nicht zum Planbudget, aber zum Laufbudget. Die Nachbaraussagen der Regeln sind nicht vorgeprüft und können falsch sein. Der Agent ist noch nicht an `POST /runs`, MCP oder CLI angeschlossen und kein Agent verbraucht den Plan automatisch; dazu ist ein Folgefeature nötig. Kein Test mit einem echten Modell.
 
 Definiert Hypothesen, Teilfragen, Risiken und einen Forschungsplan innerhalb eines Budgets.
 
-- [ ] Jeder Forschungsplan ist mit Hypothesen, Teilfragen, Risiken und Budget gespeichert.
+- [x] Jeder Forschungsplan ist mit Hypothesen, Teilfragen, Risiken und Budget gespeichert.
 
 ### F-07.13 Conjecture Generator und Counterexample Generator
 
