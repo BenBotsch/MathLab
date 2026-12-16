@@ -131,6 +131,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "human.escalation.resolved",
         "branch.prioritized",
         "symbolic.reconstruction.completed",
+        "hypothesis.level.changed",
         "run.created",
         "run.paused",
         "run.resumed",

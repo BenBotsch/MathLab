@@ -280,6 +280,12 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     "lemma.discovered": {"lemma_id": U + "08", "name": "aux"},
     "lemma.verified": {"lemma_id": U + "08", "verification_result_id": U + "07"},
     "hypothesis.created": {"hypothesis_id": U + "09", "statement": "n^2 is a sum of odds"},
+    "hypothesis.level.changed": {
+        "hypothesis_id": U + "09",
+        "from_level": "NUMERICALLY_SUPPORTED",
+        "to_level": "UNRESOLVED",
+        "reason": "the checker rejected all proof attempts",
+    },
     "counterexample.found": {"counterexample_id": U + "10", "formal_statement_id": U + "02"},
     "counterexample.checked": {
         "counterexample_id": U + "10",
@@ -467,6 +473,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 
 
 EXTENSIONS = [
+    "hypothesis.level.changed",  # F-25.07, path of a conjecture through the epistemic levels
     "run.postprocessed",  # F-09.06, Workflow D after every run
     "report.created",  # F-13.04, versions of the proof report
     "replay.data.marked",  # F-12.08, replay marker per attempt
@@ -556,6 +563,34 @@ def test_verification_claims_need_a_verification_result(event_type: str) -> None
     payload = {k: v for k, v in EXAMPLES[event_type].items() if k != "verification_result_id"}
     with pytest.raises(ValidationError):
         validate_payload(envelope(event_type, payload))
+
+
+LEVEL_CHANGE = {"hypothesis_id": U + "09", "reason": "because"}
+
+
+@pytest.mark.parametrize(
+    ("from_level", "to_level", "basis", "accepted"),
+    [
+        ("CONJECTURED", "NUMERICALLY_SUPPORTED", {"evidence_id": U + "11"}, True),
+        ("CONJECTURED", "NUMERICALLY_SUPPORTED", {}, False),
+        ("NUMERICALLY_SUPPORTED", "FORMALLY_VERIFIED", {"verification_result_id": U + "07"}, True),
+        ("NUMERICALLY_SUPPORTED", "FORMALLY_VERIFIED", {"evidence_id": U + "11"}, False),
+        ("NUMERICALLY_SUPPORTED", "REFUTED", {"counterexample_id": U + "10"}, True),
+        ("NUMERICALLY_SUPPORTED", "REFUTED", {}, False),
+        ("CONJECTURED", "UNRESOLVED", {}, True),
+        ("NUMERICALLY_SUPPORTED", "CONJECTURED", {}, False),
+        ("FORMALLY_VERIFIED", "REFUTED", {"counterexample_id": U + "10"}, False),
+    ],
+)
+def test_level_change_needs_an_allowed_move_and_its_basis(
+    from_level: str, to_level: str, basis: dict[str, str], accepted: bool
+) -> None:
+    payload = {**LEVEL_CHANGE, "from_level": from_level, "to_level": to_level, **basis}
+    if accepted:
+        validate_payload(envelope("hypothesis.level.changed", payload))
+    else:
+        with pytest.raises(ValidationError):
+            validate_payload(envelope("hypothesis.level.changed", payload))
 
 
 def test_unknown_type_is_rejected() -> None:

@@ -43,7 +43,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.09 | Verification Agent | `done` | P0 | M1 |
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
-| F-07.12 | Research Agent | `todo` | P2 | M6 |
+| F-07.12 | Research Agent | `ready` | P2 | M6 |
 | F-07.13 | Conjecture Generator und Counterexample Generator | `done` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
@@ -255,7 +255,7 @@ Findet relevante Aussagen, Methoden, negative Versuche und Abhängigkeiten im Wi
 
 ### F-07.12 Research Agent
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-07.11, F-25.07
 - Quelle: ARCH §6.2, §19 (Phase 6)
 - Bearbeiter: offen · Nachweise: offen

@@ -551,9 +551,37 @@ def refutation_target(
 ) -> ConfirmedStatement:
     """The Lean goal ``∃ vars, hypotheses ∧ ¬ claim``, bound to the conjecture's statement."""
     formal = check_domains(conjecture)
-    binders = " ".join(f"({v} : {LEAN_TYPES[d]})" for v, d in conjecture.variables.items())
     parts = [f"({h.lean()})" for h in formal.hypotheses] + [f"¬({formal.claim.lean()})"]
-    lean_code = f"theorem {name} : ∃ {binders}, {' ∧ '.join(parts)}"
+    lean_code = f"theorem {name} : ∃ {_binders(conjecture)}, {' ∧ '.join(parts)}"
+    return _target(conjecture, lean_code, problem_id, created_at)
+
+
+def conjecture_target(
+    conjecture: Conjecture,
+    *,
+    problem_id: UUID,
+    created_at: AwareDatetime,
+    name: str = "conjecture",
+) -> ConfirmedStatement:
+    """The Lean goal ``∀ vars, hypotheses → claim`` of the conjecture itself (F-25.07).
+
+    Its ``formal_statement_id`` is the conjecture's, so a complete check of it is the
+    ``VerificationResult`` that :func:`mathlab.core.epistemic.transition` accepts for
+    ``FORMALLY_VERIFIED``.
+    """
+    formal = check_domains(conjecture)
+    parts = [f"({h.lean()})" for h in formal.hypotheses] + [f"({formal.claim.lean()})"]
+    lean_code = f"theorem {name} : ∀ {_binders(conjecture)}, {' → '.join(parts)}"
+    return _target(conjecture, lean_code, problem_id, created_at)
+
+
+def _binders(conjecture: Conjecture) -> str:
+    return " ".join(f"({v} : {LEAN_TYPES[d]})" for v, d in conjecture.variables.items())
+
+
+def _target(
+    conjecture: Conjecture, lean_code: str, problem_id: UUID, created_at: AwareDatetime
+) -> ConfirmedStatement:
     return ConfirmedStatement(
         id=uuid4(),
         version=1,
@@ -668,8 +696,7 @@ async def refute(
     Raises:
         RefutationError: If step 1 rejects the conjecture.
     """
-    formal = check_domains(conjecture)
-    candidates = special_cases(conjecture)
+    candidates = special_cases(conjecture)  # step 1 runs first and may raise
     outcome, sampled = await random_cases(
         numeric,
         conjecture,
@@ -680,8 +707,45 @@ async def refute(
         store=store,
     )
     smt_result, solved = await smt_cases(smt, conjecture, ctx)
-    candidates = [*solved, *candidates, *sampled]
-    result = Refutation(conjecture, current, tuple(candidates), outcome.run, smt_result)
+    return await confirm_candidates(
+        conjecture,
+        [*solved, *candidates, *sampled],
+        current=current,
+        smt=smt,
+        checker_for=checker_for,
+        store=store,
+        ctx=ctx,
+        problem_id=problem_id,
+        created_at=created_at,
+        simulation_run=outcome.run,
+        smt_result=smt_result,
+    )
+
+
+async def confirm_candidates(
+    conjecture: Conjecture,
+    candidates: Sequence[Candidate],
+    *,
+    current: EpistemicLevel,
+    smt: SmtEngine,
+    checker_for: Callable[[ConfirmedStatement], Checker],
+    store: ArtifactStore,
+    ctx: RequestContext,
+    problem_id: UUID,
+    created_at: AwareDatetime,
+    simulation_run: SimulationRun | None,
+    smt_result: SmtResult | None,
+) -> Refutation:
+    """Steps 4 and 5 for candidates found by steps 2 and 3, for callers that ran those themselves.
+
+    The candidates are not trusted: the statement becomes ``REFUTED`` only through a checked
+    witness, exactly as in :func:`refute`. Without candidates nothing runs.
+
+    Raises:
+        RefutationError: If step 1 rejects the conjecture.
+    """
+    formal = check_domains(conjecture)
+    result = Refutation(conjecture, current, tuple(candidates), simulation_run, smt_result)
     if not candidates:
         return result
     target = refutation_target(conjecture, problem_id=problem_id, created_at=created_at)
@@ -715,7 +779,7 @@ async def refute(
             conjecture,
             level,
             tuple(candidates),
-            outcome.run,
+            simulation_run,
             smt_result,
             target=target,
             check=check,
@@ -729,7 +793,7 @@ async def refute(
         conjecture,
         current,
         tuple(candidates),
-        outcome.run,
+        simulation_run,
         smt_result,
         target=target,
         rejected=tuple(rejected),
@@ -777,7 +841,9 @@ __all__ = [
     "Refutation",
     "RefutationError",
     "check_domains",
+    "confirm_candidates",
     "confirming_special_points",
+    "conjecture_target",
     "counterexample_found",
     "ordered_candidates",
     "random_cases",

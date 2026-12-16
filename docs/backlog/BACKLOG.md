@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-375 Features in 26 Epics. Erledigt sind 293 von 375.
+375 Features in 26 Epics. Erledigt sind 294 von 375.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 35 |
+| `todo` | 34 |
 | `ready` | 47 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 293 |
+| `done` | 294 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -47,7 +47,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
-| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `todo` | 0/10 |
+| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
 
 ## Now
 
@@ -96,10 +96,10 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
 | [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |
 | [F-25.02](epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs) | Beitrag A Learning from Failed Proofs | P1 | M6 |
-| [F-25.07](epics/E25-forschungsbeitraege.md#f-2507-workflows-für-vermutungsforschung-und-exploration) | Workflows für Vermutungsforschung und Exploration | P1 | M6 |
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
 | [F-25.05](epics/E25-forschungsbeitraege.md#f-2505-beitrag-d-proof-diversity-optimization) | Beitrag D Proof Diversity Optimization | P2 | M6 |
+| [F-07.12](epics/E07-agent-orchestrator.md#f-0712-research-agent) | Research Agent | P2 | M6 |
 | [F-08.11](epics/E08-proof-search.md#f-0811-evolutionäre-suche-und-counterexample-guided-search) | Evolutionäre Suche und Counterexample-Guided Search | P2 | M6 |
 | [F-11.13](epics/E11-benchmarks-evaluation.md#f-1113-forschungsnahe-benchmarks) | Forschungsnahe Benchmarks | P2 | M6 |
 

@@ -46,6 +46,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `lemma.discovered` | 1 | `LemmaDiscovered` | `lemma_id`, `name` | A candidate lemma was found. |
 | `lemma.verified` | 1 | `LemmaVerified` | `lemma_id`, `verification_result_id`, `artifact`? | The checker confirmed a lemma. |
 | `hypothesis.created` | 1 | `HypothesisCreated` | `hypothesis_id`, `statement`, `epistemic_level`?, `simulation_run_ids`?, `findings`? | A hypothesis was formulated. |
+| `hypothesis.level.changed` | 1 | `HypothesisLevelChanged` | `hypothesis_id`, `from_level`, `to_level`, `reason`, `evidence_id`?, `simulation_run_ids`?, `counterexample_id`?, `verification_result_id`? | The epistemic level of a hypothesis changed (ARCH §1.2; F-25.07). |
 | `counterexample.found` | 1 | `CounterexampleFound` | `counterexample_id`, `formal_statement_id`, `assignment`?, `description`?, `source`?, `artifact`? | A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07). |
 | `counterexample.checked` | 1 | `CounterexampleChecked` | `counterexample_id`, `verification_status`, `verification_result_id` | An exact re-check of a counterexample finished (ARCH §7.5 step 4; F-05.07). |
 | `symbolic.calculation.completed` | 1 | `SymbolicCalculationCompleted` | `operation`, `expression`, `result`, `expression_latex`?, `result_latex`?, `steps`?, `source`?, `source_version`?, `assumptions`?, `formal_statement_id`?, `evidence_id`?, `epistemic_level`? | A symbolic computation finished. Evidence only, never a proof (ARCH §13.2). |

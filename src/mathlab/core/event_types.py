@@ -50,6 +50,7 @@ from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup
 from mathlab.core.contracts import FailureCode
 from mathlab.core.entities import VariantKind
+from mathlab.core.epistemic import ALLOWED_TRANSITIONS
 from mathlab.core.event_versions import current_version, upcast
 from mathlab.core.fidelity import CHECKLIST, FidelityItem
 from mathlab.core.levels import EpistemicLevel
@@ -565,6 +566,57 @@ class HypothesisCreated(Payload):
     simulation_run_ids: tuple[UUID, ...] = ()
     """The ``SimulationRun`` entities whose findings motivated the hypothesis."""
     findings: JsonObject = Field(default_factory=dict)
+
+
+class HypothesisLevelChanged(Payload):
+    """The epistemic level of a hypothesis changed (ARCH §1.2; F-25.07).
+
+    ``hypothesis.created`` records the start at ``CONJECTURED`` or ``NUMERICALLY_SUPPORTED``; every
+    later move is one event of this type, so the path of a conjecture can be read from the log.
+    The move must be one of ``mathlab.core.epistemic.ALLOWED_TRANSITIONS`` and name its basis:
+    numerical or symbolic evidence for ``NUMERICALLY_SUPPORTED`` and ``SYMBOLICALLY_DERIVED``, a
+    checker result for ``PARTIALLY_PROVEN`` and ``FORMALLY_VERIFIED``, a checked counterexample or
+    the checker result of the negation for ``REFUTED``. ``UNRESOLVED`` needs only the ``reason``.
+    Only the orchestrator writes it, never an agent, because a level above ``CONJECTURED`` is a
+    claim that the verification backend or an exact check backs.
+    """
+
+    hypothesis_id: UUID
+    from_level: EpistemicLevel
+    to_level: EpistemicLevel
+    reason: str = Field(min_length=1)
+    evidence_id: UUID | None = None
+    """The numerical or symbolic ``Evidence`` behind the move."""
+    simulation_run_ids: tuple[UUID, ...] = ()
+    """The ``SimulationRun`` entities the evidence is based on."""
+    counterexample_id: UUID | None = None
+    verification_result_id: UUID | None = None
+    """The ``VerificationResult`` of the proof, or of the check of the counterexample."""
+
+    @model_validator(mode="after")
+    def _justified(self) -> "HypothesisLevelChanged":
+        if self.to_level not in ALLOWED_TRANSITIONS[self.from_level]:
+            raise ValueError(f"{self.from_level} -> {self.to_level} is not allowed")
+        needs: dict[EpistemicLevel, tuple[bool, str]] = {
+            EpistemicLevel.NUMERICALLY_SUPPORTED: (self.evidence_id is not None, "evidence_id"),
+            EpistemicLevel.SYMBOLICALLY_DERIVED: (self.evidence_id is not None, "evidence_id"),
+            EpistemicLevel.PARTIALLY_PROVEN: (
+                self.verification_result_id is not None,
+                "verification_result_id",
+            ),
+            EpistemicLevel.FORMALLY_VERIFIED: (
+                self.verification_result_id is not None,
+                "verification_result_id",
+            ),
+            EpistemicLevel.REFUTED: (
+                self.counterexample_id is not None or self.verification_result_id is not None,
+                "counterexample_id or verification_result_id",
+            ),
+        }
+        given, name = needs.get(self.to_level, (True, ""))
+        if not given:
+            raise ValueError(f"{self.to_level} needs {name}")
+        return self
 
 
 class CounterexampleFound(Payload):
@@ -1316,6 +1368,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "lemma.discovered": LemmaDiscovered,
     "lemma.verified": LemmaVerified,
     "hypothesis.created": HypothesisCreated,
+    "hypothesis.level.changed": HypothesisLevelChanged,
     "counterexample.found": CounterexampleFound,
     "counterexample.checked": CounterexampleChecked,
     "symbolic.calculation.completed": SymbolicCalculationCompleted,
