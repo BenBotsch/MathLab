@@ -54,7 +54,8 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
 | F-07.21 | Parameterstudien in gestarteten Runs | `ready` | P1 | M2 |
 | F-07.22 | Conjecture Generator und Counterexample Generator in gestarteten Runs | `done` | P1 | M2 |
-| F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `ready` | P2 | M2 |
+| F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `done` | P2 | M2 |
+| F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `ready` | P2 | M2 |
 
 ## Features
 
@@ -387,12 +388,24 @@ Ein über `POST /runs` gestarteter Run lässt zur bestätigten Zielaussage Vermu
 
 ### F-07.23 Conjecture Generator mit Modell in gestarteten Runs
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-07.22
 - Quelle: ARCH §6.1. Angelegt am 2026-12-16 bei F-07.22: Der Conjecture Generator läuft in gestarteten Runs nur mit seinen Regeln. Ein Modellaufruf des Generators zählt gegen das Modellaufruf-Budget des Runs, das die Beweissuche braucht. Das Feature legt fest, wie sich beide das Budget teilen.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(agents): let the conjecture generator ask the model in started runs` auf `develop`. `RunLauncher._computations` in `src/mathlab/api/runs.py` baut den `ConjectureAgent` in einem Run mit Modell mit einem eigenen Adapter (`self._model(task)`, `model_name` des Launchers), sodass er die Antworten der Beweissuche nicht verbraucht. Mit `proposals_only` und ohne Engines bleibt es wie bisher, auch das Limit. Der Aufruf des Generators zählt über `AgentContext.record_model_call` im Modellaufruf-Budget des Runs (`budget.updated`, `model_calls_used`). `start` hebt `max_model_calls` dafür um `MODEL_CALLS_OF_GENERATOR = 1` an (`run.created` und Orchestrator tragen den höheren Wert). Ohne die Anhebung beendet der Aufruf des Generators den Run mit `MODEL_CALL_BUDGET`, bevor der Vorschlag der Beweissuche geprüft ist, geprüft mit `model_calls=1` auf g01: mit Anhebung `ALL_TASKS_DONE` und `proof.completed`, ohne sie `MODEL_CALL_BUDGET` und kein `proof.completed`. Die Beweissuche behält ihre Aufrufe, `proof.attempt.started` nennt weiter die angeforderten `model_calls`. Ein Fork liest die angeforderten Aufrufe aus diesem Ereignis (`requested_model_calls`) und nicht aus dem Limit, damit er nicht je Generation um 1 wächst. Fehlt das Ereignis, gilt wie bisher das Limit minus 1. `tests/test_run_computations.py`: sechs neue Tests (Vermutungen des Modells als `hypothesis.created`, `CONJECTURED`, `source` `model`; Limit 3 und zwei gezählte Aufrufe bei `model_calls=1`; Modellausfall beendet den Run nicht; Fork und Fork eines Forks mit gleichem Limit; Rückfall von `requested_model_calls` in vier Fällen), ergänzte Prüfungen auf das unveränderte Limit ohne Generator-Aufruf. `server.py`, `api/runs.py` und `docs/README.md` nennen den Modellaufruf. `ruff format`, `ruff check`, `mypy` (345 Dateien) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` 2545 passed, 195 skipped (Datenbank-, Lean-, SymPy-, SMT-, Numerik- und Sandbox-Image nicht gesetzt). Ein früherer Lauf mit demselben Stand scheiterte einmal an `test_otel_spans.py::test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node`, der Wiederholung bestand und dessen Prüfung `end_time > start_time` an der Zeitauflösung der Uhr hängen kann. Der Test mit echten Engines (`test_started_run_with_real_engines`) lief nicht, weil `MATHLAB_TEST_SYMPY_IMAGE`, `MATHLAB_TEST_SMT_IMAGE` und `MATHLAB_TEST_NUMERIC_IMAGE` fehlen, und kein Test lief gegen die Claude-CLI. Grenzen: Fällt der Modellaufruf aus, scheitert die Aufgabe des Generators, und auch die Regelvermutungen entstehen nicht, siehe F-07.24. Das Limit von 100 Aufrufen je Start gilt für die Anforderung, das Limit im Run liegt nach `prepare_run` und dem Generator bis zu 2 darüber. Die Vermutungen des Modells werden wie die der Regeln nicht automatisch weiterverfolgt.
 
 Ein über `POST /runs` gestarteter Run mit Modell lässt den Conjecture Generator zusätzlich Vermutungen vom Modell vorschlagen (`ConjectureAgent` mit Modell, F-07.13). Die Aufrufe gehen über den Model Adapter des Runs und zählen im Budget des Runs. Die Beweissuche behält ihre Aufrufe.
 
-- [ ] Ein Run mit Modell speichert Vermutungen, die das Modell vorgeschlagen hat, als `hypothesis.created` mit Stufe `CONJECTURED`, und der Aufruf ist im Budget des Runs gezählt.
-- [ ] Ein Run mit `proposals_only` oder ohne Engines verhält sich wie bisher.
+- [x] Ein Run mit Modell speichert Vermutungen, die das Modell vorgeschlagen hat, als `hypothesis.created` mit Stufe `CONJECTURED`, und der Aufruf ist im Budget des Runs gezählt.
+- [x] Ein Run mit `proposals_only` oder ohne Engines verhält sich wie bisher.
+
+### F-07.24 Conjecture Generator behält die Regelvermutungen bei Modellausfall
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-07.23
+- Quelle: ARCH §6.1. Angelegt am 2026-12-16 bei F-07.23: Fällt der Modellaufruf des Conjecture Generators aus, scheitert seine ganze Aufgabe, und die Vermutungen aus den Regeln entstehen nicht, obwohl sie ohne Modell entstünden.
+- Bearbeiter: offen · Nachweise: offen
+
+Fällt das Modell aus (`EngineUnavailableError`, Zeitüberschreitung des Aufrufs), speichert der `ConjectureAgent` die Regelvermutungen dennoch und meldet `PARTIAL_SUCCESS` mit dem Ausfall als Grund. Ein anderer Fehler, etwa eine ungültige Aufgabeneingabe, bleibt ein Absturz.
+
+- [ ] Bei ausgefallenem Modell speichert der Generator die Regelvermutungen als `hypothesis.created` und meldet `PARTIAL_SUCCESS`.
+- [ ] Ein Run mit ausgefallenem Modell des Generators läuft weiter, und der Ausfall steht im Ergebnis des Agenten.

@@ -15,7 +15,9 @@
   ``mathlab.target_conjecture``, the Symbolic and the Experimental Agent get one task each next to
   the search (F-07.20), and so do the Conjecture Generator and, with the SMT and the numeric
   engine, the Counterexample Generator (F-07.22). They add evidence, conjectures and open
-  counterexamples only, and their failure does not fail the run.
+  counterexamples only, and their failure does not fail the run. Unless the run is
+  ``proposals_only``, the Conjecture Generator also asks the model once for conjectures; that
+  call counts against the run's model call limit, which is raised by it (F-07.23).
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -84,6 +86,7 @@ from mathlab.core.contracts import (
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     Payload,
+    ProofAttemptStarted,
     ProofStepProposed,
     RunCompleted,
     RunCreated,
@@ -185,6 +188,8 @@ SYMBOLIC_AGENT = "symbolic-agent"
 EXPERIMENTAL_AGENT = "experimental-agent"
 CONJECTURE_AGENT = "conjecture-generator"
 COUNTEREXAMPLE_AGENT = "counterexample-generator"
+MODEL_CALLS_OF_GENERATOR = 1
+"""Model calls of the Conjecture Generator in a run; the run limit rises by this much (F-07.23)."""
 COMPUTATION_TIMEOUT_SECONDS = 120.0
 """Longest time of a computing agent; at most half the run's time, so it never uses it up."""
 DEFAULT_ENDED_RUNS = 1024
@@ -193,6 +198,27 @@ DEFAULT_ENDED_RUNS = 1024
 TargetLookup = Callable[[UUID], ConfirmedStatement | None]
 
 log = logging.getLogger(__name__)
+
+
+def requested_model_calls(limit: int, events: Iterable[EventEnvelope]) -> int:
+    """The ``model_calls`` a run with ``max_model_calls`` of ``limit`` was started with, at least 1.
+
+    The run limit in ``run.created`` lies above the request: ``prepare_run`` adds one call for
+    the check of the last proposal, and the Conjecture Generator one more (F-07.23). The first
+    attempt of the search records the request itself in its budget, so a fork takes it from
+    there and does not drift upwards by one call per generation. Without that event (the run
+    ended before its search began) the limit minus the call of ``prepare_run`` is the best
+    estimate; it may exceed the request by the call of the generator.
+    """
+    for event in events:
+        if event.type != "proof.attempt.started":
+            continue
+        try:
+            started = ProofAttemptStarted.model_validate_json(json.dumps(event.payload))
+        except ValidationError:
+            break
+        return max(started.setup.budget.model_calls, 1)
+    return max(limit - 1, 1)
 
 
 class _Body(BaseModel):
@@ -415,7 +441,8 @@ class RunLauncher:
             Its SMT engine and ``numeric`` together serve the Counterexample Generator (F-07.22).
         numeric: Engine of the Experimental Agent; ``None`` runs without it (F-07.20).
             Without ``symbolic`` and ``numeric`` a run starts without any computing agent, also
-            without the Conjecture Generator, which needs no engine itself (F-07.22).
+            without the Conjecture Generator, which needs no engine itself (F-07.22). With a
+            model the generator also asks it for conjectures (F-07.23).
         knowledge: Verified results of earlier runs; the search agent reuses their lemmas,
             filtered for ``BLIND_REDISCOVERY`` as ADR-0013 requires (F-10.22). ``None`` runs
             without them.
@@ -715,8 +742,7 @@ class RunLauncher:
                 # Only a proposals-only run has no model calls; a fork may ask for some.
                 proposals_only=source.max_model_calls == 0 and request.model_calls is None,
                 model_calls=request.model_calls
-                # prepare_run sets the run limit one call above the requested calls.
-                or max(source.max_model_calls - 1, 1),
+                or requested_model_calls(source.max_model_calls, events),
                 runtime_seconds=request.runtime_seconds or source.max_runtime_seconds,
                 max_tokens=source.max_tokens,
                 max_cost=source.max_cost,
@@ -730,14 +756,22 @@ class RunLauncher:
         )
 
     def _computations(
-        self, title: str, target: ConfirmedStatement, runtime_seconds: float
+        self,
+        title: str,
+        target: ConfirmedStatement,
+        runtime_seconds: float,
+        task: GoldenTask | None,
+        *,
+        ask_model: bool,
     ) -> tuple[dict[str, Agent], list[AgentTask]]:
         """The computing agents with configured engines and one task on ``target`` for each.
 
         The Conjecture Generator works from its rules and needs no engine, but it belongs to the
         same opt-in: with neither engine configured a run keeps its events as before (F-07.22).
-        It runs without a model, because a model call would draw on the run's budget of the
-        search. The Counterexample Generator needs the SMT and the numeric engine.
+        With ``ask_model`` it also asks the model for conjectures, through an adapter of its own
+        so it does not draw on the replies of the search (F-07.23). That is one model call,
+        which ``start`` adds to the run's limit (``MODEL_CALLS_OF_GENERATOR``). The
+        Counterexample Generator needs the SMT and the numeric engine.
         """
         agents: dict[str, Agent] = {}
         tasks: list[AgentTask] = []
@@ -776,9 +810,14 @@ class RunLauncher:
                 self._numeric, store=self._artifacts, timeout_seconds=limit, clock=self._clock
             )
             add(EXPERIMENTAL_AGENT, experimental, "counterexample")
+        generator = (
+            ConjectureAgent(self._model(task), model_name=self._model_name, timeout_seconds=limit)
+            if ask_model
+            else ConjectureAgent(timeout_seconds=limit)
+        )
         add(
             CONJECTURE_AGENT,
-            ConjectureAgent(timeout_seconds=limit),
+            generator,
             "conjectures",
             {"statement_id": str(target.id), "lean_statement": target.lean_code},
         )
@@ -878,10 +917,18 @@ class RunLauncher:
                 knowledge=self._reuse(target),
                 premises=None if self._premises is None else self._premises(),
             )
+        computing, computations = self._computations(
+            title, target, request.runtime_seconds, task, ask_model=not request.proposals_only
+        )
+        # The generator's call counts against the run, so the limit rises by it; otherwise the
+        # run could end on its model call budget while the last proposal of the search is checked.
+        asks_model = CONJECTURE_AGENT in computing and not request.proposals_only
+        generator_calls = MODEL_CALLS_OF_GENERATOR if asks_model else 0
         run = run.model_copy(
             update={
                 "budget": run.budget.model_copy(
                     update={
+                        "max_model_calls": run.budget.max_model_calls + generator_calls,
                         "max_cost": request.max_cost,
                         "max_cpu_seconds": request.max_cpu_seconds,
                         "max_gpu_seconds": request.max_gpu_seconds,
@@ -917,7 +964,6 @@ class RunLauncher:
         self._runs[run.id] = (target, attempt_id)
         if waiter is not None:
             self._waiters[run.id] = waiter
-        computing, computations = self._computations(title, target, request.runtime_seconds)
         orchestrator = Orchestrator(
             run,
             DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)

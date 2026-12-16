@@ -12,6 +12,7 @@ Configuration:
 * ``MATHLAB_SYMPY_IMAGE`` with ``MATHLAB_SMT_IMAGE``, and ``MATHLAB_NUMERIC_IMAGE``: engine images
   of the Symbolic and the Experimental Agent (F-07.20). Without them runs start without the agent.
   The Conjecture Generator joins them, the Counterexample Generator needs both images (F-07.22).
+  In a run with a model the Conjecture Generator asks it once for conjectures (F-07.23).
 * ``MATHLAB_CLAUDE_CLI_VERSION`` and ``MATHLAB_MODEL``: pinned Claude Code CLI and model id of
   the tactic generator (ADR-0003). Without them the server still serves reads and runs that only
   check proposals (F-14.27); starting any other run then answers with an

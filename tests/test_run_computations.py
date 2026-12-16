@@ -7,8 +7,11 @@ The run with real engines needs ``MATHLAB_TEST_SYMPY_IMAGE``, ``MATHLAB_TEST_SMT
 """
 
 import asyncio
+from collections.abc import Callable
+from itertools import cycle
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
@@ -17,6 +20,7 @@ from mathlab.api.runs import (
     COUNTEREXAMPLE_AGENT,
     EXPERIMENTAL_AGENT,
     SYMBOLIC_AGENT,
+    requested_model_calls,
 )
 from mathlab.core.contracts import (
     EngineUnavailableError,
@@ -31,6 +35,7 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.refutation import Conjecture
 from mathlab.simulation import NumericEngine
 from mathlab.target_conjecture import conjecture_from_target
+from mathlab.testing.events import Log, attempt_started, sample_setup
 from test_api_runs import ODD_SUM, REPLIES, StoreWithRunIds
 from test_computation_agents import NUMERIC, SMT, SYMPY, FakeCas, FakeNumeric, FakeSmt
 from test_problem_runs import APPROVAL, Api
@@ -39,6 +44,7 @@ from test_tactic_generator import confirmed
 COMPUTING = {SYMBOLIC_AGENT, EXPERIMENTAL_AGENT}
 GENERATORS = {CONJECTURE_AGENT, COUNTEREXAMPLE_AGENT}
 NO_VIOLATION = {"count": 2000, "violations": 0, "samples": [], "counterexamples": []}
+PROPOSED = "theorem proposed (x : ℝ) (hx : 0 < x) : 0 < x ^ 2"
 
 
 def engines(
@@ -57,7 +63,8 @@ def golden_run(
     store = StoreWithRunIds()
     extra = options.pop("body", {})
     replies = REPLIES.get(task, ["by ring"])
-    with Api(tmp_path, store, model=lambda _: FakeModelAdapter(list(replies)), **options) as api:
+    model = options.pop("model", None) or (lambda _: FakeModelAdapter(list(replies)))
+    with Api(tmp_path, store, model=model, **options) as api:
         started = api.post("/runs", {"golden_task_id": task, **extra}, 202)
         detail = api.wait(started["run_id"])
     return detail, list(store.events), started
@@ -65,6 +72,27 @@ def golden_run(
 
 def of(events: list[Any], type_: str) -> list[Any]:
     return [e for e in events if e.type == type_]
+
+
+def asking(proposal: str, error: Exception | None = None) -> Callable[[Any], FakeModelAdapter]:
+    """Model factory: the generator's prompt gets ``proposal`` or ``error``, the search replies.
+
+    Every adapter has its own replies, so the generator cannot use up those of the search.
+    """
+
+    def factory(task: Any) -> FakeModelAdapter:
+        replies = cycle(REPLIES.get(task.id, ["by ring"]))
+
+        def answer(prompt: str) -> str:
+            if "new conjectures" not in prompt:
+                return next(replies)
+            if error is not None:
+                raise error
+            return proposal
+
+        return FakeModelAdapter(answer)
+
+    return factory
 
 
 def problem_run(tmp_path: Path, lean: str, **options: Any) -> tuple[list[Any], dict[str, Any]]:
@@ -106,6 +134,8 @@ def test_run_starts_as_before(tmp_path: Path, task: str, options: dict[str, Any]
     assert detail["status"] == "COMPLETED"
     assert [e.agent_id for e in of(events, "agent.started")] == ["search", "verification-agent"]
     assert not (COMPUTING | GENERATORS) & {e.agent_id for e in events}
+    # No generator, no call of its own: the limit stays the requested 4 calls plus one.
+    assert detail["created"]["max_model_calls"] == 5
 
 
 @pytest.mark.parametrize(
@@ -195,6 +225,8 @@ def test_conjecture_generator_stores_rule_based_conjectures_without_a_model(
     events, started = problem_run(
         tmp_path, "theorem own (x : ℝ) (hx : 0 < x) : 0 ≤ x ^ 2", **engines()
     )
+    assert [e.payload["max_model_calls"] for e in of(events, "run.created")] == [0]
+    assert not [e for e in events if e.type == "budget.updated"]
     reported = {e.agent_id: e.payload["message"] for e in of(events, "agent.result.reported")}
     assert reported[CONJECTURE_AGENT]["status"] == "SUCCESS"
     stored = [e for e in of(events, "hypothesis.created") if e.agent_id == CONJECTURE_AGENT]
@@ -209,6 +241,99 @@ def test_conjecture_generator_stores_rule_based_conjectures_without_a_model(
     assert not of(events, "proof.step.verified")
     assert reported[COUNTEREXAMPLE_AGENT]["status"] == "PARTIAL_SUCCESS"
     assert not of(events, "counterexample.found")
+
+
+def test_run_with_a_model_stores_the_conjectures_the_model_proposes(tmp_path: Path) -> None:
+    detail, events, started = golden_run(tmp_path, "g01", model=asking(PROPOSED), **engines())
+    assert detail["status"] == "COMPLETED"
+    stored = [e for e in of(events, "hypothesis.created") if e.agent_id == CONJECTURE_AGENT]
+    [proposed] = [e for e in stored if e.payload["findings"]["source"] == "model"]
+    assert proposed.payload["epistemic_level"] == "CONJECTURED"
+    assert proposed.payload["findings"]["model_version"] == "replay"
+    assert proposed.payload["findings"]["derived_from"] == started["statement_id"]
+    assert proposed.payload["findings"]["claim"] == "0 < x ** 2"
+    reported = {e.agent_id: e.payload["message"] for e in of(events, "agent.result.reported")}
+    assert reported[CONJECTURE_AGENT]["status"] == "SUCCESS"
+    assert reported[CONJECTURE_AGENT]["verification"] == {}
+    # The search keeps its replies; the model's guess verifies nothing.
+    assert len(of(events, "proof.step.verified")) == 1
+    assert of(events, "proof.completed")
+
+
+def test_generator_call_counts_in_the_run_budget_and_costs_the_search_no_call(
+    tmp_path: Path,
+) -> None:
+    body = {"model_calls": 1}
+    detail, events, _ = golden_run(tmp_path, "g01", model=asking(PROPOSED), body=body, **engines())
+    assert detail["status"] == "COMPLETED"
+    # prepare_run adds a call for checking the last proposal, the generator one more.
+    assert detail["created"]["max_model_calls"] == 3
+    assert detail["metrics"]["model_calls_used"] == 2
+    assert detail["remaining"]["model_calls"] == 1
+    [attempt] = of(events, "proof.attempt.started")
+    assert attempt.payload["setup"]["budget"]["model_calls"] == 1
+    assert of(events, "proof.completed")
+    [completed] = of(events, "run.completed")
+    assert completed.payload["stop_reason"] == "ALL_TASKS_DONE"
+
+
+def test_unavailable_model_does_not_fail_the_run(tmp_path: Path) -> None:
+    model = asking(PROPOSED, EngineUnavailableError("model down"))
+    detail, events, _ = golden_run(tmp_path, "g01", model=model, **engines())
+    assert detail["status"] == "COMPLETED"
+    failed = [e for e in of(events, "agent.status.changed") if e.payload["status"] == "FAILED"]
+    assert {e.agent_id for e in failed} == {CONJECTURE_AGENT}
+    assert "model down" in failed[0].payload["reason"]
+    assert of(events, "proof.completed")
+
+
+def test_fork_keeps_the_requested_model_calls_and_does_not_grow_by_the_generators_call(
+    tmp_path: Path,
+) -> None:
+    store = StoreWithRunIds()
+    with Api(tmp_path, store, model=asking(PROPOSED), **engines()) as api:
+        run_ids = [api.post("/runs", {"golden_task_id": "g01", "model_calls": 3}, 202)["run_id"]]
+        api.wait(run_ids[0])
+        for _ in range(2):  # a fork of a fork must not drift either
+            forked = api.post(f"/runs/{run_ids[-1]}/fork", {}, 202)
+            api.wait(forked["run_id"])
+            run_ids.append(forked["run_id"])
+        limits = [api.detail(run_id)["created"]["max_model_calls"] for run_id in run_ids]
+    # 3 calls of the search, 1 for its last proposal (prepare_run) and 1 of the generator.
+    assert limits == [5, 5, 5]
+
+
+def attempt_budget(calls: int) -> dict[str, Any]:
+    setup = {
+        **sample_setup(),
+        "budget": {"model_calls": calls, "tokens": None, "runtime_seconds": 9},
+    }
+    return attempt_started(uuid4(), setup=setup)
+
+
+def test_requested_model_calls_come_from_the_attempt_and_not_from_the_run_limit() -> None:
+    log = Log()
+    log.add("proof.attempt.started", attempt_budget(5))
+    assert requested_model_calls(7, log.events) == 5
+
+
+@pytest.mark.parametrize(
+    ("limit", "payload", "expected"),
+    [
+        (7, None, 6),  # the run ended before its search began: the limit less prepare_run's call
+        (7, {"attempt_id": "not-an-attempt"}, 6),
+        (0, None, 1),
+        (3, attempt_budget(0), 1),
+    ],
+    ids=["no attempt", "unreadable attempt", "no limit", "no calls requested"],
+)
+def test_requested_model_calls_fall_back_to_the_run_limit(
+    limit: int, payload: dict[str, Any] | None, expected: int
+) -> None:
+    log = Log()
+    if payload is not None:
+        log.add("proof.attempt.started", payload)
+    assert requested_model_calls(limit, log.events) == expected
 
 
 @pytest.mark.skipif(not (SYMPY and SMT and NUMERIC), reason="engine images not set")
