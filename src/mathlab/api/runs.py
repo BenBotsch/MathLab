@@ -770,7 +770,8 @@ class RunLauncher:
         same opt-in: with neither engine configured a run keeps its events as before (F-07.22).
         With ``ask_model`` it also asks the model for conjectures, through an adapter of its own
         so it does not draw on the replies of the search (F-07.23). That is one model call,
-        which ``start`` adds to the run's limit (``MODEL_CALLS_OF_GENERATOR``). The
+        which ``start`` adds to the run's limit (``MODEL_CALLS_OF_GENERATOR``). If that call
+        fails the generator keeps its rule conjectures and the run goes on (F-07.24). The
         Counterexample Generator needs the SMT and the numeric engine.
         """
         agents: dict[str, Agent] = {}

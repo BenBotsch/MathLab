@@ -81,7 +81,7 @@ def asking(proposal: str, error: Exception | None = None) -> Callable[[Any], Fak
     """
 
     def factory(task: Any) -> FakeModelAdapter:
-        replies = cycle(REPLIES.get(task.id, ["by ring"]))
+        replies = cycle(REPLIES.get("" if task is None else task.id, ["by ring"]))
 
         def answer(prompt: str) -> str:
             if "new conjectures" not in prompt:
@@ -277,14 +277,26 @@ def test_generator_call_counts_in_the_run_budget_and_costs_the_search_no_call(
     assert completed.payload["stop_reason"] == "ALL_TASKS_DONE"
 
 
-def test_unavailable_model_does_not_fail_the_run(tmp_path: Path) -> None:
+def test_unavailable_model_leaves_the_rule_conjectures_and_the_run(tmp_path: Path) -> None:
+    # The seed of the test is a statement with a hypothesis, so the rules have conjectures.
     model = asking(PROPOSED, EngineUnavailableError("model down"))
-    detail, events, _ = golden_run(tmp_path, "g01", model=model, **engines())
+    lean = "theorem own (x : ℝ) (hx : 0 < x) : 0 ≤ x ^ 2"
+    store = StoreWithRunIds()
+    with Api(tmp_path, store, model=model, **engines()) as api:
+        problem = api.imported(content=lean)
+        api.review(problem, APPROVAL)
+        started = api.post("/runs", {"problem_id": problem, "model_calls": 1}, 202)
+        detail = api.wait(started["run_id"])
+    events = list(store.events)
     assert detail["status"] == "COMPLETED"
-    failed = [e for e in of(events, "agent.status.changed") if e.payload["status"] == "FAILED"]
-    assert {e.agent_id for e in failed} == {CONJECTURE_AGENT}
-    assert "model down" in failed[0].payload["reason"]
-    assert of(events, "proof.completed")
+    assert detail["created"]["max_model_calls"] == 3
+    assert not [e for e in of(events, "agent.status.changed") if e.payload["status"] == "FAILED"]
+    stored = [e for e in of(events, "hypothesis.created") if e.agent_id == CONJECTURE_AGENT]
+    assert {e.payload["findings"]["source"] for e in stored} == {"rule"}
+    assert len(stored) == 3
+    reported = {e.agent_id: e.payload["message"] for e in of(events, "agent.result.reported")}
+    assert reported[CONJECTURE_AGENT]["status"] == "PARTIAL_SUCCESS"
+    assert "EngineUnavailableError" in reported[CONJECTURE_AGENT]["recommended_next_action"]
 
 
 def test_fork_keeps_the_requested_model_calls_and_does_not_grow_by_the_generators_call(

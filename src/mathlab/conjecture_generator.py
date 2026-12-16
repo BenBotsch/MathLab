@@ -27,10 +27,13 @@ the model's text itself never reaches an event, because a model reply is untrust
 the seed may come from an imported problem.
 
 Model proposals come first and the rules fill what remains of ``limit``. Without a model the
-agent uses the rules alone.
+agent uses the rules alone. So does it when the model call fails (unavailable, timeout or engine
+failure): the rule conjectures are stored, the result is ``PARTIAL_SUCCESS`` and names the failure
+(F-07.24). A cancellation still ends the task.
 """
 
 import asyncio
+import logging
 import re
 from collections.abc import Iterable, Iterator, Mapping
 from uuid import UUID, uuid4
@@ -38,14 +41,16 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
-from mathlab.core.contracts import RequestContext
+from mathlab.core.contracts import EngineCancelledError, EngineError, RequestContext
 from mathlab.core.event_types import HypothesisCreated
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.refutation import Conjecture, RefutationError, special_cases, split_relation
 from mathlab.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
-from mathlab.untrusted import ExternalKind, as_data, with_data_rule
+from mathlab.untrusted import ExternalKind, as_data, one_line, with_data_rule
+
+log = logging.getLogger(__name__)
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "conjecture-v1"
@@ -194,11 +199,13 @@ class ConjectureAgent:
     async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
         """Store up to ``limit`` conjectures near the seed.
 
-        The result is a ``FAILURE`` only if the seed is outside the fragment and no model is set;
-        without any surviving proposal it is ``PARTIAL_SUCCESS``.
+        The result is a ``FAILURE`` only if the seed is outside the fragment and no model is set
+        or its call failed; without any surviving proposal, or after a failed model call, it is
+        ``PARTIAL_SUCCESS``.
 
         Raises:
             pydantic.ValidationError: If the task input is not valid.
+            EngineCancelledError: If the model call was cancelled.
         """
         data = ConjectureInput.model_validate(task.input)
         seed = conjecture_from_lean(data.lean_statement, data.statement_id)
@@ -210,15 +217,35 @@ class ConjectureAgent:
             )
         seen = {_key(seed)} if seed is not None else set()
         found: list[_Found] = []
+        failure: str | None = None
         if self._model is not None and self._config is not None:
             await ctx.checkpoint()
-            call = await self._ask(self._model, self._config, data, task, ctx)
-            origin = {"source": "model", "model_version": call.model_version}
-            statements = parse_statements(call.text)
-            found += await _admit(
-                ((conjecture_from_lean(s, uuid4()), origin) for s in statements),
-                seen,
-                data.limit,
+            try:
+                call = await self._ask(self._model, self._config, data, task, ctx)
+            except EngineCancelledError:
+                raise
+            except EngineError as error:
+                # An unavailable, hanging or failing model must not cost the rule conjectures.
+                failure = type(error).__name__
+                log.warning(
+                    "conjecture generator: the model call failed (%s): %s",
+                    failure,
+                    one_line(str(error), 200),
+                )
+            else:
+                origin = {"source": "model", "model_version": call.model_version}
+                statements = parse_statements(call.text)
+                found += await _admit(
+                    ((conjecture_from_lean(s, uuid4()), origin) for s in statements),
+                    seen,
+                    data.limit,
+                )
+        if seed is None and failure is not None:
+            return _result(
+                task,
+                AgentResultStatus.FAILURE,
+                action=f"the model call failed ({failure}) and the statement is outside the "
+                "supported fragment",
             )
         if seed is not None and len(found) < data.limit:
             found += await _admit(
@@ -243,13 +270,20 @@ class ConjectureAgent:
                 ),
                 proof_node_id=data.proof_node_id,
             )
+        action = (
+            "test the conjectures numerically and search for counterexamples"
+            if found
+            else "no new conjecture survived the checks"
+        )
+        if failure is not None:
+            action += f"; the model call failed ({failure}), so only rule conjectures were tried"
         return _result(
             task,
-            AgentResultStatus.SUCCESS if found else AgentResultStatus.PARTIAL_SUCCESS,
+            AgentResultStatus.SUCCESS
+            if found and failure is None
+            else AgentResultStatus.PARTIAL_SUCCESS,
             evidence=[c.statement_id for c, _ in found],
-            action="test the conjectures numerically and search for counterexamples"
-            if found
-            else "no new conjecture survived the checks",
+            action=action,
         )
 
     async def _ask(

@@ -16,7 +16,15 @@ from mathlab.conjecture_generator import (
     parse_statements,
     rule_candidates,
 )
-from mathlab.core.contracts import RequestContext
+from mathlab.core.contracts import (
+    EngineCancelledError,
+    EngineError,
+    EngineFailureError,
+    EngineTimeoutError,
+    EngineUnavailableError,
+    FailureCode,
+    RequestContext,
+)
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentTask
 from mathlab.permissions import (
@@ -236,6 +244,66 @@ def test_the_model_can_start_from_a_statement_outside_the_fragment() -> None:
     [created] = sink.of("hypothesis.created")
     assert created["findings"]["source"] == "model"
     assert result(sink)["status"] == "SUCCESS"
+
+
+OUTAGES = [
+    EngineUnavailableError("claude not found"),
+    EngineTimeoutError("timeout after 300s"),
+    EngineFailureError("rate limit", FailureCode.RESOURCE_EXHAUSTION),
+]
+
+
+def failing(error: Exception) -> ConjectureAgent:
+    return ConjectureAgent(FakeModelAdapter(["unused"], fail_with=error), model_name=MODEL)
+
+
+@pytest.mark.parametrize("error", OUTAGES, ids=lambda e: type(e).__name__)
+def test_a_failing_model_call_keeps_the_rule_conjectures(error: EngineError) -> None:
+    sink = execute(failing(error), limit=10)
+    created = sink.of("hypothesis.created")
+    assert created
+    assert {p["findings"]["source"] for p in created} == {"rule"}
+    assert {p["epistemic_level"] for p in created} == {"CONJECTURED"}
+    # The same conjectures as without a model.
+    plain = execute(ConjectureAgent(), limit=10).of("hypothesis.created")
+    assert [p["statement"] for p in created] == [p["statement"] for p in plain]
+    reported = result(sink)
+    assert reported["status"] == "PARTIAL_SUCCESS"
+    assert type(error).__name__ in reported["recommended_next_action"]
+    assert len(reported["evidence_ids"]) == len(created)
+    assert ("a", "FAILED") not in sink.statuses()
+
+
+def test_a_failing_model_call_without_a_rule_conjecture_is_still_partial() -> None:
+    sink = execute(failing(OUTAGES[0]), lean="theorem seed (x : ℝ) : x = x")
+    assert not sink.of("hypothesis.created")
+    assert result(sink)["status"] == "PARTIAL_SUCCESS"
+
+
+def test_a_failing_model_call_outside_the_fragment_is_a_failure() -> None:
+    sink = execute(failing(OUTAGES[0]), lean="theorem t (n : ℕ) : n + 0 = n")
+    assert not sink.of("hypothesis.created")
+    reported = result(sink)
+    assert reported["status"] == "FAILURE"
+    assert "EngineUnavailableError" in reported["recommended_next_action"]
+
+
+def test_the_text_of_a_model_failure_reaches_neither_result_nor_events() -> None:
+    secret = "sk-secret-0123456789"
+    sink = execute(failing(EngineUnavailableError(f"cannot call with {secret}")))
+    assert secret not in repr(result(sink))
+    assert secret not in repr(sink.of("hypothesis.created"))
+
+
+@pytest.mark.parametrize(
+    "error",
+    [EngineCancelledError("cancelled"), RuntimeError("bug")],
+    ids=lambda e: type(e).__name__,
+)
+def test_a_cancellation_or_a_bug_still_ends_the_task(error: Exception) -> None:
+    sink = execute(failing(error))
+    assert not sink.of("hypothesis.created")
+    assert not sink.of("agent.result.reported")
 
 
 def test_the_model_text_never_reaches_an_event() -> None:
