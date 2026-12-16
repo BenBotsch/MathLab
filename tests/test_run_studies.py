@@ -1,14 +1,17 @@
 # ruff: noqa: RUF001  (Lean notation)
 
-"""Parameter studies and calculations asked for in ``POST /runs`` (F-07.21)."""
+"""Studies and calculations asked for in ``POST /runs`` (F-07.21), by MCP and CLI too (F-07.25)."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast, get_args
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
+from mathlab import mcp_server
+from mathlab.api import create_app
 from mathlab.api.runs import (
     CONJECTURE_AGENT,
     COUNTEREXAMPLE_AGENT,
@@ -26,6 +29,7 @@ from mathlab.api.studies import (
     Study,
     task_input,
 )
+from mathlab.cli import Client
 from mathlab.core.contracts import (
     EngineUnavailableError,
     RequestContext,
@@ -36,8 +40,10 @@ from mathlab.engines.sympy_engine import OPERATIONS
 from mathlab.experimental_agent import SweepInput
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.symbolic_agent import CalculationInput
-from test_api_runs import ODD_SUM, StoreWithRunIds
+from test_api_runs import ODD_SUM, StoreWithRunIds, system
+from test_cli import call, serve
 from test_computation_agents import FakeNumeric
+from test_mcp_server import Session
 from test_problem_runs import Api
 from test_run_computations import COMPUTING, NO_VIOLATION, engines, golden_run, of
 from test_tactic_generator import confirmed
@@ -256,3 +262,139 @@ def test_the_studies_do_not_change_the_model_calls_of_the_run(tmp_path: Path) ->
     detail, _ = start(tmp_path, "g01", STUDIES, **engines(numeric=Studying()))
     # The search keeps its 4 calls, the check one more and the Conjecture Generator one.
     assert detail["created"]["max_model_calls"] == 6
+
+
+# --- MCP and CLI (F-07.25) -----------------------------------------------------------------
+
+
+@pytest.fixture
+def url(tmp_path: Path) -> Iterator[str]:
+    """A server without engine images."""
+    _, bus, runs, commands, backend = system(tmp_path)
+    yield from serve(create_app(backend, bus, commands, runs))
+
+
+@pytest.fixture
+def engine_url(tmp_path: Path) -> Iterator[str]:
+    """A server with the symbolic and the numeric engine, so a run can carry out studies."""
+    _, bus, runs, commands, backend = system(tmp_path, **engines(numeric=Studying()))
+    yield from serve(create_app(backend, bus, commands, runs))
+
+
+BAD_STUDY = {**CALCULATION, "expression": "__x__"}
+
+
+def no_runs(url: str) -> bool:
+    return not Client(url).get("/runs")["runs"]
+
+
+def test_the_schema_of_start_run_describes_the_studies_of_the_api() -> None:
+    tool = next(t for t in mcp_server.TOOLS if t["name"] == "start_run")
+    studies = tool["inputSchema"]["properties"]["studies"]
+    api = StartRunRequest.model_json_schema()["properties"]["studies"]
+    assert studies["maxItems"] == api["maxItems"] == MAX_STUDIES
+    shapes = {s["properties"]["study"]["const"]: s for s in studies["items"]["oneOf"]}
+    models = (RootCountStudy, SignChangeStudy, CalculationStudy)
+    assert set(shapes) == {m.model_json_schema()["properties"]["study"]["const"] for m in models}
+    for model in models:
+        schema = model.model_json_schema()
+        shape = shapes[schema["properties"]["study"]["const"]]
+        assert set(shape["properties"]) == set(schema["properties"])
+        assert set(shape["required"]) == set(schema["required"])
+        assert shape["additionalProperties"] is False
+    operations = shapes["calculation"]["properties"]["operations"]["items"]["enum"]
+    assert operations == list(get_args(Operation))
+
+
+@pytest.mark.parametrize("studies", [[SIGN, CALCULATION], [CUBIC]], ids=["two", "sweep"])
+def test_claude_code_starts_a_run_with_studies(
+    engine_url: str, studies: list[dict[str, Any]]
+) -> None:
+    mcp = Session(engine_url)
+    started = mcp.tool("start_run", golden_task_id=ODD_SUM, studies=studies)
+    types = [e["type"] for e in mcp.finished(started["run_id"])]
+    calculations = sum(s["study"] == "calculation" for s in studies)
+    assert types.count("symbolic.calculation.completed") == calculations
+    assert types.count("hypothesis.created") == len(studies) - calculations
+
+
+@pytest.mark.parametrize("studies", ["x", [1], [[SIGN]]], ids=["text", "number", "list"])
+def test_mcp_refuses_studies_of_the_wrong_type(url: str, studies: Any) -> None:
+    params = {"name": "start_run", "arguments": {"golden_task_id": ODD_SUM, "studies": studies}}
+    answer = Session(url).send("tools/call", params)
+    assert answer["error"]["code"] == mcp_server.INVALID_PARAMS
+    assert no_runs(url)
+
+
+def test_the_server_refuses_a_bad_study_and_starts_no_run(engine_url: str) -> None:
+    arguments = {"golden_task_id": ODD_SUM, "studies": [BAD_STUDY]}
+    answer = Session(engine_url).send("tools/call", {"name": "start_run", "arguments": arguments})
+    result = answer["result"]
+    assert result["isError"] is True
+    assert json.loads(result["content"][0]["text"])["status"] == 422
+    assert no_runs(engine_url)
+
+
+def test_a_server_without_the_engine_refuses_the_study(url: str) -> None:
+    arguments = {"golden_task_id": ODD_SUM, "studies": [CALCULATION]}
+    answer = Session(url).send("tools/call", {"name": "start_run", "arguments": arguments})
+    result = answer["result"]
+    assert result["isError"] is True
+    assert json.loads(result["content"][0]["text"])["status"] == 503
+    assert no_runs(url)
+
+
+@pytest.mark.parametrize("via", ["json", "file"])
+def test_cli_starts_a_run_with_studies(engine_url: str, tmp_path: Path, via: str) -> None:
+    def argument(study: dict[str, Any]) -> str:
+        if via == "json":
+            return json.dumps(study)
+        path = tmp_path / f"{study['study']}.json"
+        path.write_text(json.dumps(study), encoding="utf-8")
+        return f"@{path}"
+
+    code, text = call(
+        engine_url,
+        "--json",
+        "runs",
+        "start",
+        ODD_SUM,
+        "--study",
+        argument(SIGN),
+        "--study",
+        argument(CALCULATION),
+    )
+    assert code == 0, text
+    types = [e["type"] for e in Session(engine_url).finished(json.loads(text)["run_id"])]
+    assert types.count("symbolic.calculation.completed") == 1
+    assert types.count("hypothesis.created") == 1
+
+
+@pytest.mark.parametrize("study", ["{not json", "[1, 2]", "42", "@missing.json"])
+def test_cli_refuses_a_study_it_cannot_read(
+    url: str, study: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    study = study.replace("@", f"@{tmp_path}/")
+    with pytest.raises(SystemExit) as refused:
+        call(url, "runs", "start", ODD_SUM, "--study", study)
+    assert refused.value.code == 2
+    assert "--study" in capsys.readouterr().err
+    assert no_runs(url)
+
+
+@pytest.mark.parametrize(
+    ("study", "error", "server"),
+    [(BAD_STUDY, "VALIDATION_ERROR", "engine_url"), (CALCULATION, "UNAVAILABLE", "url")],
+)
+def test_cli_prints_the_refusal_of_the_server(
+    study: dict[str, Any],
+    error: str,
+    server: str,
+    request: pytest.FixtureRequest,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    address = request.getfixturevalue(server)
+    code, _ = call(address, "runs", "start", ODD_SUM, "--study", json.dumps(study))
+    assert code == 1
+    assert f"error: {error}" in capsys.readouterr().err
+    assert no_runs(address)

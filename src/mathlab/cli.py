@@ -4,7 +4,8 @@ The CLI is a client of the same API as the UI and holds no state of its own: eve
 request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
 pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), imports
 papers, datasets and simulation models as sources and problems from the sections of a paper
-(F-14.28), shows the result and downloads artifacts, and runs the golden suite. ``--json`` prints
+(F-14.28), shows the result and downloads artifacts, and runs the golden suite. ``runs start`` can
+ask the run for parameter studies and calculations with ``--study`` (F-07.25). ``--json`` prints
 the server's answers unchanged for scripts. Titles, origins and headings come from imported
 documents; the server reduces each to one plain line, and the CLI prints them as text only.
 
@@ -243,6 +244,17 @@ def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str]
     return 0
 
 
+def _study(text: str) -> dict[str, Any]:
+    """A study given as JSON text, or as ``@file`` holding it; the server checks its content."""
+    try:
+        study = json.loads(Path(text[1:]).read_text(encoding="utf-8") if text[:1] == "@" else text)
+    except (OSError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(f"not a readable JSON study: {exc}") from None
+    if not isinstance(study, dict):
+        raise argparse.ArgumentTypeError("a study is a JSON object")
+    return study
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mathlab", description=__doc__.split("\n")[0])
     parser.add_argument("--url", help=f"API base URL (default: ${API_URL_ENV} or {DEFAULT_URL})")
@@ -266,6 +278,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     start.add_argument("--model-calls", type=int, default=4)
     start.add_argument("--runtime-seconds", type=int, default=300)
+    start.add_argument(
+        "--study",
+        action="append",
+        type=_study,
+        dest="studies",
+        metavar="JSON|@FILE",
+        help="parameter study or calculation the run carries out, as a JSON object or '@file' "
+        "holding it; repeatable. The server checks it and needs the engine images",
+    )
     start.add_argument("--watch", action="store_true", help="follow the run until it ends")
     for name, text in (
         ("show", "show the run detail"),
@@ -374,6 +395,8 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
             "runtime_seconds": args.runtime_seconds,
             "proposals_only": args.proposals_only,
         }
+        if args.studies:
+            request["studies"] = args.studies
         if args.problem is not None:
             request["problem_id"] = args.problem
         else:

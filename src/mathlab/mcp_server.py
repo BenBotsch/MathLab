@@ -6,7 +6,9 @@ notifications. Like the CLI it is only a client of the HTTP API (``MATHLAB_API_U
 no state; the server decides.
 
 Claude Code is an agent without special rights. The tools start runs, read their detail and
-events, propose a proof and import a problem (F-07.18). A proposal carries only the proof text;
+events, propose a proof and import a problem (F-07.18). A run can carry out parameter studies and
+calculations, which ``start_run`` takes as ``studies`` (F-07.25); the tool describes their shape,
+and the server checks their content and limits. A proposal carries only the proof text;
 the server records it with provenance ``claude-code`` and its verification backend decides. An
 import records ``problem.created`` with the same provenance and confirms no target statement.
 Papers, datasets and simulation models are imported as sources (F-14.28): ``import_source``
@@ -55,6 +57,63 @@ def _schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
     }
 
 
+_FORMULA = {
+    "type": "string",
+    "description": "Formula text with names, numbers and + - * / ^ ( ) . , only.",
+}
+_NUMBER = {"type": "number", "description": "Finite; low is smaller than high."}
+_STUDIES: dict[str, Any] = {
+    "type": "array",
+    "maxItems": 8,
+    "description": (
+        "Studies the run carries out next to its search, as evidence about its own target. They "
+        "need the engine images on the server, which refuses the start otherwise. One of "
+        "root_count (real roots of a polynomial while a parameter runs from low to high), "
+        "sign_changes (sign changes of an expression while a variable runs from low to high) and "
+        "calculation (CAS operations on an expression)."
+    ),
+    "items": {
+        "type": "object",
+        "oneOf": [
+            _schema(
+                {
+                    "study": {"const": "root_count"},
+                    "polynomial": _FORMULA,
+                    "coefficients": {
+                        "type": "array",
+                        "items": _FORMULA,
+                        "description": "From the highest power down; may depend on the parameter.",
+                    },
+                    "parameter": {"type": "string"},
+                    "low": _NUMBER,
+                    "high": _NUMBER,
+                },
+                ["study", "polynomial", "coefficients", "parameter", "low", "high"],
+            ),
+            _schema(
+                {
+                    "study": {"const": "sign_changes"},
+                    "expression": _FORMULA,
+                    "variable": {"type": "string"},
+                    "low": _NUMBER,
+                    "high": _NUMBER,
+                },
+                ["study", "expression", "variable", "low", "high"],
+            ),
+            _schema(
+                {
+                    "study": {"const": "calculation"},
+                    "expression": _FORMULA,
+                    "operations": {
+                        "type": "array",
+                        "items": {"enum": ["simplify", "expand", "factor", "solve", "evaluate"]},
+                    },
+                },
+                ["study", "expression", "operations"],
+            ),
+        ],
+    },
+}
 _RUN_ID = {"type": "string", "format": "uuid", "description": "Run id from start_run."}
 _SOURCE_ID = {"type": "string", "format": "uuid", "description": "Source id from import_source."}
 
@@ -65,7 +124,8 @@ TOOLS: list[dict[str, Any]] = [
             "Start a run and return its run_id. Give exactly one of golden_task_id and "
             "problem_id. An imported LEAN problem is refused until a person has confirmed its "
             "statement. With proposals_only the server asks no model; the run waits for "
-            "propose_proof until a proof is verified or runtime_seconds are over."
+            "propose_proof until a proof is verified or runtime_seconds are over. With studies the "
+            "run also carries out parameter studies and calculations."
         ),
         "inputSchema": _schema(
             {
@@ -78,6 +138,7 @@ TOOLS: list[dict[str, Any]] = [
                 "proposals_only": {"type": "boolean"},
                 "model_calls": {"type": "integer", "minimum": 1, "maximum": 100},
                 "runtime_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+                "studies": _STUDIES,
             },
             [],
         ),
@@ -166,7 +227,13 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 _BY_NAME = {tool["name"]: tool for tool in TOOLS}
-_TYPES: dict[str, type] = {"string": str, "integer": int, "boolean": bool}
+_TYPES: dict[str, type] = {
+    "string": str,
+    "integer": int,
+    "boolean": bool,
+    "array": list,
+    "object": dict,
+}
 
 
 class InvalidParamsError(Exception):
@@ -188,6 +255,9 @@ def _check(name: str, arguments: Any) -> dict[str, Any]:
         expected = schema["properties"][key]["type"]
         if type(value) is not _TYPES[expected]:
             raise InvalidParamsError(f"{key} must be a {expected}")
+        item = schema["properties"][key].get("items", {}).get("type")
+        if item is not None and any(type(entry) is not _TYPES[item] for entry in arguments[key]):
+            raise InvalidParamsError(f"every entry of {key} must be a {item}")
     for key in {"run_id", "problem_id", "source_id"} & set(arguments):
         try:
             arguments = {**arguments, key: str(UUID(arguments[key]))}
