@@ -23,6 +23,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
+| [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |
 | [../benchmarks/](../benchmarks/) | Golden List, miniF2F, ProofNet, PutnamBench und Retrieval-Datensatz, siehe [Benchmarks](#benchmarks) |
 
 ## Entwicklung

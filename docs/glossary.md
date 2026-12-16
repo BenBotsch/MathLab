@@ -77,6 +77,9 @@ Quelle: ARCH §11.2. Eine Kante ist entweder formal verifiziert oder abgeleitet,
 | Kontext | `open`-Zeilen, Optionen und Definitionen vor der Zielaussage. Er gehört zur Aussage und damit zum Ziel-Hash (F-04.20). |
 | Semantische Stufe | Teil des Retrievals, der Aussagen über Embeddings vergleicht. Ihre Treffer belegen nur Ähnlichkeit (F-10.19, ADR-0012). |
 | Replay Buffer | Versionierter Datensatz aus markierten Versuchen für spätere Trainingsläufe, siehe [replay-buffer.md](reference/replay-buffer.md) (F-12.07). |
+| Studie | Auftrag eines Clients an einen Run, eine Parameterstudie oder Berechnung auszuführen. Sie ist an das bestätigte Ziel des Runs gebunden und liefert Evidenz, siehe [agents.md](reference/agents.md#studien) (F-07.21). |
+| Forschungsworkflow | Folge von Schritten, die `CONJECTURE_RESEARCH` und `MATHEMATICAL_EXPLORATION` auf einer Vermutung ausführen und als Stufenwechsel im Eventlog festhalten, siehe [agents.md](reference/agents.md#forschungsworkflows) (F-25.07). |
+| Forschungsplan | Vorschlag des Research Agent mit Hypothesen, Teilfragen, Risiken und Budget als `research.plan.created`. Er ändert keine Stufe, siehe [agents.md](reference/agents.md#forschungsplan) (F-07.12). |
 | Problemfamilie | Aufgaben, die über Problem, Ziel-Hash, Struktur oder erfasste Varianten zusammenhängen. Sie liegt immer ganz im Training oder ganz im Test (F-11.08). |
 | SFT | Supervised Fine-Tuning, überwachtes Training auf formal bewiesenen Versuchen (ARCH §10.4). |
 | ARCH, UI | Kurzbezeichnung der beiden Konzeptdokumente in `docs/research/`. `ARCH §9.3` verweist auf Abschnitt 9.3 des Architekturkonzepts. |
