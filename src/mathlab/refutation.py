@@ -272,11 +272,21 @@ class _Relation:
         return f"{to_lean(left)} {_LEAN_RELATION[op]} {to_lean(right)}"
 
 
-def _relation(text: str) -> _Relation:
+def split_relation(text: str) -> tuple[str, str, str]:
+    """The left side, the operator and the right side of a relation.
+
+    Raises:
+        RefutationError: If ``text`` is no relation.
+    """
     match = _RELATION.match(text.strip())
     if match is None:
         raise RefutationError(f"not a relation: {text!r}")
     left, op, right = match.groups()
+    return left, op, right
+
+
+def _relation(text: str) -> _Relation:
+    left, op, right = split_relation(text)
     return _Relation(text.strip(), _Parser(left).parse(), op, _Parser(right).parse())
 
 
@@ -776,6 +786,7 @@ __all__ = [
     "smt_cases",
     "smt_script",
     "special_cases",
+    "split_relation",
     "verify_counterexample",
     "witness_proof",
 ]

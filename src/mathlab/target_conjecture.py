@@ -4,8 +4,9 @@
 
 The Symbolic and the Experimental Agent work on a ``Conjecture``: variables over ``ℝ``, ``ℚ`` or
 ``ℤ`` and relations over ``+ - * / ^``. ``conjecture_from_target`` reads a confirmed target as
-such a conjecture, or returns ``None``. It never approximates, because evidence about another
-statement than the target would mislead:
+such a conjecture, or returns ``None``; ``conjecture_from_lean`` does the same for any Lean
+statement, e.g. an intermediate lemma or a model's proposal (F-07.13). It never approximates,
+because evidence about another statement than the target would mislead:
 
 * ``ℕ`` is refused, since ``-`` is cut off at 0 and ``/`` rounds there.
 * A relation without a variable is refused, since Lean reads its numerals as ``ℕ``.
@@ -16,6 +17,7 @@ on the server are refused as well.
 """
 
 from typing import Any
+from uuid import UUID
 
 from mathlab.canonical import Quantifier, parse_lean
 from mathlab.core.target import ConfirmedStatement
@@ -57,7 +59,14 @@ def _weight(node: Any) -> int:
 
 def conjecture_from_target(target: ConfirmedStatement) -> Conjecture | None:
     """The conjecture ``target`` states; ``None`` if it is outside the supported fragment."""
-    code = target.lean_code
+    return conjecture_from_lean(target.lean_code, target.id)
+
+
+def conjecture_from_lean(code: str, statement_id: UUID) -> Conjecture | None:
+    """The conjecture the Lean statement ``code`` states; ``None`` outside the fragment.
+
+    ``statement_id`` becomes the id of the conjecture; nothing about ``code`` is trusted.
+    """
     if len(code) > MAX_CHARACTERS or any(token in code for token in _FOREIGN):
         return None
     try:
@@ -74,7 +83,7 @@ def conjecture_from_target(target: ConfirmedStatement) -> Conjecture | None:
         ):
             return None
         conjecture = Conjecture(
-            statement_id=target.id,
+            statement_id=statement_id,
             variables={v.name: _DOMAINS[v.type or ""] for v in content.variables},
             hypotheses=tuple(_relation(h.statement) for h in content.hypotheses),
             claim=_relation(content.goal),
@@ -90,4 +99,4 @@ def conjecture_from_target(target: ConfirmedStatement) -> Conjecture | None:
     return conjecture
 
 
-__all__ = ["conjecture_from_target"]
+__all__ = ["conjecture_from_lean", "conjecture_from_target"]

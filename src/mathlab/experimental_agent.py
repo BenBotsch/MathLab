@@ -233,7 +233,7 @@ class ExperimentalAgent:
                 version=data.version,
                 derived_from=data.derived_from,
             )
-        _emit_outcomes(ctx, [outcome], data.proof_node_id)
+        emit_outcomes(ctx, [outcome], data.proof_node_id)
         hypothesis = simulation_hypothesis(data.spec, outcome)
         if hypothesis is not None:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
@@ -278,7 +278,7 @@ class ExperimentalAgent:
                     seed=data.seed,
                     store=self._store,
                 )
-        _emit_outcomes(ctx, study.outcomes, data.proof_node_id)
+        emit_outcomes(ctx, study.outcomes, data.proof_node_id)
         for hypothesis in study.hypotheses:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
         return _result(
@@ -302,7 +302,7 @@ class ExperimentalAgent:
                 store=self._store,
             )
         run = outcome.run
-        _emit_outcomes(ctx, [outcome], data.proof_node_id)
+        emit_outcomes(ctx, [outcome], data.proof_node_id)
         candidates = ordered_candidates([*special, *sampled])
         if candidates:
             events = [counterexample_found(conjecture, c) for c in candidates]
@@ -341,7 +341,7 @@ class ExperimentalAgent:
         )
 
 
-def _emit_outcomes(
+def emit_outcomes(
     ctx: AgentContext, outcomes: Iterable[SimulationOutcome], proof_node_id: UUID | None
 ) -> None:
     """Write each run with its settings and findings, then its samples."""
@@ -381,5 +381,6 @@ __all__ = [
     "SimulationInput",
     "SweepInput",
     "claim_under_test",
+    "emit_outcomes",
     "simulation_hypothesis",
 ]

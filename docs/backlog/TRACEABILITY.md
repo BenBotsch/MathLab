@@ -30,7 +30,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §5.1 | Beweismethodenkatalog | F-06.04 |  |
 | §5.2 | Methoden als versionierte Objekte | F-06.01, F-06.02, F-06.05, F-06.06 |  |
 | §6 | KI-Modelle und Multiagentensystem | keine | Oberabschnitt, siehe Unterabschnitte |
-| §6.1 | Modellrollen | F-03.06, F-06.06, F-07.04, F-07.06, F-07.10, F-07.11, F-07.13, F-08.04, F-10.06, F-10.12, F-12.02, F-12.03, F-12.12, F-13.02 |  |
+| §6.1 | Modellrollen | F-03.06, F-06.06, F-07.04, F-07.06, F-07.10, F-07.11, F-07.13, F-07.22, F-08.04, F-10.06, F-10.12, F-12.02, F-12.03, F-12.12, F-13.02 |  |
 | §6.2 | Agentenrollen | F-07.07, F-07.08, F-07.09, F-07.10, F-07.11, F-07.12, F-08.04, F-13.02 |  |
 | §6.3 | Typisierte Agentenkommunikation | F-01.07, F-07.02 |  |
 | §6.4 | Agentenkoordination und Isolation | F-07.03, F-07.05, F-07.10, F-11.02, F-24.01, F-24.02 |  |
@@ -39,7 +39,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7.2 | Workflow B – Strategische Exploration | F-04.08, F-04.16, F-06.06, F-07.03, F-07.04, F-07.07, F-07.11, F-08.06, F-08.07, F-08.08, F-10.03 |  |
 | §7.3 | Workflow C – Verifikation | F-04.01, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.13, F-04.14, F-07.09 |  |
 | §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-11.14, F-12.08, F-13.04 |  |
-| §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13 |  |
+| §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13, F-07.22 |  |
 | §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02 |  |
 | §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12 |  |
 | §8.2 | Search Budget Controller | F-08.04, F-08.05, F-08.08, F-22.06 |  |

@@ -27,6 +27,8 @@ class AgentRole(StrEnum):
     KNOWLEDGE = "KNOWLEDGE"
     SYMBOLIC = "SYMBOLIC"
     EXPERIMENTAL = "EXPERIMENTAL"
+    CONJECTURE_GENERATOR = "CONJECTURE_GENERATOR"
+    COUNTEREXAMPLE_GENERATOR = "COUNTEREXAMPLE_GENERATOR"
     GENERAL = "GENERAL"
 
 
@@ -135,6 +137,18 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
             }
         ),
         (ToolGrant(Tool.SIMULATION_RUN),),
+    ),
+    AgentRole.CONJECTURE_GENERATOR: RolePermissions(
+        AgentRole.CONJECTURE_GENERATOR,
+        frozenset({"hypothesis.created"}),
+        (ToolGrant(Tool.MODEL_COMPLETE),),
+    ),
+    AgentRole.COUNTEREXAMPLE_GENERATOR: RolePermissions(
+        AgentRole.COUNTEREXAMPLE_GENERATOR,
+        frozenset(
+            {"counterexample.found", "simulation.run.completed", "simulation.sample.received"}
+        ),
+        (ToolGrant(Tool.SMT_SOLVE), ToolGrant(Tool.SIMULATION_RUN)),
     ),
     AgentRole.GENERAL: RolePermissions(
         AgentRole.GENERAL,

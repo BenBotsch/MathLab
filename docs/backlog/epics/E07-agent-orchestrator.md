@@ -44,7 +44,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.10 | Critic Agent und unabhängige Review | `done` | P1 | M2 |
 | F-07.11 | Knowledge Agent und Premise Retriever | `done` | P1 | M3 |
 | F-07.12 | Research Agent | `todo` | P2 | M6 |
-| F-07.13 | Conjecture Generator und Counterexample Generator | `ready` | P1 | M2 |
+| F-07.13 | Conjecture Generator und Counterexample Generator | `done` | P1 | M2 |
 | F-07.14 | Geometry Agent | `ready` | P2 | M5 |
 | F-07.15 | Versionierte Agenten- und Modellprofile | `done` | P1 | M2 |
 | F-07.16 | Bedienung aus Claude Code über MCP und CLI | `done` | P1 | M1 |
@@ -53,6 +53,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
 | F-07.21 | Parameterstudien in gestarteten Runs | `ready` | P1 | M2 |
+| F-07.22 | Conjecture Generator und Counterexample Generator in gestarteten Runs | `todo` | P1 | M2 |
 
 ## Features
 
@@ -262,14 +263,14 @@ Definiert Hypothesen, Teilfragen, Risiken und einen Forschungsplan innerhalb ein
 
 ### F-07.13 Conjecture Generator und Counterexample Generator
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.08, F-05.07
 - Quelle: ARCH §6.1, §7.5
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(agents): add conjecture and counterexample generators` auf `develop`. `src/mathlab/conjecture_generator.py`: `ConjectureAgent` (Rolle `CONJECTURE_GENERATOR`) schlägt Aussagen nahe einer Ausgangsaussage vor, aus drei Regeln (`drop_hypothesis`, `relax_hypothesis`, `strengthen_claim`) und aus einem Modell, das Lean-Aussagen zeilenweise liefert. Die Modellvorschläge kommen zuerst, die Regeln füllen `limit` auf, ohne Modell gelten nur die Regeln. Jeder Vorschlag wird an den exakten Sonderwerten aus F-05.06 geprüft. Ein dort widerlegter Vorschlag, die Ausgangsaussage, Duplikate und Aussagen außerhalb des Fragments (Variablen über ℝ, ℚ, ℤ, Relationen aus `+ - * / ^`) werden verworfen. Gespeichert wird `hypothesis.created` mit Stufe `CONJECTURED`, gebaut aus der geparsten Aussage. Der Text der Modellantwort erreicht kein Ereignis, die Ausgangsaussage steht im Prompt als markierte externe Daten (F-24.05). `src/mathlab/counterexample_generator.py`: `CounterexampleAgent` (Rolle `COUNTEREXAMPLE_GENERATOR`) sucht für eine Behauptung oder ein Zwischenlemma, gegeben als `Conjecture` oder als Lean-Aussage, mit exakten Sonderwerten, Zufallspunkten und dem SMT-Solver. Jeder exakt nachgerechnete Treffer wird `counterexample.found`, höchstens einer je Schritt und keiner doppelt, und bleibt `OPEN`. Ohne Treffer schreibt der Agent weder Hypothese noch Stufe, das Ergebnis sagt, dass das nichts beweist. Ein ausgefallener Schritt verwirft die Treffer der anderen nicht. `permissions.py` enthält beide Rollen, keine kann Verifikationsergebnisse, `counterexample.checked` oder `LEAN_VERIFY` nutzen. Dafür wurden `target_conjecture.conjecture_from_lean`, `refutation.split_relation` und `experimental_agent.emit_outcomes` öffentlich. Tests in `tests/test_conjecture_generator.py` (29) und `tests/test_counterexample_generator.py` (24), je mit einer Gegenprobe, die den Test bei ausgeschalteter Prüfung bzw. Deduplizierung fehlschlagen lässt. Am 2026-12-16 liefen `ruff format`, `ruff check`, `mypy` und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` ohne PostgreSQL und ohne Lean-, SymPy-, SMT-, Numerik- und Sandbox-Image: 2534 passed, 195 skipped (`MATHLAB_TEST_*` nicht gesetzt). Die Agenten laufen noch nicht in über `POST /runs` gestarteten Runs, das ist F-07.22.
 
 Der Conjecture Generator formuliert neue Aussagen aus LLM und Regeln. Der Counterexample Generator sucht mit SMT und Suche gezielt Gegenbeispiele für Behauptungen und Zwischenlemmata.
 
-- [ ] Vermutungen werden als `hypothesis.created` mit Stufe `CONJECTURED` gespeichert.
+- [x] Vermutungen werden als `hypothesis.created` mit Stufe `CONJECTURED` gespeichert.
 
 ### F-07.14 Geometry Agent
 
@@ -370,3 +371,15 @@ Ein über `POST /runs` gestarteter Run kann auch Parameterstudien (`sweep`) und 
 
 - [ ] Ein über `POST /runs` gestarteter Run führt eine angeforderte Parameterstudie und eine symbolische Rechnung aus und speichert ihre Ereignisse.
 - [ ] Ein Run ohne solche Anforderung verhält sich wie bisher.
+
+### F-07.22 Conjecture Generator und Counterexample Generator in gestarteten Runs
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-07.13, F-07.20
+- Quelle: ARCH §6.1, §7.5. Angelegt am 2026-12-16 bei F-07.13: `RunLauncher` registriert die beiden Generatoren nicht, über `POST /runs` gestartete Runs nutzen sie daher nicht.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein über `POST /runs` gestarteter Run lässt zur bestätigten Zielaussage Vermutungen erzeugen und nach Gegenbeispielen suchen, wie es F-07.20 für den Symbolic Agent und den Experimental Agent tut. Der Conjecture Generator arbeitet auch ohne Modell mit seinen Regeln, der Counterexample Generator braucht die Engines für SMT und Numerik.
+
+- [ ] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Generatoren aus und speichert deren Ergebnisse als Ereignisse.
+- [ ] Ohne konfigurierte Engines startet der Run wie bisher.
