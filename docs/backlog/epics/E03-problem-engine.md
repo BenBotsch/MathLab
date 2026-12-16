@@ -28,12 +28,13 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.06 | Problem Classifier | `done` | P1 | M2 |
 | F-03.07 | AST-Normalisierung und Fingerprints | `done` | P1 | M2 |
 | F-03.08 | Problemvarianten | `done` | P1 | M2 |
-| F-03.09 | Import von Papers und Datensätzen | `ready` | P2 | M5 |
+| F-03.09 | Import von Papers und Datensätzen | `done` | P2 | M5 |
 | F-03.10 | Ereignis für Versionen der kanonischen Darstellung | `done` | P1 | M1 |
 | F-03.11 | Automatische Fidelity-Prüfung | `done` | P1 | M2 |
 | F-03.12 | Ereignis für die Fidelity-Prüfung | `done` | P1 | M1 |
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
+| F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
 
 ## Features
 
@@ -133,14 +134,14 @@ Varianten eines Problems werden als `ProblemVariant` mit Verweis auf das Ursprun
 
 ### F-03.09 Import von Papers und Datensätzen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-03.04, F-24.05
 - Quelle: ARCH §3.1, §7.1 (Schritt 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/source_import.py`: `import_source` legt ein Dokument (Paper, Datensatz oder Simulationsmodell) byteweise im Artefaktspeicher ab und liefert das neue Ereignis `source.imported` (`SourceImported` in `src/mathlab/core/event_types.py`: `source_id`, `kind`, `title`, `document`, `media_type`, optional `origin`, ohne `problem_id`, im Problem-Stream). `sections` findet Abschnitte deterministisch an ihren Überschriften (`\chapter` bis `\paragraph` in LaTeX, `#` in Text), ein Abschnitt reicht bis zur nächsten Überschrift gleicher oder höherer Ebene, Kommentarzeilen zählen nicht. `import_section` legt einen Paper-Abschnitt über `import_problem` als Problem an: Der Abschnittstext ist das unveränderte Original, der Titel lautet „Papertitel: Überschrift“ in einer Zeile, und `source` trägt den Quellenverweis `source:<source_id>#chars=<von>-<bis>` (`SourceReference`). `imported_sources` baut die Quellen aus `source.imported` neu auf (gleiches Ereignis zweimal ist folgenlos, ein Widerspruch ist `SourceConflictError`), `section_of` löst einen Verweis über Ereignislog und Artefaktspeicher auf den Abschnittstext auf. `source` aus `ProblemInput` wurde bisher nicht gespeichert; `ProblemCreated` trägt es jetzt als optionales Feld (Schemaversion bleibt 1, `schema_compat` meldet 0 Brüche), und `POST /problems` behält die Angabe damit. Nicht vertrauenswürdig nach F-24.05: Titel gehen durch `one_line` (neu in `src/mathlab/untrusted.py`), der Abschnittstext bleibt unverändert im Archiv und erreicht Modelle nur als markierter Datenblock. `tests/test_source_import.py` (28 Tests): Ereignis und unverändertes Archiv für alle drei Arten, Abschnitte in LaTeX und Text mit Verschachtelung, Optionen, Sternen, Kommentaren und Zeichen statt Bytes, Abschnitt als Problem mit Quellenverweis, Rückweg über das replayte Ereignislog, Ablehnung von PDF, ungültigem UTF-8, leerem Titel, zu langem und außerhalb liegendem Abschnitt, Datensatz ohne Abschnitte, feindliche Titel und Überschriften, Verweisformat und Widerspruch. Abnahmetest mit Einschleusung: Der Satz im Abschnitt bleibt im Archiv erhalten, das Problem ist kein Ziel (`NotATargetError`), und ein gehorsames Fake-Modell wird über den Autoformalizer nicht gekapert, weil der Satz nur in einem Datenblock steht. Dazu `tests/test_untrusted.py` (`one_line`), `tests/test_problem_import.py` (`source`) und `tests/core/test_event_types.py`. Schemas und `docs/reference/event-types.md` neu erzeugt, `python -m mathlab.api.openapi --check` ohne Befund. Am 2026-12-16 liefen `ruff format`, `ruff check`, `mypy` (strict, 340 Dateien) ohne Befund, `pytest`: 2408 bestanden, 195 übersprungen (Test-DB und Werkzeug-Images nicht gesetzt). Grenzen: Nur Text und LaTeX, PDF braucht einen Extraktor (F-03.15). Kein Endpunkt, MCP-Werkzeug oder CLI-Befehl (F-14.28). Datensätze und Simulationsmodelle werden nur archiviert und als Ereignis festgehalten, es entstehen keine Probleme daraus. Ein Abschnitt wird nicht gedeutet und ist kein Ziel, bis eine formale Aussage vorliegt und ein Mensch die Treue bestätigt hat. Das Verhalten echter Modelle ist nicht gemessen.
 
 Import mathematischer Dokumente, Datensätze und Simulationsmodelle. Externe Inhalte gelten als nicht vertrauenswürdig.
 
-- [ ] Ein Paper-Abschnitt wird als Problem mit Quellenverweis angelegt.
+- [x] Ein Paper-Abschnitt wird als Problem mit Quellenverweis angelegt.
 
 ### F-03.10 Ereignis für Versionen der kanonischen Darstellung
 
@@ -200,3 +201,16 @@ F-03.04 liefert den `Autoformalizer` als Baustein ohne Run. Ein Agent im Orchest
 
 - [x] Eine offene relevante Mehrdeutigkeit erzeugt `human.escalation.requested`, nach der Antwort formalisiert der Agent mit der gewählten Lesart (Test).
 - [x] Typprüfungsquote und Semantic Formalization Accuracy eines echten Modells auf dem festen Aufgabensatz sind mit Modellversion dokumentiert (Prüfung).
+
+### F-03.15 PDF-Import von Papers
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-03.09
+- Quelle: ARCH §3.1. Angelegt am 2026-12-16 bei der Arbeit an F-03.09.
+- Bearbeiter: offen · Nachweise: offen
+
+F-03.09 liest nur Papers als Text oder LaTeX. Die meisten Papers liegen als PDF vor. Ein Extraktor macht daraus Text mit Überschriften, sodass `sections` und `import_section` unverändert greifen. Offen ist die Wahl des Werkzeugs. Es braucht einen Eintrag im [Lizenzinventar](../../licenses.md), und der Extraktor liest Eingaben von außen, läuft also begrenzt und ohne Netz. Das archivierte Original bleibt das PDF, der Quellenverweis zählt Zeichen des extrahierten Textes, und dieser Text wird mit dem Verweis zusammen archiviert, damit er sich wiederfinden lässt.
+
+- [ ] Ein PDF-Paper wird archiviert, und ein Abschnitt daraus wird als Problem mit Quellenverweis angelegt.
+- [ ] Der Verweis führt auf denselben Text zurück, auch wenn der Extraktor später in einer anderen Version läuft.
+- [ ] Ein beschädigtes oder zu großes PDF wird abgelehnt, ohne den Server zu belasten.

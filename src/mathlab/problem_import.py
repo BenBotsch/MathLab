@@ -52,7 +52,7 @@ class ProblemInput(BaseModel):
     content: str = Field(min_length=1)
     title: str = Field(min_length=1)
     informal_statement: str | None = Field(default=None, min_length=1)
-    source: str | None = None
+    source: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _lean_needs_informal_text(self) -> "ProblemInput":
@@ -98,6 +98,7 @@ def import_problem(
         input_format=item.format.value,
         original=original,
         informal_statement=item.informal_statement,
+        source=item.source,
     )
     draft = EventDraft(
         event_id=uuid4(),

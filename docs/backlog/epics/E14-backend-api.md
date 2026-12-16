@@ -47,6 +47,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
+| F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `ready` | P2 | M5 |
 
 ## Features
 
@@ -410,3 +411,16 @@ Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt
 - [x] `POST /runs` startet einen Run auf der bestätigten Zielaussage. Ohne Bestätigung lehnt der Endpunkt den Start ab.
 - [x] Der Run lässt sich ohne konfiguriertes Modell anlegen, wenn er nur Vorschläge über `propose_proof` prüfen soll.
 - [x] MCP-Server und CLI starten einen solchen Run. Der MCP-Server bietet kein Werkzeug, das eine Zielaussage bestätigt.
+
+### F-14.28 Endpunkt für den Import von Papers und Datensätzen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-03.09, F-14.27
+- Quelle: ARCH §3.1, §7.1 (Schritt 1). Angelegt am 2026-12-16 bei der Arbeit an F-03.09.
+- Bearbeiter: offen · Nachweise: offen
+
+`import_source` und `import_section` aus F-03.09 sind nur aus Python erreichbar. Ein Endpunkt nimmt ein Dokument entgegen, listet die Abschnitte eines Papers und legt aus einem Abschnitt ein Problem an. Er schreibt wie `POST /problems` in den Problem-Stream und verlangt dasselbe Recht. MCP-Server und CLI bieten dazu je ein Werkzeug bzw. einen Befehl. Die Antworten geben Titel und Quelle nur als Text aus, ohne sie als Anweisung zu behandeln.
+
+- [ ] `POST /sources` archiviert ein Dokument, und `GET /sources/{id}` zeigt Art, Titel, Herkunft und bei einem Paper die Abschnitte.
+- [ ] Ein Abschnitt lässt sich über die API als Problem mit Quellenverweis anlegen, und das `problem.created` im Problem-Stream trägt den Verweis.
+- [ ] Ein Dokument über der Größengrenze, ein PDF als Paper und ein unbekannter Abschnitt werden mit `VALIDATION_ERROR` abgelehnt.

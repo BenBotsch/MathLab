@@ -17,6 +17,8 @@ which F-03.10 adds so every version of the canonical form (F-03.02) is stored, a
 (F-03.05) is on record, and ``problem.classified``, which F-03.06 adds so the Problem
 Classifier's result is stored for the Strategy Engine, and ``problem.variant.created``, which
 F-03.08 adds so variants are stored with origin and kind of change, and
+``source.imported``, which F-03.09 adds so an imported paper, dataset or simulation model is on
+record with its archived bytes, and
 ``symbolic.reconstruction.completed``, which F-05.11 adds so the outcome of a Lean
 reconstruction (F-04.10) of a symbolic result is on record. Neither source
 defines payloads, so the schemas below are minimal: they carry the IDs
@@ -76,7 +78,9 @@ class ProblemCreated(Payload):
 
     F-03.01 adds the input format and the artifact holding the unchanged original input, both
     optional so earlier payloads stay valid. F-14.27 adds the informal text given next to a Lean
-    statement, which the fidelity review compares it with.
+    statement, which the fidelity review compares it with. F-03.09 adds ``source``, where the
+    problem comes from; for a paper section it is a ``SourceReference`` to a ``source.imported``
+    event.
     """
 
     problem_id: UUID
@@ -84,6 +88,25 @@ class ProblemCreated(Payload):
     input_format: Literal["TEXT", "LATEX", "LEAN"] | None = None
     original: ArtifactRef | None = Field(default=None, min_length=1)
     informal_statement: str | None = Field(default=None, min_length=1)
+    source: str | None = Field(default=None, min_length=1)
+
+
+class SourceImported(Payload):
+    """An external document was archived unchanged (F-03.09).
+
+    A paper, a dataset or a simulation model comes from outside and is untrusted (F-24.05): the
+    event records the archived bytes and where they came from, and nothing in it is a claim.
+    ``document`` is the artifact holding the bytes exactly as given. ``origin`` names where they
+    came from (a DOI, an arXiv id, a URL). A problem taken from a paper section points at this
+    event by ``source_id`` in the ``source`` of its ``problem.created`` event.
+    """
+
+    source_id: UUID
+    kind: Literal["PAPER", "DATASET", "SIMULATION_MODEL"]
+    title: str = Field(min_length=1)
+    document: ArtifactRef = Field(min_length=1)
+    media_type: str = Field(min_length=1)
+    origin: str | None = Field(default=None, min_length=1)
 
 
 class ProblemFormalized(Payload):
@@ -1264,6 +1287,7 @@ class ConfigurationChanged(Payload):
 
 EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.created": ProblemCreated,
+    "source.imported": SourceImported,
     "configuration.changed": ConfigurationChanged,
     "run.start.rejected": RunStartRejected,
     "problem.formalized": ProblemFormalized,

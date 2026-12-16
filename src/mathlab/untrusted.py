@@ -84,6 +84,18 @@ def as_data(
     return f"{opening}\n{body}\n{CLOSE} id={block_id}>>>"
 
 
+def one_line(text: str, max_chars: int) -> str:
+    """``text`` as a single plain line of at most ``max_chars`` characters.
+
+    For a title or label taken from external text: control and format characters are removed and
+    every run of white space becomes one space. A longer text is cut with an ellipsis.
+    """
+    if max_chars < 2:
+        raise ValueError("max_chars must be at least 2")
+    line = " ".join(_clean(text).split())
+    return line if len(line) <= max_chars else f"{line[: max_chars - 1]}…"
+
+
 def with_data_rule(system_prompt: str) -> str:
     """``system_prompt`` with ``DATA_RULE``; unchanged if it already has the rule."""
     if DATA_RULE in system_prompt:
@@ -91,4 +103,4 @@ def with_data_rule(system_prompt: str) -> str:
     return f"{system_prompt} {DATA_RULE}"
 
 
-__all__ = ["DATA_RULE", "MAX_CHARS", "ExternalKind", "as_data", "with_data_rule"]
+__all__ = ["DATA_RULE", "MAX_CHARS", "ExternalKind", "as_data", "one_line", "with_data_rule"]

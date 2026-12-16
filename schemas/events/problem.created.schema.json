@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "A problem was registered.\n\nF-03.01 adds the input format and the artifact holding the unchanged original input, both\noptional so earlier payloads stay valid. F-14.27 adds the informal text given next to a Lean\nstatement, which the fidelity review compares it with.",
+  "description": "A problem was registered.\n\nF-03.01 adds the input format and the artifact holding the unchanged original input, both\noptional so earlier payloads stay valid. F-14.27 adds the informal text given next to a Lean\nstatement, which the fidelity review compares it with. F-03.09 adds ``source``, where the\nproblem comes from; for a paper section it is a ``SourceReference`` to a ``source.imported``\nevent.",
   "properties": {
     "informal_statement": {
       "anyOf": [
@@ -49,6 +49,19 @@
       "format": "uuid",
       "title": "Problem Id",
       "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source"
     },
     "title": {
       "minLength": 1,

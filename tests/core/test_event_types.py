@@ -124,6 +124,13 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "downgraded_parts": ["base_case"],
     },
     "problem.created": {"problem_id": U + "01", "title": "Odd sums"},
+    "source.imported": {
+        "source_id": U + "04",
+        "kind": "PAPER",
+        "title": "On sequences",
+        "document": "sha256:" + "0" * 64,
+        "media_type": "application/x-latex",
+    },
     "run.start.rejected": {
         "title": "g08",
         "resource": "cost",
@@ -497,6 +504,7 @@ EXTENSIONS = [
     "problem.ambiguity.resolved",  # F-03.13, a person's choice of a reading
     "problem.classified",  # F-03.06, result of the Problem Classifier
     "problem.variant.created",  # F-03.08, variant with origin and kind of change
+    "source.imported",  # F-03.09, archived paper, dataset or simulation model
     "configuration.changed",  # F-15.12, audit event of the system configuration
     "run.start.rejected",  # F-24.10, run start refused by a user quota
     "symbolic.reconstruction.completed",  # F-05.11, outcome of a Lean reconstruction

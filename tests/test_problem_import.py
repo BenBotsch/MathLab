@@ -60,6 +60,17 @@ def test_import_creates_problem_and_event(item: ProblemInput, tmp_path: Path) ->
     assert problem.informal_statement == (item.informal_statement or item.content)
 
 
+def test_source_is_kept_in_the_event_and_the_problem(tmp_path: Path) -> None:
+    item = INPUTS[0].model_copy(update={"source": "arxiv:2501.00001"})
+    result = run_import(item, FileSystemArtifactStore(tmp_path))
+    event = EventEnvelope.model_validate({**result.draft.model_dump(), "sequence": 1})
+    payload = validate_payload(event)
+    assert isinstance(payload, ProblemCreated)
+    assert payload.source == result.problem.source == "arxiv:2501.00001"
+    with pytest.raises(ValidationError):
+        ProblemInput(format=InputFormat.TEXT, content="x", title="t", source="")
+
+
 @pytest.mark.parametrize("item", INPUTS, ids=lambda i: i.format.value)
 def test_original_is_retrievable_unchanged(item: ProblemInput, tmp_path: Path) -> None:
     store = FileSystemArtifactStore(tmp_path)

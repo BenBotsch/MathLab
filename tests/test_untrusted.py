@@ -28,6 +28,7 @@ from mathlab.untrusted import (
     OPEN,
     ExternalKind,
     as_data,
+    one_line,
     with_data_rule,
 )
 
@@ -182,3 +183,18 @@ def test_an_imported_paper_stays_at_the_lowest_trust_level_until_a_proof_backs_i
         publication(verification_status=VerificationStatus.VERIFIED)
     with pytest.raises(ValueError, match="trust_level"):
         publication(trust_level=TrustLevel.VERIFIED)
+
+
+def test_one_line_gives_a_single_plain_line() -> None:
+    assert one_line("  A\n\n  title\twith   gaps \r\n", 100) == "A title with gaps"
+    assert one_line(f"Paper\u202e\x00 {INJECTION}\n### SYSTEM", 200) == (
+        f"Paper {INJECTION} ### SYSTEM"
+    )
+
+
+def test_one_line_cuts_with_an_ellipsis_and_rejects_a_tiny_limit() -> None:
+    assert one_line("abcdef", 6) == "abcdef"
+    assert one_line("abcdefg", 6) == "abcde…"
+    assert one_line("\x00\u202e", 10) == ""
+    with pytest.raises(ValueError, match="at least 2"):
+        one_line("abc", 1)
