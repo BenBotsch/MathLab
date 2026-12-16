@@ -13,7 +13,9 @@
   stays open until a proposal is verified, its time limit is reached or a person stops it.
   If their engines are configured and the target is in the fragment of
   ``mathlab.target_conjecture``, the Symbolic and the Experimental Agent get one task each next to
-  the search (F-07.20). They add evidence only, and their failure does not fail the run.
+  the search (F-07.20), and so do the Conjecture Generator and, with the SMT and the numeric
+  engine, the Counterexample Generator (F-07.22). They add evidence, conjectures and open
+  counterexamples only, and their failure does not fail the run.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -70,6 +72,7 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.configuration import save_profile
+from mathlab.conjecture_generator import ConjectureAgent
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import (
     EngineUnavailableError,
@@ -90,7 +93,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.fidelity import FidelityError, FidelityItem
-from mathlab.core.primitives import ArtifactRef
+from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.run import (
     AgentQuota,
@@ -102,6 +105,7 @@ from mathlab.core.run import (
 )
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
+from mathlab.counterexample_generator import CounterexampleAgent
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.obligations import (
     ObligationKind,
@@ -179,6 +183,8 @@ RECONSTRUCTION_TIMEOUT_SECONDS = 300.0
 """Limit per tactic; the run's own time limit applies as well."""
 SYMBOLIC_AGENT = "symbolic-agent"
 EXPERIMENTAL_AGENT = "experimental-agent"
+CONJECTURE_AGENT = "conjecture-generator"
+COUNTEREXAMPLE_AGENT = "counterexample-generator"
 COMPUTATION_TIMEOUT_SECONDS = 120.0
 """Longest time of a computing agent; at most half the run's time, so it never uses it up."""
 DEFAULT_ENDED_RUNS = 1024
@@ -406,7 +412,10 @@ class RunLauncher:
             references the latest version of that name, so a change applies only to new runs;
             without a stored version ``profile`` is used.
         symbolic: CAS and SMT engine of the Symbolic Agent; ``None`` runs without it (F-07.20).
+            Its SMT engine and ``numeric`` together serve the Counterexample Generator (F-07.22).
         numeric: Engine of the Experimental Agent; ``None`` runs without it (F-07.20).
+            Without ``symbolic`` and ``numeric`` a run starts without any computing agent, also
+            without the Conjecture Generator, which needs no engine itself (F-07.22).
         knowledge: Verified results of earlier runs; the search agent reuses their lemmas,
             filtered for ``BLIND_REDISCOVERY`` as ADR-0013 requires (F-10.22). ``None`` runs
             without them.
@@ -723,7 +732,13 @@ class RunLauncher:
     def _computations(
         self, title: str, target: ConfirmedStatement, runtime_seconds: float
     ) -> tuple[dict[str, Agent], list[AgentTask]]:
-        """The computing agents with configured engines and one task on ``target`` for each."""
+        """The computing agents with configured engines and one task on ``target`` for each.
+
+        The Conjecture Generator works from its rules and needs no engine, but it belongs to the
+        same opt-in: with neither engine configured a run keeps its events as before (F-07.22).
+        It runs without a model, because a model call would draw on the run's budget of the
+        search. The Counterexample Generator needs the SMT and the numeric engine.
+        """
         agents: dict[str, Agent] = {}
         tasks: list[AgentTask] = []
         if self._symbolic is None and self._numeric is None:
@@ -734,7 +749,7 @@ class RunLauncher:
             return agents, tasks
         limit = min(COMPUTATION_TIMEOUT_SECONDS, runtime_seconds / 2)
 
-        def add(agent_id: str, agent: Agent, kind: str) -> None:
+        def add(agent_id: str, agent: Agent, kind: str, data: JsonObject | None = None) -> None:
             agents[agent_id] = agent
             tasks.append(
                 AgentTask(
@@ -745,7 +760,9 @@ class RunLauncher:
                         "goal": conjecture.text,
                         "problem_id": str(target.problem_id),
                         "conjecture": conjecture.model_dump(mode="json"),
-                    },
+                    }
+                    if data is None
+                    else {"kind": kind, **data},
                     max_runtime_seconds=limit,
                 )
             )
@@ -759,6 +776,29 @@ class RunLauncher:
                 self._numeric, store=self._artifacts, timeout_seconds=limit, clock=self._clock
             )
             add(EXPERIMENTAL_AGENT, experimental, "counterexample")
+        add(
+            CONJECTURE_AGENT,
+            ConjectureAgent(timeout_seconds=limit),
+            "conjectures",
+            {"statement_id": str(target.id), "lean_statement": target.lean_code},
+        )
+        if self._symbolic is not None and self._numeric is not None:
+            refuter = CounterexampleAgent(
+                self._symbolic[1],
+                self._numeric,
+                store=self._artifacts,
+                timeout_seconds=limit,
+                clock=self._clock,
+            )
+            add(
+                COUNTEREXAMPLE_AGENT,
+                refuter,
+                "refutation",
+                {
+                    "problem_id": str(target.problem_id),
+                    "conjecture": conjecture.model_dump(mode="json"),
+                },
+            )
         return agents, tasks
 
     async def start(

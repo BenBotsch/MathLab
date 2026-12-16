@@ -30,7 +30,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §5.1 | Beweismethodenkatalog | F-06.04 |  |
 | §5.2 | Methoden als versionierte Objekte | F-06.01, F-06.02, F-06.05, F-06.06 |  |
 | §6 | KI-Modelle und Multiagentensystem | keine | Oberabschnitt, siehe Unterabschnitte |
-| §6.1 | Modellrollen | F-03.06, F-06.06, F-07.04, F-07.06, F-07.10, F-07.11, F-07.13, F-07.22, F-08.04, F-10.06, F-10.12, F-12.02, F-12.03, F-12.12, F-13.02 |  |
+| §6.1 | Modellrollen | F-03.06, F-06.06, F-07.04, F-07.06, F-07.10, F-07.11, F-07.13, F-07.22, F-07.23, F-08.04, F-10.06, F-10.12, F-12.02, F-12.03, F-12.12, F-13.02 |  |
 | §6.2 | Agentenrollen | F-07.07, F-07.08, F-07.09, F-07.10, F-07.11, F-07.12, F-08.04, F-13.02 |  |
 | §6.3 | Typisierte Agentenkommunikation | F-01.07, F-07.02 |  |
 | §6.4 | Agentenkoordination und Isolation | F-07.03, F-07.05, F-07.10, F-11.02, F-24.01, F-24.02 |  |

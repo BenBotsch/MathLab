@@ -53,7 +53,8 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.19 | Modellaufrufe nur über die Subscription | `done` | P1 | M2 |
 | F-07.20 | Symbolic Agent und Experimental Agent in gestarteten Runs | `done` | P1 | M2 |
 | F-07.21 | Parameterstudien in gestarteten Runs | `ready` | P1 | M2 |
-| F-07.22 | Conjecture Generator und Counterexample Generator in gestarteten Runs | `todo` | P1 | M2 |
+| F-07.22 | Conjecture Generator und Counterexample Generator in gestarteten Runs | `done` | P1 | M2 |
+| F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `ready` | P2 | M2 |
 
 ## Features
 
@@ -374,12 +375,24 @@ Ein über `POST /runs` gestarteter Run kann auch Parameterstudien (`sweep`) und 
 
 ### F-07.22 Conjecture Generator und Counterexample Generator in gestarteten Runs
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-07.13, F-07.20
 - Quelle: ARCH §6.1, §7.5. Angelegt am 2026-12-16 bei F-07.13: `RunLauncher` registriert die beiden Generatoren nicht, über `POST /runs` gestartete Runs nutzen sie daher nicht.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(agents): run conjecture and counterexample generators in started runs` auf `develop`. `RunLauncher._computations` in `src/mathlab/api/runs.py` registriert zusätzlich `conjecture-generator` (`ConjectureAgent`) und `counterexample-generator` (`CounterexampleAgent`) und gibt jedem eine Aufgabe zur bestätigten Zielaussage, `conjectures` mit `statement_id` und `lean_statement`, `refutation` mit der Vermutung und der `problem_id`. Beide laufen wie die Agenten aus F-07.20 als `auxiliary`, auch mit `proposals_only`, höchstens 120 s und höchstens die halbe Laufzeit des Runs. Ihr Absturz beendet den Run nicht. Der Counterexample Generator braucht die SMT- und die Numerik-Engine (`symbolic` und `numeric`). Der Conjecture Generator braucht keine Engine und läuft ohne Modell nur aus seinen Regeln, gehört aber zur selben Zuschaltung: Ist keine der beiden Engines konfiguriert, startet der Run mit denselben Ereignissen wie bisher. Die Aufgaben entstehen nur für eine Zielaussage im Fragment von `mathlab.target_conjecture`. `server.py` und `docs/README.md` nennen die Zuschaltung. Der Server liest keine neue Variable. `tests/test_run_computations.py`: Die Tests aus F-07.20 sind auf die zwei zusätzlichen Agenten angepasst, drei Tests sind neu (je eine Aufgabe beider Generatoren auf g03, SUCCESS mit den drei Regeln und `CONJECTURED` auf einem importierten Problem mit Hypothese, Gegenbeispiel auf einem falschen Problem ohne `VERIFIED`). `ruff format`, `ruff check`, `mypy` (345 Dateien) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` 2536 passed, 195 skipped (Datenbank-, Lean-, SymPy-, SMT-, Numerik- und Sandbox-Image nicht gesetzt). Der Test mit echten Engines (`test_started_run_with_real_engines`) lief nicht, weil `MATHLAB_TEST_SYMPY_IMAGE`, `MATHLAB_TEST_SMT_IMAGE` und `MATHLAB_TEST_NUMERIC_IMAGE` fehlen. Grenzen: Der Experimental Agent und der Counterexample Generator melden dasselbe Gegenbeispiel je als eigenes `counterexample.found`, die Ereignisse werden nicht zusammengeführt. Der Conjecture Generator nutzt in Runs kein Modell, siehe F-07.23. Die gespeicherten Vermutungen werden nicht automatisch weiterverfolgt.
 
 Ein über `POST /runs` gestarteter Run lässt zur bestätigten Zielaussage Vermutungen erzeugen und nach Gegenbeispielen suchen, wie es F-07.20 für den Symbolic Agent und den Experimental Agent tut. Der Conjecture Generator arbeitet auch ohne Modell mit seinen Regeln, der Counterexample Generator braucht die Engines für SMT und Numerik.
 
-- [ ] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Generatoren aus und speichert deren Ergebnisse als Ereignisse.
-- [ ] Ohne konfigurierte Engines startet der Run wie bisher.
+- [x] Ein über `POST /runs` gestarteter Run führt je eine Aufgabe beider Generatoren aus und speichert deren Ergebnisse als Ereignisse.
+- [x] Ohne konfigurierte Engines startet der Run wie bisher.
+
+### F-07.23 Conjecture Generator mit Modell in gestarteten Runs
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-07.22
+- Quelle: ARCH §6.1. Angelegt am 2026-12-16 bei F-07.22: Der Conjecture Generator läuft in gestarteten Runs nur mit seinen Regeln. Ein Modellaufruf des Generators zählt gegen das Modellaufruf-Budget des Runs, das die Beweissuche braucht. Das Feature legt fest, wie sich beide das Budget teilen.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein über `POST /runs` gestarteter Run mit Modell lässt den Conjecture Generator zusätzlich Vermutungen vom Modell vorschlagen (`ConjectureAgent` mit Modell, F-07.13). Die Aufrufe gehen über den Model Adapter des Runs und zählen im Budget des Runs. Die Beweissuche behält ihre Aufrufe.
+
+- [ ] Ein Run mit Modell speichert Vermutungen, die das Modell vorgeschlagen hat, als `hypothesis.created` mit Stufe `CONJECTURED`, und der Aufruf ist im Budget des Runs gezählt.
+- [ ] Ein Run mit `proposals_only` oder ohne Engines verhält sich wie bisher.
