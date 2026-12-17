@@ -11,12 +11,12 @@ level (F-10.04). ``KnowledgeEdge`` enforces the same rule on every stored edge.
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from mathlab.canonical import CanonicalContent
+from mathlab.core.canonical import CanonicalContent
+from mathlab.core.fingerprint import EquivalenceStatus, Term, equivalence, parse_term
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import Provenance
 from mathlab.core.status import VerificationStatus
-from mathlab.fingerprint import EquivalenceStatus, Term, equivalence, parse_term
 from mathlab.storage.knowledge import EQUIVALENCE_RULE, KnowledgeEdge, Relation
 
 

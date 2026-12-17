@@ -19,11 +19,11 @@ from mathlab.core.entities import FormalStatement, VariantKind
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.fidelity import CHECKLIST, FidelityReview
+from mathlab.core.fingerprint import parse_term
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker, theorem_name
 from mathlab.engines.verification_archive import VerificationManifest
-from mathlab.fingerprint import parse_term
 from mathlab.golden import load_golden
 from mathlab.knowledge_ingest import statement_text
 from mathlab.knowledge_reuse import TargetLemmas, blind_reuse

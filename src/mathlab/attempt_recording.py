@@ -22,8 +22,8 @@ from pathlib import Path
 from uuid import UUID
 
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup, ModelSetup
+from mathlab.core.environment import EnvironmentInfo, collect_environment, fingerprint
 from mathlab.core.event_types import ProofAttemptFinished, ProofAttemptStarted
-from mathlab.environment import EnvironmentInfo, collect_environment, fingerprint
 from mathlab.model_adapter import InferenceConfig, ModelCall
 from mathlab.orchestrator import AgentContext
 

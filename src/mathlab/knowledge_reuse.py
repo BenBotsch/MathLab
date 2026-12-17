@@ -38,13 +38,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
+from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
-from mathlab.fingerprint import fingerprint, parse_term
 from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.knowledge_ingest import statement_text
 from mathlab.leakage import related_problems

@@ -86,11 +86,11 @@ from mathlab.core.event_types import (
     ProofStepProposed,
     ProofStepRejected,
 )
+from mathlab.core.failures import classify
+from mathlab.core.lean_context import join_source, split_context
 from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
-from mathlab.failures import classify
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
-from mathlab.lean_context import join_source, split_context
 from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask

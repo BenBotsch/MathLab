@@ -45,8 +45,8 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.entities import Counterexample
 from mathlab.core.event_types import CounterexampleFound
+from mathlab.core.failures import FailureClass
 from mathlab.core.provenance import SourceKind, SourceRef
-from mathlab.failures import FailureClass
 from mathlab.sandbox import SandboxLimits, run_sandboxed
 
 IMAGE = "mathlab-smt:latest"

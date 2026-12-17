@@ -11,8 +11,9 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab.canonical import parse_lean
+from mathlab.core.canonical import parse_lean
 from mathlab.core.contracts import EngineFailureError, FailureCode
+from mathlab.core.lean_context import join_source, split_context, split_scoped
 from mathlab.core.target import statement_hash
 from mathlab.engines.lean_check import (
     TOOLCHAIN,
@@ -25,7 +26,6 @@ from mathlab.engines.lean_check import (
 )
 from mathlab.external_benchmarks import load_external
 from mathlab.knowledge_reuse import find_reusable, structure_of
-from mathlab.lean_context import join_source, split_context, split_scoped
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.strategy_agents import UnsupportedStatementError, induction_obligations
 from mathlab.target_conjecture import conjecture_from_target

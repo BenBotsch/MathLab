@@ -22,7 +22,7 @@ Repairs are limited: once ``max_repairs`` repairs were spent, a ``REPAIR`` becom
 from dataclasses import dataclass
 from enum import Enum
 
-from mathlab.failures import REACTIONS, FailureClass, Reaction
+from mathlab.core.failures import REACTIONS, FailureClass, Reaction
 
 
 class Response(Enum):

@@ -12,7 +12,7 @@ Result per obligation, as payload and type of the event that the caller appends 
   ``proof.step.verified`` or ``lemma.verified``, pointing to the ``VerificationResult`` and its
   archive manifest,
 * anything else: ``REJECTED`` with ``proof.step.rejected``, the failure class from
-  :func:`mathlab.failures.classify` and the first error. A rejected lemma also uses
+  :func:`mathlab.core.failures.classify` and the first error. A rejected lemma also uses
   ``proof.step.rejected``, with the lemma ID as ``step_id``, because the catalogue has no
   ``lemma.rejected``. Goal mismatch and exceeded limits are rejected without a
   ``VerificationResult``, since Lean did not complete a check.
@@ -53,11 +53,11 @@ from mathlab.core.event_types import (
     ProofStepRejected,
     ProofStepVerified,
 )
+from mathlab.core.failures import classify
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_archive import archive_check
 from mathlab.engines.verification_cache import CachedChecker
-from mathlab.failures import classify
 from mathlab.storage.artifacts import ArtifactStore
 
 MAX_MESSAGE_CHARS = 2000

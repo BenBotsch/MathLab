@@ -29,8 +29,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from mathlab.core.entities import Entity
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCanonicalized, validate_payload
+from mathlab.core.lean_context import split_context
 from mathlab.core.primitives import JsonObject
-from mathlab.lean_context import split_context
 
 HASH_SCHEME_VERSION = 1
 

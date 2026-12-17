@@ -5,7 +5,7 @@ The generator side is tested in ``test_tactic_generator.py``.
 
 import pytest
 
-from mathlab.failures import REACTIONS, FailureClass
+from mathlab.core.failures import REACTIONS, FailureClass
 from mathlab.repair import NEXT_ACTIONS, RESPONSES, Response, decide
 
 

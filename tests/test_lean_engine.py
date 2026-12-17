@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from mathlab.environment import collect_environment, fingerprint
+from mathlab.core.environment import collect_environment, fingerprint
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LEAN = REPO_ROOT / "lean"

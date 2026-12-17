@@ -27,9 +27,9 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.fidelity import FidelityError, FidelityItem, FidelityReview
 from mathlab.core.fidelity_events import FIDELITY_REVIEWED, reviewed_payload
+from mathlab.core.lean_context import split_context
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_parts
-from mathlab.lean_context import split_context
 from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft

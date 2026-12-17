@@ -20,7 +20,7 @@ from mathlab.autoformalization import (
     matches_reference,
     measure,
 )
-from mathlab.canonical import CanonicalContent, Variable
+from mathlab.core.canonical import CanonicalContent, Variable
 from mathlab.core.contracts import EngineFailureError, FailureCode, RequestContext
 from mathlab.engines.lean_repl import LeanReplEngine
 from mathlab.model_adapter import FakeModelAdapter

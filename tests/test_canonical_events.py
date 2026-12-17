@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from mathlab.canonical import (
+from mathlab.core.canonical import (
     CANONICALIZED,
     CanonicalContent,
     CanonicalForm,

@@ -35,10 +35,10 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.contracts import EngineTimeoutError, RequestContext, VerifyRequest
+from mathlab.core.lean_context import join_source
 from mathlab.core.target import HASH_PREFIX, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_name
 from mathlab.engines.lean_repl import LeanReplEngine
-from mathlab.lean_context import join_source
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BENCHMARKS = REPO_ROOT / "benchmarks"

@@ -99,10 +99,6 @@ type = "forbidden"
 source_modules = ["mathlab.core"]
 forbidden_modules = ["mathlab.*"]
 allow_indirect_imports = true
-ignore_imports = [
-    # F-26.05: the attempt protocol uses the environment record and its fingerprint.
-    "mathlab.core.attempt_protocol -> mathlab.environment",
-]
 
 [[tool.importlinter.contracts]]
 name = "storage imports only core"
@@ -114,7 +110,6 @@ ignore_imports = [
     "mathlab.storage.** -> mathlab.core.**",
     # F-26.05: storage reaches into flat modules that belong below it or into a domain package.
     "mathlab.storage.datasets -> mathlab.replay_buffer",
-    "mathlab.storage.knowledge -> mathlab.fingerprint",
     "mathlab.storage.model_registry -> mathlab.benchmark_metrics",
     "mathlab.storage.model_registry -> mathlab.golden_suite",
     "mathlab.storage.model_registry -> mathlab.leakage",
@@ -145,16 +140,9 @@ ignore_imports = [
     "mathlab.engines.** -> mathlab.storage.**",
     # F-26.05: the engines share the sandbox, the failure types and the tracing helpers with the
     # flat modules.
-    "mathlab.engines.lean_check -> mathlab.canonical",
-    "mathlab.engines.lean_check -> mathlab.failures",
-    "mathlab.engines.lean_check -> mathlab.lean_context",
     "mathlab.engines.lean_check -> mathlab.sandbox",
     "mathlab.engines.lean_check -> mathlab.tracing",
-    "mathlab.engines.lean_repl -> mathlab.failures",
-    "mathlab.engines.obligations -> mathlab.failures",
-    "mathlab.engines.smt_engine -> mathlab.failures",
     "mathlab.engines.smt_engine -> mathlab.sandbox",
-    "mathlab.engines.sympy_engine -> mathlab.failures",
     "mathlab.engines.sympy_engine -> mathlab.sandbox",
     "mathlab.engines.verification_archive -> mathlab.sandbox",
 ]

@@ -48,8 +48,8 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.entities import SimulationRun
 from mathlab.core.event_types import SimulationRunCompleted, SimulationSampleReceived
+from mathlab.core.failures import FailureClass
 from mathlab.core.levels import EpistemicLevel
-from mathlab.failures import FailureClass
 from mathlab.sandbox import SandboxLimits, run_sandboxed
 from mathlab.storage.artifacts import ArtifactStore
 

@@ -24,6 +24,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from mathlab.core.attempt_protocol import AttemptBudget, AttemptSetup, ensure_repeatable
+from mathlab.core.environment import EnvironmentInfo
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     ProofAttemptFinished,
@@ -38,7 +39,6 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.primitives import JsonObject
 from mathlab.core.status import VerificationStatus
-from mathlab.environment import EnvironmentInfo
 
 
 class _Part(BaseModel):

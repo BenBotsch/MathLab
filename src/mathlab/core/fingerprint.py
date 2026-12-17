@@ -34,7 +34,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from mathlab.canonical import CanonicalContent, Quantifier
+from mathlab.core.canonical import CanonicalContent, Quantifier
 
 FINGERPRINT_SCHEME_VERSION = 1
 

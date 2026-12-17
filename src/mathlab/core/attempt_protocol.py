@@ -30,8 +30,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mathlab.core.environment import EnvironmentInfo, fingerprint
 from mathlab.core.primitives import JsonObject
-from mathlab.environment import EnvironmentInfo, fingerprint
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid", strict=True)
 

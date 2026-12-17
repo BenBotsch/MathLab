@@ -15,9 +15,9 @@ from mathlab.benchmark_metrics import SampleOutcome
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.entities import EvaluationRun
+from mathlab.core.failures import FailureClass
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import CheckOutcome
-from mathlab.failures import FailureClass
 from mathlab.golden import GoldenTask, load_golden
 from mathlab.golden_suite import (
     SMOKE_DIR,

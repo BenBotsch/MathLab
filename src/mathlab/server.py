@@ -66,6 +66,7 @@ from mathlab.api.runs import RunLauncher
 from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
+from mathlab.core.environment import mathlib_version
 from mathlab.core.epistemic import is_complete
 from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.provenance import VersionContext
@@ -83,7 +84,6 @@ from mathlab.engines.verification_cache import (
     VerificationCache,
     dependencies_from_manifest,
 )
-from mathlab.environment import mathlib_version
 from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.local_models import DEFAULT_OLLAMA_URL

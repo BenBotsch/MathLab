@@ -16,12 +16,12 @@ import json
 from datetime import datetime
 from uuid import UUID
 
-from mathlab.canonical import CanonicalContent
+from mathlab.core.canonical import CanonicalContent
 from mathlab.core.entities import ProblemVariant, VariantKind
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemVariantCreated, validate_payload
+from mathlab.core.fingerprint import Term, fingerprint
 from mathlab.core.primitives import JsonObject
-from mathlab.fingerprint import Term, fingerprint
 
 VARIANT_CREATED = "problem.variant.created"
 

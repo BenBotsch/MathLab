@@ -4,8 +4,8 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab.canonical import load_canonical, parse_lean
-from mathlab.fingerprint import (
+from mathlab.core.canonical import load_canonical, parse_lean
+from mathlab.core.fingerprint import (
     EquivalenceStatus,
     Term,
     TermKind,

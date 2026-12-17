@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.canonical import (
+from mathlab.core.canonical import (
     CanonicalContent,
     CanonicalForm,
     Hypothesis,

@@ -42,7 +42,7 @@ from mathlab.core.contracts import (
     VerifyResponse,
     call_engine,
 )
-from mathlab.failures import FailureClass, classify
+from mathlab.core.failures import FailureClass, classify
 
 IMAGE = "mathlab-lean:latest"
 REPL_BINARY = "/home/lean/tools/repl/.lake/build/bin/repl"

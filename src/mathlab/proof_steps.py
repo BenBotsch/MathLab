@@ -43,9 +43,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mathlab.core.entities import VerificationResult
 from mathlab.core.epistemic import is_complete
+from mathlab.core.lean_context import split_context
 from mathlab.engines.lean_check import GOAL_NAME, LEAN_CHECK, SOURCE_NAME, theorem_name
 from mathlab.engines.verification_archive import load_manifest
-from mathlab.lean_context import split_context
 from mathlab.sandbox import WORKDIR, SandboxLimits, run_sandboxed
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.knowledge import ObjectClass

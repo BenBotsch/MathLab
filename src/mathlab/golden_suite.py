@@ -34,14 +34,14 @@ from mathlab.attempt_recording import AttemptSpec, current_environment
 from mathlab.benchmark_metrics import BenchmarkReport, Cost, Sample, SampleOutcome, report
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.entities import EvaluationRun
+from mathlab.core.environment import EnvironmentInfo
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
+from mathlab.core.failures import FailureClass
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import CachedChecker
-from mathlab.environment import EnvironmentInfo
-from mathlab.failures import FailureClass
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.knowledge_reuse import TargetLemmas
 from mathlab.lemmas import LemmaTargets

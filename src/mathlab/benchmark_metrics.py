@@ -29,8 +29,8 @@ from pydantic import BaseModel, ConfigDict
 
 from mathlab.attempts import ProofAttemptRecord
 from mathlab.core.attempt_protocol import AttemptBudget
+from mathlab.core.failures import FailureClass
 from mathlab.core.status import VerificationStatus
-from mathlab.failures import FailureClass
 
 
 class _Frozen(BaseModel):

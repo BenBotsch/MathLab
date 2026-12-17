@@ -47,9 +47,9 @@ def test_the_repository_keeps_its_import_contracts() -> None:
     [
         (
             "core/primitives.py",
-            "from mathlab import tracing",
+            "from mathlab import bus",
             "core is the foundation",
-            "mathlab.core.primitives -> mathlab.tracing",
+            "mathlab.core.primitives -> mathlab.bus",
         ),
         (
             "storage/artifacts.py",
@@ -76,10 +76,10 @@ def test_the_repository_keeps_its_import_contracts() -> None:
             "mathlab.engines.lean_check -> mathlab.api.app",
         ),
         (
-            "fingerprint.py",
+            "golden.py",
             "from mathlab.api import app",
             "only the server imports the api package",
-            "mathlab.fingerprint -> mathlab.api.app",
+            "mathlab.golden -> mathlab.api.app",
         ),
         (
             "bus.py",
@@ -123,15 +123,13 @@ def test_an_exception_for_an_import_that_is_gone_fails_the_linter(tmp_path: Path
     """The lists of known violations can only shrink: a stale entry is an error."""
     tree = copy_of_repository(tmp_path)
     config = tree / "pyproject.toml"
-    old = '"mathlab.core.attempt_protocol -> mathlab.environment",'
+    old = '"mathlab.storage.** -> mathlab.core.**",'
+    stale = "mathlab.storage.artifacts -> mathlab.bus"
     text = config.read_text(encoding="utf-8")
-    assert old in text
-    config.write_text(
-        text.replace(old, old + ' "mathlab.core.primitives -> mathlab.tracing",'),
-        encoding="utf-8",
-    )
+    assert text.count(old) == 1
+    config.write_text(text.replace(old, f'{old} "{stale}",'), encoding="utf-8")
 
     result = lint(tree)
 
     assert result.returncode != 0, result.stdout
-    assert "mathlab.core.primitives -> mathlab.tracing" in result.stdout + result.stderr
+    assert stale in result.stdout + result.stderr

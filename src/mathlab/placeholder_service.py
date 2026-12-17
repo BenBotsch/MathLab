@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from mathlab.environment import collect_environment, fingerprint
+from mathlab.core.environment import collect_environment, fingerprint
 
 Connector = Callable[[str, int, float], None]
 

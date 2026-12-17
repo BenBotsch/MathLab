@@ -24,8 +24,8 @@ from mathlab.core.contracts import (
     VerificationEngine,
     VerifyRequest,
 )
+from mathlab.core.failures import FailureClass
 from mathlab.engines.lean_repl import LeanReplEngine
-from mathlab.failures import FailureClass
 
 DVD = "\N{DIVIDES}"
 NAT = "\N{DOUBLE-STRUCK CAPITAL N}"

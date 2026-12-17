@@ -41,10 +41,10 @@ are not the checked theorem, and the axiom query uses ``_root_.<name>``. Without
 every check is rejected.
 
 Context (F-04.20): ``lean_code`` may start with ``open`` lines, options and definitions, see
-:mod:`mathlab.lean_context`. They are covered by the statement hash like the theorem itself, so a
-changed context is a mismatch. The proof comes after the context and cannot change it: Lean has
-elaborated definitions and signature before it reads the proof. An equivalent form has to use the
-context of its target.
+:mod:`mathlab.core.lean_context`. They are covered by the statement hash like the theorem itself,
+so a changed context is a mismatch. The proof comes after the context and cannot change it: Lean
+has elaborated definitions and signature before it reads the proof. An equivalent form has to use
+the context of its target.
 
 Controlled equivalent form (F-04.12, ARCH §13.2): a request may prove another statement than the
 confirmed one if ``forms`` returns an archived ``EquivalentForm`` for the target and the hash of
@@ -102,7 +102,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.canonical import signature_prop
+from mathlab.core.canonical import signature_prop
 from mathlab.core.contracts import (
     EngineFailureError,
     EngineInfo,
@@ -114,9 +114,9 @@ from mathlab.core.contracts import (
     VerifyResponse,
     call_engine,
 )
+from mathlab.core.failures import FailureClass
+from mathlab.core.lean_context import split_context, split_scoped
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
-from mathlab.failures import FailureClass
-from mathlab.lean_context import split_context, split_scoped
 from mathlab.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
 from mathlab.tracing import span
 

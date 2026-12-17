@@ -4,9 +4,9 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+from mathlab.core.environment import EnvironmentInfo, fingerprint
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version
-from mathlab.environment import EnvironmentInfo, fingerprint
 
 T0 = datetime(2026, 11, 23, tzinfo=UTC)
 

@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from mathlab.autoformalization import Autoformalizer, config
-from mathlab.canonical import CanonicalContent
+from mathlab.core.canonical import CanonicalContent
 from mathlab.core.contracts import RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, SourceImported, validate_payload

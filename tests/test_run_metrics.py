@@ -6,8 +6,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.core.failures import FailureClass
 from mathlab.core.status import ProofNodeStatus
-from mathlab.failures import FailureClass
 from mathlab.run_metrics import (
     Estimate,
     RunMetrics,

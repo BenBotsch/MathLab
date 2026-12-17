@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from mathlab.core.entities import VariantKind
 from mathlab.core.event import EventEnvelope
+from mathlab.core.fingerprint import parse_term
 from mathlab.core.status import VerificationStatus
-from mathlab.fingerprint import parse_term
 from mathlab.problem_variants import VARIANT_CREATED, new_variant, variant_payload
 from mathlab.replay_buffer import (
     Dataset,

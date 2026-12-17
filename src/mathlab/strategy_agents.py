@@ -53,8 +53,8 @@ from mathlab.core.event_types import (
     ProofGoalCreated,
     StrategySelected,
 )
+from mathlab.core.lean_context import join_source, split_context
 from mathlab.engines.obligations import ObligationKind
-from mathlab.lean_context import join_source, split_context
 from mathlab.lemmas import LemmaTargets
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition

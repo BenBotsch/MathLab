@@ -48,9 +48,9 @@ from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
 from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
+from mathlab.core.failures import classify
 from mathlab.core.run import WorkflowStep
 from mathlab.engines.obligations import ObligationKind
-from mathlab.failures import classify
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask

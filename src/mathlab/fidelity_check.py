@@ -22,10 +22,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from itertools import combinations
 
-from mathlab.canonical import CanonicalContent, Quantifier, parse_lean
+from mathlab.core.canonical import CanonicalContent, Quantifier, parse_lean
 from mathlab.core.contracts import FailureCode
 from mathlab.core.fidelity import FidelityItem
-from mathlab.fingerprint import fingerprint
+from mathlab.core.fingerprint import fingerprint
 
 MAX_EXTRA_HYPOTHESES = 3
 """Largest number of added or dropped hypotheses the check tries to explain."""

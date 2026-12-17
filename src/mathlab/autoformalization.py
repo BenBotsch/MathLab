@@ -36,10 +36,10 @@ from mathlab.ambiguity import (
     Reading,
     require_unambiguous,
 )
-from mathlab.canonical import CanonicalContent, Quantifier, parse_lean
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
+from mathlab.core.canonical import CanonicalContent, Quantifier, parse_lean
 from mathlab.core.contracts import EngineFailureError, RequestContext
-from mathlab.fingerprint import fingerprint
+from mathlab.core.fingerprint import fingerprint
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.untrusted import ExternalKind, as_data, with_data_rule

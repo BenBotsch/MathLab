@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.canonical import CanonicalContent
+from mathlab.core.canonical import CanonicalContent
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge_relations import relate
 from mathlab.special_suite import SimilarNotEquivalent, load_special

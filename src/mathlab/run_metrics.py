@@ -51,8 +51,8 @@ from mathlab.core.event_types import (
     UsageRecorded,
     validate_payload,
 )
+from mathlab.core.failures import FailureClass
 from mathlab.core.status import AgentStatus, ProofNodeStatus
-from mathlab.failures import FailureClass
 from mathlab.projections import AgentStateProjection, ProofGraphProjection
 
 _ACTIVE = {AgentStatus.RUNNING, AgentStatus.PAUSED}

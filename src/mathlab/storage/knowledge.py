@@ -32,7 +32,7 @@ Only the verification backend can lift the quarantine, by storing a new ``VERIFI
 validation workflow that confirms or discards quarantined entries without a proof is F-10.16.
 
 A stored object can get a formal statement (``add_statement``, F-10.05). The store parses it
-(``mathlab.fingerprint``), normalizes it and keeps its structure fingerprint, dependency
+(``mathlab.core.fingerprint``), normalizes it and keeps its structure fingerprint, dependency
 fingerprint and the symbols of the normalized tree in ``knowledge_statements``. ``search`` finds
 objects exactly, by
 
@@ -57,10 +57,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field, model_validator
 
-from mathlab.core.primitives import ArtifactRef, JsonObject
-from mathlab.core.provenance import Provenance
-from mathlab.core.status import VerificationStatus
-from mathlab.fingerprint import (
+from mathlab.core.fingerprint import (
     FINGERPRINT_SCHEME_VERSION,
     Term,
     TermKind,
@@ -68,6 +65,9 @@ from mathlab.fingerprint import (
     normalize,
     parse_term,
 )
+from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.provenance import Provenance
+from mathlab.core.status import VerificationStatus
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
 

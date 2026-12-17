@@ -34,16 +34,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.alternative_proofs import ProofRoute, diversity, structure
 from mathlab.ambiguity import Ambiguity, AmbiguityPendingError, Reading, require_unambiguous
-from mathlab.canonical import CanonicalContent
+from mathlab.core.canonical import CanonicalContent
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.epistemic import ALLOWED_TRANSITIONS
+from mathlab.core.fingerprint import EquivalenceStatus, equivalence
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.run import MODE_RULES, OperatingMode
 from mathlab.core.target import statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker
 from mathlab.engines.verification_cache import Dependencies, cache_key
 from mathlab.fidelity_check import check_fidelity
-from mathlab.fingerprint import EquivalenceStatus, equivalence
 from mathlab.golden import REPO_ROOT
 from mathlab.refutation import Conjecture, special_cases
 from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals

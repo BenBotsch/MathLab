@@ -35,7 +35,7 @@ from mathlab.core.contracts import (
     SymbolicResponse,
     call_engine,
 )
-from mathlab.failures import FailureClass
+from mathlab.core.failures import FailureClass
 from mathlab.sandbox import SandboxLimits, run_sandboxed
 
 IMAGE = "mathlab-sympy:latest"

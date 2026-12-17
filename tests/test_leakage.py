@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from mathlab.core.entities import VariantKind
-from mathlab.fingerprint import fingerprint, parse_term
+from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.leakage import (
     DatasetSplit,
     SplitItem,

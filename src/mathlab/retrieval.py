@@ -19,7 +19,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError
-from mathlab.fingerprint import Term, TermKind, normalize, parse_term
+from mathlab.core.fingerprint import Term, TermKind, normalize, parse_term
 from mathlab.storage.knowledge import (
     KnowledgeEdge,
     KnowledgeObject,

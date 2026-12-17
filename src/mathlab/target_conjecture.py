@@ -19,7 +19,7 @@ on the server are refused as well.
 from typing import Any
 from uuid import UUID
 
-from mathlab.canonical import Quantifier, parse_lean
+from mathlab.core.canonical import Quantifier, parse_lean
 from mathlab.core.target import ConfirmedStatement
 from mathlab.refutation import Conjecture, check_domains, relation_names
 

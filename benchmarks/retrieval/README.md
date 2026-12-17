@@ -16,7 +16,7 @@ Erneuter Export: `python -m mathlab.retrieval_benchmark export`, Dauer etwa zehn
 ## Auswahl und Änderungen gegenüber der Quelle
 
 - Berücksichtigt sind nur Module aus `MODULES` in `src/mathlab/retrieval_benchmark.py`, vor allem Zahlentheorie, elementare Algebra und Ordnung.
-- Übernommen sind nur Aussagen, die `mathlab.fingerprint.parse_term` liest. Aussagen mit Typklassen-Argumenten, Typvariablen oder Feldzugriff fehlen. Das sind die meisten Sätze von Mathlib.
+- Übernommen sind nur Aussagen, die `mathlab.core.fingerprint.parse_term` liest. Aussagen mit Typklassen-Argumenten, Typvariablen oder Feldzugriff fehlen. Das sind die meisten Sätze von Mathlib.
 - Implizite Binder sind als explizite geschrieben, Zeilenumbrüche entfernt.
 - `premises` nennt nur Sätze dieses Datensatzes. Beweise sind nicht enthalten.
 

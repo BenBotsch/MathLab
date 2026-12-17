@@ -28,7 +28,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.failures import FailureClass
+from mathlab.core.failures import FailureClass
 
 WORKDIR = "/work"
 CPU_STAT_FILE = ".mathlab-cpu.stat"

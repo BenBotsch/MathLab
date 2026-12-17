@@ -8,8 +8,8 @@ from uuid import UUID
 
 from mathlab.ambiguity import Ambiguity, AmbiguityResolution, Reading
 from mathlab.autoformalization import Autoformalizer, FormalizationAgent, FormalizationInput, config
-from mathlab.canonical import CanonicalContent, Variable
 from mathlab.core.agent_messages import AgentResultStatus
+from mathlab.core.canonical import CanonicalContent, Variable
 from mathlab.core.contracts import RequestContext
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator

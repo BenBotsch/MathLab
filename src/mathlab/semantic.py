@@ -21,7 +21,7 @@ from typing import Protocol
 from uuid import UUID
 
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
-from mathlab.fingerprint import Term, TermKind, normalize, parse_term
+from mathlab.core.fingerprint import Term, TermKind, normalize, parse_term
 from mathlab.local_models import DEFAULT_OLLAMA_URL, Opener, http_json
 from mathlab.storage.embeddings import TextKind
 from mathlab.storage.knowledge import KnowledgeObject

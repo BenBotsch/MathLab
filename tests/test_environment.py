@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from mathlab.environment import (
+from mathlab.core.environment import (
     EnvironmentInfo,
     collect_environment,
     fingerprint,
@@ -69,7 +69,7 @@ def test_every_version_change_changes_fingerprint(change: dict[str, Any]) -> Non
 def test_fingerprint_is_stable_across_processes() -> None:
     code = (
         "import json, sys\n"
-        "from mathlab.environment import EnvironmentInfo, fingerprint\n"
+        "from mathlab.core.environment import EnvironmentInfo, fingerprint\n"
         "print(fingerprint(EnvironmentInfo(**json.loads(sys.argv[1]))))"
     )
     results = {

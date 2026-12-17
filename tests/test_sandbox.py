@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from mathlab.failures import FailureClass
+from mathlab.core.failures import FailureClass
 from mathlab.sandbox import (
     CPU_STAT_FILE,
     SandboxLimits,

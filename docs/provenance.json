@@ -83,7 +83,7 @@
       "paths": [
         "benchmarks/retrieval"
       ],
-      "sha256": "6186b656dc5efe72654f8786f2e0a51a7e760e9f91f00c02ba14c673d7a7fa62"
+      "sha256": "8dea88c6bbe3a003cf5e63ab6010cc0985c08d1c37ff1d9a4fcc5871bc267969"
     },
     {
       "id": "qwen3:8b",

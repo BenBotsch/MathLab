@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from mathlab.core.contracts import FailureCode
-from mathlab.failures import (
+from mathlab.core.failures import (
     REACTIONS,
     FailureClass,
     FailureStats,

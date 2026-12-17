@@ -19,7 +19,7 @@ from mathlab.benchmark_metrics import (
     sample_from_attempt,
 )
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.failures import FailureClass
+from mathlab.core.failures import FailureClass
 from mathlab.testing.events import Log, attempt_finished, attempt_started
 
 BUDGET = AttemptBudget(model_calls=10, tokens=None, runtime_seconds=60.0)
