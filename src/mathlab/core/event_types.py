@@ -41,7 +41,7 @@ Run ``uv run python -m mathlab.core.event_types`` to regenerate ``docs/reference
 import json
 import sys
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -65,6 +65,7 @@ from mathlab.core.run import (
     StopReason,
     WorkflowStep,
 )
+from mathlab.core.state_snapshot import StateSnapshot
 from mathlab.core.status import AgentStatus, VerificationStatus
 
 
@@ -576,11 +577,21 @@ class ProofRelationAdded(Payload):
     target_node_id: UUID
 
 
+def _same_state(fingerprint: str | None, state: StateSnapshot | None, field: str) -> None:
+    """A fingerprint next to a state text must be the fingerprint of that text (F-17.12)."""
+    if state is not None and fingerprint != state.fingerprint:
+        raise ValueError(f"{field} is not the fingerprint of the recorded open goals")
+
+
 class ProofStepProposed(Payload):
     """A tactic or tool call was proposed. Not yet checked.
 
     Records the state fingerprint before the step, the raw model response and the provenance of
     every theorem and datum the step relies on (ARCH §9.2); empty tuples mean "none used".
+
+    ``state_before`` holds the texts of the open goals before the step (F-17.12), so the state
+    diff can show the goals the step leaves alone. If set, ``state_before_fingerprint`` is the
+    fingerprint of exactly these goals; the field is optional for older payloads.
     """
 
     step_id: UUID
@@ -590,6 +601,12 @@ class ProofStepProposed(Payload):
     raw_response: str
     sources: tuple[SourceRef, ...]
     library_references: tuple[LibraryReference, ...]
+    state_before: StateSnapshot | None = None
+
+    @model_validator(mode="after")
+    def _fingerprint_matches_state(self) -> Self:
+        _same_state(self.state_before_fingerprint, self.state_before, "state_before_fingerprint")
+        return self
 
 
 class ProofStepAccepted(Payload):
@@ -599,13 +616,23 @@ class ProofStepAccepted(Payload):
 
 
 class ProofStepVerified(Payload):
-    """The trusted checker confirmed a step; needs a verification result (UI §8.1)."""
+    """The trusted checker confirmed a step; needs a verification result (UI §8.1).
+
+    ``state_after`` holds the texts of the open goals after the step (F-17.12). If set,
+    ``state_after_fingerprint`` is the fingerprint of exactly these goals.
+    """
 
     step_id: UUID
     verification_result_id: UUID
     state_after_fingerprint: str | None = Field(min_length=1)
     artifact: ArtifactRef | None = Field(default=None, min_length=1)
     """Archive manifest of the verification result (F-04.08); optional for older payloads."""
+    state_after: StateSnapshot | None = None
+
+    @model_validator(mode="after")
+    def _fingerprint_matches_state(self) -> Self:
+        _same_state(self.state_after_fingerprint, self.state_after, "state_after_fingerprint")
+        return self
 
 
 class ProofStepRejected(Payload):
@@ -613,12 +640,22 @@ class ProofStepRejected(Payload):
 
     The key is mandatory: :func:`mathlab.failures.classify` decides, and ``None`` records an
     ``UNCLASSIFIED`` result explicitly instead of omitting the classification.
+
+    ``state_after`` holds the texts of the open goals after the step (F-17.12). A rejected step
+    changes nothing, so these are the goals before it. If set, ``state_after_fingerprint`` is the
+    fingerprint of exactly these goals.
     """
 
     step_id: UUID
     failure_code: FailureCode | None
     message: str = Field(min_length=1)
     state_after_fingerprint: str | None = Field(min_length=1)
+    state_after: StateSnapshot | None = None
+
+    @model_validator(mode="after")
+    def _fingerprint_matches_state(self) -> Self:
+        _same_state(self.state_after_fingerprint, self.state_after, "state_after_fingerprint")
+        return self
 
 
 class LemmaDiscovered(Payload):

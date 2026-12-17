@@ -12,15 +12,18 @@ can recognise repeated states (F-09.02, F-08.02). Hypotheses, lemmas and depende
 goals keep their order, because Lean works on the first goal.
 """
 
-import hashlib
-import json
 from enum import StrEnum
 from typing import Self
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
-FINGERPRINT_SCHEME_VERSION = 1
+from mathlab.core.state_snapshot import (
+    STATE_FINGERPRINT_SCHEME_VERSION,
+    content_fingerprint,
+)
+
+FINGERPRINT_SCHEME_VERSION = STATE_FINGERPRINT_SCHEME_VERSION
 
 
 class ActionKind(StrEnum):
@@ -64,18 +67,9 @@ def state_fingerprint(
     dependencies: frozenset[Dependency],
 ) -> str:
     """Deterministic ``sha256:<hex>`` over the content of a state."""
-    canonical = json.dumps(
-        {
-            "scheme": FINGERPRINT_SCHEME_VERSION,
-            "goals": list(goals),
-            "hypotheses": sorted(hypotheses),
-            "lemmas": sorted(lemmas),
-            "dependencies": sorted([d.source, d.target] for d in dependencies),
-        },
-        separators=(",", ":"),
-        ensure_ascii=False,
+    return content_fingerprint(
+        goals, hypotheses, lemmas, frozenset((d.source, d.target) for d in dependencies)
     )
-    return f"sha256:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
 
 
 class SearchState(BaseModel):

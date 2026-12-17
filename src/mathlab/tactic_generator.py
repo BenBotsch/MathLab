@@ -50,6 +50,7 @@ from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyReq
 from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
 from mathlab.core.failures import classify
 from mathlab.core.run import WorkflowStep
+from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.obligations import ObligationKind
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
@@ -200,6 +201,9 @@ class TacticGenerator:
             else:
                 progress.node = data.proof_node_id
         node = progress.node
+        # The state of this task is its one goal: open before a step and after a rejected one,
+        # closed after an accepted one (F-17.12).
+        before = StateSnapshot(goals=(SnapshotGoal(proof_node_id=node, goal=goal),))
         if progress.lemmas is None:
             progress.lemmas = (
                 () if self._knowledge is None else self._knowledge.find(data.lean_statement)
@@ -224,10 +228,11 @@ class TacticGenerator:
                         step_id=step_id,
                         attempt_id=data.attempt_id,
                         tactic=proof,
-                        state_before_fingerprint=fingerprint(goal),
+                        state_before_fingerprint=before.fingerprint,
                         raw_response="",
                         sources=sources,
                         library_references=(),
+                        state_before=before,
                     ),
                     proof_node_id=node,
                 )
@@ -264,10 +269,11 @@ class TacticGenerator:
                         step_id=step_id,
                         attempt_id=data.attempt_id,
                         tactic=proof or "<empty>",
-                        state_before_fingerprint=fingerprint(goal),
+                        state_before_fingerprint=before.fingerprint,
                         raw_response=call.text,
                         sources=sources,
                         library_references=(),
+                        state_before=before,
                     ),
                     proof_node_id=node,
                 )
@@ -305,6 +311,8 @@ class TacticGenerator:
                             "step_id": str(node if data.kind is ObligationKind.LEMMA else step_id),
                             "proof_code": proof,
                             "proof_node_id": str(node),
+                            "state_before": before.model_dump(mode="json"),
+                            "state_after": StateSnapshot(goals=()).model_dump(mode="json"),
                         },
                     )
                 )
@@ -319,7 +327,8 @@ class TacticGenerator:
                     step_id=step_id,
                     failure_code=failure_class.failure_code,
                     message=progress.feedback,
-                    state_after_fingerprint=None,
+                    state_after_fingerprint=before.fingerprint,
+                    state_after=before,
                 ),
                 proof_node_id=node,
             )

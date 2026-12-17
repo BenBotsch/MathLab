@@ -223,6 +223,24 @@ def test_every_proposal_is_recorded_and_the_error_feeds_the_next_prompt() -> Non
     assert all(u["input_tokens"] is not None and u["cost"] is None for u in usage)
 
 
+def test_every_step_records_the_goal_it_works_on() -> None:
+    """F-17.12: open before a step and after a rejected one, closed after the accepted one."""
+    model = FakeModelAdapter(["by linarith", "by omega"])
+    status, sink, stub = solve(model, ScriptedVerifier("by omega"), TARGET)
+    assert status is RunStatus.COMPLETED
+    [root] = sink.of("proof.goal.created")
+    state = {"goals": [{"proof_node_id": root["proof_node_id"], "goal": TARGET.lean_code}]}
+    first, second = sink.of("proof.step.proposed")
+    (rejected,) = sink.of("proof.step.rejected")
+    assert first["state_before"] == second["state_before"] == rejected["state_after"] == state
+    # Text and fingerprint of a step event are the same state.
+    fingerprint = first["state_before_fingerprint"]
+    assert fingerprint == second["state_before_fingerprint"] == rejected["state_after_fingerprint"]
+    (handed,) = stub.tasks
+    assert handed.input["state_before"] == state
+    assert handed.input["state_after"] == {"goals": []}
+
+
 class Measured(ScriptedVerifier):
     """Reports 0.75 CPU seconds per check, as the sandboxed Lean checker does (F-09.08)."""
 

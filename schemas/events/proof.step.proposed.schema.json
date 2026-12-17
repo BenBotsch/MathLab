@@ -31,6 +31,28 @@
       "title": "LibraryReference",
       "type": "object"
     },
+    "SnapshotGoal": {
+      "additionalProperties": false,
+      "description": "One open goal: the proof node it belongs to and its text.",
+      "properties": {
+        "goal": {
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "proof_node_id": {
+          "format": "uuid",
+          "title": "Proof Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "proof_node_id",
+        "goal"
+      ],
+      "title": "SnapshotGoal",
+      "type": "object"
+    },
     "SourceKind": {
       "description": "Where a claim comes from.",
       "enum": [
@@ -65,10 +87,28 @@
       ],
       "title": "SourceRef",
       "type": "object"
+    },
+    "StateSnapshot": {
+      "additionalProperties": false,
+      "description": "The open goals of an attempt at one point of the search, in creation order.\n\nAn empty snapshot means that no goal is open.",
+      "properties": {
+        "goals": {
+          "items": {
+            "$ref": "#/$defs/SnapshotGoal"
+          },
+          "title": "Goals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goals"
+      ],
+      "title": "StateSnapshot",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "A tactic or tool call was proposed. Not yet checked.\n\nRecords the state fingerprint before the step, the raw model response and the provenance of\nevery theorem and datum the step relies on (ARCH §9.2); empty tuples mean \"none used\".",
+  "description": "A tactic or tool call was proposed. Not yet checked.\n\nRecords the state fingerprint before the step, the raw model response and the provenance of\nevery theorem and datum the step relies on (ARCH §9.2); empty tuples mean \"none used\".\n\n``state_before`` holds the texts of the open goals before the step (F-17.12), so the state\ndiff can show the goals the step leaves alone. If set, ``state_before_fingerprint`` is the\nfingerprint of exactly these goals; the field is optional for older payloads.",
   "properties": {
     "attempt_id": {
       "format": "uuid",
@@ -92,6 +132,17 @@
       },
       "title": "Sources",
       "type": "array"
+    },
+    "state_before": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StateSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "state_before_fingerprint": {
       "minLength": 1,

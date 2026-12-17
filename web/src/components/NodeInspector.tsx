@@ -36,6 +36,7 @@ const GOAL_CHANGE: Record<DiffGoal["change"], { sign: string; label: string }> =
   {
     CLOSED: { sign: "−", label: "geschlossen" },
     ADDED: { sign: "+", label: "hinzugefügt" },
+    UNCHANGED: { sign: "=", label: "unverändert" },
   };
 
 const STEP_CHECK: Record<StepCheck, string> = {
@@ -77,13 +78,22 @@ export function StateDiffView({ diff }: { diff: StateDiff }) {
         Schritt <code>{diff.tactic}</code>: {STEP_CHECK[diff.check]}
       </p>
       <ul className="diff-goals">
-        <DiffGoalView goal={diff.closed} />
+        <DiffGoalView goal={diff.expanded} />
         {diff.added.map((goal) => (
+          <DiffGoalView key={goal.nodeId} goal={goal} />
+        ))}
+        {diff.unchanged.map((goal) => (
           <DiffGoalView key={goal.nodeId} goal={goal} />
         ))}
       </ul>
       {diff.added.length === 0 && (
         <p className="placeholder">Der Schritt öffnet keine neuen Ziele.</p>
+      )}
+      {!diff.recorded && (
+        <p className="placeholder">
+          Die offenen Ziele vor und nach dem Schritt sind nicht erfasst; weitere
+          offene Ziele fehlen daher in dieser Ansicht.
+        </p>
       )}
       <p className="inspector-source">
         Zustand vorher <code>{diff.fingerprintBefore ?? "nicht erfasst"}</code>,

@@ -31,7 +31,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
-| F-17.12 | Vollständiger Proof State im Diff | `in-progress` | P1 | M2 |
+| F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
 | F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `ready` | P1 | M2 |
 
@@ -161,17 +161,17 @@ Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs 
 
 ### F-17.12 Vollständiger Proof State im Diff
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.02
 - Quelle: UI §7.1 (Punkt 4)
-- Bearbeiter: Claude · Nachweise: offen. Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse tragen nur Fingerprints des Proof State. Der Diff zeigt deshalb nur das expandierte Ziel und seine Teilziele.
+- Bearbeiter: Claude · Nachweise: Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse trugen nur Fingerprints des Proof State. `src/mathlab/core/state_snapshot.py` definiert `StateSnapshot` (die offenen Ziele als Knoten-ID und Zieltext) und `content_fingerprint`; `proof_state.state_fingerprint` delegiert dorthin, weil `core` kein anderes Paket importieren darf (Import-Linter). `proof.step.proposed` trägt das optionale Feld `state_before`, `proof.step.verified` und `proof.step.rejected` tragen `state_after`. Ein Modell-Validator verwirft ein Ereignis, dessen `state_*_fingerprint` nicht der Fingerprint des mitgeführten Textes ist; ältere Ereignisse ohne Zustand bleiben gültig, `schema_version` bleibt 1 (`docs/reference/event-types.md` und `schemas/events/` neu erzeugt). Der Such-Agent (`search_agent.py`, sequentiell und parallel) und der Tactic Generator schreiben die Frontier vor dem Schritt; ein abgelehnter Schritt lässt die Frontier unverändert. Der Verifikations-Agent erhält beide Zustände im Task-Input (`VerificationInput`, `ProofObligation`) und trägt sie in `proof.step.verified` und `proof.step.rejected` ein. `web/src/inspector.ts::stateDiff` liest `state_before` aus `proof.step.proposed` und `state_after` aus dem Prüfer-Ereignis desselben `step_id`, jeweils neben dem Fingerprint desselben Ereignisses. Offene Ziele, die in beiden Zuständen mit gleichem Text vorkommen, erscheinen als `unchanged`; ein abgelehnter Schritt lässt das expandierte Ziel „unverändert“ statt „geschlossen“. `StateDiffView` kennzeichnet sie mit „= unverändert“ (Zeichen und Text, nicht nur Farbe). Tests: `tests/test_step_state.py` (Fingerprint aus dem Text, Event-Roundtrip, abgelehnter Fingerprint-Widerspruch für alle drei Ereignisse, ältere Ereignisse, `SearchSession.open_state`, Such-Agent mit Fork-Frontier aus zwei Zielen für proposed, rejected und verified inklusive nicht berührtem Ziel), Erweiterungen in `tests/test_obligations.py` und `tests/test_tactic_generator.py`, `web/src/inspector.test.tsx` (`stateDiff` und `StateDiffView`: nicht berührte Ziele, abgelehnter Schritt, Zustand und Fingerprint desselben Schritts, fehlender, unvollständiger oder doppelter Zustand, Zustand eines anderen Schritts, geänderter Zieltext). Mutationsproben: Ablehnung mit dem Zustand nach dem Schritt statt dem vor dem Schritt, ein nicht durchgereichtes `state_after` im Verifikations-Agenten und ein abgelehnter Schritt, der das Ziel schließt, lassen je Tests fehlschlagen. Grenzen: Der heutige Such-Agent erzeugt nur Blatt-Ergebnisse ohne Teilziele, seine Frontier hält im Normalfall nur ein Ziel; nicht berührte offene Ziele treten erst bei mehreren Frontier-Zielen auf, etwa nach einem Fork oder einer künftigen Zerlegung. Manuelle Vorschläge (`api/runs.py::propose`) und die Schrittereignisse von `SearchSession._expand` tragen keinen Zustand; der Diff fällt dort auf den Beweisgraphen zurück und weist aus, dass die offenen Ziele nicht erfasst sind. Die Zustandsgröße je Schrittereignis wächst mit der Frontier. Prüfungen 2026-12-17: ruff format und check sauber, mypy ohne Befund, Import-Linter 7 Verträge eingehalten, OpenAPI-Abgleich ohne Abweichung, pytest 2751 passed und 195 skipped (Lean-Image und Datenbank nicht gesetzt); prettier sauber, tsc, eslint und check-pins ohne Befund, api:check sauber, vitest 552 passed, vite build erfolgreich.
 
 Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Text oder Artefakt erfasst, und der Diff vergleicht die vollständigen Zustände.
 
 Entschieden am 2026-12-17 (Benutzer): Der Proof State ist hier die Menge der Texte aller offenen Ziele des Versuchs, also die Frontier der Suche (G aus ARCH §8). Die Schritt-Events tragen diesen Zustandstext vor und nach dem Schritt, und der Fingerprint wird aus genau diesem Text gebildet. Hypothesen, Lemmata und Abhängigkeiten (H, L, D) sowie echte Lean-Zustände je Taktik gehören nicht zu diesem Feature.
 
-- [ ] Der Diff zeigt auch die offenen Ziele, die der Schritt nicht berührt, als unverändert.
-- [ ] Zustandstext und Fingerprint stammen aus demselben Schritt.
+- [x] Der Diff zeigt auch die offenen Ziele, die der Schritt nicht berührt, als unverändert.
+- [x] Zustandstext und Fingerprint stammen aus demselben Schritt.
 
 ### F-17.13 Toolrechte im Agenten-Inspector
 

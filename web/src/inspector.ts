@@ -124,7 +124,11 @@ export function nodeDetails(
   };
 }
 
-export type GoalChange = "CLOSED" | "ADDED";
+/**
+ * `CLOSED` and `ADDED` are changes of the proof state; `UNCHANGED` marks an open goal the step
+ * leaves as it is (F-17.12).
+ */
+export type GoalChange = "CLOSED" | "ADDED" | "UNCHANGED";
 
 export interface DiffLine {
   readonly text: string;
@@ -144,16 +148,54 @@ export type StepCheck = "VERIFIED" | "REJECTED" | "UNCHECKED";
 export interface StateDiff {
   readonly expansionId: string;
   readonly tactic: string;
-  /** The expanded goal: the step closes it in the proof state. */
-  readonly closed: DiffGoal;
+  /**
+   * The expanded goal. The step closes it in the proof state, unless the recorded state after the
+   * step still holds it (a rejected step): then it is `UNCHANGED`.
+   */
+  readonly expanded: DiffGoal;
   /** The subgoals the step opens, in event order; empty when the step closes the goal outright. */
   readonly added: readonly DiffGoal[];
+  /**
+   * The other open goals of the state, which the step does not touch (F-17.12). Empty when the
+   * step events carry no recorded state, so "empty" does not mean "no other open goals" then;
+   * `recorded` tells the two apart.
+   */
+  readonly unchanged: readonly DiffGoal[];
+  /** Whether the open goals before and after the step come from the events of the step. */
+  readonly recorded: boolean;
   readonly check: StepCheck;
   readonly fingerprintBefore: string | null;
   readonly fingerprintAfter: string | null;
 }
 
-function unchanged(goal: string, change: GoalChange, nodeId: string): DiffGoal {
+/** The open goals of a state as the step events record them. */
+type Snapshot = ReadonlyMap<string, string>;
+
+/**
+ * Open goals of the recorded state `key` of a step event, by proof node id. `null` when the event
+ * has none or it is malformed: events from before F-17.12 and manual proposals carry no state.
+ */
+function snapshot(
+  payload: Record<string, unknown>,
+  key: string,
+): Snapshot | null {
+  const value = payload[key];
+  if (typeof value !== "object" || value === null) return null;
+  const goals = (value as { goals?: unknown }).goals;
+  if (!Array.isArray(goals)) return null;
+  const state = new Map<string, string>();
+  for (const entry of goals as unknown[]) {
+    if (typeof entry !== "object" || entry === null) return null;
+    const record = entry as Record<string, unknown>;
+    const id = text(record, "proof_node_id");
+    const goal = text(record, "goal");
+    if (id === null || goal === null || state.has(id)) return null;
+    state.set(id, goal);
+  }
+  return state;
+}
+
+function whole(goal: string, change: GoalChange, nodeId: string): DiffGoal {
   const { hypotheses, target } = splitGoal(goal);
   return {
     nodeId,
@@ -185,12 +227,16 @@ function against(before: string, goal: string, nodeId: string): DiffGoal {
 /**
  * Proof state before and after the step of `nodeId` (UI §7.1 point 4; F-17.02).
  *
- * The events carry state fingerprints, not state texts, so the diff is read from the proof graph:
- * before the step is the expanded goal, after it are the subgoals of the expansion. For a goal the
- * step is the expansion that created it; for an expansion it is the expansion itself. The root goal
- * has no step and gets `null`. Whether the step was checked comes only from `proof.step.verified`
- * and `proof.step.rejected` of the expansion's `step_id`; "closed" here is the change of the proof
- * state, never a verification claim.
+ * The subgoals are read from the proof graph: before the step is the expanded goal, after it are the
+ * subgoals of the expansion. For a goal the step is the expansion that created it; for an expansion
+ * it is the expansion itself. The root goal has no step and gets `null`. Whether the step was
+ * checked comes only from `proof.step.verified` and `proof.step.rejected` of the expansion's
+ * `step_id`; "closed" here is the change of the proof state, never a verification claim.
+ *
+ * The state before the step comes from `proof.step.proposed`, the state after it from the checker
+ * event of the same `step_id`, each next to the fingerprint of that very text (F-17.12). Both are
+ * needed for the open goals the step leaves untouched; they are `unchanged`. A state that does not
+ * hold the expanded goal, or events without a state, give no such goals (`recorded` is false).
  */
 export function stateDiff(
   events: readonly EventEnvelope[],
@@ -202,10 +248,13 @@ export function stateDiff(
     string,
     { goal: string; action: string; step: string | null }
   >();
-  const proposed = new Map<string, string>();
+  const proposed = new Map<
+    string,
+    { fingerprint: string; state: Snapshot | null }
+  >();
   const checked = new Map<
     string,
-    { check: StepCheck; fingerprint: string | null }
+    { check: StepCheck; fingerprint: string | null; state: Snapshot | null }
   >();
   for (const { type, payload } of events) {
     if (type === "proof.goal.created") {
@@ -228,7 +277,10 @@ export function stateDiff(
       const step = text(payload, "step_id");
       const fingerprint = text(payload, "state_before_fingerprint");
       if (step !== null && fingerprint !== null && !proposed.has(step))
-        proposed.set(step, fingerprint);
+        proposed.set(step, {
+          fingerprint,
+          state: snapshot(payload, "state_before"),
+        });
     } else if (
       type === "proof.step.verified" ||
       type === "proof.step.rejected"
@@ -243,6 +295,7 @@ export function stateDiff(
       checked.set(step, {
         check: type === "proof.step.verified" ? "VERIFIED" : "REJECTED",
         fingerprint: text(payload, "state_after_fingerprint"),
+        state: snapshot(payload, "state_after"),
       });
     }
   }
@@ -254,16 +307,32 @@ export function stateDiff(
   const before = goals.get(expansion.goal)!.goal;
   const result =
     expansion.step === null ? undefined : checked.get(expansion.step);
+  const start =
+    expansion.step === null ? undefined : proposed.get(expansion.step);
+  const stateBefore = start?.state ?? null;
+  const stateAfter = result?.state ?? null;
+  const recorded =
+    stateBefore !== null &&
+    stateAfter !== null &&
+    stateBefore.has(expansion.goal);
+  const stillOpen = recorded && stateAfter.has(expansion.goal);
   return {
     expansionId,
     tactic: expansion.action,
-    closed: unchanged(before, "CLOSED", expansion.goal),
+    expanded: whole(before, stillOpen ? "UNCHANGED" : "CLOSED", expansion.goal),
     added: (children.get(expansionId) ?? []).map((id) =>
       against(before, goals.get(id)!.goal, id),
     ),
+    unchanged: recorded
+      ? [...stateBefore].flatMap(([id, goal]) =>
+          id !== expansion.goal && stateAfter.get(id) === goal
+            ? [whole(goal, "UNCHANGED", id)]
+            : [],
+        )
+      : [],
+    recorded,
     check: result?.check ?? "UNCHECKED",
-    fingerprintBefore:
-      expansion.step === null ? null : (proposed.get(expansion.step) ?? null),
+    fingerprintBefore: start?.fingerprint ?? null,
     fingerprintAfter: result?.fingerprint ?? null,
   };
 }

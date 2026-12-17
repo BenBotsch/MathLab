@@ -115,7 +115,6 @@ from mathlab.tactic_generator import (
     VERIFICATION_AGENT,
     accepted,
     extract_proof,
-    fingerprint,
     record_check_usage,
 )
 from mathlab.untrusted import ExternalKind, as_data
@@ -340,18 +339,21 @@ class SearchAgent:
             if accepted(response):
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
-                ctx.hand_back(self._verification(task, step_id, proof, current.node_id))
+                ctx.hand_back(self._verification(task, step_id, proof, current, session))
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
             search.feedback = self._feedback(response.messages, proof)
+            # A rejected step changes nothing: the goal stays open.
+            unchanged = session.open_state(current)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
                     step_id=step_id,
                     failure_code=classify(search.feedback).failure_class.failure_code,
                     message=search.feedback,
-                    state_after_fingerprint=None,
+                    state_after_fingerprint=unchanged.fingerprint,
+                    state_after=unchanged,
                 ),
                 proof_node_id=search.step_nodes[step_id],
             )
@@ -402,7 +404,7 @@ class SearchAgent:
                 self._finish(search, "proof_accepted", 0)
                 step_id = steps[result.winner.index]
                 ctx.hand_back(
-                    self._verification(task, step_id, result.winner.proof, current.node_id)
+                    self._verification(task, step_id, result.winner.proof, current, session)
                 )
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
@@ -465,13 +467,15 @@ class SearchAgent:
         feedback = None
         if not ok:
             feedback = self._feedback(response.messages, candidate.proof)
+            unchanged = session.open_state(current)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
                     step_id=candidate.step_id,
                     failure_code=classify(feedback).failure_class.failure_code,
                     message=feedback,
-                    state_after_fingerprint=None,
+                    state_after_fingerprint=unchanged.fingerprint,
+                    state_after=unchanged,
                 ),
                 proof_node_id=search.step_nodes[candidate.step_id],
             )
@@ -599,16 +603,22 @@ class SearchAgent:
             if payload.step_id is not None:
                 search.step_nodes[payload.step_id] = node
                 search.last_step = payload.step_id
+                # The session writes a step only while it expands the goal taken from the
+                # frontier, which is not in the frontier any more but still open.
+                assert search.session is not None
+                assert search.current is not None and search.current.node_id == node
+                before = search.session.open_state(search.current)
                 ctx.emit(
                     "proof.step.proposed",
                     ProofStepProposed(
                         step_id=payload.step_id,
                         attempt_id=self.target.attempt_id,
                         tactic=payload.action,
-                        state_before_fingerprint=fingerprint(self._goals.get(node, "")),
+                        state_before_fingerprint=before.fingerprint,
                         raw_response=search.raw or "",
                         sources=search.sources,
                         library_references=(),
+                        state_before=before,
                     ),
                     proof_node_id=node,
                 )
@@ -691,7 +701,14 @@ class SearchAgent:
             prompt += LEMMA_HINT
         return prompt
 
-    def _verification(self, task: AgentTask, step_id: UUID, proof: str, node: UUID) -> AgentTask:
+    def _verification(
+        self, task: AgentTask, step_id: UUID, proof: str, current: OpenGoal, session: SearchSession
+    ) -> AgentTask:
+        """The task that has the accepted proof checked and recorded.
+
+        It carries the open goals before the step, which stay open if the check rejects the
+        proof, and after it, without the goal the proof closes (F-17.12).
+        """
         return AgentTask(
             task_id=f"{task.task_id}-verify-{step_id}",
             agent_id=VERIFICATION_AGENT,
@@ -703,7 +720,9 @@ class SearchAgent:
                 "attempt_id": str(self.target.attempt_id),
                 "step_id": str(step_id),
                 "proof_code": proof,
-                "proof_node_id": str(node),
+                "proof_node_id": str(current.node_id),
+                "state_before": session.open_state(current).model_dump(mode="json"),
+                "state_after": session.open_state().model_dump(mode="json"),
             },
         )
 

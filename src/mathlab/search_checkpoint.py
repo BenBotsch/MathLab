@@ -73,6 +73,7 @@ from mathlab.core.event_types import (
     RunPaused,
     RunResumed,
 )
+from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.proof_state import ActionKind
 from mathlab.search_budget import BudgetState, SearchBudgetController, SearchLimits, Usage
 from mathlab.search_strategies import Heuristic, Strategy, goal_size, pick
@@ -341,6 +342,18 @@ class SearchSession:
             return None
         chosen = pick(self.strategy, [self.frontier[i] for i in free], self._heuristic, self._rng)
         return self.frontier.pop(free[chosen])
+
+    def open_state(self, *taken: OpenGoal) -> StateSnapshot:
+        """The open goals of the search: the frontier and the ``taken`` goals, in creation order.
+
+        A goal removed by ``take`` is still open until its step is decided, so the caller adds it
+        to the state before the step (and after a rejected one) and leaves it out after an
+        accepted one (F-17.12).
+        """
+        goals = sorted([*self.frontier, *taken], key=lambda g: g.order)
+        return StateSnapshot(
+            goals=tuple(SnapshotGoal(proof_node_id=g.node_id, goal=g.goal) for g in goals)
+        )
 
     async def take_ranked(
         self,

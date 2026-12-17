@@ -15,8 +15,9 @@ when one is configured; otherwise the message recommends a repair. An unreachabl
 a verdict: ``EngineUnavailableError`` propagates and the orchestrator marks the agent ``FAILED``.
 
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement``,
-``proof_code`` and ``step_id``; optional ``attempt_id``, ``kind`` (``STEP`` or ``LEMMA``) and
-``state_after_fingerprint``.
+``proof_code`` and ``step_id``; optional ``attempt_id``, ``kind`` (``STEP`` or ``LEMMA``),
+``state_after_fingerprint`` and the open goals before and after the step, ``state_before`` and
+``state_after`` (F-17.12), which end up in ``proof.step.rejected`` and ``proof.step.verified``.
 
 With ``lemma_checker`` a ``LEMMA`` obligation is checked by that checker, which knows only the
 lemma targets of ``mathlab.lemmas.LemmaTargets``; a ``STEP`` obligation always uses ``checker``
@@ -34,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.run import WorkflowStep
+from mathlab.core.state_snapshot import StateSnapshot
 from mathlab.core.status import VerificationStatus
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.lean_check import LeanChecker
@@ -66,6 +68,10 @@ class VerificationInput(BaseModel):
     state_after_fingerprint: str | None = Field(default=None, min_length=1)
     proof_node_id: UUID | None = None
     """Goal node of the checked proof; only labels the Lean span (F-23.02)."""
+    state_before: StateSnapshot | None = None
+    """Open goals before the step; the state of a rejected step (F-17.12)."""
+    state_after: StateSnapshot | None = None
+    """Open goals after the step if the check verifies it (F-17.12)."""
 
 
 class VerificationAgent:
@@ -109,6 +115,8 @@ class VerificationAgent:
                 proof_code=data.proof_code,
             ),
             state_after_fingerprint=data.state_after_fingerprint,
+            state_before=data.state_before,
+            state_after=data.state_after,
         )
         await ctx.checkpoint()
         node = None if data.proof_node_id is None else str(data.proof_node_id)

@@ -22,8 +22,14 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.epistemic import transition
 from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import LemmaVerified, ProofStepRejected, validate_payload
+from mathlab.core.event_types import (
+    LemmaVerified,
+    ProofStepRejected,
+    ProofStepVerified,
+    validate_payload,
+)
 from mathlab.core.levels import EpistemicLevel
+from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import (
@@ -187,6 +193,36 @@ def test_lean_error_rejects_with_classified_failure(store: FileSystemArtifactSto
     assert isinstance(outcome.payload, ProofStepRejected)
     assert outcome.payload.failure_code is FailureCode.MISSING_LEMMA
     assert outcome.payload.message == "error: unknown identifier 'foo'"
+    validate_payload(as_event(outcome, uuid4()))
+
+
+def step_with_goals(target: ConfirmedStatement, proof: str) -> ProofObligation:
+    before = StateSnapshot(goals=(SnapshotGoal(proof_node_id=uuid4(), goal="a = a"),))
+    after = StateSnapshot(goals=())
+    return obligation(target, proof, ObligationKind.STEP).model_copy(
+        update={"state_before": before, "state_after": after}
+    )
+
+
+def test_a_verified_step_records_the_goals_it_leaves(store: FileSystemArtifactStore) -> None:
+    """F-17.12: text and fingerprint of the state after the step come from the same snapshot."""
+    item = step_with_goals(confirmed(MAIN), "by simp")
+    outcome = run(FakeChecker(), store, item)
+    assert isinstance(outcome.payload, ProofStepVerified)
+    assert outcome.payload.state_after == item.state_after
+    assert item.state_after is not None
+    assert outcome.payload.state_after_fingerprint == item.state_after.fingerprint
+    validate_payload(as_event(outcome, uuid4()))
+
+
+def test_a_rejected_step_leaves_the_goals_as_they_were(store: FileSystemArtifactStore) -> None:
+    item = step_with_goals(confirmed(MAIN), "foo")
+    error = "/work/Proof.lean:3:40: error: unknown identifier 'foo'\n"
+    outcome = run(FakeChecker(stdout=error, exit_code=1), store, item)
+    assert isinstance(outcome.payload, ProofStepRejected)
+    assert outcome.payload.state_after == item.state_before
+    assert item.state_before is not None
+    assert outcome.payload.state_after_fingerprint == item.state_before.fingerprint
     validate_payload(as_event(outcome, uuid4()))
 
 

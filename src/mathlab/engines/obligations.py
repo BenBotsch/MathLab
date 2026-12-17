@@ -54,6 +54,7 @@ from mathlab.core.event_types import (
     ProofStepVerified,
 )
 from mathlab.core.failures import classify
+from mathlab.core.state_snapshot import StateSnapshot
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_archive import archive_check
@@ -81,6 +82,11 @@ class ProofObligation(BaseModel):
     request: VerifyRequest
     state_after_fingerprint: str | None = None
     """Proof state after the step, if known; copied into step events."""
+    state_before: StateSnapshot | None = None
+    """Open goals before the step (F-17.12); a rejected step leaves them as they are."""
+    state_after: StateSnapshot | None = None
+    """Open goals after a verified step (F-17.12); its fingerprint wins over
+    ``state_after_fingerprint``."""
 
 
 class ObligationOutcome(BaseModel):
@@ -104,11 +110,15 @@ def _rejected(
     message: str,
     result: VerificationResult | None,
 ) -> ObligationOutcome:
+    unchanged = obligation.state_before
     payload = ProofStepRejected(
         step_id=obligation.obligation_id,
         failure_code=code,
         message=(message or "rejected by the checker")[:MAX_MESSAGE_CHARS],
-        state_after_fingerprint=obligation.state_after_fingerprint,
+        state_after_fingerprint=(
+            obligation.state_after_fingerprint if unchanged is None else unchanged.fingerprint
+        ),
+        state_after=unchanged,
     )
     return ObligationOutcome(
         obligation=obligation,
@@ -184,11 +194,15 @@ async def check_obligation(
         )
     else:
         event_type = "proof.step.verified"
+        after = obligation.state_after
         payload = ProofStepVerified(
             step_id=obligation.obligation_id,
             verification_result_id=result.id,
-            state_after_fingerprint=obligation.state_after_fingerprint,
+            state_after_fingerprint=(
+                obligation.state_after_fingerprint if after is None else after.fingerprint
+            ),
             artifact=result.archive_artifact,
+            state_after=after,
         )
     return ObligationOutcome(
         obligation=obligation,

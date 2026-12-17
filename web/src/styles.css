@@ -982,6 +982,9 @@ th {
 .diff-line[data-change="ADDED"] {
   color: var(--color-success);
 }
+.diff-goal[data-change="UNCHANGED"] .diff-mark {
+  color: var(--color-text-muted);
+}
 .diff-goal[data-change="CLOSED"] .inspector-lean {
   text-decoration: line-through;
 }

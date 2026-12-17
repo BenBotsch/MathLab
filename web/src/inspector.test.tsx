@@ -173,11 +173,43 @@ function stepped(): EventEnvelope[] {
   ];
 }
 
+const ROOT_GOAL = "n : ℕ\n⊢ ∑ i in range n, (2 * i + 1) = n ^ 2";
+const OTHER_GOAL = "m : ℕ\n⊢ m + 0 = m";
+
+function state(goals: Record<string, string>) {
+  return {
+    goals: Object.entries(goals).map(([proof_node_id, goal]) => ({
+      proof_node_id,
+      goal,
+    })),
+  };
+}
+
+/** The step events of `stepped()` with the open goals recorded before and after the step. */
+function recorded(
+  before: Record<string, string>,
+  after: Record<string, string>,
+  verdict: "verified" | "rejected" = "verified",
+): EventEnvelope[] {
+  return stepped().map((e) => {
+    if (e.type === "proof.step.proposed")
+      return { ...e, payload: { ...e.payload, state_before: state(before) } };
+    if (e.type !== "proof.step.verified") return e;
+    const payload: Record<string, unknown> = {
+      ...e.payload,
+      state_after: state(after),
+    };
+    if (verdict === "verified") return { ...e, payload };
+    delete payload.verification_result_id;
+    return { ...e, type: "proof.step.rejected", payload };
+  });
+}
+
 describe("stateDiff", () => {
   it("marks the expanded goal as closed and the subgoals as added", () => {
     const diff = stateDiff(stepped(), "step")!;
     expect(diff.expansionId).toBe("x1");
-    expect([diff.closed.nodeId, diff.closed.change]).toEqual([
+    expect([diff.expanded.nodeId, diff.expanded.change]).toEqual([
       "root",
       "CLOSED",
     ]);
@@ -227,7 +259,110 @@ describe("stateDiff", () => {
       }),
     ];
     const diff = stateDiff(events, "rfl")!;
-    expect([diff.closed.change, diff.added.length]).toEqual(["CLOSED", 0]);
+    expect([diff.expanded.change, diff.added.length]).toEqual(["CLOSED", 0]);
+  });
+
+  it("shows the open goals the step does not touch as unchanged", () => {
+    const events = recorded(
+      { root: ROOT_GOAL, other: OTHER_GOAL },
+      { step: "x", base: "y", other: OTHER_GOAL },
+    );
+    const diff = stateDiff(events, "step")!;
+    expect(diff.recorded).toBe(true);
+    expect(diff.expanded.change).toBe("CLOSED");
+    expect(diff.added.map((g) => g.nodeId)).toEqual(["step", "base"]);
+    expect(diff.unchanged.map((g) => [g.nodeId, g.change])).toEqual([
+      ["other", "UNCHANGED"],
+    ]);
+    const [other] = diff.unchanged;
+    expect(other!.hypotheses).toEqual([{ text: "m : ℕ", change: "UNCHANGED" }]);
+    expect(other!.target).toEqual({ text: "m + 0 = m", change: "UNCHANGED" });
+  });
+
+  it("does not call a goal unchanged whose text differs after the step", () => {
+    const events = recorded(
+      { root: ROOT_GOAL, other: OTHER_GOAL },
+      { other: "m : ℕ\n⊢ m = m" },
+    );
+    expect(stateDiff(events, "x1")!.unchanged).toEqual([]);
+  });
+
+  it("keeps the expanded goal open when the step is rejected", () => {
+    const state = { root: ROOT_GOAL, other: OTHER_GOAL };
+    const diff = stateDiff(recorded(state, state, "rejected"), "x1")!;
+    expect([diff.check, diff.expanded.change]).toEqual([
+      "REJECTED",
+      "UNCHANGED",
+    ]);
+    expect(diff.unchanged.map((g) => g.nodeId)).toEqual(["other"]);
+  });
+
+  it("takes state text and fingerprint of a step from the same events", () => {
+    const diff = stateDiff(recorded({ root: ROOT_GOAL }, {}), "x1")!;
+    expect([diff.fingerprintBefore, diff.fingerprintAfter]).toEqual([
+      "fp-before",
+      "fp-after",
+    ]);
+    expect([diff.recorded, diff.expanded.change, diff.unchanged]).toEqual([
+      true,
+      "CLOSED",
+      [],
+    ]);
+  });
+
+  it("reports no untouched goals without a state recorded on both sides", () => {
+    const events = recorded({ root: ROOT_GOAL, other: OTHER_GOAL }, {});
+    const noAfter = events.map((e) => {
+      if (e.type !== "proof.step.verified") return e;
+      const { state_after: _dropped, ...payload } = e.payload;
+      return { ...e, payload };
+    });
+    const noBefore = events.map((e) => {
+      if (e.type !== "proof.step.proposed") return e;
+      const { state_before: _dropped, ...payload } = e.payload;
+      return { ...e, payload };
+    });
+    for (const list of [stepped(), noAfter, noBefore]) {
+      const diff = stateDiff(list, "x1")!;
+      expect([diff.recorded, diff.unchanged]).toEqual([false, []]);
+      expect(diff.expanded.change).toBe("CLOSED");
+    }
+  });
+
+  it("ignores a recorded state that is malformed or lacks the expanded goal", () => {
+    const lacking = recorded({ other: OTHER_GOAL }, { other: OTHER_GOAL });
+    expect(stateDiff(lacking, "x1")!.recorded).toBe(false);
+    const twice = recorded({ root: ROOT_GOAL }, {}).map((e) =>
+      e.type === "proof.step.proposed"
+        ? {
+            ...e,
+            payload: {
+              ...e.payload,
+              state_before: {
+                goals: [
+                  { proof_node_id: "root", goal: ROOT_GOAL },
+                  { proof_node_id: "root", goal: ROOT_GOAL },
+                ],
+              },
+            },
+          }
+        : e,
+    );
+    expect(stateDiff(twice, "x1")!.recorded).toBe(false);
+  });
+
+  it("does not take the state of another step", () => {
+    const other = recorded({ root: ROOT_GOAL }, {}).map((e) =>
+      e.type === "proof.step.verified"
+        ? { ...e, payload: { ...e.payload, step_id: "s2" } }
+        : e,
+    );
+    const diff = stateDiff(other, "x1")!;
+    expect([diff.recorded, diff.check, diff.fingerprintAfter]).toEqual([
+      false,
+      "UNCHECKED",
+      null,
+    ]);
   });
 });
 
@@ -239,6 +374,41 @@ describe("StateDiffView", () => {
     expect(within(diff).getAllByText("+ hinzugefügt")).toHaveLength(2);
     expect(within(diff).getByText(/vom Prüfer bestätigt/)).toBeTruthy();
     expect(within(diff).getByText("fp-after")).toBeTruthy();
+  });
+
+  it("lists the open goals the step does not touch as unchanged", () => {
+    const events = recorded(
+      { root: ROOT_GOAL, other: OTHER_GOAL },
+      { step: "x", base: "y", other: OTHER_GOAL },
+    );
+    render(<NodeInspectorView events={events} nodeId="step" />);
+    const diff = screen.getByRole("region", { name: "Proof State Diff" });
+    expect(within(diff).getAllByText("= unverändert")).toHaveLength(1);
+    expect(within(diff).getAllByText("− geschlossen")).toHaveLength(1);
+    expect(within(diff).getByText("⊢ m + 0 = m")).toBeTruthy();
+    expect(within(diff).queryByText(/nicht erfasst; weitere/)).toBeNull();
+    expect(within(diff).getByText("fp-before")).toBeTruthy();
+  });
+
+  it("marks the goal of a rejected step as unchanged, not as closed", () => {
+    const state = { root: ROOT_GOAL, other: OTHER_GOAL };
+    render(
+      <NodeInspectorView
+        events={recorded(state, state, "rejected")}
+        nodeId="x1"
+      />,
+    );
+    const diff = screen.getByRole("region", { name: "Proof State Diff" });
+    expect(within(diff).getAllByText("= unverändert")).toHaveLength(2);
+    expect(within(diff).queryByText("− geschlossen")).toBeNull();
+    expect(within(diff).getByText(/abgelehnt/)).toBeTruthy();
+  });
+
+  it("says when the open goals around the step are not recorded", () => {
+    render(<NodeInspectorView events={stepped()} nodeId="step" />);
+    const diff = screen.getByRole("region", { name: "Proof State Diff" });
+    expect(within(diff).queryByText("= unverändert")).toBeNull();
+    expect(within(diff).getByText(/weitere offene Ziele fehlen/)).toBeTruthy();
   });
 
   it("explains that the root goal has no step", () => {

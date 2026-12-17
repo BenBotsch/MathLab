@@ -40,10 +40,10 @@ Payload-Schemas nur mit höherer Version zu.
 | `knowledge.retrieved` | 1 | `KnowledgeRetrieved` | `goal`, `stages`, `data_version`, `premises`, `related`?, `warnings`? | The Knowledge Agent looked up premises, methods and negative results (F-07.11). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
 | `proof.relation.added` | 1 | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |
-| `proof.step.proposed` | 1 | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references` | A tactic or tool call was proposed. Not yet checked. |
+| `proof.step.proposed` | 1 | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references`, `state_before`? | A tactic or tool call was proposed. Not yet checked. |
 | `proof.step.accepted` | 1 | `ProofStepAccepted` | `step_id` | Search accepted a proposed step into the attempt; no formal check implied (ARCH §9.4). |
-| `proof.step.verified` | 1 | `ProofStepVerified` | `step_id`, `verification_result_id`, `state_after_fingerprint`, `artifact`? | The trusted checker confirmed a step; needs a verification result (UI §8.1). |
-| `proof.step.rejected` | 1 | `ProofStepRejected` | `step_id`, `failure_code`, `message`, `state_after_fingerprint` | A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified. |
+| `proof.step.verified` | 1 | `ProofStepVerified` | `step_id`, `verification_result_id`, `state_after_fingerprint`, `artifact`?, `state_after`? | The trusted checker confirmed a step; needs a verification result (UI §8.1). |
+| `proof.step.rejected` | 1 | `ProofStepRejected` | `step_id`, `failure_code`, `message`, `state_after_fingerprint`, `state_after`? | A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified. |
 | `lemma.discovered` | 1 | `LemmaDiscovered` | `lemma_id`, `name` | A candidate lemma was found. |
 | `lemma.verified` | 1 | `LemmaVerified` | `lemma_id`, `verification_result_id`, `artifact`? | The checker confirmed a lemma. |
 | `hypothesis.created` | 1 | `HypothesisCreated` | `hypothesis_id`, `statement`, `epistemic_level`?, `simulation_run_ids`?, `findings`? | A hypothesis was formulated. |
