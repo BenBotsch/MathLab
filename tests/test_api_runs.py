@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
-import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import JsonValue
@@ -761,8 +761,8 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         assert await asyncio.wait_for(anext(stream), 1) == ": keep-alive\n\n"
         await stream.aclose()
         assert await asyncio.wait_for(commands.state_version(run_id), 1) == 0
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        transport = httpx2.ASGITransport(app=app)
+        async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
             answer = await asyncio.wait_for(client.get(f"{API_PREFIX}/runs/{run_id}/events"), 1)
         assert answer.status_code == 200
         assert [e["type"] for e in answer.json()] == ["run.created"]
@@ -789,8 +789,8 @@ def test_started_run_is_readable_at_once_although_the_store_is_slow(tmp_path: Pa
     async def scenario() -> None:
         store = BlockingFirstWrite("run.created")
         _, bus, runs, commands, read = system(tmp_path, store=store)
-        transport = httpx.ASGITransport(app=create_app(read, bus, commands, runs))
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        transport = httpx2.ASGITransport(app=create_app(read, bus, commands, runs))
+        async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
             post = asyncio.create_task(
                 client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
             )

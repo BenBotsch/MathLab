@@ -24,15 +24,15 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `annotated-types` | 0.8.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/annotated-types/) |
 | `anyio` | 4.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/anyio/) |
 | `ast-serialize` | 0.13.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ast-serialize/) |
-| `certifi` | 2026.11.20 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/certifi/) |
 | `click` | 8.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/click/) |
 | `colorama` | 0.4.6 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/colorama/) |
 | `coverage` | 7.18.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/coverage/) |
 | `fastapi` | 0.165.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fastapi/) |
 | `grimp` | 3.21 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/grimp/) |
 | `h11` | 0.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/h11/) |
-| `httpcore` | 1.0.9 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpcore/) |
-| `httpx` | 0.29.0 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpx/) |
+| `httpcore2` | 2.18.1 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpcore2/) |
+| `httpx2` | 2.18.1 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpx2/) |
+| `httpx2-jsfetch` | 1.0 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpx2-jsfetch/) |
 | `hypothesis` | 6.170.17 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/hypothesis/) |
 | `idna` | 3.20 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/idna/) |
 | `import-linter` | 2.17 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/import-linter/) |
@@ -60,6 +60,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `ruff` | 0.17.6 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ruff/) |
 | `sortedcontainers` | 2.4.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/sortedcontainers/) |
 | `starlette` | 1.10.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/starlette/) |
+| `truststore` | 0.10.5 | MIT | Entwicklung | [PyPI](https://pypi.org/project/truststore/) |
 | `types-pyyaml` | 6.0.12.20261122 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/types-pyyaml/) |
 | `typing-extensions` | 4.16.0 | PSF-2.0 | Laufzeit | [PyPI](https://pypi.org/project/typing-extensions/) |
 | `typing-inspection` | 0.4.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/typing-inspection/) |
@@ -69,7 +70,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 Vermerke zur Weitergabe:
 
 - `psycopg`, `psycopg-binary` und `psycopg-pool` stehen unter LGPL-3.0. Die Nutzung als eigenständig installierte Bibliothek ist unkritisch. Wird ein Image oder Paket mit diesen Bibliotheken weitergegeben, gehören der Lizenztext und die Möglichkeit, die Bibliothek auszutauschen, dazu.
-- `certifi`, `hypothesis` und `pathspec` stehen unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an deren Dateien; alle drei sind reine Entwicklungsabhängigkeiten.
+- `hypothesis` und `pathspec` stehen unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an deren Dateien; beide sind reine Entwicklungsabhängigkeiten.
 - Alle übrigen Pakete sind permissiv (MIT, BSD, Apache-2.0, PSF-2.0). Bei Weitergabe werden Copyright- und Lizenzhinweise beigelegt.
 
 ## Web-Pakete

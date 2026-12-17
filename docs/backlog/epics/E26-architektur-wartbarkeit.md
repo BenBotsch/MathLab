@@ -25,7 +25,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.01 | Stabiler OpenTelemetry-Test | `done` | P1 | M2 |
 | F-26.02 | Import-Linter und Schichtenregeln | `done` | P1 | M2 |
 | F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
-| F-26.04 | Testclient ohne Deprecation-Warnung | `ready` | P2 | M2 |
+| F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
 | F-26.05 | Rückwärts-Importe auflösen | `ready` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `todo` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
@@ -84,16 +84,16 @@ Die Coverage wird nicht gemessen, daher lässt sich nicht prüfen, ob sie sinkt.
 
 ### F-26.04 Testclient ohne Deprecation-Warnung
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-00.05
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Vorabprüfung: Starlette 1.10.0 (gepinnt in `uv.lock`) importiert in `starlette/testclient.py` zuerst `httpx2` und fällt nur dann mit `StarletteDeprecationWarning` auf `httpx` zurück. Starlettes eigene Metadaten nennen `httpx2>=2.0.0` im Extra `full`. `httpx2` 2.18.1 existiert auf PyPI (BSD-3-Clause, Python ab 3.11, Repository `pydantic/httpx2`). Vor der Umstellung löste `python -W error -c "import starlette.testclient"` die Warnung aus. Umstellung: Die Entwicklungsabhängigkeit `httpx` wird durch `httpx2>=2.18.1` ersetzt. `httpx` war nur direkte Abhängigkeit von MathLab, kein anderes Paket im Lock hing davon ab. `uv.lock`: `httpx`, `httpcore` und `certifi` entfallen, neu sind `httpx2` 2.18.1, `httpcore2` 2.18.1 (beide BSD-3-Clause), `httpx2-jsfetch` 1.0 (BSD-3-Clause, im Lock wegen eines Emscripten-Markers, wird unter Windows und Linux nicht installiert) und `truststore` 0.10.5 (MIT). Das Lizenzinventar führt die vier neuen Pakete, und die Zeilen der drei entfallenen Pakete sind gestrichen. `tests/test_api_runs.py` nutzt `httpx2.ASGITransport` und `httpx2.AsyncClient` statt der `httpx`-Klassen. Anderer Code im Repository nutzte `httpx` nicht direkt. Sperre gegen Rückfall: `[tool.pytest.ini_options]` setzt `filterwarnings = ["error::starlette.exceptions.StarletteDeprecationWarning"]`. Nachweis, dass sie greift: Mit versteckter `httpx2` und installierter `httpx` 0.29.0 bricht die Collection von `tests/test_api_control.py` mit `StarletteDeprecationWarning` ab. Mit überschriebenem Filter (`-W default::starlette.exceptions.StarletteDeprecationWarning`) laufen dieselben 18 Tests mit einer Warnung durch. Die Umgebung ist mit dem Lock abgeglichen (`uv pip check`: alle Pakete kompatibel, `import httpx` scheitert erwartungsgemäß). Vollständiger `pytest` lokal (ohne PostgreSQL und Engine-Images): 2729 bestanden, 195 übersprungen, 0 fehlgeschlagen, die Ausgabe enthält keine Warnung. `ruff format --check .`, `ruff check .`, `mypy` (strict, 354 Dateien), `uv lock --check`, `lint-imports` (7 Verträge erfüllt) und `openapi --check` ohne Befund.
 
 Der `pytest`-Lauf meldet eine `StarletteDeprecationWarning`: `httpx` mit `starlette.testclient` sei veraltet, die Warnung empfiehlt `httpx2`. Das Feature stellt die Tests um, bevor eine Starlette-Version den alten Weg entfernt.
 
-- [ ] Vor der Umstellung ist geprüft, dass das in der Warnung genannte Paket existiert und zur gepinnten Starlette-Version passt.
-- [ ] Der vollständige `pytest`-Lauf meldet keine `StarletteDeprecationWarning`.
-- [ ] Die Abhängigkeit ist im Lizenzinventar und in `uv.lock` geführt.
+- [x] Vor der Umstellung ist geprüft, dass das in der Warnung genannte Paket existiert und zur gepinnten Starlette-Version passt.
+- [x] Der vollständige `pytest`-Lauf meldet keine `StarletteDeprecationWarning`.
+- [x] Die Abhängigkeit ist im Lizenzinventar und in `uv.lock` geführt.
 
 ### F-26.05 Rückwärts-Importe auflösen
 
