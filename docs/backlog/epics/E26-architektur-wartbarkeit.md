@@ -33,7 +33,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
-| F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `ready` | P1 | M2 |
+| F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `in-progress` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
@@ -193,10 +193,10 @@ Der Orchestrator startet und beendet Agenten-Tasks selbst, `asyncio.TaskGroup` k
 
 ### F-26.12 API-Client und Typen aus OpenAPI erzeugen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.01, F-14.20, F-00.11
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 `web/src/api.ts` enthält 47 von Hand gepflegte Typen, obwohl `docs/reference/openapi-v1.json` das Schema liefert. Das Feature erzeugt Typen und Client aus dem Schema, damit Backend und Frontend nicht auseinanderlaufen.
 
