@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-389 Features in 27 Epics. Erledigt sind 295 von 389.
+389 Features in 27 Epics. Erledigt sind 296 von 389.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 41 |
-| `ready` | 53 |
+| `ready` | 52 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 295 |
+| `done` | 296 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 5 | `todo` | 0/14 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 5 | `in-progress` | 1/14 |
 
 ## Now
 
@@ -68,7 +68,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-17.14](epics/E17-inspector.md#f-1714-hypothesen-mit-formaler-aussage-gegenbeispielen-und-theoremen-verknüpfen) | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | P1 | M2 |
 | [F-18.08](epics/E18-agent-explorer.md#f-1808-agentenvergleich) | Agentenvergleich | P2 | M2 |
 | [F-19.12](epics/E19-timeline-replay.md#f-1912-markierung-der-gewählten-timeline-zeile) | Markierung der gewählten Timeline-Zeile | P2 | M2 |
-| [F-26.01](epics/E26-architektur-wartbarkeit.md#f-2601-reihenfolgeunabhängiger-opentelemetry-test) | Reihenfolgeunabhängiger OpenTelemetry-Test | P1 | M2 |
 | [F-26.02](epics/E26-architektur-wartbarkeit.md#f-2602-import-linter-und-schichtenregeln) | Import-Linter und Schichtenregeln | P1 | M2 |
 | [F-26.03](epics/E26-architektur-wartbarkeit.md#f-2603-coverage-baseline-und-gate) | Coverage-Baseline und Gate | P1 | M2 |
 | [F-26.12](epics/E26-architektur-wartbarkeit.md#f-2612-api-client-und-typen-aus-openapi-erzeugen) | API-Client und Typen aus OpenAPI erzeugen | P1 | M2 |

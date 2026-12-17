@@ -1,6 +1,6 @@
 # E26 Architektur und Wartbarkeit
 
-- Status: `todo` · Meilenstein: M2, Ausbau M3
+- Status: `in-progress` · Meilenstein: M2, Ausbau M3
 - Quellen: ARCH §18.3 (modularisierte gemeinsame Codebasis), ADR-0005; Analyse des Ist-Zustands vom 2026-12-17
 - Abhängige Epics: E00, E07, E14, E15, E23
 
@@ -22,7 +22,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-26.01 | Reihenfolgeunabhängiger OpenTelemetry-Test | `ready` | P1 | M2 |
+| F-26.01 | Stabiler OpenTelemetry-Test | `done` | P1 | M2 |
 | F-26.02 | Import-Linter und Schichtenregeln | `ready` | P1 | M2 |
 | F-26.03 | Coverage-Baseline und Gate | `ready` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `ready` | P2 | M2 |
@@ -39,18 +39,18 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 
 ## Features
 
-### F-26.01 Reihenfolgeunabhängiger OpenTelemetry-Test
+### F-26.01 Stabiler OpenTelemetry-Test
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-23.02
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Ursache: Der Test verlangte `end_time > start_time` für den `lean.check`-Span eines Fake-Prüfers, der nur wenige Millisekunden braucht. Unter Windows liest das OTel-SDK die Zeit über `time.time_ns()`, und diese Uhr tickt je nach globaler Timer-Auflösung nur alle bis zu 15,6 ms (`time.get_clock_info("time")`). Fordert gerade kein Prozess eine hohe Auflösung an, können Start und Ende denselben Zeitstempel tragen (`assert 1797502553593750000 > 1797502553593750000`). Das erklärt den einmaligen Fehlschlag im ersten Gesamtlauf und warum er weder einzeln noch in der Reihenfolge reproduzierbar war. Der anfängliche Verdacht, der globale Tracer-Provider aus `add_span_exporter`, ist widerlegt: 25 Wiederholungen unter Last und 5 Gesamtläufe ohne Fehlschlag, `test_agent_spans.py` und `test_trace_links.py` mit demselben Fixture-Muster bestanden auch mit grober Uhr. Korrektur nur im Test: `tests/test_otel_spans.py` prüft `end_time >= start_time` (eine Dauer ist nie negativ, kann aber null sein), und der Test läuft parametrisiert mit der echten und einer eingefrorenen Uhr (`monkeypatch` von `opentelemetry.sdk.trace.time_ns`). Mit der alten Prüfung `>` schlägt nur der Fall `frozen-clock` fehl (1 failed, 4 passed, 1 skipped), mit `>=` bestehen beide. Sechs Läufe der drei Span-Testdateien mit einer auf 15,625 ms quantisierten Uhr bestehen (13 bestanden, 1 übersprungen). `ruff format --check`, `ruff check` und `mypy` (strict, 351 Dateien) ohne Befund. Vollständiger `pytest`: 2690 bestanden, 195 übersprungen (Tests mit Lean-Image und Claude-CLI laufen lokal nicht, die CI führt sie im Job `lean` aus), 0 fehlgeschlagen. `tracing.py` blieb unverändert.
 
-`tests/test_otel_spans.py::test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node` besteht einzeln und zusammen mit `tests/test_tracing.py`, scheitert aber im vollständigen `pytest`-Lauf. Der Test hängt von einem Zustand ab, den ein früherer Test hinterlässt. Verdacht, noch nicht bestätigt: Der globale Tracer-Provider, den `add_span_exporter` in `tracing.py` einmal pro Prozess setzt. Das Feature findet die Ursache und macht die Tests unabhängig von der Reihenfolge.
+`tests/test_otel_spans.py::test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node` scheiterte einmalig im vollständigen `pytest`-Lauf, bestand aber einzeln und in allen Wiederholungen. Das Feature findet die Ursache und macht den Test unabhängig von der Auflösung der Systemuhr.
 
-- [ ] Die Ursache ist benannt: welcher Test oder welcher globale Zustand verhindert den Span-Export.
-- [ ] Ein Regressionstest stellt diesen Zustand gezielt her und schlägt vor der Korrektur fehl.
-- [ ] Der vollständige `pytest`-Lauf besteht ohne Fehlschlag, und der Test besteht auch einzeln.
+- [x] Die Ursache ist benannt: Die Zeitauflösung der Windows-Systemuhr lässt Start und Ende eines kurzen Spans zusammenfallen. Ein Test oder globaler Zustand ist nicht beteiligt.
+- [x] Ein Regressionstest stellt diesen Zustand gezielt her und schlägt vor der Korrektur fehl: der Fall `frozen-clock` mit eingefrorener Uhr.
+- [x] Der vollständige `pytest`-Lauf besteht ohne Fehlschlag, und der Test besteht auch einzeln.
 
 ### F-26.02 Import-Linter und Schichtenregeln
 

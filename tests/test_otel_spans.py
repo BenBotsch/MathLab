@@ -5,11 +5,13 @@ the agent's ``tool.lean.verify`` span, which runs inside the API request span.
 """
 
 import asyncio
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
+import opentelemetry.sdk.trace as sdk_trace
 import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace import ReadableSpan
@@ -40,6 +42,18 @@ def spans() -> Iterator[InMemorySpanExporter]:
     stop()
 
 
+FROZEN_NS = 1_800_000_000_000_000_000
+"""A wall clock that does not advance: the limit of a coarse system clock (F-26.01)."""
+
+
+def real_clock() -> int:
+    return time.time_ns()
+
+
+def frozen_clock() -> int:
+    return FROZEN_NS
+
+
 class SpanChecker(SorryRejecting):
     """The fake Lean run of ``SorryRejecting`` behind the real ``LeanChecker.check_outcome``."""
 
@@ -55,9 +69,17 @@ def named(spans: InMemorySpanExporter, name: str) -> list[ReadableSpan]:
     return [s for s in spans.get_finished_spans() if s.name == name]
 
 
+@pytest.mark.parametrize("clock", [real_clock, frozen_clock], ids=["real-clock", "frozen-clock"])
 def test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node(
-    tmp_path: Path, spans: InMemorySpanExporter
+    tmp_path: Path,
+    spans: InMemorySpanExporter,
+    monkeypatch: pytest.MonkeyPatch,
+    clock: Callable[[], int],
 ) -> None:
+    # The fake Lean run takes a few milliseconds. Windows reads the system time in ticks of up to
+    # 15.6 ms, so start and end of such a span can carry the same timestamp. The frozen clock makes
+    # that case certain instead of sporadic.
+    monkeypatch.setattr(sdk_trace, "time_ns", clock)
     _, bus, runs, commands, backend = system(tmp_path, checker=SpanChecker())
     trace = uuid4()
     with TestClient(create_app(backend, bus, commands, runs)) as client:
@@ -78,7 +100,7 @@ def test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node(
     for check in checks:
         attributes = dict(check.attributes or {})
         assert check.end_time is not None and check.start_time is not None
-        assert check.end_time > check.start_time
+        assert check.end_time >= check.start_time  # a duration is never negative, but may be zero
         assert attributes["lean.result"] in ("passed", "failed")
         assert attributes["proof_node_id"] in nodes
         assert attributes["mathlab.trace_id"] == str(trace)
