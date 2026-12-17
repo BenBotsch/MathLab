@@ -9,7 +9,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail, RunMetrics } from "../api";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
-import { metricsView, runMetrics as fullRunMetrics } from "../apiFixtures";
+import {
+  eventEnvelope,
+  metricsView,
+  pacedStream,
+  runMetrics as fullRunMetrics,
+} from "../apiFixtures";
 
 const runMetrics = (over: Partial<RunMetrics> = {}): RunMetrics =>
   fullRunMetrics({
@@ -143,7 +148,29 @@ describe("StatusCards", () => {
     await screen.findByText("Aktive Agenten");
     expect(value("Formal verifizierte Lemmata")).toBe("4");
     fake.send(10);
-    await waitFor(() => expect(value("Formal verifizierte Lemmata")).toBe("5"));
+    // A single event after a quiet period reloads at once, not at the end of a batch interval.
+    await waitFor(
+      () => expect(value("Formal verifizierte Lemmata")).toBe("5"),
+      {
+        timeout: 200,
+      },
+    );
+  });
+
+  it("stops reloading once it is gone, also for a batch still waiting", async () => {
+    const fake = backend([detail()]);
+    const { unmount } = render(
+      <StatusCards runId="r1" fetchFn={fake.fetchFn} />,
+    );
+    await screen.findByText("Aktive Agenten");
+    fake.send(10);
+    await waitFor(() => expect(fake.gets()).toBe(2));
+    // Event 11 arrives inside the batch interval and waits for its end.
+    fake.send(11);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(fake.gets()).toBe(2);
   });
 
   it("handles a run without limits and unmeasured tokens", async () => {
@@ -157,5 +184,34 @@ describe("StatusCards", () => {
     await screen.findByText("Aktive Agenten");
     expect(value("Modellaufrufe")).toBe("6");
     expect(value("Tokens")).toBe("900 (2 Versuche ohne Tokenzählung)");
+  });
+});
+
+describe("StatusCards at a high event rate (F-15.23)", () => {
+  it("reloads a few times a second for 1000 events a second and ends on the server's state", async () => {
+    const events = Array.from({ length: 1000 }, (_, i) =>
+      eventEnvelope("r1", i + 1),
+    );
+    // The server counts the events its stream has sent; the cards show that count.
+    let sent = 0;
+    let gets = 0;
+    const fetchFn: typeof fetch = async (input) => {
+      if (String(input).includes("/stream")) {
+        return pacedStream(events, (event) => {
+          sent = event.sequence;
+        });
+      }
+      gets += 1;
+      return ok(detail({ run_metrics: runMetrics({ proof_attempts: sent }) }));
+    };
+    const start = performance.now();
+    render(<StatusCards runId="r1" fetchFn={fetchFn} retryMs={60_000} />);
+    await waitFor(() => expect(value("Suchversuche")).toBe("1000"), {
+      timeout: 25_000,
+    });
+    const seconds = (performance.now() - start) / 1000;
+    // The initial load, the first event at once, then at most four a second. Without batching:
+    // about one reload per event.
+    expect(gets).toBeLessThanOrEqual(3 + Math.ceil(seconds * 4));
   });
 });

@@ -42,7 +42,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
-| F-15.23 | Gebündelte Reloads der Statuskarten | `in-progress` | P2 | M2 |
+| F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
 
 ## Features
 
@@ -319,11 +319,11 @@ Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Vers
 
 ### F-15.23 Gebündelte Reloads der Statuskarten
 
-- Status: `in-progress` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.05, F-16.12
 - Quelle: Befund aus F-19.13, UI §18.1
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/components/StatusCards.tsx` übergibt die Events des Streams an `createBatcher` aus `web/src/updateBatch.ts`: das erste Event nach einer Ruhephase löst sofort einen Reload aus, weitere Events höchstens alle 250 ms gemeinsam einen einzigen. Das Zusammenfalten gleichzeitiger Reloads bleibt, und der Cleanup verwirft einen noch wartenden Batch. `web/src/components/StatusCards.test.tsx` (7 Tests, 2 neu): 1000 Events, eines je Makrotask, lösen höchstens `3 + ceil(Sekunden * 4)` Abrufe aus, und die Karten zeigen am Ende den Zähler des Servers nach dem letzten Event (gemessen: 3 Abrufe in 0,28 s). Nach dem Unmount löst ein noch wartender Batch keinen Abruf mehr aus. Mutationsproben: mit Reload je Event 1001 Abrufe, ohne `batch.cancel()` ein dritter Abruf nach dem Unmount; beides lässt den Test fehlschlagen. Das einzelne Event nach Ruhe erscheint innerhalb von 200 ms. Gemeinsame Hilfen in `web/src/apiFixtures.ts`: `eventEnvelope` und der Parameter `onSent` von `pacedStream`; `useRunEvents.test.tsx` nutzt `eventEnvelope` ebenfalls. Bei einer überlasteten Maschine (volle Suite 76 bis 120 s statt 35 s) schlugen die Burst-Tests mit 10 s Wartezeit sporadisch fehl; die Wartezeit der drei Burst-Tests beträgt jetzt 25 s (Testlimit 30 s), die Schranke bleibt auf die gemessene Zeit bezogen, und der Test von `useRunEvents` wartet zum Start auf irgendeinen geladenen Stand statt auf genau „1 events“. Danach zweimal `pnpm test` (51 Dateien, 542 Tests) grün, ebenso `pnpm run lint`, `typecheck`, `format:check`, `check-pins`, `api:check` und `build`. Keine Sichtprüfung im Browser.
 
 `web/src/components/StatusCards.tsx` lädt `GET /runs/{id}` bei jedem Event des Streams neu und faltet nur gleichzeitige Reloads zusammen. Bei 1000 Events pro Sekunde läuft daher ununterbrochen ein Request nach dem anderen, und jede Antwort zeichnet die Karten neu. Der Baustein `createBatcher` aus `web/src/updateBatch.ts` begrenzt die Reloads auf wenige pro Sekunde.
 
-- [ ] Bei 1000 Events pro Sekunde lädt `StatusCards` den Run höchstens einige Male pro Sekunde neu, und nach dem letzten Event zeigen die Karten den Stand des Servers.
+- [x] Bei 1000 Events pro Sekunde lädt `StatusCards` den Run höchstens einige Male pro Sekunde neu, und nach dem letzten Event zeigen die Karten den Stand des Servers.

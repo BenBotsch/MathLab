@@ -627,7 +627,7 @@ describe("high event rate (F-16.12)", () => {
     );
     await screen.findByText("Wurzel");
     const start = performance.now();
-    await screen.findByText(`Ziel ${TOTAL}`, {}, { timeout: 10_000 });
+    await screen.findByText(`Ziel ${TOTAL}`, {}, { timeout: 25_000 });
     const seconds = (performance.now() - start) / 1000;
     // No goal got lost on the way: the originals stay complete, only the drawing is aggregated.
     for (let i = 1; i < GOALS; i += 1)

@@ -2,23 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
-import { pacedStream, sseMessage } from "./apiFixtures";
+import { eventEnvelope, pacedStream, sseMessage } from "./apiFixtures";
 import { useRunEvents } from "./useRunEvents";
 
 const RUN = "run-1";
-
-function envelope(sequence: number, type = "agent.heartbeat"): EventEnvelope {
-  return {
-    event_id: `e${sequence}`,
-    sequence,
-    timestamp: "2026-12-17T12:00:00Z",
-    type,
-    schema_version: 1,
-    run_id: RUN,
-    trace_id: "t",
-    payload: {},
-  };
-}
 
 /** Shows how many events the hook holds. */
 function Probe({ fetchFn }: { fetchFn: typeof fetch }) {
@@ -63,7 +50,9 @@ afterEach(cleanup);
 
 describe("useRunEvents", () => {
   it("redraws a few times a second for 1000 events a second and keeps every event", async () => {
-    const events = Array.from({ length: 1001 }, (_, i) => envelope(i + 1));
+    const events = Array.from({ length: 1001 }, (_, i) =>
+      eventEnvelope(RUN, i + 1),
+    );
     const { fetchFn } = serve(events, 1, () => pacedStream(events.slice(1)));
     let commits = 0;
     render(
@@ -76,16 +65,21 @@ describe("useRunEvents", () => {
         <Probe fetchFn={fetchFn} />
       </Profiler>,
     );
-    await screen.findByText("1 events");
+    // The clock starts once the stored events are shown, whatever the stream has added since.
+    await screen.findByText(/^\d+ events$/);
     const start = performance.now();
-    await screen.findByText("1001 events", {}, { timeout: 10_000 });
+    await screen.findByText("1001 events", {}, { timeout: 25_000 });
     const seconds = (performance.now() - start) / 1000;
     // The first batch goes out at once, then at most four a second. Without batching: about 1000.
     expect(commits).toBeLessThanOrEqual(2 + Math.ceil(seconds * 4));
   });
 
   it("delivers a slow stream without delay", async () => {
-    const events = [envelope(1), envelope(2), envelope(3)];
+    const events = [
+      eventEnvelope(RUN, 1),
+      eventEnvelope(RUN, 2),
+      eventEnvelope(RUN, 3),
+    ];
     const { fetchFn } = serve(
       events,
       1,
@@ -99,7 +93,7 @@ describe("useRunEvents", () => {
   });
 
   it("reloads after a skipped sequence", async () => {
-    const events = [1, 2, 3, 4, 5].map((n) => envelope(n));
+    const events = [1, 2, 3, 4, 5].map((n) => eventEnvelope(RUN, n));
     // The stream skips 3 and 4: only 5 arrives; the stored events know all of them.
     const { fetchFn, calls } = serve(
       events,
@@ -112,7 +106,7 @@ describe("useRunEvents", () => {
   });
 
   it("reloads after a message without envelope and keeps the batch's events", async () => {
-    const events = [1, 2, 3, 4].map((n) => envelope(n));
+    const events = [1, 2, 3, 4].map((n) => eventEnvelope(RUN, n));
     // Event 3 goes out at once; 4 waits in the batch; the message without data reloads.
     const { fetchFn, calls } = serve(
       events,

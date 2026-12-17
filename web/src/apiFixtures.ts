@@ -37,6 +37,24 @@ export function runMetrics(over: Partial<RunMetrics> = {}): RunMetrics {
   };
 }
 
+/** A minimal event envelope; a test names only what it cares about. */
+export function eventEnvelope(
+  runId: string,
+  sequence: number,
+  type = "agent.heartbeat",
+): EventEnvelope {
+  return {
+    event_id: `e${sequence}`,
+    sequence,
+    timestamp: "2026-12-17T12:00:00Z",
+    type,
+    schema_version: 1,
+    run_id: runId,
+    trace_id: "t",
+    payload: {},
+  };
+}
+
 /** One event as `GET /runs/{id}/stream` sends it. */
 export function sseMessage(event: EventEnvelope): string {
   return `id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
@@ -45,9 +63,13 @@ export function sseMessage(event: EventEnvelope): string {
 /**
  * An event stream that delivers `events` one per macrotask, so a view can draw between two
  * events. That is faster than 1000 events a second; a timer would not do, as it ticks at about
- * 15 ms on Windows.
+ * 15 ms on Windows. `onSent` sees each event just before it goes out, so a fake server can
+ * know how far the stream has come.
  */
-export function pacedStream(events: readonly EventEnvelope[]): Response {
+export function pacedStream(
+  events: readonly EventEnvelope[],
+  onSent?: (event: EventEnvelope) => void,
+): Response {
   const encoder = new TextEncoder();
   let next = 0;
   return new Response(
@@ -57,6 +79,7 @@ export function pacedStream(events: readonly EventEnvelope[]): Response {
         if (event === undefined) return controller.close();
         next += 1;
         await new Promise((resolve) => setImmediate(resolve));
+        onSent?.(event);
         controller.enqueue(encoder.encode(sseMessage(event)));
       },
     }),

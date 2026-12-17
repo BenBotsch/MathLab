@@ -2,16 +2,19 @@ import { useEffect } from "react";
 import { getRun, watchRun } from "../api";
 import { useClientStore } from "../state";
 import { errorText } from "../errorText";
+import { createBatcher } from "../updateBatch";
 import { STATUS_LABELS, formatDuration } from "./RunHeader";
 
 /**
  * Status cards, runtime and budget of a run (UI §3.3, §12.1; F-15.05). The cards show the F-09.05
  * run metrics from `GET /runs/{run_id}`; runtime and budget come from the same metrics view as
- * the remaining budget of the header. Every stream event triggers a reload; events arriving
- * during a reload are folded into one more reload, so a busy run costs at most two requests at
- * a time. There is deliberately no percentage for proof progress (UI §12.2): open and verified
- * goals are shown as counts, and budget use as "used of limit". The run detail lives in the
- * server state of the client store (F-15.15), shared with the run header.
+ * the remaining budget of the header. Stream events trigger a reload through `createBatcher`
+ * (F-15.23): the first event after a quiet period at once, further ones at most every 250 ms
+ * together, so a busy run costs a few requests per second (UI §18.1). Events arriving during a
+ * reload are folded into one more reload, so at most two requests are in flight. There is
+ * deliberately no percentage for proof progress (UI §12.2): open and verified goals are shown
+ * as counts, and budget use as "used of limit". The run detail lives in the server state of the
+ * client store (F-15.15), shared with the run header.
  */
 export function StatusCards({
   runId,
@@ -52,14 +55,19 @@ export function StatusCards({
       running = false;
     };
     void reload();
+    // The reload fetches the whole run, so a batch needs one reload however many events it holds.
+    const batch = createBatcher<number>(() => void reload());
     void watchRun(
       runId,
-      () => void reload(),
+      (sequence) => batch.push(sequence),
       controller.signal,
       fetchFn,
       retryMs,
     );
-    return () => controller.abort();
+    return () => {
+      batch.cancel();
+      controller.abort();
+    };
   }, [runId, fetchFn, retryMs, dispatch]);
 
   const error = state.server.runErrors[runId];
