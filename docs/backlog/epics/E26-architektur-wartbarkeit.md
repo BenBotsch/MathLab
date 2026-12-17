@@ -34,7 +34,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `ready` | P1 | M2 |
-| F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `ready` | P1 | M2 |
+| F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `in-progress` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
@@ -205,10 +205,10 @@ Der Orchestrator startet und beendet Agenten-Tasks selbst, `asyncio.TaskGroup` k
 
 ### F-26.13 ESLint mit Regeln für Hooks, Importe und Barrierefreiheit
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.11
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Das Frontend prüft Format, Typen und Tests, aber keine Regeln für React-Hooks, Importzyklen oder Barrierefreiheit. Das Feature führt ESLint ein und legt Regeln fest, die auch die Grenzen aus F-26.14 durchsetzen können.
 
