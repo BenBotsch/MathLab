@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail } from "../api";
 import { RunHeader, formatDuration } from "./RunHeader";
+import { metricsView, runMetrics } from "../apiFixtures";
 
 const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
   run_id: "r1",
@@ -15,8 +16,8 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
   last_sequence: 9,
   pause_reason: null,
   state_version: 3,
-  metrics: { model_calls_used: 28, runtime_seconds_used: 3475 },
-  run_metrics: {
+  metrics: metricsView({ model_calls_used: 28, runtime_seconds_used: 3475 }),
+  run_metrics: runMetrics({
     agents_active: 2,
     agents_completed: 0,
     proof_attempts: 5,
@@ -26,7 +27,7 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
     open_obligations: 4,
     tokens_used: 0,
     attempts_without_token_count: 0,
-  },
+  }),
   created: {
     problem_id: "p1",
     title: "Infinitude of primes",

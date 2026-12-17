@@ -1,27 +1,58 @@
-// Client of the versioned MathLab API (F-14.01). Types mirror docs/reference/openapi-v1.json;
-// api.test.ts checks them against that document, so a schema change cannot pass unnoticed.
+// Client of the versioned MathLab API (F-14.01). The types of requests and responses are generated
+// from docs/reference/openapi-v1.json (`pnpm api:generate`, F-26.12), so a schema change shows up
+// in the type check; only the aliases below carry the names the client uses.
 
-import type { NodeStatus } from "./theme/tokens";
+import type { components } from "./generated/api-schema";
+
+type Schemas = components["schemas"];
+
+export type RunStatus = Schemas["RunStatus"];
+export type RunSummary = Schemas["RunSummary"];
+export type RunList = Schemas["RunList"];
+export type OperatingMode = Schemas["OperatingMode"];
+export type RunCreated = Schemas["RunCreated"];
+export type RunFork = Schemas["RunFork"];
+export type StartedRun = Schemas["StartedRun"];
+export type RunLimits = Schemas["RunLimits"];
+export type RemainingBudget = Schemas["RemainingBudget"];
+export type MetricsView = Schemas["MetricsView"];
+export type RunMetrics = Schemas["RunMetrics"];
+export type RunDetail = Schemas["RunDetail"];
+export type VerificationStatus = Schemas["VerificationStatus"];
+export type EventEnvelope = Schemas["EventEnvelope"];
+export type ProofNodeStatus = Schemas["ProofNodeStatus"];
+export type ProofNodeView = Schemas["NodeView"];
+export type ProofStepView = Schemas["StepView"];
+export type ProofGraphResponse = Schemas["ProofGraph"];
+export type CommandAck = Schemas["CommandAck"];
+export type AgentEdgeKind = Schemas["AgentEdgeKind"];
+export type AgentExecutionNode = Schemas["AgentExecutionNode"];
+export type AgentGraphResponse = Schemas["AgentGraph"];
+export type ArchivedSpan = Schemas["ArchivedSpan"];
+export type TraceView = Schemas["TraceView"];
+export type KnowledgeObjectClass = Schemas["ObjectClass"];
+export type KnowledgeObject = Schemas["KnowledgeObject"];
+export type TrustLevel = Schemas["TrustLevel"];
+export type KnowledgeEdge = Schemas["KnowledgeEdge"];
+export type KnowledgeGraphResponse = Schemas["KnowledgeGraph"];
+export type ProblemStatus = Schemas["ProblemStatus"];
+export type Insight = Schemas["Insight"];
+export type OverviewCost = Schemas["OverviewCost"];
+export type BenchmarkRef = Schemas["BenchmarkRef"];
+export type Recommendation = Schemas["Recommendation"];
+export type ProblemRow = Schemas["ProblemRow"];
+export type ActiveRun = Schemas["ActiveRun"];
+export type OverviewWarning = Schemas["OverviewWarning"];
+export type SuccessMetrics = Schemas["SuccessMetrics"];
+export type OverviewResponse = Schemas["Overview"];
+export type ImportProblemRequest = Schemas["ImportProblemRequest"];
+export type ImportedProblem = Schemas["ImportedProblem"];
+export type AgentProfile = Schemas["AgentProfile"];
+export type ProfileVersion = Schemas["ProfileVersion"];
+export type ProfileSummary = Schemas["ProfileSummary"];
+export type SavedProfile = Schemas["SavedProfile"];
 
 export const API_PREFIX = "/api/v1";
-
-export type RunStatus =
-  | "RUNNING"
-  | "PAUSED"
-  | "COMPLETED"
-  | "FAILED"
-  | "CANCELLED";
-
-export interface RunSummary {
-  run_id: string;
-  status: RunStatus;
-  last_sequence: number;
-  pause_reason?: string | null;
-}
-
-export interface RunList {
-  runs: RunSummary[];
-}
 
 /** Error body of the API (`ApiError`); `error` is the error type, e.g. `UNAVAILABLE`. */
 export class ApiRequestError extends Error {
@@ -32,153 +63,6 @@ export class ApiRequestError extends Error {
   ) {
     super(message);
   }
-}
-
-export type OperatingMode =
-  | "BLIND_REDISCOVERY"
-  | "ASSISTED_REDISCOVERY"
-  | "ALTERNATIVE_PROOF"
-  | "CONJECTURE_RESEARCH"
-  | "MATHEMATICAL_EXPLORATION";
-
-/** Payload of `run.created` (F-14.18): problem, mode, limits and formal target of a run. */
-export interface RunCreated {
-  problem_id: string;
-  title: string;
-  mode: OperatingMode;
-  max_model_calls: number;
-  max_tokens?: number | null;
-  max_runtime_seconds: number;
-  natural_statement?: string | null;
-  statement_id: string;
-  statement_hash: string;
-  lean_code: string;
-  /** Source of a fork or re-run (F-19.08); missing or `null` for a new run. */
-  forked_from?: RunFork | null;
-}
-
-/** Provenance of a forked run: source run and last source event; `null` for a re-run. */
-export interface RunFork {
-  run_id: string;
-  sequence: number | null;
-}
-
-/** Answer of `POST /runs` and `POST /runs/{id}/fork`. */
-export interface StartedRun {
-  run_id: string;
-  problem_id: string;
-  statement_id: string;
-  golden_task_id: string;
-}
-
-/** Current limits after budget changes (`RunLimits`, F-20.12). */
-export interface RunLimits {
-  model_calls: number;
-  tokens?: number | null;
-  runtime_seconds: number;
-}
-
-export interface RemainingBudget {
-  model_calls: number;
-  tokens?: number | null;
-  runtime_seconds: number;
-}
-
-/** Event counts and budget usage of a run (`MetricsView`). */
-export interface MetricsView {
-  model_calls_used: number;
-  tokens_used?: number | null;
-  runtime_seconds_used: number;
-}
-
-/** UI §12.1 run metrics of F-09.05 (`RunMetrics`); only the fields the client shows. */
-export interface RunMetrics {
-  agents_active: number;
-  agents_completed: number;
-  proof_attempts: number;
-  search_branches: number;
-  verified_lemmas: number;
-  verified_proofs: number;
-  open_obligations: number;
-  tokens_used: number;
-  attempts_without_token_count: number;
-  /** The fields below are read by the metrics dashboard (F-21.07); `null` means not measured. */
-  cost?: number | null;
-  peak_memory_bytes?: number | null;
-  cpu_seconds?: number | null;
-  gpu_seconds?: number | null;
-  time_to_first_valid_lemma_seconds?: number | null;
-  time_to_proof_seconds?: number | null;
-  checks?: number;
-  failed_checks?: number;
-  failures_by_class?: Record<string, number>;
-  retries?: number;
-  estimated_solvability?: {
-    kind: "ESTIMATE";
-    value: number;
-    source_attempt_id: string;
-  } | null;
-}
-
-/** `GET /runs/{run_id}`; `created` and `remaining` are null for runs older than F-14.18. */
-export interface RunDetail extends RunSummary {
-  metrics: MetricsView;
-  run_metrics: RunMetrics;
-  created?: RunCreated | null;
-  limits?: RunLimits | null;
-  remaining?: RemainingBudget | null;
-  state_version: number;
-}
-
-/** Outcome of the trusted proof checker (`VerificationStatus`); only the server sets it. */
-export type VerificationStatus = "VERIFIED" | "OPEN" | "REJECTED";
-
-/** One stored domain event (`EventEnvelope`, ARCH §6.3, UI §16.2). */
-export interface EventEnvelope {
-  event_id: string;
-  sequence: number;
-  timestamp: string;
-  type: string;
-  schema_version: number;
-  run_id: string;
-  trace_id: string;
-  payload: Record<string, unknown>;
-  problem_id?: string | null;
-  agent_id?: string | null;
-  proof_node_id?: string | null;
-  parent_event_id?: string | null;
-  verification_artifact_id?: string | null;
-  privacy_classification?: string | null;
-}
-
-/** Status of a proof node (`ProofNodeStatus`, UI §4.3); only the server derives it. */
-export type ProofNodeStatus = NodeStatus;
-
-/** One goal of the server projection (`NodeView`). */
-export interface ProofNodeView {
-  goal: string;
-  parent_node_id: string | null;
-  status?: ProofNodeStatus;
-}
-
-/** One proof step of the server projection (`StepView`). */
-export interface ProofStepView {
-  attempt_id: string;
-  tactic: string;
-  proof_node_id: string | null;
-  accepted?: boolean;
-  verification?: VerificationStatus;
-  verification_result_id?: string | null;
-}
-
-/** `GET /runs/{run_id}/proof-graph` (`ProofGraph`): node status and steps at `sequence`. */
-export interface ProofGraphResponse {
-  run_id: string;
-  sequence: number;
-  graph: {
-    nodes?: Record<string, ProofNodeView>;
-    steps?: Record<string, ProofStepView>;
-  };
 }
 
 export function getProofGraph(
@@ -211,17 +95,6 @@ export interface CommandTarget {
   /** Search branch, a goal node's id (F-20.03, F-20.04). */
   branch_id?: string;
   proof_node_id?: string;
-}
-
-/** Acknowledgement of `POST /runs/{run_id}/commands` (F-14.04). */
-export interface CommandAck {
-  command_id: string;
-  run_id: string;
-  status: string;
-  run_status: RunStatus;
-  state_version: number;
-  audit_event_id: string;
-  duplicate: boolean;
 }
 
 async function call<T>(
@@ -415,56 +288,11 @@ function parseData(block: string): EventEnvelope | undefined {
   }
 }
 
-/** Operational edge kind of the agent execution graph (`AgentEdgeKind`, F-18.03). */
-export type AgentEdgeKind =
-  | "ASSIGNMENT"
-  | "RESULT"
-  | "DATA_FLOW"
-  | "DEPENDENCY";
-
-/** One agent execution of `GET /runs/{run_id}/agent-graph` (`AgentExecutionNode`). */
-export interface AgentExecutionNode {
-  execution_id: string;
-  agent_id: string;
-  task_id?: string | null;
-  parent_task_id?: string | null;
-  workflow_step?: string | null;
-}
-
-/** `GET /runs/{run_id}/agent-graph` (`AgentGraph`); only the fields the graph view shows. */
-export interface AgentGraphResponse {
-  run_id: string;
-  sequence: number;
-  executions?: AgentExecutionNode[];
-  edges?: { kind: AgentEdgeKind; source: string; target: string }[];
-}
-
 export function getAgentGraph(
   runId: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<AgentGraphResponse> {
   return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/agent-graph`);
-}
-
-/** One archived OpenTelemetry span (`ArchivedSpan`, F-23.04). */
-export interface ArchivedSpan {
-  name: string;
-  otel_trace_id: string;
-  span_id: string;
-  parent_span_id: string | null;
-  start: string;
-  end: string;
-  /** `UNSET`, `OK` or `ERROR`. */
-  status: string;
-  attributes: Record<string, string | number | boolean>;
-}
-
-/** Events and spans of one trace id in a run (`GET /runs/{run_id}/traces/{trace_id}`). */
-export interface TraceView {
-  run_id: string;
-  trace_id: string;
-  events: EventEnvelope[];
-  spans: ArchivedSpan[];
 }
 
 export function getTrace(
@@ -479,135 +307,10 @@ export function getTrace(
   );
 }
 
-/** Object class of the knowledge graph (`ObjectClass`, ARCH §11.1, F-10.01). */
-export type KnowledgeObjectClass = string;
-
-/** One stored knowledge object of `GET /knowledge-graph` (`KnowledgeObject`). */
-export interface KnowledgeObject {
-  object_id: string;
-  object_class: KnowledgeObjectClass;
-  name: string;
-  content: Record<string, unknown>;
-  /** Run the object comes from; with `object_id` it leads back to the proof node. */
-  source_id: string;
-  proof_artifact_id: string | null;
-  verification_status: VerificationStatus;
-  created_at: string;
-  /** Server-derived trust level (F-10.04): `VERIFIED` for verified objects, else `PLAUSIBLE`. */
-  trust_level: TrustLevel;
-  /** True for every object below `VERIFIED`; set by the server, never by the client. */
-  quarantined: boolean;
-}
-
-/** The three trust levels of a knowledge entry (`TrustLevel`, ARCH §11.2, F-10.04). */
-export type TrustLevel = "VERIFIED" | "PLAUSIBLE" | "SIMILAR";
-
-/** One typed relation (`KnowledgeEdge`, ARCH §11.2, F-10.02); only the fields the view shows. */
-export interface KnowledgeEdge {
-  edge_id: string;
-  relation: string;
-  from_object_id: string;
-  to_object_id: string;
-  source_id: string;
-  proof_artifact_id: string | null;
-  verification_status: VerificationStatus;
-  provenance: { epistemic_level: string };
-  confidence?: number | null;
-  created_at: string;
-  /** `SIMILAR` for `SIMILAR_TO`, else `VERIFIED` or `PLAUSIBLE` by status; set by the server. */
-  trust_level: TrustLevel;
-  /** True for every edge below `VERIFIED`, including every `SIMILAR_TO` edge. */
-  quarantined: boolean;
-}
-
-/** `GET /knowledge-graph` (`KnowledgeGraph`, F-21.01). */
-export interface KnowledgeGraphResponse {
-  objects: KnowledgeObject[];
-  edges: KnowledgeEdge[];
-}
-
 export function getKnowledgeGraph(
   fetchFn: typeof fetch = fetch,
 ): Promise<KnowledgeGraphResponse> {
   return call(fetchFn, "GET", "/knowledge-graph");
-}
-
-/** Status of a problem in the Research Overview (`ProblemStatus`, F-15.11). */
-export type ProblemStatus = "PROVED" | "IN_PROGRESS" | "OPEN" | "NOT_STARTED";
-
-/** Latest checker-confirmed result of a problem (`Insight`). */
-export interface Insight {
-  kind: "PROOF" | "LEMMA" | "COUNTEREXAMPLE";
-  label: string;
-  run_id: string;
-  at: string;
-}
-
-/** Summed usage of all runs of a problem; `null` means not measured, not free (ADR-0003). */
-export interface OverviewCost {
-  model_calls: number;
-  tokens: number | null;
-  cost: number | null;
-}
-
-export interface BenchmarkRef {
-  list: string;
-  task_id: string;
-}
-
-/** Recommended action; always a deterministic rule, never a model output. */
-export interface Recommendation {
-  kind: "RULE";
-  code: string;
-  reason: string;
-}
-
-/** One row of UI §13.1 (`ProblemRow`). */
-export interface ProblemRow {
-  problem_id: string;
-  title: string;
-  status: ProblemStatus;
-  last_activity: string | null;
-  runs: number;
-  active_runs: number;
-  agents_active: number;
-  last_insight: Insight | null;
-  cost: OverviewCost;
-  benchmark: BenchmarkRef | null;
-  recommendation: Recommendation;
-}
-
-export interface ActiveRun {
-  run_id: string;
-  problem_id: string;
-  title: string;
-  status: RunStatus;
-  agents_active: number;
-  last_activity: string;
-}
-
-export interface OverviewWarning {
-  code: "RUN_FAILED" | "RUN_PAUSED" | "BUDGET_EXHAUSTED";
-  run_id: string;
-  problem_id: string;
-  message: string;
-}
-
-export interface SuccessMetrics {
-  problems: number;
-  problems_proved: number;
-  runs: number;
-  runs_with_proof: number;
-  verified_lemmas: number;
-  checked_counterexamples: number;
-}
-
-/** `GET /overview` (`Overview`, UI §2.1 and §13.1, F-15.11). */
-export interface OverviewResponse {
-  problems: ProblemRow[];
-  active_runs: ActiveRun[];
-  warnings: OverviewWarning[];
-  success: SuccessMetrics;
 }
 
 export function getOverview(
@@ -616,58 +319,11 @@ export function getOverview(
   return call(fetchFn, "GET", "/overview");
 }
 
-/** Body of `POST /problems` (`ImportProblemRequest`, F-03.01). */
-export interface ImportProblemRequest {
-  format: "TEXT" | "LATEX" | "LEAN";
-  content: string;
-  title: string;
-  informal_statement?: string | null;
-  source?: string | null;
-}
-
-/** `ImportedProblem`: the problem gets no confirmed target until its fidelity is checked. */
-export interface ImportedProblem {
-  problem_id: string;
-  stream_id: string;
-  event_id: string;
-  original: string;
-}
-
 export function importProblem(
   body: ImportProblemRequest,
   fetchFn: typeof fetch = fetch,
 ): Promise<ImportedProblem> {
   return call(fetchFn, "POST", "/problems", body);
-}
-
-/** Content of one profile version (F-07.15); secrets are never part of it (F-15.12). */
-export interface AgentProfile {
-  provider: string;
-  model: string;
-  model_version: string;
-  parameters?: Record<string, unknown>;
-  prompt_version?: string | null;
-  methods?: string[];
-  budget?: Record<string, unknown> | null;
-  permissions?: string[];
-}
-
-export interface ProfileVersion {
-  ref: { name: string; version: number; content_hash: string };
-  profile: AgentProfile;
-  created_at: string;
-}
-
-export interface ProfileSummary {
-  name: string;
-  latest: ProfileVersion;
-  applies_to: "NEW_RUNS";
-}
-
-export interface SavedProfile {
-  version: ProfileVersion;
-  created: boolean;
-  applies_to: "NEW_RUNS";
 }
 
 export function listProfiles(

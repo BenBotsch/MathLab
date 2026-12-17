@@ -844,7 +844,11 @@ export function applyGraphDelta(
   } else if (event.type === "proof.step.rejected" && step && stepId) {
     steps[stepId] = { ...step, verification: "REJECTED" };
   }
-  return { ...graph, sequence: event.sequence, graph: { nodes, steps } };
+  return {
+    ...graph,
+    sequence: event.sequence,
+    graph: { ...graph.graph, nodes, steps },
+  };
 }
 
 /** From this many nodes on, the graph opens with deep subtrees summarised (UI §18.1; F-16.09). */

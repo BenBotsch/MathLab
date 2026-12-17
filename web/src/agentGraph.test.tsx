@@ -26,6 +26,7 @@ const x = (id: string, task: string | null = null) => ({
 const reference: AgentGraphResponse = {
   run_id: "r1",
   sequence: 12,
+  agents: {},
   executions: [
     x("O", "t-root"),
     x("P", "t-plan"),

@@ -27,8 +27,8 @@ const INSIGHT_LABEL = {
 export function costText(row: ProblemRow): string {
   const { model_calls, tokens, cost } = row.cost;
   const parts = [`${model_calls} Aufrufe`];
-  parts.push(tokens === null ? "Tokens n. gemessen" : `${tokens} Tokens`);
-  parts.push(cost === null ? "Kosten n. gemessen" : `${cost.toFixed(2)} $`);
+  parts.push(tokens == null ? "Tokens n. gemessen" : `${tokens} Tokens`);
+  parts.push(cost == null ? "Kosten n. gemessen" : `${cost.toFixed(2)} $`);
   return parts.join(" · ");
 }
 

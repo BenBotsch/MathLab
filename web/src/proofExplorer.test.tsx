@@ -21,6 +21,7 @@ import {
 } from "./fixtures/oddSumProofs";
 import { proofRoute } from "./proofComparison";
 import { dimensions, groupByStatement, proofState } from "./proofExplorer";
+import { metricsView, runMetrics } from "./apiFixtures";
 
 afterEach(cleanup);
 
@@ -35,12 +36,12 @@ function detail(
     run_id: runId,
     status: "COMPLETED",
     last_sequence: 1,
-    metrics: {
+    metrics: metricsView({
       model_calls_used: 0,
       tokens_used: 0,
       runtime_seconds_used: runtime,
-    },
-    run_metrics: {
+    }),
+    run_metrics: runMetrics({
       agents_active: 0,
       agents_completed: 1,
       proof_attempts: 1,
@@ -50,7 +51,7 @@ function detail(
       open_obligations: 0,
       tokens_used: 0,
       attempts_without_token_count: 0,
-    },
+    }),
     created:
       hash === null
         ? null

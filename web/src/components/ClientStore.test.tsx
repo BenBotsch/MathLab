@@ -5,6 +5,7 @@ import { DetailLevelContext } from "../detailLevel";
 import { ClientStateProvider, initialState, type ClientState } from "../state";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
+import { metricsView, runMetrics } from "../apiFixtures";
 
 afterEach(cleanup);
 
@@ -14,8 +15,12 @@ const detail: RunDetail = {
   last_sequence: 4,
   pause_reason: null,
   state_version: 2,
-  metrics: { model_calls_used: 3, tokens_used: 10, runtime_seconds_used: 5 },
-  run_metrics: {
+  metrics: metricsView({
+    model_calls_used: 3,
+    tokens_used: 10,
+    runtime_seconds_used: 5,
+  }),
+  run_metrics: runMetrics({
     agents_active: 0,
     agents_completed: 1,
     proof_attempts: 11,
@@ -25,7 +30,7 @@ const detail: RunDetail = {
     open_obligations: 1,
     tokens_used: 10,
     attempts_without_token_count: 0,
-  },
+  }),
   created: null,
   remaining: null,
 };

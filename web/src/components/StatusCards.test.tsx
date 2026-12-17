@@ -9,19 +9,21 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail, RunMetrics } from "../api";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
+import { metricsView, runMetrics as fullRunMetrics } from "../apiFixtures";
 
-const runMetrics = (over: Partial<RunMetrics> = {}): RunMetrics => ({
-  agents_active: 2,
-  agents_completed: 1,
-  proof_attempts: 7,
-  search_branches: 3,
-  verified_lemmas: 4,
-  verified_proofs: 0,
-  open_obligations: 5,
-  tokens_used: 900,
-  attempts_without_token_count: 0,
-  ...over,
-});
+const runMetrics = (over: Partial<RunMetrics> = {}): RunMetrics =>
+  fullRunMetrics({
+    agents_active: 2,
+    agents_completed: 1,
+    proof_attempts: 7,
+    search_branches: 3,
+    verified_lemmas: 4,
+    verified_proofs: 0,
+    open_obligations: 5,
+    tokens_used: 900,
+    attempts_without_token_count: 0,
+    ...over,
+  });
 
 const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
   run_id: "r1",
@@ -29,7 +31,11 @@ const detail = (over: Partial<RunDetail> = {}): RunDetail => ({
   last_sequence: 9,
   pause_reason: null,
   state_version: 0,
-  metrics: { model_calls_used: 6, tokens_used: 900, runtime_seconds_used: 65 },
+  metrics: metricsView({
+    model_calls_used: 6,
+    tokens_used: 900,
+    runtime_seconds_used: 65,
+  }),
   run_metrics: runMetrics(),
   created: {
     problem_id: "p1",

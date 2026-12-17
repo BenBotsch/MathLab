@@ -9,6 +9,7 @@ import {
   solverErrorRate,
   verifiedSteps,
 } from "./metrics";
+import { metricsView, runMetrics } from "./apiFixtures";
 
 let sequence = 0;
 
@@ -29,7 +30,7 @@ function envelope(
   };
 }
 
-const BASE: RunMetrics = {
+const BASE: RunMetrics = runMetrics({
   agents_active: 1,
   agents_completed: 2,
   proof_attempts: 3,
@@ -39,13 +40,13 @@ const BASE: RunMetrics = {
   open_obligations: 6,
   tokens_used: 700,
   attempts_without_token_count: 0,
-};
+});
 
 function run(metrics: Partial<RunMetrics> = {}): RunDetail {
   return {
     run_id: "r1",
     status: "RUNNING",
-    metrics: { model_calls_used: 1, runtime_seconds_used: 1 },
+    metrics: metricsView({ model_calls_used: 1, runtime_seconds_used: 1 }),
     run_metrics: { ...BASE, ...metrics },
     state_version: 1,
   } as unknown as RunDetail;

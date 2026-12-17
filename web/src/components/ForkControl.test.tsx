@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail } from "../api";
 import { ForkControl } from "./ForkControl";
 import { RunHeader } from "./RunHeader";
+import { metricsView, runMetrics } from "../apiFixtures";
 
 afterEach(cleanup);
 
@@ -95,8 +96,8 @@ describe("RunHeader provenance", () => {
     status: "RUNNING",
     last_sequence: 1,
     state_version: 1,
-    metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
-    run_metrics: {
+    metrics: metricsView({ model_calls_used: 0, runtime_seconds_used: 0 }),
+    run_metrics: runMetrics({
       agents_active: 0,
       agents_completed: 0,
       proof_attempts: 0,
@@ -106,7 +107,7 @@ describe("RunHeader provenance", () => {
       open_obligations: 0,
       tokens_used: 0,
       attempts_without_token_count: 0,
-    },
+    }),
     created: {
       problem_id: "p",
       title: "g08",

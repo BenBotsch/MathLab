@@ -32,6 +32,7 @@ uv run coverage report --format=total
 cd web
 corepack enable
 pnpm install --frozen-lockfile
+pnpm run api:check
 pnpm run format:check
 pnpm run lint
 pnpm run typecheck

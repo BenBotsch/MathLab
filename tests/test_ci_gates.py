@@ -39,7 +39,9 @@ def test_the_checks_job_runs_the_gate(step: str, command: str) -> None:
     [
         ("Pinned versions", "node scripts/check-pins.mjs"),
         ("Install", "install --frozen-lockfile"),
+        ("API types", "run api:check"),
         ("Format", "run format:check"),
+        ("Lint", "run lint"),
         ("Type check", "run typecheck"),
         ("Tests", "test"),
         ("Build", "run build"),

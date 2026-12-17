@@ -123,6 +123,8 @@ jobs:
         run: node scripts/check-pins.mjs
       - name: Install
         run: npx --yes pnpm@12.16.1 install --frozen-lockfile
+      - name: API types
+        run: npx --yes pnpm@12.16.1 run api:check
       - name: Format
         run: npx --yes pnpm@12.16.1 run format:check
       - name: Lint

@@ -204,6 +204,7 @@ function server(
     run_id: RUN,
     sequence: 100,
     graph: {
+      attempts: {},
       nodes: Object.fromEntries(
         Object.entries(nodes).map(([id, status]) => [
           id,
@@ -214,6 +215,7 @@ function server(
         Object.entries(verified).map(([node, result]) => [
           `step-${node}`,
           {
+            accepted: false,
             attempt_id: "a",
             tactic: "simp",
             proof_node_id: node,
@@ -472,13 +474,16 @@ describe("graph deltas", () => {
   const empty = (): ProofGraphResponse => ({
     run_id: runId,
     sequence: 0,
-    graph: { nodes: {}, steps: {} },
+    graph: { attempts: {}, nodes: {}, steps: {} },
   });
 
   it("reach the graph of GET /runs/{id}/proof-graph", () => {
     // The fixture graph is what the server projection builds (tests/test_proof_graph_fixture.py).
     const graph = events.reduce(applyGraphDelta, empty());
-    expect(graph.graph).toEqual(fixture.graph);
+    // Like the server test, compare nodes and steps: attempts come only from the snapshot.
+    expect({ nodes: graph.graph.nodes, steps: graph.graph.steps }).toEqual(
+      fixture.graph,
+    );
     expect(graph.sequence).toBe(events.length);
   });
 
@@ -729,14 +734,18 @@ describe("graph filter", () => {
       run_id: RUN,
       sequence: 1,
       graph: {
+        attempts: {},
+        nodes: {},
         steps: {
           s1: {
+            accepted: false,
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "D",
             verification: "REJECTED",
           },
           s2: {
+            accepted: false,
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "H",
@@ -744,6 +753,7 @@ describe("graph filter", () => {
             verification_result_id: "vr",
           },
           s3: {
+            accepted: false,
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "H",
@@ -774,8 +784,11 @@ describe("graph filter", () => {
       run_id: RUN,
       sequence: 1,
       graph: {
+        attempts: {},
+        nodes: {},
         steps: {
           s: {
+            accepted: false,
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "D",

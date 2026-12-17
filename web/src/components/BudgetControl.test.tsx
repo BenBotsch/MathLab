@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail, RunLimits } from "../api";
 import { RunHeader } from "./RunHeader";
+import { metricsView, runMetrics } from "../apiFixtures";
 
 const LIMITS: RunLimits = {
   model_calls: 40,
@@ -24,8 +25,8 @@ const detail = (
   last_sequence: 9,
   pause_reason: null,
   state_version: 3,
-  metrics: { model_calls_used: 10, runtime_seconds_used: 100 },
-  run_metrics: {
+  metrics: metricsView({ model_calls_used: 10, runtime_seconds_used: 100 }),
+  run_metrics: runMetrics({
     agents_active: 1,
     agents_completed: 0,
     proof_attempts: 0,
@@ -35,7 +36,7 @@ const detail = (
     open_obligations: 0,
     tokens_used: 0,
     attempts_without_token_count: 0,
-  },
+  }),
   created: null,
   limits,
   remaining: {

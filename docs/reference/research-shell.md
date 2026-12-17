@@ -11,11 +11,15 @@ pnpm install
 pnpm dev            # Entwicklungsserver; /api geht an MATHLAB_API_URL, Standard http://127.0.0.1:8000
 pnpm test           # Vitest mit jsdom
 pnpm typecheck
+pnpm api:generate   # erzeugt src/generated/api-schema.ts aus docs/reference/openapi-v1.json
+pnpm api:check      # schlägt fehl, wenn die erzeugten Typen nicht zum Schema passen
 pnpm lint            # ESLint: React-Hooks, Importzyklen, Barrierefreiheit
 pnpm format:check
 pnpm build
 pnpm check-pins     # alle Versionen exakt gepinnt
 ```
+
+Die Typen der API stehen nicht von Hand in `web/src/api.ts`, sondern kommen aus `web/src/generated/api-schema.ts`, das `openapi-typescript` aus `docs/reference/openapi-v1.json` erzeugt. Nach einer Schemaänderung (`uv run python -m mathlab.api.openapi`) erzeugt `pnpm api:generate` die Datei neu; die CI führt `pnpm api:check` aus und schlägt bei einer Abweichung fehl. Die Datei wird nicht von Hand bearbeitet. `web/src/api.ts` benennt die Schemas und enthält die Aufruffunktionen.
 
 Der Entwicklungsserver leitet `/api` an das Backend weiter (`uv run mathlab-server`), Browser und API teilen damit einen Ursprung. Die Testumgebung setzt das Fenster auf 1280 Pixel Breite (`src/testSetup.ts`).
 

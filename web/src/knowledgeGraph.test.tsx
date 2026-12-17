@@ -27,7 +27,7 @@ beforeAll(() => {
 
 const lemma = (id: string, name: string) => ({
   object_id: id,
-  object_class: "Lemma",
+  object_class: "Lemma" as const,
   name,
   content: {},
   source_id: "a1",
@@ -38,6 +38,16 @@ const lemma = (id: string, name: string) => ({
   quarantined: false,
 });
 
+const provenance = (
+  level: KnowledgeEdge["provenance"]["epistemic_level"],
+): KnowledgeEdge["provenance"] => ({
+  epistemic_level: level,
+  conditions: [],
+  library_references: [],
+  source: { kind: "AGENT", identifier: "a1" },
+  version_context: { toolchain: "lean4" },
+});
+
 const edge = (overrides: Partial<KnowledgeEdge> = {}): KnowledgeEdge => ({
   edge_id: "e1",
   relation: "DEPENDS_ON",
@@ -46,7 +56,7 @@ const edge = (overrides: Partial<KnowledgeEdge> = {}): KnowledgeEdge => ({
   source_id: "a1",
   proof_artifact_id: "sha256:P",
   verification_status: "VERIFIED",
-  provenance: { epistemic_level: "FORMALLY_VERIFIED" },
+  provenance: provenance("FORMALLY_VERIFIED"),
   confidence: null,
   created_at: "2026-12-03T12:00:00Z",
   trust_level: "VERIFIED",
@@ -68,7 +78,7 @@ describe("edge look", () => {
   it("draws every edge below verified dashed with its level as label", () => {
     for (const weaker of [
       edge({ verification_status: "OPEN" }),
-      edge({ provenance: { epistemic_level: "CONJECTURED" } }),
+      edge({ provenance: provenance("CONJECTURED") }),
     ]) {
       const look = edgeLook(weaker);
       expect(look.verified).toBe(false);
@@ -76,9 +86,8 @@ describe("edge look", () => {
       expect(look.label).toContain("nicht verifiziert");
     }
     expect(
-      edgeLook(edge({ provenance: { epistemic_level: "NUMERICAL_EVIDENCE" } }))
-        .label,
-    ).toContain("NUMERICAL_EVIDENCE");
+      edgeLook(edge({ provenance: provenance("NUMERICALLY_SUPPORTED") })).label,
+    ).toContain("NUMERICALLY_SUPPORTED");
   });
 
   it("keeps similarity apart from formal relations, even when verified", () => {

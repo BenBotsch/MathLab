@@ -15,7 +15,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
 
 export default defineConfig(
-  { ignores: ["dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "node_modules/**", "src/generated/**"] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

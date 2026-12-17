@@ -23,7 +23,11 @@ interface Snapshot {
 
 const EMPTY: Snapshot = {
   projection: emptyProjection(DEMO_RUN),
-  graph: { run_id: DEMO_RUN, sequence: 0, graph: {} },
+  graph: {
+    run_id: DEMO_RUN,
+    sequence: 0,
+    graph: { attempts: {}, nodes: {}, steps: {} },
+  },
 };
 
 const apply = (state: Snapshot, events: readonly EventEnvelope[]): Snapshot =>

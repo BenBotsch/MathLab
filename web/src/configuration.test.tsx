@@ -19,6 +19,8 @@ function version(n: number, modelVersion: string): ProfileVersion {
       model: "claude",
       model_version: modelVersion,
       parameters: { temperature: 0 },
+      methods: [],
+      permissions: [],
     },
     created_at: "2026-12-08T12:00:00Z",
   };

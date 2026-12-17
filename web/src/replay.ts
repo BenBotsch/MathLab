@@ -28,7 +28,7 @@ export function replayGraph(
   return events.reduce(applyGraphDelta, {
     run_id: runId,
     sequence: 0,
-    graph: {},
+    graph: { attempts: {}, nodes: {}, steps: {} },
   });
 }
 

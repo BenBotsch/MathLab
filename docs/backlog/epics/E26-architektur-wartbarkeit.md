@@ -33,9 +33,9 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
-| F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `in-progress` | P1 | M2 |
+| F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
-| F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
+| F-26.14 | Feature-Ordner statt flachem `web/src` | `ready` | P2 | M3 |
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
@@ -193,16 +193,16 @@ Der Orchestrator startet und beendet Agenten-Tasks selbst, `asyncio.TaskGroup` k
 
 ### F-26.12 API-Client und Typen aus OpenAPI erzeugen
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.01, F-14.20, F-00.11
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-17 umgesetzt. `web/scripts/api-types.mjs` erzeugt mit `openapi-typescript` 7.13.0 aus `docs/reference/openapi-v1.json` die Datei `web/src/generated/api-schema.ts` (`pnpm api:generate`); `pnpm api:check` vergleicht die committete Datei mit einer frischen Erzeugung und endet bei einer Abweichung mit Exit 1. Die CI führt den Schritt „API types“ im Job `web` nach der Installation aus; `tests/test_ci_gates.py` prüft ihn, dabei kam auch der Schritt „Lint“ aus F-26.13 in die Prüfliste. Damit läuft die Kette Backend, `openapi-v1.json` (der Python-Job prüft sie mit `mathlab.api.openapi --check`), TypeScript-Typen (der Web-Job prüft sie). Die erzeugte Datei liegt in `.prettierignore` und in den `ignores` von `web/eslint.config.js`. Nur die Typen werden erzeugt, nicht der Client: Die Aufruffunktionen in `web/src/api.ts` sind dünne Wrapper um `fetch` mit Fehlerabbildung auf `ApiRequestError`, ein generierter Client brächte eine weitere Laufzeitabhängigkeit ohne Gewinn. `web/src/api.ts` benennt jetzt 45 Schemas als Aliase (`Schemas["RunStatus"]` usw.); von Hand bleiben `ApiRequestError`, `CommandType` und `CommandTarget`, weil das Schema für `CommandRequest.type` nur einen freien String kennt. Die strengeren Typen deckten vier Abweichungen zwischen Client und Schema auf. (1) `applyGraphDelta` baute den Graphen als `{ nodes, steps }` neu und verlor dabei `attempts` des Snapshots; er behält nun alle Felder des vorigen Graphen, `replayGraph` startet mit `attempts: {}`. (2) `AgentGraph.agents` ist im Schema Pflicht, der Clienttyp kannte es nicht. (3) `OverviewCost.cost` und `.tokens` sind optional und nullbar; `costText` in `overview.ts` prüft mit `== null`. (4) Ein Test in `knowledgeGraph.test.tsx` nutzte den ungültigen `epistemic_level` `NUMERICAL_EVIDENCE`; gültig ist `NUMERICALLY_SUPPORTED`. Felder mit Pydantic-Default sind im erzeugten Typ Pflicht (`accepted`, `attempts`, `methods`, `permissions`, `conditions` und weitere), deshalb ergänzen die Test-Fixtures diese Felder; die Builder `metricsView` und `runMetrics` in `web/src/apiFixtures.ts` bündeln die Pflichtfelder von `MetricsView` und `RunMetrics`. `web/src/api.test.ts` verglich die Feldlisten der handgeschriebenen Typen mit dem Schema; das erledigt nun der Generator, deshalb entfallen diese vier Tests (526 auf 522) und ein Test prüft stattdessen, dass jeder Pfad, den der Client aufruft, in `openapi-v1.json` steht. `proofGraph.test.tsx` vergleicht wie der Servertest `tests/test_proof_graph_fixture.py` nur `nodes` und `steps` mit der Fixture, weil `attempts` nur aus dem Snapshot stammt. Lizenzinventar: `openapi-typescript` 7.13.0 (MIT) in der Tabelle der Web-Pakete; die Zählung der transitiven Pakete steht bei 399 (21 neu: MIT, ISC und Apache-2.0, dazu `argparse` unter Python-2.0 und `type-fest` unter MIT OR CC0-1.0), nur zur Entwicklung; `tests/test_license_inventory.py` besteht. README und `docs/reference/research-shell.md` nennen `pnpm api:generate` und `pnpm api:check`. Prüfungen am 2026-12-17 unter Windows 11: in `web/` `pnpm run api:check`, `format:check`, `lint`, `typecheck`, `check-pins` und `build` ohne Befund, `pnpm test` 522 passed in 49 Dateien; im Hauptverzeichnis `mathlab.api.openapi --check`, `tests/test_ci_gates.py` (18 passed) und `tests/test_license_inventory.py` (73 passed). Probe: Eine zusätzliche Eigenschaft in `openapi-v1.json` ohne Neuerzeugung lässt `pnpm api:check` mit Exit 1 scheitern, nach Wiederherstellung besteht er. Nicht ausgeführt: der CI-Lauf, weil nichts gepusht ist.
 
 `web/src/api.ts` enthält 47 von Hand gepflegte Typen, obwohl `docs/reference/openapi-v1.json` das Schema liefert. Das Feature erzeugt Typen und Client aus dem Schema, damit Backend und Frontend nicht auseinanderlaufen.
 
-- [ ] Typen (und, wenn sinnvoll, der Client) werden aus `docs/reference/openapi-v1.json` erzeugt. Das Werkzeug ist im Lizenzinventar eingetragen.
-- [ ] Die handgeschriebenen Typen in `web/src/api.ts` sind abgelöst, `pnpm typecheck` und `pnpm test` bestehen.
-- [ ] Die CI prüft, dass die erzeugte Datei zum Schema passt. Eine Schemaänderung ohne Neuerzeugung lässt die CI fehlschlagen.
+- [x] Typen (und, wenn sinnvoll, der Client) werden aus `docs/reference/openapi-v1.json` erzeugt. Das Werkzeug ist im Lizenzinventar eingetragen.
+- [x] Die handgeschriebenen Typen in `web/src/api.ts` sind abgelöst, `pnpm typecheck` und `pnpm test` bestehen.
+- [x] Die CI prüft, dass die erzeugte Datei zum Schema passt. Eine Schemaänderung ohne Neuerzeugung lässt die CI fehlschlagen.
 
 ### F-26.13 ESLint mit Regeln für Hooks, Importe und Barrierefreiheit
 
@@ -219,7 +219,7 @@ Das Frontend prüft Format, Typen und Tests, aber keine Regeln für React-Hooks,
 
 ### F-26.14 Feature-Ordner statt flachem `web/src`
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.12, F-26.13
 - Quelle: Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen
