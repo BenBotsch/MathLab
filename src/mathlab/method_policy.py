@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event_types import StrategyAlternative, StrategySelected
 from mathlab.core.primitives import JsonObject
-from mathlab.methods.experience import MethodExperience
+from mathlab.method_experience import MethodExperience
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 

@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from mathlab.methods.experience import Count, MethodExperience, rebuild_experience
+from mathlab.method_experience import Count, MethodExperience, rebuild_experience
 from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
 from mathlab.testing.events import (
     Log,

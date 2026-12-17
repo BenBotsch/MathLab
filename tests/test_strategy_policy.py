@@ -8,8 +8,8 @@ from pydantic import ValidationError
 
 import mathlab.methods
 from mathlab.core.event_types import StrategySelected
-from mathlab.methods.experience import MethodExperience, rebuild_experience
-from mathlab.methods.policy import (
+from mathlab.method_experience import MethodExperience, rebuild_experience
+from mathlab.method_policy import (
     NoEligibleMethodError,
     ProblemContext,
     RulePolicy,

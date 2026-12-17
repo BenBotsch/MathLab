@@ -116,11 +116,11 @@ type = "forbidden"
 source_modules = ["mathlab.methods"]
 forbidden_modules = ["mathlab.*"]
 allow_indirect_imports = true
+# The registry and the schema import nothing of the package today. The allowance for core stays
+# for the methods to come, so an unused entry is no error here.
+unmatched_ignore_imports_alerting = "none"
 ignore_imports = [
     "mathlab.methods.** -> mathlab.core.**",
-    # F-26.05: the experience store uses the attempt record and the problem classifier.
-    "mathlab.methods.experience -> mathlab.attempts",
-    "mathlab.methods.experience -> mathlab.problem_classifier",
 ]
 
 [[tool.importlinter.contracts]]
