@@ -1,4 +1,4 @@
-"""The CI workflow runs the gates, the audits and the web checks (F-00.11, F-24.08, F-24.12)."""
+"""The CI workflow runs the gates, audits, coverage and web checks (F-00.11, F-24.08, F-26.03)."""
 
 import json
 from pathlib import Path
@@ -17,6 +17,9 @@ def steps(job: str) -> dict[str, dict[str, object]]:
 @pytest.mark.parametrize(
     ("step", "command"),
     [
+        ("Tests with coverage", "coverage run -m pytest"),
+        ("Coverage gate", "coverage report"),
+        ("Coverage per package", "mathlab.coverage_report"),
         ("Provenance gate", "mathlab.provenance_gate"),
         ("Security gate (container images)", "mathlab.security_gate"),
         ("Dependency audit (Python)", "pip-audit==2.10.1"),

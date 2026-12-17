@@ -26,6 +26,8 @@ uv run ruff check .
 uv run mypy
 uv run lint-imports
 uv run pytest
+uv run coverage run -m pytest
+uv run coverage report --format=total
 
 cd web
 corepack enable

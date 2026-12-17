@@ -63,8 +63,16 @@ jobs:
       # Module boundaries of ADR-0005 (F-26.02); the contracts are in pyproject.toml.
       - name: Import contracts
         run: uv run lint-imports
-      - name: Tests
-        run: uv run pytest
+      # Branch coverage of src/mathlab (F-26.03). The run has PostgreSQL but no Lean image, the
+      # baseline `fail_under` in pyproject.toml was measured under the same conditions.
+      - name: Tests with coverage
+        run: uv run coverage run -m pytest
+      - name: Coverage gate
+        run: uv run coverage report --format=total
+      - name: Coverage per package
+        run: |
+          uv run coverage json
+          uv run python -m mathlab.coverage_report
       - name: OpenAPI schema
         run: uv run python -m mathlab.api.openapi --check
       - name: Proof gate (source scan)

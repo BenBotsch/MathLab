@@ -17,6 +17,9 @@ dist/
 .coverage
 htmlcov/
 
+# Scratch output of local runs (coverage data, logs)
+.tmp/
+
 # Frontend (web/, ADR-0001)
 node_modules/
 

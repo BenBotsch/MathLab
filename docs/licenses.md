@@ -27,6 +27,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `certifi` | 2026.11.20 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/certifi/) |
 | `click` | 8.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/click/) |
 | `colorama` | 0.4.6 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/colorama/) |
+| `coverage` | 7.18.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/coverage/) |
 | `fastapi` | 0.165.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fastapi/) |
 | `grimp` | 3.21 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/grimp/) |
 | `h11` | 0.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/h11/) |

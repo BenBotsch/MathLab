@@ -26,6 +26,7 @@ mathlab-replay = "mathlab.storage.datasets:main"
 
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
     "httpx>=0.27",
     "hypothesis>=6.100",
     "import-linter>=2.17",
@@ -59,6 +60,25 @@ files = ["src", "tests", "spikes"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+
+# Coverage (F-26.03): `coverage run -m pytest` measures src/mathlab with branch coverage. The
+# data file goes to .tmp/ (ignored by git). Processes started by tests are not measured.
+# `fail_under` is the baseline: the total of the full test run with PostgreSQL and without engine
+# images, which is what the CI job `checks` runs (2026-12-17: 92.93 %, 19025 statements and 4110
+# branches). It is only ever raised, a lower value needs a reason in the commit. `precision = 1`
+# makes the gate compare the total rounded to one decimal.
+[tool.coverage.run]
+branch = true
+source = ["src/mathlab"]
+data_file = ".tmp/.coverage"
+
+[tool.coverage.report]
+fail_under = 92.9
+precision = 1
+skip_empty = true
+
+[tool.coverage.json]
+output = ".tmp/coverage.json"
 
 # Module boundaries (F-26.02, ADR-0005). Direction of the dependencies, from the bottom:
 # core <- storage, methods <- engines <- the flat modules in src/mathlab <- api <- server.

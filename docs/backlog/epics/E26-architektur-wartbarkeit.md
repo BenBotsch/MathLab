@@ -24,7 +24,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | --- | --- | --- | --- | --- |
 | F-26.01 | Stabiler OpenTelemetry-Test | `done` | P1 | M2 |
 | F-26.02 | Import-Linter und Schichtenregeln | `done` | P1 | M2 |
-| F-26.03 | Coverage-Baseline und Gate | `ready` | P1 | M2 |
+| F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `ready` | P2 | M2 |
 | F-26.05 | Rückwärts-Importe auflösen | `ready` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `todo` | P1 | M3 |
@@ -36,6 +36,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `ready` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `ready` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
+| F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -69,17 +70,17 @@ ADR-0005 sieht vor, die Modulgrenzen per Import-Linter zu prüfen. Er ist nicht 
 
 ### F-26.03 Coverage-Baseline und Gate
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.05
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neue Entwicklungsabhängigkeit `coverage` 7.18.0 (Apache-2.0), im Lizenzinventar. `pytest-cov` wird nicht gebraucht. Messbefehl: `uv run coverage run -m pytest`. Die Konfiguration steht in `pyproject.toml` (`[tool.coverage.run]`: `branch = true`, `source = ["src/mathlab"]`, Messdaten unter `.tmp/`, das nun in `.gitignore` steht). Gate: `uv run coverage report --format=total` scheitert unter `fail_under` (`[tool.coverage.report]`, `precision = 1`). Bericht je Paket: `uv run coverage json` und `uv run python -m mathlab.coverage_report`. Das neue Modul `src/mathlab/coverage_report.py` fasst die Dateien je Paket zusammen und stellt `engines/lean_check.py`, `orchestrator.py` und `storage/events.py` getrennt dar. Es scheitert, wenn die Messung fehlt, keine Zweigdaten enthält oder ein kritischer Pfad nicht darin vorkommt (zum Beispiel nach einer Umbenennung). `tests/test_coverage_report.py` (19 Tests) prüft Prozentformel, Gruppierung, Pfadnormalisierung unter Windows, die Fehlerfälle, dass jeder kritische Pfad eine Datei des Repositorys ist, und dass `pyproject.toml` Zweigmessung und eine Baseline enthält. `tests/test_ci_gates.py` prüft, dass der Job `checks` die drei Schritte „Tests with coverage“, „Coverage gate“ und „Coverage per package“ ohne `continue-on-error` ausführt. **Baseline: 92,93 % (Gate `fail_under = 92.9`)**, gemessen am 2026-12-17 mit `coverage run -m pytest` unter den Bedingungen des CI-Jobs `checks`: vollständiger Lauf mit PostgreSQL (`pgvector/pgvector:0.8.1-pg17`, Wegwerf-Container), ohne Engine-Images. 19025 Anweisungen und 4110 Zweige, davon 17887 und 3613 abgedeckt. Der Lauf hatte zwei erwartete Fehlschläge, weil Lizenzeintrag und Baseline noch fehlten (2820 bestanden, 98 übersprungen). Der Lauf im Endzustand besteht: 2825 bestanden, 98 übersprungen (Lean-, Numerik-, SymPy-, SMT- und Sandbox-Image fehlen, ein Test ist POSIX-spezifisch), 0 fehlgeschlagen, keine Datenbanktests übersprungen. Er misst 92,94 % (3614 abgedeckte Zweige), `coverage report --format=total` meldet 92,9 und besteht (Exit 0), `mathlab.coverage_report` endet mit Exit 0. Ein Zweig im Orchestrator schwankt von Lauf zu Lauf (96,5 % und 96,7 %), das ergibt rund 0,01 Prozentpunkte. Je Paket: Module direkt in `mathlab` 94,4 %, `api` 95,9 %, `core` 98,1 %, `engines` 63,3 %, `methods` 99,7 %, `storage` 97,4 %, `testing` 99,4 %. Kritische Pfade: `engines/lean_check.py` 87,0 %, `orchestrator.py` 96,7 %, `storage/events.py` 100,0 %. Abweichung vom Feature-Text: Die Baseline stammt nicht aus einem Lauf mit Lean-Image. Der Job `lean` führt nur `tests/test_proof_gate.py` aus, den vollständigen Lauf macht der Job `checks`, und der hat PostgreSQL, aber keine Images. Ein Gate kann nur mit einer Zahl vergleichen, die unter denselben Bedingungen entstanden ist, deshalb gilt die Baseline für diesen Job. Die niedrigen Werte für `engines` und `lean_check.py` sind Folge der übersprungenen Image-Tests. Die Abdeckung mit Images erfasst F-26.15. Nachweis, dass das Gate fehlschlägt: Mit der Baseline besteht `coverage report --format=total` (92,9, Exit 0), mit `--fail-under=93.0` scheitert es (`Coverage failure: total of 92.9 is less than fail-under=93.0`, Exit 2), und ein Teillauf nur von `tests/test_coverage_report.py` misst 8,2 % und scheitert gegen die echte Baseline (`total of 8.2 is less than fail-under=92.9`, Exit 2). Die Läufe mit Messung dauerten 16 Minuten 5 Sekunden und 12 Minuten 25 Sekunden, während auf dem Rechner weitere Testläufe anderer Projekte liefen. Die CI-Laufzeit mit Messung ist nicht gemessen, das Limit des Jobs `checks` beträgt weiterhin 20 Minuten. Nicht gemessen werden Prozesse, die Tests starten (zum Beispiel `lint-imports` in `tests/test_import_contracts.py`). `ruff format --check .`, `ruff check .`, `mypy` (strict, 354 Dateien), `uv lock --check` und `lint-imports` (7 Verträge erfüllt) ohne Befund.
 
-Die Coverage wird nicht gemessen, daher lässt sich nicht prüfen, ob sie sinkt. Das Feature misst sie mit Zweigabdeckung, hält eine Baseline fest und lässt die CI bei einem Rückgang fehlschlagen. Die Baseline stammt aus dem CI-Lauf mit Lean-Image. Ein lokaler Lauf ohne Image überspringt 195 Tests und liefert eine zu niedrige Zahl.
+Die Coverage wird nicht gemessen, daher lässt sich nicht prüfen, ob sie sinkt. Das Feature misst sie mit Zweigabdeckung, hält eine Baseline fest und lässt die CI bei einem Rückgang fehlschlagen. Die Baseline stammt aus dem CI-Lauf mit Lean-Image. Ein lokaler Lauf ohne Image überspringt 195 Tests und liefert eine zu niedrige Zahl. Bei der Umsetzung zeigte sich, dass kein CI-Job den vollständigen Lauf mit Lean-Image ausführt (siehe Nachweise). Die Baseline gilt deshalb für den Job `checks`, und F-26.15 misst die Pfade mit Images.
 
-- [ ] `pytest` misst `src/mathlab` mit Zweigabdeckung. Messbefehl und Baseline stehen unter „Nachweise“.
-- [ ] Der Bericht weist Pakete einzeln aus. Verifikation (`engines/lean_check.py`), Orchestrator und Event-Speicher stehen als kritische Pfade getrennt.
-- [ ] Die CI scheitert, wenn die Gesamtabdeckung unter die Baseline fällt.
-- [ ] Die Messwerkzeuge stehen im Lizenzinventar.
+- [x] `pytest` misst `src/mathlab` mit Zweigabdeckung. Messbefehl und Baseline stehen unter „Nachweise“.
+- [x] Der Bericht weist Pakete einzeln aus. Verifikation (`engines/lean_check.py`), Orchestrator und Event-Speicher stehen als kritische Pfade getrennt.
+- [x] Die CI scheitert, wenn die Gesamtabdeckung unter die Baseline fällt.
+- [x] Die Messwerkzeuge stehen im Lizenzinventar.
 
 ### F-26.04 Testclient ohne Deprecation-Warnung
 
@@ -226,3 +227,17 @@ Das Frontend prüft Format, Typen und Tests, aber keine Regeln für React-Hooks,
 - [ ] Jede Funktion hat einen Ordner unter `web/src/features/` mit Modell, Komponenten und Tests. Querschnittliches liegt in gemeinsamen Ordnern.
 - [ ] Eine ESLint-Regel verbietet Importe zwischen Features an deren öffentlicher Schnittstelle vorbei.
 - [ ] `pnpm typecheck`, `pnpm test`, `pnpm build` und `pnpm run format:check` bestehen. Das Verhalten der Oberfläche ist unverändert.
+
+### F-26.15 Abdeckung der Engine-Pfade mit Images messen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.03
+- Quelle: F-26.03 (Nachweise)
+- Bearbeiter: offen · Nachweise: offen
+
+Der Job `checks` überspringt 98 Tests, die ein Lean-, Numerik-, SymPy-, SMT- oder Sandbox-Image brauchen. Der Bericht von F-26.03 weist deshalb für `engines` 63,3 % und für `engines/lean_check.py` 87,0 % aus, und die Baseline sieht diese Pfade nur zum Teil. Der Job `lean` führt mit Image nur `tests/test_proof_gate.py` aus. Das Feature legt fest, welche Tests mit Images in der CI laufen, misst deren Abdeckung, führt sie mit den Messdaten des Jobs `checks` zusammen und sichert die kritischen Pfade mit einer eigenen Untergrenze.
+
+- [ ] Die Jobs mit Images schreiben Messdaten und geben sie weiter. Ein Schritt führt sie mit denen des Jobs `checks` zusammen (`coverage combine`).
+- [ ] Der zusammengeführte Bericht weist `engines/lean_check.py` und die übrigen Engine-Pfade einschließlich der Image-Tests aus.
+- [ ] Für die kritischen Pfade gilt eine eigene Untergrenze, und die CI scheitert darunter.
+- [ ] Die Laufzeit der Jobs bleibt unter ihrem Limit, der Zuwachs steht unter „Nachweise“.

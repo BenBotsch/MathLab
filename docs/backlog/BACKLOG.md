@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-389 Features in 27 Epics. Erledigt sind 297 von 389.
+390 Features in 27 Epics. Erledigt sind 298 von 390.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 37 |
-| `ready` | 55 |
+| `todo` | 38 |
+| `ready` | 54 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 297 |
+| `done` | 298 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 5 | `in-progress` | 2/14 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 6 | `in-progress` | 3/15 |
 
 ## Now
 
@@ -68,7 +68,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-17.14](epics/E17-inspector.md#f-1714-hypothesen-mit-formaler-aussage-gegenbeispielen-und-theoremen-verknüpfen) | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | P1 | M2 |
 | [F-18.08](epics/E18-agent-explorer.md#f-1808-agentenvergleich) | Agentenvergleich | P2 | M2 |
 | [F-19.12](epics/E19-timeline-replay.md#f-1912-markierung-der-gewählten-timeline-zeile) | Markierung der gewählten Timeline-Zeile | P2 | M2 |
-| [F-26.03](epics/E26-architektur-wartbarkeit.md#f-2603-coverage-baseline-und-gate) | Coverage-Baseline und Gate | P1 | M2 |
 | [F-26.12](epics/E26-architektur-wartbarkeit.md#f-2612-api-client-und-typen-aus-openapi-erzeugen) | API-Client und Typen aus OpenAPI erzeugen | P1 | M2 |
 | [F-26.13](epics/E26-architektur-wartbarkeit.md#f-2613-eslint-mit-regeln-für-hooks-importe-und-barrierefreiheit) | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | P1 | M2 |
 | [F-26.05](epics/E26-architektur-wartbarkeit.md#f-2605-rückwärts-importe-auflösen) | Rückwärts-Importe auflösen | P1 | M2 |
@@ -126,7 +125,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
-| [M3](ROADMAP.md#m3) | 6 | 0 | 2 | 4 |
+| [M3](ROADMAP.md#m3) | 7 | 0 | 2 | 5 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
 | [M6](ROADMAP.md#m6) | 14 | 0 | 6 | 8 |
