@@ -9,8 +9,8 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 156 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 24 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 164 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 31 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 22 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
@@ -133,6 +133,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E21](epics/E21-labs-ui.md) | F-21.05 | F-21.01, F-21.03, F-21.04, F-21.07, F-21.09, F-21.12 | keine |
 | [E23](epics/E23-observability.md) | keine | F-23.02, F-23.04, F-23.06 | F-23.03 |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.08, F-24.10, F-24.11 | F-24.12 |
+| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.01, F-26.02, F-26.03, F-26.05, F-26.12, F-26.13 | F-26.04 |
 
 ## M3
 
@@ -151,6 +152,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24 | F-10.25 |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13 | keine |
+| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14 |
 
 ## M4
 
