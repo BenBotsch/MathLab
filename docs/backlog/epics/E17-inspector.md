@@ -31,7 +31,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
 | F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
-| F-17.12 | Vollständiger Proof State im Diff | `ready` | P1 | M2 |
+| F-17.12 | Vollständiger Proof State im Diff | `in-progress` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
 | F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `ready` | P1 | M2 |
 
@@ -161,12 +161,14 @@ Die Parameter der angewendeten Methode, etwa `strategy_parameters` des Versuchs 
 
 ### F-17.12 Vollständiger Proof State im Diff
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.02
 - Quelle: UI §7.1 (Punkt 4)
-- Bearbeiter: offen · Nachweise: offen. Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse tragen nur Fingerprints des Proof State. Der Diff zeigt deshalb nur das expandierte Ziel und seine Teilziele.
+- Bearbeiter: Claude · Nachweise: offen. Erfasst 2026-11-29 bei F-17.02: Die Schrittereignisse tragen nur Fingerprints des Proof State. Der Diff zeigt deshalb nur das expandierte Ziel und seine Teilziele.
 
 Der Proof State vor und nach einem Schritt wird mit allen offenen Zielen als Text oder Artefakt erfasst, und der Diff vergleicht die vollständigen Zustände.
+
+Entschieden am 2026-12-17 (Benutzer): Der Proof State ist hier die Menge der Texte aller offenen Ziele des Versuchs, also die Frontier der Suche (G aus ARCH §8). Die Schritt-Events tragen diesen Zustandstext vor und nach dem Schritt, und der Fingerprint wird aus genau diesem Text gebildet. Hypothesen, Lemmata und Abhängigkeiten (H, L, D) sowie echte Lean-Zustände je Taktik gehören nicht zu diesem Feature.
 
 - [ ] Der Diff zeigt auch die offenen Ziele, die der Schritt nicht berührt, als unverändert.
 - [ ] Zustandstext und Fingerprint stammen aus demselben Schritt.
