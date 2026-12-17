@@ -257,6 +257,9 @@ function ResizeHandle({
   }
 
   return (
+    // A focusable separator is the WAI-ARIA window splitter pattern: arrow keys and the
+    // pointer move it, so it does take key and pointer handlers.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       className={`resize-handle ${className}`}
       role="separator"

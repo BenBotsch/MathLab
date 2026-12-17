@@ -1,3 +1,9 @@
 # esbuild ships its binary as an optional package; its install script is not needed.
 allowBuilds:
   esbuild: false
+
+# eslint-plugin-jsx-a11y 6.10.2 declares ESLint ^9 at most, but its rules run unchanged under
+# ESLint 10 (checked by F-26.13 with lint probes). Drop this entry when the plugin lists ESLint 10.
+peerDependencyRules:
+  allowedVersions:
+    "eslint-plugin-jsx-a11y>eslint": "10"

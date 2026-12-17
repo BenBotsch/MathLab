@@ -7,7 +7,7 @@ import {
   type ProfileSummary,
   type ProfileVersion,
 } from "../api";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 const NEW_RUNS_ONLY =
   "Eine Änderung gilt nur für neue Runs. Laufende Runs behalten ihre Version.";

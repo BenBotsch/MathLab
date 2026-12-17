@@ -6,7 +6,7 @@ import {
   type EventEnvelope,
 } from "../api";
 import { Latex } from "./Latex";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 import {
   alternatives,
   nodeDetails,

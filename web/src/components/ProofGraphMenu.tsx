@@ -10,7 +10,7 @@ import {
   type MenuAction,
 } from "../proofGraphMenu";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 const EMPTY: InvestigationForm = {
   strategy: "",
@@ -135,6 +135,9 @@ export function ProofGraphMenu({
   );
 
   return (
+    // The wrapper only catches the Escape keydown that bubbles up from the menu items; the
+    // `menu` role lives on the inner list.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="proof-graph-menu"
       style={

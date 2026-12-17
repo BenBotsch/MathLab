@@ -19,6 +19,9 @@ export function ConfirmDialog({
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => cancel.current?.focus(), []);
   return (
+    // Escape closes the dialog (WAI-ARIA dialog pattern). The handler sits on the dialog
+    // because the keydown bubbles up from the focused button inside it.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       className="confirm-dialog"
       role="alertdialog"

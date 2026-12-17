@@ -83,21 +83,33 @@ Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das
 | `katex` | 0.16.47 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/katex) |
 | `react` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react) |
 | `react-dom` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react-dom) |
+| `@eslint/js` | 10.0.1 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@eslint/js) |
 | `@testing-library/dom` | 10.4.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/dom) |
 | `@testing-library/react` | 16.3.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/react) |
 | `@types/node` | 22.15.30 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/node) |
 | `@types/react` | 19.1.8 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/react) |
 | `@types/react-dom` | 19.1.6 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/react-dom) |
 | `@vitejs/plugin-react` | 4.5.2 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@vitejs/plugin-react) |
+| `eslint` | 10.17.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint) |
+| `eslint-plugin-import-x` | 4.20.3 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint-plugin-import-x) |
+| `eslint-plugin-jsx-a11y` | 6.10.2 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint-plugin-jsx-a11y) |
+| `eslint-plugin-react-hooks` | 7.1.1 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint-plugin-react-hooks) |
+| `globals` | 17.15.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/globals) |
 | `jsdom` | 26.1.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/jsdom) |
 | `prettier` | 3.5.3 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/prettier) |
 | `typescript` | 5.8.3 | Apache-2.0 | Entwicklung | [npm](https://www.npmjs.com/package/typescript) |
+| `typescript-eslint` | 8.76.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/typescript-eslint) |
 | `vite` | 6.4.6 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vite) |
 | `vitest` | 4.1.12 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/vitest) |
 
 Transitive Laufzeitpakete im Bundle: `@xyflow/system`, `classcat`, `commander`, `scheduler`, `use-sync-external-store`, `zustand` und die `@types/d3-*`-Typen unter MIT, `d3-color`, `d3-dispatch`, `d3-drag`, `d3-interpolate`, `d3-selection`, `d3-timer`, `d3-transition` und `d3-zoom` unter ISC sowie `d3-ease` unter BSD-3-Clause.
 
-Transitive Entwicklungspakete sind nicht im Bundle. `pnpm licenses list` zählte am Stichtag 180 Pakete: 153 MIT, 15 ISC, 5 Apache-2.0, 3 BSD-3-Clause, 2 BSD-2-Clause, 1 MIT-0 und 1 CC-BY-4.0 (`caniuse-lite`, Browserdaten für den Build). Die vollständige Liste liefert derselbe Befehl in `web/`.
+Transitive Entwicklungspakete sind nicht im Bundle. `pnpm licenses list` zählte am Stichtag 381 Pakete: 326 MIT, 20 ISC, 17 Apache-2.0, 8 BSD-2-Clause, 4 BSD-3-Clause, 2 BlueOak-1.0.0, 1 MIT-0, 1 MPL-2.0, 1 CC0-1.0 und 1 CC-BY-4.0 (`caniuse-lite`, Browserdaten für den Build). Die vollständige Liste liefert derselbe Befehl in `web/`.
+
+Vermerke zu den Werkzeugen von ESLint (F-26.13), alle nur zur Entwicklung und nicht im Bundle:
+
+- `axe-core` (Regelwerk von `eslint-plugin-jsx-a11y`) steht unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an dessen Dateien.
+- `language-subtag-registry` steht unter CC0-1.0 (Verzicht auf Rechte), `minimatch` und `@isaacs/nonrecursive-glob-match` unter der permissiven BlueOak-1.0.0.
 
 Vermerk zur Weitergabe: Alle Laufzeitpakete sind permissiv. Das Bundle braucht eine Datei mit den Copyright- und Lizenzhinweisen dieser Pakete. KaTeX liefert seine Schriften unter derselben MIT-Lizenz mit.
 

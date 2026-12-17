@@ -33,6 +33,7 @@ cd web
 corepack enable
 pnpm install --frozen-lockfile
 pnpm run format:check
+pnpm run lint
 pnpm run typecheck
 pnpm test
 pnpm run build

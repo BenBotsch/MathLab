@@ -34,7 +34,7 @@ describe("global navigation", () => {
       for (const label of entries) {
         expect(
           screen.getByRole("button", {
-            name: new RegExp(`^${label.replace("&", "\&")}`),
+            name: new RegExp(`^${label}`),
           }),
         ).toBeTruthy();
       }

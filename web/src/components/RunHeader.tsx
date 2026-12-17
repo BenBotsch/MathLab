@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ApiRequestError,
   getRun,
   sendCommand,
   type CommandType,
@@ -9,6 +8,7 @@ import {
   type RunStatus,
 } from "../api";
 import { useDetailLevel } from "../detailLevel";
+import { errorText } from "../errorText";
 import { useClientStore } from "../state";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
@@ -38,12 +38,6 @@ export function formatDuration(seconds: number): string {
   const s = total % 60;
   const parts = [h && `${h} h`, (h || m) && `${m} min`, `${s} s`];
   return parts.filter(Boolean).join(" ");
-}
-
-export function errorText(err: unknown): string {
-  return err instanceof ApiRequestError
-    ? `${err.error}: ${err.message}`
-    : "Backend nicht erreichbar";
 }
 
 /**

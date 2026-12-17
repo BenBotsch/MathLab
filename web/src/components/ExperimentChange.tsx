@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getRun, sendCommand } from "../api";
 import type { Simulation } from "../simulation";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 type Form = {
   parameters: string;

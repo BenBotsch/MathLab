@@ -201,7 +201,7 @@ describe("ProblemExplorer", () => {
       target: { value: "New" },
     });
     fireEvent.change(within(form).getByLabelText("Aussage"), {
-      target: { value: "x^2 \ge 0" },
+      target: { value: "x^2 \\ge 0" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Importieren" }));
     await waitFor(() =>
@@ -211,7 +211,7 @@ describe("ProblemExplorer", () => {
     expect(JSON.parse(post.body!)).toMatchObject({
       format: "LATEX",
       title: "New",
-      content: "x^2 \ge 0",
+      content: "x^2 \\ge 0",
       informal_statement: null,
     });
   });

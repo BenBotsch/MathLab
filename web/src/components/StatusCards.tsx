@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { getRun, watchRun } from "../api";
 import { useClientStore } from "../state";
-import { STATUS_LABELS, errorText, formatDuration } from "./RunHeader";
+import { errorText } from "../errorText";
+import { STATUS_LABELS, formatDuration } from "./RunHeader";
 
 /**
  * Status cards, runtime and budget of a run (UI §3.3, §12.1; F-15.05). The cards show the F-09.05

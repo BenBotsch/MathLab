@@ -6,7 +6,7 @@ import {
   type OpenEscalation,
 } from "../escalations";
 import { useRunEvents } from "../useRunEvents";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 /** Answer form of one escalation; the task disappears only with the resolution event. */
 function EscalationAnswer({

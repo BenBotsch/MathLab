@@ -8,7 +8,7 @@ import {
 } from "../api";
 import { foldProblems, PROBLEM_STREAM_ID, type Problem } from "../problems";
 import { loadProjection } from "../state";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 const MISSING = "nicht erfasst";
 

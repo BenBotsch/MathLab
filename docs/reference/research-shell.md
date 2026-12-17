@@ -11,6 +11,7 @@ pnpm install
 pnpm dev            # Entwicklungsserver; /api geht an MATHLAB_API_URL, Standard http://127.0.0.1:8000
 pnpm test           # Vitest mit jsdom
 pnpm typecheck
+pnpm lint            # ESLint: React-Hooks, Importzyklen, Barrierefreiheit
 pnpm format:check
 pnpm build
 pnpm check-pins     # alle Versionen exakt gepinnt

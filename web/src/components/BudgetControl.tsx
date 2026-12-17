@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { sendCommand, type RunLimits } from "../api";
 import { confirmationText } from "../confirmation";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 /** Limits the form changes, mapped to the `run.budget` fields of the Control API (F-20.02). */
 const FIELDS = [

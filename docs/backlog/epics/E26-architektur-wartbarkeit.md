@@ -34,10 +34,11 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `ready` | P1 | M2 |
-| F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `in-progress` | P1 | M2 |
+| F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
+| F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
 
 ## Features
 
@@ -205,16 +206,16 @@ Der Orchestrator startet und beendet Agenten-Tasks selbst, `asyncio.TaskGroup` k
 
 ### F-26.13 ESLint mit Regeln für Hooks, Importe und Barrierefreiheit
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.11
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-17 umgesetzt. `web/eslint.config.js` (Flat Config, `defineConfig`) nutzt ESLint 10.17.0 mit `@eslint/js` und `typescript-eslint` (recommended), `react-hooks/rules-of-hooks` und `react-hooks/exhaustive-deps` als Fehler, `eslint-plugin-jsx-a11y` (recommended) für `.tsx` und `import-x/no-cycle` für `.ts` und `.tsx`. `pnpm lint` ruft `eslint .` auf, die CI führt den Schritt „Lint“ im Job `web` vor der Typprüfung aus. ESLint 9.39.5 ist in npm als „no longer supported“ markiert, `eslint-plugin-jsx-a11y` 6.10.2 nennt aber höchstens ESLint 9 als Peer. Deshalb gilt ESLint 10 mit `peerDependencyRules.allowedVersions` in `web/pnpm-workspace.yaml`; `pnpm peers check` meldet danach nichts. Dass die Regeln unter ESLint 10 laufen, belegen die Probe und die Befunde unten. Der Eintrag entfällt, sobald das Plugin ESLint 10 nennt. Probe mit Wegwerfdateien: Zwei Module, die sich gegenseitig importieren, lösen `import-x/no-cycle` aus; ein `useEffect` mit fehlenden Abhängigkeiten, ein bedingter `useState` und ein `img` ohne `alt` lösen `exhaustive-deps`, `rules-of-hooks` und `jsx-a11y/alt-text` aus; `import-x/no-restricted-paths` mit einer Zone verbietet einen Import zwischen zwei Ordnern, so dass F-26.14 seine Grenzen mit demselben Plugin durchsetzen kann. Beim Probieren fiel auf, dass `import-x/no-cycle` ohne die Einstellung `import-x/extensions` für `.ts` und `.tsx` keinen Zyklus findet; die Konfiguration setzt sie, und der Auflöser ist der eingebaute `createNodeResolver`, ohne weiteres Paket. Beim ersten Lauf meldete ESLint 12 Befunde. Behoben: Der Zyklus `RunHeader` und `BudgetControl` (`BudgetControl` importierte `errorText` aus `RunHeader`, und `RunHeader` bindet `BudgetControl` ein); `errorText` liegt jetzt in `web/src/errorText.ts`, und alle neun Komponenten importieren von dort. In `GlobalNav.test.tsx` war `replace("&", "\&")` ein Aufruf ohne Wirkung und ist entfernt. In `problems.test.tsx` ergab `"x^2 \ge 0"` den Text `x^2 ge 0`; beide Stellen schreiben nun `\\ge`. Drei nicht benutzte Werte in `agentUsage.ts` und `state.ts` sind absichtlich verworfene Schlüssel einer Objekt-Destrukturierung; die Regel `no-unused-vars` nimmt Namen mit Unterstrich und Geschwister eines Rest-Elements aus. Mit Begründung ausgenommen sind drei Stellen der Barrierefreiheitsregeln: der Escape-Handler am `alertdialog` in `ConfirmDialog.tsx`, der am Rahmen des Menüs in `ProofGraphMenu.tsx` und der Teiler in `Workspace.tsx` (`role="separator"` mit Fokus und Tastatur ist das Muster „Window Splitter“ der WAI-ARIA). Die Gründe stehen als Kommentar an der jeweiligen `eslint-disable-next-line`-Zeile; die Regel `no-noninteractive-tabindex` erlaubt für die Rolle `separator` den Tabindex. Lizenzinventar: sieben neue Pakete (`@eslint/js`, `eslint`, `eslint-plugin-import-x`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react-hooks`, `globals`, `typescript-eslint`, alle MIT) und die neue Zählung der transitiven Pakete (381). Neu darunter sind `axe-core` unter MPL-2.0, `language-subtag-registry` unter CC0-1.0 sowie `minimatch` und `@isaacs/nonrecursive-glob-match` unter BlueOak-1.0.0, alle nur zur Entwicklung; `tests/test_license_inventory.py` und `tests/test_ci_gates.py` bestehen (88 passed). Prüfungen in `web/` am 2026-12-17 unter Windows 11: `pnpm run lint`, `format:check`, `typecheck`, `check-pins`, `pnpm install --frozen-lockfile` und `build` ohne Befund, `pnpm test` 526 passed in 49 Dateien. Nicht ausgeführt: der CI-Lauf, weil nichts gepusht ist. Beobachtet, nicht geändert: Das Preset `recommended` von `eslint-plugin-react-hooks` 7 enthält weitere Regeln des React Compilers und meldet 7 Befunde (6 `set-state-in-effect`, 1 `purity`); das ist als F-26.17 erfasst.
 
 Das Frontend prüft Format, Typen und Tests, aber keine Regeln für React-Hooks, Importzyklen oder Barrierefreiheit. Das Feature führt ESLint ein und legt Regeln fest, die auch die Grenzen aus F-26.14 durchsetzen können.
 
-- [ ] `pnpm lint` läuft in der CI und besteht. Vorhandene Verstöße sind behoben oder mit Begründung ausgenommen.
-- [ ] Die Regeln decken React-Hooks, Importzyklen und Barrierefreiheit ab.
-- [ ] Die Werkzeuge stehen im Lizenzinventar (`tests/test_license_inventory.py` besteht).
+- [x] `pnpm lint` läuft in der CI und besteht. Vorhandene Verstöße sind behoben oder mit Begründung ausgenommen.
+- [x] Die Regeln decken React-Hooks, Importzyklen und Barrierefreiheit ab.
+- [x] Die Werkzeuge stehen im Lizenzinventar (`tests/test_license_inventory.py` besteht).
 
 ### F-26.14 Feature-Ordner statt flachem `web/src`
 
@@ -256,3 +257,16 @@ Drei Docstrings in `core/entities.py` und `core/event_types.py` nennen `mathlab.
 - [ ] Die erzeugten Schemadateien unterscheiden sich von den bisherigen nur in diesen Beschreibungen.
 - [ ] `schema_compat` meldet keine inkompatible Änderung, und `openapi --check` besteht.
 - [ ] Kein Docstring unter `src/mathlab/core/` nennt ein Modul unter einem Pfad, den es nicht mehr gibt.
+
+### F-26.17 React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.13
+- Quelle: F-26.13 (Nachweise)
+- Bearbeiter: offen · Nachweise: offen
+
+F-26.13 aktiviert von `eslint-plugin-react-hooks` nur `rules-of-hooks` und `exhaustive-deps`. Das Preset `recommended` der Version 7 enthält weitere Regeln des React Compilers und meldet im heutigen Code 7 Befunde: 6 von `react-hooks/set-state-in-effect` und 1 von `react-hooks/purity`. Das Feature prüft jeden Befund und stellt die Komponente um oder nimmt die Stelle mit Begründung aus, ohne das sichtbare Verhalten zu ändern.
+
+- [ ] `eslint.config.js` bindet das Preset `recommended` von `eslint-plugin-react-hooks` ein, und `pnpm lint` besteht.
+- [ ] Jeder der 7 Befunde ist behoben oder mit Begründung an der Stelle ausgenommen.
+- [ ] `pnpm typecheck`, `pnpm test`, `pnpm build` und `pnpm run format:check` bestehen. Das Verhalten der Oberfläche ist unverändert.

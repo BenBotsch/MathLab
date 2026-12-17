@@ -3,7 +3,7 @@ import { getRun, sendCommand, type CommandType } from "../api";
 import type { AgentExecution } from "../agents";
 import { confirmationText } from "../confirmation";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { errorText } from "./RunHeader";
+import { errorText } from "../errorText";
 
 type Mode = "follow_up" | "attempt" | "hint" | "retry";
 

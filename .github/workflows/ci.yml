@@ -125,6 +125,8 @@ jobs:
         run: npx --yes pnpm@12.16.1 install --frozen-lockfile
       - name: Format
         run: npx --yes pnpm@12.16.1 run format:check
+      - name: Lint
+        run: npx --yes pnpm@12.16.1 run lint
       - name: Type check
         run: npx --yes pnpm@12.16.1 run typecheck
       - name: Tests
