@@ -32,7 +32,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.10 | Experiment Explorer | `done` | P1 | M2 |
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
 | F-19.12 | Markierung der gewählten Timeline-Zeile | `ready` | P2 | M2 |
-| F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `ready` | P2 | M2 |
+| F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `in-progress` | P2 | M2 |
 
 ## Features
 
@@ -173,10 +173,10 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 ### F-19.13 Gebündelte Updates für Timeline und weitere Ansichten
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-19.01, F-16.12
 - Quelle: Befund aus F-16.12, UI §18.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 `web/src/useRunEvents.ts` übernimmt jedes Event des Streams einzeln und kopiert dabei über `project` die Eventliste. Bei hoher Eventrate zeichnen Timeline, Agent Explorer, Metrics Dashboard, Inspector, Eskalationsliste und Simulation je Event neu. F-16.12 bündelt das für den Proof Graph mit `createBatcher` aus `web/src/updateBatch.ts`; derselbe Baustein gehört in den Hook. Alle Events bleiben erhalten, nur die Darstellung wird aggregiert.
 
