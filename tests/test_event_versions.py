@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from mathlab.api.schema_compat import breaking_changes_since
 from mathlab.core import event_versions
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import EVENT_PAYLOADS, RunCompleted, validate_payload
@@ -21,7 +22,6 @@ from mathlab.core.event_versions import (
 from mathlab.core.run import RunStatus
 from mathlab.core.schema import render_event_schemas
 from mathlab.overview import RunInput, build_overview
-from mathlab.schema_compat import breaking_changes_since
 from mathlab.storage.events import EventDraft
 from mathlab.testing.events import Log
 from test_schema_compat import git

@@ -2,7 +2,7 @@
 
 Run ``uv run python -m mathlab.core.schema`` from the repository root to regenerate the checked-in
 schemas under ``schemas/core/`` and one payload schema per event type under ``schemas/events/``.
-The schema compatibility gate (``mathlab.schema_compat``) compares them with the base commit. A
+The schema compatibility gate (``mathlab.api.schema_compat``) compares them with the base commit. A
 test fails if the checked-in files drift from the models.
 """
 

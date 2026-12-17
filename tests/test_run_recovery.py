@@ -6,11 +6,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from mathlab.api.read import ReadBackend, get_agent_graph, get_run
+from mathlab.api.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.core.event_types import AgentStatusChanged, RunCompleted, validate_payload
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
 from mathlab.post_run import post_process_on_end
-from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore

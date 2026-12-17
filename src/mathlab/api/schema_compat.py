@@ -1,7 +1,7 @@
 """Schema compatibility gate (ARCH §21.1, UI §16.4; F-00.06).
 
-``python -m mathlab.schema_compat --base REF`` compares the checked-in schemas with their state at
-the git commit ``REF`` and exits with status 1 on an incompatible change:
+``python -m mathlab.api.schema_compat --base REF`` compares the checked-in schemas with their
+state at the git commit ``REF`` and exits with status 1 on an incompatible change:
 
 * ``schemas/**/*.schema.json``, i.e. the core entities, the event envelope and one payload schema
   per event type (``schemas/events``). These describe stored data: events are append-only and
@@ -31,7 +31,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_DIR = "schemas"
 OPENAPI_DOCUMENT = "docs/reference/openapi-v1.json"
 

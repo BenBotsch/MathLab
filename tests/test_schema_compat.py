@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from mathlab.schema_compat import breaking_changes_since, main, stored_breaking_changes
+from mathlab.api.schema_compat import breaking_changes_since, main, stored_breaking_changes
 
 OLD: dict[str, Any] = {
     "type": "object",

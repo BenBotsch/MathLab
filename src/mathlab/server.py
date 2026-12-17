@@ -62,6 +62,7 @@ from mathlab.access import Principal
 from mathlab.api import create_app
 from mathlab.api.control import CommandService
 from mathlab.api.read import ReadBackend
+from mathlab.api.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.api.runs import RunLauncher
 from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
@@ -104,7 +105,6 @@ from mathlab.premise_index import (
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
 from mathlab.proof_steps import run_extraction
-from mathlab.run_recovery import close_orphaned_runs, postprocess_missed_runs
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive

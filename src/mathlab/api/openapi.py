@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from mathlab.api.app import API_VERSION, create_app
-from mathlab.schema_compat import Mode, SchemaDiff
+from mathlab.api.schema_compat import Mode, SchemaDiff
 
 DOCUMENT = (
     Path(__file__).resolve().parents[3] / "docs" / "reference" / f"openapi-v{API_VERSION}.json"

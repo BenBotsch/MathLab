@@ -86,10 +86,10 @@ output = ".tmp/coverage.json"
 # Module boundaries (F-26.02, ADR-0005). Direction of the dependencies, from the bottom:
 # core <- storage, methods <- engines <- the flat modules in src/mathlab <- api <- server.
 # `cli` and `mcp_server` are entry points of their own, `testing` is for tests only.
-# The sub-packages know nothing about the flat modules; an import that still does is listed under
-# `ignore_imports` of its contract with the reason, until F-26.05 resolves it. A listed import
-# that no longer exists fails the contract (default `unmatched_ignore_imports_alerting`), so the
-# lists can only shrink.
+# The sub-packages know nothing about the flat modules (F-26.05 resolved the last backward
+# imports). The `ignore_imports` entries only name the allowed directions, such as
+# `storage.** -> core.**`. An entry that matches no import fails the contract (default
+# `unmatched_ignore_imports_alerting`), so a stale entry does not stay unnoticed.
 [tool.importlinter]
 root_package = "mathlab"
 
@@ -139,12 +139,6 @@ name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]
 allowed_importers = ["mathlab.server"]
-ignore_imports = [
-    # F-26.05: run recovery reads through the api read backend, and the schema comparison is
-    # called by the OpenAPI export that lives in the api package.
-    "mathlab.run_recovery -> mathlab.api.read",
-    "mathlab.schema_compat -> mathlab.api.openapi",
-]
 
 [[tool.importlinter.contracts]]
 name = "entry points are imported by nothing but the MCP server"

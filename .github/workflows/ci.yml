@@ -102,7 +102,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=HEAD^; fi
-          uv run python -m mathlab.schema_compat --base "$BASE"
+          uv run python -m mathlab.api.schema_compat --base "$BASE"
 
   # Checks of the web client (F-00.11). pnpm has the version of web/package.json.
   web:

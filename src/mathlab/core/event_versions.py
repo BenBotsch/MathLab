@@ -17,7 +17,7 @@ Rules for a change of a payload schema in ``mathlab.core.event_types``:
   remain in the store.
 
 Writers set ``schema_version=current_version(type)``; the event store refuses any other value.
-The schema gate (``mathlab.schema_compat``) accepts an incompatible change of
+The schema gate (``mathlab.api.schema_compat``) accepts an incompatible change of
 ``schemas/events/<type>.schema.json`` only together with a higher ``x-schema-version``, and a
 test checks that every version step has an upcaster.
 
