@@ -26,7 +26,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.02 | Import-Linter und Schichtenregeln | `done` | P1 | M2 |
 | F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
-| F-26.05 | Rückwärts-Importe auflösen | `ready` | P1 | M2 |
+| F-26.05 | Rückwärts-Importe auflösen | `in-progress` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `todo` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
@@ -97,10 +97,10 @@ Der `pytest`-Lauf meldet eine `StarletteDeprecationWarning`: `httpx` mit `starle
 
 ### F-26.05 Rückwärts-Importe auflösen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-26.02
 - Quelle: ADR-0005
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_registry.py` nutzt `golden_suite`, `leakage` und `benchmark_metrics`, sodass die Gate-Logik in der Persistenzschicht liegt. `engines/*` nutzen die querschnittlichen Module `failures`, `sandbox`, `tracing`, `canonical` und `lean_context`. Hinzu kommen `core/attempt_protocol.py` → `environment`, `storage/snapshots.py` → `projections`, `storage/datasets.py` → `replay_buffer`, `storage/knowledge.py` → `fingerprint` und `methods/experience.py` → `attempts` und `problem_classifier`. Zwei Ausnahmen laufen umgekehrt von flachen Modulen in `api`: `run_recovery.py` → `api/read.py` und `schema_compat.py` → `api/openapi.py`. Das Feature verschiebt die gemeinsamen Module in die passende Schicht und löst die Gate-Abhängigkeit der Registry über einen übergebenen Port.
 
