@@ -34,6 +34,7 @@ from mathlab.engines.lean_check import (
     lean_source,
     response_from,
 )
+from mathlab.engines.sandbox import SandboxResult
 from mathlab.lemmas import LemmaTargets
 from mathlab.permissions import ROLE_PERMISSIONS
 from mathlab.reconstruction import (
@@ -46,7 +47,6 @@ from mathlab.reconstruction import (
     reconstruction_target,
     to_lean,
 )
-from mathlab.sandbox import SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.testing.events import Log
 from test_obligations import MARKER, NOW

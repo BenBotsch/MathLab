@@ -138,12 +138,6 @@ allow_indirect_imports = true
 ignore_imports = [
     "mathlab.engines.** -> mathlab.core.**",
     "mathlab.engines.** -> mathlab.storage.**",
-    # F-26.05: the engines share the sandbox, the failure types and the tracing helpers with the
-    # flat modules.
-    "mathlab.engines.lean_check -> mathlab.sandbox",
-    "mathlab.engines.smt_engine -> mathlab.sandbox",
-    "mathlab.engines.sympy_engine -> mathlab.sandbox",
-    "mathlab.engines.verification_archive -> mathlab.sandbox",
 ]
 
 [[tool.importlinter.contracts]]

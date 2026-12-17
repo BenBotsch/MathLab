@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from mathlab.core.failures import FailureClass
-from mathlab.sandbox import (
+from mathlab.engines.sandbox import (
     CPU_STAT_FILE,
     SandboxLimits,
     SandboxResult,
@@ -151,6 +151,6 @@ def test_workdir_is_opened_for_the_container_user(
         modes.append(work.stat().st_mode & 0o777)
         return subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
 
-    monkeypatch.setattr("mathlab.sandbox.subprocess.run", fake_run)
+    monkeypatch.setattr("mathlab.engines.sandbox.subprocess.run", fake_run)
     run_sandboxed("image", ["true"], work)
     assert modes == [0o777]

@@ -28,8 +28,8 @@ from mathlab.engines.lean_check import (
     RecheckReport,
     with_recheck,
 )
+from mathlab.engines.sandbox import SandboxLimits, SandboxResult
 from mathlab.engines.verification_archive import archive_check, load_manifest
-from mathlab.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

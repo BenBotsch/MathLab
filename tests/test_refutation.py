@@ -35,6 +35,7 @@ from mathlab.engines.lean_check import (
     lean_source,
     response_from,
 )
+from mathlab.engines.sandbox import SandboxResult
 from mathlab.engines.smt_engine import SmtEngine, SmtRequest, SmtResult, SmtSolver, SmtStatus
 from mathlab.refutation import (
     Conjecture,
@@ -46,7 +47,6 @@ from mathlab.refutation import (
     special_cases,
     witness_proof,
 )
-from mathlab.sandbox import SandboxResult
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from test_obligations import MARKER, NOW

@@ -42,6 +42,7 @@ from mathlab.engines.obligations import (
     ProofObligation,
     check_obligation,
 )
+from mathlab.engines.sandbox import SandboxResult
 from mathlab.engines.verification_archive import load_manifest
 from mathlab.engines.verification_cache import (
     CachedChecker,
@@ -49,7 +50,6 @@ from mathlab.engines.verification_cache import (
     VerificationCache,
     cache_key,
 )
-from mathlab.sandbox import SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

@@ -1,7 +1,7 @@
 """SMT adapter for Z3 and cvc5 (ARCH §12.1, §7.5 step 3, §12.3; F-05.03).
 
 Z3 serves model and counterexample search; cvc5 is the alternative backend and produces a proof
-for ``unsat``. Both run in :func:`mathlab.sandbox.run_sandboxed` with the image from
+for ``unsat``. Both run in :func:`mathlab.engines.sandbox.run_sandboxed` with the image from
 ``docker/smt.Dockerfile``; ``smt_runner.py`` asserts the script and checks satisfiability.
 
 The request is an SMT-LIB script of declarations and assertions. The adapter adds the check
@@ -47,7 +47,7 @@ from mathlab.core.entities import Counterexample
 from mathlab.core.event_types import CounterexampleFound
 from mathlab.core.failures import FailureClass
 from mathlab.core.provenance import SourceKind, SourceRef
-from mathlab.sandbox import SandboxLimits, run_sandboxed
+from mathlab.engines.sandbox import SandboxLimits, run_sandboxed
 
 IMAGE = "mathlab-smt:latest"
 VERSIONS = {"z3": "4.15.4.0", "cvc5": "1.3.1"}

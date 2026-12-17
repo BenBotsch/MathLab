@@ -1,6 +1,6 @@
 """SymPy adapter for the ``SymbolicEngine`` contract (ARCH §12.1, §17.1; F-05.01).
 
-Every computation runs in :func:`mathlab.sandbox.run_sandboxed` with the image from
+Every computation runs in :func:`mathlab.engines.sandbox.run_sandboxed` with the image from
 ``docker/sympy.Dockerfile``. The request is written to a temporary working directory together
 with ``sympy_runner.py``; the runner prints the result as JSON.
 
@@ -36,7 +36,7 @@ from mathlab.core.contracts import (
     call_engine,
 )
 from mathlab.core.failures import FailureClass
-from mathlab.sandbox import SandboxLimits, run_sandboxed
+from mathlab.engines.sandbox import SandboxLimits, run_sandboxed
 
 IMAGE = "mathlab-sympy:latest"
 SYMPY_VERSION = "1.13.3"

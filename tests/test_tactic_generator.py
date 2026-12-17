@@ -23,6 +23,7 @@ from mathlab.core.fingerprint import parse_term
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker, theorem_name
+from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.golden import load_golden
 from mathlab.knowledge_ingest import statement_text
@@ -35,7 +36,6 @@ from mathlab.problem_variants import (
     new_variant,
     variant_payload,
 )
-from mathlab.sandbox import SandboxLimits
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import (

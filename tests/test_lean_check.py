@@ -40,7 +40,7 @@ from mathlab.engines.lean_check import (
     run_check,
     theorem_name,
 )
-from mathlab.sandbox import SandboxResult, docker_command
+from mathlab.engines.sandbox import SandboxResult, docker_command
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")

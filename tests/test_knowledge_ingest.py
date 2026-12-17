@@ -17,11 +17,11 @@ from mathlab.core.provenance import VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy
+from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.projections import ProofGraphProjection
-from mathlab.sandbox import SandboxLimits
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (

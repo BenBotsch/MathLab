@@ -29,9 +29,9 @@ from mathlab.engines.lean_check import (
     nanoda_config,
     run_independent_check,
 )
+from mathlab.engines.sandbox import SandboxLimits, SandboxResult
 from mathlab.engines.verification_archive import archive_check, load_manifest
 from mathlab.engines.verification_cache import Dependencies, cache_key
-from mathlab.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import FileSystemArtifactStore
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

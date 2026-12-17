@@ -27,6 +27,7 @@ from mathlab.engines.lean_check import (
     response_from,
     with_recheck,
 )
+from mathlab.engines.sandbox import SandboxLimits, SandboxResult
 from mathlab.engines.verification_archive import (
     ArchiveError,
     VerificationManifest,
@@ -35,7 +36,6 @@ from mathlab.engines.verification_archive import (
     reproduce,
     reproduce_check,
 )
-from mathlab.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

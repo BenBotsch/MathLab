@@ -26,8 +26,8 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.engines.lean_check import DEFAULT_LIMITS, LEAN_CHECK
+from mathlab.engines.sandbox import WORKDIR, SandboxLimits, run_sandboxed
 from mathlab.golden import REPO_ROOT
-from mathlab.sandbox import WORKDIR, SandboxLimits, run_sandboxed
 
 __all__ = [
     "INDEX_NAME",

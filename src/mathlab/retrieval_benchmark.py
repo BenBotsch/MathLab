@@ -40,6 +40,7 @@ from mathlab.core.provenance import (
 )
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import IMAGE, LEAN_CHECK, LEAN_VERSION, TOOLCHAIN
+from mathlab.engines.sandbox import WORKDIR, run_sandboxed
 from mathlab.golden import REPO_ROOT
 from mathlab.local_models import DEFAULT_OLLAMA_URL, ModelInfo, Opener, http_json, model_info
 from mathlab.premise_index import EXPORT_LIMITS, PremiseExportError
@@ -53,7 +54,6 @@ from mathlab.retrieval import (
     Stage,
     premise_recall,
 )
-from mathlab.sandbox import WORKDIR, run_sandboxed
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.storage.embeddings import PostgresEmbeddingStore
 from mathlab.storage.knowledge import (

@@ -2,7 +2,7 @@
 
 ``LeanChecker`` implements ``VerificationEngine`` as the trusted check (F-04.03): the full Lean
 source of statement and proof is written to a fresh working directory and compiled by plain
-``lean`` in :func:`mathlab.sandbox.run_sandboxed`, so the check has no network, a read-only
+``lean`` in :func:`mathlab.engines.sandbox.run_sandboxed`, so the check has no network, a read-only
 root file system, no capabilities and limits for memory, CPU, processes and time. Unlike the
 REPL (F-04.02), nothing survives between two checks.
 
@@ -118,7 +118,7 @@ from mathlab.core.failures import FailureClass
 from mathlab.core.lean_context import split_context, split_scoped
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
 from mathlab.core.tracing import span
-from mathlab.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
+from mathlab.engines.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
 
 IMAGE = "mathlab-lean:latest"
 LEAN_VERSION = "v4.36.0"

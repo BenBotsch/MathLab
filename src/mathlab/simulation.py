@@ -50,7 +50,7 @@ from mathlab.core.entities import SimulationRun
 from mathlab.core.event_types import SimulationRunCompleted, SimulationSampleReceived
 from mathlab.core.failures import FailureClass
 from mathlab.core.levels import EpistemicLevel
-from mathlab.sandbox import SandboxLimits, run_sandboxed
+from mathlab.engines.sandbox import SandboxLimits, run_sandboxed
 from mathlab.storage.artifacts import ArtifactStore
 
 IMAGE = "mathlab-numeric:latest"

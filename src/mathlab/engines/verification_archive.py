@@ -56,7 +56,7 @@ from mathlab.engines.lean_check import (
     with_independent_check,
     with_recheck,
 )
-from mathlab.sandbox import SandboxLimits, SandboxResult
+from mathlab.engines.sandbox import SandboxLimits, SandboxResult
 from mathlab.storage.artifacts import ArtifactStore
 
 MANIFEST_SCHEME_VERSION = 1
