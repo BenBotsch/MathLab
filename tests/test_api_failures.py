@@ -17,8 +17,8 @@ from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.engines.lean_check import CheckOutcome
 from mathlab.model_adapter import ModelCall, ModelRequest
-from mathlab.projections import rebuild
 from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore, SnapshottingRunner
 from test_api_runs import ODD_SUM, system
 from test_golden_suite import SorryRejecting

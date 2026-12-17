@@ -21,7 +21,6 @@ from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
-from mathlab.projections import ProofGraphProjection
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -32,6 +31,7 @@ from mathlab.storage.knowledge import (
     PostgresKnowledgeStore,
     Relation,
 )
+from mathlab.storage.projections import ProofGraphProjection
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import Log
 

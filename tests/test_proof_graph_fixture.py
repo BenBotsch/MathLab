@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from mathlab.core.event import EventEnvelope
-from mathlab.projections import rebuild
+from mathlab.storage.projections import rebuild
 
 FIXTURE = Path(__file__).parents[1] / "web" / "src" / "fixtures" / "proof-graph-deltas.json"
 

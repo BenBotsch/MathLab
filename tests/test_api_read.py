@@ -16,9 +16,9 @@ from mathlab.api.read import (
     RunList,
 )
 from mathlab.core.event import EventEnvelope
-from mathlab.projections import rebuild
 from mathlab.run_metrics import rebuild_run_metrics
 from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import (
     SNAPSHOT_FORMAT_VERSION,
     InMemorySnapshotStore,

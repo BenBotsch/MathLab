@@ -10,7 +10,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from mathlab.core.event import EventEnvelope
-from mathlab.projections import ResearchState, rebuild
+from mathlab.storage.projections import ResearchState, rebuild
 from mathlab.storage.snapshots import (
     SNAPSHOT_FORMAT_VERSION,
     InMemorySnapshotStore,

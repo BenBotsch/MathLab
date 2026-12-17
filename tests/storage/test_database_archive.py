@@ -28,9 +28,14 @@ from mathlab.core.profile import AgentProfile
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.run import RunBudget
 from mathlab.core.status import VerificationStatus
+from mathlab.datasets import PostgresDatasetStore
 from mathlab.golden_suite import Baseline
 from mathlab.leakage import DatasetSplit, SplitStrategy
-from mathlab.projections import rebuild
+from mathlab.model_registry import (
+    ModelEvaluation,
+    PostgresModelRegistry,
+    RegisteredModel,
+)
 from mathlab.replay_buffer import DatasetManifest, Recipe
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.backup import create_backup, main, restore_backup
@@ -39,7 +44,6 @@ from mathlab.storage.database_archive import (
     BackupError,
     PostgresArchive,
 )
-from mathlab.storage.datasets import PostgresDatasetStore
 from mathlab.storage.embeddings import PostgresEmbeddingStore, TextKind
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -50,12 +54,8 @@ from mathlab.storage.knowledge import (
     Relation,
 )
 from mathlab.storage.migrations import MIGRATIONS, VERSION_TABLE, migrate
-from mathlab.storage.model_registry import (
-    ModelEvaluation,
-    PostgresModelRegistry,
-    RegisteredModel,
-)
 from mathlab.storage.profiles import PostgresProfileStore
+from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import SNAPSHOT_FORMAT_VERSION, PostgresSnapshotStore, Snapshot
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")

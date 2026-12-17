@@ -1,6 +1,6 @@
 # Replay Buffer
 
-Der Replay Buffer ist der versionierte Datensatz für spätere Trainingsläufe (ARCH §10.4 Stufe 4, §19 Phase 4; F-12.07). Er entsteht aus Versuchen, die mit `replay.data.marked` markiert sind (F-12.08). Er trainiert nichts und ändert kein Modell. Die Baufunktion steht in `src/mathlab/replay_buffer.py`, Speicherung und Befehl in `src/mathlab/storage/datasets.py`.
+Der Replay Buffer ist der versionierte Datensatz für spätere Trainingsläufe (ARCH §10.4 Stufe 4, §19 Phase 4; F-12.07). Er entsteht aus Versuchen, die mit `replay.data.marked` markiert sind (F-12.08). Er trainiert nichts und ändert kein Modell. Die Baufunktion steht in `src/mathlab/replay_buffer.py`, Speicherung und Befehl in `src/mathlab/datasets.py`.
 
 ## Befehle
 

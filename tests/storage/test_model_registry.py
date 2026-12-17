@@ -15,7 +15,7 @@ from mathlab.benchmark_metrics import BenchmarkReport, Cost
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.golden_suite import Baseline
 from mathlab.leakage import DatasetSplit, Leak, SplitStrategy
-from mathlab.storage.model_registry import (
+from mathlab.model_registry import (
     ModelEvaluation,
     ModelRegistryConflictError,
     PostgresModelRegistry,

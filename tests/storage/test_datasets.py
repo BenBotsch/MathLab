@@ -18,10 +18,7 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
 
-from mathlab.replay_buffer import DatasetManifest, Recipe
-from mathlab.replay_marks import MARKED, replay_marks
-from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
-from mathlab.storage.datasets import (
+from mathlab.datasets import (
     DatasetConflictError,
     DatasetMismatchError,
     PostgresDatasetStore,
@@ -30,6 +27,9 @@ from mathlab.storage.datasets import (
     main,
     verify_version,
 )
+from mathlab.replay_buffer import DatasetManifest, Recipe
+from mathlab.replay_marks import MARKED, replay_marks
+from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.testing.events import Log, attempt_finished, attempt_started
 

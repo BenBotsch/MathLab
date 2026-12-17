@@ -36,10 +36,10 @@ from mathlab.golden_suite import SMOKE_DIR
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
 from mathlab.post_run import post_process_on_end
-from mathlab.projections import rebuild
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
+from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.tactic_generator import VERIFICATION_AGENT
 from mathlab.user_quota import UserQuota

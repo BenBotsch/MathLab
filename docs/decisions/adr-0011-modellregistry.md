@@ -19,7 +19,7 @@ ARCH §17.1 empfiehlt MLflow für Trainingsläufe, Modellregistry und Metriken u
 
 ## Entscheidung
 
-Angenommen am 2026-12-05: Option C. Die Registry liegt in PostgreSQL (`src/mathlab/storage/model_registry.py`). Ein Modell referenziert Datensatz-Split mit Inhaltshash (F-11.08), Git-Commit und `EvaluationRun` (F-11.03). Das aktive Modell wechselt nur über eine bestandene Gate-Entscheidung. MLflow und DVC werden angebunden, sobald das Training (F-12.09) real läuft.
+Angenommen am 2026-12-05: Option C. Die Registry liegt in PostgreSQL (`src/mathlab/model_registry.py`). Ein Modell referenziert Datensatz-Split mit Inhaltshash (F-11.08), Git-Commit und `EvaluationRun` (F-11.03). Das aktive Modell wechselt nur über eine bestandene Gate-Entscheidung. MLflow und DVC werden angebunden, sobald das Training (F-12.09) real läuft.
 
 ## Folgen
 

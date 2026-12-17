@@ -19,10 +19,10 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
-from mathlab.projections import ResearchProjection, ResearchState
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
 from mathlab.storage.projection import ProjectionRunner
+from mathlab.storage.projections import ResearchProjection, ResearchState
 
 SNAPSHOT_FORMAT_VERSION = 4
 """2 since F-14.07: agent views carry reason and last activity. 3 since F-14.18: run views carry

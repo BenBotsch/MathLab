@@ -8,8 +8,8 @@ import pytest
 from mathlab.core.event import EventEnvelope
 from mathlab.core.run import RunStatus
 from mathlab.core.status import AgentStatus, ProofNodeStatus, VerificationStatus
-from mathlab.projections import ResearchProjection, rebuild
 from mathlab.storage.projection import ProjectionRunner
+from mathlab.storage.projections import ResearchProjection, rebuild
 from mathlab.testing.events import (
     Log,
     attempt_started,

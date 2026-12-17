@@ -21,7 +21,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.external_benchmarks import load_external
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problem_import import PROBLEM_STREAM_ID
-from mathlab.projections import ProofGraphProjection
+from mathlab.storage.projections import ProofGraphProjection
 from test_api_runs import LEAN_IMAGE, ODD_SUM, StoreWithRunIds, system
 from test_cli import call, serve
 from test_mcp_server import Session

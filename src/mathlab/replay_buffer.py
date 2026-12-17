@@ -3,7 +3,7 @@
 ``build_dataset`` turns the attempts marked by F-12.08 into one ``Dataset``: a canonical JSONL
 document with one line per attempt and a ``DatasetManifest`` that says how it was made. It is a
 pure function of the events, the recipe and the split of the parent version, so the same inputs
-give the same bytes. ``mathlab.storage.datasets`` stores versions and rebuilds them.
+give the same bytes. ``mathlab.datasets`` stores versions and rebuilds them.
 
 An attempt enters the buffer with its versions, its target statement and its steps, each with the
 checker's outcome. Failed attempts stay in as negative or preference examples. ``sft_eligible``

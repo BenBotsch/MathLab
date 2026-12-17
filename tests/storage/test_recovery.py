@@ -17,8 +17,8 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 
-from mathlab.projections import rebuild
 from mathlab.storage.events import NEXT_SEQUENCE_SQL, EventDraft, PostgresEventStore
+from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import PostgresSnapshotStore, replay, resume
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")

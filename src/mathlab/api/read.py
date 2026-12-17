@@ -51,7 +51,6 @@ from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.problem_import import PROBLEM_STREAM_ID
-from mathlab.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.proof_report import ProofReport, created_reports, load_report
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
@@ -61,6 +60,7 @@ from mathlab.storage.artifacts import (
     ArtifactStore,
 )
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
+from mathlab.storage.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.storage.snapshots import ReplayedState, SnapshotStore, replay
 from mathlab.user_quota import QUOTA_STREAM_ID
 

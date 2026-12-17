@@ -7,7 +7,7 @@ gives exactly the state the projection reached live.
 Definitions:
 
 * Agents are active while ``RUNNING`` or ``PAUSED``, completed in any terminal status; the
-  status comes from :class:`mathlab.projections.AgentStateProjection`.
+  status comes from :class:`mathlab.storage.projections.AgentStateProjection`.
 * Open obligations are goals of the proof graph whose node is not ``VERIFIED``. ARCH §10.1
   warns that this number can rise with a good decomposition, so it is not a progress value.
 * A check is one checker verdict: ``proof.step.verified``/``rejected``, ``proof.completed`` or
@@ -53,7 +53,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.failures import FailureClass
 from mathlab.core.status import AgentStatus, ProofNodeStatus
-from mathlab.projections import AgentStateProjection, ProofGraphProjection
+from mathlab.storage.projections import AgentStateProjection, ProofGraphProjection
 
 _ACTIVE = {AgentStatus.RUNNING, AgentStatus.PAUSED}
 _CLOSED = frozenset({ProofNodeStatus.VERIFIED, ProofNodeStatus.REFUTED, ProofNodeStatus.ABANDONED})
