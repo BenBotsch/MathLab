@@ -58,3 +58,15 @@ Angenommen am 2026-11-23: wie empfohlen. Python ab 3.12, uv mit `uv.lock`, ruff,
 ## Folgen
 
 Danach kann F-00.02 `ready` werden. F-00.03 pinnt Python, uv, Lean und Mathlib. F-00.05 baut die CI auf `uv run ruff`, `mypy` und `pytest` auf. Es bleibt das Risiko, dass ein einzelnes Paket später schwer zu teilen ist. Import-Regeln zwischen den Unterpaketen begrenzen dieses Risiko.
+
+## Nachtrag vom 2026-12-17: Richtung der Abhängigkeiten
+
+F-26.02 prüft die Importrichtung mit dem Import-Linter: `core` ← `storage` und `methods` ← `engines` ← die flachen Module unter `src/mathlab/` ← `api` ← `server`. F-26.05 hat die 23 Importe aufgelöst, die dieser Richtung widersprachen, und dafür kein neues Paket angelegt. Die Zuordnung folgt der Abhängigkeit jedes Moduls:
+
+- `core` nimmt die querschnittlichen Bausteine auf, die nur von `core` abhängen: `environment`, `canonical`, `fingerprint`, `failures`, `lean_context` und `tracing`. `core` enthält mit `secrets`, `privacy` und `provenance` schon solche Bausteine, ein eigenes Paket dafür hätte keine eigene Grenze.
+- `engines` nimmt die `sandbox` auf, den Container-Runner der Engines. Die Aufrufer darüber importieren sie von dort.
+- `storage` nimmt die `projections` auf, weil sie nur `core` und den Projektionsläufer lesen.
+- Der Datensatzspeicher (`datasets`), die Modellregistry (`model_registry`) sowie Erfahrung und Policy der Methoden (`method_experience`, `method_policy`) verbinden ein Fachpaket mit Anwendungslogik und liegen darum als flache Module über diesem Paket. Die Registry ruft `adoption_gate` selbst auf (ADR-0011), ein übergebener Port hätte diese Zusage aufgeweicht.
+- `run_recovery` und `schema_compat` rufen die `api` und liegen in `api`.
+
+Die Gruppierung der flachen Module in Fachpakete ist nicht Teil dieses Nachtrags. Sie folgt mit F-26.06.

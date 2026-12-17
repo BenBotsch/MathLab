@@ -43,7 +43,7 @@ Gewertet wird nur die Ausgabe nach dem letzten Vorkommen der zufälligen Markier
 
 Der Kontext umfasst alles vor der ersten Zeile, die mit `theorem` beginnt, also `open`-Zeilen, Optionen, Notation und Definitionen (F-04.20). Er ist Teil von `lean_code` und damit des Hashs der Zielaussage. Ein geänderter Kontext wird deshalb wie eine geänderte Aussage abgelehnt. Ein Beweis steht hinter dem Kontext und kann ihn nicht ändern. Eine äquivalente Form muss denselben Kontext haben wie das Ziel.
 
-Außerhalb von Kommentaren und Zeichenketten sind im Kontext `theorem`, `lemma`, `axiom`, `sorry`, `import` und `namespace` verboten. Sie würden etwas beweisen oder annehmen, die Importe verändern oder den Namen des Theorems verschieben. Die Trennung übernimmt allein `split_context` in `src/mathlab/lean_context.py`.
+Außerhalb von Kommentaren und Zeichenketten sind im Kontext `theorem`, `lemma`, `axiom`, `sorry`, `import` und `namespace` verboten. Sie würden etwas beweisen oder annehmen, die Importe verändern oder den Namen des Theorems verschieben. Die Trennung übernimmt allein `split_context` in `src/mathlab/core/lean_context.py`.
 
 ## Unabhängige Nachprüfung
 

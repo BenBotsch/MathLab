@@ -26,8 +26,8 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.02 | Import-Linter und Schichtenregeln | `done` | P1 | M2 |
 | F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
-| F-26.05 | Rückwärts-Importe auflösen | `in-progress` | P1 | M2 |
-| F-26.06 | Fachpakete statt flacher Modulablage | `todo` | P1 | M3 |
+| F-26.05 | Rückwärts-Importe auflösen | `done` | P1 | M2 |
+| F-26.06 | Fachpakete statt flacher Modulablage | `ready` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
@@ -37,6 +37,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `ready` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `todo` | P2 | M3 |
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
+| F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -97,26 +98,26 @@ Der `pytest`-Lauf meldet eine `StarletteDeprecationWarning`: `httpx` mit `starle
 
 ### F-26.05 Rückwärts-Importe auflösen
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-26.02
 - Quelle: ADR-0005
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: 14 Module sind mit `git mv` in die Schicht verschoben, die ihrer Abhängigkeitsrichtung entspricht, in sechs Commits ohne Weiterleitungsmodule. Nach `core`: `environment`, `canonical`, `lean_context`, `failures`, `fingerprint` und `tracing`. Nach `engines`: `sandbox`. Nach `storage`: `projections`. Als flache Module über den Fachpaketen: `storage/datasets` → `datasets`, `storage/model_registry` → `model_registry`, `methods/experience` → `method_experience` und `methods/policy` → `method_policy`. Nach `api`: `run_recovery` und `schema_compat`. In `schema_compat` zeigt `REPO_ROOT` jetzt auf `parents[3]`, der CI-Schritt „Schema compatibility“ ruft `mathlab.api.schema_compat` auf, und der Einstiegspunkt `mathlab-replay` zeigt auf `mathlab.datasets:main`. Die Verweise in 59 Dateien unter `src`, 53 unter `tests`, in den Dockerfile-Kommentaren, `docs/README.md`, ADR-0011, `docs/reference/replay-buffer.md` und `docs/reference/lean-axioms.md` sind nachgezogen. Die Ausnahmeliste ist leer: Von den 23 Einträgen aus F-26.02 steht keiner mehr in `pyproject.toml`. Geblieben sind die Richtungen, die ein Vertrag erlaubt und die keine Ausnahme sind (`storage`, `methods` und `engines` → `core`, `engines` → `storage`). Der Vertrag für `methods` setzt dazu `unmatched_ignore_imports_alerting = "none"`, weil `registry` und `schema` heute nichts aus dem Paket importieren und die Erlaubnis für `core` sonst als veraltet gälte. Die übrigen Verträge sind unverändert. Ein neues Paket entsteht nicht. ADR-0005 begründet die Zuordnung in einem Nachtrag vom 2026-12-17. Abweichung vom Featuretext: Die Registry bekommt das Gate nicht als Port übergeben, sondern liegt über der Persistenzschicht. `PostgresModelRegistry.adopt` ruft `adoption_gate` weiter selbst auf. Ein Port würde die Zusage aus ADR-0011 aufweichen, dass sich ein Modell nicht ohne bestandenes Gate übernehmen lässt, und `BenchmarkReport`, `Baseline`, `DatasetSplit` und `Leak` müssten nach unten wandern. Drei Docstrings in `core/entities.py` und `core/event_types.py` nennen noch die alten Modulnamen. Sie sind die Beschreibung in `schemas/core/ProblemVariant.schema.json`, `schemas/events/problem.canonicalized.schema.json` und `schemas/events/proof.step.rejected.schema.json` und bleiben unverändert, damit die Eventschemas unverändert bleiben. Das Nachziehen ist F-26.16. Schemas: `git diff` über `schemas/` und `docs/reference/openapi-v1.json` gegen den Stand vor dem Feature ist leer, `openapi --check` besteht, `python -m mathlab.api.schema_compat --base 31daf2b` meldet 0 inkompatible Änderungen. Tests: Die Assertions sind inhaltlich unverändert. Geändert sind Importzeilen, der Patchpfad `mathlab.engines.sandbox.subprocess.run` und in `tests/test_import_contracts.py` die Beispielkanten, weil `tracing`, `fingerprint` und `environment` nicht mehr flach liegen, samt der Assertion, die den eingefügten veralteten Eintrag nennt. Das Provenance-Gate verlangte, den Hash von `retrieval-v1` zu erneuern, weil die README des Datensatzes `mathlab.core.fingerprint` nennt (nur dieser Hash, geprüft im Diff). Prüfungen: `uv run lint-imports` 7 Verträge erfüllt, 0 verletzt (169 Dateien, 910 Abhängigkeiten). `ruff format --check .`, `ruff check .`, `mypy` (strict, 354 Dateien) und `uv lock --check` ohne Befund. Vollständiger `pytest` mit PostgreSQL auf dem Stand nach dem letzten Umzug: 2826 bestanden, 98 übersprungen (Lean-, Numerik-, SymPy-, SMT-Image und Claude-CLI laufen lokal nicht), 0 fehlgeschlagen. Die Coverage-Baseline ist lokal nicht gemessen, sie läuft in der CI.
 
 Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_registry.py` nutzt `golden_suite`, `leakage` und `benchmark_metrics`, sodass die Gate-Logik in der Persistenzschicht liegt. `engines/*` nutzen die querschnittlichen Module `failures`, `sandbox`, `tracing`, `canonical` und `lean_context`. Hinzu kommen `core/attempt_protocol.py` → `environment`, `storage/snapshots.py` → `projections`, `storage/datasets.py` → `replay_buffer`, `storage/knowledge.py` → `fingerprint` und `methods/experience.py` → `attempts` und `problem_classifier`. Zwei Ausnahmen laufen umgekehrt von flachen Modulen in `api`: `run_recovery.py` → `api/read.py` und `schema_compat.py` → `api/openapi.py`. Das Feature verschiebt die gemeinsamen Module in die passende Schicht und löst die Gate-Abhängigkeit der Registry über einen übergebenen Port.
 
-- [ ] Die Ausnahmeliste aus F-26.02 ist leer, und der Linter besteht ohne Ausnahmen.
-- [ ] Entsteht ein neues Paket für querschnittliche Module, ist es in einem ADR oder in ADR-0005 begründet.
-- [ ] Antwortschemas, Eventschemas und Replay-Tests sind unverändert. `openapi --check` und `schema_compat` melden keine Änderung.
-- [ ] Die bestehenden Tests laufen ohne inhaltliche Änderung ihrer Assertions.
+- [x] Die Ausnahmeliste aus F-26.02 ist leer, und der Linter besteht ohne Ausnahmen.
+- [x] Entsteht ein neues Paket für querschnittliche Module, ist es in einem ADR oder in ADR-0005 begründet.
+- [x] Antwortschemas, Eventschemas und Replay-Tests sind unverändert. `openapi --check` und `schema_compat` melden keine Änderung.
+- [x] Die bestehenden Tests laufen ohne inhaltliche Änderung ihrer Assertions.
 
 ### F-26.06 Fachpakete statt flacher Modulablage
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02, F-26.05
 - Quelle: ADR-0005, ARCH §18.3
 - Bearbeiter: offen · Nachweise: offen
 
-Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert sie nach Fachgebiet in Unterpakete, zum Beispiel Suche (`search_*`, `proof_planner`, `parallel_candidates`), Wissen (`knowledge_*`, `retrieval*`, `semantic`, `premise_index`, `*_memory`, `lemmas`), Agenten, Benchmarks (`golden*`, `*_benchmark`, `special_suite`, `leakage`), Beweisdarstellung (`proof_*`, `alternative_proofs`), Probleme (`problem_*`, `source_import`, `autoformalization`) und Betrieb (`tracing`, `langfuse`, `span_archive`, `user_quota`, `run_recovery`). Der genaue Zuschnitt wird im Feature gegen die Importstruktur festgelegt. Umgesetzt wird ein Paket pro Commit mit `git mv`, ohne Weiterleitungsmodule.
+Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert sie nach Fachgebiet in Unterpakete, zum Beispiel Suche (`search_*`, `proof_planner`, `parallel_candidates`), Wissen (`knowledge_*`, `retrieval*`, `semantic`, `premise_index`, `*_memory`, `lemmas`), Agenten, Benchmarks (`golden*`, `*_benchmark`, `special_suite`, `leakage`), Beweisdarstellung (`proof_*`, `alternative_proofs`), Probleme (`problem_*`, `source_import`, `autoformalization`) und Betrieb (`langfuse`, `span_archive`, `user_quota`). `tracing` liegt seit F-26.05 in `core` und `run_recovery` in `api`. Der genaue Zuschnitt wird im Feature gegen die Importstruktur festgelegt. Umgesetzt wird ein Paket pro Commit mit `git mv`, ohne Weiterleitungsmodule.
 
 - [ ] Jedes neue Paket hat einen Vertrag im Import-Linter, und der Linter besteht nach jedem Commit.
 - [ ] Die Einstiegspunkte in `pyproject.toml` (`mathlab`, `mathlab-server`, `mathlab-mcp`, `mathlab-local-bench`, `mathlab-retrieval-bench`, `mathlab-replay`, `mathlab-backup`) funktionieren weiter.
@@ -241,3 +242,17 @@ Der Job `checks` überspringt 98 Tests, die ein Lean-, Numerik-, SymPy-, SMT- od
 - [ ] Der zusammengeführte Bericht weist `engines/lean_check.py` und die übrigen Engine-Pfade einschließlich der Image-Tests aus.
 - [ ] Für die kritischen Pfade gilt eine eigene Untergrenze, und die CI scheitert darunter.
 - [ ] Die Laufzeit der Jobs bleibt unter ihrem Limit, der Zuwachs steht unter „Nachweise“.
+
+### F-26.16 Modulverweise in Schema-Beschreibungen nachziehen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.05
+- Quelle: F-26.05 (Nachweise)
+- Bearbeiter: offen · Nachweise: offen
+
+Drei Docstrings in `core/entities.py` und `core/event_types.py` nennen `mathlab.fingerprint`, `mathlab.canonical` und `mathlab.failures`. F-26.05 hat diese Module nach `core` verschoben. Die Docstrings sind die Beschreibung in `schemas/core/ProblemVariant.schema.json`, `schemas/events/problem.canonicalized.schema.json` und `schemas/events/proof.step.rejected.schema.json`. F-26.05 hat sie unverändert gelassen, weil die Eventschemas dort unverändert bleiben sollten. Das Feature ändert die drei Verweise, erzeugt die Schemas neu und prüft, dass der Diff nur Beschreibungen betrifft.
+
+- [ ] Die drei Verweise nennen `mathlab.core.fingerprint`, `mathlab.core.canonical` und `mathlab.core.failures`.
+- [ ] Die erzeugten Schemadateien unterscheiden sich von den bisherigen nur in diesen Beschreibungen.
+- [ ] `schema_compat` meldet keine inkompatible Änderung, und `openapi --check` besteht.
+- [ ] Kein Docstring unter `src/mathlab/core/` nennt ein Modul unter einem Pfad, den es nicht mehr gibt.
