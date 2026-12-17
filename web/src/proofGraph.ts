@@ -660,6 +660,31 @@ export interface FlowOptions {
   readonly layout?: LayoutKind;
 }
 
+/** What React Flow shows: the laid-out nodes and the edges between them. */
+export interface ProofFlow {
+  nodes: Node<FlowNodeData>[];
+  edges: Edge[];
+}
+
+/**
+ * The flow with exactly the node `selected` marked (F-16.06). Only the nodes whose mark changes
+ * are created anew and the layout is not touched, so a click does not lay out a large graph
+ * again (F-16.12). Returns `flow` itself when nothing changes.
+ */
+export function markSelected(
+  flow: ProofFlow,
+  selected: string | null,
+): ProofFlow {
+  let changed = false;
+  const nodes = flow.nodes.map((node) => {
+    const mark = node.id === selected;
+    if ((node.selected ?? false) === mark) return node;
+    changed = true;
+    return { ...node, selected: mark };
+  });
+  return changed ? { nodes, edges: flow.edges } : flow;
+}
+
 /** React Flow nodes and edges of the model; every edge carries its label and line pattern. */
 export function toFlow(
   model: ProofGraphModel,
@@ -673,10 +698,7 @@ export function toFlow(
     waiting = new Set(),
     layout = "hierarchical",
   }: FlowOptions = {},
-): {
-  nodes: Node<FlowNodeData>[];
-  edges: Edge[];
-} {
+): ProofFlow {
   // Lookups are built once, so a graph with thousands of nodes stays linear (F-16.09).
   const children = childrenOf(model.nodes);
   const byId = new Map(model.nodes.map((n) => [n.id, n]));

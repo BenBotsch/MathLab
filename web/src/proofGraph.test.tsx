@@ -5,6 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
 import {
@@ -24,6 +25,7 @@ import {
   hierarchicalLayout,
   LAYOUTS,
   layoutNodes,
+  markSelected,
   NO_METHOD,
   ROW,
   passesFilter,
@@ -555,6 +557,110 @@ describe("graph deltas", () => {
   });
 });
 
+describe("high event rate (F-16.12)", () => {
+  const TOTAL = 1000;
+  const GOALS = 20;
+  /** The first event creates the root; then 1000 events arrive, 20 of them add a goal. */
+  function burst(): EventEnvelope[] {
+    sequence = 0;
+    const events = [
+      event("proof.goal.created", { proof_node_id: "g0", goal: "Wurzel" }),
+    ];
+    for (let i = 1; i <= TOTAL; i += 1)
+      events.push(
+        i % (TOTAL / GOALS) === 0
+          ? event("proof.goal.created", {
+              proof_node_id: `g${i}`,
+              goal: `Ziel ${i}`,
+            })
+          : event("agent.heartbeat", { n: i }),
+      );
+    return events;
+  }
+
+  /**
+   * The server knows the root; the stream then delivers one event per macrotask, so the view can
+   * draw between two events. That is faster than 1000 events a second (a timer would not do: on
+   * Windows it ticks at about 15 ms).
+   */
+  function serve(events: readonly EventEnvelope[]) {
+    const emptyGraph = (): ProofGraphResponse => ({
+      run_id: RUN,
+      sequence: 0,
+      graph: { attempts: {}, nodes: {}, steps: {} },
+    });
+    const encoder = new TextEncoder();
+    // The first load of the graph and of the events knows the root only; a reload knows all.
+    const loads = { graph: 0, events: 0 };
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input), "http://x");
+      if (url.pathname.endsWith("/proof-graph")) {
+        loads.graph += 1;
+        const known = loads.graph === 1 ? 1 : events.length;
+        return new Response(
+          JSON.stringify(
+            events.slice(0, known).reduce(applyGraphDelta, emptyGraph()),
+          ),
+        );
+      }
+      if (url.pathname.endsWith("/stream")) {
+        let next = 1;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              const e = events[next];
+              if (e === undefined) return controller.close();
+              next += 1;
+              await new Promise((resolve) => setImmediate(resolve));
+              controller.enqueue(
+                encoder.encode(
+                  `id: ${e.sequence}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`,
+                ),
+              );
+            },
+          }),
+        );
+      }
+      loads.events += 1;
+      const known = loads.events === 1 ? 1 : events.length;
+      const after = Number(url.searchParams.get("after"));
+      return new Response(
+        JSON.stringify(
+          events.slice(0, known).filter((e) => e.sequence > after),
+        ),
+      );
+    };
+    return fetchFn;
+  }
+
+  it("redraws a few times a second for 1000 events a second and keeps every event", async () => {
+    const events = burst();
+    let commits = 0;
+    render(
+      <Profiler
+        id="graph"
+        onRender={(_id, phase) => {
+          if (phase === "update") commits += 1;
+        }}
+      >
+        <ProofGraph runId={RUN} fetchFn={serve(events)} retryMs={60_000} />
+      </Profiler>,
+    );
+    await screen.findByText("Wurzel");
+    const start = performance.now();
+    await screen.findByText(`Ziel ${TOTAL}`, {}, { timeout: 10_000 });
+    const seconds = (performance.now() - start) / 1000;
+    // No goal got lost on the way: the originals stay complete, only the drawing is aggregated.
+    for (let i = 1; i < GOALS; i += 1)
+      expect(screen.getByText(`Ziel ${i * (TOTAL / GOALS)}`)).toBeDefined();
+    // At most four batches a second, the first one at once, and each may be followed by one
+    // commit of the view measuring its nodes. Without batching this would be about 1000.
+    const batches = 1 + Math.ceil(seconds * 4);
+    expect(commits).toBeGreaterThan(0);
+    expect(commits).toBeLessThanOrEqual(2 * batches + 2);
+  });
+});
+
 describe("collapse, focus and layout", () => {
   const nodeOf = (title: string) =>
     screen.getByText(title).closest(".react-flow__node") as HTMLElement;
@@ -646,6 +752,37 @@ describe("selection", () => {
       selected: "D",
     });
     expect(nodes.filter((n) => n.selected).map((n) => n.id)).toEqual(["D"]);
+  });
+
+  it("marks a laid-out flow like toFlow does, without laying it out again", () => {
+    const model = buildProofGraph(reference());
+    const flow = toFlow(model);
+    const marked = markSelected(flow, "D");
+    expect(marked).toEqual(toFlow(model, new Map(), { selected: "D" }));
+    // Only the node whose mark changes is created anew; the others and the edges are reused.
+    const changed = marked.nodes.filter((n, i) => n !== flow.nodes[i]);
+    expect(changed.map((n) => n.id)).toEqual(["D"]);
+    expect(marked.edges).toBe(flow.edges);
+  });
+
+  it("moves the mark to another node and clears it", () => {
+    const flow = markSelected(toFlow(buildProofGraph(reference())), "D");
+    const moved = markSelected(flow, "F");
+    expect(moved.nodes.filter((n) => n.selected).map((n) => n.id)).toEqual([
+      "F",
+    ]);
+    expect(
+      markSelected(moved, null).nodes.filter((n) => n.selected),
+    ).toHaveLength(0);
+  });
+
+  it("returns the same flow when the selection does not change", () => {
+    const flow = markSelected(toFlow(buildProofGraph(reference())), "D");
+    expect(markSelected(flow, "D")).toBe(flow);
+    const unselected = toFlow(buildProofGraph(reference()));
+    expect(markSelected(unselected, null)).toBe(unselected);
+    // A node that is not in the flow, for example inside a collapsed subtree, marks nothing.
+    expect(markSelected(unselected, "nowhere")).toBe(unselected);
   });
 
   it("selects a node on click and clears the selection on the pane", () => {

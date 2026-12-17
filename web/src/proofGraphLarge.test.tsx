@@ -8,6 +8,7 @@ import {
   DEFAULT_DEPTH,
   defaultCollapsed,
   LARGE_GRAPH,
+  markSelected,
   toFlow,
 } from "./proofGraph";
 
@@ -24,6 +25,11 @@ import {
 const SIZE = 5000;
 /** Time budget for building the view model of 5000 nodes; generous for slow CI machines. */
 const BUDGET_MS = 1500;
+/**
+ * Time budget for laying out the first view of the 5000 nodes. Measured about 40 to 60 ms in jsdom
+ * (F-16.12); the budget leaves room for slow CI machines and stays well below a second.
+ */
+const LAYOUT_BUDGET_MS = 400;
 
 function largeRun(size: number): EventEnvelope[] {
   const events: EventEnvelope[] = [];
@@ -102,6 +108,25 @@ describe("large proof graph", () => {
     expect(model.nodes).toHaveLength(SIZE);
     expect(flow.nodes).toHaveLength(SIZE);
     expect(elapsed).toBeLessThan(BUDGET_MS);
+  });
+
+  it("lays out the first view and re-marks a selection without a new layout (F-16.12)", () => {
+    // With batched updates (a few a second, F-16.12) the layout of the first view of a large graph
+    // runs at most four times a second on the main thread; it must leave time for the operation.
+    const model = buildProofGraph(events);
+    const collapsed = defaultCollapsed(model);
+    const start = performance.now();
+    const flow = toFlow(model, new Map(), { collapsed });
+    const layout = performance.now() - start;
+    expect(layout).toBeLessThan(LAYOUT_BUDGET_MS);
+    // A click only marks the node: no second layout, the other nodes keep their identity.
+    const clicked = flow.nodes[1]!.id;
+    const marked = markSelected(flow, clicked);
+    expect(marked.nodes.filter((n) => n.selected).map((n) => n.id)).toEqual([
+      clicked,
+    ]);
+    expect(marked.nodes.filter((n, i) => n !== flow.nodes[i])).toHaveLength(1);
+    expect(marked.edges).toBe(flow.edges);
   });
 
   it("summarises the subtrees below the default depth", () => {

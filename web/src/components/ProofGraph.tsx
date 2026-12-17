@@ -18,6 +18,7 @@ import {
   EDGE_STYLE,
   goalStatus,
   LAYOUTS,
+  markSelected,
   SUMMARY_STYLE,
   toFlow,
   verificationGrades,
@@ -33,6 +34,7 @@ import { STATUS_LABEL } from "./NodeStatusBadge";
 import { ProofGraphMenu } from "./ProofGraphMenu";
 import type { DetailSection } from "../proofGraphMenu";
 import { loadProjection, project, type EventProjection } from "../state";
+import { createBatcher } from "../updateBatch";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
 
 const NODE_TYPES = { proof: ProofNode };
@@ -232,18 +234,22 @@ export function ProofGraphView({
       }),
     [model],
   );
-  const flow = useMemo(
+  // The selection is marked afterwards: a click does not lay out the whole graph again.
+  const laidOut = useMemo(
     () =>
       toFlow(model, goalStatus(server), {
         collapsed,
         focus,
-        selected: selectedNodeId,
         filter,
         grades: verificationGrades(server),
         waiting,
         layout,
       }),
-    [model, server, collapsed, focus, selectedNodeId, filter, waiting, layout],
+    [model, server, collapsed, focus, filter, waiting, layout],
+  );
+  const flow = useMemo(
+    () => markSelected(laidOut, selectedNodeId),
+    [laidOut, selectedNodeId],
   );
   const focused = focus !== null && flow.nodes.some((n) => n.id === focus);
   const menuNode =
@@ -414,16 +420,26 @@ export function ProofGraph({
         reloading = false;
       }
     };
+    // At a high event rate the view takes the events in batches, a few times per second (UI
+    // §18.1; F-16.12). Every event still reaches the projection; only the redraw is aggregated.
+    const batch = createBatcher<EventEnvelope>((events) => {
+      if (current === null || reloading || signal.aborted) return;
+      const projection = project(current.projection, events);
+      if (projection.gapAfter !== null) void reload();
+      else if (projection !== current.projection)
+        show({
+          projection,
+          server: events.reduce(applyGraphDelta, current.server),
+        });
+    });
     const onEvent = (_: number, event?: EventEnvelope) => {
       if (current === null || reloading) return;
       if (event === undefined) {
+        batch.cancel();
         void reload();
         return;
       }
-      const projection = project(current.projection, [event]);
-      if (projection.gapAfter !== null) void reload();
-      else if (projection !== current.projection)
-        show({ projection, server: applyGraphDelta(current.server, event) });
+      batch.push(event);
     };
     setData(null);
     setFailed(false);
@@ -438,7 +454,10 @@ export function ProofGraph({
         loaded.projection.lastSequence,
       );
     });
-    return () => controller.abort();
+    return () => {
+      batch.cancel();
+      controller.abort();
+    };
   }, [runId, fetchFn, retryMs]);
   if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;
   if (data === null) return <p>Lade Beweisgraph …</p>;

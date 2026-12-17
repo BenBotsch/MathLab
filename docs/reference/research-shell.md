@@ -57,8 +57,10 @@ Große Graphen bleiben so bedienbar:
 - Ausklappen öffnet wieder nur drei Ebenen unter dem Knoten und nicht den ganzen Teilbaum.
 - Nur Knoten und Kanten im sichtbaren Ausschnitt gelangen in das DOM. Die Knotenkomponente ist memoisiert und zeichnet bei Zoom nur neu, wenn die Detailstufe wechselt.
 - Das Viewmodell wird in linearer Zeit berechnet.
+- Bei hoher Eventrate übernimmt der Graph die Events gebündelt: das erste Event nach einer Ruhephase sofort, weitere höchstens alle 250 ms gemeinsam (`web/src/updateBatch.ts`). Der Graph zeichnet also nach der ersten sofortigen Aktualisierung höchstens viermal pro Sekunde neu. Jedes Event bleibt erhalten, nur die Darstellung wird zusammengefasst. Eine Sequenzlücke lädt den Graphen neu.
+- Eine Auswahl markiert den Knoten nur und berechnet das Layout nicht neu.
 
-`web/src/proofGraphLarge.test.tsx` prüft das mit 5000 Knoten. Die Größe ist eine Annahme des Backlogs. Bildraten in einem echten Browser misst der Test nicht. Gebündelte Aktualisierungen bei hoher Eventrate und Layout im Hintergrund folgen mit F-16.12.
+`web/src/proofGraphLarge.test.tsx` prüft das mit 5000 Knoten. Die Größe ist eine Annahme des Backlogs. Bildraten in einem echten Browser misst der Test nicht. Das Layout läuft im Hauptthread: Es braucht bei 5000 Knoten für die Startansicht etwa 40 bis 60 ms, und ein Web Worker würde allein für die Datenübergabe länger brauchen (F-16.12, Messung). Ein Worker mit Delta-Protokoll ist als F-16.13 vorgemerkt. Timeline und weitere Ansichten bündeln ihre Updates noch nicht (F-19.13).
 
 ## Timeline und Replay
 

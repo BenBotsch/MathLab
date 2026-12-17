@@ -128,7 +128,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E16](epics/E16-proof-graph-ui.md) | keine | F-16.07, F-16.08, F-16.10, F-16.11, F-16.12 | keine |
 | [E17](epics/E17-inspector.md) | keine | F-17.07, F-17.08, F-17.12, F-17.14 | keine |
 | [E18](epics/E18-agent-explorer.md) | keine | F-18.05, F-18.06, F-18.07 | F-18.08 |
-| [E19](epics/E19-timeline-replay.md) | keine | F-19.03, F-19.08, F-19.10, F-19.11 | F-19.12 |
+| [E19](epics/E19-timeline-replay.md) | keine | F-19.03, F-19.08, F-19.10, F-19.11 | F-19.12, F-19.13 |
 | [E20](epics/E20-human-in-the-loop.md) | keine | F-20.03, F-20.04, F-20.05, F-20.06, F-20.07, F-20.08, F-20.11, F-20.13, F-20.14, F-20.15, F-20.16, F-20.17, F-20.18 | keine |
 | [E21](epics/E21-labs-ui.md) | F-21.05 | F-21.01, F-21.03, F-21.04, F-21.07, F-21.09, F-21.12 | keine |
 | [E23](epics/E23-observability.md) | keine | F-23.02, F-23.04, F-23.06 | F-23.03 |
@@ -151,6 +151,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24 | F-10.25 |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
+| [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13 | keine |
 | [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17 |
 

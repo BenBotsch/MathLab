@@ -31,7 +31,8 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.09 | Performance bei großen Graphen | `done` | P1 | M1 |
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `done` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `done` | P1 | M2 |
-| F-16.12 | Aggregierte Updates und Layout im Hintergrund | `in-progress` | P1 | M2 |
+| F-16.12 | Aggregierte Updates und Layout im Hintergrund | `done` | P1 | M2 |
+| F-16.13 | Layout großer Graphen im Web Worker | `todo` | P2 | M3 |
 
 ## Features
 
@@ -182,11 +183,23 @@ F-16.03 liefert das hierarchische Layout. Ergänzt werden die Layouts nach Metho
 
 ### F-16.12 Aggregierte Updates und Layout im Hintergrund
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-16.09
 - Quelle: UI §18.1, §19.2
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/updateBatch.ts` (`createBatcher`) bündelt die Events, die der Graph live erhält. Das erste Event nach einer Ruhephase geht sofort in die Ansicht, weitere Events innerhalb von 250 ms (`UPDATE_INTERVAL_MS`) werden gesammelt und gemeinsam übernommen, also höchstens vier gebündelte Aktualisierungen pro Sekunde. `ProofGraph.tsx` wendet je Batch einmal `project` und `applyGraphDelta` an. Jedes Event bleibt in der Projektion erhalten, nur die Darstellung wird aggregiert (UI §18.1); eine Sequenzlücke lädt wie bisher neu. `markSelected` in `web/src/proofGraph.ts` markiert die Auswahl nach dem Layout, ein Klick berechnet das Layout also nicht mehr neu. Tests: `updateBatch.test.ts` (8 Tests, darunter 1000 Elemente in einer simulierten Sekunde mit höchstens 5 Lieferungen, Reihenfolge, nichts geht verloren, Abbruch). `proofGraph.test.tsx` (4 neue Tests): `markSelected` entspricht `toFlow` mit `selected`, erzeugt nur den geänderten Knoten neu und gibt bei unveränderter Auswahl dasselbe Objekt zurück; Live-Test mit 1000 Events über den Stream (je ein Event pro Makrotask, schneller als 1000 pro Sekunde), bei dem alle 20 Ziele erscheinen und die Zahl der React-Commits an die Zahl der Batches gebunden ist (Probelauf: 14 Commits in 1,9 s bei erlaubten 20; Mutationsprobe mit Intervall 0: der Test schlägt fehl). `proofGraphLarge.test.tsx` (1 neuer Test): Layout der Startansicht von 5000 Knoten unter 400 ms Budget, Auswahl ohne neues Layout. Messung in jsdom bei 5000 Knoten: Viewmodell etwa 20 ms, Layout der Startansicht etwa 40 bis 60 ms, des voll ausgeklappten Graphen etwa 90 bis 200 ms. **Abweichung von der Beschreibung:** Das Layout läuft nicht in einem Web Worker. Die Übergabe per `structuredClone` kostet mehr als die Berechnung (Modell etwa 80 bis 130 ms, Ergebnis des voll ausgeklappten Graphen etwa 260 bis 340 ms), ein Worker würde den Hauptthread stärker belasten statt entlasten. Das Layout der Startansicht blockiert die Bedienung bei höchstens vier Aktualisierungen pro Sekunde je höchstens einige Dutzend Millisekunden. Ein Worker, der die Events selbst hält, ist als F-16.13 erfasst, die Bündelung für Timeline und Agent Explorer als F-19.13. Keine Sichtprüfung im Browser: jsdom kennt weder Layout noch Frame-Zeiten. `pnpm test` (50 Dateien, 535 Tests), `pnpm run lint`, `pnpm run typecheck`, `pnpm run format:check`, `pnpm run check-pins`, `pnpm run api:check` und `pnpm run build` grün.
 
 Aus F-16.09 offen: Bei hoher Eventrate werden Graph-Deltas gebündelt in die Ansicht übernommen, und das Layout großer Graphen wird inkrementell außerhalb des UI-Threads berechnet.
 
-- [ ] Bei 1000 Events pro Sekunde rendert der Graph höchstens einige Male pro Sekunde neu, und das Layout blockiert die Bedienung nicht.
+- [x] Bei 1000 Events pro Sekunde rendert der Graph höchstens einige Male pro Sekunde neu, und das Layout blockiert die Bedienung nicht.
+
+### F-16.13 Layout großer Graphen im Web Worker
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-16.12
+- Quelle: Befund aus F-16.12, UI §18.1, §19.2
+- Bearbeiter: offen · Nachweise: offen
+
+F-16.12 berechnet das Layout im Hauptthread, weil die Übergabe an einen Web Worker per `structuredClone` mehr kostet als die Berechnung selbst: bei 5000 Knoten etwa 80 bis 130 ms für das Modell und 260 bis 340 ms für das Ergebnis des voll ausgeklappten Graphen gegen 90 bis 200 ms Layout. Ein Worker lohnt sich nur, wenn er die Events selbst hält, je Update nur die neuen Events erhält und nur die sichtbaren Knoten zurückgibt. Die Messung braucht einen echten Browser, den das Repository bisher nicht testet; jsdom kennt keine Worker.
+
+- [ ] Je Update erhält der Worker nur die neuen Events und die Ansichtsoptionen, nicht das Modell.
+- [ ] Ein Graph mit 5000 voll ausgeklappten Knoten blockiert den Hauptthread bei einem Update höchstens 50 ms, gemessen in einem echten Browser.
