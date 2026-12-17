@@ -28,6 +28,7 @@ mathlab-replay = "mathlab.storage.datasets:main"
 dev = [
     "httpx>=0.27",
     "hypothesis>=6.100",
+    "import-linter>=2.17",
     "mypy>=1.13",
     "pytest>=8.3",
     "ruff>=0.8",
@@ -58,3 +59,103 @@ files = ["src", "tests", "spikes"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+
+# Module boundaries (F-26.02, ADR-0005). Direction of the dependencies, from the bottom:
+# core <- storage, methods <- engines <- the flat modules in src/mathlab <- api <- server.
+# `cli` and `mcp_server` are entry points of their own, `testing` is for tests only.
+# The sub-packages know nothing about the flat modules; an import that still does is listed under
+# `ignore_imports` of its contract with the reason, until F-26.05 resolves it. A listed import
+# that no longer exists fails the contract (default `unmatched_ignore_imports_alerting`), so the
+# lists can only shrink.
+[tool.importlinter]
+root_package = "mathlab"
+
+[[tool.importlinter.contracts]]
+name = "core is the foundation and imports no other part of mathlab"
+type = "forbidden"
+source_modules = ["mathlab.core"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    # F-26.05: the attempt protocol uses the environment record and its fingerprint.
+    "mathlab.core.attempt_protocol -> mathlab.environment",
+]
+
+[[tool.importlinter.contracts]]
+name = "storage imports only core"
+type = "forbidden"
+source_modules = ["mathlab.storage"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.storage.** -> mathlab.core.**",
+    # F-26.05: storage reaches into flat modules that belong below it or into a domain package.
+    "mathlab.storage.datasets -> mathlab.replay_buffer",
+    "mathlab.storage.knowledge -> mathlab.fingerprint",
+    "mathlab.storage.model_registry -> mathlab.benchmark_metrics",
+    "mathlab.storage.model_registry -> mathlab.golden_suite",
+    "mathlab.storage.model_registry -> mathlab.leakage",
+    "mathlab.storage.snapshots -> mathlab.projections",
+]
+
+[[tool.importlinter.contracts]]
+name = "methods imports only core"
+type = "forbidden"
+source_modules = ["mathlab.methods"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.methods.** -> mathlab.core.**",
+    # F-26.05: the experience store uses the attempt record and the problem classifier.
+    "mathlab.methods.experience -> mathlab.attempts",
+    "mathlab.methods.experience -> mathlab.problem_classifier",
+]
+
+[[tool.importlinter.contracts]]
+name = "engines import only core and storage"
+type = "forbidden"
+source_modules = ["mathlab.engines"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.engines.** -> mathlab.core.**",
+    "mathlab.engines.** -> mathlab.storage.**",
+    # F-26.05: the engines share the sandbox, the failure types and the tracing helpers with the
+    # flat modules.
+    "mathlab.engines.lean_check -> mathlab.canonical",
+    "mathlab.engines.lean_check -> mathlab.failures",
+    "mathlab.engines.lean_check -> mathlab.lean_context",
+    "mathlab.engines.lean_check -> mathlab.sandbox",
+    "mathlab.engines.lean_check -> mathlab.tracing",
+    "mathlab.engines.lean_repl -> mathlab.failures",
+    "mathlab.engines.obligations -> mathlab.failures",
+    "mathlab.engines.smt_engine -> mathlab.failures",
+    "mathlab.engines.smt_engine -> mathlab.sandbox",
+    "mathlab.engines.sympy_engine -> mathlab.failures",
+    "mathlab.engines.sympy_engine -> mathlab.sandbox",
+    "mathlab.engines.verification_archive -> mathlab.sandbox",
+]
+
+[[tool.importlinter.contracts]]
+name = "only the server imports the api package"
+type = "protected"
+protected_modules = ["mathlab.api"]
+allowed_importers = ["mathlab.server"]
+ignore_imports = [
+    # F-26.05: run recovery reads through the api read backend, and the schema comparison is
+    # called by the OpenAPI export that lives in the api package.
+    "mathlab.run_recovery -> mathlab.api.read",
+    "mathlab.schema_compat -> mathlab.api.openapi",
+]
+
+[[tool.importlinter.contracts]]
+name = "entry points are imported by nothing but the MCP server"
+type = "protected"
+protected_modules = ["mathlab.server", "mathlab.cli", "mathlab.mcp_server"]
+allowed_importers = ["mathlab.mcp_server"]
+
+[[tool.importlinter.contracts]]
+name = "test helpers stay out of production code"
+type = "protected"
+protected_modules = ["mathlab.testing"]
+allowed_importers = ["mathlab.testing"]

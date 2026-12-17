@@ -6,7 +6,7 @@
 
 ## Ziel
 
-Die Codebasis bleibt änderbar, während M3 bis M6 weitere Funktionen aufnehmen. ADR-0005 legt ein Paket `mathlab` mit Unterpaketen nach Komponenten fest und verspricht, die Modulgrenzen per Import-Linter zu prüfen. Im Ist-Zustand fehlt dieser Linter, rund 100 Module liegen flach unter `src/mathlab/`, 21 Importe laufen entgegen der Schichtung, und mit `RunLauncher` (`api/runs.py`, 1054 Zeilen, 34 Methoden), `Orchestrator` (`orchestrator.py`, 1048 Zeilen, 44 Methoden) und `core/event_types.py` (1598 Zeilen, 88 Klassen) gibt es drei sehr große Einheiten. Im Frontend sind die API-Typen von Hand gepflegt, ESLint fehlt, und `web/src` ist flach.
+Die Codebasis bleibt änderbar, während M3 bis M6 weitere Funktionen aufnehmen. ADR-0005 legt ein Paket `mathlab` mit Unterpaketen nach Komponenten fest und verspricht, die Modulgrenzen per Import-Linter zu prüfen. Im Ist-Zustand fehlt dieser Linter, rund 100 Module liegen flach unter `src/mathlab/`, 23 Importe laufen entgegen der Schichtung, und mit `RunLauncher` (`api/runs.py`, 1054 Zeilen, 34 Methoden), `Orchestrator` (`orchestrator.py`, 1048 Zeilen, 44 Methoden) und `core/event_types.py` (1598 Zeilen, 88 Klassen) gibt es drei sehr große Einheiten. Im Frontend sind die API-Typen von Hand gepflegt, ESLint fehlt, und `web/src` ist flach.
 
 Das Epic stellt zuerst die Prüfungen her, die Verstöße sichtbar machen (Testisolation, Import-Linter, Coverage), und baut danach schrittweise um. Jeder Umbauschritt ändert kein Verhalten.
 
@@ -23,14 +23,14 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-26.01 | Stabiler OpenTelemetry-Test | `done` | P1 | M2 |
-| F-26.02 | Import-Linter und Schichtenregeln | `ready` | P1 | M2 |
+| F-26.02 | Import-Linter und Schichtenregeln | `done` | P1 | M2 |
 | F-26.03 | Coverage-Baseline und Gate | `ready` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `ready` | P2 | M2 |
-| F-26.05 | Rückwärts-Importe auflösen | `todo` | P1 | M2 |
+| F-26.05 | Rückwärts-Importe auflösen | `ready` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `todo` | P1 | M3 |
-| F-26.07 | RunLauncher in Application-Services zerlegen | `todo` | P1 | M3 |
-| F-26.08 | Steuerfläche des Orchestrators abtrennen | `todo` | P1 | M3 |
-| F-26.09 | Event-Typen nach Domänen teilen | `todo` | P2 | M3 |
+| F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
+| F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
+| F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `ready` | P1 | M2 |
@@ -54,18 +54,18 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 
 ### F-26.02 Import-Linter und Schichtenregeln
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-00.05
 - Quelle: ADR-0005, ARCH §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neue Entwicklungsabhängigkeit `import-linter` 2.17 (BSD-2-Clause) mit `grimp` 3.21 (BSD-2-Clause) sowie `rich` 15.0.0, `markdown-it-py` 4.4.0 und `mdurl` 0.1.2 (alle MIT), im Lizenzinventar. Sieben Verträge in `pyproject.toml` unter `[tool.importlinter]`: `core` importiert keine anderen `mathlab`-Module, `storage` und `methods` importieren nur `core`, `engines` importieren nur `core` und `storage`, `mathlab.api` importiert nur der Server, `server`, `cli` und `mcp_server` importiert nur der MCP-Server (`cli`), und `mathlab.testing` bleibt Tests vorbehalten. Die flachen Module unter `src/mathlab/` bilden bis F-26.06 eine Ebene zwischen den Fachpaketen und `api`. Die Wildcard `mathlab.*` im Vertrag deckt auch neue flache Module ab, ohne dass sie aufgelistet sind. 23 bekannte Verstöße stehen als `ignore_imports` mit Verweis auf F-26.05 in den Verträgen: 21 aus Fachpaketen in flache Module (`core` 1, `storage` 6, `methods` 2, `engines` 12) und 2 aus flachen Modulen in `api` (`run_recovery` → `api.read`, `schema_compat` → `api.openapi`). Ein Eintrag, der nicht mehr zutrifft, lässt den Vertrag fehlschlagen (`unmatched_ignore_imports_alerting` bleibt auf `error`), die Listen können also nur schrumpfen. `tests/test_import_contracts.py` (10 Tests): Der Lauf gegen das Repository ist grün. Acht Fälle kopieren den Quellbaum und fügen je einen verbotenen Import ein (`core` → flaches Modul, `storage` → `engines`, `methods` → `storage`, `engines` → flaches Modul, `engines` → `api`, flaches Modul → `api`, Produktionscode → `testing`, Modul → `server`). Der Linter schlägt jeweils fehl und nennt Vertrag und Importpfad. Ein weiterer Fall belegt, dass ein veralteter Ausnahmeeintrag fehlschlägt. CI: Schritt „Import contracts“ (`uv run lint-imports`) nach mypy. `README.md` und `docs/README.md` nennen den Befehl. `uv run lint-imports`: 7 Verträge erfüllt, 0 verletzt (168 Dateien, 909 Abhängigkeiten). `ruff format --check .`, `ruff check .`, `mypy` (strict, 352 Dateien), `uv lock --check` und `openapi --check` ohne Befund. Vollständiger `pytest`: 2705 bestanden, 195 übersprungen (Lean-Image und Claude-CLI laufen lokal nicht), 0 fehlgeschlagen.
 
-ADR-0005 sieht vor, die Modulgrenzen per Import-Linter zu prüfen. Er ist nicht vorhanden. Das Feature führt ihn ein und legt die Richtung der Abhängigkeiten fest. `core` importiert nichts aus den übrigen Paketen und Modulen. `storage`, `engines` und `methods` importieren `core` und nur erlaubte Nachbarn. `api` und `server` stehen oben. Die 21 heute bekannten Rückwärts-Importe stehen als begründete Ausnahmeliste im Vertrag, bis F-26.05 sie auflöst. Die Verträge werden im Feature gegen den Ist-Zustand ausgearbeitet.
+ADR-0005 sieht vor, die Modulgrenzen per Import-Linter zu prüfen. Er ist nicht vorhanden. Das Feature führt ihn ein und legt die Richtung der Abhängigkeiten fest. `core` importiert nichts aus den übrigen Paketen und Modulen. `storage`, `engines` und `methods` importieren `core` und nur erlaubte Nachbarn. `api` und `server` stehen oben. Die heute bekannten Rückwärts-Importe stehen als begründete Ausnahmeliste im Vertrag, bis F-26.05 sie auflöst. Bei der Ausarbeitung waren es 23: die 21 aus Unterpaketen in flache Module und 2 aus flachen Modulen in `api`. Die Verträge werden im Feature gegen den Ist-Zustand ausgearbeitet.
 
-- [ ] Die Verträge liegen in `pyproject.toml` und legen die Schichtung der Pakete `core`, `storage`, `engines`, `methods` und `api` fest.
-- [ ] Jede Ausnahme nennt den Importpfad und verweist auf F-26.05.
-- [ ] Ein neuer verbotener Import lässt den Linter fehlschlagen. Ein Test oder ein dokumentierter Lauf belegt das.
-- [ ] Die CI führt den Linter aus.
-- [ ] Der Linter steht im Lizenzinventar ([licenses.md](../../licenses.md)).
+- [x] Die Verträge liegen in `pyproject.toml` und legen die Schichtung der Pakete `core`, `storage`, `engines`, `methods` und `api` fest.
+- [x] Jede Ausnahme nennt den Importpfad und verweist auf F-26.05.
+- [x] Ein neuer verbotener Import lässt den Linter fehlschlagen. Ein Test oder ein dokumentierter Lauf belegt das.
+- [x] Die CI führt den Linter aus.
+- [x] Der Linter steht im Lizenzinventar ([licenses.md](../../licenses.md)).
 
 ### F-26.03 Coverage-Baseline und Gate
 
@@ -96,12 +96,12 @@ Der `pytest`-Lauf meldet eine `StarletteDeprecationWarning`: `httpx` mit `starle
 
 ### F-26.05 Rückwärts-Importe auflösen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-26.02
 - Quelle: ADR-0005
 - Bearbeiter: offen · Nachweise: offen
 
-Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_registry.py` nutzt `golden_suite`, `leakage` und `benchmark_metrics`, sodass die Gate-Logik in der Persistenzschicht liegt. `engines/*` nutzen die querschnittlichen Module `failures`, `sandbox`, `tracing`, `canonical` und `lean_context`. Hinzu kommen `core/attempt_protocol.py` → `environment`, `storage/snapshots.py` → `projections`, `storage/datasets.py` → `replay_buffer`, `storage/knowledge.py` → `fingerprint` und `methods/experience.py` → `attempts` und `problem_classifier`. Das Feature verschiebt die gemeinsamen Module in die passende Schicht und löst die Gate-Abhängigkeit der Registry über einen übergebenen Port.
+Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_registry.py` nutzt `golden_suite`, `leakage` und `benchmark_metrics`, sodass die Gate-Logik in der Persistenzschicht liegt. `engines/*` nutzen die querschnittlichen Module `failures`, `sandbox`, `tracing`, `canonical` und `lean_context`. Hinzu kommen `core/attempt_protocol.py` → `environment`, `storage/snapshots.py` → `projections`, `storage/datasets.py` → `replay_buffer`, `storage/knowledge.py` → `fingerprint` und `methods/experience.py` → `attempts` und `problem_classifier`. Zwei Ausnahmen laufen umgekehrt von flachen Modulen in `api`: `run_recovery.py` → `api/read.py` und `schema_compat.py` → `api/openapi.py`. Das Feature verschiebt die gemeinsamen Module in die passende Schicht und löst die Gate-Abhängigkeit der Registry über einen übergebenen Port.
 
 - [ ] Die Ausnahmeliste aus F-26.02 ist leer, und der Linter besteht ohne Ausnahmen.
 - [ ] Entsteht ein neues Paket für querschnittliche Module, ist es in einem ADR oder in ADR-0005 begründet.
@@ -124,7 +124,7 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.07 RunLauncher in Application-Services zerlegen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen
@@ -138,7 +138,7 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.08 Steuerfläche des Orchestrators abtrennen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen
@@ -152,7 +152,7 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.09 Event-Typen nach Domänen teilen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen

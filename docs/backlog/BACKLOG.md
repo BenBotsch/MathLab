@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-389 Features in 27 Epics. Erledigt sind 296 von 389.
+389 Features in 27 Epics. Erledigt sind 297 von 389.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 41 |
-| `ready` | 52 |
+| `todo` | 37 |
+| `ready` | 55 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 296 |
+| `done` | 297 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 5 | `in-progress` | 1/14 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 5 | `in-progress` | 2/14 |
 
 ## Now
 
@@ -68,10 +68,10 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-17.14](epics/E17-inspector.md#f-1714-hypothesen-mit-formaler-aussage-gegenbeispielen-und-theoremen-verknüpfen) | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | P1 | M2 |
 | [F-18.08](epics/E18-agent-explorer.md#f-1808-agentenvergleich) | Agentenvergleich | P2 | M2 |
 | [F-19.12](epics/E19-timeline-replay.md#f-1912-markierung-der-gewählten-timeline-zeile) | Markierung der gewählten Timeline-Zeile | P2 | M2 |
-| [F-26.02](epics/E26-architektur-wartbarkeit.md#f-2602-import-linter-und-schichtenregeln) | Import-Linter und Schichtenregeln | P1 | M2 |
 | [F-26.03](epics/E26-architektur-wartbarkeit.md#f-2603-coverage-baseline-und-gate) | Coverage-Baseline und Gate | P1 | M2 |
 | [F-26.12](epics/E26-architektur-wartbarkeit.md#f-2612-api-client-und-typen-aus-openapi-erzeugen) | API-Client und Typen aus OpenAPI erzeugen | P1 | M2 |
 | [F-26.13](epics/E26-architektur-wartbarkeit.md#f-2613-eslint-mit-regeln-für-hooks-importe-und-barrierefreiheit) | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | P1 | M2 |
+| [F-26.05](epics/E26-architektur-wartbarkeit.md#f-2605-rückwärts-importe-auflösen) | Rückwärts-Importe auflösen | P1 | M2 |
 | [F-26.04](epics/E26-architektur-wartbarkeit.md#f-2604-testclient-ohne-deprecation-warnung) | Testclient ohne Deprecation-Warnung | P2 | M2 |
 | [F-21.02](epics/E21-labs-ui.md#f-2102-interaktionen-im-wissensgraphen) | Interaktionen im Wissensgraphen | P1 | M3 |
 | [F-21.11](epics/E21-labs-ui.md#f-2111-seiten-theorems--lemmas-und-methods) | Seiten Theorems & Lemmas und Methods | P1 | M3 |
@@ -79,6 +79,9 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-06.04](epics/E06-strategy-engine.md#f-0604-vollständiger-methodenkatalog) | Vollständiger Methodenkatalog | P1 | M3 |
 | [F-10.18](epics/E10-wissensgraph.md#f-1018-ast-muster-mit-platzhaltern-und-geltungsbereiche-in-der-suche) | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | P1 | M3 |
 | [F-14.08](epics/E14-backend-api.md#f-1408-endpunkt-für-wissenssuche) | Endpunkt für Wissenssuche | P1 | M3 |
+| [F-26.07](epics/E26-architektur-wartbarkeit.md#f-2607-runlauncher-in-application-services-zerlegen) | RunLauncher in Application-Services zerlegen | P1 | M3 |
+| [F-26.08](epics/E26-architektur-wartbarkeit.md#f-2608-steuerfläche-des-orchestrators-abtrennen) | Steuerfläche des Orchestrators abtrennen | P1 | M3 |
+| [F-26.09](epics/E26-architektur-wartbarkeit.md#f-2609-event-typen-nach-domänen-teilen) | Event-Typen nach Domänen teilen | P2 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-11.11](epics/E11-benchmarks-evaluation.md#f-1111-ablationsstudien) | Ablationsstudien | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
@@ -122,8 +125,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 4 | 0 | 3 | 1 |
-| [M3](ROADMAP.md#m3) | 9 | 0 | 4 | 5 |
+| [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
+| [M3](ROADMAP.md#m3) | 6 | 0 | 2 | 4 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
 | [M6](ROADMAP.md#m6) | 14 | 0 | 6 | 8 |

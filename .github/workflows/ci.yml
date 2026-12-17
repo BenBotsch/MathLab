@@ -60,6 +60,9 @@ jobs:
         run: uv run ruff check .
       - name: Type check (strict)
         run: uv run mypy
+      # Module boundaries of ADR-0005 (F-26.02); the contracts are in pyproject.toml.
+      - name: Import contracts
+        run: uv run lint-imports
       - name: Tests
         run: uv run pytest
       - name: OpenAPI schema

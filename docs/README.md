@@ -35,8 +35,11 @@ uv sync
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
+uv run lint-imports
 uv run pytest
 ```
+
+`uv run lint-imports` prüft die Modulgrenzen aus ADR-0005 gegen die Verträge in `pyproject.toml` (`[tool.importlinter]`). Die tieferen Pakete `core`, `storage`, `methods` und `engines` importieren keine flachen Module, `api` importiert nur der Server, und `mathlab.testing` bleibt Tests vorbehalten. Bekannte Verstöße stehen dort als `ignore_imports` mit dem Verweis auf F-26.05. Ein Eintrag, den es nicht mehr gibt, lässt den Vertrag fehlschlagen.
 
 ### Befehle
 

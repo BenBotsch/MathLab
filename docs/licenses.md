@@ -28,13 +28,17 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `click` | 8.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/click/) |
 | `colorama` | 0.4.6 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/colorama/) |
 | `fastapi` | 0.165.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fastapi/) |
+| `grimp` | 3.21 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/grimp/) |
 | `h11` | 0.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/h11/) |
 | `httpcore` | 1.0.9 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpcore/) |
 | `httpx` | 0.29.0 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpx/) |
 | `hypothesis` | 6.170.17 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/hypothesis/) |
 | `idna` | 3.20 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/idna/) |
+| `import-linter` | 2.17 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/import-linter/) |
 | `iniconfig` | 2.3.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/iniconfig/) |
 | `librt` | 0.17.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/librt/) |
+| `markdown-it-py` | 4.4.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/markdown-it-py/) |
+| `mdurl` | 0.1.2 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mdurl/) |
 | `mypy` | 2.4.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy/) |
 | `mypy-extensions` | 1.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy-extensions/) |
 | `opentelemetry-api` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-api/) |
@@ -51,6 +55,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `pygments` | 2.21.0 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/pygments/) |
 | `pytest` | 9.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pytest/) |
 | `pyyaml` | 6.0.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pyyaml/) |
+| `rich` | 15.0.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/rich/) |
 | `ruff` | 0.17.6 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ruff/) |
 | `sortedcontainers` | 2.4.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/sortedcontainers/) |
 | `starlette` | 1.10.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/starlette/) |
