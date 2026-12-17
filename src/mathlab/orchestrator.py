@@ -92,13 +92,7 @@ from mathlab.core.run import (
     WorkflowStep,
 )
 from mathlab.core.status import AgentStatus
-from mathlab.messaging import VerificationResults, adopt
-from mathlab.model_adapter import InferenceConfig
-from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
-from mathlab.search_budget import SearchBudgetController
-from mathlab.simulation import SimulationSpec
-from mathlab.storage.events import EventDraft
-from mathlab.tracing import (
+from mathlab.core.tracing import (
     activate,
     bound_span_attributes,
     bound_trace,
@@ -107,6 +101,12 @@ from mathlab.tracing import (
     span,
     start_span,
 )
+from mathlab.messaging import VerificationResults, adopt
+from mathlab.model_adapter import InferenceConfig
+from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, Tool, check_emit, check_tool
+from mathlab.search_budget import SearchBudgetController
+from mathlab.simulation import SimulationSpec
+from mathlab.storage.events import EventDraft
 
 log = logging.getLogger(__name__)
 

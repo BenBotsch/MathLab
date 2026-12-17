@@ -37,10 +37,10 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
+from mathlab.core.tracing import bound_trace
 from mathlab.orchestrator import EventSink
 from mathlab.post_run import POSTPROCESSED
 from mathlab.storage.events import EventDraft
-from mathlab.tracing import bound_trace
 
 ACTIVE = (RunStatus.RUNNING, RunStatus.PAUSED)
 ACTIVE_AGENT = (AgentStatus.RUNNING, AgentStatus.PAUSED)

@@ -13,8 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
+from mathlab.core.tracing import add_span_exporter, bound_span_attributes, bound_trace, span
 from mathlab.span_archive import SpanArchive
-from mathlab.tracing import add_span_exporter, bound_span_attributes, bound_trace, span
 from test_api_runs import ODD_SUM, system
 from test_otel_spans import SpanChecker
 

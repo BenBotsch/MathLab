@@ -35,6 +35,7 @@ from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, P
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.run import WorkflowStep
 from mathlab.core.status import VerificationStatus
+from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import (
     ObligationKind,
@@ -46,7 +47,6 @@ from mathlab.engines.verification_cache import CachedChecker
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.storage.artifacts import ArtifactStore
-from mathlab.tracing import bound_span_attributes
 
 VERSION = "0.1.0"
 

@@ -117,8 +117,8 @@ from mathlab.core.contracts import (
 from mathlab.core.failures import FailureClass
 from mathlab.core.lean_context import split_context, split_scoped
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
+from mathlab.core.tracing import span
 from mathlab.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
-from mathlab.tracing import span
 
 IMAGE = "mathlab-lean:latest"
 LEAN_VERSION = "v4.36.0"

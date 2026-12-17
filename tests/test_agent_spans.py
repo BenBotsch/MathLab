@@ -9,7 +9,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 from mathlab.core.run import RunStatus
-from mathlab.tracing import add_span_exporter
+from mathlab.core.tracing import add_span_exporter
 from test_agent_card_events import ModelAgent
 from test_orchestrator import MemorySink, Scripted, orchestrator, task
 

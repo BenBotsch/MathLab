@@ -90,6 +90,7 @@ from mathlab.core.failures import classify
 from mathlab.core.lean_context import join_source, split_context
 from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
+from mathlab.core.tracing import bound_span_attributes
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
@@ -117,7 +118,6 @@ from mathlab.tactic_generator import (
     fingerprint,
     record_check_usage,
 )
-from mathlab.tracing import bound_span_attributes
 from mathlab.untrusted import ExternalKind, as_data
 
 VERSION = "0.1.0"

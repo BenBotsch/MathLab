@@ -72,6 +72,12 @@ from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
 from mathlab.core.target import ConfirmedStatement
+from mathlab.core.tracing import (
+    JsonLogFormatter,
+    TraceIdFilter,
+    add_span_exporter,
+    exporter_from_env,
+)
 from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
 from mathlab.engines.revalidation import RevalidationReport, revalidate
@@ -114,12 +120,6 @@ from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
-from mathlab.tracing import (
-    JsonLogFormatter,
-    TraceIdFilter,
-    add_span_exporter,
-    exporter_from_env,
-)
 from mathlab.user_quota import UserQuota
 
 DEFAULT_HOST = "127.0.0.1"

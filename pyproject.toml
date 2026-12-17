@@ -141,7 +141,6 @@ ignore_imports = [
     # F-26.05: the engines share the sandbox, the failure types and the tracing helpers with the
     # flat modules.
     "mathlab.engines.lean_check -> mathlab.sandbox",
-    "mathlab.engines.lean_check -> mathlab.tracing",
     "mathlab.engines.smt_engine -> mathlab.sandbox",
     "mathlab.engines.sympy_engine -> mathlab.sandbox",
     "mathlab.engines.verification_archive -> mathlab.sandbox",

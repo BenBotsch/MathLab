@@ -47,8 +47,8 @@ from mathlab.api.stream import router as stream_router
 from mathlab.api.traces import router as traces_router
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineError, FailureCode
+from mathlab.core.tracing import bound_trace, span
 from mathlab.span_archive import SpanArchive
-from mathlab.tracing import bound_trace, span
 
 API_VERSION = "1"
 API_PREFIX = f"/api/v{API_VERSION}"

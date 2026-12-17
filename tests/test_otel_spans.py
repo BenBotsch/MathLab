@@ -21,14 +21,14 @@ from opentelemetry.trace import StatusCode
 
 from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
 from mathlab.core.contracts import EngineFailureError, RequestContext, VerifyRequest
-from mathlab.engines.lean_check import CheckOutcome, LeanChecker
-from mathlab.tracing import (
+from mathlab.core.tracing import (
     add_span_exporter,
     bound_span_attributes,
     bound_trace,
     exporter_from_env,
     span,
 )
+from mathlab.engines.lean_check import CheckOutcome, LeanChecker
 from test_api_runs import ODD_SUM, system
 from test_golden_suite import SorryRejecting
 from test_lean_check import checker, ctx, needs_image, request

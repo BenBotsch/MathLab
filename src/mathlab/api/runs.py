@@ -113,6 +113,7 @@ from mathlab.core.run import (
 )
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
+from mathlab.core.tracing import bound_trace
 from mathlab.counterexample_generator import CounterexampleAgent
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.obligations import (
@@ -178,7 +179,6 @@ from mathlab.storage.profiles import ProfileStore, ProfileVersion
 from mathlab.symbolic_agent import SymbolicAgent
 from mathlab.tactic_generator import fingerprint
 from mathlab.target_conjecture import conjecture_from_target
-from mathlab.tracing import bound_trace
 from mathlab.untrusted import one_line
 from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 

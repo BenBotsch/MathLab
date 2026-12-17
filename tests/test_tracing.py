@@ -14,9 +14,9 @@ from fastapi.testclient import TestClient
 
 from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
 from mathlab.core.contracts import RequestContext, VerifyRequest
+from mathlab.core.tracing import TraceIdFilter, bound_trace, current_trace_id
 from mathlab.engines.lean_check import CheckOutcome
 from mathlab.model_adapter import FakeModelAdapter, ModelCall, ModelRequest
-from mathlab.tracing import TraceIdFilter, bound_trace, current_trace_id
 from test_api_runs import ODD_SUM, REPLIES, system
 from test_golden_suite import SorryRejecting
 

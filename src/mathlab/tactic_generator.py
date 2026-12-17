@@ -50,13 +50,13 @@ from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyReq
 from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
 from mathlab.core.failures import classify
 from mathlab.core.run import WorkflowStep
+from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.obligations import ObligationKind
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.repair import Response, decide
-from mathlab.tracing import bound_span_attributes
 from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
 VERSION = "0.1.0"
