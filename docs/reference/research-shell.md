@@ -60,7 +60,7 @@ Große Graphen bleiben so bedienbar:
 - Bei hoher Eventrate übernimmt der Graph die Events gebündelt: das erste Event nach einer Ruhephase sofort, weitere höchstens alle 250 ms gemeinsam (`web/src/updateBatch.ts`). Der Graph zeichnet also nach der ersten sofortigen Aktualisierung höchstens viermal pro Sekunde neu. Jedes Event bleibt erhalten, nur die Darstellung wird zusammengefasst. Eine Sequenzlücke lädt den Graphen neu.
 - Eine Auswahl markiert den Knoten nur und berechnet das Layout nicht neu.
 
-`web/src/proofGraphLarge.test.tsx` prüft das mit 5000 Knoten. Die Größe ist eine Annahme des Backlogs. Bildraten in einem echten Browser misst der Test nicht. Das Layout läuft im Hauptthread: Es braucht bei 5000 Knoten für die Startansicht etwa 40 bis 60 ms, und ein Web Worker würde allein für die Datenübergabe länger brauchen (F-16.12, Messung). Ein Worker mit Delta-Protokoll ist als F-16.13 vorgemerkt. Timeline und weitere Ansichten bündeln ihre Updates noch nicht (F-19.13).
+`web/src/proofGraphLarge.test.tsx` prüft das mit 5000 Knoten. Die Größe ist eine Annahme des Backlogs. Bildraten in einem echten Browser misst der Test nicht. Das Layout läuft im Hauptthread: Es braucht bei 5000 Knoten für die Startansicht etwa 40 bis 60 ms, und ein Web Worker würde allein für die Datenübergabe länger brauchen (F-16.12, Messung). Ein Worker mit Delta-Protokoll ist als F-16.13 vorgemerkt. Die Timeline und alle Ansichten, die den Eventstrom über `useRunEvents` verfolgen, bündeln ihre Updates ebenso (F-19.13). Die Statuskarten laden den Run noch bei jedem Event neu (F-15.23).
 
 ## Timeline und Replay
 

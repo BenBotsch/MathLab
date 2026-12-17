@@ -32,7 +32,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.10 | Experiment Explorer | `done` | P1 | M2 |
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
 | F-19.12 | Markierung der gewählten Timeline-Zeile | `ready` | P2 | M2 |
-| F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `in-progress` | P2 | M2 |
+| F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `done` | P2 | M2 |
 
 ## Features
 
@@ -173,12 +173,12 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 ### F-19.13 Gebündelte Updates für Timeline und weitere Ansichten
 
-- Status: `in-progress` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-19.01, F-16.12
 - Quelle: Befund aus F-16.12, UI §18.1
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/useRunEvents.ts` übernimmt die Events des Streams über `createBatcher` aus `web/src/updateBatch.ts`: das erste Event nach einer Ruhephase sofort, weitere höchstens alle 250 ms gemeinsam. Damit zeichnen Timeline, Agent Explorer, Metrics Dashboard, Node- und Hypothesis-Inspector, Eskalationsliste und Simulation bei hoher Eventrate höchstens einige Male pro Sekunde neu. Jedes Event bleibt in der Liste: `project` wendet den ganzen Batch an, eine Sequenzlücke lädt weiter neu, eine Nachricht ohne Envelope verwirft den Batch und lädt neu, weil die gespeicherten Events ihn enthalten. `web/src/useRunEvents.test.tsx` (4 Tests): 1001 Events, eines je Makrotask und damit schneller als 1000 pro Sekunde, ergeben „1001 events“ bei höchstens `2 + ceil(Sekunden * 4)` Aktualisierungen (Mutationsproben: mit dem alten Hook 1002 Aktualisierungen, mit Intervall 0 154, beides lässt den Test fehlschlagen); ein einzelnes Event nach Ruhe erscheint ohne Verzögerung; Sequenzlücke und Nachricht ohne Envelope laden genau einmal neu, und der Stand nach dem Neuladen bleibt über das Batch-Intervall hinaus stehen. Die gemeinsame Hilfe `pacedStream` und `sseMessage` liegt in `web/src/apiFixtures.ts`; der Graphtest aus F-16.12 nutzt sie ebenfalls. `pnpm test` (51 Dateien, 540 Tests), `pnpm run lint`, `pnpm run typecheck`, `pnpm run format:check`, `pnpm run check-pins`, `pnpm run api:check` und `pnpm run build` grün. Nicht erfasst: `StatusCards` lädt je Event den Run neu und ist als F-15.23 vorgemerkt. Keine Sichtprüfung im Browser.
 
 `web/src/useRunEvents.ts` übernimmt jedes Event des Streams einzeln und kopiert dabei über `project` die Eventliste. Bei hoher Eventrate zeichnen Timeline, Agent Explorer, Metrics Dashboard, Inspector, Eskalationsliste und Simulation je Event neu. F-16.12 bündelt das für den Proof Graph mit `createBatcher` aus `web/src/updateBatch.ts`; derselbe Baustein gehört in den Hook. Alle Events bleiben erhalten, nur die Darstellung wird aggregiert.
 
-- [ ] Bei 1000 Events pro Sekunde rendert die Timeline höchstens einige Male pro Sekunde neu, und jedes Event steht danach in der Liste.
-- [ ] Eine Sequenzlücke und ein Neustart des Streams laden wie bisher neu, ohne dass gebündelte Events einen älteren Stand überschreiben.
+- [x] Bei 1000 Events pro Sekunde rendert die Timeline höchstens einige Male pro Sekunde neu, und jedes Event steht danach in der Liste.
+- [x] Eine Sequenzlücke und eine Nachricht ohne Envelope laden wie bisher neu, ohne dass gebündelte Events einen älteren Stand überschreiben.

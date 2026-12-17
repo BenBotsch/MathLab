@@ -1,7 +1,7 @@
 // Test fixtures for API responses. The server always sends the counters of these views, so the
 // generated types (F-26.12) require them; a test names only the values it cares about.
 
-import type { MetricsView, RunMetrics } from "./api";
+import type { EventEnvelope, MetricsView, RunMetrics } from "./api";
 
 export function metricsView(over: Partial<MetricsView> = {}): MetricsView {
   return {
@@ -35,4 +35,30 @@ export function runMetrics(over: Partial<RunMetrics> = {}): RunMetrics {
     verified_proofs: 0,
     ...over,
   };
+}
+
+/** One event as `GET /runs/{id}/stream` sends it. */
+export function sseMessage(event: EventEnvelope): string {
+  return `id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+}
+
+/**
+ * An event stream that delivers `events` one per macrotask, so a view can draw between two
+ * events. That is faster than 1000 events a second; a timer would not do, as it ticks at about
+ * 15 ms on Windows.
+ */
+export function pacedStream(events: readonly EventEnvelope[]): Response {
+  const encoder = new TextEncoder();
+  let next = 0;
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const event = events[next];
+        if (event === undefined) return controller.close();
+        next += 1;
+        await new Promise((resolve) => setImmediate(resolve));
+        controller.enqueue(encoder.encode(sseMessage(event)));
+      },
+    }),
+  );
 }

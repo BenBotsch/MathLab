@@ -42,6 +42,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
+| F-15.23 | Gebündelte Reloads der Statuskarten | `ready` | P2 | M2 |
 
 ## Features
 
@@ -315,3 +316,14 @@ Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspa
 Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Version gibt, oder unter einem eigenen Namen. Eine Änderung aus der Oberfläche bleibt nach einem Neustart die aktuelle Version.
 
 - [x] Ein Test belegt, dass nach einem Neustart die über `PUT /profiles/default` gespeicherte Version für neue Runs gilt.
+
+### F-15.23 Gebündelte Reloads der Statuskarten
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.05, F-16.12
+- Quelle: Befund aus F-19.13, UI §18.1
+- Bearbeiter: offen · Nachweise: offen
+
+`web/src/components/StatusCards.tsx` lädt `GET /runs/{id}` bei jedem Event des Streams neu und faltet nur gleichzeitige Reloads zusammen. Bei 1000 Events pro Sekunde läuft daher ununterbrochen ein Request nach dem anderen, und jede Antwort zeichnet die Karten neu. Der Baustein `createBatcher` aus `web/src/updateBatch.ts` begrenzt die Reloads auf wenige pro Sekunde.
+
+- [ ] Bei 1000 Events pro Sekunde lädt `StatusCards` den Run höchstens einige Male pro Sekunde neu, und nach dem letzten Event zeigen die Karten den Stand des Servers.

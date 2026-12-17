@@ -8,6 +8,7 @@ import {
 import { Profiler } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
+import { pacedStream } from "./apiFixtures";
 import {
   EdgeLegend,
   ProofGraph,
@@ -578,18 +579,13 @@ describe("high event rate (F-16.12)", () => {
     return events;
   }
 
-  /**
-   * The server knows the root; the stream then delivers one event per macrotask, so the view can
-   * draw between two events. That is faster than 1000 events a second (a timer would not do: on
-   * Windows it ticks at about 15 ms).
-   */
+  /** The server knows the root; the stream delivers the rest, one event per macrotask. */
   function serve(events: readonly EventEnvelope[]) {
     const emptyGraph = (): ProofGraphResponse => ({
       run_id: RUN,
       sequence: 0,
       graph: { attempts: {}, nodes: {}, steps: {} },
     });
-    const encoder = new TextEncoder();
     // The first load of the graph and of the events knows the root only; a reload knows all.
     const loads = { graph: 0, events: 0 };
     const fetchFn: typeof fetch = async (input) => {
@@ -603,24 +599,7 @@ describe("high event rate (F-16.12)", () => {
           ),
         );
       }
-      if (url.pathname.endsWith("/stream")) {
-        let next = 1;
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            async pull(controller) {
-              const e = events[next];
-              if (e === undefined) return controller.close();
-              next += 1;
-              await new Promise((resolve) => setImmediate(resolve));
-              controller.enqueue(
-                encoder.encode(
-                  `id: ${e.sequence}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`,
-                ),
-              );
-            },
-          }),
-        );
-      }
+      if (url.pathname.endsWith("/stream")) return pacedStream(events.slice(1));
       loads.events += 1;
       const known = loads.events === 1 ? 1 : events.length;
       const after = Number(url.searchParams.get("after"));
