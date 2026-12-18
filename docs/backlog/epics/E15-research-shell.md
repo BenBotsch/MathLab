@@ -37,7 +37,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
 | F-15.16 | Projekte in der Research Overview | `blocked` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
-| F-15.18 | Komponenten nach Panelbreite | `ready` | P1 | M2 |
+| F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `ready` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
@@ -261,14 +261,14 @@ Unter festgelegten Breakpoints klappt die globale Navigation zu einer Icon-Leist
 
 ### F-15.18 Komponenten nach Panelbreite
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.03
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Timeline und Listen feste Spaltenbreiten nutzen (`6rem 5rem 14rem 10rem 1fr`, `3rem 12rem 1fr`) und Panels in der Breite verstellbar sind.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm check-pins` und `pnpm api:check` ohne Fehler, `pnpm test` (565 passed). Umsetzung: `.zone` und `.workspace` sind Container `panel`; Console, Agentenkarte und Statuskarte stapeln sich über `@container panel` unter 36rem bzw. 24rem; alle Spaltenspuren in `styles.css` sind `minmax(0, …)` oder `min(100%, …)`. Die virtuelle Timeline rechnet mit fester Zeilenhöhe, deshalb misst `VirtualList` ihre Breite per `ResizeObserver` und wechselt unter 704px auf zweizeilige Karten (`data-stacked`). Belege: `web/src/panelWidth.test.tsx` wertet `styles.css` als Text aus (keine nackte Länge in `grid-template-columns`, schrumpfbare Zeilen, Container-Regeln) und prüft das Stapeln mit gestubbtem `ResizeObserver`. Grenze: jsdom hat keine Layout-Engine und Playwright ist nicht installiert; die tatsächliche Darstellung in einem Browser bei Mindestbreite ist nicht geprüft.
 
 Timeline-Zeilen, Agentenkarten und Statuskarten richten sich über Container Queries nach der Breite ihres Panels. In schmalen Panels stapeln sich Zeilen zu Karten.
 
-- [ ] Kein Element mit fester Spaltenbreite überläuft ein Panel mit Mindestbreite; ein Test oder eine dokumentierte manuelle Prüfung belegt es.
+- [x] Kein Element mit fester Spaltenbreite überläuft ein Panel mit Mindestbreite; ein Test oder eine dokumentierte manuelle Prüfung belegt es.
 
 ### F-15.19 Flächenebenen, Schatten und Radien
 

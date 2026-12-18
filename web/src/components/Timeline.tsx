@@ -24,6 +24,9 @@ import { VirtualList } from "./VirtualList";
 
 /** Row height of the timeline in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 28;
+/** Below this list width (pixels) a row stacks into two lines (F-15.18). */
+const STACK_BELOW = 704;
+const STACKED_ROW_HEIGHT = 56;
 
 const SEVERITY_ROLE: Record<Severity, string> = {
   info: "neutral",
@@ -252,6 +255,7 @@ function EventList({
     <VirtualList
       items={events}
       rowHeight={ROW_HEIGHT}
+      stacked={{ below: STACK_BELOW, rowHeight: STACKED_ROW_HEIGHT }}
       label="Ereignisse"
       itemKey={(e) => e.event_id}
       renderRow={(event) => {

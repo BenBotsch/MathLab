@@ -122,6 +122,12 @@ h2 {
   padding: var(--space-6);
 }
 
+/* Panels are size containers, so components follow the width of their panel (F-15.18). */
+.workspace,
+.zone {
+  container: panel / inline-size;
+}
+
 .workspace:has(> .run-workspace) {
   overflow: hidden;
   padding: 0;
@@ -423,6 +429,18 @@ th {
   border-radius: var(--size-radius);
 }
 
+/* In a narrow panel the cards form one column with label and value in a row. */
+@container panel (max-width: 24rem) {
+  .cards {
+    flex-direction: column;
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+}
+
 .card-label {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
@@ -626,7 +644,7 @@ th {
 
 .console-entry {
   display: grid;
-  grid-template-columns: 3rem 12rem 1fr;
+  grid-template-columns: minmax(0, 3rem) minmax(0, 12rem) minmax(0, 1fr);
   gap: var(--space-2);
   width: 100%;
   height: 100%;
@@ -673,7 +691,9 @@ th {
 
 .timeline-row {
   display: grid;
-  grid-template-columns: 6rem 5rem 14rem 10rem 1fr;
+  grid-template-columns:
+    minmax(0, 6rem) minmax(0, 5rem) minmax(0, 14rem) minmax(0, 10rem)
+    minmax(0, 1fr);
   gap: var(--space-2);
   align-items: center;
   height: 100%;
@@ -705,6 +725,47 @@ th {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Narrow timeline: time, severity and type in the first line, agent and text in the second. */
+.virtual-list[data-stacked] .timeline-row {
+  grid-template-columns: minmax(0, 6rem) minmax(0, 5rem) minmax(0, 1fr);
+  grid-template-areas:
+    "time severity type"
+    "agent text text";
+  align-content: center;
+}
+
+.virtual-list[data-stacked] .timeline-row > time {
+  grid-area: time;
+}
+.virtual-list[data-stacked] .timeline-severity {
+  grid-area: severity;
+}
+.virtual-list[data-stacked] .timeline-type {
+  grid-area: type;
+}
+.virtual-list[data-stacked] .timeline-agent {
+  grid-area: agent;
+}
+.virtual-list[data-stacked] .timeline-text {
+  grid-area: text;
+}
+
+.console-entry > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container panel (max-width: 36rem) {
+  .console {
+    flex-direction: column;
+  }
+
+  .console > .virtual-list {
+    flex: 0 1 50%;
+  }
 }
 
 .timeline-agent {
@@ -794,13 +855,25 @@ th {
 
 .agent-card dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
   margin: 0;
 }
 
 .agent-card dt {
   color: var(--color-text-muted);
+}
+
+/* In a narrow panel the label stands above its value. */
+@container panel (max-width: 24rem) {
+  .agent-card dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .agent-card dd {
+    margin-bottom: var(--space-1);
+  }
 }
 
 .agent-card dd {
@@ -1066,7 +1139,7 @@ th {
 /* Alternative proofs side by side (F-16.08); columns wrap on narrow screens. */
 .proof-routes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
@@ -1146,7 +1219,7 @@ th {
 /* Problem Explorer: original and formal statement side by side (F-21.09). */
 .problem-statements {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-3);
 }
 
@@ -1305,7 +1378,7 @@ th {
 
 .simulation-settings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-2);
 }
 
