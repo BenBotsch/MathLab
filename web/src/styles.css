@@ -659,7 +659,7 @@ th {
 }
 
 .console-entry[aria-pressed="true"] {
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
 }
 
 .console-log {
@@ -714,11 +714,11 @@ th {
 
 .timeline-row-node:hover,
 .timeline-row-node[data-selected] {
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
 }
 
 .timeline-row-node[data-selected] {
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .timeline-row > * {
@@ -1156,7 +1156,7 @@ th {
 
 .proof-graph-menu {
   z-index: 20;
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: var(--space-2);

@@ -111,3 +111,30 @@ describe("fonts, font sizes and spacing come only from tokens", () => {
     expect(text).not.toMatch(/style=\{\{/);
   });
 });
+
+describe("colour tokens used in the stylesheet", () => {
+  it("are all defined", () => {
+    const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+    // `--workspace-*` are set at runtime by the workspace component.
+    const defined = new Set(
+      [
+        ...(
+          tokensToCss() +
+          css +
+          "--workspace-columns: ; --workspace-rows: ;"
+        ).matchAll(/(--[\w-]+)\s*:/g),
+      ].map((m) => m[1]),
+    );
+    const used = [...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((name) => !defined.has(name))).toEqual([]);
+  });
+
+  it("marks the selected timeline row with an edge that hover does not have", () => {
+    const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+    expect(css).toMatch(
+      /\.timeline-row-node\[data-selected\]\s*\{[^}]*box-shadow:\s*inset 3px 0 0 var\(--color-primary\)/,
+    );
+    expect(css).not.toMatch(/\.timeline-row-node:hover\s*\{[^}]*box-shadow/);
+  });
+});

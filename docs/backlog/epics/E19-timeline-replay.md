@@ -1,6 +1,6 @@
 # E19 Timeline, Console und Replay
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §14.1 (Experiment Explorer); UI §3.1, §8, §9, §10.1 (Fork / Re-Run), §17.2, §18.2, §20 (Stufe 1), §21 (Epic UI-06)
 - Abhängige Epics: E02, E14, E15, E16
 
@@ -31,7 +31,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.09 | Deterministische Replay-Tests | `done` | P0 | M1 |
 | F-19.10 | Experiment Explorer | `done` | P1 | M2 |
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
-| F-19.12 | Markierung der gewählten Timeline-Zeile | `ready` | P2 | M2 |
+| F-19.12 | Markierung der gewählten Timeline-Zeile | `done` | P2 | M2 |
 | F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `done` | P2 | M2 |
 
 ## Features
@@ -161,15 +161,15 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 ### F-19.12 Markierung der gewählten Timeline-Zeile
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-19.01
 - Quelle: Befund aus F-21.03
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (567 passed). Umsetzung: Die Randmarkierung nutzt `--color-primary` statt des nicht definierten `--color-accent`. Die drei Verwendungen des ebenfalls nicht definierten `--color-surface-raised` (Hover und Auswahl der Zeile, gedrückter Console-Eintrag, Kontextmenü des Beweisgraphen) fallen auf `--color-surface` zurück; das Token führt F-15.19 mit Kontrasttest ein. Belege: `web/src/theme/tokens.test.ts` schlägt fehl, wenn `styles.css` eine Custom Property verwendet, die weder `tokensToCss()` noch `styles.css` noch die zur Laufzeit gesetzten `--workspace-*` definiert; derselbe Test prüft, dass nur die gewählte Zeile, nicht Hover, die Randmarkierung hat. Grenze: Die Darstellung wurde nicht in einem Browser angesehen.
 
 `.timeline-row-node[data-selected]` in `web/src/styles.css` nutzt das nicht definierte Token `--color-accent`. Die Randmarkierung der gewählten Zeile fehlt deshalb, und Auswahl und Hover sehen gleich aus.
 
-- [ ] Die gewählte Zeile hat eine sichtbare Randmarkierung, die sie vom Hover unterscheidet.
-- [ ] Ein Test schlägt fehl, wenn `styles.css` ein nicht definiertes Farbtoken verwendet.
+- [x] Die gewählte Zeile hat eine sichtbare Randmarkierung, die sie vom Hover unterscheidet.
+- [x] Ein Test schlägt fehl, wenn `styles.css` ein nicht definiertes Farbtoken verwendet.
 
 ### F-19.13 Gebündelte Updates für Timeline und weitere Ansichten
 
