@@ -35,7 +35,7 @@ export function edgeLook(edge: KnowledgeEdge): EdgeLook {
   if (isVerifiedEdge(edge)) return { verified: true, label: edge.relation };
   return {
     verified: false,
-    label: `${edge.relation} · nicht verifiziert (${edge.provenance.epistemic_level})`,
+    label: `Hypothese: ${edge.relation} · nicht verifiziert (${edge.provenance.epistemic_level})`,
     dash: "8 4",
   };
 }
@@ -71,6 +71,8 @@ function depths(graph: KnowledgeGraphResponse): Map<string, number> {
 export function toKnowledgeFlow(
   graph: KnowledgeGraphResponse,
   selectedId: string | null,
+  /** Objects to mark, e.g. the dependency chain of the selection (F-21.02). */
+  highlighted: ReadonlySet<string> = new Set(),
 ): { nodes: Node[]; edges: Edge[] } {
   const depth = depths(graph);
   const rows = new Map<number, number>();
@@ -83,13 +85,14 @@ export function toKnowledgeFlow(
       o.verification_status === "VERIFIED"
         ? "verifiziert"
         : "nicht verifiziert";
+    const chain = highlighted.has(o.object_id) ? " · in der Kette" : "";
     return {
       id: o.object_id,
       position: { x: column * 260, y: row * 110 },
-      data: { label: `${o.object_class}: ${o.name} (${status})` },
+      data: { label: `${o.object_class}: ${o.name} (${status})${chain}` },
       selected: o.object_id === selectedId,
-      className: `knowledge-node knowledge-node-${o.verification_status.toLowerCase()}`,
-      ariaLabel: `${o.object_class} ${o.name}, ${status}`,
+      className: `knowledge-node knowledge-node-${o.verification_status.toLowerCase()}${highlighted.has(o.object_id) ? " knowledge-node-chain" : ""}`,
+      ariaLabel: `${o.object_class} ${o.name}, ${status}${chain}`,
     };
   });
   const edges: Edge[] = graph.edges

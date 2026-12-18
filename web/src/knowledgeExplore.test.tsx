@@ -1,0 +1,271 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  KnowledgeEdge,
+  KnowledgeGraphResponse,
+  KnowledgeObject,
+} from "./api";
+import {
+  KnowledgeExplorer,
+  KnowledgeFilterBar,
+} from "./components/KnowledgeExplorer";
+import {
+  dependencyChain,
+  filterGraph,
+  hypothesesOf,
+  NO_FILTER,
+  related,
+  usedPremises,
+  type GraphFilter,
+} from "./knowledgeExplore";
+import { edgeLook, toKnowledgeFlow } from "./knowledgeGraph";
+
+afterEach(cleanup);
+
+const object = (
+  id: string,
+  object_class: KnowledgeObject["object_class"],
+  overrides: Partial<KnowledgeObject> = {},
+): KnowledgeObject => ({
+  object_id: id,
+  object_class,
+  name: id.toLowerCase(),
+  content: {},
+  source_id: "s",
+  proof_artifact_id: null,
+  verification_status: "VERIFIED",
+  created_at: "2026-12-03T12:00:00Z",
+  trust_level: "VERIFIED",
+  quarantined: false,
+  ...overrides,
+});
+
+let n = 0;
+const edge = (
+  from: string,
+  relation: KnowledgeEdge["relation"],
+  to: string,
+  overrides: { level?: string; kind?: string; at?: string } = {},
+): KnowledgeEdge => {
+  n += 1;
+  const verified =
+    (overrides.level ?? "FORMALLY_VERIFIED") === "FORMALLY_VERIFIED";
+  return {
+    edge_id: `e${n}`,
+    relation,
+    from_object_id: from,
+    to_object_id: to,
+    source_id: "s",
+    proof_artifact_id: null,
+    verification_status: verified ? "VERIFIED" : "OPEN",
+    provenance: {
+      epistemic_level: overrides.level ?? "FORMALLY_VERIFIED",
+      conditions: [],
+      library_references: [],
+      source: { kind: overrides.kind ?? "VERIFIER", identifier: "x" },
+      version_context: { toolchain: "lean4" },
+    },
+    confidence: null,
+    created_at: overrides.at ?? "2026-12-03T12:00:00Z",
+    trust_level: verified ? "VERIFIED" : "OPEN",
+    quarantined: !verified,
+  } as unknown as KnowledgeEdge;
+};
+
+// T depends on L1 and L2; L1 depends on D (definition); L2 on L3, which has no dependency.
+// T uses theorem M. G generalizes T. T has two proofs. A guess links T to H (hypothesis).
+const graph: KnowledgeGraphResponse = {
+  objects: [
+    object("T", "Theorem"),
+    object("L1", "Lemma"),
+    object("L2", "Lemma"),
+    object("L3", "Lemma", { created_at: "2026-11-01T00:00:00Z" }),
+    object("D", "Definition"),
+    object("M", "Theorem"),
+    object("G", "Theorem"),
+    object("P1", "Proof"),
+    object("P2", "Proof"),
+    object("H", "Lemma", { verification_status: "OPEN" }),
+  ],
+  edges: [
+    edge("T", "DEPENDS_ON", "L1"),
+    edge("T", "DEPENDS_ON", "L2"),
+    edge("L1", "DEPENDS_ON", "D"),
+    edge("L2", "USES_THEOREM", "L3", { level: "NUMERICALLY_SUPPORTED" }),
+    edge("T", "USES_THEOREM", "M"),
+    edge("G", "GENERALIZES", "T"),
+    edge("T", "PROVEN_BY", "P1"),
+    edge("T", "PROVEN_BY", "P2"),
+    edge("T", "IMPLIES", "H", { level: "MODEL_PROPOSED", kind: "AGENT" }),
+    edge("T", "SIMILAR_TO", "M", { level: "MODEL_PROPOSED", kind: "AGENT" }),
+  ],
+};
+
+describe("dependencyChain", () => {
+  it("follows the dependencies down to definitions and names open ends", () => {
+    const chain = dependencyChain(graph, "T")!;
+    expect(chain.steps.map((s) => [s.object.object_id, s.depth])).toEqual([
+      ["T", 0],
+      ["L1", 1],
+      ["L2", 1],
+      ["M", 1],
+      ["D", 2],
+      ["L3", 2],
+    ]);
+    expect(chain.openEnds.map((o) => o.object_id)).toEqual(["M", "L3"]);
+    expect(chain.verified).toBe(false);
+  });
+
+  it("is verified when every edge of the chain is", () => {
+    expect(dependencyChain(graph, "L1")!.verified).toBe(true);
+  });
+
+  it("stops at a cycle and returns null for an unknown object", () => {
+    const cyclic: KnowledgeGraphResponse = {
+      objects: [object("A", "Lemma"), object("B", "Lemma")],
+      edges: [edge("A", "DEPENDS_ON", "B"), edge("B", "DEPENDS_ON", "A")],
+    };
+    expect(dependencyChain(cyclic, "A")!.steps).toHaveLength(2);
+    expect(dependencyChain(graph, "nope")).toBeNull();
+  });
+});
+
+describe("neighbours", () => {
+  it("lists the theorems an object uses", () => {
+    expect(usedPremises(graph, "T").map((p) => p.object.object_id)).toEqual([
+      "M",
+    ]);
+  });
+
+  it("finds generalisations, special cases and derivations", () => {
+    expect(
+      related(graph, "T").generalizations.map((x) => x.object.object_id),
+    ).toEqual(["G"]);
+    expect(
+      related(graph, "G").specialCases.map((x) => x.object.object_id),
+    ).toEqual(["T"]);
+    expect(
+      related(graph, "T").derivations.map((x) => x.object.object_id),
+    ).toEqual(["P1", "P2"]);
+  });
+
+  it("marks unverified relations as hypotheses but not a similarity", () => {
+    const found = hypothesesOf(graph, "T");
+    expect(found.map((e) => e.relation)).toEqual(["IMPLIES"]);
+    expect(
+      edgeLook(graph.edges.find((e) => e.relation === "IMPLIES")!).label,
+    ).toMatch(/^Hypothese: IMPLIES/);
+    expect(
+      edgeLook(graph.edges.find((e) => e.relation === "SIMILAR_TO")!).label,
+    ).not.toContain("Hypothese");
+  });
+});
+
+describe("filterGraph", () => {
+  const ids = (g: KnowledgeGraphResponse) => g.objects.map((o) => o.object_id);
+
+  it("filters by verification, dropping edges of removed objects", () => {
+    const only = filterGraph(graph, { ...NO_FILTER, verification: "VERIFIED" });
+    expect(ids(only)).not.toContain("H");
+    expect(only.edges.every((e) => e.to_object_id !== "H")).toBe(true);
+    const rest = filterGraph(graph, {
+      ...NO_FILTER,
+      verification: "UNVERIFIED",
+    });
+    expect(ids(rest)).toEqual(["H"]);
+  });
+
+  it("filters edges by origin", () => {
+    const agent = filterGraph(graph, { ...NO_FILTER, origin: "AGENT" });
+    expect(agent.edges.map((e) => e.relation)).toEqual([
+      "IMPLIES",
+      "SIMILAR_TO",
+    ]);
+  });
+
+  it("filters by period on the day of creation", () => {
+    const late = filterGraph(graph, { ...NO_FILTER, from: "2026-12-01" });
+    expect(ids(late)).not.toContain("L3");
+    const early = filterGraph(graph, { ...NO_FILTER, to: "2026-11-30" });
+    expect(ids(early)).toEqual(["L3"]);
+  });
+
+  it("changes nothing without a filter", () => {
+    expect(filterGraph(graph, NO_FILTER)).toEqual(graph);
+  });
+});
+
+describe("flow", () => {
+  it("marks the chain with text, not only with a style", () => {
+    const { nodes } = toKnowledgeFlow(graph, "T", new Set(["L1"]));
+    const l1 = nodes.find((x) => x.id === "L1")!;
+    expect(String(l1.className)).toContain("knowledge-node-chain");
+    expect((l1.data as { label: string }).label).toContain("in der Kette");
+    expect(
+      (nodes.find((x) => x.id === "L2")!.data as { label: string }).label,
+    ).not.toContain("in der Kette");
+  });
+});
+
+describe("KnowledgeExplorer", () => {
+  it("shows the interactions of the selected object and follows a click", () => {
+    const onSelect = vi.fn();
+    render(
+      <KnowledgeExplorer
+        graph={graph}
+        object={graph.objects[0]!}
+        onSelect={onSelect}
+      />,
+    );
+    expect(screen.getByText(/Ohne Definition am Ende/)).toBeTruthy();
+    expect(
+      screen.getByText(/nicht verifiziert/, { selector: "p" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "Hypothesen" }).textContent,
+    ).toContain("IMPLIES");
+    fireEvent.click(
+      screen
+        .getByRole("region", { name: "Verallgemeinerungen" })
+        .querySelector("button")!,
+    );
+    expect(onSelect).toHaveBeenCalledWith("G");
+  });
+
+  it("says so when nothing is recorded", () => {
+    render(
+      <KnowledgeExplorer
+        graph={{ objects: [object("X", "Lemma")], edges: [] }}
+        object={object("X", "Lemma")}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByText("Keine Abhängigkeiten erfasst.")).toBeTruthy();
+    expect(screen.getByText("Keine unverifizierten Beziehungen.")).toBeTruthy();
+  });
+});
+
+describe("KnowledgeFilterBar", () => {
+  it("offers the origins that occur and reports changes", () => {
+    function Host() {
+      const [filter, setFilter] = useState<GraphFilter>(NO_FILTER);
+      return (
+        <>
+          <KnowledgeFilterBar
+            graph={graph}
+            filter={filter}
+            onChange={setFilter}
+          />
+          <output>{filter.origin || "alle"}</output>
+        </>
+      );
+    }
+    render(<Host />);
+    fireEvent.change(screen.getByLabelText("Herkunft der Beziehung"), {
+      target: { value: "AGENT" },
+    });
+    expect(screen.getByRole("status").textContent).toBe("AGENT");
+    expect(screen.getByRole("option", { name: "VERIFIER" })).toBeTruthy();
+  });
+});

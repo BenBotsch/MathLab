@@ -1118,6 +1118,10 @@ th {
 }
 
 /* Knowledge graph view (F-21.01). */
+.knowledge-node-chain {
+  outline: 3px double var(--color-primary);
+}
+
 .knowledge-canvas {
   height: 420px;
   border: 1px solid var(--color-border);

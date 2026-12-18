@@ -21,7 +21,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
-| F-21.02 | Interaktionen im Wissensgraphen | `ready` | P1 | M3 |
+| F-21.02 | Interaktionen im Wissensgraphen | `review` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
@@ -33,6 +33,9 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 | F-21.13 | Live-Visualisierung laufender Analysen | `ready` | P1 | M3 |
+| F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `todo` | P1 | M3 |
+| F-21.15 | Mögliche Premises im Wissensgraphen | `todo` | P1 | M3 |
+| F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `todo` | P1 | M3 |
 
 ## Features
 
@@ -50,14 +53,14 @@ Netzwerkansicht der Knotentypen aus UI §6.1 und der Beziehungstypen aus UI §6.
 
 ### F-21.02 Interaktionen im Wissensgraphen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `review` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.01, F-10.09, F-10.11
 - Quelle: UI §6.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (602 passed). Auf Wunsch des Benutzers (2026-12-18) aufgeteilt: Umgesetzt sind vier der sieben Interaktionen und die Filter nach Herkunft, Verifikation und Zeitraum. `web/src/knowledgeExplore.ts` berechnet aus der Antwort von `GET /knowledge-graph` die Abhängigkeitskette bis zu Definitionen (Breitensuche über `DEPENDS_ON`, `USES_THEOREM`, `REQUIRES_ASSUMPTION`, Zyklen werden abgeschnitten, Enden ohne Definition werden genannt, die Kette gilt nur als verifiziert, wenn jede Kante es ist), die verwendeten Theoreme, Verallgemeinerungen, Spezialfälle und Herleitungen (`PROVEN_BY`) sowie die Hypothesen, also nicht verifizierte Beziehungen außer `SIMILAR_TO`. Die Kanten solcher Beziehungen tragen das Label „Hypothese: …“. Die Kette ist im Graphen mit Doppelrahmen und dem Text „in der Kette“ markiert. `web/src/components/KnowledgeExplorer.tsx` zeigt das zum gewählten Objekt, `KnowledgeFilterBar` filtert. Der Sprung vom Beweisknoten zum Lemma bestand seit F-21.01. Belege: `web/src/knowledgeExplore.test.tsx` mit 14 Tests (Kette, Zyklus, unbekanntes Objekt, Nachbarn, Hypothesen, jeder Filter, Markierung, Bedienung). Grenzen: Die Herkunft filtert nur Kanten, weil Objekte keine Quellenart tragen. Drei Interaktionen fehlen, weil die Antwort die Daten nicht enthält: Fachgebiet (F-21.14), mögliche Premises (F-21.15) und Wiederverwendung über Probleme (F-21.16). Deshalb bleibt das Feature auf `review` und das Akzeptanzkriterium offen. Die Darstellung wurde nicht in einem Browser angesehen.
 
 Vom Beweisknoten zum Lemma springen, verwendete und mögliche Premises hervorheben, Abhängigkeitskette bis zu Definitionen und Axiomen verfolgen, Wiederverwendung über Probleme zeigen, alternative Herleitungen und Verallgemeinerungen zeigen, neue unverifizierte Beziehungen als Hypothesen markieren und nach Fachgebiet, Herkunft, Verifikation und Zeitraum filtern.
 
-- [ ] Alle sieben Interaktionen aus UI §6.3 sind vorhanden.
+- [ ] Alle sieben Interaktionen aus UI §6.3 sind vorhanden. Vier der sieben und die Filter nach Herkunft, Verifikation und Zeitraum sind es; der Rest steht in F-21.14, F-21.15 und F-21.16.
 
 ### F-21.03 Symbolic Workspace
 
@@ -185,3 +188,36 @@ Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktue
 - [ ] Jede Visualisierung zeigt ihre Erkenntnisstufe, numerische und symbolische Ergebnisse erscheinen nicht als verifiziert.
 - [ ] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
 - [ ] Ungültige Visualisierungsdaten führen zu einer sichtbaren Fehlermeldung, nicht zu einem Absturz der Ansicht.
+
+### F-21.14 Fachgebiet im Wissensgraphen und Filter danach
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.02
+- Quelle: UI §6.3; Befund aus F-21.02
+- Bearbeiter: offen · Nachweise: offen
+
+Wissensobjekte tragen heute kein Fachgebiet. Offen ist, woher es kommt (Angabe der Quelle, Klassifikation durch das Retrieval oder durch den Menschen); die Antwort fällt in dieses Feature und gehört, falls sie sich nicht aus Code und Quelle ergibt, als OD-Eintrag erfasst. Danach filtert der Wissensgraph nach Fachgebiet.
+
+- [ ] Der Wissensgraph filtert nach Fachgebiet, und ein Objekt ohne Fachgebiet erscheint als „nicht erfasst“, nicht in einem Fachgebiet.
+
+### F-21.15 Mögliche Premises im Wissensgraphen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.02, F-10.10
+- Quelle: UI §6.3; Befund aus F-21.02
+- Bearbeiter: offen · Nachweise: offen
+
+Die Ansicht zeigt die verwendeten Theoreme eines Objekts. Mögliche Premises, also solche, die der Premise-Index (F-10.10) für die Aussage vorschlägt, fehlen, weil die Antwort von `GET /knowledge-graph` sie nicht enthält. Ein Endpunkt oder eine Erweiterung liefert sie, die Ansicht hebt sie getrennt von den verwendeten hervor und kennzeichnet sie als Vorschlag.
+
+- [ ] Verwendete und mögliche Premises sind in der Ansicht unterscheidbar, und eine mögliche Premise gilt nicht als verwendet.
+
+### F-21.16 Wiederverwendung eines Lemmas über Probleme im Wissensgraphen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.02, F-10.09
+- Quelle: UI §6.3; Befund aus F-21.02
+- Bearbeiter: offen · Nachweise: offen
+
+Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und verifiziert sind (F-10.09), aber die Antwort des Wissensgraphen ordnet Lemmata keinen Problemen zu. Die Ansicht zeigt zu einem Lemma die anderen Probleme, in deren verifizierten Beweisen es vorkommt.
+
+- [ ] Zu einem Lemma erscheinen die Probleme, die es in einem verifizierten Beweis nutzen, und eine Nutzung ohne Verifikation zählt nicht.

@@ -7,7 +7,14 @@ import {
   type KnowledgeGraphResponse,
   type KnowledgeObject,
 } from "../api";
+import {
+  dependencyChain,
+  filterGraph,
+  NO_FILTER,
+  type GraphFilter,
+} from "../knowledgeExplore";
 import { toKnowledgeFlow } from "../knowledgeGraph";
+import { KnowledgeExplorer, KnowledgeFilterBar } from "./KnowledgeExplorer";
 
 type Load =
   | { kind: "loading" }
@@ -32,6 +39,7 @@ export function KnowledgeGraph({
   onOpenInProofGraph: (object: KnowledgeObject) => void;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [filter, setFilter] = useState<GraphFilter>(NO_FILTER);
 
   useEffect(() => {
     let active = true;
@@ -50,22 +58,36 @@ export function KnowledgeGraph({
     };
   }, [fetchFn]);
 
-  const flow = useMemo(
-    () =>
-      load.kind === "loaded" ? toKnowledgeFlow(load.graph, selectedId) : null,
-    [load, selectedId],
+  const shown = useMemo(
+    () => (load.kind === "loaded" ? filterGraph(load.graph, filter) : null),
+    [load, filter],
   );
+  const flow = useMemo(() => {
+    if (shown === null) return null;
+    const chain =
+      selectedId === null ? null : dependencyChain(shown, selectedId);
+    const marked = new Set(
+      (chain?.steps ?? []).slice(1).map((s) => s.object.object_id),
+    );
+    return toKnowledgeFlow(shown, selectedId, marked);
+  }, [shown, selectedId]);
 
   if (load.kind === "loading") return <p>Lade Wissensgraph …</p>;
   if (load.kind === "failed") return <p role="alert">{load.message}</p>;
-  const { graph } = load;
-  const selected = graph.objects.find((o) => o.object_id === selectedId);
+  const full = load.graph;
+  const graph = shown ?? full;
+  const selected = full.objects.find((o) => o.object_id === selectedId);
 
   return (
     <section className="knowledge-graph" aria-label="Wissensgraph">
       <h2>Knowledge Graph</h2>
-      {graph.objects.length === 0 ? (
+      {full.objects.length > 0 && (
+        <KnowledgeFilterBar graph={full} filter={filter} onChange={setFilter} />
+      )}
+      {full.objects.length === 0 ? (
         <p>Der Wissensgraph ist leer.</p>
+      ) : graph.objects.length === 0 ? (
+        <p>Keine Objekte für diese Filter.</p>
       ) : (
         <div className="knowledge-canvas">
           <ReactFlow
@@ -109,6 +131,11 @@ export function KnowledgeGraph({
           <button type="button" onClick={() => onOpenInProofGraph(selected)}>
             Im Proof Graph öffnen
           </button>
+          <KnowledgeExplorer
+            graph={graph}
+            object={selected}
+            onSelect={onSelect}
+          />
         </div>
       )}
       <ul className="knowledge-list" aria-label="Wissensobjekte">
