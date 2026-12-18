@@ -1,6 +1,6 @@
 # E18 Agent Explorer und Agent Execution Graph
 
-- Status: `todo` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §6.2, §14.1 (Agent Monitor); UI §2.1 (Agent Explorer), §3.1, §5, §12.1, §17.1, §20 (Stufe 1 und 2), §21 (Epic UI-05)
 - Abhängige Epics: E07, E14, E15, E23
 
@@ -27,7 +27,7 @@ Eine mathematische Abhängigkeit wird nie allein daraus abgeleitet, dass zwei Ag
 | F-18.05 | Technischen Trace mit mathematischem Task verbinden | `done` | P1 | M2 |
 | F-18.06 | Agentenaktionen | `done` | P1 | M2 |
 | F-18.07 | Seite Agent Explorer mit Warteschlangen | `done` | P1 | M2 |
-| F-18.08 | Agentenvergleich | `ready` | P2 | M2 |
+| F-18.08 | Agentenvergleich | `done` | P2 | M2 |
 
 ## Features
 
@@ -132,11 +132,11 @@ Eigene Seite über Runs hinweg mit Hierarchie, Aufträgen, Modellen, Tools und W
 
 ### F-18.08 Agentenvergleich
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-18.04
 - Quelle: UI §20 (Stufe 2, Agentenvergleiche)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (586 passed). Umsetzung: `web/src/agentComparison.ts` bildet je Run und Agentenprofil (Agent-ID mit Version aus `agent.started`) einen Eintrag mit erzeugten und vom Prüfer verifizierten Beweisknoten (Erfolg), Tokens und Kosten aus `usage.recorded` und abgelehnten Schritten nach Fehlerklasse (`UNCLASSIFIED` ohne Code). Das Budget eines Eintrags ist das seines Runs: `run.created` mit den run-weiten Änderungen aus `budget.updated`, wie `_current_limits` auf dem Server. `web/src/components/AgentComparison.tsx` auf der Seite Agents lässt Einträge wählen und zeigt Erfolg, Kosten und Fehlerklassen. Belege: `web/src/agentComparison.test.tsx` prüft die Budgetermittlung (Änderungen eines Suchzweigs zählen nicht), die Zählung je Profil, offene Erfolgsrate und Kosten ohne Wert (`null`, nicht 0), die Vergleichbarkeit (gleiches Budget, verschiedenes Budget, unbekanntes Budget, ein einzelner Eintrag) und die Anzeige: bei verschiedenem Budget erscheint „Nicht vergleichbar“, die Werte bleiben sichtbar, und es gibt keine Aussage „Gleiches Budget“. Grenzen: Tokens, Kosten und Fehlerklassen werden je Agent-ID gezählt; hat ein Run zwei Versionen derselben Agent-ID, teilen sich beide diese Summen. Verglichen wird nur das Run-Budget, nicht das Budget eines Suchzweigs. Eine Rangfolge oder Hervorhebung des besseren Eintrags gibt es nicht. Die Darstellung wurde nicht in einem Browser angesehen.
 
 Vergleich von Agenten oder Agentenprofilen nach Erfolg, Kosten und Fehlerklassen bei gleichem Budget.
 
-- [ ] Vergleiche mit ungleichem Budget werden als nicht vergleichbar markiert.
+- [x] Vergleiche mit ungleichem Budget werden als nicht vergleichbar markiert.

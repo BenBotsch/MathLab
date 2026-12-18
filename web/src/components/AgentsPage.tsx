@@ -6,7 +6,9 @@ import {
   queuedTasks,
   waitSeconds,
 } from "../agents";
+import { profileEntries } from "../agentComparison";
 import { useAllRuns } from "../allRuns";
+import { AgentComparison } from "./AgentComparison";
 
 /**
  * Agent Explorer page across runs (UI §2.1, §2.2; ARCH §14.1; F-18.07): the agent hierarchy of
@@ -28,6 +30,7 @@ export function AgentsPage({
             runId,
             rows: agentTree(foldAgents(events)),
             queue: queuedTasks(events),
+            profiles: profileEntries(runId, events),
           }))
         : [],
     [state],
@@ -36,6 +39,7 @@ export function AgentsPage({
   if (state.kind === "failed")
     return <p role="alert">Runs konnten nicht geladen werden.</p>;
   const at = now();
+  const profiles = runs.flatMap((r) => r.profiles);
   const queue = runs.flatMap((r) => r.queue);
   return (
     <section className="agents-page" aria-label="Agents">
@@ -82,6 +86,7 @@ export function AgentsPage({
           </table>
         )}
       </section>
+      <AgentComparison entries={profiles} />
       {runs.map(({ runId, rows }) => (
         <section key={runId} aria-label={`Agenten von ${runId}`}>
           <h3>{runId}</h3>
