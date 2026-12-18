@@ -38,7 +38,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.16 | Projekte in der Research Overview | `blocked` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
-| F-15.19 | Flächenebenen, Schatten und Radien | `ready` | P2 | M2 |
+| F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
@@ -272,15 +272,15 @@ Timeline-Zeilen, Agentenkarten und Statuskarten richten sich über Container Que
 
 ### F-15.19 Flächenebenen, Schatten und Radien
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.06
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil die Palette nur `background` und `surface` kennt, der Rand hart ist und der Radius `0.25rem` beträgt.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (575 passed). Umsetzung: `web/src/theme/tokens.ts` führt je Modus `surface-raised`, `surface-sunken`, `border-subtle` und eine Schattenfarbe ein, daraus `--shadow-1` und `--shadow-2`, dazu die Radiusskala `--radius-sm|md|lg`. Karten und Agentenkarte nutzen `surface-raised`, `shadow-1` und `radius-md`; Dialog und Kontextmenü des Beweisgraphen nutzen `surface-raised`, `shadow-2` und `radius-lg`. Belege: `web/src/theme/tokens.test.ts` prüft Text, Muted-Text und alle Statusrollen auf jeder der vier Flächen in beiden Modi gegen WCAG AA (die Fläche `surface-sunken` musste dafür von `#eceff3` auf `#f0f3f6` aufgehellt werden, weil Success und Discovery sonst unter 4,5:1 lagen), dass jedes neue Token definiert ist, dass `styles.css` weder literale Radien noch literale Schattenfarben enthält (ein `4px` und ein `6px` wurden ersetzt) und dass die bestehende Prüfung auf literale Schrift- und Abstandswerte weiter besteht. Grenzen: Ein eigenes Popover gibt es nicht; als Popover gilt das Kontextmenü. `surface-sunken` und `border-subtle` sind definiert und geprüft, aber noch keiner Komponente zugewiesen. Die Darstellung wurde nicht in einem Browser angesehen.
 
 Die Tokens erhalten `surface-raised`, `surface-sunken`, `border-subtle`, Schattenstufen und eine Radiusskala. Karten, Popover, Kontextmenü und Dialog nutzen sie.
 
-- [ ] Die neuen Tokens existieren in Hell- und Dunkelmodus, und der Kontrasttest prüft Text auf jeder Fläche gegen WCAG AA.
-- [ ] Der Token-Test weist weiterhin literale Werte in `styles.css` zurück.
+- [x] Die neuen Tokens existieren in Hell- und Dunkelmodus, und der Kontrasttest prüft Text auf jeder Fläche gegen WCAG AA.
+- [x] Der Token-Test weist weiterhin literale Werte in `styles.css` zurück.
 
 ### F-15.20 Getönte Statusflächen und Typografie
 

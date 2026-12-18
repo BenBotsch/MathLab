@@ -47,7 +47,15 @@ export interface Palette {
   background: string;
   /** Panels and badges. */
   surface: string;
+  /** Cards, popovers, menus and dialogs, lifted above the surface by a shadow. */
+  "surface-raised": string;
+  /** Wells and inset areas below the surface. */
+  "surface-sunken": string;
   border: string;
+  /** Dividers inside a panel; decorative, so not held to the 3:1 of `border`. */
+  "border-subtle": string;
+  /** Colour of the shadow stages (`--shadow-1`, `--shadow-2`). */
+  shadow: string;
   text: string;
   "text-muted": string;
   /** Foreground of each role: text, icon and border of status elements. */
@@ -58,7 +66,11 @@ export const PALETTES: Record<"light" | "dark", Palette> = {
   light: {
     background: "#ffffff",
     surface: "#f5f7fa",
+    "surface-raised": "#ffffff",
+    "surface-sunken": "#f0f3f6",
     border: "#7d8590",
+    "border-subtle": "#d0d7de",
+    shadow: "rgb(27 31 36 / 0.16)",
     text: "#1b1f24",
     "text-muted": "#4b5563",
     roles: {
@@ -74,7 +86,11 @@ export const PALETTES: Record<"light" | "dark", Palette> = {
   dark: {
     background: "#0d1117",
     surface: "#161b22",
+    "surface-raised": "#1c2128",
+    "surface-sunken": "#010409",
     border: "#6e7681",
+    "border-subtle": "#30363d",
+    shadow: "rgb(1 4 9 / 0.6)",
     text: "#e6edf3",
     "text-muted": "#9da7b3",
     roles: {
@@ -120,11 +136,23 @@ export const SIZES = {
   radius: "0.25rem",
 } as const;
 
+/** Radius scale: controls, cards and overlays (dialogs, menus). `SIZES.radius` equals `sm`. */
+export const RADII = {
+  sm: "0.25rem",
+  md: "0.375rem",
+  lg: "0.5rem",
+} as const;
+
 function paletteVars(palette: Palette): string {
   const lines = [
     `--color-background: ${palette.background};`,
     `--color-surface: ${palette.surface};`,
+    `--color-surface-raised: ${palette["surface-raised"]};`,
+    `--color-surface-sunken: ${palette["surface-sunken"]};`,
     `--color-border: ${palette.border};`,
+    `--color-border-subtle: ${palette["border-subtle"]};`,
+    `--shadow-1: 0 1px 2px ${palette.shadow};`,
+    `--shadow-2: 0 4px 12px ${palette.shadow};`,
     `--color-text: ${palette.text};`,
     `--color-text-muted: ${palette["text-muted"]};`,
     ...ROLES.map((role) => `--color-${role}: ${palette.roles[role]};`),
@@ -148,6 +176,7 @@ export function tokensToCss(): string {
     ...scaleVars("font-size", FONT_SIZES),
     ...scaleVars("space", SPACE),
     ...scaleVars("size", SIZES),
+    ...scaleVars("radius", RADII),
   ].join("\n");
   const light = paletteVars(PALETTES.light);
   const dark = paletteVars(PALETTES.dark);

@@ -424,9 +424,10 @@ th {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   border: var(--size-border) solid var(--color-border);
-  border-radius: var(--size-radius);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 
 /* In a narrow panel the cards form one column with label and value in a row. */
@@ -471,7 +472,7 @@ th {
   width: 200px;
   padding: var(--space-1) var(--space-2);
   border: var(--xy-node-border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--font-size-sm);
@@ -844,9 +845,10 @@ th {
   margin-top: var(--space-2);
   padding: var(--space-3);
   font-size: var(--font-size-sm);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   border: var(--size-border) solid var(--color-border);
-  border-radius: var(--size-radius);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 
 .agent-card h4 {
@@ -887,9 +889,10 @@ th {
   gap: var(--space-2);
   margin: var(--space-2) 0;
   padding: var(--space-3);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   border: var(--size-border) solid var(--color-danger);
-  border-radius: var(--size-radius);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 .confirm-dialog p {
@@ -1156,11 +1159,12 @@ th {
 
 .proof-graph-menu {
   z-index: 20;
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   padding: var(--space-2);
   max-width: 22rem;
+  box-shadow: var(--shadow-2);
 }
 
 .proof-graph-menu ul {

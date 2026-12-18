@@ -6,6 +6,7 @@ import {
   FONT_SIZES,
   FONTS,
   PALETTES,
+  RADII,
   ROLES,
   SIZES,
   SPACE,
@@ -32,6 +33,8 @@ describe.each(Object.entries(PALETTES))(
     const backgrounds = {
       background: palette.background,
       surface: palette.surface,
+      "surface-raised": palette["surface-raised"],
+      "surface-sunken": palette["surface-sunken"],
     };
 
     it.each(Object.entries(backgrounds))("text on %s", (_name, bg) => {
@@ -59,6 +62,15 @@ describe.each(Object.entries(PALETTES))(
   },
 );
 
+describe("surface levels", () => {
+  it.each(Object.entries(PALETTES))("%s mode orders the surfaces", (_m, p) => {
+    const lum = (hex: string) => contrastRatio(hex, "#000000");
+    expect(lum(p["surface-sunken"])).not.toBe(lum(p.surface));
+    expect(p["surface-raised"]).not.toBe(p.surface);
+    expect(p["border-subtle"]).not.toBe(p.border);
+  });
+});
+
 describe("tokensToCss", () => {
   const css = tokensToCss();
 
@@ -68,6 +80,12 @@ describe("tokensToCss", () => {
       ...Object.keys(FONT_SIZES).map((k) => `--font-size-${k}`),
       ...Object.keys(SPACE).map((k) => `--space-${k}`),
       ...Object.keys(SIZES).map((k) => `--size-${k}`),
+      ...Object.keys(RADII).map((k) => `--radius-${k}`),
+      "--color-surface-raised",
+      "--color-surface-sunken",
+      "--color-border-subtle",
+      "--shadow-1",
+      "--shadow-2",
       ...ROLES.map((r) => `--color-${r}`),
     ];
     for (const name of names) expect(css).toContain(`${name}:`);
@@ -109,6 +127,22 @@ describe("fonts, font sizes and spacing come only from tokens", () => {
     expect(offending).toEqual([]);
     // No inline style objects that could bypass the tokens.
     expect(text).not.toMatch(/style=\{\{/);
+  });
+});
+
+describe("radius and shadow come only from tokens", () => {
+  const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+  it("uses no literal border radius", () => {
+    const literal = [...css.matchAll(/border-radius\s*:\s*([^;}]+)/g)]
+      .map((m) => (m[1] ?? "").trim())
+      .filter((v) => !/^(var\(--[\w-]+\)|0|50%|inherit)$/.test(v));
+    expect(literal).toEqual([]);
+  });
+  it("uses no literal box shadow colour", () => {
+    const literal = [...css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)]
+      .map((m) => (m[1] ?? "").trim())
+      .filter((v) => /#[0-9a-f]{3,8}|rgba?\(/i.test(v));
+    expect(literal).toEqual([]);
   });
 });
 
