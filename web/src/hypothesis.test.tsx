@@ -118,3 +118,131 @@ describe("HypothesisInspectorView", () => {
     expect(screen.getByText("Keine Hypothesen in diesem Run.")).toBeDefined();
   });
 });
+
+function formalizedEvents(): EventEnvelope[] {
+  seq = 0;
+  return [
+    ev("hypothesis.created", { hypothesis_id: "h1", statement: "n^2 >= n" }),
+    ev("hypothesis.formalized", {
+      hypothesis_id: "h1",
+      formal_statement_id: "f1",
+      lean_code: "theorem c : forall n : Nat, n <= n * n",
+      domains: [{ symbol: "n", domain: "integer" }],
+      preconditions: ["n >= 1"],
+      related_theorems: [
+        {
+          name: "Nat.le_mul_self",
+          relation: "IMPLIES",
+          reference: {
+            library: "Mathlib",
+            library_version: "v4.12",
+            name: "Nat.le_mul_self",
+          },
+        },
+        { name: "Eigenes Lemma", relation: "RELATED" },
+      ],
+    }),
+    ev("counterexample.found", {
+      counterexample_id: "c1",
+      formal_statement_id: "f1",
+      description: "n = 0",
+    }),
+    ev("counterexample.found", {
+      counterexample_id: "c2",
+      formal_statement_id: "other",
+      description: "gehört zu einer anderen Aussage",
+    }),
+    ev("counterexample.checked", {
+      counterexample_id: "c1",
+      verification_status: "VERIFIED",
+      verification_result_id: "v1",
+    }),
+  ];
+}
+
+describe("formalized hypotheses (F-17.14)", () => {
+  it("links the formal statement, domains and related theorems", () => {
+    const [h] = hypothesesOf(formalizedEvents());
+    expect(h?.formal).toEqual({
+      statementId: "f1",
+      leanCode: "theorem c : forall n : Nat, n <= n * n",
+      domains: ["n: integer"],
+      preconditions: ["n >= 1"],
+    });
+    expect(h?.theorems).toEqual([
+      {
+        name: "Nat.le_mul_self",
+        relation: "IMPLIES",
+        library: "Mathlib@v4.12",
+      },
+      { name: "Eigenes Lemma", relation: "RELATED", library: null },
+    ]);
+    // The statement is recorded, the proof is still open.
+    expect(h?.obligations).toEqual(["Formaler Beweis mit Prüfnachweis"]);
+  });
+
+  it("shows a counterexample of the formal statement at its hypothesis only", () => {
+    const [h] = hypothesesOf(formalizedEvents());
+    expect(h?.counterexamples).toEqual([
+      { id: "c1", description: "n = 0", check: "VERIFIED" },
+    ]);
+  });
+
+  it("renders formal statement, counterexample and theorems", () => {
+    render(<HypothesisInspectorView events={formalizedEvents()} />);
+    const card = screen.getByLabelText("Hypothese n^2 >= n");
+    expect(card.textContent).toContain("theorem c : forall n : Nat");
+    expect(card.textContent).toContain("n: integer; n >= 1");
+    const cx = within(card).getByRole("list", { name: "Gegenbeispiele" });
+    expect(cx.textContent).toContain("n = 0: exakt geprüft");
+    expect(cx.textContent).not.toContain("anderen Aussage");
+    expect(
+      within(card).getByRole("list", { name: "Verwandte Theoreme" })
+        .textContent,
+    ).toContain("Nat.le_mul_self (folgt aus der Hypothese, Mathlib@v4.12)");
+    expect(card.textContent).not.toContain("nicht erfasst");
+    expect(card.textContent).toContain(
+      "Formaler Beweis mit Prüfnachweis: offen",
+    );
+  });
+
+  it("keeps an unchecked counterexample marked as unchecked", () => {
+    const list = formalizedEvents().filter(
+      (e) => e.type !== "counterexample.checked",
+    );
+    const [h] = hypothesesOf(list);
+    expect(h?.counterexamples[0]?.check).toBeNull();
+  });
+
+  it("closes the proof duty only through a recorded checker result", () => {
+    const base = formalizedEvents();
+    const level = (extra: Record<string, unknown>) =>
+      ev("hypothesis.level.changed", {
+        hypothesis_id: "h1",
+        from_level: "NUMERICALLY_SUPPORTED",
+        to_level: "FORMALLY_VERIFIED",
+        reason: "r",
+        ...extra,
+      });
+    expect(hypothesesOf([...base, level({})])[0]?.obligations).toEqual([
+      "Formaler Beweis mit Prüfnachweis",
+    ]);
+    expect(
+      hypothesesOf([...base, level({ verification_result_id: "v9" })])[0]
+        ?.obligations,
+    ).toEqual([]);
+  });
+
+  it("shows no counterexamples or theorems without a formalisation", () => {
+    seq = 0;
+    const [h] = hypothesesOf([
+      ev("hypothesis.created", { hypothesis_id: "h1", statement: "A" }),
+      ev("counterexample.found", {
+        counterexample_id: "c1",
+        formal_statement_id: "h1",
+      }),
+    ]);
+    expect(h?.formal).toBeNull();
+    expect(h?.counterexamples).toEqual([]);
+  });
+});

@@ -52,7 +52,13 @@ from pydantic import AwareDatetime
 from mathlab.core.contracts import RequestContext, SimulationEngine, VerifyRequest
 from mathlab.core.entities import Evidence, SimulationRun
 from mathlab.core.epistemic import NUMERICAL, Justification, transition
-from mathlab.core.event_types import HypothesisCreated, HypothesisLevelChanged, Payload
+from mathlab.core.event_types import (
+    HypothesisCreated,
+    HypothesisFormalized,
+    HypothesisLevelChanged,
+    Payload,
+    SymbolicAssumption,
+)
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.run import OperatingMode
 from mathlab.core.status import VerificationStatus
@@ -220,6 +226,20 @@ class _Research:
                         "hypotheses": list(c.hypotheses),
                         "claim": c.claim,
                     },
+                ),
+            )
+            target = conjecture_target(c, problem_id=self.problem_id, created_at=self.created_at)
+            self.emit(
+                "hypothesis.formalized",
+                HypothesisFormalized(
+                    hypothesis_id=c.statement_id,
+                    formal_statement_id=target.formal_statement_id,
+                    lean_code=target.lean_code,
+                    domains=tuple(
+                        SymbolicAssumption(symbol=name, domain=domain)
+                        for name, domain in c.variables.items()
+                    ),
+                    preconditions=c.hypotheses,
                 ),
             )
         self.note = "formulated"

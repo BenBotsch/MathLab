@@ -31,7 +31,12 @@ from mathlab.core.contracts import (
     SimulationResponse,
     VerifyRequest,
 )
-from mathlab.core.event_types import EVENT_PAYLOADS, HypothesisLevelChanged, Payload
+from mathlab.core.event_types import (
+    EVENT_PAYLOADS,
+    HypothesisFormalized,
+    HypothesisLevelChanged,
+    Payload,
+)
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.run import OperatingMode
 from mathlab.core.target import ConfirmedStatement
@@ -148,6 +153,7 @@ def test_true_conjecture_is_supported_and_then_formally_verified(run: Run) -> No
     assert outcome.level is L.FORMALLY_VERIFIED
     assert run.types() == [
         "hypothesis.created",
+        "hypothesis.formalized",
         "simulation.run.completed",
         "hypothesis.level.changed",
         "lemma.verified",
@@ -186,6 +192,7 @@ def test_false_conjecture_is_refuted_by_a_checked_counterexample(run: Run) -> No
     assert outcome.trail == (L.CONJECTURED, L.REFUTED)
     assert run.types() == [
         "hypothesis.created",
+        "hypothesis.formalized",
         "simulation.run.completed",
         "counterexample.found",
         "counterexample.checked",
@@ -255,7 +262,11 @@ def test_tests_that_satisfy_no_hypothesis_prove_nothing(run: Run) -> None:
     assert outcome.trail == (L.CONJECTURED,)
     assert outcome.evidence is None and run.checkers == []
     assert "say nothing" in outcome.note
-    assert run.types() == ["hypothesis.created", "simulation.run.completed"]
+    assert run.types() == [
+        "hypothesis.created",
+        "hypothesis.formalized",
+        "simulation.run.completed",
+    ]
 
 
 # --- modes --------------------------------------------------------------------------------------
@@ -321,6 +332,23 @@ def test_hypothesis_is_announced_as_conjectured_with_its_mode(run: Run) -> None:
     assert created.findings["mode"] == "MATHEMATICAL_EXPLORATION"  # type: ignore[attr-defined]
 
 
+def test_hypothesis_is_linked_to_its_formal_statement(run: Run) -> None:
+    statement = conjecture(*TRUE_SQUARE)
+    run.go(statement)
+    target = conjecture_target(statement, problem_id=uuid4(), created_at=NOW)
+    formalized = next(p for t, p in run.events if t == "hypothesis.formalized")
+    assert isinstance(formalized, HypothesisFormalized)
+    assert formalized.hypothesis_id == formalized.formal_statement_id == statement.statement_id
+    assert formalized.lean_code == target.lean_code
+    assert [(d.symbol, d.domain) for d in formalized.domains] == [("x", "real")]
+    assert formalized.preconditions == statement.hypotheses
+
+
+def test_announce_false_writes_no_formalization(run: Run) -> None:
+    run.go(conjecture(*TRUE_SQUARE), announce=False)
+    assert "hypothesis.formalized" not in run.types()
+
+
 def test_every_event_belongs_to_the_catalogue(run: Run) -> None:
     run.go(conjecture(*FALSE_SQUARE), smt=FakeSmt({"x": "1/2"}), numeric=FakeNumeric())
     run.go(conjecture(*TRUE_SQUARE))
@@ -333,6 +361,7 @@ def test_unreachable_checker_keeps_the_events_written_so_far(run: Run) -> None:
         run.go(conjecture(*TRUE_SQUARE), accepts=lambda _: True, down=True)
     assert run.types() == [
         "hypothesis.created",
+        "hypothesis.formalized",
         "simulation.run.completed",
         "hypothesis.level.changed",
     ]

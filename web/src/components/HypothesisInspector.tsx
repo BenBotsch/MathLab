@@ -1,5 +1,10 @@
 import type { EventEnvelope } from "../api";
-import { hypothesesOf, LEVEL_LABEL, type HypothesisInfo } from "../hypothesis";
+import {
+  hypothesesOf,
+  LEVEL_LABEL,
+  RELATION_LABEL,
+  type HypothesisInfo,
+} from "../hypothesis";
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 
@@ -26,11 +31,16 @@ export function HypothesisCard({
         </div>
         <div>
           <dt>Formale Version</dt>
-          <dd>{NOT_RECORDED}</dd>
+          <dd>{h.formal ? <code>{h.formal.leanCode}</code> : NOT_RECORDED}</dd>
         </div>
         <div>
           <dt>Definitionsbereiche und Voraussetzungen</dt>
-          <dd>{NOT_RECORDED}</dd>
+          <dd>
+            {h.formal
+              ? [...h.formal.domains, ...h.formal.preconditions].join("; ") ||
+                "keine"
+              : NOT_RECORDED}
+          </dd>
         </div>
       </dl>
       <section className="hypothesis-evidence" aria-label="Empirische Evidenz">
@@ -59,7 +69,24 @@ export function HypothesisCard({
             ))}
           </dl>
         )}
-        <p>Gefundene Gegenbeispiele: {NOT_RECORDED}</p>
+        {h.formal === null ? (
+          <p>Gefundene Gegenbeispiele: {NOT_RECORDED}</p>
+        ) : h.counterexamples.length === 0 ? (
+          <p>Gefundene Gegenbeispiele: keine</p>
+        ) : (
+          <ul aria-label="Gegenbeispiele">
+            {h.counterexamples.map((c) => (
+              <li key={c.id}>
+                {c.description || c.id}:{" "}
+                {c.check === "VERIFIED"
+                  ? "exakt geprüft"
+                  : c.check === "REJECTED"
+                    ? "Prüfung abgelehnt"
+                    : "ungeprüft"}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section
         className="hypothesis-obligations"
@@ -71,7 +98,20 @@ export function HypothesisCard({
             <li key={o}>{o}: offen</li>
           ))}
         </ul>
-        <p>Verwandte bekannte Theoreme: {NOT_RECORDED}</p>
+        {h.formal === null ? (
+          <p>Verwandte bekannte Theoreme: {NOT_RECORDED}</p>
+        ) : h.theorems.length === 0 ? (
+          <p>Verwandte bekannte Theoreme: keine</p>
+        ) : (
+          <ul aria-label="Verwandte Theoreme">
+            {h.theorems.map((t) => (
+              <li key={`${t.relation}:${t.name}`}>
+                {t.name} ({RELATION_LABEL[t.relation] ?? t.relation}
+                {t.library ? `, ${t.library}` : ""})
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </details>
   );

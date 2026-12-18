@@ -303,6 +303,11 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     "lemma.discovered": {"lemma_id": U + "08", "name": "aux"},
     "lemma.verified": {"lemma_id": U + "08", "verification_result_id": U + "07"},
     "hypothesis.created": {"hypothesis_id": U + "09", "statement": "n^2 is a sum of odds"},
+    "hypothesis.formalized": {
+        "hypothesis_id": U + "09",
+        "formal_statement_id": U + "02",
+        "lean_code": "theorem t : True",
+    },
     "hypothesis.level.changed": {
         "hypothesis_id": U + "09",
         "from_level": "NUMERICALLY_SUPPORTED",
@@ -496,6 +501,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 
 
 EXTENSIONS = [
+    "hypothesis.formalized",  # F-17.14, formal statement, domains and theorems of a hypothesis
     "hypothesis.level.changed",  # F-25.07, path of a conjecture through the epistemic levels
     "run.postprocessed",  # F-09.06, Workflow D after every run
     "report.created",  # F-13.04, versions of the proof report

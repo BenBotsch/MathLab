@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "LibraryReference": {
+      "additionalProperties": false,
+      "description": "Exact reference to a theorem in a versioned library (ARCH §21: no hallucinated lemmas).",
+      "properties": {
+        "library": {
+          "description": "e.g. Mathlib",
+          "minLength": 1,
+          "title": "Library",
+          "type": "string"
+        },
+        "library_version": {
+          "description": "commit or release tag",
+          "minLength": 1,
+          "title": "Library Version",
+          "type": "string"
+        },
+        "name": {
+          "description": "fully qualified name, e.g. Nat.add_comm",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "library",
+        "library_version",
+        "name"
+      ],
+      "title": "LibraryReference",
+      "type": "object"
+    },
+    "RelatedTheorem": {
+      "additionalProperties": false,
+      "description": "A known theorem that relates to a hypothesis, with the kind of relation.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LibraryReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "relation": {
+          "enum": [
+            "IMPLIES",
+            "IMPLIED_BY",
+            "SPECIAL_CASE",
+            "GENERALIZATION",
+            "RELATED"
+          ],
+          "title": "Relation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "relation"
+      ],
+      "title": "RelatedTheorem",
+      "type": "object"
+    },
+    "SymbolicAssumption": {
+      "additionalProperties": false,
+      "description": "Type, domain or precondition of one variable, e.g. ``n`` in ``integer, n >= 1``.",
+      "properties": {
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "domain": {
+          "minLength": 1,
+          "title": "Domain",
+          "type": "string"
+        },
+        "symbol": {
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "domain"
+      ],
+      "title": "SymbolicAssumption",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A hypothesis was linked to its formal statement, domains and related theorems (F-17.14).\n\nThe event records the Lean text of the formal statement and what the hypothesis assumes; it\ndoes not claim the formalisation is faithful and never raises the epistemic level. The proof\nstays open until ``hypothesis.level.changed`` records ``FORMALLY_VERIFIED`` with a checker\nresult. Counterexamples belong to the hypothesis through ``formal_statement_id`` of\n``counterexample.found``.",
+  "properties": {
+    "domains": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SymbolicAssumption"
+      },
+      "title": "Domains",
+      "type": "array"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "hypothesis_id": {
+      "format": "uuid",
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "lean_code": {
+      "minLength": 1,
+      "title": "Lean Code",
+      "type": "string"
+    },
+    "preconditions": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Preconditions",
+      "type": "array"
+    },
+    "related_theorems": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RelatedTheorem"
+      },
+      "title": "Related Theorems",
+      "type": "array"
+    }
+  },
+  "required": [
+    "hypothesis_id",
+    "formal_statement_id",
+    "lean_code"
+  ],
+  "title": "HypothesisFormalized",
+  "type": "object",
+  "x-schema-version": 1
+}

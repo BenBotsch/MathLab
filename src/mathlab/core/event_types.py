@@ -775,6 +775,34 @@ class SymbolicAssumption(Payload):
     condition: str | None = None
 
 
+class RelatedTheorem(Payload):
+    """A known theorem that relates to a hypothesis, with the kind of relation."""
+
+    name: str = Field(min_length=1)
+    relation: Literal["IMPLIES", "IMPLIED_BY", "SPECIAL_CASE", "GENERALIZATION", "RELATED"]
+    reference: LibraryReference | None = None
+    """Exact library reference; ``None`` when the theorem is not from a versioned library."""
+
+
+class HypothesisFormalized(Payload):
+    """A hypothesis was linked to its formal statement, domains and related theorems (F-17.14).
+
+    The event records the Lean text of the formal statement and what the hypothesis assumes; it
+    does not claim the formalisation is faithful and never raises the epistemic level. The proof
+    stays open until ``hypothesis.level.changed`` records ``FORMALLY_VERIFIED`` with a checker
+    result. Counterexamples belong to the hypothesis through ``formal_statement_id`` of
+    ``counterexample.found``.
+    """
+
+    hypothesis_id: UUID
+    formal_statement_id: UUID
+    lean_code: str = Field(min_length=1)
+    domains: tuple[SymbolicAssumption, ...] = ()
+    """Type or domain of each variable of the statement."""
+    preconditions: tuple[str, ...] = ()
+    related_theorems: tuple[RelatedTheorem, ...] = ()
+
+
 class SymbolicStep(Payload):
     """One intermediate result of a symbolic pipeline.
 
@@ -1490,6 +1518,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "lemma.discovered": LemmaDiscovered,
     "lemma.verified": LemmaVerified,
     "hypothesis.created": HypothesisCreated,
+    "hypothesis.formalized": HypothesisFormalized,
     "hypothesis.level.changed": HypothesisLevelChanged,
     "counterexample.found": CounterexampleFound,
     "counterexample.checked": CounterexampleChecked,

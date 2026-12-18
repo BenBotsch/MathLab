@@ -33,7 +33,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
-| F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `ready` | P1 | M2 |
+| F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `done` | P1 | M2 |
 
 ## Features
 
@@ -187,12 +187,12 @@ Die Toolrechte einer Agentenausführung (`ToolGrant` aus `mathlab.permissions`) 
 
 ### F-17.14 Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-17.08
 - Quelle: UI §7.2. Angelegt am 2026-12-08 bei der Arbeit an F-17.08, weil `hypothesis.created` weder eine formale Aussage noch Definitionsbereiche, Gegenbeispiele oder verwandte Theoreme nennt.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neues Ereignis `hypothesis.formalized` (`HypothesisFormalized`, `RelatedTheorem` in `src/mathlab/core/event_types.py`, Schema `schemas/events/hypothesis.formalized.schema.json`, Referenz neu erzeugt): `hypothesis_id`, `formal_statement_id`, `lean_code`, `domains` (Variablen mit Bereich), `preconditions` und `related_theorems` mit Relation und optionaler Bibliotheksreferenz. Das Ereignis hebt die Erkenntnisstufe nie an und behauptet keine Treue der Formalisierung. `conjecture_research.py::formulate` schreibt es nach `hypothesis.created` aus `conjecture_target` (nicht bei `announce=False`). `web/src/hypothesis.ts::hypothesesOf` liest formale Aussage, Bereiche und Theoreme aus `hypothesis.formalized`. Gegenbeispiele gehören über `formal_statement_id` von `counterexample.found` zur Hypothese, ihr Prüfstand stammt aus `counterexample.checked`, sonst „ungeprüft“. Die offene Pflicht „Formaler Beweis mit Prüfnachweis“ entfällt nur bei `hypothesis.level.changed` auf `FORMALLY_VERIFIED` mit `verification_result_id`; „Formalisierung als Lean-Aussage“ entfällt mit dem Ereignis. Ohne Ereignis bleibt „nicht erfasst“. Tests: `tests/test_conjecture_research.py` (Ereignisfolge, Verknüpfung mit dem Lean-Ziel, `announce=False`), `tests/core/test_event_types.py` (Katalog, Beispiel), `web/src/hypothesis.test.tsx` (6 neue Tests: Verknüpfung, Zuordnung nur zur eigenen Aussage, Darstellung, ungeprüftes Gegenbeispiel, Beweispflicht nur mit Prüfergebnis, Hypothese ohne Formalisierung). Grenzen: Verwandte Theoreme schreibt noch kein Agent, die Anzeige kennt nur das Ereignis; nicht geprüft: Darstellung in einem echten Browser. Prüfungen 2026-12-18: ruff format und check sauber, mypy ohne Befund, Import-Linter 7 Verträge eingehalten, pytest 2756 passed und 195 skipped (Lean-, Sympy-Image und Datenbank nicht gesetzt); prettier, tsc, eslint, check-pins und api:check ohne Befund, vitest 558 passed, vite build erfolgreich.
 
 Ein Ereignis verknüpft eine Hypothese mit ihrer formalen Aussage, ihren Definitionsbereichen und Voraussetzungen, gefundenen Gegenbeispielen und verwandten Theoremen. Der Hypothesen-Inspector zeigt diese Angaben statt „nicht erfasst“.
 
-- [ ] Eine formalisierte Hypothese zeigt ihre formale Aussage und deren offene Beweispflichten aus Ereignissen.
-- [ ] Ein Gegenbeispiel zur formalen Aussage einer Hypothese erscheint bei dieser Hypothese.
+- [x] Eine formalisierte Hypothese zeigt ihre formale Aussage und deren offene Beweispflichten aus Ereignissen.
+- [x] Ein Gegenbeispiel zur formalen Aussage einer Hypothese erscheint bei dieser Hypothese.
