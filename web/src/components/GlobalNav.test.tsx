@@ -47,13 +47,15 @@ describe("global navigation", () => {
 
   it("marks unimplemented pages in the navigation and in the workspace", () => {
     render(<App fetchFn={noRuns} />);
-    const methods = screen.getByRole("button", { name: "Methods (geplant)" });
-    fireEvent.click(methods);
-    expect(methods.getAttribute("aria-current")).toBe("page");
+    const workflows = screen.getByRole("button", {
+      name: "Workflows (geplant)",
+    });
+    fireEvent.click(workflows);
+    expect(workflows.getAttribute("aria-current")).toBe("page");
     expect(
       screen.getByText("Diese Ansicht ist noch nicht umgesetzt."),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Methods" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Workflows" })).toBeTruthy();
   });
 
   it("keeps the navigation unchanged when the page changes", () => {

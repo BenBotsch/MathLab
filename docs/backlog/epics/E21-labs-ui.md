@@ -30,12 +30,13 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
-| F-21.11 | Seiten Theorems & Lemmas und Methods | `ready` | P1 | M3 |
+| F-21.11 | Seiten Theorems & Lemmas und Methods | `review` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 | F-21.13 | Live-Visualisierung laufender Analysen | `ready` | P1 | M3 |
 | F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `todo` | P1 | M3 |
 | F-21.15 | Mögliche Premises im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `todo` | P1 | M3 |
+| F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `todo` | P1 | M3 |
 
 ## Features
 
@@ -154,14 +155,14 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 
 ### F-21.11 Seiten Theorems & Lemmas und Methods
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `review` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-06.05, F-15.02
 - Quelle: UI §2.2 (Knowledge)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/knowledgeLists.ts` und `components/KnowledgeLists.tsx` (Seiten `theorems` und `methods`, durchsuchbare Tabellen aus `GET /knowledge-graph` mit Verifikationsstatus, Vertrauensebene, Quarantäne und Quelle); `web/src/knowledgeLists.test.tsx` (5 Tests). Die Navigationstests nutzen nun Workflows als geplante Seite, weil Methods umgesetzt ist. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 616 bestanden. Nicht in einem Browser geprüft. Die Erfahrungsstatistik je Methode fehlt, weil die API sie nicht liefert (F-21.17), deshalb `review` statt `done`.
 
 Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz sowie der Beweismethoden mit Erfahrungsstatistik.
 
-- [ ] Jedes Lemma zeigt Verifikationsstatus und Quelle.
+- [x] Jedes Lemma zeigt Verifikationsstatus und Quelle.
 
 ### F-21.12 Web-Vertrag des Wissensobjekts nachziehen
 
@@ -221,3 +222,14 @@ Die Ansicht zeigt die verwendeten Theoreme eines Objekts. Mögliche Premises, al
 Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und verifiziert sind (F-10.09), aber die Antwort des Wissensgraphen ordnet Lemmata keinen Problemen zu. Die Ansicht zeigt zu einem Lemma die anderen Probleme, in deren verifizierten Beweisen es vorkommt.
 
 - [ ] Zu einem Lemma erscheinen die Probleme, die es in einem verifizierten Beweis nutzen, und eine Nutzung ohne Verifikation zählt nicht.
+
+### F-21.17 Erfahrungsstatistik je Methode über die API und in der Methods-Seite
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.11, F-06.05, F-14.01
+- Quelle: UI §2.2 (Knowledge); Befund aus F-21.11
+- Bearbeiter: offen · Nachweise: offen
+
+`MethodExperience` (F-06.05) berechnet die Statistik je Methode aus Ereignissen, aber kein API-Endpunkt liefert sie. Die Methods-Seite listet die Methoden und weist darauf hin. Ein Endpunkt liefert die Felder aus ARCH §5.2 je Methode und optional je Problemklasse, die Seite zeigt sie an.
+
+- [ ] Die API liefert je Methode die Erfahrungsstatistik, die Methods-Seite zeigt sie, und ein Test belegt beides.

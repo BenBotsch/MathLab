@@ -156,7 +156,9 @@ describe("App", () => {
       name: "Run a1 vergleichen",
     });
     fireEvent.click(box);
-    fireEvent.click(screen.getByRole("button", { name: "Methods (geplant)" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Workflows (geplant)" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Active Runs" }));
     // The list comes from the store at once, before the reload answers.
     expect(screen.queryByText("Lade Runs …")).toBeNull();
@@ -179,7 +181,9 @@ describe("App", () => {
     const inspector = screen.getByRole("region", { name: "Detail Inspector" });
     await waitFor(() => expect(inspector.textContent).toContain("Knoten Q"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Methods (geplant)" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Workflows (geplant)" }),
+    );
     expect(screen.queryByText("Nebensatz")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Active Runs" }));
 

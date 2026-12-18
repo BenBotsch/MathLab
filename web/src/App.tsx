@@ -8,6 +8,7 @@ import { ExperimentLaboratory } from "./components/ExperimentLaboratory";
 import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
+import { KnowledgeLists } from "./components/KnowledgeLists";
 import { MetricsDashboard } from "./components/MetricsDashboard";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
@@ -101,6 +102,8 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
             <SystemConfiguration fetchFn={fetchFn} />
           ) : page === "proof-explorer" ? (
             <ProofExplorer fetchFn={fetchFn} />
+          ) : page === "theorems" || page === "methods" ? (
+            <KnowledgeLists kind={page} fetchFn={fetchFn} />
           ) : page === "knowledge-graph" ? (
             <KnowledgeGraph
               fetchFn={fetchFn}
