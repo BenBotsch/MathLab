@@ -89,6 +89,7 @@ _AGENT_EVENTS = frozenset(
         "simulation.run.completed",
         "simulation.sample.received",
         "strategy.selected",
+        "visualization.published",
     }
 )
 
@@ -124,7 +125,9 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
     ),
     AgentRole.SYMBOLIC: RolePermissions(
         AgentRole.SYMBOLIC,
-        frozenset({"symbolic.calculation.completed", "counterexample.found"}),
+        frozenset(
+            {"symbolic.calculation.completed", "counterexample.found", "visualization.published"}
+        ),
         (ToolGrant(Tool.SYMBOLIC_COMPUTE), ToolGrant(Tool.SMT_SOLVE)),
     ),
     AgentRole.EXPERIMENTAL: RolePermissions(
@@ -135,6 +138,7 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
                 "simulation.sample.received",
                 "hypothesis.created",
                 "counterexample.found",
+                "visualization.published",
             }
         ),
         (ToolGrant(Tool.SIMULATION_RUN),),
@@ -147,7 +151,12 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
     AgentRole.COUNTEREXAMPLE_GENERATOR: RolePermissions(
         AgentRole.COUNTEREXAMPLE_GENERATOR,
         frozenset(
-            {"counterexample.found", "simulation.run.completed", "simulation.sample.received"}
+            {
+                "counterexample.found",
+                "simulation.run.completed",
+                "simulation.sample.received",
+                "visualization.published",
+            }
         ),
         (ToolGrant(Tool.SMT_SOLVE), ToolGrant(Tool.SIMULATION_RUN)),
     ),

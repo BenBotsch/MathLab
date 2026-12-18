@@ -404,3 +404,56 @@ def test_experimental_agent_with_real_engine() -> None:
     )
     assert sink.of("counterexample.found")
     assert sink.of("hypothesis.created") == []
+
+
+class LatexCas(FakeCas):
+    async def compute(self, request: SymbolicRequest, ctx: RequestContext) -> SymbolicResponse:
+        return SymbolicResponse(
+            result="x**2 + 2*x + 1", expression_latex="(x+1)^2", result_latex="x^{2}+2x+1"
+        )
+
+
+def test_calculation_with_latex_publishes_an_equation() -> None:
+    sink = execute(symbolic(LatexCas()), **calculation())
+    [viz] = sink.of("visualization.published")
+    [calc] = sink.of("symbolic.calculation.completed")
+    assert viz["kind"] == "equation"
+    assert viz["equation"] == "(x+1)^2 = x^{2}+2x+1"
+    assert viz["epistemic_level"] == "SYMBOLICALLY_DERIVED"
+    assert viz["visualization_id"] != calc["evidence_id"]
+    types = sink.types()
+    assert types.index("symbolic.calculation.completed") < types.index("visualization.published")
+
+
+def test_calculation_without_latex_publishes_nothing() -> None:
+    sink = execute(symbolic(), **calculation())
+    assert sink.of("visualization.published") == []
+
+
+def test_unviolated_samples_are_published_as_a_numerical_plot() -> None:
+    summary = {"samples": rows(0.7, 0.5), "count": 100, "violations": 0, "counterexamples": []}
+    sink = execute(experimental(summary), kind="simulation", problem_id=PROBLEM, spec=SAMPLE)
+    [viz] = sink.of("visualization.published")
+    assert viz["kind"] == "plot"
+    assert viz["epistemic_level"] == "NUMERICALLY_SUPPORTED"
+    assert viz["series"][0]["points"] == [[0.5, 0.5], [0.7, 0.7]]
+    assert "not a proof" in viz["explanation"]
+
+
+def test_samples_of_a_violated_claim_stay_unresolved() -> None:
+    bad = {"index": 42, "point": {"x": 0.1}, "value": -1.0}
+    summary = {"samples": rows(0.5), "count": 100, "violations": 1, "counterexamples": [bad]}
+    sink = execute(experimental(summary), kind="simulation", problem_id=PROBLEM, spec=SAMPLE)
+    [viz] = sink.of("visualization.published")
+    assert viz["epistemic_level"] == "UNRESOLVED"
+
+
+def test_samples_without_a_single_variable_publish_no_plot() -> None:
+    two = [{"index": 0, "point": {"x": 1.0, "y": 2.0}, "value": 3.0}]
+    sink = execute(
+        experimental({"samples": two, "count": 1}),
+        kind="simulation",
+        problem_id=PROBLEM,
+        spec=SAMPLE,
+    )
+    assert sink.of("visualization.published") == []

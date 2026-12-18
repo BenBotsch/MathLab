@@ -276,6 +276,7 @@ def test_the_role_cannot_verify_check_or_propose() -> None:
         "counterexample.found",
         "simulation.run.completed",
         "simulation.sample.received",
+        "visualization.published",
     }
     assert {g.tool for g in rights.tools} == {Tool.SMT_SOLVE, Tool.SIMULATION_RUN}
     assert not rights.events & (VERIFICATION_WRITES | {"counterexample.checked"})

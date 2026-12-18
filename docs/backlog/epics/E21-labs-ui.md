@@ -38,7 +38,8 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `todo` | P1 | M3 |
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `todo` | P1 | M3 |
-| F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `todo` | P1 | M3 |
+| F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
+| F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `todo` | P1 | M3 |
 
 ## Features
 
@@ -182,7 +183,7 @@ Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die F
 - Status: `review` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.03, F-21.04
 - Quelle: UI §11; Benutzerwunsch vom 2026-12-09
-- Bearbeiter: Claude · Nachweise: Neuer Event-Typ `visualization.published` (`VisualizationPublished`, `PlotSeries`, `DiagramNode`, `DiagramEdge` in `src/mathlab/core/event_types.py`) mit Schema und Referenz; er lehnt `PARTIALLY_PROVEN` und `FORMALLY_VERIFIED` ab und verlangt je Art genau ihren Inhalt (`tests/core/test_event_types.py`, 13 neue Fälle). Web: `visualization.ts`, `LiveVisualization.tsx`, `VisualizationPlot.tsx` (eigenes SVG, Punkte per Maus und Tastatur), `VisualizationDiagram.tsx`, Einbindung in die Run-Ansicht; `visualization.test.tsx` (15 Tests). Echter Browser (Edge über playwright-core im Scratch, Stub-Backend mit SSE, danach gelöscht): Gleichung, Plot und Diagramm erscheinen ohne Neuladen, KaTeX, Hover und Fokus, ungültige Daten und ungültiges LaTeX als Fehler, Hell und Dunkel, keine Überläufe bei 1400, 900, 600 und 400 px, Tab zwischen Punkten, keine Konsolenfehler außer den 404 des Stubs. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 635 bestanden; Python: `pytest` 2781 bestanden, `ruff`, `mypy` sauber. Kriterium 4 (FigureKit) ist ausgegliedert (F-21.18), deshalb `review`. Kein Agent veröffentlicht die Events bisher (F-21.19).
+- Bearbeiter: Claude · Nachweise: Neuer Event-Typ `visualization.published` (`VisualizationPublished`, `PlotSeries`, `DiagramNode`, `DiagramEdge` in `src/mathlab/core/event_types.py`) mit Schema und Referenz; er lehnt `PARTIALLY_PROVEN` und `FORMALLY_VERIFIED` ab und verlangt je Art genau ihren Inhalt (`tests/core/test_event_types.py`, 13 neue Fälle). Web: `visualization.ts`, `LiveVisualization.tsx`, `VisualizationPlot.tsx` (eigenes SVG, Punkte per Maus und Tastatur), `VisualizationDiagram.tsx`, Einbindung in die Run-Ansicht; `visualization.test.tsx` (15 Tests). Echter Browser (Edge über playwright-core im Scratch, Stub-Backend mit SSE, danach gelöscht): Gleichung, Plot und Diagramm erscheinen ohne Neuladen, KaTeX, Hover und Fokus, ungültige Daten und ungültiges LaTeX als Fehler, Hell und Dunkel, keine Überläufe bei 1400, 900, 600 und 400 px, Tab zwischen Punkten, keine Konsolenfehler außer den 404 des Stubs. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 635 bestanden; Python: `pytest` 2781 bestanden, `ruff`, `mypy` sauber. Kriterium 4 (FigureKit) ist ausgegliedert (F-21.18), deshalb `review`. Die symbolische und die numerische Pipeline veröffentlichen die Events seit F-21.19.
 
 Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktuellen Stand fortlaufend mit Erklärtext, Gleichungen und Diagrammen. Die Agenten liefern strukturierte Visualisierungs-Events (Gleichung, Plotdaten, Diagrammknoten) statt fertiger Bilder. Vorgesehene Bausteine: KaTeX für Gleichungen (vorhanden), Mafs oder JSXGraph für interaktive Funktions- und Geometrieplots, Plotly für numerische Evidenz, React Flow für Herleitungsgraphen. Statische Abbildungen erzeugt das Backend mit FigureKit (`figurekit`, MIT, eigenes Paket unter `D:\Projekte\FigureKit`): je eine SVG für helles und dunkles Theme, byte-identisch reproduzierbar, damit ein Event die Abbildung über ihren Hash referenziert und ein Replay dieselbe Datei zeigt. Fehlt FigureKit eine benötigte Funktion, wird sie nicht in MathLab nachgebaut, sondern als Issue im Repository `BenBotsch/FigureKit` angelegt und im Feature verlinkt. Manim rendert offline zu Video und gehört höchstens als Export zu den Reports aus E13. Die Bibliothekswahl wird bei der Umsetzung begründet und im Lizenzinventar erfasst.
 
@@ -249,11 +250,22 @@ F-21.13 stellt Gleichungen, Plots und Diagramme aus Daten dar. Die statische Abb
 
 ### F-21.19 Agenten veröffentlichen Visualisierungs-Events
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.13, F-07.02
 - Quelle: UI §11; Befund aus F-21.13
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/visualization_events.py`: `calculation_equation` macht aus einem `symbolic.calculation.completed` mit LaTeX von Ein- und Ausgabe eine Gleichung der Stufe `SYMBOLICALLY_DERIVED` (ohne LaTeX der Engine entsteht keine, es wird nichts erfunden). `sample_plot` macht aus den Proben eines Laufs mit einer Variablen einen Plot der Stufe `NUMERICALLY_SUPPORTED`, bei verletzter Behauptung `UNRESOLVED`; Läufe mit mehreren Variablen erhalten keinen Plot. `SymbolicAgent` und `emit_outcomes` (Experimental- und Gegenbeispiel-Agent) schreiben das Event nach den Ergebnis-Events; die Rollen `SYMBOLIC`, `EXPERIMENTAL`, `COUNTEREXAMPLE_GENERATOR` und `GENERAL` dürfen `visualization.published` schreiben (`permissions.py`). Tests in `tests/test_computation_agents.py` (5 neue: Gleichung mit LaTeX, keine ohne LaTeX, Plot unverletzt, Plot verletzt `UNRESOLVED`, kein Plot bei mehreren Variablen) und angepasstes `tests/test_counterexample_generator.py`. `ruff format`, `ruff check`, `mypy src` sauber, `pytest tests` 2786 bestanden, 195 übersprungen. Nicht gegen das echte Backend und nicht im Browser geprüft. Der Herleitungsagent (Diagramme) ist ausgegliedert (F-21.20).
 
 Der Event-Typ `visualization.published` und die Live-Ansicht bestehen, aber kein Agent und keine Pipeline schreibt das Event. Die symbolische und die numerische Pipeline sowie der Herleitungsagent veröffentlichen ihre Zwischenstände als Gleichung, Plot oder Diagramm mit der Erkenntnisstufe, die ihr Ergebnis trägt.
 
-- [ ] Ein Lauf der symbolischen Pipeline und einer Simulation erzeugt `visualization.published` mit der passenden Erkenntnisstufe, und ein Test belegt es.
+- [x] Ein Lauf der symbolischen Pipeline und einer Simulation erzeugt `visualization.published` mit der passenden Erkenntnisstufe, und ein Test belegt es.
+
+### F-21.20 Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.19
+- Quelle: UI §11; Befund aus F-21.19
+- Bearbeiter: offen · Nachweise: offen
+
+F-21.19 deckt die symbolische und die numerische Pipeline ab. Der Herleitungsagent veröffentlicht seine Zwischenstände noch nicht als Diagramm.
+
+- [ ] Ein Lauf des Herleitungsagenten erzeugt `visualization.published` der Art `diagram` mit der Erkenntnisstufe seines Ergebnisses, und ein Test belegt es.

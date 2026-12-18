@@ -53,6 +53,8 @@ from mathlab.refutation import (
 )
 from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
 from mathlab.storage.artifacts import ArtifactStore
+from mathlab.visualization_events import EVENT_TYPE as VISUALIZATION_EVENT
+from mathlab.visualization_events import sample_plot
 
 VERSION = "0.1.0"
 
@@ -349,6 +351,9 @@ def emit_outcomes(
         ctx.emit("simulation.run.completed", outcome.completed(), proof_node_id=proof_node_id)
         for sample in _samples(outcome):
             ctx.emit("simulation.sample.received", sample, proof_node_id=proof_node_id)
+        plot = sample_plot(outcome)
+        if plot is not None:
+            ctx.emit(VISUALIZATION_EVENT, plot, proof_node_id=proof_node_id)
 
 
 def _result(

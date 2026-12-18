@@ -38,6 +38,8 @@ from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.refutation import Conjecture, RefutationError, counterexample_found, smt_cases
 from mathlab.symbolic_pipeline import EVENT_TYPE, run_pipeline
+from mathlab.visualization_events import EVENT_TYPE as VISUALIZATION_EVENT
+from mathlab.visualization_events import calculation_equation
 
 VERSION = "0.1.0"
 SMT_OPERATION = "smt"
@@ -131,6 +133,9 @@ class SymbolicAgent:
                 now=self._clock(),
             )
         ctx.emit(EVENT_TYPE, result.payload, proof_node_id=data.proof_node_id)
+        equation = calculation_equation(result.payload)
+        if equation is not None:
+            ctx.emit(VISUALIZATION_EVENT, equation, proof_node_id=data.proof_node_id)
         return _result(
             task,
             data.kind,
