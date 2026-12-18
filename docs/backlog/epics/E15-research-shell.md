@@ -40,7 +40,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
-| F-15.21 | Befehlspalette und Breadcrumbs | `ready` | P2 | M2 |
+| F-15.21 | Befehlspalette und Breadcrumbs | `done` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
 
@@ -296,15 +296,15 @@ Statusbadges erhalten eine getönte Hintergrundfläche je Rolle. Zahlen, Budgets
 
 ### F-15.21 Befehlspalette und Breadcrumbs
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-15.10
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil der Header nur Titel und Theme-Auswahl enthält.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/commandPalette.test.tsx` (4 Tests: Ctrl+K öffnet, Enter navigiert, Escape schließt, Breadcrumbs folgen Run und Knoten im View State, Filterlogik). `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 609 bestanden. Nicht in einem Browser geprüft.
 
-Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspalette für Navigation und Knotensuche. Vor `ready` ist die Abgrenzung zur Suche aus F-15.10 zu klären.
+Der Header zeigt Breadcrumbs (Seite, Run, Knoten). Ctrl+K öffnet eine Befehlspalette für Navigation und Knotensuche. Abgrenzung zu F-15.10: Die Palette navigiert (Seite öffnen, Knoten anspringen), die Suchfelder der Ansichten filtern nur die jeweilige Ansicht.
 
-- [ ] Ctrl+K öffnet die Palette, Enter navigiert, Escape schließt; ein Test belegt es.
-- [ ] Die Breadcrumbs folgen der Auswahl im View State; ein Test belegt es.
+- [x] Ctrl+K öffnet die Palette, Enter navigiert, Escape schließt; ein Test belegt es.
+- [x] Die Breadcrumbs folgen der Auswahl im View State; ein Test belegt es.
 
 ### F-15.22 Konfiguration beim Serverstart nicht zurücksetzen
 

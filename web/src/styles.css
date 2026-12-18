@@ -55,6 +55,72 @@ h2 {
   border-bottom: var(--size-border) solid var(--color-border);
 }
 
+.breadcrumbs {
+  flex: 1;
+  min-width: 0;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.breadcrumbs li + li::before {
+  content: "›";
+  margin-right: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.breadcrumbs li[aria-current="location"] {
+  font-weight: 600;
+}
+
+/* Command palette (F-15.21). */
+.command-palette {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: grid;
+  gap: var(--space-2);
+  width: min(40rem, 90vw);
+  padding: var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.command-palette ul {
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.command-palette li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.command-palette li[aria-selected="true"] {
+  outline: var(--size-border) solid var(--color-primary);
+}
+
+.command-hint {
+  color: var(--color-text-muted);
+}
+
 .shell-body {
   display: grid;
   grid-template-columns: var(--size-nav) 1fr;

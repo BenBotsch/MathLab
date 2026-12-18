@@ -2,6 +2,8 @@ import { useEffect, useState, type Dispatch } from "react";
 import { ApiRequestError, listRuns } from "./api";
 import { AgentExplorer } from "./components/AgentExplorer";
 import { AgentsPage } from "./components/AgentsPage";
+import { Breadcrumbs } from "./components/Breadcrumbs";
+import { CommandPalette } from "./components/CommandPalette";
 import { ExperimentLaboratory } from "./components/ExperimentLaboratory";
 import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
@@ -54,8 +56,24 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
     <div className="shell">
       <header className="shell-header">
         <h1>MathLab</h1>
+        <Breadcrumbs
+          page={page}
+          runId={state.view.selectedRunId}
+          nodeId={state.view.selectedNodeId}
+        />
         <ThemeSelect />
       </header>
+      <CommandPalette
+        runId={state.view.selectedRunId}
+        fetchFn={fetchFn}
+        onRun={(target) => {
+          if (target.kind === "page") setPage(target.pageId);
+          else {
+            dispatch({ kind: "view/select-node", nodeId: target.nodeId });
+            setPage(DEFAULT_PAGE);
+          }
+        }}
+      />
       <div className="shell-body">
         <GlobalNav current={page} onSelect={setPage} />
         <main className="workspace">

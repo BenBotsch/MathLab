@@ -58,10 +58,14 @@ describe("global navigation", () => {
 
   it("keeps the navigation unchanged when the page changes", () => {
     render(<App fetchFn={noRuns} />);
-    const before = screen.getByRole("navigation").textContent;
+    const before = screen.getByRole("navigation", {
+      name: "Hauptnavigation",
+    }).textContent;
     fireEvent.click(
       screen.getByRole("button", { name: "Workflows (geplant)" }),
     );
-    expect(screen.getByRole("navigation").textContent).toBe(before);
+    expect(
+      screen.getByRole("navigation", { name: "Hauptnavigation" }).textContent,
+    ).toBe(before);
   });
 });
