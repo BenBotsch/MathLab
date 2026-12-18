@@ -39,6 +39,7 @@ Run ``uv run python -m mathlab.core.event_types`` to regenerate ``docs/reference
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Literal, Protocol, Self
@@ -901,6 +902,82 @@ class SimulationSampleReceived(Payload):
     values: JsonObject
 
 
+class PlotSeries(Payload):
+    """One data series of a plot: a label and its points as ``(x, y)`` pairs."""
+
+    label: str = Field(min_length=1)
+    points: tuple[tuple[float, float], ...] = Field(min_length=1)
+
+    @field_validator("points")
+    @classmethod
+    def _finite(cls, points: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
+        if not all(math.isfinite(v) for point in points for v in point):
+            raise ValueError("plot points must be finite numbers")
+        return points
+
+
+class DiagramNode(Payload):
+    """A node of a diagram; ``node_id`` is local to the visualization."""
+
+    node_id: str = Field(min_length=1)
+    label: str = Field(min_length=1)
+
+
+class DiagramEdge(Payload):
+    """A directed edge of a diagram between two of its nodes."""
+
+    source: str = Field(min_length=1)
+    target: str = Field(min_length=1)
+    label: str | None = None
+
+
+class VisualizationPublished(Payload):
+    """An agent published a structured visualization for the live view (F-21.13).
+
+    The agent delivers data, not an image: a LaTeX equation, plot series or diagram nodes and
+    edges, each with an explanatory text. ``epistemic_level`` is what the content claims. A
+    visualization is evidence or a derivation and never a proof, so ``PARTIALLY_PROVEN`` and
+    ``FORMALLY_VERIFIED`` are rejected: only the verification backend, through a checker result,
+    moves a statement there. Each ``kind`` carries exactly its own content.
+    """
+
+    visualization_id: UUID
+    kind: Literal["equation", "plot", "diagram"]
+    title: str = Field(min_length=1)
+    explanation: str = ""
+    epistemic_level: EpistemicLevel
+    equation: str | None = Field(default=None, min_length=1)
+    """LaTeX source of an ``equation``."""
+    series: tuple[PlotSeries, ...] = ()
+    nodes: tuple[DiagramNode, ...] = ()
+    edges: tuple[DiagramEdge, ...] = ()
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "VisualizationPublished":
+        if self.epistemic_level in (
+            EpistemicLevel.PARTIALLY_PROVEN,
+            EpistemicLevel.FORMALLY_VERIFIED,
+        ):
+            raise ValueError(f"{self.epistemic_level} needs a checker result, not a visualization")
+        content = {
+            "equation": self.equation is not None,
+            "plot": bool(self.series),
+            "diagram": bool(self.nodes) or bool(self.edges),
+        }
+        if not content[self.kind]:
+            raise ValueError(f"a {self.kind} needs its content")
+        extra = [name for name, present in content.items() if present and name != self.kind]
+        if extra:
+            raise ValueError(f"a {self.kind} must not carry {extra[0]} content")
+        ids = [node.node_id for node in self.nodes]
+        if len(set(ids)) != len(ids):
+            raise ValueError("diagram node ids must be unique")
+        for edge in self.edges:
+            if edge.source not in ids or edge.target not in ids:
+                raise ValueError("a diagram edge must join two nodes of the diagram")
+        return self
+
+
 class ProofCompleted(Payload):
     """A complete proof was checked."""
 
@@ -1526,6 +1603,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "symbolic.reconstruction.completed": SymbolicReconstructionCompleted,
     "simulation.run.completed": SimulationRunCompleted,
     "simulation.sample.received": SimulationSampleReceived,
+    "visualization.published": VisualizationPublished,
     "proof.completed": ProofCompleted,
     "proof.verification.failed": ProofVerificationFailed,
     "experiment.completed": ExperimentCompleted,

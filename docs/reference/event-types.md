@@ -55,6 +55,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `symbolic.reconstruction.completed` | 1 | `SymbolicReconstructionCompleted` | `evidence_id`, `formal_statement_id`, `statement_id`, `statement_hash`, `attempts`, `tactic`?, `epistemic_level`, `verification_result_id`? | A Lean reconstruction of a symbolic result finished (ARCH §13.2; F-04.10, F-05.11). |
 | `simulation.run.completed` | 1 | `SimulationRunCompleted` | `simulation_run_id`, `experiment`, `parameters`, `seed`, `precision`, `tolerance`?, `tool_version`, `model_version`?, `version`?, `derived_from`?, `findings`?, `result_class`?, `result_artifact`? | A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only. |
 | `simulation.sample.received` | 1 | `SimulationSampleReceived` | `simulation_run_id`, `sample_index`, `values` | A simulation delivered one sample. Evidence only. |
+| `visualization.published` | 1 | `VisualizationPublished` | `visualization_id`, `kind`, `title`, `explanation`?, `epistemic_level`, `equation`?, `series`?, `nodes`?, `edges`? | An agent published a structured visualization for the live view (F-21.13). |
 | `proof.completed` | 1 | `ProofCompleted` | `attempt_id`, `verification_result_id` | A complete proof was checked. |
 | `proof.verification.failed` | 1 | `ProofVerificationFailed` | `attempt_id`, `failure_code`, `message`? | Checking a proof failed. |
 | `experiment.completed` | 1 | `ExperimentCompleted` | `experiment_id`, `summary` | An experiment or evaluation run finished. |

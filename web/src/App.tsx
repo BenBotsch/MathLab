@@ -9,6 +9,7 @@ import { HypothesisInspector } from "./components/HypothesisInspector";
 import { GlobalNav } from "./components/GlobalNav";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { KnowledgeLists } from "./components/KnowledgeLists";
+import { LiveVisualization } from "./components/LiveVisualization";
 import { MetricsDashboard } from "./components/MetricsDashboard";
 import { NodeInspector } from "./components/NodeInspector";
 import { ResearchOverview } from "./components/ResearchOverview";
@@ -351,6 +352,7 @@ function RunsPage({
               scrollToInspector(DETAIL_SECTION[section].inspector);
             }}
           />
+          <LiveVisualization runId={selected} fetchFn={fetchFn} at={at} />
         </>
       )}
       {compared.length >= 2 && (

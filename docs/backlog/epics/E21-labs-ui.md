@@ -32,11 +32,13 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `review` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
-| F-21.13 | Live-Visualisierung laufender Analysen | `ready` | P1 | M3 |
+| F-21.13 | Live-Visualisierung laufender Analysen | `review` | P1 | M3 |
 | F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `todo` | P1 | M3 |
 | F-21.15 | Mögliche Premises im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `todo` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `todo` | P1 | M3 |
+| F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `todo` | P1 | M3 |
+| F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `todo` | P1 | M3 |
 
 ## Features
 
@@ -177,18 +179,18 @@ Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die F
 
 ### F-21.13 Live-Visualisierung laufender Analysen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `review` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.03, F-21.04
 - Quelle: UI §11; Benutzerwunsch vom 2026-12-09
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Neuer Event-Typ `visualization.published` (`VisualizationPublished`, `PlotSeries`, `DiagramNode`, `DiagramEdge` in `src/mathlab/core/event_types.py`) mit Schema und Referenz; er lehnt `PARTIALLY_PROVEN` und `FORMALLY_VERIFIED` ab und verlangt je Art genau ihren Inhalt (`tests/core/test_event_types.py`, 13 neue Fälle). Web: `visualization.ts`, `LiveVisualization.tsx`, `VisualizationPlot.tsx` (eigenes SVG, Punkte per Maus und Tastatur), `VisualizationDiagram.tsx`, Einbindung in die Run-Ansicht; `visualization.test.tsx` (15 Tests). Echter Browser (Edge über playwright-core im Scratch, Stub-Backend mit SSE, danach gelöscht): Gleichung, Plot und Diagramm erscheinen ohne Neuladen, KaTeX, Hover und Fokus, ungültige Daten und ungültiges LaTeX als Fehler, Hell und Dunkel, keine Überläufe bei 1400, 900, 600 und 400 px, Tab zwischen Punkten, keine Konsolenfehler außer den 404 des Stubs. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 635 bestanden; Python: `pytest` 2781 bestanden, `ruff`, `mypy` sauber. Kriterium 4 (FigureKit) ist ausgegliedert (F-21.18), deshalb `review`. Kein Agent veröffentlicht die Events bisher (F-21.19).
 
 Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktuellen Stand fortlaufend mit Erklärtext, Gleichungen und Diagrammen. Die Agenten liefern strukturierte Visualisierungs-Events (Gleichung, Plotdaten, Diagrammknoten) statt fertiger Bilder. Vorgesehene Bausteine: KaTeX für Gleichungen (vorhanden), Mafs oder JSXGraph für interaktive Funktions- und Geometrieplots, Plotly für numerische Evidenz, React Flow für Herleitungsgraphen. Statische Abbildungen erzeugt das Backend mit FigureKit (`figurekit`, MIT, eigenes Paket unter `D:\Projekte\FigureKit`): je eine SVG für helles und dunkles Theme, byte-identisch reproduzierbar, damit ein Event die Abbildung über ihren Hash referenziert und ein Replay dieselbe Datei zeigt. Fehlt FigureKit eine benötigte Funktion, wird sie nicht in MathLab nachgebaut, sondern als Issue im Repository `BenBotsch/FigureKit` angelegt und im Feature verlinkt. Manim rendert offline zu Video und gehört höchstens als Export zu den Reports aus E13. Die Bibliothekswahl wird bei der Umsetzung begründet und im Lizenzinventar erfasst.
 
-- [ ] Ein neuer Herleitungsschritt eines laufenden Runs erscheint ohne Neuladen in der Ansicht.
-- [ ] Gleichungen werden mit KaTeX gesetzt, ein Plot aus numerischen Daten wird interaktiv dargestellt.
-- [ ] Jede Visualisierung zeigt ihre Erkenntnisstufe, numerische und symbolische Ergebnisse erscheinen nicht als verifiziert.
+- [x] Ein neuer Herleitungsschritt eines laufenden Runs erscheint ohne Neuladen in der Ansicht.
+- [x] Gleichungen werden mit KaTeX gesetzt, ein Plot aus numerischen Daten wird interaktiv dargestellt.
+- [x] Jede Visualisierung zeigt ihre Erkenntnisstufe, numerische und symbolische Ergebnisse erscheinen nicht als verifiziert.
 - [ ] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
-- [ ] Ungültige Visualisierungsdaten führen zu einer sichtbaren Fehlermeldung, nicht zu einem Absturz der Ansicht.
+- [x] Ungültige Visualisierungsdaten führen zu einer sichtbaren Fehlermeldung, nicht zu einem Absturz der Ansicht.
 
 ### F-21.14 Fachgebiet im Wissensgraphen und Filter danach
 
@@ -233,3 +235,25 @@ Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und v
 `MethodExperience` (F-06.05) berechnet die Statistik je Methode aus Ereignissen, aber kein API-Endpunkt liefert sie. Die Methods-Seite listet die Methoden und weist darauf hin. Ein Endpunkt liefert die Felder aus ARCH §5.2 je Methode und optional je Problemklasse, die Seite zeigt sie an.
 
 - [ ] Die API liefert je Methode die Erfahrungsstatistik, die Methods-Seite zeigt sie, und ein Test belegt beides.
+
+### F-21.18 Statische FigureKit-Abbildungen für Visualisierungen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.13
+- Quelle: UI §11; Befund aus F-21.13
+- Bearbeiter: offen · Nachweise: offen
+
+F-21.13 stellt Gleichungen, Plots und Diagramme aus Daten dar. Die statische Abbildung mit FigureKit (`figurekit`, MIT, `D:\Projekte\FigureKit`) fehlt: eine SVG je Theme, byte-identisch, vom Event über ihren Hash referenziert. Das braucht eine Python-Abhängigkeit (Lizenzinventar) und einen Renderer im Backend. Fehlt FigureKit eine Funktion, wird ein Issue in `BenBotsch/FigureKit` angelegt und hier verlinkt.
+
+- [ ] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
+
+### F-21.19 Agenten veröffentlichen Visualisierungs-Events
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-21.13, F-07.02
+- Quelle: UI §11; Befund aus F-21.13
+- Bearbeiter: offen · Nachweise: offen
+
+Der Event-Typ `visualization.published` und die Live-Ansicht bestehen, aber kein Agent und keine Pipeline schreibt das Event. Die symbolische und die numerische Pipeline sowie der Herleitungsagent veröffentlichen ihre Zwischenstände als Gleichung, Plot oder Diagramm mit der Erkenntnisstufe, die ihr Ergebnis trägt.
+
+- [ ] Ein Lauf der symbolischen Pipeline und einer Simulation erzeugt `visualization.published` mit der passenden Erkenntnisstufe, und ein Test belegt es.

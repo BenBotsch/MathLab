@@ -59,6 +59,7 @@ UI_8_1 = [
     "lemma.verified",
     "symbolic.calculation.completed",
     "simulation.sample.received",
+    "visualization.published",
     "counterexample.found",
     "budget.updated",
     "run.paused",
@@ -350,6 +351,13 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "simulation_run_id": U + "11",
         "sample_index": 0,
         "values": {"n": 3, "sum": 9},
+    },
+    "visualization.published": {
+        "visualization_id": U + "14",
+        "kind": "equation",
+        "title": "Summe der ersten n Zahlen",
+        "epistemic_level": "SYMBOLICALLY_DERIVED",
+        "equation": "\\sum_{k=1}^n k = \\frac{n(n+1)}{2}",
     },
     "proof.completed": {"attempt_id": U + "03", "verification_result_id": U + "07"},
     "proof.verification.failed": {"attempt_id": U + "03", "failure_code": "MISSING_LEMMA"},
@@ -699,3 +707,60 @@ def test_node_assessment_names_its_estimator() -> None:
     }
     with pytest.raises(ValidationError):
         EVENT_PAYLOADS["proof.node.assessed"].model_validate(payload)
+
+
+def _visualization(**over: object) -> dict[str, object]:
+    return {**EXAMPLES["visualization.published"], **over}
+
+
+@pytest.mark.parametrize("level", ["PARTIALLY_PROVEN", "FORMALLY_VERIFIED"])
+def test_visualization_never_claims_a_checked_level(level: str) -> None:
+    with pytest.raises(ValidationError):
+        validate_payload(envelope("visualization.published", _visualization(epistemic_level=level)))
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"equation": None},  # equation without content
+        {"series": [{"label": "f", "points": [[0.0, 1.0]]}]},  # plot data on an equation
+        {"kind": "plot", "equation": None, "series": []},  # plot without series
+        {"kind": "plot", "equation": None, "series": [{"label": "f", "points": [[0.0, "x"]]}]},
+        {
+            "kind": "plot",
+            "equation": None,
+            "series": [{"label": "f", "points": [[0.0, float("inf")]]}],
+        },
+        {"kind": "diagram", "equation": None, "nodes": []},  # diagram without nodes
+        {
+            "kind": "diagram",
+            "equation": None,
+            "nodes": [{"node_id": "a", "label": "A"}],
+            "edges": [{"source": "a", "target": "missing"}],
+        },
+        {
+            "kind": "diagram",
+            "equation": None,
+            "nodes": [{"node_id": "a", "label": "A"}, {"node_id": "a", "label": "B"}],
+        },
+    ],
+)
+def test_visualization_rejects_inconsistent_content(over: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        validate_payload(envelope("visualization.published", _visualization(**over)))
+
+
+def test_visualization_accepts_plot_and_diagram() -> None:
+    plot = {
+        "kind": "plot",
+        "equation": None,
+        "series": [{"label": "f", "points": [[0, 1], [1, 4]]}],
+    }
+    diagram = {
+        "kind": "diagram",
+        "equation": None,
+        "nodes": [{"node_id": "a", "label": "A"}, {"node_id": "b", "label": "B"}],
+        "edges": [{"source": "a", "target": "b", "label": "impliziert"}],
+    }
+    for over in (plot, diagram):
+        validate_payload(envelope("visualization.published", _visualization(**over)))

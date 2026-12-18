@@ -1473,3 +1473,125 @@ th {
   max-height: 20rem;
   overflow: auto;
 }
+
+/* Live visualization (F-21.13). */
+.live-visualization {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.viz-card {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  overflow-wrap: anywhere;
+}
+
+.viz-card h4 {
+  margin: 0 0 var(--space-2);
+}
+
+.viz-invalid {
+  border-color: var(--color-danger);
+}
+
+.viz-level {
+  font-weight: 400;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.viz-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.viz-plot {
+  margin: 0;
+}
+
+.viz-plot svg,
+.viz-diagram {
+  display: block;
+  width: 100%;
+}
+
+.viz-plot text,
+.viz-diagram text {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.viz-plot line,
+.viz-diagram line {
+  stroke: var(--color-border);
+}
+
+.viz-diagram marker path {
+  fill: var(--color-border);
+}
+
+.viz-diagram rect {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+}
+
+.viz-diagram text {
+  fill: var(--color-text);
+}
+
+.viz-series polyline {
+  stroke-width: 2;
+}
+
+.viz-series-0 {
+  color: var(--color-primary);
+}
+
+.viz-series-1 {
+  color: var(--color-warning);
+}
+
+.viz-series-2 {
+  color: var(--color-success);
+}
+
+.viz-series polyline {
+  stroke: currentcolor;
+}
+
+.viz-series circle,
+.viz-series rect,
+.viz-series polygon {
+  fill: currentcolor;
+  stroke: var(--color-surface);
+}
+
+.viz-series [tabindex]:focus,
+.viz-series [tabindex]:hover {
+  outline: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.viz-legend {
+  margin-right: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.viz-readout {
+  display: block;
+  min-height: 1.5em;
+  font-size: var(--font-size-sm);
+}
+
+/* A plot or diagram does not grow with a wide panel; its text would grow with it. */
+.viz-plot svg,
+.viz-diagram {
+  max-width: 40rem;
+}
