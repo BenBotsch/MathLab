@@ -9,11 +9,11 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 38 |
-| `ready` | 49 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 308 |
-| `blocked` | 0 |
+| `blocked` | 1 |
 | `dropped` | 0 |
 
 ## Epics
@@ -58,7 +58,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
-| [F-15.16](epics/E15-research-shell.md#f-1516-projekte-in-der-research-overview) | Projekte in der Research Overview | P1 | M2 |
 | [F-15.18](epics/E15-research-shell.md#f-1518-komponenten-nach-panelbreite) | Komponenten nach Panelbreite | P1 | M2 |
 | [F-15.19](epics/E15-research-shell.md#f-1519-flächenebenen-schatten-und-radien) | Flächenebenen, Schatten und Radien | P2 | M2 |
 | [F-15.21](epics/E15-research-shell.md#f-1521-befehlspalette-und-breadcrumbs) | Befehlspalette und Breadcrumbs | P2 | M2 |

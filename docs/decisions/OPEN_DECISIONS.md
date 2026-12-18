@@ -16,6 +16,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `decided` ([ADR-0012](adr-0012-embedding-retrieval.md)) | F-10.06 |
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 | OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `decided` ([ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md)) | F-10.09 |
+| OD-13 | Projektmodell für die Research Overview | `open` | F-15.16 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -139,3 +140,19 @@ Optionen:
 - C: Ja, ungefiltert. Das widerspricht der Definition des Modus.
 
 B erfüllt die Abnahme von F-10.09 im bestehenden Modus, macht Benchmark-Ergebnisse aber von der Reihenfolge der Runs abhängig. A hält die Benchmarks sauber und braucht eine Erweiterung der Run-API. Die Entscheidung betrifft die Bedeutung eines Betriebsmodus und die Vergleichbarkeit von Benchmarks und liegt deshalb beim Benutzer.
+
+## OD-13 Projektmodell für die Research Overview
+
+Erfasst 2026-12-18 bei F-15.16.
+
+UI §13.1 verlangt eine Übersicht, die Probleme nach Forschungsprojekt gruppiert. Das System kennt kein Projekt: Weder ein Run noch ein Problem trägt eine Projektangabe, und kein Ereignis legt eines an. F-15.16 nennt die Frage selbst, wie ein Projekt entsteht und welche Ereignisse es trägt.
+
+Zu entscheiden ist, was ein Projekt ist und wo die Zuordnung steht.
+
+Optionen:
+
+- A: Ein Projekt ist ein optionaler Name, den der Benutzer beim Anlegen eines Runs mitgibt (Feld in `run.created`). Es gibt keine eigene Entität. Die Übersicht gruppiert und filtert nach diesem Feld. Geringer Umfang, aber Umbenennen und Zusammenlegen sind nur über neue Runs möglich, weil Ereignisse unveränderlich sind.
+- B: Eine eigene Projekt-Entität mit Ereignissen wie `project.created` und `project.problem.assigned`. Die Zuordnung ist ein neues Ereignis und damit korrigierbar. Größerer Umfang, neue Ereignistypen und Schemas.
+- C: Projekte bleiben außerhalb des Ereignisprotokolls, etwa als Konfiguration in der Oberfläche. Das widerspricht dem Grundsatz, dass der Zustand aus Ereignissen folgt.
+
+A genügt für die Gruppierung und den Filter, B trägt auch Umbenennung und Wechsel. Die Entscheidung betrifft Ereignismodell und Datenhaltung und liegt deshalb beim Benutzer.
