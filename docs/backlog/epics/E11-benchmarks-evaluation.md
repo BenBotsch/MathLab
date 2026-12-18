@@ -26,7 +26,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.04 | Referenzbeispiel Summe ungerader Zahlen | `done` | P0 | M1 |
 | F-11.05 | Spezialtests | `done` | P1 | M2 |
 | F-11.06 | Externe Benchmarks miniF2F, ProofNet und PutnamBench | `done` | P1 | M2 |
-| F-11.07 | Discover-and-Prove-Trennung | `ready` | P1 | M2 |
+| F-11.07 | Discover-and-Prove-Trennung | `done` | P1 | M2 |
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `done` | P0 | M2 |
@@ -148,14 +148,14 @@ Import mit Versionsstand und Lizenzprüfung. miniF2F dient dem Einstieg in Lean-
 
 ### F-11.07 Discover-and-Prove-Trennung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-11.06
 - Quelle: ARCH §16.1; Discover and Prove in ARCH §2.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Markierung („Antwort steht in der Aussage“) liefert `AnswerForm` aus F-11.06: miniF2F 204 `IN_STATEMENT` von 500, PutnamBench 346 `SEALED` von 672, ProofNet ohne Markierung. `src/mathlab/discover_and_prove.py`: `TaskRun` trägt Beweisergebnis und, nur bei `SEALED`, ein getrenntes Antwortergebnis; eine angegebene Antwort kann nie als entdeckt zählen, und eine verborgene Antwort ohne Ergebnis wird abgelehnt. `separate` liefert `DiscoverAndProveReport` mit `answer_discovery` (nur verborgene Antworten), `formal_proof` je `AnswerForm` und der Liste der Aufgaben mit Antwort in der Aussage; beide Ergebnisse sind `BenchmarkReport` und halten die Budgetregel aus F-11.09 je Ergebnis. `markdown` zeigt beide Werte in getrennten Abschnitten und fasst sie nie zu einer Zahl zusammen. Der Bericht sagt, dass „nicht markiert“ nicht „ohne Antwort“ heißt. Die Entscheidung, ob eine entdeckte Antwort der verborgenen gleicht, trifft nicht dieses Modul: `SOLVED` im Antwortergebnis setzt die Prüfung durch den Prüfer voraus. `tests/test_discover_and_prove.py`: 11 bestanden (Trennung, angegebene Antwort zählt nicht als entdeckt, Markierung, Pflicht und Verbot des Antwortergebnisses, doppelte Antwortform, Budgetregel, leerer Lauf, Bericht mit beiden Werten und ohne verborgene Aufgaben). Prüfungen 2026-12-18: ruff format und check sauber, mypy ohne Befund, Import-Linter 7 Verträge eingehalten, pytest 2767 passed und 195 skipped (Lean-Image und Datenbank nicht gesetzt). Grenze: Es gibt noch keinen Runner, der Antwort- und Beweisergebnisse für einen externen Benchmark erzeugt; das Modul bewertet vorhandene Ergebnisse.
 
 Aufgaben, deren Antwort bereits in der formalen Aussage steht, werden markiert. Antwortentdeckung und formaler Beweis erhalten getrennte Ergebnisse.
 
-- [ ] Benchmarkberichte zeigen beide Werte getrennt.
+- [x] Benchmarkberichte zeigen beide Werte getrennt.
 
 ### F-11.08 Kontaminations- und Leakage-Kontrollen
 
