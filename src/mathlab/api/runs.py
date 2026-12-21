@@ -467,7 +467,8 @@ class RunLauncher:
             raise, see ``mathlab.post_run.post_process_on_end``.
         on_late_proof: Called with the run id when a proposal proves the target after
             ``on_run_end`` has started, so that the proof still reaches the knowledge graph
-            (F-10.29). It is called after ``on_run_end`` has finished and must not raise.
+            (F-10.29) and the proof report (F-13.13). It is called after ``on_run_end`` has
+            finished and must not raise.
         cache: Verification cache and current dependencies; with it a proposal already checked
             under the same versions is answered from the cache (F-04.17).
         profile: Profile version every run started here references in ``run.created`` (F-07.15).

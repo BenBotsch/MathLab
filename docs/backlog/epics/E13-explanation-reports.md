@@ -32,7 +32,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.10 | Explanation Viewer | `todo` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `todo` | P2 | M5 |
 | F-13.12 | Lesbare Herleitung im Beweisbericht | `todo` | P1 | M5 |
-| F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `todo` | P2 | M5 |
+| F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
 
 ## Features
 
@@ -169,11 +169,17 @@ Aus F-13.04 herausgelöst. Der Bericht übernimmt die belegten Erklärungen aus 
 
 ### F-13.13 Beweisbericht für nach Laufende bewiesene Läufe
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-10.29, F-13.04
 - Quelle: ARCH §7.4 (Schritt 6). Befund aus F-10.29 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten, 2026-12-21
 
 Ein nach Laufende akzeptierter Beweisvorschlag stößt keinen Bericht an: Der Server reicht einen Lauf nur am Laufende beim `ReportWriter` ein. `runs_to_report` holt den Bericht erst beim nächsten Serverstart nach, bis dahin fehlt er unter `GET /runs/{run_id}/reports`.
 
-- [ ] Ein nach Laufende akzeptierter Beweisvorschlag führt ohne Neustart zu einem Bericht (Test).
+- [x] Ein nach Laufende akzeptierter Beweisvorschlag führt ohne Neustart zu einem Bericht (Test). `test_a_proof_proposed_after_the_run_ended_is_reported_without_a_restart` (PostgreSQL, Fake-Prüfer): Ein Lauf endet ohne Beweis und hat keinen Bericht. Nach dem ersten akzeptierten Vorschlag entsteht Version 1, nach dem zweiten Version 2 mit beiden Beweisen und Verweis auf Version 1. Ohne die neue Zeile in `on_late_proof` schlägt der Test fehl (kein `report.created`).
+
+Umsetzung: Der Server reicht den Lauf in `on_late_proof` beim `ReportWriter` ein. `runs_to_report` holt beim Start auch Läufe nach, deren letzter Bericht einen akzeptierten Beweis nicht enthält, etwa weil der Server vor der neuen Version endete (`test_a_proof_accepted_after_the_report_makes_the_run_due_again`).
+
+Nachweise (2026-12-21): `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-Check, Schema-Kompatibilität gegen `8036bcc`, Proof-, Provenance- und Security-Gate ohne Befund. `pytest` mit PostgreSQL: 3036 bestanden, 108 übersprungen. `test_proof_report.py`, `test_server.py` und `test_api_runs.py` zusätzlich mit `mathlab-lean:latest`: 84 bestanden.
+
+Grenzen: Jeder nach Laufende akzeptierte Vorschlag erzeugt eine neue Berichtsversion. Dabei berechnet Lean die Herleitung aller Beweise des Laufs erneut, etwa 40 s je Beweis, im Hintergrund. Beim ersten Start nach der Änderung erhalten auch ältere Läufe mit dieser Lücke eine neue Version.

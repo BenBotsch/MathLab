@@ -16,8 +16,8 @@ the archived check still shows an accepted proof of the run's own target. If an 
 or Lean cannot repeat the elaboration, the report is created anyway and says so in ``notes``.
 
 The derivation needs Lean for about 40 s per proof. ``ReportWriter`` therefore works in a thread of
-its own, one report at a time. A report the last shutdown interrupted, or one that lacks its
-derivation, is caught up at the next start by ``runs_to_report``.
+its own, one report at a time. A report the last shutdown interrupted, and one that lacks its
+derivation or a later accepted proof, is caught up at the next start by ``runs_to_report``.
 """
 
 import logging
@@ -519,14 +519,24 @@ def create_report(
 
 
 def runs_to_report(events: EventReader) -> list[UUID]:
-    """Ended runs with a checked proof whose report is missing or lacks a derivation."""
+    """Ended runs with a checked proof whose report is missing or lacks something.
+
+    A report lacks something without its derivation, or when the run got another accepted proof
+    after it, as a proposal to an ended run does (F-13.13).
+    """
     due = []
     for run_id in events.run_ids():
         history = events.read(run_id)
         if not {PROOF_COMPLETED, "run.completed"} <= {e.type for e in history}:
             continue
         reports = created_reports(history)
-        if not reports or not reports[-1][1].complete:
+        latest = reports[-1][1] if reports else None
+        proven = {
+            UUID(str(e.payload["verification_result_id"]))
+            for e in history
+            if e.type == PROOF_COMPLETED
+        }
+        if latest is None or not latest.complete or proven - set(latest.verification_result_ids):
             due.append(run_id)
     return due
 

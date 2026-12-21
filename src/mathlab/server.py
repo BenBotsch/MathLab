@@ -337,6 +337,7 @@ def build_app(
         ingest_proof(run_id)  # post-processing runs once per run and had no proof (F-10.29)
         if semantic is not None:
             semantic.refresh_in_background()
+        reports.submit(run_id)  # the report at the end of the run did not see it (F-13.13)
 
     premises = premise_source(config)  # once: it starts the background build
     runs = RunLauncher(

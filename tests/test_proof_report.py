@@ -32,6 +32,7 @@ from mathlab.proof_report import (
 )
 from mathlab.proof_steps import run_extraction
 from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import Log, attempt_finished, step_proposed, step_verified
 from test_knowledge_ingest import MemoryEvents
@@ -189,6 +190,29 @@ def test_equal_content_creates_no_version_and_new_content_keeps_the_old_one(
     stored = [c for _, c in created_reports(scene.events.read(scene.run_id))]
     assert [load_report(scene.store, c) for c in stored] == [first, second]
     assert [c.complete for c in stored] == [False, True]
+
+
+def test_a_proof_accepted_after_the_report_makes_the_run_due_again(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+    first = scene.created()
+    assert runs_to_report(scene.events) == []
+    later = archive_check(scene.store, outcome(), id=uuid4(), created_at=NOW)
+    log = Log(scene.run_id)
+    log.add(
+        "proof.step.verified",
+        step_verified(uuid4(), later.id, artifact=later.archive_artifact),
+    )
+    done = {"attempt_id": str(scene.proved), "verification_result_id": str(later.id)}
+    log.add("proof.completed", done)
+    for event in log.events:
+        scene.events.append(EventDraft(**event.model_dump(exclude={"sequence"})))
+
+    assert runs_to_report(scene.events) == [scene.run_id]
+    second = scene.created()
+
+    assert (second.version, second.previous_report_id) == (2, first.report_id)
+    assert [p.verification_result_id for p in second.content.proofs] == [scene.result.id, later.id]
+    assert runs_to_report(scene.events) == []
 
 
 def test_run_without_a_checked_proof_gets_no_report(tmp_path: Path) -> None:

@@ -203,10 +203,11 @@ def wait_for_event(
     run_id: str,
     event_type: str,
     *,
+    count: int = 1,
     stalled_after: float = 60,
     clock: Callable[[], float] = time.monotonic,
 ) -> None:
-    """Wait until ``run_id`` has an event of ``event_type``.
+    """Wait until ``run_id`` has ``count`` events of ``event_type``.
 
     Only a run that stores no new event for ``stalled_after`` seconds fails. A limit on the total
     time fails on a busy machine, where storing the events of a correct run took longer than
@@ -215,7 +216,7 @@ def wait_for_event(
     seen, deadline = 0, clock() + stalled_after
     while True:
         types = [e.type for e in read(UUID(run_id))]
-        if event_type in types:
+        if types.count(event_type) >= count:
             return
         if len(types) > seen:
             seen, deadline = len(types), clock() + stalled_after
@@ -348,6 +349,35 @@ def test_a_proof_proposed_after_the_run_ended_is_stored_and_indexed(tmp_path: Pa
     theorem = knowledge.get(theorem_id)
     assert theorem is not None and theorem.source_id == UUID(run_id)
     assert knowledge.statement(theorem_id) is not None
+
+
+@needs_db
+def test_a_proof_proposed_after_the_run_ended_is_reported_without_a_restart(
+    tmp_path: Path,
+) -> None:
+    app = build_app(
+        config(tmp_path),
+        checker=lambda targets: SorryRejecting(),
+        model=lambda task: FakeModelAdapter(["by\n  sorry"]),
+    )
+    store = PostgresEventStore(config(tmp_path).database_url)
+    with TestClient(app) as client:
+        started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        run_id = started.json()["run_id"]
+        run = f"{API_PREFIX}/runs/{run_id}"
+        wait_for_event(store.read, run_id, "run.postprocessed")
+        assert client.get(f"{run}/reports/1").status_code == 404
+        reports = []
+        for version, proof_code in enumerate(("by omega", "by decide"), start=1):
+            verdict = client.post(f"{run}/proposals", json={"proof": proof_code}).json()
+            assert verdict["status"] == "VERIFIED"
+            wait_for_event(store.read, run_id, CREATED, count=version)
+            body = client.get(f"{run}/reports/{version}").content
+            reports.append(ProofReport.model_validate_json(body))
+    first, second = reports
+    assert [p.proof_code for p in first.content.proofs] == ["by omega"]
+    assert [p.proof_code for p in second.content.proofs] == ["by omega", "by decide"]
+    assert second.previous_report_id == first.report_id
 
 
 class Hanging:
