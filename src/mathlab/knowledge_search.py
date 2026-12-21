@@ -107,13 +107,9 @@ def search_knowledge(
     Raises:
         ValueError: If the goal or a hypothesis cannot be parsed or is nested too deeply.
     """
+    _check_readable(state)
     pipeline = RetrievalPipeline(_Citable(source), RetrievalConfig(k=limit), semantic)
-    try:
-        _check_readable(state)
-        result = pipeline.retrieve(state)
-    except RecursionError as error:
-        # A long chain such as ``a + a + ... + a`` is parsed, but its normalization recurses.
-        raise ValueError("statement nested too deeply") from error
+    result = pipeline.retrieve(state)
 
     def hit(candidate: Candidate) -> KnowledgeHit:
         entry = source.get(candidate.object_id)

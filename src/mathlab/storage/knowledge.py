@@ -84,7 +84,7 @@ from mathlab.core.fingerprint import (
 from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.provenance import Provenance
 from mathlab.core.status import VerificationStatus
-from mathlab.core.term_pattern import parse_pattern
+from mathlab.core.term_pattern import TermPattern, parse_pattern
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
 
@@ -190,6 +190,14 @@ class StatementIndex(BaseModel):
     dependencies: str
     symbols: tuple[str, ...]
     """Sorted operators, binders, constants and types of the normalized tree."""
+
+
+def _contains(pattern: TermPattern, statement: str) -> bool:
+    """Whether ``pattern`` occurs in a stored ``statement``; not in one that is unreadable now."""
+    try:
+        return pattern.occurs_in(parse_term(statement))
+    except ValueError:
+        return False
 
 
 def index_statement(statement: str) -> StatementIndex:
@@ -568,7 +576,7 @@ class PostgresKnowledgeStore:
             rows = conn.execute(query, params).fetchall()
         if subtree is not None:
             # The limit applies to the matches, so it cannot be left to the query.
-            matches = (row for row in rows if subtree.occurs_in(parse_term(row[-1])))
+            matches = (row for row in rows if _contains(subtree, row[-1]))
             rows = list(islice(matches, limit))
         return [_from_row(row[:-1]) for row in rows]
 

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-416 Features in 27 Epics. Erledigt sind 334 von 416.
+416 Features in 27 Epics. Erledigt sind 335 von 416.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 45 |
+| `todo` | 44 |
 | `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 334 |
+| `done` | 335 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -32,7 +32,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 5 | `in-progress` | 24/25 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 7/9 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 6 | `in-progress` | 26/32 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 6 | `in-progress` | 27/32 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
@@ -108,7 +108,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
-| [M3](ROADMAP.md#m3) | 14 | 0 | 4 | 10 |
+| [M3](ROADMAP.md#m3) | 13 | 0 | 4 | 9 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 10 | 1 | 4 | 5 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

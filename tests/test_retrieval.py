@@ -244,3 +244,25 @@ def test_recall_counts_a_premise_whose_place_is_held_by_a_copy(src: FakeSource) 
     pipeline = RetrievalPipeline(src, RetrievalConfig(k=1))
     assert [c.object_id for c in pipeline.retrieve(queries[0].state).usable] == [first]
     assert premise_recall(pipeline, src, queries).recall_at_k == 1.0
+
+
+TOO_DEEP = "a" + " + a" * 500
+
+
+def test_a_stored_statement_nested_too_deeply_is_rejected(src: FakeSource) -> None:
+    comm = src.add("Nat.add_comm", f"{ALL} x y : {NAT}, x + y = y + x")
+    deep = src.add("deep", TOO_DEEP)
+    needing = src.add("needing", f"{ALL} x y : {NAT}, x + y = y + x + 0")
+    src.link(Relation.REQUIRES_ASSUMPTION, needing, deep)
+
+    result = RetrievalPipeline(src).retrieve(ProofState(goal=GOAL, plan=("deep",)))
+
+    reasons = {c.object_id: c.reason for c in result.rejected}
+    assert ids(result.usable) == {comm}
+    assert reasons[deep] == "statement outside the parsable subset"
+    assert "not among hypotheses" in reasons[needing]
+
+
+def test_a_goal_nested_too_deeply_is_unreadable(src: FakeSource) -> None:
+    with pytest.raises(ValueError, match="nested too deeply"):
+        RetrievalPipeline(src).retrieve(ProofState(goal=TOO_DEEP))

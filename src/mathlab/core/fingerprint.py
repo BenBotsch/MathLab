@@ -22,7 +22,8 @@ fingerprints without a proof give ``UNKNOWN``, never "not equivalent".
 The parser covers binders (``∀``, ``∃``, ``fun``, ``λ``, ``∑``, ``∏``, also over a set as in
 ``∑ k ∈ s,``), the logical, relational and arithmetic
 operators, application, type ascription ``(e : T)`` and numerals. It is not a Lean parser; any
-other syntax raises ``ValueError``.
+other syntax raises ``ValueError``. So does a statement whose tree is deeper than
+``MAX_TERM_DEPTH`` (F-10.32): every step on a tree is recursive.
 """
 
 import hashlib
@@ -38,6 +39,12 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.core.canonical import CanonicalContent, Quantifier
 
 FINGERPRINT_SCHEME_VERSION = 1
+
+MAX_TERM_DEPTH = 200
+"""Deepest tree of a statement. A chain of ``∀`` exhausts Python's recursion limit of 1000 at
+about 330 levels, at 230 with 300 frames already on the stack; the rest is room for the caller."""
+
+_TOO_DEEP = "statement nested too deeply"
 
 _OR = "\N{LOGICAL OR}"
 _DVD = "\N{DIVIDES}"
@@ -263,16 +270,41 @@ def parse_term(text: str) -> Term:
     """Parse one statement or expression of the supported Lean subset.
 
     Raises:
-        ValueError: If the text is outside the subset.
+        ValueError: If the text is outside the subset or nested too deeply.
     """
-    return _Parser(text).parse()
+    try:
+        term = _Parser(text).parse()
+    except RecursionError as error:  # nested parentheses or negations
+        raise ValueError(_TOO_DEEP) from error
+    return _bounded(term)
+
+
+def _bounded(term: Term) -> Term:
+    """``term`` if it is at most ``MAX_TERM_DEPTH`` deep; walks it level by level."""
+    level: tuple[Term, ...] = (term,)
+    for _ in range(MAX_TERM_DEPTH):
+        level = tuple(arg for node in level for arg in node.args)
+        if not level:
+            return term
+    raise ValueError(_TOO_DEEP)
 
 
 def statement_term(content: CanonicalContent) -> Term:
     """The closed statement of a canonical form: its variables and hypotheses bind the goal.
 
     Hypotheses bind like variables whose type is their statement, so their names do not count.
+
+    Raises:
+        ValueError: If a part is outside the subset or the closed statement is nested too deeply.
     """
+    try:
+        term = _closed(content)
+    except RecursionError as error:
+        raise ValueError(_TOO_DEEP) from error
+    return _bounded(term)
+
+
+def _closed(content: CanonicalContent) -> Term:
     scope: tuple[str, ...] = ()
     binders: list[tuple[str, str, Term]] = []
     for variable in content.variables:
@@ -478,6 +510,7 @@ __all__ = [
     "COMMUTATIVE_TYPES",
     "FINGERPRINT_SCHEME_VERSION",
     "HOLE",
+    "MAX_TERM_DEPTH",
     "Equivalence",
     "EquivalenceStatus",
     "Fingerprint",

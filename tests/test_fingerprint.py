@@ -4,8 +4,15 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab.core.canonical import load_canonical, parse_lean
+from mathlab.core.canonical import (
+    CanonicalContent,
+    Quantifier,
+    Variable,
+    load_canonical,
+    parse_lean,
+)
 from mathlab.core.fingerprint import (
+    MAX_TERM_DEPTH,
     EquivalenceStatus,
     Term,
     TermKind,
@@ -14,8 +21,12 @@ from mathlab.core.fingerprint import (
     fingerprint,
     normalize,
     parse_term,
+    statement_term,
 )
+from mathlab.core.term_pattern import parse_pattern
 from mathlab.golden import GOLDEN_M1
+from mathlab.semantic import normal_text
+from mathlab.storage.knowledge import index_statement
 
 NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
 REAL = "\N{DOUBLE-STRUCK CAPITAL R}"
@@ -140,3 +151,63 @@ def test_alpha_normalize_ignores_binder_names_and_nothing_else() -> None:
     assert fingerprint(parse_term(swapped)).structure == (
         fingerprint(parse_term(f"∀ a b : {nat}, a + b = b + a")).structure
     )
+
+
+DEEP_SHAPES = {
+    "left chain": lambda depth: "a" + " + a" * (depth - 1),
+    "right chain": lambda depth: "a" + " → a" * (depth - 1),
+    "negations": lambda depth: "¬" * (depth - 1) + "a",
+    "binders": lambda depth: f"∀ x : {NAT}, " * (depth - 2) + "x = x",
+}
+
+
+def _below(frames: int, text: str) -> None:
+    """Every recursive step on ``text``, with ``frames`` further frames on the stack."""
+    if frames:
+        _below(frames - 1, text)
+        return
+    term = parse_term(text)
+    fingerprint(term)
+    alpha_normalize(term).key()
+    index_statement(text)
+    normal_text(text)
+    parse_pattern("a + ?x").occurs_in(term)
+
+
+@pytest.mark.parametrize("shape", DEEP_SHAPES)
+def test_statement_at_the_depth_limit_passes_every_step_deep_in_the_stack(shape: str) -> None:
+    _below(300, DEEP_SHAPES[shape](MAX_TERM_DEPTH))
+
+
+@pytest.mark.parametrize("shape", DEEP_SHAPES)
+@pytest.mark.parametrize("depth", [MAX_TERM_DEPTH + 1, 3000])
+def test_statement_beyond_the_depth_limit_is_unreadable(shape: str, depth: int) -> None:
+    for step in (parse_term, index_statement, normal_text):
+        with pytest.raises(ValueError, match="nested too deeply"):
+            step(DEEP_SHAPES[shape](depth))
+
+
+def test_parentheses_beyond_the_parser_are_unreadable() -> None:
+    with pytest.raises(ValueError, match="nested too deeply"):
+        parse_term("(" * 3000 + "a" + ")" * 3000)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        CanonicalContent(goal="a" + " + a" * 3000),
+        CanonicalContent(goal="¬" * 3000 + "a"),
+        CanonicalContent(
+            variables=tuple(
+                Variable(name=f"x{i}", type=NAT, quantifier=Quantifier.UNIVERSAL)
+                for i in range(MAX_TERM_DEPTH)
+            ),
+            goal="x0 = x0",
+        ),
+    ],
+    ids=["long goal", "negations", "many variables"],
+)
+def test_canonical_form_beyond_the_depth_limit_is_unreadable(content: CanonicalContent) -> None:
+    for step in (statement_term, fingerprint):
+        with pytest.raises(ValueError, match="nested too deeply"):
+            step(content)

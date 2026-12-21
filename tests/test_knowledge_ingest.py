@@ -37,6 +37,7 @@ from mathlab.storage.knowledge import (
     PostgresKnowledgeStore,
     Relation,
     ValidityScope,
+    index_statement,
 )
 from mathlab.storage.projections import ProofGraphProjection
 from mathlab.storage.snapshots import InMemorySnapshotStore
@@ -399,6 +400,37 @@ def test_ingestion_indexes_statements_and_reports_unreadable_ones(tmp_path: Path
     assert set(report.lemma_ids) == {good, broken, missing}
     assert knowledge.statements == {good: statement_text(SQ)}
     assert set(report.unindexed) == {broken, missing}
+
+
+def test_ingestion_reports_a_statement_nested_too_deeply_as_unindexed(tmp_path: Path) -> None:
+    class Indexing(MemoryKnowledge):
+        """Reads a statement before storing it, as ``PostgresKnowledgeStore`` does."""
+
+        def add_statement(
+            self, object_id: UUID, statement: str, validity: ValidityScope = UNRESTRICTED
+        ) -> None:
+            index_statement(statement)
+            super().add_statement(object_id, statement, validity)
+
+    store = FileSystemArtifactStore(tmp_path)
+    log = Log()
+    deep_code = "theorem deep : " + "1" + " + 1" * 500 + " = 501"
+    deep = lemma(log, "deep", manifest=stored_manifest(store, deep_code))
+    good = lemma(log, "sq_le", manifest=stored_manifest(store, SQ))
+    knowledge = Indexing()
+
+    report = ingest_run(
+        MemoryEvents(log.events),
+        knowledge,
+        log.run_id,
+        VERSIONS,
+        artifacts=store,
+        statements=knowledge,
+    )
+
+    assert set(report.lemma_ids) == {deep, good}
+    assert list(knowledge.statements) == [good]
+    assert report.unindexed == (deep,)
 
 
 @pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")

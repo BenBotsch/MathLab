@@ -468,6 +468,26 @@ def test_search_by_pattern_returns_only_statements_with_the_subtree(
 
 
 @needs_db
+def test_search_by_pattern_skips_a_stored_statement_nested_too_deeply(
+    store: PostgresKnowledgeStore,
+) -> None:
+    c = _unique()
+    old = store.add(obj(name=f"{c}_old", created_at=NOW))
+    hit = store.add(obj(name=f"{c}_hit", created_at=NOW + timedelta(seconds=1)))
+    store.add_statement(hit.object_id, f"∀ x : {NAT}, {c} x = x")
+    store.add_statement(old.object_id, f"∀ y : {NAT}, {c} y = y")
+    # A row written before the depth limit existed (F-10.32).
+    assert URL is not None
+    with psycopg.connect(URL) as conn:
+        conn.execute(
+            "UPDATE knowledge_statements SET statement = %s WHERE object_id = %s",
+            (f"{c} x = x" + " + x" * 500, old.object_id),
+        )
+
+    assert store.search(pattern=f"{c} ?a = ?a") == [hit]
+
+
+@needs_db
 def test_search_with_validity_returns_only_that_domain(store: PostgresKnowledgeStore) -> None:
     c = _unique()
     everywhere, positive, but_two = (

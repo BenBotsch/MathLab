@@ -51,7 +51,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `done` | P2 | M3 |
 | F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
 | F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `done` | P2 | M3 |
-| F-10.32 | Zu tief verschachtelte Aussagen als unlesbar behandeln | `todo` | P2 | M3 |
+| F-10.32 | Zu tief verschachtelte Aussagen als unlesbar behandeln | `done` | P2 | M3 |
 
 ## Features
 
@@ -438,12 +438,12 @@ Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval 
 
 ### F-10.32 Zu tief verschachtelte Aussagen als unlesbar behandeln
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-10.05
 - Quelle: ARCH §11.3. Befund aus F-14.08 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `core/fingerprint.py` begrenzt den Baum einer Aussage auf `MAX_TERM_DEPTH` = 200 Ebenen. `parse_term` und `statement_term` werfen darüber und bei zu tief geklammerten Eingaben `ValueError`, damit gilt die Grenze für alle Aufrufer. Gemessen mit Python 3.12 scheitert eine Kette aus `∀` ab etwa 330 Ebenen, mit 300 belegten Stackframes ab 230. Tests in `tests/test_fingerprint.py` (alle Schritte an der Grenze, tief im Stack), `tests/test_retrieval.py`, `tests/test_knowledge_ingest.py` und `tests/storage/test_knowledge.py`. Die Muster-Suche überspringt Aussagen, die vor der Grenze gespeichert wurden. Die eigene Abfangregel der Wissenssuche aus F-14.08 entfällt. Am 2026-12-21 liefen `ruff`, `mypy`, `lint-imports`, die API- und Sicherheits-Gates und `pytest` mit PostgreSQL (3075 bestanden, 108 übersprungen, weil die Container-Images nicht gesetzt waren).
 
 `index_statement` wirft bei langen Ketten wie `a + a + … + a` mit 500 Gliedern `RecursionError` statt `ValueError`, obwohl `parse_term` die Aussage noch liest. Die Aufrufer fangen nur `ValueError` ab, zum Beispiel `_index` in `retrieval.py`. Die Wissenssuche fängt den Fehler selbst ab (F-14.08), alle anderen Wege nicht.
 
-- [ ] Eine zu tief verschachtelte Aussage führt bei der Indexierung zu `ValueError` (Test).
-- [ ] Abruf und Aufnahme brechen an einer solchen Aussage nicht ab (Test).
+- [x] Eine zu tief verschachtelte Aussage führt bei der Indexierung zu `ValueError` (Test).
+- [x] Abruf und Aufnahme brechen an einer solchen Aussage nicht ab (Test).
