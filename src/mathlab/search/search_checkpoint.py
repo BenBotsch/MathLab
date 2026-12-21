@@ -26,7 +26,7 @@ frontier are removed and written as ``proof.goal.abandoned``, and the failure is
 the goal above. The search goes on with the remaining alternatives in the frontier; the failed
 and abandoned nodes stay in the graph. The tree is part of the checkpoint.
 
-The next goal is chosen by a ``Strategy`` (F-08.03, ``mathlab.search_strategies``); the
+The next goal is chosen by a ``Strategy`` (F-08.03, ``mathlab.search.search_strategies``); the
 strategy and the insertion counter are part of the checkpoint, the heuristic is passed again on
 resume like the expander. ``run`` stops when the budget controller reports an exhausted budget
 or when the ``until`` predicate holds, e.g. the root goal is ``VERIFIED`` in the graph.
@@ -74,9 +74,9 @@ from mathlab.core.event_types import (
     RunResumed,
 )
 from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
-from mathlab.proof_state import ActionKind
+from mathlab.search.proof_state import ActionKind
+from mathlab.search.search_strategies import Heuristic, Strategy, goal_size, pick
 from mathlab.search_budget import BudgetState, SearchBudgetController, SearchLimits, Usage
-from mathlab.search_strategies import Heuristic, Strategy, goal_size, pick
 
 CHECKPOINT_FORMAT_VERSION = 1
 

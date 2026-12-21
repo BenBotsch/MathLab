@@ -32,7 +32,7 @@ checked whether or not the main proof succeeds; its ``lemma.verified`` comes fro
 Verification Agent only.
 
 With ``parallel.width`` > 1 the agent asks for several proofs of the taken goal at once in a
-round of ``mathlab.parallel_candidates`` (F-08.08, F-08.16). Each candidate is written as its
+round of ``mathlab.search.parallel_candidates`` (F-08.08, F-08.16). Each candidate is written as its
 own waiting step with ``proof.step.proposed`` as soon as the model answers, and is checked on its
 own; a rejection is written as ``proof.step.rejected``. The first proof the checker accepts ends
 the round: the others are cancelled, and steps already proposed for them stay waiting in the
@@ -107,20 +107,20 @@ from mathlab.knowledge.knowledge_reuse import ReusableLemma, TargetLemmas, promp
 from mathlab.knowledge.premise_index import PremiseIndex, premise_hint, unknown_names
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
-from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
-from mathlab.proof_state import ActionKind
 from mathlab.proofs.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
-from mathlab.run_fork import ForkState
-from mathlab.search_budget import SearchBudgetController, Usage
-from mathlab.search_checkpoint import (
+from mathlab.search.parallel_candidates import CandidateResult, ParallelConfig, run_round
+from mathlab.search.proof_state import ActionKind
+from mathlab.search.run_fork import ForkState
+from mathlab.search.search_checkpoint import (
     GoalSizeEstimator,
     OpenGoal,
     Outcome,
     SearchSession,
     SolvabilityEstimator,
 )
-from mathlab.search_strategies import Strategy, goal_size
+from mathlab.search.search_strategies import Strategy, goal_size
+from mathlab.search_budget import SearchBudgetController, Usage
 from mathlab.untrusted import ExternalKind, as_data
 from mathlab.visualization_events import EVENT_TYPE, ProposalState, derivation_diagram
 

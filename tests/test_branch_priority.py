@@ -9,6 +9,7 @@ import pytest
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BranchPrioritized, BudgetUpdated, validate_payload
 from mathlab.core.run import BranchPriority
+from mathlab.search.search_checkpoint import SearchSession
 from mathlab.search_budget import (
     ControlAction,
     SearchBudgetController,
@@ -16,7 +17,6 @@ from mathlab.search_budget import (
     Signals,
     Usage,
 )
-from mathlab.search_checkpoint import SearchSession
 
 A, B, C = UUID(int=1), UUID(int=2), UUID(int=3)
 

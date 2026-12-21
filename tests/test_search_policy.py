@@ -14,8 +14,8 @@ from mathlab.core.contracts import (
     SelectRequest,
     SelectResponse,
 )
-from mathlab.search_checkpoint import OpenGoal, SearchCheckpoint, SearchSession
-from mathlab.search_strategies import (
+from mathlab.search.search_checkpoint import OpenGoal, SearchCheckpoint, SearchSession
+from mathlab.search.search_strategies import (
     Heuristic,
     Strategy,
     StrategyPolicy,

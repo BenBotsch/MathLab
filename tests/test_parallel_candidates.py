@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 
 from mathlab.core.event_types import BudgetUpdated
-from mathlab.parallel_candidates import (
+from mathlab.search.parallel_candidates import (
     CandidateResult,
     ParallelConfig,
     Produce,

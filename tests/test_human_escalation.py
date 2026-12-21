@@ -17,10 +17,10 @@ from mathlab.core.event_types import (
     HumanEscalationResolved,
 )
 from mathlab.orchestrator import AgentContext, AgentTask, EscalationError, Orchestrator
-from mathlab.proof_state import ActionKind
+from mathlab.search.proof_state import ActionKind
+from mathlab.search.search_checkpoint import OpenGoal, Outcome, SearchSession
+from mathlab.search.search_strategies import Strategy
 from mathlab.search_budget import SearchLimits
-from mathlab.search_checkpoint import OpenGoal, Outcome, SearchSession
-from mathlab.search_strategies import Strategy
 from test_agent_follow_up import client_for
 from test_api_control import NOW, TRACE, FakeController, MemoryStore, body, make_run, post
 from test_search_checkpoint import Log

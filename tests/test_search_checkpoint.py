@@ -16,17 +16,17 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.status import ProofNodeStatus
-from mathlab.proof_state import ActionKind
 from mathlab.proofs.proof_graph import ProofHypergraph, rebuild_hypergraph
-from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals, Usage
-from mathlab.search_checkpoint import (
+from mathlab.search.proof_state import ActionKind
+from mathlab.search.search_checkpoint import (
     CheckpointVersionError,
     GoalSizeEstimator,
     Outcome,
     SearchCheckpoint,
     SearchSession,
 )
-from mathlab.search_strategies import Strategy
+from mathlab.search.search_strategies import Strategy
+from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals, Usage
 
 RUN = uuid4()
 NOW = datetime(2026, 11, 26, tzinfo=UTC)

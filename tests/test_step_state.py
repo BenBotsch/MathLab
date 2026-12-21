@@ -24,10 +24,10 @@ from mathlab.golden_suite import confirm_task, prepare_run
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import Orchestrator
 from mathlab.problems.golden import load_golden
-from mathlab.proof_state import ActionKind, state_fingerprint
-from mathlab.run_fork import fork_state
+from mathlab.search.proof_state import ActionKind, state_fingerprint
+from mathlab.search.run_fork import fork_state
+from mathlab.search.search_checkpoint import Outcome, SearchSession
 from mathlab.search_budget import SearchBudgetController, SearchLimits
-from mathlab.search_checkpoint import Outcome, SearchSession
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from test_golden_suite import SorryRejecting

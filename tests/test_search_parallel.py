@@ -10,7 +10,7 @@ from mathlab.api.control import CommandRequest
 from mathlab.api.runs import StartRunRequest
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.model_adapter import FakeModelAdapter, ModelCall, ModelRequest
-from mathlab.parallel_candidates import ParallelConfig
+from mathlab.search.parallel_candidates import ParallelConfig
 from mathlab.testing.untrusted import inside_data, outside_data
 from test_api_runs import ODD_SUM, REPLIES, StoreWithRunIds, system
 

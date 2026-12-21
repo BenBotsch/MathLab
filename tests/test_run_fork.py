@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from mathlab.api import API_PREFIX, create_app
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.run_fork import VerifiedPrefixError, fork_state
+from mathlab.search.run_fork import VerifiedPrefixError, fork_state
 from test_api_runs import ODD_SUM, StoreWithRunIds, system
 from test_proof_graph import Log, n
 

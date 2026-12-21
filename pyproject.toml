@@ -208,6 +208,26 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "search imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.search"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.search.** -> mathlab.agents.**",
+    "mathlab.search.** -> mathlab.attempt_recording",
+    "mathlab.search.** -> mathlab.core.**",
+    "mathlab.search.** -> mathlab.knowledge.**",
+    "mathlab.search.** -> mathlab.model_adapter",
+    "mathlab.search.** -> mathlab.orchestrator",
+    "mathlab.search.** -> mathlab.permissions",
+    "mathlab.search.** -> mathlab.proofs.**",
+    "mathlab.search.** -> mathlab.search_budget",
+    "mathlab.search.** -> mathlab.untrusted",
+    "mathlab.search.** -> mathlab.visualization_events",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]

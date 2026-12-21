@@ -6,7 +6,7 @@ alone as well as the ones it closes or adds. ``StateSnapshot`` holds those goals
 search created them; its ``fingerprint`` is computed from exactly that text, so a step event can
 carry the text and the fingerprint without the two drifting apart. H, L and D are not recorded.
 
-``content_fingerprint`` is the one scheme for the content of a state. ``mathlab.proof_state``
+``content_fingerprint`` is the one scheme for the content of a state. ``mathlab.search.proof_state``
 builds on it, and a snapshot has the fingerprint of a ``SearchState`` with the same goals and no
 hypotheses, lemmas or dependencies.
 """

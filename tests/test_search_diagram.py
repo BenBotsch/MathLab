@@ -8,7 +8,7 @@ from mathlab.api.runs import StartRunRequest
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.event_types import VisualizationPublished
 from mathlab.core.levels import EpistemicLevel
-from mathlab.parallel_candidates import ParallelConfig
+from mathlab.search.parallel_candidates import ParallelConfig
 from test_api_runs import LEMMA_REPLY, ODD_SUM, REPLIES, StoreWithRunIds, system
 from test_golden_suite import SorryRejecting
 from test_search_parallel import PerCall

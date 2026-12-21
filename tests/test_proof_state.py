@@ -5,7 +5,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from mathlab.proof_state import (
+from mathlab.search.proof_state import (
     Action,
     ActionKind,
     Dependency,

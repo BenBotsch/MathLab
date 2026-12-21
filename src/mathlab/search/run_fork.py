@@ -37,7 +37,7 @@ from mathlab.core.event_types import (
     ProofStepProposed,
     validate_payload,
 )
-from mathlab.search_checkpoint import OpenGoal, SearchTree
+from mathlab.search.search_checkpoint import OpenGoal, SearchTree
 
 COPIED = frozenset(
     {
