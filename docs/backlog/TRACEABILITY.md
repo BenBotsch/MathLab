@@ -38,7 +38,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7.1 | Workflow A – Problemaufnahme | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05, F-03.06, F-03.09, F-03.11, F-03.12, F-03.13, F-03.14, F-03.15, F-03.17, F-14.28 |  |
 | §7.2 | Workflow B – Strategische Exploration | F-04.08, F-04.16, F-06.06, F-06.08, F-07.03, F-07.04, F-07.07, F-07.11, F-08.06, F-08.07, F-08.08, F-10.03 |  |
 | §7.3 | Workflow C – Verifikation | F-04.01, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.13, F-04.14, F-07.09 |  |
-| §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-10.28, F-11.14, F-12.08, F-13.04 |  |
+| §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-10.28, F-10.29, F-11.14, F-12.08, F-13.04 |  |
 | §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13, F-07.22 |  |
 | §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02 |  |
 | §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12 |  |
@@ -56,7 +56,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |
 | §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 |  |
-| §11.3 | Hybrides Retrieval | F-10.05, F-10.06, F-10.10, F-10.17, F-10.18, F-10.19, F-10.27 |  |
+| §11.3 | Hybrides Retrieval | F-10.05, F-10.06, F-10.10, F-10.17, F-10.18, F-10.19, F-10.27, F-10.30 |  |
 | §11.4 | Mathematische Normalisierung und Fingerprints | F-03.07, F-03.16, F-10.05, F-10.11, F-10.17 |  |
 | §11.5 | Positive und negative Memory | F-09.04, F-10.07, F-10.08 |  |
 | §12 | Symbolische Berechnung, Simulation und Gegenbeispiele | keine | Oberabschnitt, siehe Unterabschnitte |

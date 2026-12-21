@@ -5,7 +5,8 @@
 1. final status (``run.completed``) and all run metrics (F-09.05),
 2. every attempt as an alternative, compared by correctness, length, cost and method without a
    total score,
-3. verified lemmas and their relations into the knowledge graph (F-10.03),
+3. verified lemmas, their relations and the proven target into the knowledge graph (F-10.03,
+   F-10.28),
 4. failed attempts as context-specific negative evidence (F-09.04),
 5. finished attempts marked as replay data (F-12.08), without training anything,
 6. the proof report (F-13.04) requested.
@@ -85,7 +86,7 @@ def post_process(
 ) -> RunPostprocessed | None:
     """Run Workflow D for ``run_id``; ``None`` if it already ran or the run has no events.
 
-    With ``artifacts`` and ``statements`` the statements of ingested lemmas are indexed
+    With ``artifacts`` and ``statements`` the statements of ingested entries are indexed
     (F-10.17, see ``ingest_run``).
     """
     history = events.read(run_id)
@@ -111,7 +112,7 @@ def post_process(
         )
         if report.unindexed:
             log.warning(
-                "lemma statements not indexed",
+                "statements not indexed",
                 extra={"run_id": str(run_id), "unindexed": len(report.unindexed)},
             )
     except Exception:
@@ -128,7 +129,11 @@ def post_process(
         final_status=final_status,
         metrics=metrics.model_dump(mode="json"),
         alternatives=alternatives,
-        knowledge_entry_ids=[*report.lemma_ids, *report.edge_ids],
+        knowledge_entry_ids=[
+            *report.lemma_ids,
+            *([report.theorem_id] if report.theorem_id else []),
+            *report.edge_ids,
+        ],
         knowledge_skipped=list(report.skipped),
         knowledge_failed=knowledge_failed,
         negative_evidence=[e.attempt_id for e in evidence],

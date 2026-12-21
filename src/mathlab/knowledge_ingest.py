@@ -11,12 +11,17 @@ proof graph, so the lemma is found under the same ID in both graphs. The proof a
 archive manifest of the verification result. A ``lemma.verified`` without manifest (payloads
 before F-04.08) is skipped and reported, because a ``VERIFIED`` entry needs a proof artifact.
 
+A proven target statement becomes a ``Theorem`` object (ARCH §11.1; F-10.28). Its evidence is the
+``proof.step.verified`` that the first ``proof.completed`` of the run refers to by its
+verification result: a checked proof of the target from ``run.created``. A run has no node for its
+target, so the theorem ID is derived from the run ID; ``source_id`` leads back to the run.
+
 This module is the only writer of the knowledge graph. Agents reach it neither through
 ``AgentContext`` nor through events: no agent role may write ``knowledge.updated``
-(``mathlab.permissions``), and the ingestion reads only ``lemma.verified``, which only the
-``VERIFICATION`` role writes.
+(``mathlab.permissions``), and the ingestion takes only what a checker result backs
+(``lemma.verified``, ``proof.step.verified``).
 
-An indexed statement carries the domain it holds on (ADR-0015; F-10.27). Only the lemma that
+An indexed statement carries the domain it holds on (ADR-0015; F-10.27). Only an entry that
 states the target of its run inherits the scope restrictions and exceptions of the problem's
 canonical form, in the version that was current when the run started. Every other lemma is
 unrestricted: its assumptions are part of its statement, and it may be more general than the
@@ -42,7 +47,9 @@ from mathlab.core.event_types import (
     KnowledgeUpdated,
     LemmaDiscovered,
     LemmaVerified,
+    ProofCompleted,
     ProofRelationAdded,
+    ProofStepVerified,
     RunCreated,
     validate_payload,
 )
@@ -51,7 +58,7 @@ from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
-from mathlab.engines.lean_check import theorem_parts
+from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import ArtifactStore
@@ -131,13 +138,15 @@ def structure_of(lean_code: str) -> str:
 
 @dataclass(frozen=True)
 class IngestReport:
-    """What one ingestion wrote; ``skipped`` lists verified lemmas without proof artifact."""
+    """What one ingestion wrote; ``skipped`` lists verified results without proof artifact."""
 
     lemma_ids: tuple[UUID, ...] = ()
     edge_ids: tuple[UUID, ...] = ()
     skipped: tuple[UUID, ...] = field(default=())
     unindexed: tuple[UUID, ...] = field(default=())
-    """Ingested lemmas whose statement could not be indexed (F-10.17)."""
+    """Ingested entries whose statement could not be indexed (F-10.17)."""
+    theorem_id: UUID | None = None
+    """The proven target of the run (F-10.28); ``None`` without a checked proof of it."""
 
 
 def ingest_run(
@@ -149,21 +158,23 @@ def ingest_run(
     artifacts: ArtifactStore | None = None,
     statements: StatementSink | None = None,
 ) -> IngestReport:
-    """Write the verified lemmas and their dependencies of ``run_id`` into the knowledge graph.
+    """Write what was verified in ``run_id`` into the knowledge graph.
+
+    These are the verified lemmas, their dependencies and the proven target statement.
 
     Args:
         events: Event store of the run; ``knowledge.updated`` is appended there.
         knowledge: Knowledge store.
         run_id: The run to ingest.
         version_context: Toolchain and library versions of the checker that verified the run.
-        artifacts, statements: With both, the checked Lean statement of every ingested lemma is
+        artifacts, statements: With both, the checked Lean statement of every ingested entry is
             read from its archive manifest and indexed for ``search(statement=...)``
-            (F-10.17), with the domain described above (F-10.27). A lemma whose statement
+            (F-10.17), with the domain described above (F-10.27). An entry whose statement
             cannot be read or parsed, or whose domain cannot be read, is reported under
             ``unindexed``; the ingestion itself goes on.
 
     Raises:
-        KnowledgeObjectConflictError: If a lemma ID is stored with other content, e.g. from
+        KnowledgeObjectConflictError: If an entry ID is stored with other content, e.g. from
             another run.
     """
     history = events.read(run_id)
@@ -201,11 +212,33 @@ def ingest_run(
         lemmas[lemma_id] = lemma
         announcements.append((event, lemma_id, ObjectClass.LEMMA.value))
 
+    theorem: KnowledgeObject | None = None
+    proof = _proven_target(history)
+    if proof is not None:
+        run, event, step = proof
+        theorem_id = uuid5(_NAMESPACE, f"theorem:{run_id}")
+        if step.artifact is None:
+            skipped.append(theorem_id)
+        else:
+            theorem = knowledge.add(
+                KnowledgeObject(
+                    object_id=theorem_id,
+                    object_class=ObjectClass.THEOREM,
+                    name=_name(run.lean_code, theorem_id),
+                    content={"verification_result_id": str(step.verification_result_id)},
+                    source_id=run_id,
+                    proof_artifact_id=step.artifact,
+                    verification_status=VerificationStatus.VERIFIED,
+                    created_at=event.timestamp,
+                )
+            )
+            announcements.append((event, theorem_id, ObjectClass.THEOREM.value))
+
     unindexed: list[UUID] = []
     if artifacts is not None and statements is not None:
-        for lemma_id, lemma in lemmas.items():
-            if not _index(events, history, artifacts, statements, lemma):
-                unindexed.append(lemma_id)
+        for entry in [*lemmas.values(), *([theorem] if theorem else [])]:
+            if not _index(events, history, artifacts, statements, entry):
+                unindexed.append(entry.object_id)
 
     edges: list[UUID] = []
     seen: set[tuple[UUID, UUID]] = set()
@@ -243,11 +276,48 @@ def ingest_run(
         announcements.append((event, edge.edge_id, "KnowledgeEdge"))
 
     _announce(events, run_id, announcements)
-    return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped), tuple(unindexed))
+    return IngestReport(
+        tuple(lemmas),
+        tuple(edges),
+        tuple(skipped),
+        tuple(unindexed),
+        theorem.object_id if theorem else None,
+    )
+
+
+def _proven_target(
+    history: Sequence[EventEnvelope],
+) -> tuple[RunCreated, EventEnvelope, ProofStepVerified] | None:
+    """The target of the run and the checked step that proves it, ``None`` without such a proof.
+
+    The first ``proof.completed`` counts, so a later proof does not change what a re-ingestion
+    writes.
+    """
+    target: RunCreated | None = None
+    completed: UUID | None = None
+    checked: dict[UUID, tuple[EventEnvelope, ProofStepVerified]] = {}
+    for event in history:
+        payload = validate_payload(event)
+        if isinstance(payload, RunCreated):
+            target = target or payload
+        elif isinstance(payload, ProofStepVerified):
+            checked.setdefault(payload.verification_result_id, (event, payload))
+        elif isinstance(payload, ProofCompleted):
+            completed = completed or payload.verification_result_id
+    if target is None or completed is None or completed not in checked:
+        return None
+    return (target, *checked[completed])
+
+
+def _name(lean_code: str, object_id: UUID) -> str:
+    try:
+        return theorem_name(lean_code)
+    except ValueError:
+        return str(object_id)
 
 
 def _validity(events: RunEvents, history: Sequence[EventEnvelope], lean_code: str) -> ValidityScope:
-    """The domain of the lemma that states ``lean_code`` in the run of ``history`` (ADR-0015).
+    """The domain of the entry that states ``lean_code`` in the run of ``history`` (ADR-0015).
 
     Raises:
         ValueError: If the recorded canonical forms of the problem contradict each other.
@@ -260,7 +330,7 @@ def _validity(events: RunEvents, history: Sequence[EventEnvelope], lean_code: st
     try:
         states_target = structure_of(lean_code) == structure_of(run.lean_code)
     except ValueError:
-        return UNRESTRICTED  # no lemma can be compared with a target outside the subset
+        return UNRESTRICTED  # nothing can be compared with a target outside the subset
     if not states_target:
         return UNRESTRICTED
     forms = CanonicalFormProjection()
@@ -286,18 +356,18 @@ def _index(
     history: Sequence[EventEnvelope],
     artifacts: ArtifactStore,
     statements: StatementSink,
-    lemma: KnowledgeObject,
+    entry: KnowledgeObject,
 ) -> bool:
-    assert lemma.proof_artifact_id is not None  # ingested lemmas always have their manifest
+    assert entry.proof_artifact_id is not None  # ingested entries always have their manifest
     try:
-        manifest = VerificationManifest.model_validate_json(artifacts.get(lemma.proof_artifact_id))
+        manifest = VerificationManifest.model_validate_json(artifacts.get(entry.proof_artifact_id))
         lean_code = manifest.target.lean_code
         statement = statement_text(lean_code)
         # Never index without a known domain: the stored one cannot be changed.
         validity = _validity(events, history, lean_code)
-        statements.add_statement(lemma.object_id, statement, validity)
+        statements.add_statement(entry.object_id, statement, validity)
     except Exception:
-        log.warning("lemma statement not indexed", extra={"lemma_id": str(lemma.object_id)})
+        log.warning("statement not indexed", extra={"object_id": str(entry.object_id)})
         return False
     return True
 
@@ -318,6 +388,7 @@ def ingest_on_end(
             extra={
                 "run_id": str(run_id),
                 "lemmas": len(report.lemma_ids),
+                "theorems": int(report.theorem_id is not None),
                 "edges": len(report.edge_ids),
                 "skipped": len(report.skipped),
             },

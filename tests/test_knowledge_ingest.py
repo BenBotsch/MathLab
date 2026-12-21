@@ -21,6 +21,7 @@ from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy
 from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_ingest import ingest_run, statement_text
+from mathlab.knowledge_reuse import blind_reuse, find_reusable
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.post_run import post_process
 from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
@@ -39,7 +40,8 @@ from mathlab.storage.knowledge import (
 )
 from mathlab.storage.projections import ProofGraphProjection
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from mathlab.testing.events import T0, Log
+from mathlab.testing.events import T0, Log, step_verified
+from mathlab.testing.knowledge import FakeSource
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 VERSIONS = VersionContext(toolchain="lean v4.36.0", library_versions={"Mathlib": "fc4f59e5"})
@@ -118,21 +120,24 @@ def artifact() -> str:
     return "sha256:" + uuid4().hex * 2
 
 
-def stored_manifest(store: FileSystemArtifactStore, lean_code: str) -> str:
-    """A minimal archive manifest of a check of ``lean_code``, stored in ``store``."""
+def confirmed(lean_code: str, problem_id: UUID | None = None) -> ConfirmedStatement:
     imports = ("Mathlib",)
-    now = datetime.now(UTC)
-    target = ConfirmedStatement(
+    return ConfirmedStatement(
         id=uuid4(),
         version=1,
-        created_at=now,
-        problem_id=uuid4(),
+        created_at=datetime.now(UTC),
+        problem_id=problem_id or uuid4(),
         formal_statement_id=uuid4(),
         lean_code=lean_code,
         imports=imports,
         toolchain=TOOLCHAIN,
         statement_hash=statement_hash(lean_code, imports, TOOLCHAIN),
     )
+
+
+def stored_manifest(store: FileSystemArtifactStore, lean_code: str) -> str:
+    """A minimal archive manifest of a check of ``lean_code``, stored in ``store``."""
+    target = confirmed(lean_code)
     manifest = VerificationManifest(
         verification_result_id=uuid4(),
         target=target,
@@ -146,8 +151,8 @@ def stored_manifest(store: FileSystemArtifactStore, lean_code: str) -> str:
         policy=AxiomPolicy(),
         marker="test",
         environment_fingerprint=None,
-        source=artifact(),
-        log=artifact(),
+        source=store.put(lean_code.encode(), "text/plain"),
+        log=store.put(b"", "text/plain"),
         axiom_report=None,
         proof_code="by omega",
     )
@@ -419,10 +424,8 @@ LATER = ValidityScope(scope=("n is even",))
 BEFORE, AFTER = T0 - timedelta(minutes=1), T0 + timedelta(minutes=1)
 
 
-def run_on(
-    store: FileSystemArtifactStore, target: str = TARGET
-) -> tuple[Log, UUID, dict[str, UUID]]:
-    """A run on ``target`` that verified a lemma stating it and an auxiliary lemma."""
+def started(target: str = TARGET) -> tuple[Log, UUID]:
+    """The log of a run on ``target`` and its problem."""
     log, problem_id = Log(), uuid4()
     log.add(
         "run.created",
@@ -437,6 +440,14 @@ def run_on(
             "lean_code": target,
         },
     )
+    return log, problem_id
+
+
+def run_on(
+    store: FileSystemArtifactStore, target: str = TARGET
+) -> tuple[Log, UUID, dict[str, UUID]]:
+    """A run on ``target`` that verified a lemma stating it and an auxiliary lemma."""
+    log, problem_id = started(target)
     ids = {
         "target": lemma(log, "found", manifest=stored_manifest(store, RENAMED_TARGET)),
         "helper": lemma(log, "helper", manifest=stored_manifest(store, HELPER)),
@@ -546,3 +557,158 @@ def test_search_with_the_domain_finds_the_lemma_after_the_run(tmp_path: Path) ->
     assert [o.object_id for o in knowledge.search(validity=domain)] == [ids["target"]]
     helpers = knowledge.search(statement=statement_text(HELPER), validity=UNRESTRICTED)
     assert ids["helper"] in {o.object_id for o in helpers}
+
+
+# The proven target statement (ARCH §11.1; F-10.28).
+
+OTHER_TARGET = f"theorem other (k : {NAT}) : 0 < k + 2"
+
+
+def proved(log: Log, manifest: str | None) -> UUID:
+    """A checked step that completes the proof of the target; returns its verification result."""
+    result_id = uuid4()
+    fields = {} if manifest is None else {"artifact": manifest}
+    step = step_verified(uuid4(), result_id, **fields)
+    log.add("proof.step.verified", step, agent_id="verifier")
+    completed = {"attempt_id": str(uuid4()), "verification_result_id": str(result_id)}
+    log.add("proof.completed", completed, agent_id="verifier")
+    return result_id
+
+
+def test_proven_target_is_ingested_as_theorem_with_its_checked_proof(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, _ = started()
+    manifest = stored_manifest(store, TARGET)
+    result_id = proved(log, manifest)
+    log.add("run.completed", {"final_status": "COMPLETED"})
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+
+    report = ingest_run(
+        events, knowledge, log.run_id, VERSIONS, artifacts=store, statements=knowledge
+    )
+
+    [theorem] = knowledge.objects.values()
+    assert report.theorem_id == theorem.object_id
+    assert theorem.object_class is ObjectClass.THEOREM
+    assert theorem.name == "target"
+    assert theorem.source_id == log.run_id
+    assert theorem.verification_status is VerificationStatus.VERIFIED
+    assert theorem.proof_artifact_id == manifest
+    assert theorem.content == {"verification_result_id": str(result_id)}
+    assert knowledge.statements == {theorem.object_id: statement_text(TARGET)}
+    [update] = events.of_type("knowledge.updated")
+    [checked] = events.of_type("proof.step.verified")
+    assert update.payload["entity_id"] == str(theorem.object_id)
+    assert update.payload["entity_type"] == "Theorem"
+    assert update.parent_event_id == checked.event_id
+
+
+def test_a_later_proof_of_the_target_changes_nothing_on_reingestion() -> None:
+    log, _ = started()
+    first = artifact()
+    proved(log, first)
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    proved(log, artifact())
+    announced = events.of_type("knowledge.updated")
+    events = MemoryEvents([*log.events, *announced])
+
+    assert ingest_run(events, knowledge, log.run_id, VERSIONS) == report
+    assert events.of_type("knowledge.updated") == announced
+    assert [o.proof_artifact_id for o in knowledge.objects.values()] == [first]
+
+
+@pytest.mark.parametrize("missing", ["run.created", "proof.step.verified", "proof.completed"])
+def test_no_theorem_without_target_and_checked_proof(missing: str) -> None:
+    log, _ = started()
+    proved(log, artifact())
+    events = MemoryEvents([e for e in log.events if e.type != missing])
+    knowledge = MemoryKnowledge()
+
+    report = ingest_run(events, knowledge, log.run_id, VERSIONS)
+
+    assert report.theorem_id is None and report.skipped == ()
+    assert knowledge.objects == {}
+    assert events.of_type("knowledge.updated") == []
+
+
+def test_proven_target_without_manifest_is_skipped() -> None:
+    log, _ = started()
+    proved(log, None)
+    knowledge = MemoryKnowledge()
+
+    report = ingest_run(MemoryEvents(log.events), knowledge, log.run_id, VERSIONS)
+
+    assert report.theorem_id is None and len(report.skipped) == 1
+    assert knowledge.objects == {}
+
+
+def test_theorem_gets_the_domain_of_the_problem(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id = started()
+    proved(log, stored_manifest(store, TARGET))
+    problems = recorded_forms(problem_id, (DOMAIN, BEFORE)).events
+
+    knowledge, unindexed = indexed(log, problems, store)
+
+    assert unindexed == ()
+    assert list(knowledge.domains.values()) == [DOMAIN]
+
+
+@pytest.mark.parametrize(
+    ("target", "same_problem", "offered"),
+    [
+        (OTHER_TARGET, False, True),
+        (TARGET, False, False),
+        (RENAMED_TARGET, False, False),
+        (OTHER_TARGET, True, False),
+    ],
+    ids=["other target", "same target", "equivalent target", "same problem"],
+)
+def test_blind_run_does_not_get_the_theorem_that_solves_its_target(
+    tmp_path: Path, target: str, same_problem: bool, offered: bool
+) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id = started()
+    proved(log, stored_manifest(store, TARGET))
+    knowledge, _ = indexed(log, [], store)
+    source = FakeSource()
+    source.objs, source.stmts = dict(knowledge.objects), dict(knowledge.statements)
+    [theorem_id] = source.objs
+
+    lemmas = blind_reuse(
+        source,
+        store,
+        confirmed(target, problem_id if same_problem else None),
+        run_problem={log.run_id: problem_id}.get,
+    )
+
+    # Retrieval finds the theorem every time; only the blind filter withholds it.
+    assert [x.object_id for x in find_reusable(source, store, target)] == [theorem_id]
+    assert lemmas is not None
+    assert [x.object_id for x in lemmas.find(target)] == ([theorem_id] if offered else [])
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_search_with_the_domain_finds_the_theorem_after_the_run(tmp_path: Path) -> None:
+    assert URL is not None
+    events, knowledge = PostgresEventStore(URL), PostgresKnowledgeStore(URL)
+    events.migrate()
+    knowledge.migrate()
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id = started()
+    proved(log, stored_manifest(store, TARGET))
+    log.add("run.completed", {"final_status": "COMPLETED"})
+    domain = ValidityScope(scope=(f"n is odd ({uuid4().hex[:8]})",))
+    for e in [*recorded_forms(problem_id, (domain, BEFORE)).events, *log.events]:
+        events.append(EventDraft(**e.model_dump(exclude={"sequence"})))
+
+    result = post_process(
+        events, knowledge, log.run_id, VERSIONS, artifacts=store, statements=knowledge
+    )
+
+    assert result is not None and not result.knowledge_failed
+    [theorem] = knowledge.search(validity=domain)
+    assert result.knowledge_entry_ids == [theorem.object_id]
+    assert theorem.object_class is ObjectClass.THEOREM and theorem.source_id == log.run_id

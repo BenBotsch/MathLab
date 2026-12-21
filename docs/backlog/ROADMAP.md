@@ -10,7 +10,7 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
 | [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 166 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 43 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 45 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 22 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
@@ -150,7 +150,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E03](epics/E03-problem-engine.md) | keine | F-03.16, F-03.17 | keine |
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | F-06.08 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
-| [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24, F-10.26, F-10.27, F-10.28 | F-10.25 |
+| [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24, F-10.26, F-10.27, F-10.28 | F-10.25, F-10.29, F-10.30 |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13, F-21.14, F-21.15, F-21.16, F-21.17, F-21.18, F-21.19, F-21.20 | F-21.21, F-21.22, F-21.23 |

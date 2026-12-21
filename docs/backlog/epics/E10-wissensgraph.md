@@ -47,7 +47,9 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
 | F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
 | F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
-| F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `todo` | P1 | M3 |
+| F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
+| F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `todo` | P2 | M3 |
+| F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `todo` | P2 | M3 |
 
 ## Features
 
@@ -385,13 +387,37 @@ F-10.18 speichert Scope und Ausnahmen je Aussage und sucht danach. Die Aufnahme 
 
 ### F-10.28 Bewiesene Zielaussage in den Wissensgraphen aufnehmen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03, F-10.27
 - Quelle: ARCH §7.4 (Schritt 3). Befund aus F-10.27 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/knowledge_ingest.py`: Die Zielaussage wird als `Theorem` aufgenommen, weil ARCH §11.1 `Theorem` und `Lemma` als getrennte Klassen führt. Nachweis ist das Archivmanifest des `proof.step.verified`, auf das das erste `proof.completed` des Laufs über das Prüfergebnis verweist. Ohne `run.created`, ohne diesen Schritt oder ohne `proof.completed` entsteht kein Eintrag, ohne Manifest wird er als `skipped` gemeldet. Die ID ist aus der Run-ID abgeleitet, der Name ist der Satzname der Zielaussage. Indexierung, Geltungsbereich und `knowledge.updated` laufen wie bei Lemmata, `run.postprocessed` führt den Eintrag unter `knowledge_entry_ids`. Der Filter für `BLIND_REDISCOVERY` (`knowledge_reuse.py`) ist unverändert und greift unabhängig von der Klasse. Tests in `tests/test_knowledge_ingest.py`: Aufnahme mit Nachweis, erneute Aufnahme nach einem zweiten Beweis, fehlende Ereignisse, fehlendes Manifest, Geltungsbereich im Speicher und mit PostgreSQL über `post_process` samt Suche, und `blind_reuse` mit derselben und umbenannter Zielaussage, demselben Problem und als Gegenprobe einer anderen. `tests/test_api_runs.py` belegt den Eintrag nach einem erfolgreichen Lauf des Servers. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 3017 bestanden, 107 übersprungen. Zusätzlich mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` die Tests zu API-Läufen, Taktikgenerator, Wiederverwendung und Aufnahme: 104 bestanden, 5 übersprungen. Ein einmaliger Lauf von `g08` mit echtem Lean (nicht als Test eingecheckt) speicherte das `Theorem`, und die indexierte Aussage war die Zielaussage. Grenzen: Bereits nachbearbeitete Läufe erhalten nachträglich keinen Eintrag. Vorschläge, die erst nach Laufende geprüft werden, fehlen (F-10.29), und jeder erfolgreiche Lauf speichert dieselbe Aussage erneut (F-10.30). Der Geltungsbereich bleibt im laufenden System ohne Wirkung (F-03.17), Zielaussagen mit Kontext werden nicht indexiert (F-10.25).
 
 Die Aufnahme (`knowledge_ingest.py`) schreibt nur `lemma.verified`. Den Hauptsatz eines Runs prüft der Verification Agent als Beweisschritt (`proof.step.verified`, `proof.completed`), er steht deshalb nach dem Run nicht im Wissensgraphen. Gespeichert sind nur die Hilfslemmata, und der Geltungsbereich aus ADR-0015 greift nur, wenn ein Lemmaschritt die Zielaussage beweist. Zu klären ist, ob der Hauptsatz als `Theorem` oder `Lemma` aufgenommen wird.
 
-- [ ] Nach einem erfolgreichen Run steht die bewiesene Zielaussage mit Nachweis der Prüfung im Wissensgraphen (Test).
-- [ ] Sie trägt den Geltungsbereich nach ADR-0015 (Test).
-- [ ] Ein Run in `BLIND_REDISCOVERY` erhält sie für dieselbe oder eine äquivalente Zielaussage nicht (Test).
+- [x] Nach einem erfolgreichen Run steht die bewiesene Zielaussage mit Nachweis der Prüfung im Wissensgraphen (Test).
+- [x] Sie trägt den Geltungsbereich nach ADR-0015 (Test).
+- [x] Ein Run in `BLIND_REDISCOVERY` erhält sie für dieselbe oder eine äquivalente Zielaussage nicht (Test).
+
+### F-10.29 Beweise nach Laufende in den Wissensgraphen aufnehmen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-10.28
+- Quelle: ARCH §7.4 (Schritt 3). Befund aus F-10.28 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+`POST /runs/{run_id}/proposals` prüft auch Vorschläge zu einem kürzlich beendeten Lauf. Die Nachbearbeitung läuft aber nur einmal am Ende des Laufs, und `postprocess_missed_runs` überspringt nachbearbeitete Läufe. Ein erst so bewiesener Hauptsatz steht deshalb nie im Wissensgraphen.
+
+- [ ] Ein nach Laufende akzeptierter Beweisvorschlag bringt die Zielaussage mit Nachweis in den Wissensgraphen (Test).
+- [ ] Die Aufnahme ändert weder den Endstatus des Laufs noch vorhandene Einträge (Test).
+
+### F-10.30 Gleiche Aussagen nur einmal als Prämisse anbieten
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-10.06, F-10.28
+- Quelle: ARCH §11.3. Befund aus F-10.28 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval (`retrieval.py`) fasst gleiche Aussagen nicht zusammen, deshalb können Kopien mehrere der `k` Plätze belegen. Tragen sie denselben Namen, baut `with_lemmas` auch jede Kopie als eigenes `have` in den Beweis ein.
+
+- [ ] Stehen mehrere Einträge mit derselben Aussage und demselben Geltungsbereich im Graphen, belegt die Aussage genau einen Platz der Prämissenliste (Test).
+- [ ] Alle Einträge samt Nachweisen bleiben erhalten, und der angebotene Eintrag ist deterministisch gewählt (Test).

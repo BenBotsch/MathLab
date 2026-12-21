@@ -29,7 +29,7 @@ from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProofNodeAssessed, validate_payload
 from mathlab.core.provenance import VersionContext
-from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, theorem_name
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
@@ -39,7 +39,7 @@ from mathlab.post_run import post_process_on_end
 from mathlab.problem_classifier import Classification, RuleClassifier
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
+from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass
 from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.tactic_generator import VERIFICATION_AGENT
@@ -495,8 +495,11 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     client = TestClient(create_app(backend, bus, commands, runs))
     assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "COMPLETED"
     graph = client.get(f"{API_PREFIX}/knowledge-graph").json()
-    [lemma] = graph["objects"]
-    assert graph["domains"] == {str(lemma_id): "sequences_and_series"}
+    by_class = {o["object_class"]: o for o in graph["objects"]}
+    assert len(graph["objects"]) == 2 and set(by_class) == {"Lemma", "Theorem"}
+    lemma, theorem = by_class["Lemma"], by_class["Theorem"]
+    domain = "sequences_and_series"
+    assert graph["domains"] == {str(lemma_id): domain, theorem["object_id"]: domain}
     [classification] = [e for e in store.read(run_id) if e.type == "problem.classified"]
     first_agent = next(e for e in store.read(run_id) if e.type == "agent.started")
     assert classification.sequence < first_agent.sequence
@@ -504,12 +507,25 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     assert lemma["object_id"] == str(lemma_id)
     assert lemma["source_id"] == str(run_id)
     assert lemma["verification_status"] == "VERIFIED"
+    # The proven target is stored with the archive of the check that completed the proof.
+    log = store.read(run_id)
+    [completed] = [e for e in log if e.type == "proof.completed"]
+    [checked] = [
+        e
+        for e in log
+        if e.type == "proof.step.verified"
+        and e.payload["verification_result_id"] == completed.payload["verification_result_id"]
+    ]
+    assert theorem["name"] == theorem_name(str(log[0].payload["lean_code"]))
+    assert theorem["source_id"] == str(run_id)
+    assert theorem["verification_status"] == "VERIFIED"
+    assert theorem["proof_artifact_id"] == checked.payload["artifact"]
     types = [e.type for e in store.read(run_id)]
     assert types.index("run.completed") < types.index("knowledge.updated")
     # Workflow D (F-09.06) recorded all six steps after the end of the run
     [done] = [e for e in store.read(run_id) if e.type == "run.postprocessed"]
     assert done.payload["final_status"] == "COMPLETED"
-    assert done.payload["knowledge_entry_ids"] == [str(lemma_id)]
+    assert done.payload["knowledge_entry_ids"] == [str(lemma_id), theorem["object_id"]]
     assert types.index("knowledge.updated") < [e.type for e in store.read(run_id)].index(
         "run.postprocessed"
     )
@@ -533,9 +549,10 @@ def test_knowledge_updates_reach_the_live_stream_of_the_run(tmp_path: Path) -> N
     streamed: list[EventEnvelope] = []
     store, run_id, lemma_id, _, _, _ = run_with_lemma(tmp_path, MemoryKnowledge(), streamed)
 
-    [update] = [e for e in streamed if e.type == "knowledge.updated"]
-    assert update.payload["entity_id"] == str(lemma_id)
-    assert update == next(e for e in store.read(run_id) if e.type == "knowledge.updated")
+    updates = [e for e in streamed if e.type == "knowledge.updated"]
+    assert [e.payload["entity_type"] for e in updates] == ["Lemma", "Theorem"]
+    assert updates[0].payload["entity_id"] == str(lemma_id)
+    assert updates == [e for e in store.read(run_id) if e.type == "knowledge.updated"]
     assert "run.postprocessed" in [e.type for e in streamed]  # the other hook events as well
     order = [e.sequence for e in streamed]
     assert order == sorted(order)
@@ -623,9 +640,10 @@ def test_lemma_of_the_proof_search_is_verified_and_reaches_the_knowledge_graph(
     tactics = [e.payload["tactic"] for e in log if e.type == "proof.step.proposed"]
     assert tactics == ["by\n  simp"]
 
-    [lemma] = knowledge.objects()
+    lemma, theorem = knowledge.objects()
     assert str(lemma.object_id) == lemma_id and lemma.name == "two_pos"
     assert lemma.source_id == run_id
+    assert theorem.object_class is ObjectClass.THEOREM and theorem.source_id == run_id
 
 
 def test_lemma_is_verified_although_the_main_proof_fails(tmp_path: Path) -> None:
