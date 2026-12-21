@@ -25,4 +25,4 @@ Für die Autoformalisierung wird der natürliche Text gebraucht. Er muss aus der
 
 Geprüft mit Lean v4.36.0 und der Mathlib aus `lean/lake-manifest.json`, jede Aussage mit `by sorry`. 366 Aussagen kompilieren, `Ireland_Rosen_exercise_18_4` ist `INCOMPATIBLE`. Vier Aussagen haben `auto_implicit: true`: Sie nennen eine nicht deklarierte Variable, die Lean mit `autoImplicit` selbst bindet. Mit `autoImplicit false` kompilieren sie nicht.
 
-Erneute Prüfung: `python -m mathlab.external_benchmarks check proofnet --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.
+Erneute Prüfung: `python -m mathlab.benchmarks.external_benchmarks check proofnet --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.

@@ -197,7 +197,7 @@ def compare_pass_at_k(a: BenchmarkReport, b: BenchmarkReport, k: int) -> float:
     """``Pass@k`` of ``a`` minus that of ``b``, for single runs.
 
     This is a raw difference, not a comparison report: a report over repeated seeds with spread
-    and confidence interval is ``mathlab.comparison.compare`` (F-11.12).
+    and confidence interval is ``mathlab.benchmarks.comparison.compare`` (F-11.12).
 
     Raises:
         BudgetMismatchError: If the reports were run under different budgets.

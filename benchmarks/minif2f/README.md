@@ -28,4 +28,4 @@ Die Quelle markiert Antworten nur im Teil `valid`. `UNMARKED` heißt daher nicht
 
 Geprüft mit Lean v4.36.0 und der Mathlib aus `lean/lake-manifest.json`, jede Aussage mit `by sorry`. 497 Aussagen kompilieren, 3 sind `INCOMPATIBLE`: Zwei erreichen die Rekursionsgrenze, `mathd_algebra_282` braucht `Real.nthRoot` aus einem Paket außerhalb von Mathlib.
 
-Erneute Prüfung: `python -m mathlab.external_benchmarks check minif2f --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.
+Erneute Prüfung: `python -m mathlab.benchmarks.external_benchmarks check minif2f --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.

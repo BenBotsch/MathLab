@@ -1,6 +1,6 @@
 // Viewmodel of the proof search graph (UI §4.1; F-16.01).
 //
-// The AND-OR hypergraph of F-08.02 (`mathlab.proof_graph`) is rebuilt from the run's events and
+// The AND-OR hypergraph of F-08.02 (`mathlab.proofs.proof_graph`) is rebuilt from the run's events and
 // mapped onto React Flow nodes and edges. A goal is an OR node: its expansions are alternative
 // strategies (`OR` edges). An expansion is an AND node: all its subgoals must be proven (`AND`
 // edges). `proof.relation.added` adds the cross edges `DEPENDS_ON`, `REUSES` and `REFUTES`.

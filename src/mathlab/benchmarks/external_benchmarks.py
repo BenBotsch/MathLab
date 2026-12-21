@@ -16,8 +16,9 @@ The importer takes formal statements only:
 
 ``answer_form`` says whether the answer of a task is part of its statement, which F-11.07 needs.
 
-Import: ``python -m mathlab.external_benchmarks import minif2f --source <checkout> --image <image>``
-Recheck: ``python -m mathlab.external_benchmarks check minif2f --image <image>``
+Import: ``python -m mathlab.benchmarks.external_benchmarks import minif2f --source <checkout>
+--image <image>`` Recheck: ``python -m mathlab.benchmarks.external_benchmarks check minif2f --image
+<image>``
 """
 
 import argparse
@@ -40,7 +41,7 @@ from mathlab.core.target import HASH_PREFIX, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_name
 from mathlab.engines.lean_repl import LeanReplEngine
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 BENCHMARKS = REPO_ROOT / "benchmarks"
 VERSION = 1
 CHECK_TIMEOUT_SECONDS = 300.0

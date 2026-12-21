@@ -35,6 +35,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.benchmarks.golden_suite import confirm_task, run_suite
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import (
     EngineFailureError,
@@ -46,7 +47,6 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
-from mathlab.golden_suite import confirm_task, run_suite
 from mathlab.model_adapter import (
     InferenceConfig,
     ModelAdapter,

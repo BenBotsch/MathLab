@@ -60,8 +60,8 @@ Jeder Befehl läuft mit `uv run` und zeigt mit `--help` seine Optionen.
 | `mathlab-replay` | Trainingsdatensätze bauen, prüfen und exportieren |
 | `mathlab-local-bench` | Lokale Modelle über Ollama messen |
 | `mathlab-retrieval-bench` | Embedding-Modelle für das Retrieval messen |
-| `python -m mathlab.golden_suite` | Golden Suite ohne Server ausführen |
-| `python -m mathlab.external_benchmarks` | Externe Benchmarks importieren und gegen die Toolchain prüfen |
+| `python -m mathlab.benchmarks.golden_suite` | Golden Suite ohne Server ausführen |
+| `python -m mathlab.benchmarks.external_benchmarks` | Externe Benchmarks importieren und gegen die Toolchain prüfen |
 
 Unter Windows sperrt ein laufender Befehl seine Datei in `.venv`. `uv sync` scheitert dann, bis zum Beispiel der MCP-Server beendet ist.
 

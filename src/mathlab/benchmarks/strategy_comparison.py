@@ -38,7 +38,14 @@ from mathlab.agents.strategy_agents import (
 )
 from mathlab.agents.tactic_generator import VERIFICATION_AGENT
 from mathlab.agents.verification_agent import VerificationAgent
-from mathlab.benchmark_metrics import BenchmarkReport, Cost, Sample, SampleOutcome, report
+from mathlab.benchmarks.benchmark_metrics import (
+    BenchmarkReport,
+    Cost,
+    Sample,
+    SampleOutcome,
+    report,
+)
+from mathlab.benchmarks.golden_suite import _Sink, confirm_task, sample_from_events
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import VerificationEngine
 from mathlab.core.entities import EvaluationRun
@@ -46,7 +53,6 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
-from mathlab.golden_suite import _Sink, confirm_task, sample_from_events
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
@@ -276,7 +282,8 @@ def markdown(
     lines = [
         "# Strategievergleich bei festem Budget (M2)",
         "",
-        f"Erzeugt am {created:%Y-%m-%d} mit `python -m mathlab.strategy_comparison` (F-11.10).",
+        f"Erzeugt am {created:%Y-%m-%d} mit "
+        "`python -m mathlab.benchmarks.strategy_comparison` (F-11.10).",
         "",
         f"- Aufgaben: {', '.join(tasks)} aus der Golden Suite M1 v1",
         f"- Budget je Stichprobe: {budget.model_calls} Modellaufruf(e) je Teilziel, "

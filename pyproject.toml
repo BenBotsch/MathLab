@@ -228,6 +228,32 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "benchmarks imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.benchmarks"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.benchmarks.** -> mathlab.agents.**",
+    "mathlab.benchmarks.** -> mathlab.attempt_recording",
+    "mathlab.benchmarks.** -> mathlab.attempts",
+    "mathlab.benchmarks.** -> mathlab.core.**",
+    "mathlab.benchmarks.** -> mathlab.engines.**",
+    "mathlab.benchmarks.** -> mathlab.knowledge.**",
+    "mathlab.benchmarks.** -> mathlab.methods.**",
+    "mathlab.benchmarks.** -> mathlab.model_adapter",
+    "mathlab.benchmarks.** -> mathlab.orchestrator",
+    "mathlab.benchmarks.** -> mathlab.problems.**",
+    "mathlab.benchmarks.** -> mathlab.proofs.**",
+    "mathlab.benchmarks.** -> mathlab.refutation",
+    "mathlab.benchmarks.** -> mathlab.run_metrics",
+    "mathlab.benchmarks.** -> mathlab.search.**",
+    "mathlab.benchmarks.** -> mathlab.search_budget",
+    "mathlab.benchmarks.** -> mathlab.simulation",
+    "mathlab.benchmarks.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]

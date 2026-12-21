@@ -89,6 +89,13 @@ from mathlab.agents.tactic_generator import fingerprint
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.api.studies import MAX_STUDIES, AnyStudy, CalculationStudy, Study, task_input
+from mathlab.benchmarks.golden_suite import (
+    SEARCH_AGENT,
+    SuiteResult,
+    confirm_task,
+    prepare_run,
+    run_suite,
+)
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.configuration import save_profile
 from mathlab.core.attempt_protocol import AttemptBudget
@@ -134,7 +141,6 @@ from mathlab.engines.obligations import (
 )
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
-from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.knowledge.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.knowledge.premise_index import PremiseSource
 from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch

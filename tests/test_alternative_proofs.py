@@ -17,7 +17,7 @@ from mathlab.agents.strategy_agents import (
     strategy_agents,
 )
 from mathlab.agents.verification_agent import VerificationAgent
-from mathlab.alternative_proofs import (
+from mathlab.benchmarks.alternative_proofs import (
     AlternativeProofReport,
     ProofRoute,
     distance,
@@ -25,16 +25,16 @@ from mathlab.alternative_proofs import (
     find_alternatives,
     structure,
 )
+from mathlab.benchmarks.golden_suite import confirm_task
+from mathlab.benchmarks.strategy_comparison import CATALOGUE
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.run import OperatingMode
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-from mathlab.golden_suite import confirm_task
 from mathlab.methods.registry import MethodRegistry
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.golden import load_golden
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.strategy_comparison import CATALOGUE
 from test_strategy_comparison import ByTheorem, Recorder
 from test_tactic_generator import NOW
 

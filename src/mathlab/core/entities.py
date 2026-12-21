@@ -234,7 +234,7 @@ class EvaluationRun(Entity):
     configuration: JsonObject = Field(default_factory=dict)
     """Budget, samples, tasks, model and checker of the run (F-11.03)."""
     metrics: JsonObject = Field(default_factory=dict)
-    """The benchmark report of ``mathlab.benchmark_metrics`` as JSON (F-11.03)."""
+    """The benchmark report of ``mathlab.benchmarks.benchmark_metrics`` as JSON (F-11.03)."""
 
 
 class PublicationSource(Entity):

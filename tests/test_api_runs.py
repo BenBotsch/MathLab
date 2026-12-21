@@ -25,6 +25,7 @@ from mathlab.api.read import ReadBackend, get_run
 from mathlab.api.runs import GoldenSuiteRequest, ProposalRequest, RunLauncher, StartRunRequest
 from mathlab.api.stream import event_stream
 from mathlab.attempts import ProofAttemptProjection
+from mathlab.benchmarks.golden_suite import SMOKE_DIR
 from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.event import EventEnvelope
@@ -32,7 +33,6 @@ from mathlab.core.event_types import ProofNodeAssessed, validate_payload
 from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, theorem_name
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
-from mathlab.golden_suite import SMOKE_DIR
 from mathlab.knowledge.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator

@@ -8,7 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from mathlab.attempts import rebuild_attempts
-from mathlab.benchmark_metrics import (
+from mathlab.benchmarks.benchmark_metrics import (
     BudgetMismatchError,
     Cost,
     Sample,

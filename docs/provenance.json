@@ -11,7 +11,7 @@
       "paths": [
         "benchmarks/golden/m1"
       ],
-      "sha256": "1fe4e2e6069480bd0af604c8d1858afd6b781f1bd510282528a8a37e96eeb8b6"
+      "sha256": "597602d1d4f79eb95ff66a742cc271ae4789a8d3429e8a5128004985f5c515a6"
     },
     {
       "id": "formalization-tasks",
@@ -47,7 +47,7 @@
       "paths": [
         "benchmarks/minif2f"
       ],
-      "sha256": "c5b6417568d1fc1886a0840f636297f2bb13d3ace94d4a96584b8457372a375e"
+      "sha256": "5baea178fedb5bce8e754977508aa574849d47c38536cf63c11f2177d1643039"
     },
     {
       "id": "proofnet-v1",
@@ -59,7 +59,7 @@
       "paths": [
         "benchmarks/proofnet"
       ],
-      "sha256": "1429faf76fe439ac22fae54ddd644b930733cde84a31ffff5234b36e841caa55"
+      "sha256": "eebac1b662e644b78f81b2f72418a5f7eb7038ba4d3be60b5eb3d444b1aebcd4"
     },
     {
       "id": "putnambench-v1",
@@ -71,7 +71,7 @@
       "paths": [
         "benchmarks/putnambench"
       ],
-      "sha256": "fccf98ba8ffb00d2b247815eccaa5d9752d2df95a44f69a375062455d98800d1"
+      "sha256": "07528cb510b1f8049ca1c61a3b1f76cce1b7660c31bf4b2d49219439b63e27f5"
     },
     {
       "id": "retrieval-v1",

@@ -28,4 +28,4 @@ Die Autoren bitten darum, formale Beweise zu PutnamBench nicht zu veröffentlich
 
 Geprüft mit Lean v4.36.0 und der Mathlib aus `lean/lake-manifest.json`, jede Aussage mit `by sorry`. 652 Aussagen kompilieren, 20 sind `INCOMPATIBLE`, meist weil Mathlib Namen wie `Xor'` oder `List.Chain'` nicht mehr kennt. Die Originaldateien scheitern an denselben Stellen.
 
-Erneute Prüfung: `python -m mathlab.external_benchmarks check putnambench --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.
+Erneute Prüfung: `python -m mathlab.benchmarks.external_benchmarks check putnambench --image mathlab-lean:latest`. Ein eingecheckter Stand wird nicht geändert. Ein neuer Commit der Quelle oder eine neue Toolchain erzeugt einen neuen Stand.

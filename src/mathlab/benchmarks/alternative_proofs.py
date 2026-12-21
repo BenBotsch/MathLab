@@ -31,16 +31,16 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.agents.strategy_agents import StrategyAgent
-from mathlab.benchmark_metrics import SampleOutcome
+from mathlab.benchmarks.benchmark_metrics import SampleOutcome
+from mathlab.benchmarks.golden_suite import confirm_task
+from mathlab.benchmarks.strategy_comparison import _applicable, execute
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
 from mathlab.core.run import OperatingMode
 from mathlab.core.target import ConfirmedStatement
-from mathlab.golden_suite import confirm_task
 from mathlab.orchestrator import Agent
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
-from mathlab.strategy_comparison import _applicable, execute
 
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "alternative-proofs-m2"
 MEASURE_VERSION = "method-structure-v1"
@@ -201,12 +201,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Search all method routes of a golden task with the Lean image and store the report."""
     from mathlab.agents.strategy_agents import strategy_agents
     from mathlab.agents.verification_agent import VerificationAgent
+    from mathlab.benchmarks.strategy_comparison import CATALOGUE
     from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
     from mathlab.methods.registry import MethodRegistry
     from mathlab.model_adapter import FakeModelAdapter
     from mathlab.proofs.lemmas import LemmaTargets
     from mathlab.storage.artifacts import FileSystemArtifactStore
-    from mathlab.strategy_comparison import CATALOGUE
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--image", required=True, help="Lean image, e.g. mathlab-lean:latest")

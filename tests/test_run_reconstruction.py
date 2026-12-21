@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.api.runs import StartRunRequest
+from mathlab.benchmarks.golden_suite import prepare_run
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
 from mathlab.core.event_types import (
@@ -18,7 +19,6 @@ from mathlab.core.event_types import (
 from mathlab.core.run import RunStatus
 from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
-from mathlab.golden_suite import prepare_run
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.proofs.lemmas import LemmaTargets
 from test_api_runs import ODD_SUM, system

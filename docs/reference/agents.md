@@ -37,7 +37,7 @@ Daraus folgt, dass ein Agent die Stufe einer bestehenden Aussage nicht ändern k
 
 `POST /runs` startet einen Versuch auf einer Golden-Aufgabe oder einem importierten Problem mit bestätigtem Ziel (`mathlab/api/runs.py`). Der Run läuft im Modus `BLIND_REDISCOVERY`. Der Client wählt Aufgabe oder Problem, das Budget und die Studien. Die Zielaussage kommt nie aus der Anfrage.
 
-Neben der Beweissuche starten bis zu vier rechnende Agenten mit je einer Aufgabe. Sie brauchen konfigurierte Engines, und das Ziel muss im Fragment von `mathlab.target_conjecture` liegen. Das Fragment umfasst Variablen über ℝ, ℚ oder ℤ und Relationen über `+ - * / ^`. Ein Ziel über ℕ, mit Funktionen, Koerzionen, Kommentaren, Junktoren, Existenzquantoren oder wiederholten Bindern liegt außerhalb. Ebenso eine Aussage, die für die exakten Prüfungen auf dem Server zu groß ist.
+Neben der Beweissuche starten bis zu vier rechnende Agenten mit je einer Aufgabe. Sie brauchen konfigurierte Engines, und das Ziel muss im Fragment von `mathlab.problems.target_conjecture` liegen. Das Fragment umfasst Variablen über ℝ, ℚ oder ℤ und Relationen über `+ - * / ^`. Ein Ziel über ℕ, mit Funktionen, Koerzionen, Kommentaren, Junktoren, Existenzquantoren oder wiederholten Bindern liegt außerhalb. Ebenso eine Aussage, die für die exakten Prüfungen auf dem Server zu groß ist.
 
 | Agent-ID | Agent | Bedingung |
 | --- | --- | --- |

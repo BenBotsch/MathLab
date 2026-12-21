@@ -12,6 +12,7 @@ from uuid import uuid4
 import pytest
 
 from mathlab.agents.strategy_agents import UnsupportedStatementError, induction_obligations
+from mathlab.benchmarks.external_benchmarks import load_external
 from mathlab.core.canonical import parse_lean
 from mathlab.core.contracts import EngineFailureError, FailureCode
 from mathlab.core.lean_context import join_source, split_context, split_scoped
@@ -25,7 +26,6 @@ from mathlab.engines.lean_check import (
     theorem_name,
     theorem_parts,
 )
-from mathlab.external_benchmarks import load_external
 from mathlab.knowledge.knowledge_ingest import structure_of
 from mathlab.knowledge.knowledge_reuse import find_reusable
 from mathlab.problems.target_conjecture import conjecture_from_target

@@ -11,14 +11,8 @@ from typing import Any
 
 import pytest
 
-from mathlab.benchmark_metrics import SampleOutcome
-from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.core.contracts import RequestContext, VerifyRequest
-from mathlab.core.entities import EvaluationRun
-from mathlab.core.failures import FailureClass
-from mathlab.core.target import ConfirmedStatement
-from mathlab.engines.lean_check import CheckOutcome
-from mathlab.golden_suite import (
+from mathlab.benchmarks.benchmark_metrics import SampleOutcome
+from mathlab.benchmarks.golden_suite import (
     SMOKE_DIR,
     Baseline,
     SuiteResult,
@@ -27,6 +21,12 @@ from mathlab.golden_suite import (
     regressions,
     run_suite,
 )
+from mathlab.core.attempt_protocol import AttemptBudget
+from mathlab.core.contracts import RequestContext, VerifyRequest
+from mathlab.core.entities import EvaluationRun
+from mathlab.core.failures import FailureClass
+from mathlab.core.target import ConfirmedStatement
+from mathlab.engines.lean_check import CheckOutcome
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -188,7 +188,7 @@ def test_unclassified_rejection_is_a_failed_sample() -> None:
     """Regression: ``failure_code: None`` of an unclassified rejection crashed the suite."""
     from types import SimpleNamespace
 
-    from mathlab.golden_suite import sample_from_events
+    from mathlab.benchmarks.golden_suite import sample_from_events
 
     events: Any = [
         SimpleNamespace(type="agent.started", payload={}),

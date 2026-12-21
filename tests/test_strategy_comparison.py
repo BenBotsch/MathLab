@@ -6,21 +6,26 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.agents.strategy_agents import ALGEBRA_METHOD, CONTRADICTION_METHOD, INDUCTION_METHOD
-from mathlab.benchmark_metrics import SampleOutcome
+from mathlab.benchmarks.benchmark_metrics import SampleOutcome
+from mathlab.benchmarks.golden_suite import confirm_task
+from mathlab.benchmarks.strategy_comparison import (
+    CATALOGUE,
+    StrategyResult,
+    compare_strategies,
+    markdown,
+)
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import RequestContext, VerifyRequest, VerifyResponse
 from mathlab.core.event_types import LemmaVerified, ProofStepVerified
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN
-from mathlab.golden_suite import confirm_task
 from mathlab.methods.registry import MethodRegistry
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole
 from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.strategy_comparison import CATALOGUE, StrategyResult, compare_strategies, markdown
 from test_tactic_generator import NOW, ScriptedVerifier
 
 GOLDEN = {t.id: t for t in load_golden().tasks}

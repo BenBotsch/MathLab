@@ -6,10 +6,10 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from mathlab.benchmarks.special_suite import SimilarNotEquivalent, load_special
 from mathlab.core.canonical import CanonicalContent
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge.knowledge_relations import relate
-from mathlab.special_suite import SimilarNotEquivalent, load_special
 from mathlab.storage.knowledge import EQUIVALENCE_RULE, KnowledgeEdge, Relation, TrustLevel
 from mathlab.testing.knowledge import PROVENANCE, knowledge_edge
 

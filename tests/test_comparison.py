@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from mathlab.benchmark_metrics import BenchmarkReport, BudgetMismatchError, Cost
-from mathlab.comparison import (
+from mathlab.benchmarks.benchmark_metrics import BenchmarkReport, BudgetMismatchError, Cost
+from mathlab.benchmarks.comparison import (
     ComparisonReport,
     SeededReport,
     compare,

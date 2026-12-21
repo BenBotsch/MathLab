@@ -15,10 +15,10 @@ from fastapi.testclient import TestClient
 
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
+from mathlab.benchmarks.external_benchmarks import load_external
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.fidelity import FidelityItem
 from mathlab.core.status import VerificationStatus
-from mathlab.external_benchmarks import load_external
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.projections import ProofGraphProjection

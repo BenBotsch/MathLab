@@ -21,7 +21,8 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 import mathlab
-from mathlab.benchmark_metrics import BenchmarkReport, Cost
+from mathlab.benchmarks.benchmark_metrics import BenchmarkReport, Cost
+from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.profile import AgentProfile
@@ -29,7 +30,6 @@ from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionCo
 from mathlab.core.run import RunBudget
 from mathlab.core.status import VerificationStatus
 from mathlab.datasets import PostgresDatasetStore
-from mathlab.golden_suite import Baseline
 from mathlab.model_registry import (
     ModelEvaluation,
     PostgresModelRegistry,

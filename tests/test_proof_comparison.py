@@ -9,7 +9,13 @@ from pathlib import Path
 import pytest
 
 from mathlab.agents.strategy_agents import ALGEBRA_METHOD, CONTRADICTION_METHOD, INDUCTION_METHOD
-from mathlab.proof_comparison import LENGTH_IS_NOT_TRUTH, ProofComparison, compare, main, markdown
+from mathlab.benchmarks.proof_comparison import (
+    LENGTH_IS_NOT_TRUTH,
+    ProofComparison,
+    compare,
+    main,
+    markdown,
+)
 from test_alternative_proofs import ALGEBRAIC, BASE, STEP, route, search
 from test_tactic_generator import NOW
 

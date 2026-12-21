@@ -32,7 +32,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.alternative_proofs import ProofRoute, diversity, structure
+from mathlab.benchmarks.alternative_proofs import ProofRoute, diversity, structure
 from mathlab.core.canonical import CanonicalContent
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.epistemic import ALLOWED_TRANSITIONS

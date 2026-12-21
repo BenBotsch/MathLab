@@ -25,8 +25,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from mathlab.benchmark_metrics import BenchmarkReport, Sample, report
-from mathlab.external_benchmarks import AnswerForm
+from mathlab.benchmarks.benchmark_metrics import BenchmarkReport, Sample, report
+from mathlab.benchmarks.external_benchmarks import AnswerForm
 
 
 class _Frozen(BaseModel):
@@ -79,7 +79,7 @@ def separate(runs: Sequence[TaskRun], ks: Iterable[int] = (1,)) -> DiscoverAndPr
     Raises:
         DiscoverAndProveError: If a task appears with two answer forms.
         ValueError: Without runs, or if a ``k`` exceeds a problem's sample count.
-        mathlab.benchmark_metrics.BudgetMismatchError: If a result mixes budgets.
+        mathlab.benchmarks.benchmark_metrics.BudgetMismatchError: If a result mixes budgets.
     """
     if not runs:
         raise ValueError("no task runs")

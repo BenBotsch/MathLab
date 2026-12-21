@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from mathlab import external_benchmarks as eb
+from mathlab.benchmarks import external_benchmarks as eb
 from mathlab.core.contracts import EngineTimeoutError, RequestContext, VerifyRequest, VerifyResponse
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.lean_repl import LeanReplEngine
@@ -241,7 +241,7 @@ def test_licence_text_and_inventory_name_the_pinned_commit(name: str) -> None:
 
 @pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
 def test_recorded_compatibility_holds_for_a_sample() -> None:
-    """The full recheck is ``python -m mathlab.external_benchmarks check``."""
+    """The full recheck is ``python -m mathlab.benchmarks.external_benchmarks check``."""
     tasks: dict[str, eb.ExternalTask] = {}
     for name in NAMES:
         benchmark = eb.load_external(name)

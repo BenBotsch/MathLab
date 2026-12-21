@@ -13,14 +13,8 @@ from uuid import uuid4
 import pytest
 
 from mathlab.agents.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, strategy_agents
-from mathlab.core.contracts import RequestContext
-from mathlab.core.event_types import EVENT_PAYLOADS
-from mathlab.engines.lean_check import TOOLCHAIN
-from mathlab.golden_suite import confirm_task
-from mathlab.model_adapter import FakeModelAdapter
-from mathlab.problems.golden import load_golden
-from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.reference_example import (
+from mathlab.benchmarks.golden_suite import confirm_task
+from mathlab.benchmarks.reference_example import (
     STATEMENT,
     Observation,
     ReferenceReport,
@@ -28,6 +22,12 @@ from mathlab.reference_example import (
     observe,
     separate_routes,
 )
+from mathlab.core.contracts import RequestContext
+from mathlab.core.event_types import EVENT_PAYLOADS
+from mathlab.engines.lean_check import TOOLCHAIN
+from mathlab.model_adapter import FakeModelAdapter
+from mathlab.problems.golden import load_golden
+from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.simulation import NumericEngine, SimulationSpec, simulate
 from test_alternative_proofs import ALGEBRAIC, BASE, BUDGET, STEP, registry
 from test_simulation import CannedEngine

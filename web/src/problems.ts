@@ -8,7 +8,7 @@
 
 import type { EventEnvelope } from "./api";
 
-/** Run id of the register of imported problems (`mathlab.problem_import.PROBLEM_STREAM_ID`). */
+/** Run id of the register of imported problems (`mathlab.problems.problem_import.PROBLEM_STREAM_ID`). */
 export const PROBLEM_STREAM_ID = "6d617468-6c61-4200-8000-70726f626c6d";
 
 export interface Classification {

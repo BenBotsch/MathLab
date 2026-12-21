@@ -6,15 +6,15 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.benchmark_metrics import BudgetMismatchError, Cost, Sample, SampleOutcome
-from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.discover_and_prove import (
+from mathlab.benchmarks.benchmark_metrics import BudgetMismatchError, Cost, Sample, SampleOutcome
+from mathlab.benchmarks.discover_and_prove import (
     DiscoverAndProveError,
     TaskRun,
     markdown,
     separate,
 )
-from mathlab.external_benchmarks import AnswerForm
+from mathlab.benchmarks.external_benchmarks import AnswerForm
+from mathlab.core.attempt_protocol import AttemptBudget
 
 BUDGET = AttemptBudget(model_calls=10, tokens=None, runtime_seconds=60.0)
 S, F = SampleOutcome.SOLVED, SampleOutcome.FAILED

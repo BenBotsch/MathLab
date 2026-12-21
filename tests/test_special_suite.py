@@ -15,10 +15,7 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab.core.contracts import RequestContext
-from mathlab.core.target import ConfirmedStatement, statement_hash
-from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-from mathlab.special_suite import (
+from mathlab.benchmarks.special_suite import (
     CATEGORIES,
     IMPORTS,
     SPECIAL_V1,
@@ -28,6 +25,9 @@ from mathlab.special_suite import (
     load_special,
     probe,
 )
+from mathlab.core.contracts import RequestContext
+from mathlab.core.target import ConfirmedStatement, statement_hash
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 
 LEAN = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 
