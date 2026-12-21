@@ -45,6 +45,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
 | F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
+| F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
 
 ## Features
 
@@ -355,3 +356,15 @@ Seit F-04.20 darf vor dem `theorem` einer Zielaussage ein Kontext aus `open`-Zei
 - [ ] Ein verifiziertes Lemma mit Kontext wird indexiert und nur in Runs angeboten, deren Zielaussage denselben Kontext hat.
 - [ ] Eine Zielaussage mit Kontext wird entweder in diesem Kontext widerlegt oder mit einer benannten Begründung ausgelassen.
 - [ ] Eine Signatur mit `let` oder benanntem Argument lässt sich als eigenes Problem importieren, ein angehängter Beweis wird weiter abgelehnt.
+
+### F-10.26 Verwendete Theoreme verifizierter Lemmata erfassen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.03, F-10.17
+- Quelle: ARCH §11; UI §6.3; Befund aus F-21.15 am 2026-12-21
+- Bearbeiter: offen · Nachweise: offen
+
+Die Relation `USES_THEOREM` ist im Speicher und im Retrieval vorgesehen, aber kein Ablauf legt eine solche Kante an: Die Aufnahme (`knowledge_ingest.py`) schreibt nur `DEPENDS_ON` zwischen den Lemmata eines Runs. Die Ansicht „Verwendete Theoreme“ (F-21.02) bleibt deshalb bei Objekten aus Runs leer. Die verwendeten Theoreme sollen aus dem geprüften Beweis stammen, nicht aus dem Text eines Modells. Zu klären ist, ob Mathlib-Sätze dafür eigene Wissensobjekte werden.
+
+- [ ] Ein aufgenommenes Lemma, dessen geprüfter Beweis einen Satz verwendet, zeigt ihn unter „Verwendete Theoreme“ mit Nachweis der Prüfung.
+- [ ] Ein Name, den nur ein Vorschlag oder ein Kommentar nennt, erzeugt keine Kante.
