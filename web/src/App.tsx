@@ -104,7 +104,7 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
           ) : page === "proof-explorer" ? (
             <ProofExplorer fetchFn={fetchFn} />
           ) : page === "theorems" || page === "methods" ? (
-            <KnowledgeLists kind={page} fetchFn={fetchFn} />
+            <KnowledgeLists key={page} kind={page} fetchFn={fetchFn} />
           ) : page === "knowledge-graph" ? (
             <KnowledgeGraph
               fetchFn={fetchFn}

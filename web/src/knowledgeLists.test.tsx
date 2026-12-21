@@ -97,6 +97,18 @@ describe("lists of theorems, lemmas and methods (F-21.11)", () => {
     expect(screen.getByText(/Erfahrungsstatistik/)).toBeTruthy();
   });
 
+  it("starts each list with an empty search", async () => {
+    render(<App fetchFn={backend} />);
+    fireEvent.click(screen.getByRole("button", { name: "Theorems & Lemmas" }));
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "parity" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Methods" }));
+    expect(await screen.findByText("Induction")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+  });
+
   it("reports a failing backend", async () => {
     const down: typeof fetch = async () =>
       new Response(JSON.stringify({ error: "x", message: "kaputt" }), {
