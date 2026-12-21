@@ -517,13 +517,18 @@ th {
   font-size: var(--font-size-xl);
 }
 
-/* Proof search graph (F-16.01). React Flow reads its colours from these variables. */
-.proof-graph {
+/*
+ * Proof search graph (F-16.01) and knowledge graph (F-21.01). React Flow reads its colours from
+ * these variables; without them its white defaults stay in dark mode.
+ */
+.proof-graph,
+.knowledge-canvas {
   --xy-background-color: var(--color-background);
   --xy-node-background-color: var(--color-surface);
   --xy-node-border: 1px solid var(--color-border);
   --xy-node-color: var(--color-text);
   --xy-edge-label-background-color: var(--color-background);
+  --xy-edge-label-color: var(--color-text);
   --xy-controls-button-background-color: var(--color-surface);
   --xy-controls-button-color: var(--color-text);
 }
