@@ -16,6 +16,12 @@ This module is the only writer of the knowledge graph. Agents reach it neither t
 (``mathlab.permissions``), and the ingestion reads only ``lemma.verified``, which only the
 ``VERIFICATION`` role writes.
 
+An indexed statement carries the domain it holds on (ADR-0015; F-10.27). Only the lemma that
+states the target of its run inherits the scope restrictions and exceptions of the problem's
+canonical form, in the version that was current when the run started. Every other lemma is
+unrestricted: its assumptions are part of its statement, and it may be more general than the
+problem.
+
 ``ingest_on_end`` wraps ``ingest_run`` for the server: the ``RunLauncher`` calls it after every
 run it started has ended, whatever the final status (F-10.13). A failure there is logged and
 swallowed, because the run has already ended and its final status must not change.
@@ -30,27 +36,33 @@ from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID, uuid5
 
+from mathlab.core.canonical import CANONICALIZED, CanonicalFormProjection
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     KnowledgeUpdated,
     LemmaDiscovered,
     LemmaVerified,
     ProofRelationAdded,
+    RunCreated,
     validate_payload,
 )
 from mathlab.core.event_versions import current_version
+from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
+from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import (
+    UNRESTRICTED,
     KnowledgeEdge,
     KnowledgeObject,
     ObjectClass,
     Relation,
+    ValidityScope,
 )
 
 log = logging.getLogger(__name__)
@@ -78,7 +90,9 @@ class KnowledgeSink(Protocol):
 class StatementSink(Protocol):
     """Statement index of ``PostgresKnowledgeStore`` (F-10.17)."""
 
-    def add_statement(self, object_id: UUID, statement: str) -> object: ...
+    def add_statement(
+        self, object_id: UUID, statement: str, validity: ValidityScope = UNRESTRICTED
+    ) -> object: ...
 
 
 def statement_text(lean_code: str) -> str:
@@ -104,6 +118,15 @@ def statement_text(lean_code: str) -> str:
     if depth != 0 or "".join(groups).replace(" ", "") != binders.replace(" ", ""):
         raise ValueError("binders must be bracketed groups")
     return "".join(f"∀ {group}, " for group in groups) + conclusion
+
+
+def structure_of(lean_code: str) -> str:
+    """Structure fingerprint of a theorem header (F-03.07).
+
+    Raises:
+        ValueError: If ``lean_code`` is no theorem header the fingerprint parser reads.
+    """
+    return fingerprint(parse_term(statement_text(lean_code))).structure
 
 
 @dataclass(frozen=True)
@@ -135,18 +158,19 @@ def ingest_run(
         version_context: Toolchain and library versions of the checker that verified the run.
         artifacts, statements: With both, the checked Lean statement of every ingested lemma is
             read from its archive manifest and indexed for ``search(statement=...)``
-            (F-10.17). A lemma whose statement cannot be read or parsed is reported under
+            (F-10.17), with the domain described above (F-10.27). A lemma whose statement
+            cannot be read or parsed, or whose domain cannot be read, is reported under
             ``unindexed``; the ingestion itself goes on.
 
     Raises:
         KnowledgeObjectConflictError: If a lemma ID is stored with other content, e.g. from
             another run.
     """
-    log = events.read(run_id)
+    history = events.read(run_id)
     names: dict[UUID, str] = {}
     verified: dict[UUID, tuple[EventEnvelope, LemmaVerified]] = {}
     relations: list[tuple[EventEnvelope, ProofRelationAdded]] = []
-    for event in log:
+    for event in history:
         payload = validate_payload(event)
         if isinstance(payload, LemmaDiscovered):
             names.setdefault(payload.lemma_id, payload.name)
@@ -180,7 +204,7 @@ def ingest_run(
     unindexed: list[UUID] = []
     if artifacts is not None and statements is not None:
         for lemma_id, lemma in lemmas.items():
-            if not _index(artifacts, statements, lemma):
+            if not _index(events, history, artifacts, statements, lemma):
                 unindexed.append(lemma_id)
 
     edges: list[UUID] = []
@@ -222,11 +246,56 @@ def ingest_run(
     return IngestReport(tuple(lemmas), tuple(edges), tuple(skipped), tuple(unindexed))
 
 
-def _index(artifacts: ArtifactStore, statements: StatementSink, lemma: KnowledgeObject) -> bool:
+def _validity(events: RunEvents, history: Sequence[EventEnvelope], lean_code: str) -> ValidityScope:
+    """The domain of the lemma that states ``lean_code`` in the run of ``history`` (ADR-0015).
+
+    Raises:
+        ValueError: If the recorded canonical forms of the problem contradict each other.
+    """
+    created = next((e for e in history if e.type == "run.created"), None)
+    if created is None:
+        return UNRESTRICTED
+    run = validate_payload(created)
+    assert isinstance(run, RunCreated)
+    try:
+        states_target = structure_of(lean_code) == structure_of(run.lean_code)
+    except ValueError:
+        return UNRESTRICTED  # no lemma can be compared with a target outside the subset
+    if not states_target:
+        return UNRESTRICTED
+    forms = CanonicalFormProjection()
+    for event in events.read(PROBLEM_STREAM_ID):
+        # A later version must not change what a re-ingestion of the run writes.
+        if (
+            event.type == CANONICALIZED
+            and event.payload["problem_id"] == str(run.problem_id)
+            and event.timestamp <= created.timestamp
+        ):
+            forms.apply(event)
+    form = forms.current(run.problem_id)
+    if form is None:
+        return UNRESTRICTED
+    return ValidityScope(
+        scope=tuple(s for s in form.content.scope if s.strip()),
+        exceptions=tuple(e for e in form.content.exceptions if e.strip()),
+    )
+
+
+def _index(
+    events: RunEvents,
+    history: Sequence[EventEnvelope],
+    artifacts: ArtifactStore,
+    statements: StatementSink,
+    lemma: KnowledgeObject,
+) -> bool:
     assert lemma.proof_artifact_id is not None  # ingested lemmas always have their manifest
     try:
         manifest = VerificationManifest.model_validate_json(artifacts.get(lemma.proof_artifact_id))
-        statements.add_statement(lemma.object_id, statement_text(manifest.target.lean_code))
+        lean_code = manifest.target.lean_code
+        statement = statement_text(lean_code)
+        # Never index without a known domain: the stored one cannot be changed.
+        validity = _validity(events, history, lean_code)
+        statements.add_statement(lemma.object_id, statement, validity)
     except Exception:
         log.warning("lemma statement not indexed", extra={"lemma_id": str(lemma.object_id)})
         return False
@@ -278,4 +347,13 @@ def _announce(
         )
 
 
-__all__ = ["IngestReport", "KnowledgeSink", "RunEvents", "ingest_on_end", "ingest_run"]
+__all__ = [
+    "IngestReport",
+    "KnowledgeSink",
+    "RunEvents",
+    "StatementSink",
+    "ingest_on_end",
+    "ingest_run",
+    "statement_text",
+    "structure_of",
+]

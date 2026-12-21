@@ -1,7 +1,7 @@
 """Ingest verified results into the knowledge graph (F-10.03) and read them (F-21.01)."""
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from mathlab.api import create_app
 from mathlab.api.read import ReadBackend
+from mathlab.core.canonical import CanonicalContent, CanonicalForm, canonicalized_payload
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.provenance import VersionContext
@@ -21,20 +22,24 @@ from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
+from mathlab.post_run import post_process
 from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
+from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
+    UNRESTRICTED,
     KnowledgeEdge,
     KnowledgeObject,
     KnowledgeObjectConflictError,
     ObjectClass,
     PostgresKnowledgeStore,
     Relation,
+    ValidityScope,
 )
 from mathlab.storage.projections import ProofGraphProjection
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from mathlab.testing.events import Log
+from mathlab.testing.events import T0, Log
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 VERSIONS = VersionContext(toolchain="lean v4.36.0", library_versions={"Mathlib": "fc4f59e5"})
@@ -70,6 +75,7 @@ class MemoryKnowledge:
     def __init__(self) -> None:
         self.objects: dict[UUID, KnowledgeObject] = {}
         self.statements: dict[UUID, str] = {}
+        self.domains: dict[UUID, ValidityScope] = {}
         self.edges: dict[UUID, KnowledgeEdge] = {}
 
     def add(self, obj: KnowledgeObject) -> KnowledgeObject:
@@ -77,8 +83,11 @@ class MemoryKnowledge:
             raise KnowledgeObjectConflictError(str(obj.object_id))
         return obj
 
-    def add_statement(self, object_id: UUID, statement: str) -> None:
+    def add_statement(
+        self, object_id: UUID, statement: str, validity: ValidityScope = UNRESTRICTED
+    ) -> None:
         self.statements[object_id] = statement
+        self.domains[object_id] = validity
 
     def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
         assert edge.from_object_id in self.objects and edge.to_object_id in self.objects
@@ -398,3 +407,142 @@ def test_alpha_equivalent_statement_finds_lemma_verified_in_a_run(tmp_path: Path
     assert report.unindexed == ()
     renamed = f"\u2200 (x y : {NAT}), \u2200 (hxy : x \u2264 y), x * x \u2264 y * y"
     assert lemma_id in {o.object_id for o in knowledge.search(statement=renamed)}
+
+
+# The domain of the lemma that states the target (ADR-0015; F-10.27).
+
+TARGET = f"theorem target (n : {NAT}) : 0 < n + 1"
+RENAMED_TARGET = f"theorem found (m : {NAT}) : 0 < m + 1"
+HELPER = f"theorem helper (n : {NAT}) : 0 \u2264 n"
+DOMAIN = ValidityScope(scope=("n is odd",), exceptions=("n = 3",))
+LATER = ValidityScope(scope=("n is even",))
+BEFORE, AFTER = T0 - timedelta(minutes=1), T0 + timedelta(minutes=1)
+
+
+def run_on(
+    store: FileSystemArtifactStore, target: str = TARGET
+) -> tuple[Log, UUID, dict[str, UUID]]:
+    """A run on ``target`` that verified a lemma stating it and an auxiliary lemma."""
+    log, problem_id = Log(), uuid4()
+    log.add(
+        "run.created",
+        {
+            "problem_id": str(problem_id),
+            "title": "positive successor",
+            "mode": "BLIND_REDISCOVERY",
+            "max_model_calls": 1,
+            "max_runtime_seconds": 60,
+            "statement_id": str(uuid4()),
+            "statement_hash": statement_hash(target, ("Mathlib",), TOOLCHAIN),
+            "lean_code": target,
+        },
+    )
+    ids = {
+        "target": lemma(log, "found", manifest=stored_manifest(store, RENAMED_TARGET)),
+        "helper": lemma(log, "helper", manifest=stored_manifest(store, HELPER)),
+    }
+    return log, problem_id, ids
+
+
+def recorded_forms(problem_id: UUID, *versions: tuple[ValidityScope, datetime]) -> Log:
+    """The problem stream with one ``problem.canonicalized`` per version."""
+    problems = Log(PROBLEM_STREAM_ID)
+    form: CanonicalForm | None = None
+    for domain, at in versions:
+        content = CanonicalContent(
+            goal="0 < n + 1", scope=domain.scope, exceptions=domain.exceptions
+        )
+        if form is None:
+            form = CanonicalForm.create(problem_id, content, id=uuid4(), created_at=at)
+        else:
+            form = form.revise(content, id=uuid4(), created_at=at, reason="other domain")
+        problems.add("problem.canonicalized", canonicalized_payload(form), timestamp=at)
+    return problems
+
+
+def indexed(
+    log: Log, problems: list[EventEnvelope], store: FileSystemArtifactStore
+) -> tuple[MemoryKnowledge, tuple[UUID, ...]]:
+    knowledge = MemoryKnowledge()
+    events = MemoryEvents([*log.events, *problems])
+    report = ingest_run(
+        events, knowledge, log.run_id, VERSIONS, artifacts=store, statements=knowledge
+    )
+    return knowledge, report.unindexed
+
+
+def test_only_the_lemma_stating_the_target_gets_the_domain_of_the_problem(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id, ids = run_on(store)
+    problems = recorded_forms(problem_id, (DOMAIN, BEFORE)).events
+    other_problem = recorded_forms(uuid4(), (LATER, BEFORE)).events
+
+    knowledge, unindexed = indexed(log, [*problems, *other_problem], store)
+
+    assert unindexed == ()
+    assert knowledge.domains == {ids["target"]: DOMAIN, ids["helper"]: UNRESTRICTED}
+
+
+def test_domain_is_the_one_current_when_the_run_started(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id, ids = run_on(store)
+    problems = recorded_forms(problem_id, (DOMAIN, BEFORE), (LATER, AFTER)).events
+
+    knowledge, _ = indexed(log, problems, store)
+
+    assert knowledge.domains[ids["target"]] == DOMAIN
+
+
+@pytest.mark.parametrize(
+    ("target", "versions"),
+    [
+        (TARGET, ()),
+        (TARGET, ((DOMAIN, AFTER),)),
+        # a target with a context is no header the fingerprint compares
+        (f"def f (n : {NAT}) := n\n\n{TARGET}", ((DOMAIN, BEFORE),)),
+    ],
+    ids=["no form", "form recorded after the start", "target with context"],
+)
+def test_lemma_stays_unrestricted_without_a_domain_to_inherit(
+    tmp_path: Path, target: str, versions: tuple[tuple[ValidityScope, datetime], ...]
+) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id, ids = run_on(store, target)
+
+    knowledge, unindexed = indexed(log, recorded_forms(problem_id, *versions).events, store)
+
+    assert unindexed == ()
+    assert knowledge.domains[ids["target"]] == UNRESTRICTED
+
+
+def test_target_lemma_is_not_indexed_when_its_domain_cannot_be_read(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id, ids = run_on(store)
+    second_only = recorded_forms(problem_id, (DOMAIN, BEFORE), (LATER, BEFORE)).events[1:]
+
+    knowledge, unindexed = indexed(log, second_only, store)
+
+    assert unindexed == (ids["target"],)
+    assert knowledge.domains == {ids["helper"]: UNRESTRICTED}
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_search_with_the_domain_finds_the_lemma_after_the_run(tmp_path: Path) -> None:
+    assert URL is not None
+    events, knowledge = PostgresEventStore(URL), PostgresKnowledgeStore(URL)
+    events.migrate()
+    knowledge.migrate()
+    store = FileSystemArtifactStore(tmp_path)
+    log, problem_id, ids = run_on(store)
+    domain = ValidityScope(scope=(f"n is odd ({uuid4().hex[:8]})",))
+    for e in [*recorded_forms(problem_id, (domain, BEFORE)).events, *log.events]:
+        events.append(EventDraft(**e.model_dump(exclude={"sequence"})))
+
+    result = post_process(
+        events, knowledge, log.run_id, VERSIONS, artifacts=store, statements=knowledge
+    )
+
+    assert result is not None and not result.knowledge_failed
+    assert [o.object_id for o in knowledge.search(validity=domain)] == [ids["target"]]
+    helpers = knowledge.search(statement=statement_text(HELPER), validity=UNRESTRICTED)
+    assert ids["helper"] in {o.object_id for o in helpers}

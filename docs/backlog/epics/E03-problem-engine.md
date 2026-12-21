@@ -36,6 +36,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
 | F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
 | F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `todo` | P1 | M3 |
+| F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `todo` | P1 | M3 |
 
 ## Features
 
@@ -230,3 +231,15 @@ Eine Korrektur ändert gespeicherte Fingerprints und Bäume. Zu klären ist, wie
 - [ ] `∀ (n : ℕ) (h : 0 < n), P n` und dieselbe Aussage mit einem `∀` je Gruppe haben denselben Fingerprint, und `n` im Typ von `h` ist gebunden (Test).
 - [ ] Summen und Produkte mit Zahlen in beliebiger Klammerung und Reihenfolge haben denselben Fingerprint (Test).
 - [ ] Vor der Änderung gespeicherte Aussagen werden nach der Umstellung weiterhin als gleich oder verschieden erkannt wie neu aufgenommene (Test).
+
+### F-03.17 Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-03.10, F-03.14
+- Quelle: ARCH §7.1 (Schritt 2). Befund aus F-10.27 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein Ablauf schreibt es. Damit hat im laufenden System kein Problem eine gespeicherte `CanonicalForm`, und Scope und Ausnahmen gehen verloren. Der Geltungsbereich aufgenommener Lemmata (F-10.27) und die Suche danach (F-10.18) bleiben deshalb ohne Wirkung. Zu klären ist, wer Scope und Ausnahmen erfasst, weil `parse_lean` sie aus einer Lean-Signatur nicht ableitet.
+
+- [ ] Ein Problem, das über den Ablauf angelegt und bestätigt wird, hat eine gespeicherte `CanonicalForm` (Test).
+- [ ] Erfasste Scope-Einschränkungen und Ausnahmen stehen in dieser Form (Test).

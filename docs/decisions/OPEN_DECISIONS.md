@@ -17,7 +17,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 | OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `decided` ([ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md)) | F-10.09 |
 | OD-13 | Projektmodell für die Research Overview | `decided` ([ADR-0014](adr-0014-projekt-als-namensfeld.md)) | F-15.16 |
-| OD-14 | Herkunft des Geltungsbereichs aufgenommener Lemmata | `open` | F-10.27 |
+| OD-14 | Herkunft des Geltungsbereichs aufgenommener Lemmata | `decided` ([ADR-0015](adr-0015-geltungsbereich-zielaussage.md)) | F-10.27 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -162,7 +162,9 @@ A genügt für die Gruppierung und den Filter, B trägt auch Umbenennung und Wec
 
 ## OD-14 Herkunft des Geltungsbereichs aufgenommener Lemmata
 
-Offen. Erfasst 2026-12-21 bei F-10.18.
+Entschieden: [ADR-0015](adr-0015-geltungsbereich-zielaussage.md) (`accepted`, 2026-12-21), Option B.
+
+Erfasst 2026-12-21 bei F-10.18.
 
 Die Wissenssuche schränkt seit F-10.18 auf Scope und Ausnahmen ein. Eine `CanonicalForm` führt beide als freien Text für Einschränkungen, die über die Variablentypen hinausgehen. Ein Lemma ist dagegen eine geprüfte Lean-Aussage, deren Voraussetzungen in der Aussage selbst stehen. Ein Hilfslemma kann allgemeiner sein als das Problem, aus dessen Run es stammt.
 

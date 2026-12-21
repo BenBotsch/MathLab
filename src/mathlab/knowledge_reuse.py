@@ -44,7 +44,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, RunCreated, validate_payload
-from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
@@ -52,7 +51,7 @@ from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
-from mathlab.knowledge_ingest import statement_text
+from mathlab.knowledge_ingest import statement_text, structure_of
 from mathlab.leakage import related_problems
 from mathlab.problem_variants import ProblemVariantProjection
 from mathlab.retrieval import KnowledgeSource, SemanticSearch
@@ -180,15 +179,6 @@ def with_lemmas(proof: str, lemmas: Sequence[ReusableLemma]) -> tuple[str, tuple
     rest = proof[2:].lstrip(" ")
     body = rest if rest.startswith("\n") else f"\n  {rest}"
     return f"by{haves}{body}", tuple(source_ref(lemma) for lemma in used)
-
-
-def structure_of(lean_code: str) -> str:
-    """Structure fingerprint of a theorem header (F-03.07).
-
-    Raises:
-        ValueError: If ``lean_code`` is no theorem header the fingerprint parser reads.
-    """
-    return fingerprint(parse_term(statement_text(lean_code))).structure
 
 
 @dataclass(frozen=True)

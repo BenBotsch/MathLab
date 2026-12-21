@@ -25,7 +25,8 @@ from mathlab.engines.lean_check import (
     theorem_parts,
 )
 from mathlab.external_benchmarks import load_external
-from mathlab.knowledge_reuse import find_reusable, structure_of
+from mathlab.knowledge_ingest import structure_of
+from mathlab.knowledge_reuse import find_reusable
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.strategy_agents import UnsupportedStatementError, induction_obligations
 from mathlab.target_conjecture import conjecture_from_target

@@ -46,7 +46,8 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
 | F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
 | F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
-| F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `blocked` | P1 | M3 |
+| F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
+| F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `todo` | P1 | M3 |
 
 ## Features
 
@@ -372,12 +373,25 @@ Die Relation `USES_THEOREM` ist im Speicher und im Retrieval vorgesehen, aber ke
 
 ### F-10.27 Geltungsbereich aufgenommener Lemmata setzen
 
-- Status: `blocked` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.17, F-10.18
 - Quelle: ARCH §11.3 (Schritt 1: Geltungsbereiche). Befund aus F-10.18 am 2026-12-21.
+- Bearbeiter: Claude · Nachweise: `src/mathlab/knowledge_ingest.py`: Beim Indexieren erhält nur das Lemma, dessen geprüfter Satz denselben Struktur-Fingerprint hat wie die Zielaussage aus `run.created`, Scope und Ausnahmen der `CanonicalForm`, die beim Start des Runs galt. Alle anderen bleiben uneingeschränkt. Lassen sich die Fassungen nicht lesen, wird das Lemma der Zielaussage nicht indexiert und unter `unindexed` gemeldet, weil ein gespeicherter Geltungsbereich nicht mehr geändert werden kann. `structure_of` ist aus `knowledge_reuse.py` hierher gezogen. Tests in `tests/test_knowledge_ingest.py`: Ziel- gegen Hilfslemma mit umbenannter Aussage und fremdem Problem, Stand beim Start des Runs, ohne Fassung, mit späterer Fassung und mit Kontext in der Zielaussage, widersprüchliche Versionskette, und mit PostgreSQL über `post_process` die Suche mit Geltungsbereich. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 3005 bestanden, 107 übersprungen (Werkzeug-Images und CLI nicht gesetzt). Grenzen: Im laufenden System greift die Regel noch nicht. Kein Ablauf schreibt `problem.canonicalized` (F-03.17); im Datenbanktest legt der Test das Ereignis selbst an. Außerdem wird der Hauptsatz eines Runs als Beweisschritt geprüft und nicht als Lemma aufgenommen (F-10.28). Lemmata mit Kontext werden weiterhin nicht indexiert (F-10.25).
+
+F-10.18 speichert Scope und Ausnahmen je Aussage und sucht danach. Die Aufnahme aus Läufen (`knowledge_ingest.py`) gibt aber keinen Geltungsbereich an, deshalb ist jedes aufgenommene Lemma uneingeschränkt, und eine Suche mit Geltungsbereich findet nichts davon. Nach [ADR-0015](../../decisions/adr-0015-geltungsbereich-zielaussage.md) erbt nur das Lemma der Zielaussage Scope und Ausnahmen des Problems.
+
+- [x] Ein aufgenommenes Lemma trägt den Geltungsbereich, den die Regel aus OD-14 vorgibt (Test).
+- [x] Eine Suche mit diesem Geltungsbereich findet das Lemma im laufenden Ablauf (Test).
+
+### F-10.28 Bewiesene Zielaussage in den Wissensgraphen aufnehmen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.03, F-10.27
+- Quelle: ARCH §7.4 (Schritt 3). Befund aus F-10.27 am 2026-12-21.
 - Bearbeiter: offen · Nachweise: offen
 
-F-10.18 speichert Scope und Ausnahmen je Aussage und sucht danach. Die Aufnahme aus Läufen (`knowledge_ingest.py`) gibt aber keinen Geltungsbereich an, deshalb ist jedes aufgenommene Lemma uneingeschränkt, und eine Suche mit Geltungsbereich findet nichts davon. Blockiert durch [OD-14](../../decisions/OPEN_DECISIONS.md): Offen ist, woher der Geltungsbereich eines Lemmas kommt.
+Die Aufnahme (`knowledge_ingest.py`) schreibt nur `lemma.verified`. Den Hauptsatz eines Runs prüft der Verification Agent als Beweisschritt (`proof.step.verified`, `proof.completed`), er steht deshalb nach dem Run nicht im Wissensgraphen. Gespeichert sind nur die Hilfslemmata, und der Geltungsbereich aus ADR-0015 greift nur, wenn ein Lemmaschritt die Zielaussage beweist. Zu klären ist, ob der Hauptsatz als `Theorem` oder `Lemma` aufgenommen wird.
 
-- [ ] Ein aufgenommenes Lemma trägt den Geltungsbereich, den die Regel aus OD-14 vorgibt (Test).
-- [ ] Eine Suche mit diesem Geltungsbereich findet das Lemma im laufenden Ablauf (Test).
+- [ ] Nach einem erfolgreichen Run steht die bewiesene Zielaussage mit Nachweis der Prüfung im Wissensgraphen (Test).
+- [ ] Sie trägt den Geltungsbereich nach ADR-0015 (Test).
+- [ ] Ein Run in `BLIND_REDISCOVERY` erhält sie für dieselbe oder eine äquivalente Zielaussage nicht (Test).
