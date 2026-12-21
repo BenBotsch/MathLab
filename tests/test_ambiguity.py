@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.ambiguity import (
+from mathlab.problems.ambiguity import (
     Ambiguity,
     AmbiguityError,
     AmbiguityPendingError,

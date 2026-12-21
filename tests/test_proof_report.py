@@ -20,7 +20,7 @@ from mathlab.core.entities import VerificationResult
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import RecheckReport
 from mathlab.engines.verification_archive import archive_check, archived_result
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import (
     CREATED,
     ProofReport,

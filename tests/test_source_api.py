@@ -14,8 +14,8 @@ import pytest
 
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX
-from mathlab.problem_import import PROBLEM_STREAM_ID
-from mathlab.source_import import MAX_DOCUMENT_BYTES, MAX_SECTION_CHARS, MAX_SECTIONS
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.source_import import MAX_DOCUMENT_BYTES, MAX_SECTION_CHARS, MAX_SECTIONS
 from test_api_runs import StoreWithRunIds
 from test_cli import call, serve
 from test_mcp_server import Session

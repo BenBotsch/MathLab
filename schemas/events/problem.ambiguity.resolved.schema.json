@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "A person chose one reading of a recorded ambiguity (F-03.13).\n\nMirrors ``mathlab.ambiguity.AmbiguityResolution``. A changed decision is a new event; the\nlatest one counts.",
+  "description": "A person chose one reading of a recorded ambiguity (F-03.13).\n\nMirrors ``mathlab.problems.ambiguity.AmbiguityResolution``. A changed decision is a new event;\nthe latest one counts.",
   "properties": {
     "ambiguity_id": {
       "format": "uuid",

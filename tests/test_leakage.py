@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from mathlab.core.entities import VariantKind
 from mathlab.core.fingerprint import fingerprint, parse_term
-from mathlab.leakage import (
+from mathlab.problems.leakage import (
     DatasetSplit,
     SplitItem,
     SplitStrategy,
@@ -16,7 +16,7 @@ from mathlab.leakage import (
     split_by_family,
     split_by_time,
 )
-from mathlab.problem_variants import (
+from mathlab.problems.problem_variants import (
     VARIANT_CREATED,
     ProblemVariantProjection,
     new_variant,

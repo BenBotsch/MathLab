@@ -15,11 +15,11 @@ hypotheses
     gets when it is researched (``mathlab.conjecture_research``, F-25.07).
 sub-questions
     One per step of the mode's workflow (``WORKFLOWS``): the target is formulated, tested
-    numerically, searched for counterexamples and, in ``CONJECTURE_RESEARCH``, a proof is
-    attempted. A neighbour gets a numerical test, a model hypothesis the question whether it can
-    be stated precisely, and the model may add questions about the target. A statement outside
-    the fragment of :mod:`mathlab.target_conjecture` can be neither tested exactly nor proved by
-    the workflow, so its plan asks only to restate it.
+    numerically, searched for counterexamples and, in ``CONJECTURE_RESEARCH``, a proof is attempted.
+    A neighbour gets a numerical test, a model hypothesis the question whether it can be stated
+    precisely, and the model may add questions about the target. A statement outside the fragment of
+    :mod:`mathlab.problems.target_conjecture` can be neither tested exactly nor proved by the
+    workflow, so its plan asks only to restate it.
 risks
     Always that numerical support is no proof. Rules add the others: a target outside the
     fragment, an exploration mode without a proof attempt, no model or a failed model call and a
@@ -63,8 +63,8 @@ from mathlab.core.run import OperatingMode
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
+from mathlab.problems.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 from mathlab.refutation import RefutationError
-from mathlab.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 from mathlab.untrusted import ExternalKind, as_data, one_line, with_data_rule
 
 log = logging.getLogger(__name__)

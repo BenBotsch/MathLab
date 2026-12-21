@@ -30,11 +30,11 @@ from mathlab.core.contracts import (
 )
 from mathlab.engines.smt_engine import SmtEngine, SmtStatus
 from mathlab.engines.sympy_engine import SymPyEngine
-from mathlab.golden import load_golden
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.problems.golden import load_golden
+from mathlab.problems.target_conjecture import conjecture_from_target
 from mathlab.refutation import Conjecture
 from mathlab.simulation import NumericEngine
-from mathlab.target_conjecture import conjecture_from_target
 from mathlab.testing.events import Log, attempt_started, sample_setup
 from test_api_runs import ODD_SUM, REPLIES, StoreWithRunIds
 from test_computation_agents import NUMERIC, SMT, SYMPY, FakeCas, FakeNumeric, FakeSmt

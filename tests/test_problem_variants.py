@@ -10,7 +10,7 @@ from mathlab.core.canonical import parse_lean
 from mathlab.core.entities import ProblemVariant, VariantKind
 from mathlab.core.event_types import validate_payload
 from mathlab.core.fingerprint import parse_term
-from mathlab.problem_variants import (
+from mathlab.problems.problem_variants import (
     VARIANT_CREATED,
     ProblemVariantProjection,
     VariantConflictError,

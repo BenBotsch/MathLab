@@ -30,8 +30,8 @@ from mathlab.core.contracts import RequestContext, SimulationEngine
 from mathlab.core.entities import SimulationRun
 from mathlab.core.event_types import HypothesisCreated
 from mathlab.core.target import ConfirmedStatement
-from mathlab.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.orchestrator import Agent
+from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, StrategyAgent

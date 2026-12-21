@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, validate_payload
-from mathlab.problem_import import (
+from mathlab.problems.problem_import import (
     ImportResult,
     InputFormat,
     ProblemInput,

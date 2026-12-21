@@ -11,7 +11,7 @@ from mathlab.api import API_PREFIX, create_app
 from mathlab.api.read import ReadBackend
 from mathlab.core.run import RunStatus
 from mathlab.overview import Overview, ProblemStatus, RunInput, build_overview
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import T0, Log

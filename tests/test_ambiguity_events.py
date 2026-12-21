@@ -7,7 +7,9 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.ambiguity import (
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import ProblemAmbiguityRecorded, validate_payload
+from mathlab.problems.ambiguity import (
     RECORDED,
     RESOLVED,
     Ambiguity,
@@ -18,8 +20,6 @@ from mathlab.ambiguity import (
     recorded_payload,
     resolved_payload,
 )
-from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import ProblemAmbiguityRecorded, validate_payload
 from test_ambiguity import NOTATION, PROBLEM, SUBTRACTION, T0, resolve
 
 RUN = uuid4()

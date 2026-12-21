@@ -10,15 +10,15 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
-from mathlab.autoformalization import Autoformalizer, config
 from mathlab.core.canonical import CanonicalContent
 from mathlab.core.contracts import RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, SourceImported, validate_payload
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.problem_import import PROBLEM_STREAM_ID, InputFormat, original_input
-from mathlab.problem_targets import NotATargetError, registered_statement
-from mathlab.source_import import (
+from mathlab.problems.autoformalization import Autoformalizer, config
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID, InputFormat, original_input
+from mathlab.problems.problem_targets import NotATargetError, registered_statement
+from mathlab.problems.source_import import (
     MAX_DOCUMENT_BYTES,
     MAX_HEADING_CHARS,
     MAX_MEDIA_TYPE_CHARS,

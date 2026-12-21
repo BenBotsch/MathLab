@@ -33,7 +33,6 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.alternative_proofs import ProofRoute, diversity, structure
-from mathlab.ambiguity import Ambiguity, AmbiguityPendingError, Reading, require_unambiguous
 from mathlab.core.canonical import CanonicalContent
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.epistemic import ALLOWED_TRANSITIONS
@@ -43,8 +42,14 @@ from mathlab.core.run import MODE_RULES, OperatingMode
 from mathlab.core.target import statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker
 from mathlab.engines.verification_cache import Dependencies, cache_key
-from mathlab.fidelity_check import check_fidelity
-from mathlab.golden import REPO_ROOT
+from mathlab.problems.ambiguity import (
+    Ambiguity,
+    AmbiguityPendingError,
+    Reading,
+    require_unambiguous,
+)
+from mathlab.problems.fidelity_check import check_fidelity
+from mathlab.problems.golden import REPO_ROOT
 from mathlab.refutation import Conjecture, special_cases
 from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals
 from mathlab.search_budget import Usage as SearchUsage

@@ -39,7 +39,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProofStepProposed, ProofStepRejected, validate_payload
-from mathlab.problem_classifier import ProblemClassificationProjection
+from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
 UNCLASSIFIED_PROBLEM = "unclassified"
 UNCLASSIFIED_FAILURE = "UNCLASSIFIED"

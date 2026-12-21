@@ -21,9 +21,9 @@ from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus, WorkflowS
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import ObligationOutcome, check_obligation
 from mathlab.engines.verification_archive import load_manifest
-from mathlab.golden import load_golden
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask, Orchestrator
+from mathlab.problems.golden import load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator

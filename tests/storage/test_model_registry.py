@@ -14,7 +14,6 @@ from pydantic import ValidationError
 from mathlab.benchmark_metrics import BenchmarkReport, Cost
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.golden_suite import Baseline
-from mathlab.leakage import DatasetSplit, Leak, SplitStrategy
 from mathlab.model_registry import (
     ModelEvaluation,
     ModelRegistryConflictError,
@@ -23,6 +22,7 @@ from mathlab.model_registry import (
     UnknownModelError,
     adoption_gate,
 )
+from mathlab.problems.leakage import DatasetSplit, Leak, SplitStrategy
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")

@@ -10,8 +10,12 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab.ambiguity import Reading
-from mathlab.autoformalization import (
+from mathlab.core.canonical import CanonicalContent, Variable
+from mathlab.core.contracts import EngineFailureError, FailureCode, RequestContext
+from mathlab.engines.lean_repl import LeanReplEngine
+from mathlab.model_adapter import FakeModelAdapter
+from mathlab.problems.ambiguity import Reading
+from mathlab.problems.autoformalization import (
     STRICT,
     Autoformalizer,
     config,
@@ -20,10 +24,6 @@ from mathlab.autoformalization import (
     matches_reference,
     measure,
 )
-from mathlab.core.canonical import CanonicalContent, Variable
-from mathlab.core.contracts import EngineFailureError, FailureCode, RequestContext
-from mathlab.engines.lean_repl import LeanReplEngine
-from mathlab.model_adapter import FakeModelAdapter
 from mathlab.testing.untrusted import inside_data, outside_data
 
 TASKS = Path(__file__).resolve().parents[1] / "benchmarks" / "formalization" / "tasks-v1.json"

@@ -8,8 +8,8 @@ import pytest
 
 from mathlab.core.contracts import EngineFailureError, FailureCode, RequestContext, VerifyRequest
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-from mathlab.golden import load_golden
 from mathlab.golden_suite import confirm_task
+from mathlab.problems.golden import load_golden
 from mathlab.proofs.lemmas import REVIEWER, LemmaTargets, split_lemmas
 from mathlab.tactic_generator import extract_proof
 

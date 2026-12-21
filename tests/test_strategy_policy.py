@@ -17,7 +17,7 @@ from mathlab.method_policy import (
 )
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition, load_method
-from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
+from mathlab.problems.problem_classifier import Classification, RuleClassifier, classified_payload
 from mathlab.testing.events import Log, attempt_finished, attempt_started, sample_setup
 
 INDUCTION = load_method(Path(mathlab.methods.__file__).parent / "induction_natural_numbers.yaml")

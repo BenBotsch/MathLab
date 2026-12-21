@@ -50,7 +50,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge_ingest import structure_of
-from mathlab.leakage import (
+from mathlab.problems.leakage import (
     FINGERPRINT_PATTERN,
     DatasetSplit,
     SplitItem,
@@ -58,7 +58,7 @@ from mathlab.leakage import (
     related_problems,
     split_by_family,
 )
-from mathlab.problem_variants import VARIANT_CREATED, ProblemVariantProjection
+from mathlab.problems.problem_variants import VARIANT_CREATED, ProblemVariantProjection
 from mathlab.replay_marks import MARKED
 from mathlab.storage.artifacts import REF_PATTERN, ArtifactStore, artifact_ref
 

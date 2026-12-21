@@ -6,7 +6,7 @@ import pytest
 
 from mathlab.core.canonical import CanonicalContent, Hypothesis, Quantifier, Variable
 from mathlab.core.fidelity import FidelityItem
-from mathlab.fidelity_check import FidelityStatus, check_fidelity, compare_formalizations
+from mathlab.problems.fidelity_check import FidelityStatus, check_fidelity, compare_formalizations
 
 ORIGINAL = CanonicalContent(
     variables=(Variable(name="a", type="ℕ"), Variable(name="b", type="ℕ")),

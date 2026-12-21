@@ -2,26 +2,25 @@
 
 * ``POST /runs`` starts one attempt on a task of the golden list or on an imported problem with a
   confirmed target (F-14.27) inside the server process and answers ``202`` with the run id once
-  ``run.created`` is stored, so the run is readable at once; if it cannot be stored, the answer
-  is ``503`` and no run starts (F-14.26). The run executes in the background on the server's
-  event loop (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream``
-  shows them live and the read endpoints see them. While it executes, the run is registered as a
-  controller of the ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it.
-  When the run has ended, whatever its final status, the launcher calls ``on_run_end`` with the
-  run id in a worker thread; the server ingests the run into the knowledge graph there (F-10.13).
-  ``wait`` returns only after that call. With ``proposals_only`` the run asks no model and
-  stays open until a proposal is verified, its time limit is reached or a person stops it.
-  If their engines are configured and the target is in the fragment of
-  ``mathlab.target_conjecture``, the Symbolic and the Experimental Agent get one task each next to
-  the search (F-07.20), and so do the Conjecture Generator and, with the SMT and the numeric
-  engine, the Counterexample Generator (F-07.22). They add evidence, conjectures and open
-  counterexamples only, and their failure does not fail the run. Unless the run is
-  ``proposals_only``, the Conjecture Generator also asks the model once for conjectures; that
-  call counts against the run's model call limit, which is raised by it (F-07.23).
+  ``run.created`` is stored, so the run is readable at once; if it cannot be stored, the answer is
+  ``503`` and no run starts (F-14.26). The run executes in the background on the server's event loop
+  (ADR-0004). Its events go through the research event bus, so ``/runs/{id}/stream`` shows them live
+  and the read endpoints see them. While it executes, the run is registered as a controller of the
+  ``CommandService``, so ``/runs/{id}/commands`` can pause and stop it. When the run has ended,
+  whatever its final status, the launcher calls ``on_run_end`` with the run id in a worker thread;
+  the server ingests the run into the knowledge graph there (F-10.13). ``wait`` returns only after
+  that call. With ``proposals_only`` the run asks no model and stays open until a proposal is
+  verified, its time limit is reached or a person stops it. If their engines are configured and the
+  target is in the fragment of ``mathlab.problems.target_conjecture``, the Symbolic and the
+  Experimental Agent get one task each next to the search (F-07.20), and so do the Conjecture
+  Generator and, with the SMT and the numeric engine, the Counterexample Generator (F-07.22). They
+  add evidence, conjectures and open counterexamples only, and their failure does not fail the run.
+  Unless the run is ``proposals_only``, the Conjecture Generator also asks the model once for
+  conjectures; that call counts against the run's model call limit, which is raised by it (F-07.23).
   With ``studies`` the client also asks for parameter studies and calculations, which the
-  Experimental and the Symbolic Agent carry out next to the search (F-07.21). A study names a
-  kind and numbers or a formula, bound to the run's own target; a missing engine refuses the
-  request with ``503`` before any event. A fork does not repeat them.
+  Experimental and the Symbolic Agent carry out next to the search (F-07.21). A study names a kind
+  and numbers or a formula, bound to the run's own target; a missing engine refuses the request with
+  ``503`` before any event. A fork does not repeat them.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -133,22 +132,22 @@ from mathlab.engines.obligations import (
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
 from mathlab.experimental_agent import ExperimentalAgent
-from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
 from mathlab.premise_index import PremiseSource
-from mathlab.problem_classifier import CLASSIFIED, RuleClassifier, classified
-from mathlab.problem_import import (
+from mathlab.problems.golden import GoldenList, GoldenTask, load_golden
+from mathlab.problems.problem_classifier import CLASSIFIED, RuleClassifier, classified
+from mathlab.problems.problem_import import (
     PROBLEM_STREAM_ID,
     ImportResult,
     InputFormat,
     ProblemInput,
     import_problem,
 )
-from mathlab.problem_targets import (
+from mathlab.problems.problem_targets import (
     NotATargetError,
     RegisteredStatement,
     UnknownProblemError,
@@ -157,14 +156,8 @@ from mathlab.problem_targets import (
     registered_statement,
     review_statement,
 )
-from mathlab.problem_variants import ProblemVariantProjection
-from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.proofs.reconstruction import reconstruct_calculation
-from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
-from mathlab.retrieval import KnowledgeSource, SemanticSearch
-from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
-from mathlab.search_budget import SearchBudgetController, SearchLimits
-from mathlab.source_import import (
+from mathlab.problems.problem_variants import ProblemVariantProjection
+from mathlab.problems.source_import import (
     MAX_DOCUMENT_BYTES,
     MAX_MEDIA_TYPE_CHARS,
     MAX_ORIGIN_CHARS,
@@ -182,12 +175,18 @@ from mathlab.source_import import (
     paper_format,
     sections,
 )
+from mathlab.problems.target_conjecture import conjecture_from_target
+from mathlab.proofs.lemmas import LemmaTargets
+from mathlab.proofs.reconstruction import reconstruct_calculation
+from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
+from mathlab.retrieval import KnowledgeSource, SemanticSearch
+from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
+from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
 from mathlab.symbolic_agent import SymbolicAgent
 from mathlab.tactic_generator import fingerprint
-from mathlab.target_conjecture import conjecture_from_target
 from mathlab.untrusted import one_line
 from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 

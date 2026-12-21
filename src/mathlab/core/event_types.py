@@ -138,7 +138,7 @@ class ProblemCanonicalized(Payload):
 
 
 class AmbiguityReadingRecord(BaseModel):
-    """One reading of an ambiguity in an event; mirrors ``mathlab.ambiguity.Reading``."""
+    """One reading of an ambiguity in an event; mirrors ``mathlab.problems.ambiguity.Reading``."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -149,8 +149,8 @@ class AmbiguityReadingRecord(BaseModel):
 class ProblemAmbiguityRecorded(Payload):
     """An ambiguity in a problem statement was found, with its readings (F-03.13).
 
-    Mirrors ``mathlab.ambiguity.Ambiguity``. A relevant ambiguity stays an open question until
-    ``problem.ambiguity.resolved`` picks one of its readings.
+    Mirrors ``mathlab.problems.ambiguity.Ambiguity``. A relevant ambiguity stays an open question
+    until ``problem.ambiguity.resolved`` picks one of its readings.
     """
 
     ambiguity_id: UUID
@@ -165,8 +165,8 @@ class ProblemAmbiguityRecorded(Payload):
 class ProblemAmbiguityResolved(Payload):
     """A person chose one reading of a recorded ambiguity (F-03.13).
 
-    Mirrors ``mathlab.ambiguity.AmbiguityResolution``. A changed decision is a new event; the
-    latest one counts.
+    Mirrors ``mathlab.problems.ambiguity.AmbiguityResolution``. A changed decision is a new event;
+    the latest one counts.
     """
 
     resolution_id: UUID

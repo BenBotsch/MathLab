@@ -18,7 +18,6 @@ from mathlab.core.entities import EvaluationRun
 from mathlab.core.failures import FailureClass
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import CheckOutcome
-from mathlab.golden import GoldenTask, load_golden
 from mathlab.golden_suite import (
     SMOKE_DIR,
     Baseline,
@@ -29,6 +28,7 @@ from mathlab.golden_suite import (
     run_suite,
 )
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from test_obligations import FakeChecker
 from test_tactic_generator import NOW

@@ -26,7 +26,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.alternative_proofs import AlternativeProofReport, DiversityMeasure, ProofRoute
-from mathlab.golden import GOLDEN_M1, REPO_ROOT, load_golden
+from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "proof-comparison-m2"
 LENGTH_IS_NOT_TRUTH = (

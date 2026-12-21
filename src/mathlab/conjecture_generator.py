@@ -17,7 +17,7 @@ First implementation from rules and an LLM (ARCH §6.1):
     A non-strict claim ``<=`` or ``>=`` made strict.
 model
     The model replies with one Lean statement per line. Only a statement in the fragment of
-    :mod:`mathlab.target_conjecture` (variables over ``ℝ``, ``ℚ`` or ``ℤ``, relations over
+    :mod:`mathlab.problems.target_conjecture` (variables over ``ℝ``, ``ℚ`` or ``ℤ``, relations over
     ``+ - * / ^``) is accepted, because only that fragment can be tested exactly.
 
 Every proposal is checked at the exact special values of F-05.06 first. One that is violated there
@@ -46,8 +46,8 @@ from mathlab.core.event_types import HypothesisCreated
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
+from mathlab.problems.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 from mathlab.refutation import Conjecture, RefutationError, special_cases, split_relation
-from mathlab.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 from mathlab.untrusted import ExternalKind, as_data, one_line, with_data_rule
 
 log = logging.getLogger(__name__)

@@ -68,15 +68,15 @@ from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
-from mathlab.golden import load_golden
 from mathlab.knowledge_reuse import ReusingProblem, reusing_problems
 from mathlab.knowledge_search import KnowledgeSearchResult, search_knowledge
 from mathlab.method_experience import MethodStats, rebuild_experience
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.premise_index import PremiseSource
-from mathlab.problem_classifier import latest_domain
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.golden import load_golden
+from mathlab.problems.problem_classifier import latest_domain
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
 from mathlab.retrieval import KnowledgeSource, ProofState, SemanticSearch
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics

@@ -18,7 +18,7 @@ from mathlab.core.entities import VerificationResult
 from mathlab.engines.lean_check import DEFAULT_LIMITS, LeanChecker
 from mathlab.engines.sandbox import SandboxResult
 from mathlab.engines.verification_archive import archive_check
-from mathlab.golden import load_golden
+from mathlab.problems.golden import load_golden
 from mathlab.proofs import proof_steps
 from mathlab.proofs.proof_steps import (
     ProofSteps,

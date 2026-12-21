@@ -10,8 +10,8 @@ import pytest
 from pydantic import ValidationError
 
 from mathlab.core.event import EventEnvelope
-from mathlab.golden import load_golden
-from mathlab.problem_classifier import (
+from mathlab.problems.golden import load_golden
+from mathlab.problems.problem_classifier import (
     CLASSIFIED,
     Classification,
     ProblemClassificationProjection,

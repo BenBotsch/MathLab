@@ -30,12 +30,12 @@ from mathlab.core.run import RunBudget
 from mathlab.core.status import VerificationStatus
 from mathlab.datasets import PostgresDatasetStore
 from mathlab.golden_suite import Baseline
-from mathlab.leakage import DatasetSplit, SplitStrategy
 from mathlab.model_registry import (
     ModelEvaluation,
     PostgresModelRegistry,
     RegisteredModel,
 )
+from mathlab.problems.leakage import DatasetSplit, SplitStrategy
 from mathlab.replay_buffer import DatasetManifest, Recipe
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.backup import create_backup, main, restore_backup

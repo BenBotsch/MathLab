@@ -19,7 +19,7 @@ from mathlab.core.canonical import (
     parse_lean,
     signature_prop,
 )
-from mathlab.golden import GOLDEN_M1, load_golden
+from mathlab.problems.golden import GOLDEN_M1, load_golden
 
 CANONICAL_M1 = GOLDEN_M1.parent.parent / "canonical" / "v1.json"
 NOW = datetime(2026, 11, 25, tzinfo=UTC)

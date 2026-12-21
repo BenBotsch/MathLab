@@ -25,7 +25,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from mathlab.problem_variants import ProblemVariantProjection
+from mathlab.problems.problem_variants import ProblemVariantProjection
 
 FINGERPRINT_PATTERN = r"^sha256:[0-9a-f]{64}$"
 

@@ -35,8 +35,8 @@ from mathlab.permissions import (
     Tool,
     check_emit,
 )
+from mathlab.problems.target_conjecture import conjecture_from_lean
 from mathlab.refutation import RefutationError, split_relation
-from mathlab.target_conjecture import conjecture_from_lean
 from mathlab.untrusted import DATA_RULE
 from test_orchestrator import MemorySink, orchestrator
 

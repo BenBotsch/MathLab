@@ -29,19 +29,19 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.ambiguity import (
-    Ambiguity,
-    AmbiguityPendingError,
-    AmbiguityResolution,
-    Reading,
-    require_unambiguous,
-)
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.canonical import CanonicalContent, Quantifier, parse_lean
 from mathlab.core.contracts import EngineFailureError, RequestContext
 from mathlab.core.fingerprint import fingerprint
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.problems.ambiguity import (
+    Ambiguity,
+    AmbiguityPendingError,
+    AmbiguityResolution,
+    Reading,
+    require_unambiguous,
+)
 from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
 PROMPT_VERSION = "autoformalizer-v2"

@@ -24,9 +24,9 @@ from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import ObligationOutcome, check_obligation
 from mathlab.engines.verification_archive import load_manifest, reproduce
-from mathlab.golden import REFERENCE_EXAMPLE, load_golden
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.problems.golden import REFERENCE_EXAMPLE, load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator
 from mathlab.verification_agent import VerificationAgent

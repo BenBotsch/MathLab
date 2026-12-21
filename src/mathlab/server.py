@@ -96,7 +96,6 @@ from mathlab.engines.verification_cache import (
     VerificationCache,
     dependencies_from_manifest,
 )
-from mathlab.golden import REPO_ROOT, GoldenTask
 from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.local_models import DEFAULT_OLLAMA_URL
@@ -108,7 +107,8 @@ from mathlab.premise_index import (
     export_premises,
     pinned_version,
 )
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.golden import REPO_ROOT, GoldenTask
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
 from mathlab.proofs.proof_steps import run_extraction
 from mathlab.semantic import OllamaEmbedder, SemanticIndex

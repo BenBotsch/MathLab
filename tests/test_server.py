@@ -27,8 +27,8 @@ from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
-from mathlab.golden import GoldenTask
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.problems.golden import GoldenTask
 from mathlab.proof_report import CREATED, ProofReport
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.simulation import NumericEngine

@@ -136,7 +136,7 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "proofs builds on core, storage, engines and nothing else"
+name = "proofs imports only core, storage and engines"
 type = "forbidden"
 source_modules = ["mathlab.proofs"]
 forbidden_modules = ["mathlab.*"]
@@ -145,6 +145,22 @@ ignore_imports = [
     "mathlab.proofs.** -> mathlab.core.**",
     "mathlab.proofs.** -> mathlab.engines.**",
     "mathlab.proofs.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "problems imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.problems"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.problems.** -> mathlab.core.**",
+    "mathlab.problems.** -> mathlab.engines.**",
+    "mathlab.problems.** -> mathlab.model_adapter",
+    "mathlab.problems.** -> mathlab.orchestrator",
+    "mathlab.problems.** -> mathlab.refutation",
+    "mathlab.problems.** -> mathlab.storage.**",
+    "mathlab.problems.** -> mathlab.untrusted",
 ]
 
 [[tool.importlinter.contracts]]

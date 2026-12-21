@@ -24,8 +24,8 @@ from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.knowledge_reuse import blind_reuse, find_reusable
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.post_run import post_process
-from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_classifier import Classification, RuleClassifier, classified_payload
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (

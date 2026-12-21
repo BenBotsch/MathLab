@@ -6,13 +6,18 @@ import asyncio
 from typing import Any, cast
 from uuid import UUID
 
-from mathlab.ambiguity import Ambiguity, AmbiguityResolution, Reading
-from mathlab.autoformalization import Autoformalizer, FormalizationAgent, FormalizationInput, config
 from mathlab.core.agent_messages import AgentResultStatus
 from mathlab.core.canonical import CanonicalContent, Variable
 from mathlab.core.contracts import RequestContext
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
+from mathlab.problems.ambiguity import Ambiguity, AmbiguityResolution, Reading
+from mathlab.problems.autoformalization import (
+    Autoformalizer,
+    FormalizationAgent,
+    FormalizationInput,
+    config,
+)
 from test_api_control import NOW, MemoryStore, make_run
 
 PROBLEM = UUID(int=1)

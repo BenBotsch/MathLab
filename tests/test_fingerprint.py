@@ -24,7 +24,7 @@ from mathlab.core.fingerprint import (
     statement_term,
 )
 from mathlab.core.term_pattern import parse_pattern
-from mathlab.golden import GOLDEN_M1
+from mathlab.problems.golden import GOLDEN_M1
 from mathlab.semantic import normal_text
 from mathlab.storage.knowledge import index_statement
 

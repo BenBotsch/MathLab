@@ -10,7 +10,7 @@ import pytest
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import Payload
 from mathlab.core.status import ProofNodeStatus
-from mathlab.golden import REFERENCE_EXAMPLE
+from mathlab.problems.golden import REFERENCE_EXAMPLE
 from mathlab.proof_state import ActionKind
 from mathlab.proofs.proof_graph import rebuild_hypergraph
 from mathlab.search_budget import SearchLimits

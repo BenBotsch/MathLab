@@ -2,7 +2,7 @@
   "$defs": {
     "AmbiguityReadingRecord": {
       "additionalProperties": false,
-      "description": "One reading of an ambiguity in an event; mirrors ``mathlab.ambiguity.Reading``.",
+      "description": "One reading of an ambiguity in an event; mirrors ``mathlab.problems.ambiguity.Reading``.",
       "properties": {
         "interpretation": {
           "minLength": 1,
@@ -24,7 +24,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "An ambiguity in a problem statement was found, with its readings (F-03.13).\n\nMirrors ``mathlab.ambiguity.Ambiguity``. A relevant ambiguity stays an open question until\n``problem.ambiguity.resolved`` picks one of its readings.",
+  "description": "An ambiguity in a problem statement was found, with its readings (F-03.13).\n\nMirrors ``mathlab.problems.ambiguity.Ambiguity``. A relevant ambiguity stays an open question\nuntil ``problem.ambiguity.resolved`` picks one of its readings.",
   "properties": {
     "ambiguity_id": {
       "format": "uuid",

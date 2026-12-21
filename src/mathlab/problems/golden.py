@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.target import statement_hash
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 GOLDEN_M1 = REPO_ROOT / "benchmarks" / "golden" / "m1" / "v1" / "tasks.json"
 REFERENCE_EXAMPLE = "∑ k ∈ Finset.Icc 1 n, (2 * k - 1) = n ^ 2"
 """The target of ARCH §15 that the list must contain."""

@@ -12,7 +12,7 @@ from mathlab.api.read import ReadBackend
 from mathlab.core.event import EventEnvelope
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge_reuse import PREFIX, ReusingProblem, reusing_problems
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import (
     KnowledgeEdge,

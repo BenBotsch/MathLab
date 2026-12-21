@@ -35,9 +35,9 @@ from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
 from mathlab.core.run import OperatingMode
 from mathlab.core.target import ConfirmedStatement
-from mathlab.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.golden_suite import confirm_task
 from mathlab.orchestrator import Agent
+from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.strategy_agents import StrategyAgent
 from mathlab.strategy_comparison import _applicable, execute

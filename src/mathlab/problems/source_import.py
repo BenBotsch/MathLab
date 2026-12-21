@@ -29,7 +29,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import SourceImported, validate_payload
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
-from mathlab.problem_import import ImportResult, InputFormat, ProblemInput, import_problem
+from mathlab.problems.problem_import import ImportResult, InputFormat, ProblemInput, import_problem
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.untrusted import one_line

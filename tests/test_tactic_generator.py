@@ -25,12 +25,12 @@ from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy, LeanChecker, theorem_name
 from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
-from mathlab.golden import load_golden
 from mathlab.knowledge_ingest import statement_text
 from mathlab.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.model_adapter import ClaudeCliAdapter, FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask, Orchestrator
-from mathlab.problem_variants import (
+from mathlab.problems.golden import load_golden
+from mathlab.problems.problem_variants import (
     VARIANT_CREATED,
     ProblemVariantProjection,
     new_variant,

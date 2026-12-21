@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemClassified, validate_payload
 from mathlab.core.primitives import JsonObject
-from mathlab.golden import GoldenTask
+from mathlab.problems.golden import GoldenTask
 
 CLASSIFIED = "problem.classified"
 CLASSIFIER = "rules"

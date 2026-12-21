@@ -39,7 +39,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from mathlab.benchmark_metrics import BenchmarkReport
 from mathlab.core.primitives import JsonObject
 from mathlab.golden_suite import Baseline, regressions
-from mathlab.leakage import DatasetSplit, Leak
+from mathlab.problems.leakage import DatasetSplit, Leak
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
 

@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from mathlab.golden import GOLDEN_M1, load_golden, reference_path, render_lean
+from mathlab.problems.golden import GOLDEN_M1, load_golden, reference_path, render_lean
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

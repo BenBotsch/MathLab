@@ -58,8 +58,8 @@ from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.knowledge_ingest import statement_text, structure_of
-from mathlab.leakage import related_problems
-from mathlab.problem_variants import ProblemVariantProjection
+from mathlab.problems.leakage import related_problems
+from mathlab.problems.problem_variants import ProblemVariantProjection
 from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 

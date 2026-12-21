@@ -38,11 +38,11 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
-from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.golden_suite import _Sink, confirm_task, sample_from_events
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.strategy_agents import (
     StrategyAgent,

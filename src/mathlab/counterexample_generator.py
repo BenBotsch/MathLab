@@ -2,8 +2,8 @@
 
 The agent searches for a counterexample to one statement: a claim or an intermediate lemma, given
 either as a ``Conjecture`` or as a Lean statement in the fragment of
-:mod:`mathlab.target_conjecture`. It combines the three steps of F-05.06, none of which proves
-anything:
+:mod:`mathlab.problems.target_conjecture`. It combines the three steps of F-05.06, none of which
+proves anything:
 
 1. exact special values (``special_cases``), computed in a worker thread;
 2. random points of the simulation engine, every violation rechecked exactly (``random_cases``);
@@ -40,6 +40,7 @@ from mathlab.engines.smt_engine import SmtEngine
 from mathlab.experimental_agent import emit_outcomes
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
+from mathlab.problems.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 from mathlab.refutation import (
     Candidate,
     Conjecture,
@@ -52,7 +53,6 @@ from mathlab.refutation import (
     special_cases,
 )
 from mathlab.storage.artifacts import ArtifactStore
-from mathlab.target_conjecture import MAX_CHARACTERS, conjecture_from_lean
 
 VERSION = "0.1.0"
 

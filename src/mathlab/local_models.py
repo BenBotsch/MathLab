@@ -46,7 +46,6 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
-from mathlab.golden import GoldenTask, load_golden
 from mathlab.golden_suite import confirm_task, run_suite
 from mathlab.model_adapter import (
     InferenceConfig,
@@ -55,6 +54,7 @@ from mathlab.model_adapter import (
     ModelRequest,
     prompt_sha256,
 )
+from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.storage.artifacts import ArtifactStore
 
 OLLAMA_PROVIDER = "ollama"

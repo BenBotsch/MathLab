@@ -76,10 +76,10 @@ def test_the_repository_keeps_its_import_contracts() -> None:
             "mathlab.engines.lean_check -> mathlab.api.app",
         ),
         (
-            "golden.py",
+            "access.py",
             "from mathlab.api import app",
             "only the server imports the api package",
-            "mathlab.golden -> mathlab.api.app",
+            "mathlab.access -> mathlab.api.app",
         ),
         (
             "bus.py",

@@ -11,8 +11,8 @@ from mathlab.api import create_app
 from mathlab.api.read import ReadBackend
 from mathlab.core.event import EventEnvelope
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
-from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_classifier import Classification, RuleClassifier, classified_payload
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import T0, Log, attempt_finished, attempt_started

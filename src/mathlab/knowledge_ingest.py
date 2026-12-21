@@ -61,7 +61,7 @@ from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionCo
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import (

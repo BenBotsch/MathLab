@@ -19,7 +19,7 @@ from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ReplayDataMarked
 from mathlab.core.status import VerificationStatus
-from mathlab.problem_classifier import ProblemClassificationProjection
+from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
 MARKER = "replay-marker/1"
 MARKED = "replay.data.marked"

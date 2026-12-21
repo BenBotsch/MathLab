@@ -20,7 +20,7 @@ from mathlab import cli, mcp_server
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.runs import PROPOSAL_TIMEOUT_SECONDS
 from mathlab.cli import ApiError, Client
-from mathlab.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from test_api_runs import ODD_SUM, system
 from test_cli import STALLS, call, serve, stalling_server
 

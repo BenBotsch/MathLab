@@ -20,10 +20,10 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot, content_fingerprint
-from mathlab.golden import load_golden
 from mathlab.golden_suite import confirm_task, prepare_run
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import Orchestrator
+from mathlab.problems.golden import load_golden
 from mathlab.proof_state import ActionKind, state_fingerprint
 from mathlab.run_fork import fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
