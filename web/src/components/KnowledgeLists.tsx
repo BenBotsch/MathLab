@@ -5,6 +5,7 @@ import {
   type KnowledgeGraphResponse,
 } from "../api";
 import { listObjects, searchObjects, type ListKind } from "../knowledgeLists";
+import { MethodStatistics } from "./MethodStatistics";
 
 type Load =
   | { kind: "loading" }
@@ -18,7 +19,8 @@ const TITLE: Readonly<Record<ListKind, string>> = {
 
 /**
  * Searchable list of theorems and lemmas or of proof methods (F-21.11; UI §2.2). Every row shows
- * the verification status, the trust level and the source as the server delivered them.
+ * the verification status, the trust level and the source as the server delivered them. The
+ * methods page adds the experience statistics, which do not depend on the graph (F-21.17).
  */
 export function KnowledgeLists({
   kind,
@@ -61,11 +63,6 @@ export function KnowledgeLists({
       {load.kind === "failed" && <p role="alert">{load.message}</p>}
       {load.kind === "loaded" && (
         <>
-          {kind === "methods" && (
-            <p className="placeholder">
-              Die Erfahrungsstatistik je Methode liefert die API noch nicht.
-            </p>
-          )}
           <input
             type="search"
             aria-label={`${TITLE[kind]} durchsuchen`}
@@ -103,6 +100,7 @@ export function KnowledgeLists({
           )}
         </>
       )}
+      {kind === "methods" && <MethodStatistics fetchFn={fetchFn} />}
     </section>
   );
 }

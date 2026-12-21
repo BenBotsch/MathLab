@@ -1109,6 +1109,26 @@
         "title": "Cost",
         "type": "object"
       },
+      "Count": {
+        "additionalProperties": false,
+        "description": "A key with its number of occurrences.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "Count",
+        "type": "object"
+      },
       "DocumentKind": {
         "description": "What an imported document is.",
         "enum": [
@@ -2312,6 +2332,177 @@
         "title": "LibraryReference",
         "type": "object"
       },
+      "MethodExperienceList": {
+        "additionalProperties": false,
+        "description": "Experience per proof method, from checker results only.",
+        "properties": {
+          "methods": {
+            "description": "By method ID; a method without attempt has zero counts.",
+            "items": {
+              "$ref": "#/components/schemas/MethodStats"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "problem_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The requested class; null for all classes.",
+            "title": "Problem Class"
+          },
+          "problem_classes": {
+            "description": "Every class with at least one attempt.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problem Classes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "problem_class",
+          "problem_classes",
+          "methods"
+        ],
+        "title": "MethodExperienceList",
+        "type": "object"
+      },
+      "MethodStats": {
+        "additionalProperties": false,
+        "description": "The ARCH §5.2 experience fields of one method, for one problem class or all.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "common_failures": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Common Failures",
+            "type": "array"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "integer"
+          },
+          "helpful_combinations": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Helpful Combinations",
+            "type": "array"
+          },
+          "mean_duration_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Duration Ms"
+          },
+          "mean_model_calls": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Model Calls"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "observed_valid_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Observed Valid Classes",
+            "type": "array"
+          },
+          "preferred_models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelPreference"
+            },
+            "title": "Preferred Models",
+            "type": "array"
+          },
+          "problem_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Class"
+          },
+          "problems": {
+            "title": "Problems",
+            "type": "integer"
+          },
+          "success_by_class": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Success By Class",
+            "type": "object"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "problem_class",
+          "attempts",
+          "problems",
+          "finished",
+          "verified",
+          "success_rate",
+          "success_by_class",
+          "observed_valid_classes",
+          "mean_model_calls",
+          "mean_duration_ms",
+          "common_failures",
+          "helpful_combinations",
+          "preferred_models"
+        ],
+        "title": "MethodStats",
+        "type": "object"
+      },
       "MetricsView": {
         "additionalProperties": false,
         "properties": {
@@ -2369,6 +2560,30 @@
           }
         },
         "title": "MetricsView",
+        "type": "object"
+      },
+      "ModelPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "configuration": {
+            "title": "Configuration",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configuration",
+          "attempts",
+          "verified"
+        ],
+        "title": "ModelPreference",
         "type": "object"
       },
       "NodeView": {
@@ -6397,6 +6612,65 @@
           }
         },
         "summary": "Get Object Reuse",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/methods/experience": {
+      "get": {
+        "operationId": "get_method_experience_api_v1_methods_experience_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "problem_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Problem Class"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodExperienceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Method Experience",
         "tags": [
           "read"
         ]

@@ -34,6 +34,10 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
 * ``GET /knowledge-graph/{object_id}/reuse`` lists the other problems with a verified step that
   cites the object (F-21.16), by the counting rule of F-10.09 (``mathlab.knowledge_reuse``). It
   reads every run on each request.
+* ``GET /methods/experience`` returns the experience statistics of ARCH §5.2 per proof method,
+  optionally for one ``problem_class`` (F-21.17; ``mathlab.method_experience``). It lists every
+  method of the catalogue and every strategy with an attempt, and reads every run on each
+  request.
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
   recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).
@@ -44,6 +48,7 @@ invents facts the log does not carry. Handlers are synchronous; FastAPI runs the
 pool, which keeps the blocking store calls off the event loop (ADR-0004).
 """
 
+import heapq
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -61,6 +66,8 @@ from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, v
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.knowledge_reuse import ReusingProblem, reusing_problems
+from mathlab.method_experience import MethodStats, rebuild_experience
+from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.premise_index import PremiseSource
 from mathlab.problem_classifier import latest_domain
@@ -253,6 +260,16 @@ class ObjectReuse(_Body):
     )
 
 
+class MethodExperienceList(_Body):
+    """Experience per proof method, from checker results only."""
+
+    problem_class: str | None = Field(description="The requested class; null for all classes.")
+    problem_classes: tuple[str, ...] = Field(description="Every class with at least one attempt.")
+    methods: tuple[MethodStats, ...] = Field(
+        description="By method ID; a method without attempt has zero counts."
+    )
+
+
 def backend(request: Request) -> ReadBackend:
     value = getattr(request.app.state, "read_backend", None)
     if value is None:
@@ -428,6 +445,21 @@ def get_overview(read: Backend) -> Overview:
     )
 
 
+@router.get("/methods/experience")
+def get_method_experience(read: Backend, problem_class: str | None = None) -> MethodExperienceList:
+    logs = [read.events.read(r) for r in read.events.run_ids() if r not in NON_RUN_STREAMS]
+    # The latest classification of a problem wins, so merge the runs by time.
+    experience = rebuild_experience(heapq.merge(*logs, key=lambda e: e.timestamp))
+    catalogue = MethodRegistry()
+    catalogue.load_directory(CATALOGUE)
+    methods = {m.id for m in catalogue.latest()} | set(experience.methods())
+    return MethodExperienceList(
+        problem_class=problem_class,
+        problem_classes=experience.problem_classes(),
+        methods=tuple(experience.stats(m, problem_class) for m in sorted(methods)),
+    )
+
+
 @router.get("/knowledge-graph")
 def get_knowledge_graph(read: Backend) -> KnowledgeGraph:
     if read.knowledge is None:
@@ -506,6 +538,7 @@ __all__ = [
     "EventLog",
     "KnowledgeGraph",
     "KnowledgeReader",
+    "MethodExperienceList",
     "ObjectReuse",
     "PossiblePremises",
     "PremiseAvailability",

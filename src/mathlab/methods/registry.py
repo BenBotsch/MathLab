@@ -19,6 +19,9 @@ from uuid import UUID, uuid5
 
 from mathlab.methods.schema import MethodDefinition, load_method
 
+CATALOGUE = Path(__file__).parent
+"""Directory of the method definitions shipped with MathLab."""
+
 METHOD_NAMESPACE = UUID("6f0c8f9e-5b7a-4d0e-9a51-2f4c1d6b8e30")
 """Namespace of ``proof_method_id``; fixed so ids stay stable across processes."""
 
@@ -103,4 +106,4 @@ class MethodRegistry:
         return tuple(m for m in self.latest() if precondition in m.preconditions)
 
 
-__all__ = ["METHOD_NAMESPACE", "MethodRegistry", "proof_method_id"]
+__all__ = ["CATALOGUE", "METHOD_NAMESPACE", "MethodRegistry", "proof_method_id"]

@@ -21,7 +21,7 @@ function num(
   return v == null ? NOT_RECORDED : format(v);
 }
 
-const percent = (v: number) => `${(v * 100).toFixed(1)} %`;
+export const percent = (v: number) => `${(v * 100).toFixed(1)} %`;
 const seconds = (v: number) => formatDuration(v);
 
 const BASIS: Record<EstimatePoint["basis"], string> = {

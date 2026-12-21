@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/methods/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Method Experience */
+        get: operations["get_method_experience_api_v1_methods_experience_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overview": {
         parameters: {
             query?: never;
@@ -973,6 +990,16 @@ export interface components {
             tokens: number | null;
         };
         /**
+         * Count
+         * @description A key with its number of occurrences.
+         */
+        Count: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+        };
+        /**
          * DocumentKind
          * @description What an imported document is.
          * @enum {string}
@@ -1532,6 +1559,63 @@ export interface components {
              */
             name: string;
         };
+        /**
+         * MethodExperienceList
+         * @description Experience per proof method, from checker results only.
+         */
+        MethodExperienceList: {
+            /**
+             * Methods
+             * @description By method ID; a method without attempt has zero counts.
+             */
+            methods: components["schemas"]["MethodStats"][];
+            /**
+             * Problem Class
+             * @description The requested class; null for all classes.
+             */
+            problem_class: string | null;
+            /**
+             * Problem Classes
+             * @description Every class with at least one attempt.
+             */
+            problem_classes: string[];
+        };
+        /**
+         * MethodStats
+         * @description The ARCH §5.2 experience fields of one method, for one problem class or all.
+         */
+        MethodStats: {
+            /** Attempts */
+            attempts: number;
+            /** Common Failures */
+            common_failures: components["schemas"]["Count"][];
+            /** Finished */
+            finished: number;
+            /** Helpful Combinations */
+            helpful_combinations: components["schemas"]["Count"][];
+            /** Mean Duration Ms */
+            mean_duration_ms: number | null;
+            /** Mean Model Calls */
+            mean_model_calls: number | null;
+            /** Method */
+            method: string;
+            /** Observed Valid Classes */
+            observed_valid_classes: string[];
+            /** Preferred Models */
+            preferred_models: components["schemas"]["ModelPreference"][];
+            /** Problem Class */
+            problem_class: string | null;
+            /** Problems */
+            problems: number;
+            /** Success By Class */
+            success_by_class: {
+                [key: string]: number | null;
+            };
+            /** Success Rate */
+            success_rate: number | null;
+            /** Verified */
+            verified: number;
+        };
         /** MetricsView */
         MetricsView: {
             /**
@@ -1575,6 +1659,15 @@ export interface components {
             steps_verified: number;
             /** Tokens Used */
             tokens_used?: number | null;
+        };
+        /** ModelPreference */
+        ModelPreference: {
+            /** Attempts */
+            attempts: number;
+            /** Configuration */
+            configuration: string;
+            /** Verified */
+            verified: number;
         };
         /** NodeView */
         NodeView: {
@@ -3300,6 +3393,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectReuse"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_method_experience_api_v1_methods_experience_get: {
+        parameters: {
+            query?: {
+                problem_class?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodExperienceList"];
                 };
             };
             /** @description Client error */

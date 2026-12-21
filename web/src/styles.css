@@ -912,7 +912,8 @@ th {
 }
 
 /* Agent card (F-18.02): the eight details of UI §5.2 for the selected execution. */
-.agent-card {
+.agent-card,
+.method-card {
   margin-top: var(--space-2);
   padding: var(--space-3);
   font-size: var(--font-size-sm);
@@ -922,34 +923,40 @@ th {
   box-shadow: var(--shadow-1);
 }
 
-.agent-card h4 {
+.agent-card h4,
+.method-card h4 {
   margin: 0 0 var(--space-2);
 }
 
-.agent-card dl {
+.agent-card dl,
+.method-card dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
   margin: 0;
 }
 
-.agent-card dt {
+.agent-card dt,
+.method-card dt {
   color: var(--color-text-muted);
 }
 
 /* In a narrow panel the label stands above its value. */
 @container panel (max-width: 24rem) {
-  .agent-card dl {
+  .agent-card dl,
+  .method-card dl {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
-  .agent-card dd {
+  .agent-card dd,
+  .method-card dd {
     margin-bottom: var(--space-1);
   }
 }
 
-.agent-card dd {
+.agent-card dd,
+.method-card dd {
   margin: 0;
   overflow-wrap: anywhere;
 }

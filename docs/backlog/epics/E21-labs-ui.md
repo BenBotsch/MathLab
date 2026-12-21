@@ -36,11 +36,12 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `done` | P1 | M3 |
 | F-21.15 | Mögliche Premises im Wissensgraphen | `done` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `done` | P1 | M3 |
-| F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `ready` | P1 | M3 |
+| F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `done` | P1 | M3 |
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `ready` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
 | F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `ready` | P1 | M3 |
 | F-21.21 | Kantenführung im Wissensgraphen | `todo` | P2 | M3 |
+| F-21.22 | Beweismethoden als Wissensobjekte anlegen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -228,14 +229,14 @@ Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und v
 
 ### F-21.17 Erfahrungsstatistik je Methode über die API und in der Methods-Seite
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.11, F-06.05, F-14.01
 - Quelle: UI §2.2 (Knowledge); Befund aus F-21.11
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `GET /api/v1/methods/experience` (optional `problem_class`) baut die Statistik aus den Ereignissen aller Runs, in Zeitreihenfolge über die Streams hinweg, und liefert die Katalogmethoden und die Strategien der Agenten (`src/mathlab/api/read.py`); `tests/test_method_experience_api.py` (4 Tests). Die Methods-Seite zeigt je Methode mit Versuchen alle Felder aus ARCH §5.2, filtert nach Problemklasse und nennt die Methoden ohne Versuch (`web/src/components/MethodStatistics.tsx`); `web/src/methodStatistics.test.tsx` (4 Tests), `knowledgeLists.test.tsx` angepasst. Am 2026-12-21 liefen ohne Fehler: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-Abgleich, Schemavergleich gegen `HEAD` (0 inkompatibel), Proof-, Provenance- und Security-Gate, `pytest` (2820 bestanden, 195 übersprungen, weil Datenbank und Werkzeug-Images nicht gesetzt sind); im Ordner `web` `format:check`, `typecheck`, `lint`, `test` (58 Dateien, 665 Tests), `build` (Warnung zur Bundle-Größe), `check-pins` und `api:check`. Nicht geprüft: echte Datenbank, Browser, Laufzeit bei vielen Runs. Prüfung durch Claude, kein unabhängiger Review.
 
 `MethodExperience` (F-06.05) berechnet die Statistik je Methode aus Ereignissen, aber kein API-Endpunkt liefert sie. Die Methods-Seite listet die Methoden und weist darauf hin. Ein Endpunkt liefert die Felder aus ARCH §5.2 je Methode und optional je Problemklasse, die Seite zeigt sie an.
 
-- [ ] Die API liefert je Methode die Erfahrungsstatistik, die Methods-Seite zeigt sie, und ein Test belegt beides.
+- [x] Die API liefert je Methode die Erfahrungsstatistik, die Methods-Seite zeigt sie, und ein Test belegt beides.
 
 ### F-21.18 Statische FigureKit-Abbildungen für Visualisierungen
 
@@ -280,3 +281,14 @@ F-21.19 deckt die symbolische und die numerische Pipeline ab. Der Herleitungsage
 Kanten verlaufen immer von der Unterseite eines Knotens zur Oberseite des anderen. Zwischen zwei Objekten derselben Zeile entstehen dadurch Schleifen um die Knoten, die Kanten und Beschriftungen schwer zuordenbar machen.
 
 - [ ] Eine Kante zwischen zwei Objekten derselben Zeile verbindet die einander zugewandten Seiten und verläuft um keinen der beiden Knoten herum.
+
+### F-21.22 Beweismethoden als Wissensobjekte anlegen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-21.17, F-06.03
+- Quelle: ARCH §5.2; Befund aus F-21.17
+- Bearbeiter: offen · Nachweise: offen
+
+Die obere Tabelle der Methods-Seite zeigt Wissensobjekte der Klasse `ProofMethod` (F-21.11). Kein Code legt solche Objekte an, die Tabelle bleibt deshalb im Betrieb leer. Die Statistik darunter (F-21.17) ist davon nicht betroffen. Zu klären ist, ob der Methodenkatalog als Wissensobjekte angelegt wird oder die Tabelle entfällt.
+
+- [ ] Die Methods-Seite zeigt die Methoden des Katalogs genau einmal, und ein Test belegt das.

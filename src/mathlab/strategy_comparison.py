@@ -41,7 +41,7 @@ from mathlab.engines.lean_check import LeanChecker
 from mathlab.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.golden_suite import _Sink, confirm_task, sample_from_events
 from mathlab.lemmas import LemmaTargets
-from mathlab.methods.registry import MethodRegistry
+from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.strategy_agents import (
@@ -57,7 +57,6 @@ BENCHMARK_ID = "golden-m1-strategies"
 STRATEGY = "strategy"
 """Agent id of the strategy under test in each run."""
 DEFAULT_TASKS = ("g01", "g02", "g06", "g08", "g09", "g19", "g20")
-CATALOGUE = Path(__file__).parent / "methods"
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "strategy-comparison-m2"
 
 
@@ -368,6 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = [
     "BENCHMARK_ID",
+    "CATALOGUE",
     "DEFAULT_TASKS",
     "StrategyResult",
     "compare_strategies",

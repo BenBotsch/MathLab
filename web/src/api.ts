@@ -37,6 +37,8 @@ export type KnowledgeEdge = Schemas["KnowledgeEdge"];
 export type KnowledgeGraphResponse = Schemas["KnowledgeGraph"];
 export type PossiblePremisesResponse = Schemas["PossiblePremises"];
 export type ObjectReuseResponse = Schemas["ObjectReuse"];
+export type MethodExperienceResponse = Schemas["MethodExperienceList"];
+export type MethodStats = Schemas["MethodStats"];
 export type ProblemStatus = Schemas["ProblemStatus"];
 export type Insight = Schemas["Insight"];
 export type OverviewCost = Schemas["OverviewCost"];
@@ -335,6 +337,17 @@ export function getObjectReuse(
     "GET",
     `/knowledge-graph/${encodeURIComponent(objectId)}/reuse`,
   );
+}
+
+export function getMethodExperience(
+  problemClass: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<MethodExperienceResponse> {
+  const query =
+    problemClass === null
+      ? ""
+      : `?problem_class=${encodeURIComponent(problemClass)}`;
+  return call(fetchFn, "GET", `/methods/experience${query}`);
 }
 
 export function getOverview(

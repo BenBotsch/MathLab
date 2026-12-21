@@ -121,6 +121,10 @@ class MethodExperience:
         """Every method with at least one attempt, sorted."""
         return tuple(sorted({a.strategy.id for a in self._all() if a.strategy.id}))
 
+    def problem_classes(self) -> tuple[str, ...]:
+        """Every problem class with at least one attempt, sorted."""
+        return tuple(sorted({self.problem_class(a.problem_id) for a in self._all()}))
+
     def stats(self, method: str, problem_class: str | None = None) -> MethodStats:
         """Experience of ``method``, restricted to ``problem_class`` unless it is ``None``."""
         own = [a for a in self._all() if a.strategy.id == method]

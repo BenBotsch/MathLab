@@ -7,7 +7,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
-import type { KnowledgeGraphResponse, KnowledgeObject } from "./api";
+import type {
+  KnowledgeGraphResponse,
+  KnowledgeObject,
+  MethodExperienceResponse,
+} from "./api";
 import { listObjects, searchObjects } from "./knowledgeLists";
 
 afterEach(cleanup);
@@ -46,8 +50,19 @@ const graph: KnowledgeGraphResponse = {
   domains: {},
 } as KnowledgeGraphResponse;
 
-const backend: typeof fetch = async () =>
-  new Response(JSON.stringify(graph), { status: 200 });
+const statistics: MethodExperienceResponse = {
+  problem_class: null,
+  problem_classes: [],
+  methods: [],
+};
+
+const backend: typeof fetch = async (input) =>
+  new Response(
+    JSON.stringify(
+      String(input).includes("/methods/experience") ? statistics : graph,
+    ),
+    { status: 200 },
+  );
 
 describe("lists of theorems, lemmas and methods (F-21.11)", () => {
   it("selects the classes of a list and sorts by name", () => {
@@ -91,11 +106,13 @@ describe("lists of theorems, lemmas and methods (F-21.11)", () => {
     );
   });
 
-  it("lists proof methods and says the statistics are missing", async () => {
+  it("lists proof methods above their experience statistics", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(screen.getByRole("button", { name: "Methods" }));
     expect(await screen.findByText("Induction")).toBeTruthy();
-    expect(screen.getByText(/Erfahrungsstatistik/)).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "Erfahrungsstatistik" }),
+    ).toBeTruthy();
   });
 
   it("starts each list with an empty search", async () => {
@@ -117,6 +134,9 @@ describe("lists of theorems, lemmas and methods (F-21.11)", () => {
       });
     render(<App fetchFn={down} />);
     fireEvent.click(screen.getByRole("button", { name: "Methods" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("kaputt");
+    // The list and the statistics load separately and both report the failure.
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.length).toBeGreaterThan(0);
+    for (const alert of alerts) expect(alert.textContent).toContain("kaputt");
   });
 });
