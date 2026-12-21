@@ -241,7 +241,14 @@ CREATE OR REPLACE TRIGGER dataset_versions_no_truncate
 """
 """Versions of the replay buffer (F-12.07)."""
 
-MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS, _DATASETS)
+_STATEMENT_DOMAINS = """
+ALTER TABLE knowledge_statements
+    ADD COLUMN IF NOT EXISTS scope text[] NOT NULL DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS exceptions text[] NOT NULL DEFAULT '{}';
+"""
+"""Scope restrictions and exceptions of indexed statements (F-10.18)."""
+
+MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS, _DATASETS, _STATEMENT_DOMAINS)
 
 _LOCK_KEY = 0x6D6C_0211
 """Advisory lock that serialises migrating processes; any constant no other lock uses."""

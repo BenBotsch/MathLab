@@ -17,6 +17,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 | OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `decided` ([ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md)) | F-10.09 |
 | OD-13 | Projektmodell für die Research Overview | `decided` ([ADR-0014](adr-0014-projekt-als-namensfeld.md)) | F-15.16 |
+| OD-14 | Herkunft des Geltungsbereichs aufgenommener Lemmata | `open` | F-10.27 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -158,3 +159,19 @@ Optionen:
 - C: Projekte bleiben außerhalb des Ereignisprotokolls, etwa als Konfiguration in der Oberfläche. Das widerspricht dem Grundsatz, dass der Zustand aus Ereignissen folgt.
 
 A genügt für die Gruppierung und den Filter, B trägt auch Umbenennung und Wechsel. Die Entscheidung betrifft Ereignismodell und Datenhaltung und liegt deshalb beim Benutzer.
+
+## OD-14 Herkunft des Geltungsbereichs aufgenommener Lemmata
+
+Offen. Erfasst 2026-12-21 bei F-10.18.
+
+Die Wissenssuche schränkt seit F-10.18 auf Scope und Ausnahmen ein. Eine `CanonicalForm` führt beide als freien Text für Einschränkungen, die über die Variablentypen hinausgehen. Ein Lemma ist dagegen eine geprüfte Lean-Aussage, deren Voraussetzungen in der Aussage selbst stehen. Ein Hilfslemma kann allgemeiner sein als das Problem, aus dessen Run es stammt.
+
+Zu entscheiden ist, welchen Geltungsbereich die Aufnahme einem Lemma gibt.
+
+Optionen:
+
+- A: Jedes Lemma eines Runs erbt Scope und Ausnahmen der `CanonicalForm` des Problems. Einfach, kann aber allgemeine Hilfslemmata zu eng einordnen.
+- B: Nur das Lemma, dessen Aussage die Zielaussage des Problems ist, erbt sie. Hilfslemmata bleiben uneingeschränkt.
+- C: Keines erbt. Der Geltungsbereich wird nur von Hand gesetzt, und die Aufnahme bleibt wie heute.
+
+Die Entscheidung legt fest, was ein Geltungsbereich über ein verifiziertes Ergebnis aussagt, und liegt deshalb beim Benutzer.

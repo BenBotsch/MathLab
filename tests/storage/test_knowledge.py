@@ -6,7 +6,7 @@ The database tests need PostgreSQL and run when ``MATHLAB_TEST_DATABASE_URL`` is
 
 import os
 import tomllib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -28,6 +28,7 @@ from mathlab.storage.knowledge import (
     Relation,
     TrustLevel,
     UnknownKnowledgeObjectError,
+    ValidityScope,
     index_statement,
 )
 
@@ -440,3 +441,65 @@ def test_statement_returns_indexed_text(store: PostgresKnowledgeStore) -> None:
     text = f"∀ n : {NAT}, n = n"
     store.add_statement(lemma.object_id, text)
     assert store.statement(lemma.object_id) == text
+
+
+@needs_db
+def test_search_by_pattern_returns_only_statements_with_the_subtree(
+    store: PostgresKnowledgeStore,
+) -> None:
+    c = _unique()
+    miss = store.add(obj(name=f"{c}_miss", created_at=NOW))
+    hit = store.add(obj(name=f"{c}_hit", created_at=NOW + timedelta(seconds=1)))
+    deep = store.add(obj(name=f"{c}_deep", created_at=NOW + timedelta(seconds=2)))
+    store.add(obj(name=f"{c}_unindexed"))
+    store.add_statement(miss.object_id, f"∀ x : {NAT}, ∀ y : {NAT}, {c} (x + y) = {c} (y + y)")
+    store.add_statement(hit.object_id, f"∀ x : {NAT}, ∀ y : {NAT}, {c} (x + y) = {c} (y + x)")
+    store.add_statement(deep.object_id, f"∀ n : {NAT}, P n → Q ({c} (n + 1) = {c} (1 + n))")
+
+    pattern = f"{c} (?a + ?b) = {c} (?b + ?a)"
+    assert store.search(pattern=pattern) == [hit, deep]
+    # The limit counts matches: the earlier candidate without the subtree does not use it up.
+    assert store.search(pattern=pattern, limit=1) == [hit]
+    assert store.search(pattern=f"{c} (?a + ?a)") == [miss]
+    assert store.search(pattern=f"{c} (?a * ?b)") == []
+    assert store.search(pattern=pattern, name=f"{c}_deep") == [deep]
+    with pytest.raises(ValueError):
+        store.search(pattern="theorem foo := by simp")
+
+
+@needs_db
+def test_search_with_validity_returns_only_that_domain(store: PostgresKnowledgeStore) -> None:
+    c = _unique()
+    everywhere, positive, but_two = (
+        store.add(obj(name=f"{c}_{i}", created_at=NOW + timedelta(seconds=i))) for i in range(3)
+    )
+    store.add(obj(name=f"{c}_unindexed"))
+    text = f"∀ n : {NAT}, {c} n"
+    domain = ValidityScope(scope=("n ≥ 1", "n is odd"))
+    narrower = ValidityScope(scope=("n ≥ 1", "n is odd"), exceptions=("n = 3",))
+    store.add_statement(everywhere.object_id, text)
+    store.add_statement(positive.object_id, text, domain)
+    store.add_statement(but_two.object_id, text, narrower)
+
+    reordered = ValidityScope(scope=("n is odd", " n ≥ 1", "n ≥ 1"))
+    assert store.search(symbols=(c,), validity=reordered) == [positive]
+    assert store.search(symbols=(c,), validity=narrower) == [but_two]
+    assert store.search(symbols=(c,), validity=ValidityScope()) == [everywhere]
+    assert store.search(symbols=(c,), validity=ValidityScope(scope=("n ≥ 1",))) == []
+    assert store.search(symbols=(c,)) == [everywhere, positive, but_two]
+    assert store.search(pattern=f"{c} ?n", validity=domain) == [positive]
+    assert positive in store.search(validity=domain)
+    assert everywhere not in store.search(validity=domain)
+
+    store.add_statement(positive.object_id, text, reordered)  # the same domain: a no-op
+    with pytest.raises(KnowledgeStatementConflictError):
+        store.add_statement(positive.object_id, text)
+    with pytest.raises(KnowledgeStatementConflictError):
+        store.add_statement(positive.object_id, text, narrower)
+
+
+def test_empty_restriction_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        ValidityScope(scope=(" ",))
+    with pytest.raises(ValidationError):
+        ValidityScope(exceptions=("",))

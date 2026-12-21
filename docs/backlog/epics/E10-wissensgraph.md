@@ -37,7 +37,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `done` | P1 | M2 |
 | F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
-| F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `ready` | P1 | M3 |
+| F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `done` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `done` | P1 | M3 |
 | F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
@@ -46,6 +46,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
 | F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
 | F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
+| F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `blocked` | P1 | M3 |
 
 ## Features
 
@@ -258,15 +259,15 @@ F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validie
 
 ### F-10.18 AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05
 - Quelle: ARCH §11.3 (Schritt 1: AST-Muster und Geltungsbereiche). Angelegt am 2026-12-05 bei F-10.05.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/core/term_pattern.py` (neu): `parse_pattern` liest Muster in der Lean-Teilmenge von `parse_term` mit Platzhaltern `?name`, `TermPattern.occurs_in` prüft jeden Teilbaum der normalisierten Aussage. Gleiche Platzhalter stehen für gleiche Teilbäume, gebundene Variablen zählen nach ihrem Binder, freie Namen des Musters sind Konstanten. Wo `normalize` umordnet (Konjunktion, Disjunktion, `+` und `*` auf kommutativen Typen), passt das Muster in jeder Reihenfolge und Klammerung und auch auf einen Teil einer längeren Kette; die Seiten von `=` werden nicht getauscht. `storage/knowledge.py`: `search` nimmt `pattern` (Vorauswahl über die Symbole, `limit` zählt Treffer) und `validity` (`ValidityScope` aus Scope und Ausnahmen), `add_statement` speichert den Geltungsbereich. Migration 4 ergänzt die beiden Spalten. Der Geltungsbereich wird als Menge exakt verglichen: Aus einem Bereich wird kein anderer abgeleitet, und eine uneingeschränkte Aussage ist bei eingeschränkter Suche kein Treffer. Tests: `tests/test_term_pattern.py` (Tabellen für Treffer und Nicht-Treffer, lange Summen), `tests/storage/test_knowledge.py` (Muster und Geltungsbereich mit PostgreSQL). Der vorhandene Test `test_database_without_version_table_can_be_backed_up` migriert jetzt auch die Quelle, weil die neuen Spalten beim Laden Vorgabewerte erhalten. Ein einmaliger Vergleich mit einer unabhängigen Referenzsuche über 3000 Zufallsfälle stimmte überein, er ist nicht Teil der Testsuite. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy` (368 Dateien), `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 2998 bestanden, 107 übersprungen (Werkzeug-Images und CLI nicht gesetzt). Grenzen: Die Suche mit Platzhaltern ist im ungünstigsten Fall exponentiell; drei wiederholte Platzhalter über 12 Summanden brauchten 11,6 s. Ein Muster wird in Python auf allen vorausgewählten Aussagen geprüft. Die Aufnahme aus Läufen setzt keinen Geltungsbereich (F-10.27, OD-14). Zwei Lücken der Normalisierung aus F-03.07 sind als F-03.16 erfasst. Kein API-Endpunkt (F-14.08).
 
 F-10.05 sucht über ganze Aussagen und einzelne Symbole. Es fehlen Teilbaum-Muster mit Platzhaltern, etwa `?a + ?b = ?b + ?a`, und die Einschränkung auf Geltungsbereiche wie Scope und Ausnahmen einer `CanonicalForm`.
 
-- [ ] Ein Muster mit Platzhaltern findet jede Aussage, die einen passenden Teilbaum enthält, und keine andere (Test).
-- [ ] Eine Suche mit Geltungsbereich liefert nur Aussagen dieses Bereichs (Test).
+- [x] Ein Muster mit Platzhaltern findet jede Aussage, die einen passenden Teilbaum enthält, und keine andere (Test).
+- [x] Eine Suche mit Geltungsbereich liefert nur Aussagen dieses Bereichs (Test).
 
 ### F-10.19 Semantische Retrieval-Stufe mit Ollama und pgvector
 
@@ -368,3 +369,15 @@ Die Relation `USES_THEOREM` ist im Speicher und im Retrieval vorgesehen, aber ke
 
 - [ ] Ein aufgenommenes Lemma, dessen geprüfter Beweis einen Satz verwendet, zeigt ihn unter „Verwendete Theoreme“ mit Nachweis der Prüfung.
 - [ ] Ein Name, den nur ein Vorschlag oder ein Kommentar nennt, erzeugt keine Kante.
+
+### F-10.27 Geltungsbereich aufgenommener Lemmata setzen
+
+- Status: `blocked` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-10.17, F-10.18
+- Quelle: ARCH §11.3 (Schritt 1: Geltungsbereiche). Befund aus F-10.18 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+F-10.18 speichert Scope und Ausnahmen je Aussage und sucht danach. Die Aufnahme aus Läufen (`knowledge_ingest.py`) gibt aber keinen Geltungsbereich an, deshalb ist jedes aufgenommene Lemma uneingeschränkt, und eine Suche mit Geltungsbereich findet nichts davon. Blockiert durch [OD-14](../../decisions/OPEN_DECISIONS.md): Offen ist, woher der Geltungsbereich eines Lemmas kommt.
+
+- [ ] Ein aufgenommenes Lemma trägt den Geltungsbereich, den die Regel aus OD-14 vorgibt (Test).
+- [ ] Eine Suche mit diesem Geltungsbereich findet das Lemma im laufenden Ablauf (Test).

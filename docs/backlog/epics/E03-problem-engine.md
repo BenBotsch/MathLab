@@ -1,6 +1,6 @@
 # E03 Problem Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M5
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2, M3 und M5
 - Quellen: ARCH §3.1, §4.1, §6.1 (Problem Classifier), §7.1, §11.4, §13.2, §21
 - Abhängige Epics: E01, E04
 
@@ -35,6 +35,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
 | F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
+| F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `todo` | P1 | M3 |
 
 ## Features
 
@@ -214,3 +215,18 @@ F-03.09 liest nur Papers als Text oder LaTeX. Die meisten Papers liegen als PDF 
 - [ ] Ein PDF-Paper wird archiviert, und ein Abschnitt daraus wird als Problem mit Quellenverweis angelegt.
 - [ ] Der Verweis führt auf denselben Text zurück, auch wenn der Extraktor später in einer anderen Version läuft.
 - [ ] Ein beschädigtes oder zu großes PDF wird abgelehnt, ohne den Server zu belasten.
+
+### F-03.16 Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-03.07
+- Quelle: ARCH §11.4. Befund aus F-10.18 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+Die Normalisierung aus F-03.07 (`core/fingerprint.py`) hat zwei Lücken. In einem Binder mit mehreren Gruppen, etwa `∀ (n : ℕ) (h : 0 < n), …`, liest der Parser die Typen späterer Gruppen im äußeren Geltungsbereich. `n` im Typ von `h` wird deshalb zur Konstanten statt zur gebundenen Variablen. Das kann Muster-Treffer verhindern und in konstruierten Fällen zwei verschiedene Aussagen als gleich ausweisen. Außerdem werden assoziative und kommutative Ketten nur eine Ebene tief geglättet: `2 + 2 + 1 + z` erhält einen anderen Fingerprint als `z + 1 + 2 + 2`. Aus Läufen aufgenommene Lemmata sind von der ersten Lücke nicht betroffen, weil `statement_text` jeder Gruppe ein eigenes `∀` gibt.
+
+Eine Korrektur ändert gespeicherte Fingerprints und Bäume. Zu klären ist, wie vorhandene Einträge neu berechnet werden, ohne die Historie zu ändern.
+
+- [ ] `∀ (n : ℕ) (h : 0 < n), P n` und dieselbe Aussage mit einem `∀` je Gruppe haben denselben Fingerprint, und `n` im Typ von `h` ist gebunden (Test).
+- [ ] Summen und Produkte mit Zahlen in beliebiger Klammerung und Reihenfolge haben denselben Fingerprint (Test).
+- [ ] Vor der Änderung gespeicherte Aussagen werden nach der Umstellung weiterhin als gleich oder verschieden erkannt wie neu aufgenommene (Test).

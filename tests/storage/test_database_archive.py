@@ -235,6 +235,7 @@ def source(new_database: Callable[[], str]) -> str:
 def to_baseline(url: str) -> None:
     """Turn the database into one of schema version 1, the first that had a version."""
     with psycopg.connect(url) as conn:
+        conn.execute("ALTER TABLE knowledge_statements DROP COLUMN scope, DROP COLUMN exceptions")
         conn.execute("DROP TABLE dataset_versions")
         conn.execute("DROP FUNCTION dataset_versions_reject_mutation")
         conn.execute("DROP TABLE knowledge_embeddings")
@@ -499,7 +500,8 @@ def test_database_without_version_table_can_be_backed_up(
         conn.execute("DROP TABLE schema_migrations")
     target = new_database()
     load(target, write(source, tmp_path / "db.zip"))
-    assert rows(target) == rows(source) | {"knowledge_embeddings": [], "dataset_versions": []}
+    migrate(source)  # the same result as migrating the live database
+    assert rows(target) == rows(source)
 
 
 @needs_db

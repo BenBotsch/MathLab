@@ -28,6 +28,7 @@ other syntax raises ``ValueError``.
 import hashlib
 import json
 import re
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -319,9 +320,7 @@ def _normalize(term: Term, scope: list[tuple[str, Term]], rules: set[str]) -> Te
         return Term(kind=TermKind.BIND, name=term.name, args=(type_, body))
     args = tuple(_normalize(a, scope, rules) for a in term.args)
     if term.kind is TermKind.OP:
-        rule = _PROP_AC.get(term.name)
-        if rule is None and term.name in _TYPED_AC and _commutative(args, scope):
-            rule = _TYPED_AC[term.name]
+        rule = ac_rule(term.name, args, scope)
         if rule is not None:
             flat: list[Term] = []
             for arg in args:
@@ -334,7 +333,20 @@ def _normalize(term: Term, scope: list[tuple[str, Term]], rules: set[str]) -> Te
     return Term(kind=term.kind, name=term.name, args=args)
 
 
-def _commutative(args: tuple[Term, ...], scope: list[tuple[str, Term]]) -> bool:
+def ac_rule(name: str, args: Sequence[Term], scope: list[tuple[str, Term]]) -> str | None:
+    """The rule by which the operands of ``name`` may be reordered and regrouped, if any.
+
+    ``args`` are normalized operands and ``scope`` holds the name and type of every binder
+    around them, innermost last. The type of a binder over a set is ``HOLE``.
+    """
+    if name in _PROP_AC:
+        return _PROP_AC[name]
+    if name in _TYPED_AC and _commutative(args, scope):
+        return _TYPED_AC[name]
+    return None
+
+
+def _commutative(args: Sequence[Term], scope: list[tuple[str, Term]]) -> bool:
     types = {t.key() for a in args if (t := _type_of(a, scope)) is not None}
     if len(types) != 1:
         return False
@@ -454,11 +466,13 @@ def equivalence(
 __all__ = [
     "COMMUTATIVE_TYPES",
     "FINGERPRINT_SCHEME_VERSION",
+    "HOLE",
     "Equivalence",
     "EquivalenceStatus",
     "Fingerprint",
     "Term",
     "TermKind",
+    "ac_rule",
     "equivalence",
     "fingerprint",
     "normalize",
