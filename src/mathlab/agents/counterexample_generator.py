@@ -29,6 +29,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mathlab.agents.experimental_agent import emit_outcomes
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.contracts import (
     EngineFailureError,
@@ -37,7 +38,6 @@ from mathlab.core.contracts import (
     SimulationEngine,
 )
 from mathlab.engines.smt_engine import SmtEngine
-from mathlab.experimental_agent import emit_outcomes
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
 from mathlab.problems.target_conjecture import MAX_CHARACTERS, conjecture_from_lean

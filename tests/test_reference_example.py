@@ -12,6 +12,7 @@ from uuid import uuid4
 
 import pytest
 
+from mathlab.agents.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, strategy_agents
 from mathlab.core.contracts import RequestContext
 from mathlab.core.event_types import EVENT_PAYLOADS
 from mathlab.engines.lean_check import TOOLCHAIN
@@ -28,7 +29,6 @@ from mathlab.reference_example import (
     separate_routes,
 )
 from mathlab.simulation import NumericEngine, SimulationSpec, simulate
-from mathlab.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, strategy_agents
 from test_alternative_proofs import ALGEBRAIC, BASE, BUDGET, STEP, registry
 from test_simulation import CannedEngine
 from test_strategy_comparison import ByTheorem, Recorder

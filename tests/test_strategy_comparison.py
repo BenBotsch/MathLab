@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.agents.strategy_agents import ALGEBRA_METHOD, CONTRADICTION_METHOD, INDUCTION_METHOD
 from mathlab.benchmark_metrics import SampleOutcome
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.attempt_protocol import AttemptBudget
@@ -19,7 +20,6 @@ from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole
 from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.strategy_agents import ALGEBRA_METHOD, CONTRADICTION_METHOD, INDUCTION_METHOD
 from mathlab.strategy_comparison import CATALOGUE, StrategyResult, compare_strategies, markdown
 from test_tactic_generator import NOW, ScriptedVerifier
 

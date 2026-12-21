@@ -30,6 +30,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT, TacticGenerator
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.attempt_recording import AttemptSpec, current_environment
 from mathlab.benchmark_metrics import BenchmarkReport, Cost, Sample, SampleOutcome, report
 from mathlab.core.attempt_protocol import AttemptBudget
@@ -54,8 +56,6 @@ from mathlab.search_agent import SearchAgent, SearchTarget
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator
-from mathlab.verification_agent import VerificationAgent
 
 BENCHMARK_ID = "golden-m1"
 SMOKE_DIR = REPO_ROOT / "benchmarks" / "golden" / "m1" / "smoke"

@@ -5,8 +5,8 @@ The generator side is tested in ``test_tactic_generator.py``.
 
 import pytest
 
+from mathlab.agents.repair import NEXT_ACTIONS, RESPONSES, Response, decide
 from mathlab.core.failures import REACTIONS, FailureClass
-from mathlab.repair import NEXT_ACTIONS, RESPONSES, Response, decide
 
 
 def test_every_failure_class_has_a_response() -> None:

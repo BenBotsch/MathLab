@@ -12,7 +12,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from mathlab import verification_agent
+from mathlab.agents import verification_agent
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT, TacticGenerator
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.event import EventEnvelope
@@ -26,8 +28,6 @@ from mathlab.orchestrator import AgentContext, AgentTask, Orchestrator
 from mathlab.problems.golden import load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator
-from mathlab.verification_agent import VerificationAgent
 from test_obligations import FakeChecker, confirmed
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

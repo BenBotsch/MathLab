@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import JsonValue
 
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.api.errors import ApiError
@@ -48,7 +49,6 @@ from mathlab.storage.knowledge import (
 )
 from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from mathlab.tactic_generator import VERIFICATION_AGENT
 from mathlab.user_quota import UserQuota
 from test_api_control import MemoryStore
 from test_golden_suite import BUDGET, SorryRejecting, suite

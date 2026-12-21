@@ -13,6 +13,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
+from mathlab.agents.counterexample_generator import CounterexampleAgent, CounterexampleSearchInput
 from mathlab.core.contracts import (
     EngineFailureError,
     EngineTimeoutError,
@@ -23,7 +24,6 @@ from mathlab.core.contracts import (
     SimulationResponse,
 )
 from mathlab.core.status import VerificationStatus
-from mathlab.counterexample_generator import CounterexampleAgent, CounterexampleSearchInput
 from mathlab.counterexamples import rebuild_counterexamples
 from mathlab.engines.smt_engine import SmtEngine, SmtRequest, SmtResult, SmtStatus
 from mathlab.orchestrator import AgentTask

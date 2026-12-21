@@ -19,7 +19,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from mathlab import verification_agent
+from mathlab.agents import verification_agent
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT, TacticGenerator
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import ObligationOutcome, check_obligation
@@ -28,8 +30,6 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.problems.golden import REFERENCE_EXAMPLE, load_golden
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.tactic_generator import VERIFICATION_AGENT, TacticGenerator
-from mathlab.verification_agent import VerificationAgent
 from test_tactic_generator import NOW, MemorySink, confirmed
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

@@ -11,6 +11,8 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from mathlab import mcp_server
+from mathlab.agents.experimental_agent import SweepInput
+from mathlab.agents.symbolic_agent import CalculationInput
 from mathlab.api import create_app
 from mathlab.api.runs import (
     CONJECTURE_AGENT,
@@ -37,9 +39,7 @@ from mathlab.core.contracts import (
     SimulationResponse,
 )
 from mathlab.engines.sympy_engine import OPERATIONS
-from mathlab.experimental_agent import SweepInput
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.symbolic_agent import CalculationInput
 from test_api_runs import ODD_SUM, StoreWithRunIds, system
 from test_cli import call, serve
 from test_computation_agents import FakeNumeric

@@ -13,17 +13,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from mathlab.core.contracts import EngineInfo, RequestContext
-from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
-from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-from mathlab.methods.registry import CATALOGUE, MethodRegistry
-from mathlab.methods.schema import MethodDefinition
-from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
-from mathlab.orchestrator import Agent, AgentTask, Orchestrator
-from mathlab.problems.golden import load_golden
-from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.strategy_agents import (
+from mathlab.agents.strategy_agents import (
     ACTION_KIND,
     ALGEBRA_METHOD,
     CASE_ANALYSIS_METHOD,
@@ -44,8 +34,18 @@ from mathlab.strategy_agents import (
     induction_obligations,
     strategy_agents,
 )
-from mathlab.tactic_generator import VERIFICATION_AGENT
-from mathlab.verification_agent import VerificationAgent
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT
+from mathlab.agents.verification_agent import VerificationAgent
+from mathlab.core.contracts import EngineInfo, RequestContext
+from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
+from mathlab.methods.registry import CATALOGUE, MethodRegistry
+from mathlab.methods.schema import MethodDefinition
+from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
+from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.problems.golden import load_golden
+from mathlab.proofs.lemmas import LemmaTargets
+from mathlab.storage.artifacts import FileSystemArtifactStore
 from test_tactic_generator import NOW, MemorySink, ScriptedVerifier, VerificationStub, confirmed
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")

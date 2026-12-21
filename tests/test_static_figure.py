@@ -12,15 +12,15 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
+from mathlab.agents.counterexample_generator import CounterexampleAgent
+from mathlab.agents.experimental_agent import ExperimentalAgent
 from mathlab.core.event_types import (
     PlotSeries,
     StaticFigure,
     VisualizationPublished,
 )
 from mathlab.core.levels import EpistemicLevel
-from mathlab.counterexample_generator import CounterexampleAgent
 from mathlab.engines.smt_engine import SmtStatus
-from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.static_figure import render_plot, with_static_figure
 from mathlab.storage.artifacts import FileSystemArtifactStore, artifact_ref
 from test_computation_agents import (

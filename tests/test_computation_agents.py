@@ -11,6 +11,8 @@ from uuid import UUID
 
 import pytest
 
+from mathlab.agents.experimental_agent import ExperimentalAgent
+from mathlab.agents.symbolic_agent import SymbolicAgent
 from mathlab.core.contracts import (
     EngineFailureError,
     EngineInfo,
@@ -28,7 +30,6 @@ from mathlab.core.status import VerificationStatus
 from mathlab.counterexamples import rebuild_counterexamples
 from mathlab.engines.smt_engine import SmtEngine, SmtRequest, SmtResult, SmtSolver, SmtStatus
 from mathlab.engines.sympy_engine import SymPyEngine
-from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.orchestrator import AgentTask
 from mathlab.permissions import (
     ROLE_PERMISSIONS,
@@ -39,7 +40,6 @@ from mathlab.permissions import (
 from mathlab.proofs.reconstruction import UnsupportedExpressionError, identity_statement
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.symbolic_agent import SymbolicAgent
 from test_orchestrator import NOW, MemorySink, orchestrator
 
 SYMPY = os.environ.get("MATHLAB_TEST_SYMPY_IMAGE")

@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from mathlab.conjecture_generator import (
+from mathlab.agents.conjecture_generator import (
     MAX_REPLY_STATEMENTS,
     SYSTEM_PROMPT,
     ConjectureAgent,

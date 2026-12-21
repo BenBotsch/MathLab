@@ -13,6 +13,12 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.agents.tactic_generator import (
+    PROMPT_VERSION,
+    VERIFICATION_AGENT,
+    TacticGenerator,
+    extract_proof,
+)
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.contracts import EngineInfo, RequestContext, VerifyRequest, VerifyResponse
 from mathlab.core.entities import FormalStatement, VariantKind
@@ -38,12 +44,6 @@ from mathlab.problems.problem_variants import (
 )
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.tactic_generator import (
-    PROMPT_VERSION,
-    VERIFICATION_AGENT,
-    TacticGenerator,
-    extract_proof,
-)
 from mathlab.testing.events import Log
 from mathlab.testing.knowledge import FakeSource
 from mathlab.testing.untrusted import inside_data, outside_data

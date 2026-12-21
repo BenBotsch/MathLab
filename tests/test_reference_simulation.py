@@ -14,6 +14,8 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import JsonValue
 
+from mathlab.agents.experimental_agent import ExperimentalAgent
+from mathlab.agents.symbolic_agent import SymbolicAgent
 from mathlab.core.contracts import (
     RequestContext,
     SimulationRequest,
@@ -25,13 +27,11 @@ from mathlab.core.event_types import SymbolicCalculationCompleted, SymbolicRecon
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.smt_engine import SmtStatus
 from mathlab.engines.sympy_engine import SymPyEngine
-from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.orchestrator import AgentTask
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.symbolic_agent import SymbolicAgent
 from test_computation_agents import PROBLEM, STATEMENT, FakeCas, FakeNumeric, FakeSmt
 from test_orchestrator import NOW, MemorySink, orchestrator
 from test_run_reconstruction import LemmaChecker

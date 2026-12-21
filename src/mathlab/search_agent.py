@@ -72,6 +72,14 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agents.tactic_generator import (
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    VERIFICATION_AGENT,
+    accepted,
+    extract_proof,
+    record_check_usage,
+)
 from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import (
@@ -113,14 +121,6 @@ from mathlab.search_checkpoint import (
     SolvabilityEstimator,
 )
 from mathlab.search_strategies import Strategy, goal_size
-from mathlab.tactic_generator import (
-    PROMPT_VERSION,
-    SYSTEM_PROMPT,
-    VERIFICATION_AGENT,
-    accepted,
-    extract_proof,
-    record_check_usage,
-)
 from mathlab.untrusted import ExternalKind, as_data
 from mathlab.visualization_events import EVENT_TYPE, ProposalState, derivation_diagram
 

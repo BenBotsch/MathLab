@@ -195,6 +195,8 @@ def markdown(comparison: ProofComparison, task: str, checker: str) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Find all routes of a golden task with the Lean image and store the comparison."""
+    from mathlab.agents.strategy_agents import strategy_agents
+    from mathlab.agents.verification_agent import VerificationAgent
     from mathlab.alternative_proofs import find_alternatives
     from mathlab.core.attempt_protocol import AttemptBudget
     from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
@@ -203,9 +205,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     from mathlab.model_adapter import FakeModelAdapter
     from mathlab.proofs.lemmas import LemmaTargets
     from mathlab.storage.artifacts import FileSystemArtifactStore
-    from mathlab.strategy_agents import strategy_agents
     from mathlab.strategy_comparison import CATALOGUE
-    from mathlab.verification_agent import VerificationAgent
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--image", required=True, help="Lean image, e.g. mathlab-lean:latest")

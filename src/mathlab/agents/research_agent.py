@@ -48,7 +48,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from mathlab.conjecture_generator import rule_candidates
+from mathlab.agents.conjecture_generator import rule_candidates
 from mathlab.conjecture_research import WORKFLOWS, ResearchStep
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.contracts import EngineCancelledError, EngineError, RequestContext

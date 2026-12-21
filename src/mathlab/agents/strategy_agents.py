@@ -45,6 +45,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agents.tactic_generator import SYSTEM_PROMPT, TacticGenerator
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import VerificationEngine
 from mathlab.core.event_types import (
@@ -62,7 +63,6 @@ from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole
 from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.tactic_generator import SYSTEM_PROMPT, TacticGenerator
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "strategy-agent-v1"

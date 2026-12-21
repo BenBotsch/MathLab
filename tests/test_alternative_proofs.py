@@ -9,6 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from mathlab.agents.strategy_agents import (
+    ALGEBRA_METHOD,
+    CONTRADICTION_METHOD,
+    INDUCTION_METHOD,
+    PORTFOLIOS,
+    strategy_agents,
+)
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.alternative_proofs import (
     AlternativeProofReport,
     ProofRoute,
@@ -26,15 +34,7 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.golden import load_golden
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.strategy_agents import (
-    ALGEBRA_METHOD,
-    CONTRADICTION_METHOD,
-    INDUCTION_METHOD,
-    PORTFOLIOS,
-    strategy_agents,
-)
 from mathlab.strategy_comparison import CATALOGUE
-from mathlab.verification_agent import VerificationAgent
 from test_strategy_comparison import ByTheorem, Recorder
 from test_tactic_generator import NOW
 

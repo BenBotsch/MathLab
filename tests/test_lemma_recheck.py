@@ -8,6 +8,8 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.access import HumanRole, Principal
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.core.event_types import (
     AgentStarted,
@@ -18,8 +20,6 @@ from mathlab.core.event_types import (
 from mathlab.orchestrator import AgentContext, AgentTask, LemmaRecheckError, Orchestrator
 from mathlab.permissions import AgentRole
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.tactic_generator import VERIFICATION_AGENT
-from mathlab.verification_agent import VerificationAgent
 from test_agent_follow_up import client_for
 from test_api_control import NOW, TRACE, FakeController, MemoryStore, body, make_run, post
 from test_obligations import FakeChecker, confirmed

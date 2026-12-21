@@ -44,6 +44,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agents.repair import Response, decide
 from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
@@ -57,7 +58,6 @@ from mathlab.knowledge.knowledge_reuse import ReusableLemma, TargetLemmas, promp
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
-from mathlab.repair import Response, decide
 from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
 VERSION = "0.1.0"

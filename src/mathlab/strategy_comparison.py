@@ -30,6 +30,14 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
 
+from mathlab.agents.strategy_agents import (
+    StrategyAgent,
+    StrategyInput,
+    UnsupportedStatementError,
+    strategy_agents,
+)
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT
+from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.benchmark_metrics import BenchmarkReport, Cost, Sample, SampleOutcome, report
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import VerificationEngine
@@ -44,14 +52,6 @@ from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.proofs.lemmas import LemmaTargets
-from mathlab.strategy_agents import (
-    StrategyAgent,
-    StrategyInput,
-    UnsupportedStatementError,
-    strategy_agents,
-)
-from mathlab.tactic_generator import VERIFICATION_AGENT
-from mathlab.verification_agent import VerificationAgent
 
 BENCHMARK_ID = "golden-m1-strategies"
 STRATEGY = "strategy"

@@ -13,12 +13,12 @@ from uuid import uuid4
 
 import pytest
 
+from mathlab.agents.tactic_generator import SYSTEM_PROMPT as TACTIC_PROMPT
+from mathlab.agents.tactic_generator import TacticGenerator
 from mathlab.core.status import VerificationStatus
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.autoformalization import SYSTEM_PROMPT as AUTOFORMALIZER_PROMPT
 from mathlab.storage.knowledge import KnowledgeObject, ObjectClass, TrustLevel
-from mathlab.tactic_generator import SYSTEM_PROMPT as TACTIC_PROMPT
-from mathlab.tactic_generator import TacticGenerator
 from mathlab.testing.untrusted import inside_data, outside_data
 from mathlab.untrusted import (
     CLOSE,

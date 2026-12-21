@@ -8,6 +8,19 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
+from mathlab.agents.research_agent import (
+    MAX_MODEL_ITEMS,
+    MAX_NEIGHBOURS,
+    MAX_TEXT,
+    MIN_QUESTION_SECONDS,
+    SYSTEM_PROMPT,
+    ResearchAgent,
+    ResearchInput,
+    make_plan,
+    parse_reply,
+    prompt,
+    split_budget,
+)
 from mathlab.conjecture_research import WORKFLOWS, ResearchStep
 from mathlab.core.contracts import (
     EngineCancelledError,
@@ -36,19 +49,6 @@ from mathlab.permissions import (
     PermissionDeniedError,
     Tool,
     check_emit,
-)
-from mathlab.research_agent import (
-    MAX_MODEL_ITEMS,
-    MAX_NEIGHBOURS,
-    MAX_TEXT,
-    MIN_QUESTION_SECONDS,
-    SYSTEM_PROMPT,
-    ResearchAgent,
-    ResearchInput,
-    make_plan,
-    parse_reply,
-    prompt,
-    split_budget,
 )
 from mathlab.untrusted import CLOSE, DATA_RULE, OPEN
 from test_orchestrator import MemorySink, orchestrator

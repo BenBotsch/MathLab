@@ -7,11 +7,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.agents.critic_agent import CriticAgent, parse_findings, rule_findings
 from mathlab.core.contracts import RequestContext
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
-from mathlab.critic_agent import CriticAgent, parse_findings, rule_findings
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, PermissionDeniedError, check_emit

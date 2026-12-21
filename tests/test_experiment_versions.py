@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.access import HumanRole, Principal
+from mathlab.agents.experimental_agent import ExperimentalAgent
 from mathlab.api.control import CommandRequest, CommandService
 from mathlab.core.contracts import (
     EngineInfo,
@@ -22,7 +23,6 @@ from mathlab.core.event_types import (
     ExperimentVersionRequested,
     SimulationRunCompleted,
 )
-from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.orchestrator import AgentContext, AgentTask, ExperimentChangeError, Orchestrator
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from test_agent_follow_up import client_for

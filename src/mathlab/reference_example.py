@@ -24,6 +24,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from mathlab.agents.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, StrategyAgent
 from mathlab.alternative_proofs import AlternativeProofReport, find_alternatives
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import RequestContext, SimulationEngine
@@ -34,7 +35,6 @@ from mathlab.orchestrator import Agent
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
 from mathlab.storage.artifacts import ArtifactStore
-from mathlab.strategy_agents import ALGEBRA_METHOD, INDUCTION_METHOD, StrategyAgent
 
 TASK_ID = "g08"
 ROUTES = (ALGEBRA_METHOD, INDUCTION_METHOD)
@@ -110,6 +110,8 @@ def separate_routes(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Observe, prove both routes against the images and store the report."""
+    from mathlab.agents.strategy_agents import strategy_agents
+    from mathlab.agents.verification_agent import VerificationAgent
     from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
     from mathlab.golden_suite import confirm_task
     from mathlab.methods.registry import MethodRegistry
@@ -117,9 +119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     from mathlab.proofs.lemmas import LemmaTargets
     from mathlab.simulation import NumericEngine
     from mathlab.storage.artifacts import FileSystemArtifactStore
-    from mathlab.strategy_agents import strategy_agents
     from mathlab.strategy_comparison import CATALOGUE
-    from mathlab.verification_agent import VerificationAgent
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lean-image", required=True, help="e.g. mathlab-lean:latest")

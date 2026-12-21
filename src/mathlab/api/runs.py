@@ -81,12 +81,16 @@ from mathlab.access import (
     Right,
     authorize,
 )
+from mathlab.agents.conjecture_generator import ConjectureAgent
+from mathlab.agents.counterexample_generator import CounterexampleAgent
+from mathlab.agents.experimental_agent import ExperimentalAgent
+from mathlab.agents.symbolic_agent import SymbolicAgent
+from mathlab.agents.tactic_generator import fingerprint
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.api.studies import MAX_STUDIES, AnyStudy, CalculationStudy, Study, task_input
 from mathlab.bus import DeferredSink, EventWriteError, ResearchEventBus
 from mathlab.configuration import save_profile
-from mathlab.conjecture_generator import ConjectureAgent
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import (
     EngineUnavailableError,
@@ -121,7 +125,6 @@ from mathlab.core.run import (
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.core.tracing import bound_trace
-from mathlab.counterexample_generator import CounterexampleAgent
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.obligations import (
     ObligationKind,
@@ -131,7 +134,6 @@ from mathlab.engines.obligations import (
 )
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
-from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.knowledge.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.knowledge.premise_index import PremiseSource
@@ -185,8 +187,6 @@ from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
-from mathlab.symbolic_agent import SymbolicAgent
-from mathlab.tactic_generator import fingerprint
 from mathlab.untrusted import one_line
 from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 

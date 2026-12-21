@@ -6,12 +6,12 @@ from uuid import uuid4
 
 import pytest
 
+from mathlab.agents.tactic_generator import extract_proof
 from mathlab.core.contracts import EngineFailureError, FailureCode, RequestContext, VerifyRequest
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.golden_suite import confirm_task
 from mathlab.problems.golden import load_golden
 from mathlab.proofs.lemmas import REVIEWER, LemmaTargets, split_lemmas
-from mathlab.tactic_generator import extract_proof
 
 NOW = datetime(2026, 12, 3, tzinfo=UTC)
 HELPER = "theorem odd_add_odd (a b : Nat) (ha : Odd a) (hb : Odd b) : Even (a + b)"

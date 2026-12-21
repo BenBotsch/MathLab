@@ -30,6 +30,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.agents.strategy_agents import StrategyAgent
 from mathlab.benchmark_metrics import SampleOutcome
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
@@ -39,7 +40,6 @@ from mathlab.golden_suite import confirm_task
 from mathlab.orchestrator import Agent
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, load_golden
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
-from mathlab.strategy_agents import StrategyAgent
 from mathlab.strategy_comparison import _applicable, execute
 
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "alternative-proofs-m2"
@@ -159,13 +159,11 @@ def find_alternatives(
     """Search a verified route per method other than ``first``'s and measure their diversity.
 
     Args:
-        target: Confirmed target; the checkers behind the agents must know it.
-        agents: Strategy agent per method id (e.g. :func:`mathlab.strategy_agents.strategy_agents`).
-        verification: Fresh Verification Agent for one run.
-        budget: Budget of each alternative run.
-        first: The first proof; its method is not searched again and it counts as a route.
-        clock: Creation time of runs and report.
-        monotonic: Runtime measurement of the runs.
+        target: Confirmed target; the checkers behind the agents must know it. agents: Strategy
+        agent per method id (e.g. :func:`mathlab.agents.strategy_agents.strategy_agents`).
+        verification: Fresh Verification Agent for one run. budget: Budget of each alternative run.
+        first: The first proof; its method is not searched again and it counts as a route. clock:
+        Creation time of runs and report. monotonic: Runtime measurement of the runs.
     """
     routes: list[ProofRoute] = [] if first is None else [first]
     unproved: list[str] = []
@@ -201,14 +199,14 @@ def find_alternatives(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Search all method routes of a golden task with the Lean image and store the report."""
+    from mathlab.agents.strategy_agents import strategy_agents
+    from mathlab.agents.verification_agent import VerificationAgent
     from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
     from mathlab.methods.registry import MethodRegistry
     from mathlab.model_adapter import FakeModelAdapter
     from mathlab.proofs.lemmas import LemmaTargets
     from mathlab.storage.artifacts import FileSystemArtifactStore
-    from mathlab.strategy_agents import strategy_agents
     from mathlab.strategy_comparison import CATALOGUE
-    from mathlab.verification_agent import VerificationAgent
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--image", required=True, help="Lean image, e.g. mathlab-lean:latest")

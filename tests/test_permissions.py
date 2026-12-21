@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+from mathlab.agents.tactic_generator import TacticGenerator
 from mathlab.core.agent_messages import AgentResultMessage
 from mathlab.core.event_types import ProofStepProposed, ProofStepVerified
 from mathlab.model_adapter import FakeModelAdapter
@@ -20,7 +21,6 @@ from mathlab.permissions import (
     check_emit,
     check_tool,
 )
-from mathlab.tactic_generator import TacticGenerator
 from test_orchestrator import MemorySink, message, orchestrator, task
 from test_tactic_generator import ScriptedVerifier
 

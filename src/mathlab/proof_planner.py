@@ -21,13 +21,13 @@ import re
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from mathlab.agents.tactic_generator import TacticInput
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.contracts import RequestContext
 from mathlab.core.event_types import ProofExpansionCreated, ProofGoalCreated
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
-from mathlab.tactic_generator import TacticInput
 
 VERSION = "0.1.0"
 PROMPT_VERSION = "proof-planner-v1"

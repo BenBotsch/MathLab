@@ -180,6 +180,34 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "agents imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.agents"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.agents.** -> mathlab.attempt_recording",
+    "mathlab.agents.** -> mathlab.conjecture_research",
+    "mathlab.agents.** -> mathlab.core.**",
+    "mathlab.agents.** -> mathlab.engines.**",
+    "mathlab.agents.** -> mathlab.knowledge.**",
+    "mathlab.agents.** -> mathlab.methods.**",
+    "mathlab.agents.** -> mathlab.model_adapter",
+    "mathlab.agents.** -> mathlab.orchestrator",
+    "mathlab.agents.** -> mathlab.parameter_study",
+    "mathlab.agents.** -> mathlab.permissions",
+    "mathlab.agents.** -> mathlab.problems.**",
+    "mathlab.agents.** -> mathlab.proofs.**",
+    "mathlab.agents.** -> mathlab.refutation",
+    "mathlab.agents.** -> mathlab.simulation",
+    "mathlab.agents.** -> mathlab.static_figure",
+    "mathlab.agents.** -> mathlab.storage.**",
+    "mathlab.agents.** -> mathlab.symbolic_pipeline",
+    "mathlab.agents.** -> mathlab.untrusted",
+    "mathlab.agents.** -> mathlab.visualization_events",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]
