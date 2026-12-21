@@ -5,6 +5,7 @@ Python, e.g. ``python:3.12-slim``.
 """
 
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from mathlab.engines.sandbox import (
     CPU_STAT_FILE,
     SandboxLimits,
     SandboxResult,
+    SandboxUnavailableError,
     docker_command,
     parse_cpu_stat,
     run_sandboxed,
@@ -154,3 +156,47 @@ def test_workdir_is_opened_for_the_container_user(
     monkeypatch.setattr("mathlab.engines.sandbox.subprocess.run", fake_run)
     run_sandboxed("image", ["true"], work)
     assert modes == [0o777]
+
+
+def fake_docker(monkeypatch: pytest.MonkeyPatch, code: int, stderr: str) -> None:
+    monkeypatch.delenv("MATHLAB_SANDBOX_URL", raising=False)
+
+    def run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args=[], returncode=code, stdout="out", stderr=stderr)
+
+    monkeypatch.setattr("mathlab.engines.sandbox.subprocess.run", run)
+
+
+@pytest.mark.parametrize(
+    ("code", "stderr"),
+    [
+        (125, "Unable to find image 'x:latest' locally\ndocker: pull access denied"),
+        (125, ""),
+        (1, "error during connect: Get http://127.0.0.1:1/_ping: connection refused"),
+        (1, "  Cannot connect to the Docker daemon at unix:///var/run/docker.sock."),
+    ],
+)
+def test_docker_failing_to_start_is_unavailable_not_a_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int, stderr: str
+) -> None:
+    fake_docker(monkeypatch, code, stderr)
+    with pytest.raises(SandboxUnavailableError, match="docker could not run img"):
+        run_sandboxed("img", ["true"], tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("code", "stderr"),
+    [
+        (1, "error: unknown identifier 'foo'"),
+        (1, "lean: error during connect"),
+        (2, "error during connect: only the exit code 1 counts as a docker client"),
+        (3, ""),
+        (137, ""),
+    ],
+)
+def test_failing_command_stays_a_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int, stderr: str
+) -> None:
+    fake_docker(monkeypatch, code, stderr)
+    result = run_sandboxed("img", ["true"], tmp_path)
+    assert (result.exit_code, result.stderr) == (code, stderr)

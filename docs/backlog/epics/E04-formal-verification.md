@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -41,7 +41,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
-| F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `todo` | P1 | M2 |
+| F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
 
 ## Features
 
@@ -304,12 +304,12 @@ Der Testersatz für nanoda in `tests/test_lean_independent.py` lehnt jede Quelle
 
 ### F-04.22 Fehlende Sandbox lehnt keinen Beweis ab
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.03
 - Quelle: Zusatzfund bei F-14.23 am 2026-12-21
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix: report a missing sandbox image or daemon as unavailable (F-04.22)` auf `develop`. `run_local` in `src/mathlab/engines/sandbox.py` wirft `SandboxUnavailableError` (ein `FileNotFoundError`), wenn `docker run` mit Exit-Code 125 endet oder der Docker-Client bei Exit-Code 1 meldet, dass er keinen Daemon erreicht (`error during connect`, `Cannot connect to the Docker daemon`). Ein Befehl im Container mit anderem Exit-Code bleibt ein Ergebnis. Alle Aufrufer von `run_sandboxed` erhalten damit denselben Ausfall wie bei fehlendem `docker`: Lean-, SMT-, SymPy- und Simulationsprüfer melden `EngineUnavailableError`, der Export der Prämissen und Theoreme wirft den Ausfall weiter. Der Prüfdienst im Compose-Netz antwortet in dem Fall mit 503 und nennt die Ursache. Belege: `tests/test_sandbox.py::test_docker_failing_to_start_is_unavailable_not_a_result` und `::test_failing_command_stays_a_result`; `tests/test_sandbox_runner.py::test_lean_check_without_image_or_daemon_stays_open` und `::test_other_callers_of_the_sandbox_stay_open_without_docker_image`. Am 2026-12-21 mit echtem Docker nachgestellt: `LeanChecker.verify` mit nicht vorhandenem Image und mit `DOCKER_HOST=tcp://127.0.0.1:1` liefert `EngineUnavailableError` statt `invalid_steps`. Gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Beweis-, Provenance- und Security-Gate und `git diff --check` ohne Befund; `pytest` ohne PostgreSQL und Werkzeug-Images 3014 passed, 213 skipped; Sandbox- und Lean-Tests mit Lean- und Python-Image 111 passed, 1 skipped. Grenze: Ein Befehl, dessen Fehlerausgabe mit einer Daemon-Meldung beginnt und mit Exit-Code 1 endet, gilt ebenfalls als Ausfall. Das lässt ein Ergebnis offen und verifiziert nichts.
 
 Startet `uv run mathlab-server` auf dem Host und fehlt das Lean-Image, endet `docker run` mit Exit-Code 125. Der Lean-Prüfer wertet das wie einen Fehler im Beweis: Die Antwort nennt `invalid_steps: 2` und „lean exited with 125“. Ein nicht geprüfter Beweis erscheint so als abgelehnt. Nachgestellt am 2026-12-21 mit einem nicht vorhandenen Image. Der Prüfdienst im Compose-Netz ist nicht betroffen, er prüft vorher, ob das Image vorhanden ist.
 
-- [ ] Fehlt das Image oder ist der Docker-Daemon nicht erreichbar, meldet der Lean-Prüfer `EngineUnavailableError`, und kein Beweisschritt wird abgelehnt.
-- [ ] Die übrigen Aufrufer der Sandbox melden den Ausfall ebenfalls als nicht verfügbar statt als Ergebnis.
+- [x] Fehlt das Image oder ist der Docker-Daemon nicht erreichbar, meldet der Lean-Prüfer `EngineUnavailableError`, und kein Beweisschritt wird abgelehnt.
+- [x] Die übrigen Aufrufer der Sandbox melden den Ausfall ebenfalls als nicht verfügbar statt als Ergebnis.

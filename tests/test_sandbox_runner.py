@@ -23,7 +23,12 @@ import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
+from mathlab.core.contracts import (
+    EngineUnavailableError,
+    RequestContext,
+    SymbolicRequest,
+    VerifyRequest,
+)
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.sandbox import (
@@ -37,6 +42,8 @@ from mathlab.engines.sandbox import (
     run_sandboxed,
 )
 from mathlab.engines.sandbox_runner import RunnerPolicy, create_app
+from mathlab.engines.sympy_engine import SymPyEngine
+from mathlab.retrieval_benchmark import export_theorems
 
 IMAGE = os.environ.get("MATHLAB_TEST_SANDBOX_IMAGE")
 needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_SANDBOX_IMAGE not set")
@@ -306,10 +313,7 @@ def test_unusable_exchange_directory_is_reported(
         run_sandboxed("allowed:latest", ["true"], work)
 
 
-def test_lean_check_without_runner_stays_open(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    remote(monkeypatch, closed_port_url(), tmp_path)
+def verify_with_lean() -> None:
     statement = "theorem t (n : Nat) : n + 0 = n"
     target = ConfirmedStatement(
         id=uuid4(),
@@ -330,8 +334,53 @@ def test_lean_check_without_runner_stays_open(
     )
     context = RequestContext(trace_id=uuid4(), idempotency_key="k", timeout_seconds=60)
     checker = LeanChecker("mathlab-lean:latest", targets={target.id: target}.get)
+    asyncio.run(checker.verify(request, context))
+
+
+def test_lean_check_without_runner_stays_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    remote(monkeypatch, closed_port_url(), tmp_path)
     with pytest.raises(EngineUnavailableError, match="sandbox unavailable"):
-        asyncio.run(checker.verify(request, context))
+        verify_with_lean()
+
+
+@pytest.mark.parametrize(
+    ("code", "stderr"),
+    [
+        (125, "docker: Error response from daemon: pull access denied for mathlab-lean"),
+        (1, "error during connect: Get http://127.0.0.1:1/_ping: connection refused"),
+        (1, "Cannot connect to the Docker daemon at unix:///var/run/docker.sock."),
+    ],
+)
+def test_lean_check_without_image_or_daemon_stays_open(
+    monkeypatch: pytest.MonkeyPatch, code: int, stderr: str
+) -> None:
+    monkeypatch.delenv(RUNNER_URL_ENV, raising=False)
+
+    def docker(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args=[], returncode=code, stdout="", stderr=stderr)
+
+    monkeypatch.setattr("mathlab.engines.sandbox.subprocess.run", docker)
+    with pytest.raises(EngineUnavailableError, match="sandbox unavailable: docker could not run"):
+        verify_with_lean()
+
+
+def test_other_callers_of_the_sandbox_stay_open_without_docker_image(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(RUNNER_URL_ENV, raising=False)
+
+    def docker(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args=[], returncode=125, stdout="", stderr="no image")
+
+    monkeypatch.setattr("mathlab.engines.sandbox.subprocess.run", docker)
+    context = RequestContext(trace_id=uuid4(), idempotency_key="k", timeout_seconds=60)
+    request = SymbolicRequest(operation="simplify", expression="x + 0")
+    with pytest.raises(EngineUnavailableError, match="sandbox unavailable: docker could not run"):
+        asyncio.run(SymPyEngine("missing:latest").compute(request, context))
+    with pytest.raises(SandboxUnavailableError, match="docker could not run"):
+        export_theorems("missing:latest")
 
 
 def compose_services() -> dict[str, Any]:

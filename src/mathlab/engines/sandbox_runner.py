@@ -161,7 +161,7 @@ def create_app(
                 policy.mount(request.workdir),
             )
         except FileNotFoundError as error:
-            raise HTTPException(503, "docker client not found") from error
+            raise HTTPException(503, f"sandbox unavailable: {error}") from error
         log.info("sandbox run in %s ended with %s", request.image, result.exit_code)
         return result
 

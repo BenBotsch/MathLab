@@ -45,6 +45,11 @@ _CPU_WRAPPER = (
     f'"$@"; s=$?; cat /sys/fs/cgroup/cpu.stat > {WORKDIR}/{CPU_STAT_FILE} 2>/dev/null; exit $s'
 )
 _OOM_EXIT = 137
+_DOCKER_FAILED_EXIT = 125
+"""``docker run`` itself failed: no such image, no pull allowed, container not creatable."""
+_DAEMON_DOWN_MARKERS = ("error during connect", "cannot connect to the docker daemon")
+"""Start of the message of a ``docker`` client that reaches no daemon; its exit code is 1."""
+_MAX_DOCKER_ERROR = 500
 RUNNER_URL_ENV = "MATHLAB_SANDBOX_URL"
 EXCHANGE_DIR_ENV = "MATHLAB_SANDBOX_DIR"
 DEFAULT_EXCHANGE_DIR = "/sandbox"
@@ -165,8 +170,9 @@ def run_sandboxed(
 
     Raises:
         ValueError: If ``command`` is empty or ``workdir`` is not a directory.
-        FileNotFoundError: If there is no ``docker``; ``SandboxUnavailableError`` if the sandbox
-            runner cannot run it.
+        FileNotFoundError: If there is no ``docker``. ``SandboxUnavailableError``, a subclass, if
+            docker cannot start the container (no image, no daemon) or the sandbox runner cannot
+            run it.
     """
     if not command:
         raise ValueError("empty command")
@@ -216,6 +222,10 @@ def run_local(
             timed_out=True,
             failure_class=FailureClass.RESOURCE_EXHAUSTION,
         )
+    if _docker_failed(done.returncode, done.stderr):
+        raise SandboxUnavailableError(
+            f"docker could not run {image}: {done.stderr.strip()[:_MAX_DOCKER_ERROR]}"
+        )
     failure: FailureClass | None = None
     if done.returncode == _OOM_EXIT:
         failure = FailureClass.RESOURCE_EXHAUSTION
@@ -229,6 +239,18 @@ def run_local(
         failure_class=failure,
         cpu_seconds=_read_cpu_seconds(workdir) if measure_cpu else None,
     )
+
+
+def _docker_failed(returncode: int, stderr: str) -> bool:
+    """Whether the ``docker`` client, not the command in the container, ended with this result.
+
+    Without this a missing image or a stopped daemon looks like a failed command, and a proof
+    that nobody checked would be rejected. A command that prints such a message at the start
+    of its error output is taken for a failed docker too, which leaves the result open at worst.
+    """
+    if returncode == _DOCKER_FAILED_EXIT:
+        return True
+    return returncode == 1 and stderr.lstrip().lower().startswith(_DAEMON_DOWN_MARKERS)
 
 
 def _run_remote(
