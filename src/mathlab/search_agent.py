@@ -56,6 +56,10 @@ theorem of this version, so a hallucinated lemma is called out (F-10.24, ARCH §
 
 With ``policy`` a ``SearchPolicy`` chooses the next goal of the frontier through
 ``SearchSession.take_ranked`` (F-08.12); without, the session's strategy does.
+
+After each proposal and each check result the agent publishes the state of the task's search as
+``visualization.published`` of kind ``diagram`` with the level ``UNRESOLVED`` (F-21.20). Later
+states replace earlier ones under the same ``visualization_id``.
 """
 
 import functools
@@ -118,6 +122,7 @@ from mathlab.tactic_generator import (
     record_check_usage,
 )
 from mathlab.untrusted import ExternalKind, as_data
+from mathlab.visualization_events import EVENT_TYPE, ProposalState, derivation_diagram
 
 VERSION = "0.1.0"
 STRATEGY = "proof-search"
@@ -187,6 +192,10 @@ class _Search:
     """Candidates of the running parallel round by index (F-08.16)."""
     round_width: int = 0
     """Width of the running round; a resumed round keeps it."""
+    shown: dict[UUID, tuple[int, ProposalState]] = field(default_factory=dict)
+    """Number and state of each proposal of this task by step, for the diagram."""
+    lemma_names: list[str] = field(default_factory=list)
+    """Auxiliary lemmas this task discovered, for the diagram."""
 
 
 class SearchAgent:
@@ -311,10 +320,13 @@ class SearchAgent:
                     search.current,
                     [Outcome(action_kind=ActionKind.TACTIC, action=proof or "<empty>")],
                 )
-                self._discover(lemmas, task, ctx)
+                new = self._discover(lemmas, task, ctx)
                 search.proposals += 1
                 assert search.last_step is not None
                 search.pending = (search.last_step, proof)
+                search.lemma_names.extend(new)
+                search.shown[search.last_step] = (search.proposals, "in check")
+                self._show(search, task, search.current.node_id)
             step_id, proof = search.pending
             current = search.current
             assert current is not None
@@ -337,6 +349,7 @@ class SearchAgent:
             record_check_usage(ctx, response)
             search.current, search.pending = None, None
             if accepted(response):
+                self._show(search, task, current.node_id, step_id, "accepted")
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
                 ctx.hand_back(self._verification(task, step_id, proof, current, session))
@@ -357,6 +370,7 @@ class SearchAgent:
                 ),
                 proof_node_id=search.step_nodes[step_id],
             )
+            self._show(search, task, current.node_id, step_id, "rejected")
             session.frontier.append(current)
         del self._searches[task.task_id]
         self._finish(search, stop_reason, 1)
@@ -398,7 +412,13 @@ class SearchAgent:
                 current.node_id,
             )
             steps = {i: c.step_id for i, c in search.round.items()}
+            # Candidates cancelled by the winner of the round stay proposed, unchecked.
+            unchecked = [c.step_id for c in search.round.values() if c.result is None]
             search.round, search.current = {}, None
+            for step_id in unchecked:
+                search.shown[step_id] = (search.shown[step_id][0], "not checked")
+            if unchecked:
+                self._show(search, task, current.node_id)
             if result.winner is not None:
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
@@ -444,8 +464,10 @@ class SearchAgent:
             )
             assert search.last_step is not None
             candidate = search.round[index] = _Candidate(search.last_step, proof)
-            self._discover(lemmas, task, ctx)
+            search.lemma_names.extend(self._discover(lemmas, task, ctx))
             search.proposals += 1
+            search.shown[candidate.step_id] = (search.proposals, "in check")
+            self._show(search, task, current.node_id)
         await ctx.checkpoint()
         with (
             bound_span_attributes(
@@ -479,6 +501,9 @@ class SearchAgent:
                 ),
                 proof_node_id=search.step_nodes[candidate.step_id],
             )
+        self._show(
+            search, task, current.node_id, candidate.step_id, "accepted" if ok else "rejected"
+        )
         candidate.result = CandidateResult(
             index=index,
             proof=candidate.proof,
@@ -488,12 +513,38 @@ class SearchAgent:
         )
         return candidate.result
 
+    def _show(
+        self,
+        search: _Search,
+        task: AgentTask,
+        goal_node_id: UUID,
+        step_id: UUID | None = None,
+        state: ProposalState | None = None,
+    ) -> None:
+        """Publish the diagram, after setting ``state`` on ``step_id`` if given."""
+        if step_id is not None and state is not None:
+            search.shown[step_id] = (search.shown[step_id][0], state)
+        search.ctx.emit(
+            EVENT_TYPE,
+            derivation_diagram(
+                f"{self.target.attempt_id}:{task.task_id}",
+                goal_node_id,
+                tuple(search.shown.values()),
+                search.lemma_names,
+            ),
+            proof_node_id=goal_node_id,
+        )
+
     def _discover(
         self, lemmas: tuple[LemmaCandidate, ...], task: AgentTask, ctx: AgentContext
-    ) -> None:
-        """Open a node for every new lemma and hand it to the Verification Agent."""
+    ) -> list[str]:
+        """Open a node for every new lemma and hand it to the Verification Agent.
+
+        Returns the names of the new lemmas.
+        """
+        names: list[str] = []
         if self._lemmas is None:
-            return
+            return names
         try:
             context, _ = split_context(self.target.lean_statement)
         except ValueError:
@@ -506,6 +557,7 @@ class SearchAgent:
             target = self._lemmas.confirm(statement, self._imports, self._clock())
             node = uuid4()
             self._lemma_nodes[lemma.lean_statement] = node
+            names.append(lemma.name)
             ctx.emit(
                 "proof.goal.created",
                 ProofGoalCreated(proof_node_id=node, goal=statement),
@@ -533,6 +585,7 @@ class SearchAgent:
                     },
                 )
             )
+        return names
 
     def _finish(self, search: _Search, reason: str, remaining: int) -> None:
         if search.records_attempt:

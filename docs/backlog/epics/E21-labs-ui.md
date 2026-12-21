@@ -39,7 +39,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `done` | P1 | M3 |
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `done` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
-| F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `ready` | P1 | M3 |
+| F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `done` | P1 | M3 |
 | F-21.21 | Kantenführung im Wissensgraphen | `todo` | P2 | M3 |
 | F-21.22 | Beweismethoden als Wissensobjekte anlegen | `todo` | P2 | M3 |
 | F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `todo` | P2 | M3 |
@@ -263,14 +263,14 @@ Der Event-Typ `visualization.published` und die Live-Ansicht bestehen, aber kein
 
 ### F-21.20 Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.19
 - Quelle: UI §11; Befund aus F-21.19
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Eine eigene Rolle „Herleitungsagent“ gibt es nicht. Umgesetzt ist das Feature am Such-Agenten (`src/mathlab/search_agent.py`), der in gestarteten Runs die Beweise herleitet (ADR-0009). `derivation_diagram` in `src/mathlab/visualization_events.py` zeigt je Suchaufgabe das Ziel, jeden Vorschlag mit seinem Stand auf der Kante (`in check`, `rejected`, `accepted`, `not checked`) und die Hilfslemmas als eigene Knoten ohne Kante, weil der Hauptbeweis sie nicht verwenden darf. Der Agent veröffentlicht den Stand nach jedem Vorschlag und jedem Prüfergebnis unter derselben `visualization_id`, die Live-Ansicht ersetzt also das frühere Diagramm. Die Stufe ist immer `UNRESOLVED`: Die Suche behauptet keine Verifikation, auch nicht für einen akzeptierten Vorschlag. Tests: `tests/test_search_diagram.py` (3: Folge der Zwischenstände, Hilfslemma, vom Gewinner abgebrochene Kandidaten). `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI- und Schema-Prüfung sowie die drei Gates ohne Befund, `pytest` 2843 bestanden, 195 übersprungen. Das Web ist unverändert. Nicht gegen das echte Backend und nicht im Browser geprüft. Prüfung durch Claude, kein unabhängiger Review.
 
 F-21.19 deckt die symbolische und die numerische Pipeline ab. Der Herleitungsagent veröffentlicht seine Zwischenstände noch nicht als Diagramm.
 
-- [ ] Ein Lauf des Herleitungsagenten erzeugt `visualization.published` der Art `diagram` mit der Erkenntnisstufe seines Ergebnisses, und ein Test belegt es.
+- [x] Ein Lauf des Herleitungsagenten erzeugt `visualization.published` der Art `diagram` mit der Erkenntnisstufe seines Ergebnisses, und ein Test belegt es.
 
 ### F-21.21 Kantenführung im Wissensgraphen
 
