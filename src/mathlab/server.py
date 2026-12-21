@@ -63,7 +63,11 @@ from mathlab.access import Principal
 from mathlab.api import create_app
 from mathlab.api.control import CommandService
 from mathlab.api.read import ReadBackend
-from mathlab.api.run_recovery import close_orphaned_runs, postprocess_missed_runs
+from mathlab.api.run_recovery import (
+    close_orphaned_runs,
+    ingest_missed_late_proofs,
+    postprocess_missed_runs,
+)
 from mathlab.api.runs import RunLauncher
 from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
@@ -93,6 +97,7 @@ from mathlab.engines.verification_cache import (
     dependencies_from_manifest,
 )
 from mathlab.golden import REPO_ROOT, GoldenTask
+from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.local_models import DEFAULT_OLLAMA_URL
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
@@ -314,12 +319,24 @@ def build_app(
     )
 
     semantic = semantic_index(config, knowledge)
+    ingest_proof = ingest_on_end(
+        run_events,
+        knowledge,
+        checker_versions(),
+        artifacts=artifacts,
+        statements=knowledge,
+    )
 
     def on_run_end(run_id: UUID) -> None:
         post_process_run(run_id)
         if semantic is not None:
             semantic.refresh_in_background()
         reports.submit(run_id)  # needs Lean for a while, so the run does not wait for it
+
+    def on_late_proof(run_id: UUID) -> None:
+        ingest_proof(run_id)  # post-processing runs once per run and had no proof (F-10.29)
+        if semantic is not None:
+            semantic.refresh_in_background()
 
     premises = premise_source(config)  # once: it starts the background build
     runs = RunLauncher(
@@ -329,6 +346,7 @@ def build_app(
         artifacts,
         model_name=config.model or "unconfigured",
         on_run_end=on_run_end,
+        on_late_proof=on_late_proof,
         cache=None if dependencies is None else (cache, dependencies),
         profile=profile,
         profiles=(profiles, DEFAULT_PROFILE),
@@ -345,6 +363,7 @@ def build_app(
     read = ReadBackend(events, snapshots, artifacts, knowledge, premises)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
+    ingest_missed_late_proofs(read, ingest_proof)  # proofs accepted after post-processing
     if semantic is not None:
         semantic.refresh_in_background()
     for run_id in runs_to_report(events):  # left over from the last shutdown (F-13.04)

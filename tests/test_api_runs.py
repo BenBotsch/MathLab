@@ -33,6 +33,7 @@ from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, theorem_name
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden import load_golden
 from mathlab.golden_suite import SMOKE_DIR
+from mathlab.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
 from mathlab.post_run import post_process_on_end
@@ -662,6 +663,103 @@ def test_lemma_is_verified_although_the_main_proof_fails(tmp_path: Path) -> None
 
 def final_status(log: list[EventEnvelope]) -> list[JsonValue]:
     return [e.payload["final_status"] for e in log if e.type == "run.completed"]
+
+
+def test_a_proof_proposed_after_the_run_ended_reaches_the_knowledge_graph(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    _, bus, runs, commands, backend = system(
+        tmp_path,
+        model=lambda task: FakeModelAdapter(
+            ["theorem two_pos : 0 < 2 := by norm_num\nby\n  sorry"]
+        ),
+        on_run_end=post_process_on_end(store, knowledge, VERSIONS),
+        on_late_proof=ingest_on_end(store, knowledge, VERSIONS),
+        store=store,
+    )
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        run_id = UUID(started.json()["run_id"])
+        assert client.portal is not None
+        client.portal.call(runs.wait, run_id)
+        ended = store.read(run_id)
+        entries = knowledge.objects()
+        assert [o.name for o in entries] == ["two_pos"]
+        url = f"{API_PREFIX}/runs/{run_id}/proposals"
+
+        rejected = client.post(url, json={"proof": "by sorry"}).json()
+        assert rejected["status"] == "REJECTED" and knowledge.objects() == entries
+        assert client.post(url, json={"proof": "by omega"}).json()["status"] == "VERIFIED"
+        stored = knowledge.objects()
+        assert client.post(url, json={"proof": "by decide"}).json()["status"] == "VERIFIED"
+
+    log = store.read(run_id)
+    lemma, theorem = stored
+    assert [lemma] == entries and knowledge.objects() == stored  # the first proof counts
+    assert theorem.object_class is ObjectClass.THEOREM and theorem.source_id == run_id
+    assert theorem.name == theorem_name(str(log[0].payload["lean_code"]))
+    [first, _] = [e for e in log if e.type == "proof.step.verified"]
+    assert theorem.proof_artifact_id == first.payload["artifact"]
+    assert log[: len(ended)] == ended
+    assert final_status(log) == final_status(ended)
+    assert [e for e in log if e.type == "run.postprocessed"] == [ended[-1]]
+    updates = [e for e in log if e.type == "knowledge.updated"]
+    assert [e.payload["entity_type"] for e in updates] == ["Lemma", "Theorem"]
+
+
+def test_a_proof_accepted_during_post_processing_is_ingested_afterwards(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    hooked, release = threading.Event(), threading.Event()
+    post_process_run = post_process_on_end(store, knowledge, VERSIONS)
+
+    def slow_hook(run_id: UUID) -> None:
+        post_process_run(run_id)  # has read the history without the proof
+        hooked.set()
+        release.wait(60)  # must still run when the proposal arrives
+
+    async def scenario() -> UUID:
+        _, _, runs, _, _ = system(
+            tmp_path,
+            model=lambda task: FakeModelAdapter(["by\n  sorry"]),
+            on_run_end=slow_hook,
+            on_late_proof=ingest_on_end(store, knowledge, VERSIONS),
+            store=store,
+        )
+        run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id
+        assert await asyncio.to_thread(hooked.wait, 5)
+        await runs.propose(run_id, ProposalRequest(proof="by omega"))
+        assert knowledge.objects() == []  # waits for the hook
+        release.set()
+        await asyncio.wait_for(runs.wait(run_id), 5)
+        return run_id
+
+    run_id = asyncio.run(scenario())
+    [theorem] = knowledge.objects()
+    assert theorem.object_class is ObjectClass.THEOREM and theorem.source_id == run_id
+
+
+def test_a_proof_the_end_hook_reads_is_not_handed_over_again(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    late: list[UUID] = []
+
+    async def scenario() -> UUID:
+        gate = asyncio.Event()
+        _, _, runs, _, _ = system(
+            tmp_path,
+            model=lambda task: Gated(FakeModelAdapter(["by\n  sorry"]), gate),
+            on_run_end=post_process_on_end(store, knowledge, VERSIONS),
+            on_late_proof=late.append,
+            store=store,
+        )
+        run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id
+        await runs.propose(run_id, ProposalRequest(proof="by omega"))
+        gate.set()
+        await asyncio.wait_for(runs.wait(run_id), 5)
+        return run_id
+
+    run_id = asyncio.run(scenario())
+    assert late == []
+    [theorem] = knowledge.objects()
+    assert theorem.source_id == run_id
 
 
 class CountingSorryRejecting(SorryRejecting):

@@ -27,9 +27,10 @@ canonical form, in the version that was current when the run started. Every othe
 unrestricted: its assumptions are part of its statement, and it may be more general than the
 problem.
 
-``ingest_on_end`` wraps ``ingest_run`` for the server: the ``RunLauncher`` calls it after every
-run it started has ended, whatever the final status (F-10.13). A failure there is logged and
-swallowed, because the run has already ended and its final status must not change.
+``ingest_on_end`` wraps ``ingest_run`` as hook for an ended run. The server ingests every run
+it started as part of ``mathlab.post_run`` (F-10.13), whatever the final status, and calls this
+hook again when a proposal proves the target only after that (F-10.29). A failure there is logged
+and swallowed, because the run has already ended and its final status must not change.
 
 Re-ingesting a run changes nothing. Object and edge IDs come from the lemma and node IDs, event
 IDs are derived deterministically, and both stores are idempotent.
@@ -373,13 +374,30 @@ def _index(
 
 
 def ingest_on_end(
-    events: RunEvents, knowledge: KnowledgeSink, version_context: VersionContext
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
 ) -> Callable[[UUID], None]:
-    """``ingest_run`` as end-of-run hook that logs instead of raising (F-10.13)."""
+    """``ingest_run`` as hook for an ended run that logs instead of raising (F-10.13)."""
 
     def ingest(run_id: UUID) -> None:
         try:
-            report = ingest_run(events, knowledge, run_id, version_context)
+            report = ingest_run(
+                events,
+                knowledge,
+                run_id,
+                version_context,
+                artifacts=artifacts,
+                statements=statements,
+            )
+            if report.unindexed:
+                log.warning(
+                    "statements not indexed",
+                    extra={"run_id": str(run_id), "unindexed": len(report.unindexed)},
+                )
         except Exception:
             log.exception("knowledge ingestion failed", extra={"run_id": str(run_id)})
             return

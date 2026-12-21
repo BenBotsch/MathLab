@@ -327,6 +327,29 @@ def test_own_problem_is_proved_without_a_model_across_a_restart(tmp_path: Path) 
     assert proof.derivation is not None and report.content.notes == ()
 
 
+@needs_db
+def test_a_proof_proposed_after_the_run_ended_is_stored_and_indexed(tmp_path: Path) -> None:
+    app = build_app(
+        config(tmp_path),
+        checker=lambda targets: SorryRejecting(),
+        model=lambda task: FakeModelAdapter(["by\n  sorry"]),
+    )
+    store = PostgresEventStore(config(tmp_path).database_url)
+    with TestClient(app) as client:
+        started = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM})
+        run_id = started.json()["run_id"]
+        wait_for_event(store.read, run_id, "run.postprocessed")
+        url = f"{API_PREFIX}/runs/{run_id}/proposals"
+        assert client.post(url, json={"proof": "by omega"}).json()["status"] == "VERIFIED"
+        [update] = [e for e in store.read(UUID(run_id)) if e.type == "knowledge.updated"]
+    assert update.payload["entity_type"] == "Theorem"
+    knowledge = PostgresKnowledgeStore(config(tmp_path).database_url)
+    theorem_id = UUID(str(update.payload["entity_id"]))
+    theorem = knowledge.get(theorem_id)
+    assert theorem is not None and theorem.source_id == UUID(run_id)
+    assert knowledge.statement(theorem_id) is not None
+
+
 class Hanging:
     """Model whose call never returns, so the run is still active when the server stops."""
 

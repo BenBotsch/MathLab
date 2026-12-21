@@ -464,7 +464,10 @@ class RunLauncher:
         investigators: Model profile to agent for ``branch.investigate`` (F-20.04); by default
             the profile ``default`` names the run's search agent.
         on_run_end: Called with the run id after a run started here has ended; it must not
-            raise, see ``mathlab.knowledge_ingest.ingest_on_end``.
+            raise, see ``mathlab.post_run.post_process_on_end``.
+        on_late_proof: Called with the run id when a proposal proves the target after
+            ``on_run_end`` has started, so that the proof still reaches the knowledge graph
+            (F-10.29). It is called after ``on_run_end`` has finished and must not raise.
         cache: Verification cache and current dependencies; with it a proposal already checked
             under the same versions is answered from the cache (F-04.17).
         profile: Profile version every run started here references in ``run.created`` (F-07.15).
@@ -506,6 +509,7 @@ class RunLauncher:
         control_timeout: float = 5.0,
         investigators: Mapping[str, str] | None = None,
         on_run_end: Callable[[UUID], None] | None = None,
+        on_late_proof: Callable[[UUID], None] | None = None,
         cache: tuple[VerificationCache, Dependencies] | None = None,
         profile: ProfileRef | None = None,
         parallel: ParallelConfig | None = None,
@@ -540,6 +544,11 @@ class RunLauncher:
         self._history = history
         self._parallel = parallel
         self._on_run_end = on_run_end
+        self._on_late_proof = on_late_proof
+        self._end_hooks: dict[UUID, bool] = {}
+        """Runs whose end hook has not finished; ``True`` while it runs."""
+        self._late_proofs: set[UUID] = set()
+        """Runs a proposal proved while their end hook ran; it may have missed the proof."""
         self._investigators = dict(
             {"default": SEARCH_AGENT} if investigators is None else investigators
         )
@@ -1061,6 +1070,7 @@ class RunLauncher:
         self._created[run.id] = created
         self._targets[target.id] = target
         self._runs[run.id] = (target, attempt_id)
+        self._end_hooks[run.id] = False
         if waiter is not None:
             self._waiters[run.id] = waiter
         orchestrator = Orchestrator(
@@ -1081,6 +1091,7 @@ class RunLauncher:
             await self._publish(orchestrator, "run.created", created)
         except BaseException as error:
             del self.controllers[run.id], self._created[run.id], self._runs[run.id]
+            del self._end_hooks[run.id]
             self._waiters.pop(run.id, None)
             self._forget_target(target)
             if not isinstance(error, Exception):
@@ -1148,8 +1159,27 @@ class RunLauncher:
             # write is already logged by the bus and must not skip the run-end hook.
             with contextlib.suppress(EventWriteError):
                 await self._bus.flush(run_id)
+            self._end_hooks[run_id] = True
             if self._on_run_end is not None:
                 await asyncio.to_thread(self._on_run_end, run_id)
+            del self._end_hooks[run_id]
+            if run_id in self._late_proofs:
+                self._late_proofs.discard(run_id)
+                await self._late_proof(run_id)
+
+    async def _late_proof(self, run_id: UUID) -> None:
+        """Hand a proof the end hook did not see to ``on_late_proof`` (F-10.29).
+
+        Before the hook has started there is nothing to do: the proof is stored already, so
+        the hook reads it. While it runs, the call waits until it has finished.
+        """
+        if self._on_late_proof is None:
+            return
+        running = self._end_hooks.get(run_id)
+        if running is None:
+            await asyncio.to_thread(self._on_late_proof, run_id)
+        elif running:
+            self._late_proofs.add(run_id)
 
     async def _classify(self, orchestrator: Orchestrator) -> None:
         """Write ``problem.classified`` for a started run (ARCH §7.1 step 6; F-21.14).
@@ -1284,6 +1314,8 @@ class RunLauncher:
         waiter = self._waiters.get(run_id)
         if waiter is not None and outcome.status is VerificationStatus.VERIFIED:
             waiter.accepted.set()
+        if completed is not None:
+            await self._late_proof(run_id)
         return ProposalResult(step_id=step_id, status=outcome.status, event_type=outcome.event_type)
 
     def _append(

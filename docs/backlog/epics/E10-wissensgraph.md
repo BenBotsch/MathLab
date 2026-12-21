@@ -48,7 +48,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
 | F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
 | F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
-| F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `todo` | P2 | M3 |
+| F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `done` | P2 | M3 |
 | F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
 | F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `done` | P2 | M3 |
 
@@ -401,15 +401,15 @@ Die Aufnahme (`knowledge_ingest.py`) schreibt nur `lemma.verified`. Den Hauptsat
 
 ### F-10.29 Beweise nach Laufende in den Wissensgraphen aufnehmen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-10.28
 - Quelle: ARCH §7.4 (Schritt 3). Befund aus F-10.28 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/api/runs.py`: `RunLauncher` meldet über `on_late_proof` jeden Beweis, den ein Vorschlag liefert, nachdem die Nachbearbeitung begonnen hat. Läuft sie noch, folgt der Aufruf erst danach, weil sie den Beweis nicht mehr gelesen haben kann. Einen Beweis vor ihrem Beginn liest sie selbst. Der Server ruft dafür `ingest_on_end` (`knowledge_ingest.py`, jetzt mit Indexierung der Aussagen) auf und stößt die semantische Indexierung an. Bei einem beendeten Lauf antwortet der Endpunkt erst nach der Aufnahme. Bricht der Server vorher ab oder scheitert die Aufnahme, holt `ingest_missed_late_proofs` (`api/run_recovery.py`) sie beim nächsten Start nach: für Läufe, deren erstes `proof.completed` nach `run.completed` liegt und die kein `knowledge.updated` für ein Theorem haben. Die Aufnahme ergänzt nur `knowledge.updated`, `run.completed` und `run.postprocessed` bleiben unverändert. Tests: `tests/test_api_runs.py` (Vorschlag nach Laufende mit abgelehntem und zweitem Beweis, Vorschlag während und vor der Nachbearbeitung), `tests/test_run_recovery.py` (Nachholen einmalig, Beweis vor Laufende ausgenommen), `tests/test_server.py` (Eintrag und Aussage in PostgreSQL). Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 3034 bestanden, 108 übersprungen. Zusätzlich mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` die Tests zu API-Läufen, Problemläufen, Aufnahme, Wiederverwendung, Wiederherstellung und Server: 166 bestanden. Grenzen: `run.postprocessed` führt den nachträglichen Eintrag nicht unter `knowledge_entry_ids`. Läufe, die vor F-10.28 nachbearbeitet wurden und ihren Beweis vor Laufende hatten, erhalten weiterhin keinen Eintrag. Den Beweisbericht erzeugt erst der nächste Serverstart (F-13.13).
 
 `POST /runs/{run_id}/proposals` prüft auch Vorschläge zu einem kürzlich beendeten Lauf. Die Nachbearbeitung läuft aber nur einmal am Ende des Laufs, und `postprocess_missed_runs` überspringt nachbearbeitete Läufe. Ein erst so bewiesener Hauptsatz steht deshalb nie im Wissensgraphen.
 
-- [ ] Ein nach Laufende akzeptierter Beweisvorschlag bringt die Zielaussage mit Nachweis in den Wissensgraphen (Test).
-- [ ] Die Aufnahme ändert weder den Endstatus des Laufs noch vorhandene Einträge (Test).
+- [x] Ein nach Laufende akzeptierter Beweisvorschlag bringt die Zielaussage mit Nachweis in den Wissensgraphen (Test).
+- [x] Die Aufnahme ändert weder den Endstatus des Laufs noch vorhandene Einträge (Test).
 
 ### F-10.30 Gleiche Aussagen nur einmal als Prämisse anbieten
 

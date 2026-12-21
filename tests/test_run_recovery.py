@@ -1,20 +1,36 @@
 """Closing runs that were active when the server stopped (F-14.13)."""
 
+import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 from mathlab.api.read import ReadBackend, get_agent_graph, get_run
-from mathlab.api.run_recovery import close_orphaned_runs, postprocess_missed_runs
+from mathlab.api.run_recovery import (
+    close_orphaned_runs,
+    ingest_missed_late_proofs,
+    postprocess_missed_runs,
+)
+from mathlab.api.runs import ProposalRequest, StartRunRequest
 from mathlab.core.event_types import AgentStatusChanged, RunCompleted, validate_payload
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
+from mathlab.knowledge_ingest import ingest_on_end
+from mathlab.model_adapter import FakeModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
+from mathlab.storage.knowledge import ObjectClass
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from test_api_runs import VERSIONS, MemoryKnowledge, StoreWithRunIds
+from test_api_runs import (
+    ODD_SUM,
+    VERSIONS,
+    Gated,
+    MemoryKnowledge,
+    StoreWithRunIds,
+    system,
+)
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 PROBLEM = uuid4()
@@ -221,3 +237,53 @@ def test_a_failing_hook_call_does_not_stop_the_other_runs(tmp_path: Path) -> Non
     assert set(postprocess_missed_runs(backend(store, tmp_path), hook)) == {first, second}
     for run_id in (first, second):
         assert store.read(run_id)[-1].type == "run.postprocessed"
+
+
+def proposed(tmp_path: Path, store: StoreWithRunIds, *, after_end: bool) -> UUID:
+    """A post-processed run without graph entry, proven by a proposal before or after its end."""
+
+    async def scenario() -> UUID:
+        gate = asyncio.Event()
+        _, _, runs, _, _ = system(
+            tmp_path,
+            model=lambda task: Gated(FakeModelAdapter(["by\n  sorry"]), gate),
+            on_run_end=post_process_on_end(store, MemoryKnowledge(fail=True), VERSIONS),
+            store=store,
+        )
+        run_id = (await runs.start(StartRunRequest(golden_task_id=ODD_SUM))).run_id
+        if not after_end:
+            await runs.propose(run_id, ProposalRequest(proof="by omega"))
+        gate.set()
+        await asyncio.wait_for(runs.wait(run_id), 5)
+        if after_end:
+            await runs.propose(run_id, ProposalRequest(proof="by omega"))
+        return run_id
+
+    return asyncio.run(scenario())
+
+
+def test_a_proof_accepted_after_the_end_and_never_ingested_is_ingested_at_start(
+    tmp_path: Path,
+) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    run_id = proposed(tmp_path, store, after_end=True)
+    before = store.read(run_id)
+    read = backend(store, tmp_path)
+    hook = ingest_on_end(store, knowledge, VERSIONS)
+
+    assert ingest_missed_late_proofs(read, hook) == [run_id]
+
+    [theorem] = knowledge.objects()
+    assert theorem.object_class is ObjectClass.THEOREM and theorem.source_id == run_id
+    assert store.read(run_id)[: len(before)] == before
+    assert [e.type for e in store.read(run_id)[len(before) :]] == ["knowledge.updated"]
+    assert ingest_missed_late_proofs(read, hook) == []  # announced now
+
+
+def test_a_proof_before_the_end_is_left_to_post_processing(tmp_path: Path) -> None:
+    store = StoreWithRunIds()
+    proposed(tmp_path, store, after_end=False)
+
+    called: list[UUID] = []
+    assert ingest_missed_late_proofs(backend(store, tmp_path), called.append) == []
+    assert called == []

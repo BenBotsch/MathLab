@@ -32,6 +32,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.10 | Explanation Viewer | `todo` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `todo` | P2 | M5 |
 | F-13.12 | Lesbare Herleitung im Beweisbericht | `todo` | P1 | M5 |
+| F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `todo` | P2 | M5 |
 
 ## Features
 
@@ -165,3 +166,14 @@ Ein dokumentiertes Bewertungsverfahren, zum Beispiel Rubrik mit menschlicher Sti
 Aus F-13.04 herausgelöst. Der Bericht übernimmt die belegten Erklärungen aus F-13.02 und F-13.03 als neue Berichtsversion und führt sie nicht mehr unter `pending`. Diagramme folgen mit F-13.07.
 
 - [ ] Abnahme M5: Neben Herkunft, Hilfssätzen, Alternativen und Laufzeiten ist eine menschlich lesbare Herleitung aus dem Bericht abrufbar.
+
+### F-13.13 Beweisbericht für nach Laufende bewiesene Läufe
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-10.29, F-13.04
+- Quelle: ARCH §7.4 (Schritt 6). Befund aus F-10.29 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein nach Laufende akzeptierter Beweisvorschlag stößt keinen Bericht an: Der Server reicht einen Lauf nur am Laufende beim `ReportWriter` ein. `runs_to_report` holt den Bericht erst beim nächsten Serverstart nach, bis dahin fehlt er unter `GET /runs/{run_id}/reports`.
+
+- [ ] Ein nach Laufende akzeptierter Beweisvorschlag führt ohne Neustart zu einem Bericht (Test).

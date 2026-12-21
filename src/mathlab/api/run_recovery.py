@@ -19,6 +19,9 @@ start a new run on the same task; that is a new attempt, not a mutation of the o
 
 ``postprocess_missed_runs`` then catches up the end-of-run hook for runs that ended but were not
 post-processed, such as a run whose server stopped right after ``run.completed`` (F-10.14).
+
+``ingest_missed_late_proofs`` does the same for a proposal that proved the target after its run
+had ended, when the server stopped before it was ingested (F-10.29).
 """
 
 import logging
@@ -41,6 +44,7 @@ from mathlab.core.tracing import bound_trace
 from mathlab.orchestrator import EventSink
 from mathlab.post_run import POSTPROCESSED
 from mathlab.storage.events import EventDraft
+from mathlab.storage.knowledge import ObjectClass
 
 ACTIVE = (RunStatus.RUNNING, RunStatus.PAUSED)
 ACTIVE_AGENT = (AgentStatus.RUNNING, AgentStatus.PAUSED)
@@ -130,6 +134,34 @@ def postprocess_missed_runs(read: ReadBackend, hook: Callable[[UUID], None]) -> 
             hook(summary.run_id)
     if missed:
         log.info("post-processed %d run(s) the last shutdown interrupted", len(missed))
+    return missed
+
+
+def ingest_missed_late_proofs(read: ReadBackend, hook: Callable[[UUID], None]) -> list[UUID]:
+    """Ingest every target proven after its run ended and missing in the graph (F-10.29).
+
+    A run counts as missed when its first ``proof.completed`` follows ``run.completed`` and no
+    ``knowledge.updated`` announces a theorem. A proof before the end of the run is left to
+    ``postprocess_missed_runs``. Call it after that, with a hook as ``ingest_on_end`` returns.
+
+    Returns:
+        The ids of the runs the hook was called for, in the order of ``read.events.run_ids()``.
+    """
+    missed: list[UUID] = []
+    for summary in list_runs(read).runs:
+        ended = proven = proven_late = announced = False
+        for event in read.events.read(summary.run_id):
+            if event.type == "run.completed":
+                ended = True
+            elif event.type == "proof.completed" and not proven:
+                proven, proven_late = True, ended
+            elif event.type == "knowledge.updated":
+                announced = announced or event.payload["entity_type"] == ObjectClass.THEOREM.value
+        if proven_late and not announced:
+            missed.append(summary.run_id)
+            hook(summary.run_id)
+    if missed:
+        log.info("ingested %d proof(s) accepted after their run had ended", len(missed))
     return missed
 
 
