@@ -1,0 +1,22 @@
+method:
+  id: proof.special.algebraic_geometry
+  version: 1.0
+  category: algebraic_geometry
+  execution: not_executable
+  applicable_to:
+    - variety_statements
+    - polynomial_systems
+  preconditions:
+    - algebraic_set_identified
+  strategy:
+    - translate_to_geometry
+    - apply_geometric_theorem
+    - translate_back
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - missing_geometric_lemma
+  feedback:
+    - remaining_obligations
+    - computational_cost

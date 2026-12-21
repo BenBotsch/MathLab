@@ -4,14 +4,16 @@ A definition is a YAML document with one top-level key ``method``. YAML is read 
 ``BaseLoader``, so every scalar stays a string: ``version: 1.0`` keeps its text ``"1.0"``
 instead of becoming a float, and ``1.10`` is not turned into ``1.1``. Identifiers are dotted or
 snake_case names; the lists must be non-empty and free of duplicates, and ``strategy`` keeps its
-order. Unknown keys are rejected.
+order. Unknown keys are rejected. ``execution`` says whether a strategy agent exists for the
+method; without the key a definition is ``not_executable``, so a new method is never selected
+by accident (F-06.04).
 
 ``parse_method`` raises ``MethodDefinitionError`` with one line per problem, each naming the
 field path, so an invalid catalogue file can be fixed without reading code.
 """
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import yaml
 from pydantic import (
@@ -40,6 +42,7 @@ class MethodDefinition(BaseModel):
     id: MethodId
     version: Version
     category: Name
+    execution: Literal["executable", "not_executable"] = "not_executable"
     applicable_to: tuple[Name, ...] = Field(min_length=1)
     preconditions: tuple[Name, ...] = Field(min_length=1)
     strategy: tuple[Name, ...] = Field(min_length=1)

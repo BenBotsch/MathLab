@@ -1,0 +1,24 @@
+method:
+  id: proof.extremal_principle
+  version: 1.0
+  category: extremal
+  execution: not_executable
+  applicable_to:
+    - graph_statements
+    - combinatorial_statements
+  preconditions:
+    - nonempty_well_ordered_set
+  strategy:
+    - choose_extremal_object
+    - analyze_extremality
+    - derive_contradiction_or_property
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - no_extremal_element
+    - extremality_not_usable
+  feedback:
+    - remaining_obligations
+    - proof_depth
+    - computational_cost

@@ -30,9 +30,10 @@ kept per task, so a rerun opens no second branch and proves no part again.
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement`` and
 ``attempt_id``; optional ``branch_id`` and ``parent_branch_id``.
 
-Executable strategies (F-06.03): :func:`strategy_agents` builds induction, algebraic manipulation
-and contradiction from the method catalogue. Each part first tries a fixed tactic portfolio
-(:data:`PORTFOLIOS`) without a model call; only when every candidate fails does the model propose.
+Executable strategies (F-06.03, F-06.04): every method the catalogue marks ``executable`` has a
+tactic portfolio in :data:`PORTFOLIOS`. :func:`strategy_agents` builds agents for the requested
+methods, by default the three of the milestone M2 comparison. Each part first tries its portfolio
+without a model call; only when every candidate fails does the model propose.
 """
 
 import re
@@ -68,6 +69,17 @@ PROMPT_VERSION = "strategy-agent-v1"
 INDUCTION_METHOD = "proof.induction.natural_numbers"
 ALGEBRA_METHOD = "proof.algebra.manipulation"
 CONTRADICTION_METHOD = "proof.contradiction"
+DIRECT_METHOD = "proof.direct"
+CONTRAPOSITION_METHOD = "proof.contraposition"
+STRUCTURAL_INDUCTION_METHOD = "proof.induction.structural"
+CASE_ANALYSIS_METHOD = "proof.case_analysis"
+EXISTENCE_METHOD = "proof.existence.constructive"
+UNIQUENESS_METHOD = "proof.uniqueness"
+PIGEONHOLE_METHOD = "proof.pigeonhole"
+INEQUALITY_METHOD = "proof.inequality"
+EXHAUSTIVE_SEARCH_METHOD = "proof.exhaustive_search"
+COMPARISON_METHODS = (INDUCTION_METHOD, ALGEBRA_METHOD, CONTRADICTION_METHOD)
+"""The methods of the milestone M2 comparison, built by default (F-06.03)."""
 ACTION_KIND = "METHOD"
 """``action_kind`` of the expansion that holds a method's obligations."""
 
@@ -475,8 +487,48 @@ PORTFOLIOS: dict[str, dict[str, tuple[str, ...]]] = {
             "by\n  by_contra h\n  push_neg at h\n  simp_all",
         ),
     },
+    DIRECT_METHOD: {
+        "proof": (
+            "by\n  intros\n  omega",
+            "by\n  simp [parity_simps, Nat.even_or_odd]",
+        )
+    },
+    CONTRAPOSITION_METHOD: {"proof": ("by\n  contrapose\n  intro h\n  simp_all [parity_simps]",)},
+    STRUCTURAL_INDUCTION_METHOD: {
+        "proof": (
+            "by\n  intro x\n  induction x <;> simp_all <;> omega",
+            "by\n  induction ‹List _› <;> simp_all <;> omega",
+        )
+    },
+    CASE_ANALYSIS_METHOD: {
+        "proof": ("by\n  rcases Nat.even_or_odd' ‹ℕ› with ⟨k, rfl | rfl⟩ <;> ring_nf <;> omega",)
+    },
+    EXISTENCE_METHOD: {
+        "proof": ("by\n  refine ⟨2 * ‹ℕ› + 2, by omega, ?_⟩\n  simp [parity_simps]",)
+    },
+    UNIQUENESS_METHOD: {
+        "proof": (
+            "by\n  refine existsUnique_of_exists_of_unique ⟨_, sub_add_cancel _ _⟩"
+            " fun y z hy hz => ?_\n  linarith",
+        )
+    },
+    PIGEONHOLE_METHOD: {
+        "proof": ("by\n  exact Fintype.exists_ne_map_eq_of_card_lt ‹_ → _› (by simp)",)
+    },
+    INEQUALITY_METHOD: {
+        "proof": (
+            "by positivity",
+            "by\n  nlinarith [sq_nonneg (‹ℝ› - 1)]",
+            "by\n  nlinarith [sq_nonneg (a - b)]",
+            "by\n  nlinarith [sq_nonneg (a * d - b * c)]",
+        )
+    },
+    EXHAUSTIVE_SEARCH_METHOD: {"proof": ("by decide",)},
 }
-"""Fixed tactic portfolios per method and part, tried before the model is asked."""
+"""Fixed tactic portfolios per method and part, tried before the model is asked.
+
+Every method the catalogue marks ``executable`` has an entry here (F-06.04).
+"""
 
 
 def strategy_agents(
@@ -486,16 +538,16 @@ def strategy_agents(
     *,
     model_name: str,
     lemmas: tuple[LemmaTargets, VerificationEngine],
+    methods: Sequence[str] = COMPARISON_METHODS,
     **options: Any,
 ) -> dict[str, StrategyAgent]:
-    """The three executable method strategies, keyed by method id (F-06.03)."""
-    kinds: dict[str, type[StrategyAgent]] = {
-        INDUCTION_METHOD: InductionAgent,
-        ALGEBRA_METHOD: StrategyAgent,
-        CONTRADICTION_METHOD: StrategyAgent,
-    }
+    """Strategy agents for ``methods``, keyed by method id (F-06.03, F-06.04).
+
+    Raises:
+        KeyError: A method is not in ``registry`` or has no portfolio.
+    """
     return {
-        method_id: kind(
+        method_id: (InductionAgent if method_id == INDUCTION_METHOD else StrategyAgent)(
             registry.get(method_id),
             model,
             verifier,
@@ -504,16 +556,26 @@ def strategy_agents(
             tactics=PORTFOLIOS[method_id],
             **options,
         )
-        for method_id, kind in kinds.items()
+        for method_id in methods
     }
 
 
 __all__ = [
     "ACTION_KIND",
     "ALGEBRA_METHOD",
+    "CASE_ANALYSIS_METHOD",
+    "COMPARISON_METHODS",
     "CONTRADICTION_METHOD",
+    "CONTRAPOSITION_METHOD",
+    "DIRECT_METHOD",
+    "EXHAUSTIVE_SEARCH_METHOD",
+    "EXISTENCE_METHOD",
     "INDUCTION_METHOD",
+    "INEQUALITY_METHOD",
+    "PIGEONHOLE_METHOD",
     "PORTFOLIOS",
+    "STRUCTURAL_INDUCTION_METHOD",
+    "UNIQUENESS_METHOD",
     "InductionAgent",
     "InductionObligations",
     "Obligation",

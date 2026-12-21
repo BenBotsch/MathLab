@@ -2,6 +2,7 @@ method:
   id: proof.algebra.manipulation
   version: 1.0
   category: algebra
+  execution: executable
   applicable_to:
     - polynomial_identities
     - ring_equations

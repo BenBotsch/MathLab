@@ -76,12 +76,17 @@ class RulePolicy:
         """Choose one method; every other registered method becomes an alternative.
 
         Raises:
-            NoEligibleMethodError: No method has all its preconditions met.
+            NoEligibleMethodError: No executable method has all its preconditions met.
         """
         categories = [CATEGORY_OF_HINT.get(hint, hint) for hint in context.suggested]
         eligible: list[tuple[tuple[int, int, float, str], MethodDefinition, str]] = []
         ineligible: list[StrategyAlternative] = []
         for method in self._registry.latest():
+            if method.execution != "executable":
+                ineligible.append(
+                    StrategyAlternative(method=method.id, reason="method is not executable")
+                )
+                continue
             missing = sorted(set(method.preconditions) - context.facts)
             if missing:
                 ineligible.append(

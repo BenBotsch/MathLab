@@ -1,0 +1,22 @@
+method:
+  id: proof.special.representations
+  version: 1.0
+  category: representation_theory
+  execution: not_executable
+  applicable_to:
+    - group_statements
+    - linear_actions
+  preconditions:
+    - group_action_identified
+  strategy:
+    - choose_representation
+    - decompose_representation
+    - transfer_result
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - no_suitable_representation
+  feedback:
+    - remaining_obligations
+    - computational_cost

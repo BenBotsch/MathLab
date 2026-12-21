@@ -1,0 +1,24 @@
+method:
+  id: proof.symmetry
+  version: 1.0
+  category: symmetry
+  execution: not_executable
+  applicable_to:
+    - symmetric_statements
+    - geometric_configurations
+    - algebraic_expressions
+  preconditions:
+    - symmetry_group_identified
+  strategy:
+    - identify_symmetry
+    - reduce_without_loss_of_generality
+    - prove_reduced_case
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - symmetry_not_preserved
+    - reduction_unjustified
+  feedback:
+    - remaining_obligations
+    - computational_cost

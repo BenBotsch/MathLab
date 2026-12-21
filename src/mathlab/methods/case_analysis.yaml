@@ -1,0 +1,25 @@
+method:
+  id: proof.case_analysis
+  version: 1.0
+  category: case_analysis
+  execution: executable
+  applicable_to:
+    - parity_statements
+    - residue_statements
+    - finite_alternatives
+  preconditions:
+    - exhaustive_case_split_known
+  strategy:
+    - choose_case_split
+    - prove_each_case
+    - check_cases_cover_goal
+  tools:
+    - lean4
+    - smt_solver
+  failure_types:
+    - cases_not_exhaustive
+    - case_unproven
+  feedback:
+    - remaining_obligations
+    - proof_depth
+    - computational_cost

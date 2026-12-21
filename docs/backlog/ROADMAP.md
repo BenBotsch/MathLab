@@ -147,7 +147,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | keine |
+| [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | F-06.08 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24, F-10.26 | F-10.25 |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |

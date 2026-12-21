@@ -1,6 +1,6 @@
 # ruff: noqa: RUF001  (Lean notation)
 
-"""Strategy Agents (F-07.07) and executable method strategies (F-06.03).
+"""Strategy Agents (F-07.07) and executable method strategies (F-06.03, F-06.04).
 
 The Lean test needs the Lean image (``MATHLAB_TEST_LEAN_IMAGE``).
 """
@@ -18,7 +18,7 @@ from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.golden import load_golden
 from mathlab.lemmas import LemmaTargets
-from mathlab.methods.registry import MethodRegistry
+from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
@@ -26,9 +26,18 @@ from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.strategy_agents import (
     ACTION_KIND,
     ALGEBRA_METHOD,
+    CASE_ANALYSIS_METHOD,
     CONTRADICTION_METHOD,
+    CONTRAPOSITION_METHOD,
+    DIRECT_METHOD,
+    EXHAUSTIVE_SEARCH_METHOD,
+    EXISTENCE_METHOD,
     INDUCTION_METHOD,
+    INEQUALITY_METHOD,
+    PIGEONHOLE_METHOD,
     PORTFOLIOS,
+    STRUCTURAL_INDUCTION_METHOD,
+    UNIQUENESS_METHOD,
     InductionAgent,
     StrategyAgent,
     UnsupportedStatementError,
@@ -41,6 +50,27 @@ from test_tactic_generator import NOW, MemorySink, ScriptedVerifier, Verificatio
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 ODD_SUM = next(t for t in load_golden().tasks if t.id == "g08").lean_statement
+GOLDEN = {t.id: t.lean_statement for t in load_golden().tasks}
+
+TEST_TASKS = {
+    INDUCTION_METHOD: GOLDEN["g09"],
+    ALGEBRA_METHOD: GOLDEN["g01"],
+    CONTRADICTION_METHOD: GOLDEN["g20"],
+    DIRECT_METHOD: GOLDEN["g05"],
+    CASE_ANALYSIS_METHOD: GOLDEN["g23"],
+    INEQUALITY_METHOD: GOLDEN["g03"],
+    CONTRAPOSITION_METHOD: "theorem m_contraposition (n : ℕ) : Even (n ^ 2) → Even n",
+    STRUCTURAL_INDUCTION_METHOD: (
+        "theorem m_structural : ∀ l : List ℕ, (l.map (· + 1)).sum = l.sum + l.length"
+    ),
+    EXISTENCE_METHOD: "theorem m_existence (n : ℕ) : ∃ m : ℕ, n < m ∧ Even m",
+    UNIQUENESS_METHOD: "theorem m_uniqueness (a b : ℝ) : ∃! x : ℝ, x + a = b",
+    PIGEONHOLE_METHOD: (
+        "theorem m_pigeonhole (f : Fin 4 → Fin 3) : ∃ a b : Fin 4, a ≠ b ∧ f a = f b"
+    ),
+    EXHAUSTIVE_SEARCH_METHOD: "theorem m_exhaustive : ∀ n < 50, n ^ 2 % 8 ≠ 3",
+}
+"""One test task per executable method (F-06.03, F-06.04)."""
 BASE = "by simp"
 STEP = """by
   rw [Finset.sum_Icc_succ_top (by omega), ih, show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
@@ -49,7 +79,7 @@ STEP = """by
 
 def method(id_: str = "proof.induction.natural_numbers") -> MethodDefinition:
     registry = MethodRegistry()
-    registry.load_directory(Path(__file__).parents[1] / "src" / "mathlab" / "methods")
+    registry.load_directory(CATALOGUE)
     induction = registry.get("proof.induction.natural_numbers")
     if id_ == induction.id:
         return induction
@@ -383,9 +413,9 @@ def test_an_accepted_candidate_skips_the_model() -> None:
     assert model.started == 0
 
 
-def test_strategy_agents_builds_the_three_executable_methods() -> None:
+def test_strategy_agents_builds_the_comparison_methods_by_default() -> None:
     registry = MethodRegistry()
-    registry.load_directory(Path(__file__).parents[1] / "src" / "mathlab" / "methods")
+    registry.load_directory(CATALOGUE)
     agents = strategy_agents(
         registry,
         FakeModelAdapter(["by rfl"]),
@@ -403,23 +433,52 @@ def test_strategy_agents_builds_the_three_executable_methods() -> None:
     assert set(PORTFOLIOS[INDUCTION_METHOD]) == {"base_case", "induction_step"}
 
 
+def test_every_executable_method_has_a_portfolio_and_a_test_task() -> None:
+    """F-06.04: the catalogue's ``execution`` matches what can actually be run."""
+    registry = MethodRegistry()
+    registry.load_directory(CATALOGUE)
+    executable = {m.id for m in registry.latest() if m.execution == "executable"}
+
+    assert len(executable) >= 10
+    assert executable == set(PORTFOLIOS) == set(TEST_TASKS)
+    agents = strategy_agents(
+        registry,
+        FakeModelAdapter(["by rfl"]),
+        ScriptedVerifier(),
+        model_name="claude-haiku-5-5",
+        lemmas=(LemmaTargets(TOOLCHAIN), ScriptedVerifier()),
+        methods=sorted(executable),
+    )
+    assert set(agents) == executable
+    assert [i for i, a in agents.items() if isinstance(a, InductionAgent)] == [INDUCTION_METHOD]
+
+
+def test_a_method_without_a_portfolio_gets_no_agent() -> None:
+    registry = MethodRegistry()
+    registry.load_directory(CATALOGUE)
+    with pytest.raises(KeyError):
+        strategy_agents(
+            registry,
+            FakeModelAdapter(["by rfl"]),
+            ScriptedVerifier(),
+            model_name="claude-haiku-5-5",
+            lemmas=(LemmaTargets(TOOLCHAIN), ScriptedVerifier()),
+            methods=["proof.symmetry"],
+        )
+
+
 @pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
-@pytest.mark.parametrize(
-    ("method_id", "golden_id"),
-    [(INDUCTION_METHOD, "g09"), (ALGEBRA_METHOD, "g01"), (CONTRADICTION_METHOD, "g20")],
-)
-def test_each_strategy_proves_its_golden_task_in_lean(
-    tmp_path: Path, method_id: str, golden_id: str
-) -> None:
-    """F-06.03: each method closes one golden task from its portfolio, checked by Lean."""
+@pytest.mark.parametrize("method_id", sorted(TEST_TASKS))
+def test_each_strategy_proves_its_test_task_in_lean(tmp_path: Path, method_id: str) -> None:
+    """F-06.03, F-06.04: each method closes its task from its portfolio, checked by Lean."""
     assert IMAGE is not None
-    statement = next(t for t in load_golden().tasks if t.id == golden_id).lean_statement
+    statement = TEST_TASKS[method_id]
     target = confirmed(statement)
     lemmas = LemmaTargets(TOOLCHAIN)
     lemma_checker = LeanChecker(IMAGE, targets=lemmas.get)
     main_checker = LeanChecker(IMAGE, targets={target.id: target}.get)
     registry = MethodRegistry()
-    registry.load_directory(Path(__file__).parents[1] / "src" / "mathlab" / "methods")
+    registry.load_directory(CATALOGUE)
     agent = strategy_agents(
         registry,
         FakeModelAdapter(["by rfl"]),
@@ -427,6 +486,7 @@ def test_each_strategy_proves_its_golden_task_in_lean(
         model_name="claude-haiku-5-5",
         lemmas=(lemmas, lemma_checker),
         max_proposals=1,
+        methods=[method_id],
         clock=lambda: NOW,
     )[method_id]
     verifier = VerificationAgent(
@@ -436,7 +496,7 @@ def test_each_strategy_proves_its_golden_task_in_lean(
         clock=lambda: NOW,
     )
     status, sink = execute(
-        {"strategy": agent, VERIFICATION_AGENT: verifier}, task(golden_id, "strategy", statement)
+        {"strategy": agent, VERIFICATION_AGENT: verifier}, task(method_id, "strategy", statement)
     )
     assert status is RunStatus.COMPLETED
     (message,) = (

@@ -1,0 +1,22 @@
+method:
+  id: proof.special.diagonalization
+  version: 1.0
+  category: logic
+  execution: not_executable
+  applicable_to:
+    - uncountability_statements
+    - undecidability_statements
+  preconditions:
+    - enumeration_assumable
+  strategy:
+    - assume_enumeration
+    - construct_diagonal_object
+    - derive_contradiction
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - diagonal_object_not_definable
+  feedback:
+    - remaining_obligations
+    - computational_cost

@@ -1,0 +1,22 @@
+method:
+  id: proof.special.inversion_theorem
+  version: 1.0
+  category: analysis
+  execution: not_executable
+  applicable_to:
+    - transforms
+    - local_solvability
+  preconditions:
+    - inversion_hypotheses_checkable
+  strategy:
+    - choose_inversion_theorem
+    - verify_its_hypotheses
+    - recover_original_object
+  tools:
+    - lean4
+    - sympy
+  failure_types:
+    - theorem_hypotheses_failed
+  feedback:
+    - remaining_obligations
+    - computational_cost

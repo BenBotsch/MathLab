@@ -2,6 +2,7 @@ method:
   id: proof.contradiction
   version: 1.0
   category: contradiction
+  execution: executable
   applicable_to:
     - existence_statements
     - negated_statements

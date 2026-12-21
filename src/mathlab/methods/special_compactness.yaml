@@ -1,0 +1,22 @@
+method:
+  id: proof.special.compactness
+  version: 1.0
+  category: topology
+  execution: not_executable
+  applicable_to:
+    - topological_statements
+    - analytic_statements
+  preconditions:
+    - compact_space_identified
+  strategy:
+    - cover_space
+    - extract_finite_subcover_or_subsequence
+    - conclude_property
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - compactness_not_established
+  feedback:
+    - remaining_obligations
+    - computational_cost

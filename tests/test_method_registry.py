@@ -102,7 +102,7 @@ def test_loading_the_catalogue_is_idempotent_and_ids_are_stable() -> None:
     first = registry.load_directory(CATALOGUE)
     assert registry.load_directory(CATALOGUE) == first
     assert proof_method_id(INDUCTION.id, "1.0") in first
-    assert len(first) == 3
+    assert len(first) == 32
     assert registry.get(INDUCTION.id) == INDUCTION
 
 

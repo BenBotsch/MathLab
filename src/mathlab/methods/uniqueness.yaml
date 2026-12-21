@@ -1,0 +1,23 @@
+method:
+  id: proof.uniqueness
+  version: 1.0
+  category: uniqueness
+  execution: executable
+  applicable_to:
+    - unique_existence_statements
+    - equations
+  preconditions:
+    - unique_existence_goal
+  strategy:
+    - prove_existence
+    - assume_two_solutions
+    - prove_solutions_equal
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - existence_failed
+    - solutions_not_shown_equal
+  feedback:
+    - remaining_obligations
+    - computational_cost

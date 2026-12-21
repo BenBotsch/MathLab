@@ -2,6 +2,7 @@ method:
   id: proof.induction.natural_numbers
   version: 1.0
   category: induction
+  execution: executable
   applicable_to:
     - universally_quantified_statements
     - natural_number_parameters

@@ -1,0 +1,23 @@
+method:
+  id: proof.pigeonhole
+  version: 1.0
+  category: combinatorics
+  execution: executable
+  applicable_to:
+    - collision_statements
+    - finite_maps
+  preconditions:
+    - finite_sets_identified
+  strategy:
+    - identify_pigeons_and_holes
+    - compare_cardinalities
+    - conclude_collision
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - cardinality_bound_failed
+    - no_suitable_map
+  feedback:
+    - remaining_obligations
+    - computational_cost

@@ -1,0 +1,23 @@
+method:
+  id: proof.special.analytic_continuation
+  version: 1.0
+  category: complex_analysis
+  execution: not_executable
+  applicable_to:
+    - holomorphic_functions
+    - identities_of_analytic_functions
+  preconditions:
+    - analytic_domain_identified
+  strategy:
+    - prove_identity_on_subdomain
+    - apply_identity_theorem
+    - extend_domain
+  tools:
+    - lean4
+    - numeric_engine
+  failure_types:
+    - domain_not_connected
+    - no_accumulation_point
+  feedback:
+    - remaining_obligations
+    - computational_cost

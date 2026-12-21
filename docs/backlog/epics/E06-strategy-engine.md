@@ -1,6 +1,6 @@
 # E06 Strategy Engine und Beweismethodenkatalog
 
-- Status: `todo` · Meilenstein: M2, Ausbau M3 und M4
+- Status: `in-progress` · Meilenstein: M2, Ausbau M3 und M4
 - Quellen: ARCH §4.1, §5, §6.1, §7.2, §19 (Phase 2), §22
 - Abhängige Epics: E01, E03, E09
 
@@ -23,10 +23,11 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.01 | Schema für Methodendefinitionen | `done` | P0 | M2 |
 | F-06.02 | Methodenregistry | `done` | P0 | M2 |
 | F-06.03 | Drei ausführbare Methodenstrategien | `done` | P0 | M2 |
-| F-06.04 | Vollständiger Methodenkatalog | `ready` | P1 | M3 |
+| F-06.04 | Vollständiger Methodenkatalog | `done` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
 | F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `todo` | P1 | M4 |
+| F-06.08 | Klassifikationshinweis für algebraische Umformung zuordnen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -105,18 +106,18 @@ Drei Methoden werden als ausführbare Strategien mit Lean-Taktiken umgesetzt. Di
 
 ### F-06.04 Vollständiger Methodenkatalog
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-06.03
 - Quelle: ARCH §5.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: 32 Definitionen in `src/mathlab/methods/*.yaml`: die 23 Methoden der Tabelle und 9 Spezialmethoden unter `proof.special.*`. Neues Schemafeld `execution` (`executable` oder `not_executable`, ohne Angabe `not_executable`). Die drei vorhandenen Definitionen haben `execution: executable` erhalten; ihre Version bleibt 1.0, weil sich die Methode nicht geändert hat. Ausführbar sind 12: direkter Beweis, Widerspruch, Kontraposition, vollständige und strukturelle Induktion, Fallunterscheidung, konstruktive Existenz, Eindeutigkeit, Schubfachprinzip, Ungleichungen, algebraische Umformung und exhaustive Suche. Jede hat ein Taktik-Portfolio in `PORTFOLIOS` und eine Testaufgabe (`TEST_TASKS`, sechs Golden Tasks und sechs eigene Aussagen), die Lean im Image `mathlab-lean:latest` aus dem Portfolio ohne Modellaufruf beweist (`pytest tests/test_strategy_agents.py -k in_lean` mit `MATHLAB_TEST_LEAN_IMAGE`: im ersten Lauf 12 von 13 bestanden, das Portfolio des Existenzbeweises wurde korrigiert, dessen Wiederholung bestand). `strategy_agents` baut ohne Angabe weiterhin die drei Methoden des M2-Vergleichs; weitere Methoden werden über `methods` angefordert. `RulePolicy` wählt nur ausführbare Methoden und führt die übrigen als Alternative mit Grund. `tests/test_method_catalogue.py` prüft Vollständigkeit und Auswahl. Einschränkung: Die Portfolios sind eng. Sie tragen die Testaufgaben und ähnlich gebaute Aussagen, teils nur bei passenden Variablennamen; darüber hinaus schlägt das Modell Beweise vor. Kategorien, Voraussetzungen und Schrittnamen der neuen Definitionen sind eigene Festlegungen, weil ARCH §5.1 nur Prinzip und Domäne nennt. `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat`, Beweis-, Provenienz- und Security-Gate sowie `pytest` (2849 bestanden, 204 übersprungen ohne Images und Dienste) grün. Die Web-Kette lief nicht, weil sich weder `web/` noch das API-Schema geändert haben.
 
 Alle 23 Methoden der Tabelle in ARCH §5.1 als Definition: Direkter Beweis, Widerspruch, Kontraposition, Vollständige Induktion, Strukturelle Induktion, Fallunterscheidung, Konstruktiver Existenzbeweis, Eindeutigkeit, Extremalprinzip, Invarianten, Monovarianten, Bijektion, Schubfachprinzip, Symmetrie, Ungleichungen, Algebraische Umformung, Geometrischer Beweis, Probabilistische Methode, Erzeugende Funktionen, Lineare Algebra, Reduktion, Intervallbeweis und Exhaustive Suche.
 
 Die in ARCH §5.1 genannten weiteren Spezialmethoden folgen als zweite Gruppe: Kompaktheit, Fixpunktsätze, Diagonalisierung, analytische Fortsetzung, Gröbnerbasen, algebraische Geometrie, Inversionssätze, Darstellungen und Spektralmethoden.
 
-- [ ] Jede der 23 Tabellenmethoden hat eine validierte Definition.
-- [ ] Mindestens zehn Methoden sind ausführbar und mit Testaufgabe belegt.
-- [ ] Die Spezialmethoden sind mindestens als Definition mit Status „nicht ausführbar“ erfasst.
+- [x] Jede der 23 Tabellenmethoden hat eine validierte Definition.
+- [x] Mindestens zehn Methoden sind ausführbar und mit Testaufgabe belegt.
+- [x] Die Spezialmethoden sind mindestens als Definition mit Status „nicht ausführbar“ erfasst.
 
 ### F-06.05 Erfahrungsstatistik pro Methode
 
@@ -153,3 +154,14 @@ In M2 regelbasiert nach Klassifikation, Voraussetzungen und Statistik. Die geler
 Aus F-06.06 ausgelagert. Eine gelernte Policy (Contextual Bandit oder RL) ersetzt `RulePolicy` hinter derselben Auswahlschnittstelle und speichert ihre Auswahl ebenfalls als `strategy.selected`.
 
 - [ ] Die gelernte Variante schlägt die Regelvariante auf einem festen Satz bei gleichem Budget oder wird verworfen.
+
+### F-06.08 Klassifikationshinweis für algebraische Umformung zuordnen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-06.06
+- Quelle: ARCH §5.2, §7.2 (Schritt 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Aufgefallen bei F-06.04. `CATEGORY_OF_HINT` in `src/mathlab/method_policy.py` ordnet nur `mathematical_induction` einer Kategorie zu. Der Hinweis `algebraic_manipulation` des Klassifizierers, der auch zu seinen Ersatzvorschlägen gehört, trifft die Kategorie `algebra` der Methode `proof.algebra.manipulation` deshalb nie, und die Policy behandelt sie als nicht vorgeschlagen.
+
+- [ ] Ein Hinweis `algebraic_manipulation` stuft `proof.algebra.manipulation` als vorgeschlagen ein, belegt durch einen Test.

@@ -119,6 +119,22 @@ def test_no_eligible_method_raises_with_reasons() -> None:
     assert [a.method for a in error.value.alternatives] == [INDUCTION.id]
 
 
+def test_a_method_that_is_not_executable_is_never_selected() -> None:
+    planned = method("proof.a.planned", "contradiction").model_copy(
+        update={"execution": "not_executable"}
+    )
+    policy = RulePolicy(registry(planned, INDUCTION), MethodExperience())
+
+    selection = policy.select(context("contradiction"))
+
+    assert selection.method.id == INDUCTION.id
+    assert [(a.method, a.reason) for a in selection.alternatives] == [
+        ("proof.a.planned", "method is not executable")
+    ]
+    with pytest.raises(NoEligibleMethodError):
+        RulePolicy(registry(planned), MethodExperience()).select(context())
+
+
 def test_policy_choice_without_reason_is_rejected() -> None:
     with pytest.raises(ValidationError):
         StrategySelected.model_validate({"method": "proof.a", "policy": "rules"}, strict=False)

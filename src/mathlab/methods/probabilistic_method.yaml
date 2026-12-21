@@ -1,0 +1,24 @@
+method:
+  id: proof.probabilistic
+  version: 1.0
+  category: probabilistic
+  execution: not_executable
+  applicable_to:
+    - existence_statements
+    - combinatorial_statements
+  preconditions:
+    - finite_probability_space_definable
+  strategy:
+    - define_random_object
+    - bound_bad_event_probability
+    - conclude_existence
+  tools:
+    - lean4
+    - sympy
+    - numeric_engine
+  failure_types:
+    - probability_bound_too_weak
+    - dependence_not_controlled
+  feedback:
+    - remaining_obligations
+    - computational_cost

@@ -1,0 +1,22 @@
+method:
+  id: proof.special.groebner_basis
+  version: 1.0
+  category: computer_algebra
+  execution: not_executable
+  applicable_to:
+    - polynomial_systems
+    - ideal_membership
+  preconditions:
+    - polynomial_ring_over_field
+  strategy:
+    - define_ideal
+    - compute_groebner_basis
+    - certify_membership
+  tools:
+    - lean4
+    - sympy
+  failure_types:
+    - basis_computation_too_large
+    - ideal_membership_failed
+  feedback:
+    - computational_cost

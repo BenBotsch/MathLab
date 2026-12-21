@@ -1,0 +1,23 @@
+method:
+  id: proof.monovariant
+  version: 1.0
+  category: monovariant
+  execution: not_executable
+  applicable_to:
+    - termination_statements
+  preconditions:
+    - transition_relation_defined
+    - well_founded_order_available
+  strategy:
+    - propose_measure
+    - prove_measure_decreases
+    - conclude_termination
+  tools:
+    - lean4
+    - numeric_engine
+  failure_types:
+    - measure_not_decreasing
+    - order_not_well_founded
+  feedback:
+    - remaining_obligations
+    - computational_cost

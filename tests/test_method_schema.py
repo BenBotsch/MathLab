@@ -49,6 +49,16 @@ def test_arch_induction_example_validates() -> None:
     )
 
 
+def test_a_definition_without_execution_is_not_executable() -> None:
+    text = example_text()
+    assert parse_method(text).execution == "executable"
+    without = text.replace("  execution: executable\n", "")
+    assert without != text
+    assert parse_method(without).execution == "not_executable"
+    with pytest.raises(MethodDefinitionError, match=r"method\.execution"):
+        parse_method(text.replace("execution: executable", "execution: maybe"))
+
+
 def test_version_keeps_its_text() -> None:
     method = parse_method(example_text().replace("version: 1.0", "version: 1.10"))
     assert method.version == "1.10"
