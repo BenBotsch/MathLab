@@ -16,7 +16,7 @@ from mathlab.retrieval import (
     premise_recall,
     query_version,
 )
-from mathlab.storage.knowledge import Relation
+from mathlab.storage.knowledge import Relation, ValidityScope
 from mathlab.testing.knowledge import FakeSource
 
 NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
@@ -151,7 +151,7 @@ def test_failed_validation_is_never_usable(src: FakeSource) -> None:
 
 def test_k_limits_usable(src: FakeSource) -> None:
     for i in range(5):
-        src.add(f"c{i}", f"{ALL} x y : {NAT}, x + y = y + x")
+        src.add(f"c{i}", f"{ALL} x y : {NAT}, x + y + {i} = y + x + {i}")
     pipe = RetrievalPipeline(src, RetrievalConfig(k=2))
     assert len(pipe.retrieve(ProofState(goal=GOAL)).usable) == 2
 
@@ -175,3 +175,72 @@ def test_recall_reports_data_and_query_version(src: FakeSource) -> None:
     assert query_version(queries[:1]) != report.query_version
     with pytest.raises(ValueError):
         premise_recall(RetrievalPipeline(src), src, [])
+
+
+COMM = f"{ALL} x y : {NAT}, x + y = y + x"
+COPIES = (
+    COMM,
+    f"{ALL} a b : {NAT}, a + b = b + a",
+    f"{ALL} (m : {NAT}) (n : {NAT}), m + n = n + m",
+)
+
+
+def test_equal_statements_take_one_place(src: FakeSource) -> None:
+    copies = [src.add("comm", statement) for statement in COPIES]
+    other = src.add("succ_le", None)
+    state = ProofState(goal=GOAL, plan=("succ_le",))
+    result = RetrievalPipeline(src, RetrievalConfig(k=2)).retrieve(state)
+    holder = min(copies, key=str)
+    assert [c.object_id for c in result.usable] == [holder, other]
+    assert result.usable[0].duplicates == tuple(sorted(set(copies) - {holder}, key=str))
+    assert result.usable[1].duplicates == ()
+    assert result.rejected == ()
+    # Folding removes nothing from the graph.
+    assert ids(tuple(src.objects())) == {*copies, other}
+
+
+def test_the_offered_entry_does_not_depend_on_the_storage_order(src: FakeSource) -> None:
+    for statement in COPIES:
+        src.add("comm", statement)
+    pipeline = RetrievalPipeline(src)
+    first = pipeline.retrieve(ProofState(goal=GOAL))
+    src.objs = dict(reversed(src.objs.items()))
+    assert pipeline.retrieve(ProofState(goal=GOAL)) == first
+
+
+def test_another_domain_or_operand_order_keeps_its_own_place(src: FakeSource) -> None:
+    everywhere = src.add("comm", COMM)
+    restricted = src.add("comm_pos", COMM)
+    src.domains[restricted] = ValidityScope(scope=("x > 0",))
+    also_restricted = src.add("comm_pos_again", COMM)
+    src.domains[also_restricted] = ValidityScope(scope=("x > 0",))
+    # Same structure fingerprint as each other, but different premises.
+    assoc = src.add("add_assoc", f"{ALL} a b c : {NAT}, a + b + c = a + (b + c)")
+    left_comm = src.add("add_left_comm", f"{ALL} a b c : {NAT}, a + (b + c) = b + (a + c)")
+    result = RetrievalPipeline(src).retrieve(ProofState(goal=GOAL))
+    duplicates = {c.object_id: c.duplicates for c in result.usable}
+    assert duplicates == {
+        everywhere: (),
+        restricted: (also_restricted,),
+        assoc: (),
+        left_comm: (),
+    }
+
+
+def test_rejected_copy_is_no_duplicate(src: FakeSource) -> None:
+    open_copy = src.add(
+        "a_open", COMM, verification_status=VerificationStatus.OPEN, proof_artifact_id=None
+    )
+    verified = src.add("b_verified", COMM)
+    result = RetrievalPipeline(src).retrieve(ProofState(goal=GOAL))
+    assert [(c.object_id, c.duplicates) for c in result.usable] == [(verified, ())]
+    assert ids(result.rejected) == {open_copy}
+
+
+def test_recall_counts_a_premise_whose_place_is_held_by_a_copy(src: FakeSource) -> None:
+    first = src.add("comm_a", COMM)
+    second = src.add("comm_b", COMM)
+    queries = [RecallQuery(state=ProofState(goal=GOAL), relevant=frozenset({second}))]
+    pipeline = RetrievalPipeline(src, RetrievalConfig(k=1))
+    assert [c.object_id for c in pipeline.retrieve(queries[0].state).usable] == [first]
+    assert premise_recall(pipeline, src, queries).recall_at_k == 1.0

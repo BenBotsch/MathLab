@@ -494,6 +494,17 @@ class PostgresKnowledgeStore:
             ).fetchone()
         return None if row is None else str(row[0])
 
+    def validity(self, object_id: UUID) -> ValidityScope:
+        """The domain of the statement of ``object_id``; unrestricted if it has none."""
+        with connect(self._conninfo) as conn:
+            row = conn.execute(
+                "SELECT scope, exceptions FROM knowledge_statements WHERE object_id = %s",
+                (object_id,),
+            ).fetchone()
+        if row is None:
+            return UNRESTRICTED
+        return ValidityScope(scope=tuple(row[0]), exceptions=tuple(row[1]))
+
     def search(
         self,
         *,

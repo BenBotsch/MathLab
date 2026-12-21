@@ -5,6 +5,12 @@ for ablations (F-11.11). The semantic stage (F-10.19, ADR-0012) needs a ``Semant
 one, or while its model is unavailable, it is skipped and the other stages answer alone.
 ``RetrievalResult.stages`` names the stages that really ran. A candidate that fails validation is
 reported under ``rejected`` and never under ``usable``.
+
+Several usable entries with the same statement and domain take one of the ``k`` places (F-10.30),
+for example the copies of a lemma that several runs proved. The best ranked entry holds the place
+and lists the others in ``Candidate.duplicates``; no entry is changed or removed. The same
+statement means equal up to the names of bound variables: ``add_comm`` and ``add_left_comm`` have
+one structure fingerprint, but they are different premises.
 """
 
 import hashlib
@@ -19,12 +25,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError
-from mathlab.core.fingerprint import Term, TermKind, normalize, parse_term
+from mathlab.core.fingerprint import Term, TermKind, alpha_normalize, normalize, parse_term
 from mathlab.storage.knowledge import (
     KnowledgeEdge,
     KnowledgeObject,
     Relation,
     StatementIndex,
+    ValidityScope,
     index_statement,
 )
 
@@ -40,6 +47,7 @@ class KnowledgeSource(Protocol):
     def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]: ...
     def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]: ...
     def statement(self, object_id: UUID) -> str | None: ...
+    def validity(self, object_id: UUID) -> ValidityScope: ...
 
 
 class SemanticSearch(Protocol):
@@ -109,6 +117,8 @@ class Candidate(BaseModel):
     """The stages that found the candidate."""
     reason: str = ""
     """Why validation rejected it; empty for usable candidates."""
+    duplicates: tuple[UUID, ...] = ()
+    """Further usable entries with the same statement and domain, best ranked first."""
 
 
 class RetrievalResult(BaseModel):
@@ -140,6 +150,11 @@ def _binder_types(term: Term) -> set[str]:
 @lru_cache(maxsize=16384)
 def _types(statement: str) -> frozenset[str]:
     return frozenset(_binder_types(normalize(parse_term(statement))[0]))
+
+
+@lru_cache(maxsize=16384)
+def _identity(statement: str) -> str:
+    return alpha_normalize(parse_term(statement)).key()
 
 
 def _walk(term: Term) -> Iterable[Term]:
@@ -232,6 +247,8 @@ class RetrievalPipeline:
         ranked = sorted(found, key=lambda o: (-score(o), objects[o].name, str(o)))
         usable: list[Candidate] = []
         rejected: list[Candidate] = []
+        copies: dict[UUID, list[UUID]] = {}
+        places: dict[str, list[UUID]] = {}
         goal_types = _types(state.goal) | set(goal.symbols)
         for oid in ranked:
             reason = self._validate(oid, idx(oid), goal_types, hyp_structures, objects)
@@ -244,14 +261,40 @@ class RetrievalPipeline:
             )
             if reason:
                 rejected.append(cand)
+                continue
+            key = self._statement_key(oid)
+            placed = [] if key is None else places.setdefault(key, [])
+            holder = self._holder(oid, placed)
+            if holder is not None:
+                copies.setdefault(holder, []).append(oid)
             elif len(usable) < self.config.k:
                 usable.append(cand)
+                placed.append(oid)
+        usable = [
+            c.model_copy(update={"duplicates": tuple(copies.get(c.object_id, ()))}) for c in usable
+        ]
         ran = on if similar is not None else on - {Stage.SEMANTIC}
         return RetrievalResult(
             usable=tuple(usable),
             rejected=tuple(rejected),
             stages=tuple(s for s in Stage if s in ran),
         )
+
+    def _holder(self, oid: UUID, placed: list[UUID]) -> UUID | None:
+        """The candidate of ``placed``, all with the statement of ``oid``, on its domain."""
+        if not placed:
+            return None
+        domain = self._source.validity(oid)
+        return next((p for p in placed if self._source.validity(p) == domain), None)
+
+    def _statement_key(self, oid: UUID) -> str | None:
+        text = self._source.statement(oid)
+        if text is None:
+            return None
+        try:
+            return _identity(text)
+        except ValueError:
+            return None
 
     def _similar(self, goal: str) -> list[UUID] | None:
         """Hits of the semantic stage; ``None`` if it is off or its model is unavailable."""
@@ -341,6 +384,8 @@ def premise_recall(
 ) -> RecallReport:
     """Mean share of relevant premises among the usable top-k (F-11.09).
 
+    A premise counts as retrieved if a candidate with the same statement holds its place.
+
     Raises:
         ValueError: If ``queries`` is empty.
     """
@@ -351,7 +396,7 @@ def premise_recall(
     for q in queries:
         result = pipeline.retrieve(q.state)
         ran.intersection_update(result.stages)
-        got = {c.object_id for c in result.usable}
+        got = {oid for c in result.usable for oid in (c.object_id, *c.duplicates)}
         total += len(got & q.relevant) / len(q.relevant)
     return RecallReport(
         k=pipeline.config.k,

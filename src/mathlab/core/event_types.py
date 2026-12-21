@@ -419,6 +419,8 @@ class RetrievedKnowledge(BaseModel):
     usable: bool
     """False if validation against the proof state rejected the entry."""
     reason: str = ""
+    duplicates: tuple[UUID, ...] = ()
+    """Further usable entries with the same statement and domain; they got no entry of their own."""
 
 
 class KnowledgeWarning(BaseModel):

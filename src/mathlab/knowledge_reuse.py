@@ -14,8 +14,11 @@ as proof artifact (F-10.03). A later run on another problem finds it with the Kn
    run and the archive manifest of the first check.
 
 ``find_reusable`` does step 1 for every ``VERIFIED`` premise the Knowledge Agent finds for a
-target; ``with_lemmas`` does steps 2 and 3 for a proposed proof, for exactly the lemmas the proof
-names. The Tactic Generator uses both (F-10.21).
+target and yields one lemma per premise. A premise can stand for several entries with the same
+statement (F-10.30); the first of them that can be loaded and is allowed represents it, so a
+broken or excluded copy does not hide another one. ``with_lemmas`` does steps 2 and 3 for a
+proposed proof, for exactly the lemmas the proof names. The Tactic Generator uses both
+(F-10.21).
 
 In ``BLIND_REDISCOVERY`` the known solution stays hidden. ``blind_reuse`` binds the lookup to one
 target and drops every lemma that could reveal it (ADR-0013): a lemma whose statement has the
@@ -133,12 +136,13 @@ def find_reusable(
     artifacts: ArtifactStore,
     lean_statement: str,
     semantic: SemanticSearch | None = None,
+    allows: Callable[[ReusableLemma], bool] | None = None,
 ) -> tuple[ReusableLemma, ...]:
     """Verified lemmas from the knowledge graph that may help to prove ``lean_statement``.
 
-    Only usable premises with trust level ``VERIFIED`` and an intact archive are returned. A
-    premise that cannot be loaded is skipped and logged; a target that is no theorem header
-    yields nothing.
+    Only usable premises with trust level ``VERIFIED`` and an intact archive are returned, and
+    only lemmas that ``allows`` accepts. An entry that cannot be loaded is skipped and logged; a
+    target that is no theorem header yields nothing.
     """
     try:
         goal = statement_text(lean_statement)
@@ -152,10 +156,15 @@ def find_reusable(
     for premise in found.premises:
         if not premise.usable or premise.trust_level != "VERIFIED":
             continue
-        try:
-            lemmas.append(load_reusable(source, artifacts, premise.object_id))
-        except (ReuseError, ArtifactError, ValueError) as error:
-            log.warning("knowledge object %s not reusable: %s", premise.object_id, error)
+        for object_id in (premise.object_id, *premise.duplicates):
+            try:
+                lemma = load_reusable(source, artifacts, object_id)
+            except (ReuseError, ArtifactError, ValueError) as error:
+                log.warning("knowledge object %s not reusable: %s", object_id, error)
+                continue
+            if allows is None or allows(lemma):
+                lemmas.append(lemma)
+                break
     return tuple(lemmas)
 
 
@@ -207,8 +216,9 @@ class TargetLemmas:
 
     def find(self, lean_statement: str) -> tuple[ReusableLemma, ...]:
         """``find_reusable`` for ``lean_statement`` without the lemmas ``allows`` rejects."""
-        found = find_reusable(self.source, self.artifacts, lean_statement, self.semantic)
-        return tuple(lemma for lemma in found if self.allows(lemma))
+        return find_reusable(
+            self.source, self.artifacts, lean_statement, self.semantic, self.allows
+        )
 
 
 def blind_reuse(

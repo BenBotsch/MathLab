@@ -50,6 +50,15 @@
       "additionalProperties": false,
       "description": "One knowledge entry a retrieval returned, with trust level and origin (F-07.11).",
       "properties": {
+        "duplicates": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Duplicates",
+          "type": "array"
+        },
         "found_by": {
           "items": {
             "type": "string"

@@ -8,7 +8,7 @@ import asyncio
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -21,6 +21,8 @@ from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.knowledge_reuse import (
     ReusableLemma,
     ReuseError,
+    TargetLemmas,
+    find_reusable,
     inline,
     load_reusable,
     reuse_counts,
@@ -30,11 +32,13 @@ from mathlab.knowledge_reuse import (
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
 from mathlab.testing.events import Log, step_proposed, step_rejected, step_verified
 from mathlab.testing.knowledge import FakeSource
+from test_knowledge_ingest import stored_manifest
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
 NOW = datetime(2026, 12, 9, tzinfo=UTC)
 NAT = "\N{DOUBLE-STRUCK CAPITAL N}"
+ALL = "\N{FOR ALL}"
 
 
 def lemma(statement: str, proof: str = "by omega") -> ReusableLemma:
@@ -183,3 +187,44 @@ def test_with_lemmas_inlines_and_cites_only_named_lemmas() -> None:
     # A longer name, a qualified name or no ``by`` is no use of ``aux``.
     for proof in ("by exact aux2 n", "by exact Nat.aux n", "fun n => aux n"):
         assert with_lemmas(proof, [aux]) == (proof, ())
+
+
+TARGET = f"theorem t (a b : {NAT}) : a + b = b + a"
+
+
+def copy_in_graph(src: FakeSource, store: FileSystemArtifactStore, name: str, run_id: UUID) -> UUID:
+    """A verified entry with its own archive for the same helper lemma."""
+    return src.add(
+        name,
+        f"{ALL} a : {NAT}, a + 0 = a",
+        source_id=run_id,
+        proof_artifact_id=stored_manifest(store, f"theorem aux (a : {NAT}) : a + 0 = a"),
+    )
+
+
+def test_copies_of_a_lemma_are_offered_once(tmp_path: Path) -> None:
+    src, store = FakeSource(), FileSystemArtifactStore(tmp_path)
+    runs = {name: uuid4() for name in ("a_copy", "b_copy")}
+    copies = {name: copy_in_graph(src, store, name, run) for name, run in runs.items()}
+    (found,) = find_reusable(src, store, TARGET)
+    assert found.object_id == copies["a_copy"]
+    proof, cited = with_lemmas("by exact aux a", [found])
+    assert proof.count("have aux :=") == 1 and cited == (source_ref(found),)
+
+
+def test_broken_or_excluded_copy_does_not_hide_another(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    src, store = FakeSource(), FileSystemArtifactStore(tmp_path)
+    own_problem, run_on_it, other_run = uuid4(), uuid4(), uuid4()
+    excluded = copy_in_graph(src, store, "a_copy", run_on_it)
+    allowed = copy_in_graph(src, store, "b_copy", other_run)
+    problems = {run_on_it: own_problem, other_run: uuid4()}
+    target = TargetLemmas(src, store, frozenset({own_problem}), frozenset(), problems.get)
+    assert [found.object_id for found in target.find(TARGET)] == [allowed]
+    assert [found.object_id for found in find_reusable(src, store, TARGET)] == [excluded]
+
+    broken = src.objs[excluded].model_copy(update={"proof_artifact_id": "sha256:" + "0" * 64})
+    src.objs[excluded] = broken
+    assert [found.object_id for found in find_reusable(src, store, TARGET)] == [allowed]
+    assert f"knowledge object {excluded} not reusable" in caplog.text

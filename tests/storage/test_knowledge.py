@@ -490,6 +490,9 @@ def test_search_with_validity_returns_only_that_domain(store: PostgresKnowledgeS
     assert store.search(pattern=f"{c} ?n", validity=domain) == [positive]
     assert positive in store.search(validity=domain)
     assert everywhere not in store.search(validity=domain)
+    assert store.validity(but_two.object_id) == narrower
+    assert store.validity(everywhere.object_id) == ValidityScope()
+    assert store.validity(uuid4()) == ValidityScope()
 
     store.add_statement(positive.object_id, text, reordered)  # the same domain: a no-op
     with pytest.raises(KnowledgeStatementConflictError):

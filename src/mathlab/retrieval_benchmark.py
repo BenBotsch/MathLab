@@ -57,11 +57,13 @@ from mathlab.retrieval import (
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.storage.embeddings import PostgresEmbeddingStore
 from mathlab.storage.knowledge import (
+    UNRESTRICTED,
     KnowledgeEdge,
     KnowledgeObject,
     ObjectClass,
     PostgresKnowledgeStore,
     Relation,
+    ValidityScope,
     index_statement,
 )
 from mathlab.storage.migrations import migrate
@@ -263,6 +265,9 @@ class CorpusSource:
 
     def statement(self, object_id: UUID) -> str | None:
         return self._statements.get(object_id)
+
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return UNRESTRICTED  # the corpus states every domain in the statement itself
 
 
 def _object(theorem: Theorem) -> KnowledgeObject:

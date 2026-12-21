@@ -53,7 +53,12 @@ class KnowledgeInput(BaseModel):
     """Context of the planned work; without it the answer carries no warnings."""
 
 
-def entry(obj: KnowledgeObject, found_by: tuple[str, ...], reason: str = "") -> RetrievedKnowledge:
+def entry(
+    obj: KnowledgeObject,
+    found_by: tuple[str, ...],
+    reason: str = "",
+    duplicates: tuple[UUID, ...] = (),
+) -> RetrievedKnowledge:
     """``obj`` with its trust level and origin."""
     return RetrievedKnowledge(
         object_id=obj.object_id,
@@ -66,6 +71,7 @@ def entry(obj: KnowledgeObject, found_by: tuple[str, ...], reason: str = "") -> 
         found_by=found_by,
         usable=not reason,
         reason=reason,
+        duplicates=duplicates,
     )
 
 
@@ -101,10 +107,10 @@ class KnowledgeAgent:
             ProofState(goal=data.goal, hypotheses=data.hypotheses, plan=data.plan)
         )
         premises = [self._entry(c) for c in result.usable + result.rejected]
-        seen = {p.object_id for p in premises}
+        seen = {oid for p in premises for oid in (p.object_id, *p.duplicates)}
         related: list[RetrievedKnowledge] = []
-        for cand in result.usable:
-            for edge in self._source.edges_from(cand.object_id):
+        for premise in (oid for c in result.usable for oid in (c.object_id, *c.duplicates)):
+            for edge in self._source.edges_from(premise):
                 if edge.relation not in RELATED or edge.to_object_id in seen:
                     continue
                 target = self._source.get(edge.to_object_id)
@@ -129,7 +135,7 @@ class KnowledgeAgent:
     def _entry(self, cand: Candidate) -> RetrievedKnowledge:
         obj = self._source.get(cand.object_id)
         assert obj is not None  # the pipeline only returns objects of the source
-        return entry(obj, tuple(s.value for s in cand.stages), cand.reason)
+        return entry(obj, tuple(s.value for s in cand.stages), cand.reason, cand.duplicates)
 
     async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
         data = KnowledgeInput.model_validate(task.input)

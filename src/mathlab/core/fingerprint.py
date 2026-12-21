@@ -306,20 +306,31 @@ def normalize(term: Term) -> tuple[Term, frozenset[str]]:
     return _normalize(term, [], rules), frozenset(rules)
 
 
-def _normalize(term: Term, scope: list[tuple[str, Term]], rules: set[str]) -> Term:
+def alpha_normalize(term: Term) -> Term:
+    """``term`` with de Bruijn indices for bound variables and every operand where it was.
+
+    Equal trees differ at most in the names of bound variables. Unlike ``normalize``, this keeps
+    ``a + b`` and ``b + a`` apart.
+    """
+    return _normalize(term, [], set(), reorder=False)
+
+
+def _normalize(
+    term: Term, scope: list[tuple[str, Term]], rules: set[str], *, reorder: bool = True
+) -> Term:
     if term.kind is TermKind.VAR:
         for index, (name, _) in enumerate(reversed(scope)):
             if name == term.name:
                 return Term(kind=TermKind.VAR, name=str(index))
         return Term(kind=TermKind.CONST, name=term.name)
     if term.kind is TermKind.BIND:
-        type_ = _normalize(term.args[0], scope, rules)
+        type_ = _normalize(term.args[0], scope, rules, reorder=reorder)
         # Over a set the bound variable has the element type, which is not evident.
         bound = HOLE if term.name.endswith(_MEMBER) else type_
-        body = _normalize(term.args[1], [*scope, (term.binder, bound)], rules)
+        body = _normalize(term.args[1], [*scope, (term.binder, bound)], rules, reorder=reorder)
         return Term(kind=TermKind.BIND, name=term.name, args=(type_, body))
-    args = tuple(_normalize(a, scope, rules) for a in term.args)
-    if term.kind is TermKind.OP:
+    args = tuple(_normalize(a, scope, rules, reorder=reorder) for a in term.args)
+    if reorder and term.kind is TermKind.OP:
         rule = ac_rule(term.name, args, scope)
         if rule is not None:
             flat: list[Term] = []
@@ -473,6 +484,7 @@ __all__ = [
     "Term",
     "TermKind",
     "ac_rule",
+    "alpha_normalize",
     "equivalence",
     "fingerprint",
     "normalize",

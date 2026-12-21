@@ -115,6 +115,9 @@ class KnowledgeView:
     def statement(self, object_id: UUID) -> str | None:
         return self.memory.statements.get(object_id)
 
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return self.memory.domains.get(object_id, UNRESTRICTED)
+
 
 def artifact() -> str:
     return "sha256:" + uuid4().hex * 2

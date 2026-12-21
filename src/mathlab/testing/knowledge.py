@@ -6,7 +6,14 @@ from uuid import UUID, uuid4
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass, Relation
+from mathlab.storage.knowledge import (
+    UNRESTRICTED,
+    KnowledgeEdge,
+    KnowledgeObject,
+    ObjectClass,
+    Relation,
+    ValidityScope,
+)
 
 NOW = datetime(2026, 12, 9, tzinfo=UTC)
 PROVENANCE = Provenance(
@@ -50,6 +57,7 @@ class FakeSource:
     def __init__(self) -> None:
         self.objs: dict[UUID, KnowledgeObject] = {}
         self.stmts: dict[UUID, str] = {}
+        self.domains: dict[UUID, ValidityScope] = {}
         self.edge_list: list[KnowledgeEdge] = []
 
     def add(self, name: str, statement: str | None, **kw: object) -> UUID:
@@ -87,3 +95,6 @@ class FakeSource:
 
     def statement(self, object_id: UUID) -> str | None:
         return self.stmts.get(object_id)
+
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return self.domains.get(object_id, UNRESTRICTED)

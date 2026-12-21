@@ -72,6 +72,20 @@ def test_hits_carry_trust_level_and_origin(src: FakeSource) -> None:
     assert "SEMANTIC" not in found.stages
 
 
+def test_copies_share_one_premise_and_keep_their_links(src: FakeSource) -> None:
+    holder = src.add("a_comm", f"{ALL} x y : {NAT}, x + y = y + x")
+    copy = src.add("b_comm", f"{ALL} m n : {NAT}, m + n = n + m")
+    method = src.add("induction", None, object_class=ObjectClass.PROOF_METHOD)
+    src.link(Relation.USES_PROOF_METHOD, copy, method)
+    src.link(Relation.DEPENDS_ON, holder, copy)
+    found = KnowledgeAgent(src).lookup(KnowledgeInput(goal=GOAL))
+    assert [(p.object_id, p.duplicates) for p in found.premises if p.object_id != method] == [
+        (holder, (copy,))
+    ]
+    assert [r.object_id for r in found.related if r.object_id == copy] == []
+    assert method in {p.object_id for p in (*found.premises, *found.related)}
+
+
 def test_semantic_hits_are_marked_as_such(src: FakeSource) -> None:
     near = src.add("near", None)
 

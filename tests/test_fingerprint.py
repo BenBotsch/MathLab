@@ -9,6 +9,7 @@ from mathlab.core.fingerprint import (
     EquivalenceStatus,
     Term,
     TermKind,
+    alpha_normalize,
     equivalence,
     fingerprint,
     normalize,
@@ -126,3 +127,16 @@ def test_every_golden_statement_has_a_fingerprint() -> None:
 def test_unsupported_syntax_is_rejected(bad: str) -> None:
     with pytest.raises(ValueError):
         parse_term(bad)
+
+
+def test_alpha_normalize_ignores_binder_names_and_nothing_else() -> None:
+    def key(text: str) -> str:
+        return alpha_normalize(parse_term(text)).key()
+
+    nat = "\N{DOUBLE-STRUCK CAPITAL N}"
+    assert key(f"∀ a b : {nat}, a + b = b + a") == key(f"∀ (x : {nat}) (y : {nat}), x + y = y + x")
+    swapped = f"∀ a b : {nat}, b + a = a + b"
+    assert key(f"∀ a b : {nat}, a + b = b + a") != key(swapped)
+    assert fingerprint(parse_term(swapped)).structure == (
+        fingerprint(parse_term(f"∀ a b : {nat}, a + b = b + a")).structure
+    )

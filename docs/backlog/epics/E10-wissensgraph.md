@@ -49,7 +49,8 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
 | F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
 | F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `todo` | P2 | M3 |
-| F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `todo` | P2 | M3 |
+| F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
+| F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `todo` | P2 | M3 |
 
 ## Features
 
@@ -412,12 +413,24 @@ Die Aufnahme (`knowledge_ingest.py`) schreibt nur `lemma.verified`. Den Hauptsat
 
 ### F-10.30 Gleiche Aussagen nur einmal als Prämisse anbieten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-10.06, F-10.28
 - Quelle: ARCH §11.3. Befund aus F-10.28 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/retrieval.py`: Nutzbare Einträge mit gleicher Aussage und gleichem Geltungsbereich belegen zusammen einen der `k` Plätze. Ihn hält der bestplatzierte Eintrag (Score, Name, ID), die übrigen stehen unter `Candidate.duplicates` und im Event `knowledge.retrieved` unter `duplicates` (additiv, Version bleibt 1). Gleich heißt: gleich bis auf die Namen gebundener Variablen (`alpha_normalize` in `core/fingerprint.py`). Der Strukturfingerabdruck taugt dafür nicht, weil er Operanden von `+` und `*` umordnet: Im Benchmarkkorpus fielen damit auch verschiedene Sätze wie `Int.add_assoc` und `Int.add_left_comm` zusammen (190 Gruppen mit 396 von 3688 Theoremen, gegenüber 97 Gruppen mit 198 bei reiner Alpha-Äquivalenz). `find_reusable` (`knowledge_reuse.py`) probiert den Vertreter und dann seine Kopien, damit ein defektes Archiv oder der Blind-Filter (ADR-0013) keine zulässige Kopie verdeckt. Der `Knowledge Agent` folgt auch den `related`-Kanten der Kopien. Kein Eintrag wird gelöscht oder geändert. Tests: `tests/test_retrieval.py` (ein Platz, Reihenfolge der Speicherung ohne Einfluss, anderer Geltungsbereich oder andere Operandenreihenfolge bleibt eigener Platz, verworfene Kopie, Recall), `tests/test_knowledge_agent.py`, `tests/test_knowledge_reuse.py` (Kopien einmal angeboten, defekte oder ausgeschlossene Kopie), `tests/test_fingerprint.py`, `tests/storage/test_knowledge.py`. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 3026 bestanden, 107 übersprungen. Zusätzlich mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` die Tests zu API-Läufen, Taktikgenerator, Wiederverwendung und Aufnahme: 106 bestanden, 5 übersprungen. Die Retrieval-Messung ohne semantische Stufe ergab auf dem Testteil Recall@5/10/20 = 33,1/42,2/49,7 statt 33,1/41,6/49,0, auf dem Entwicklungsteil Recall@10 35,4 statt 34,2. Der datierte Bericht `docs/reference/retrieval-benchmark.md` bleibt unverändert. Grenzen: Die semantische Stufe wurde nicht neu gemessen. Aussagen, die sich nur in der Operandenreihenfolge unterscheiden, behalten eigene Plätze. Angeboten wird nur der Name des Vertreters. Lemmata mit gleichem Namen und verschiedener Aussage behandelt erst F-10.31.
 
 Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval (`retrieval.py`) fasst gleiche Aussagen nicht zusammen, deshalb können Kopien mehrere der `k` Plätze belegen. Tragen sie denselben Namen, baut `with_lemmas` auch jede Kopie als eigenes `have` in den Beweis ein.
 
-- [ ] Stehen mehrere Einträge mit derselben Aussage und demselben Geltungsbereich im Graphen, belegt die Aussage genau einen Platz der Prämissenliste (Test).
-- [ ] Alle Einträge samt Nachweisen bleiben erhalten, und der angebotene Eintrag ist deterministisch gewählt (Test).
+- [x] Stehen mehrere Einträge mit derselben Aussage und demselben Geltungsbereich im Graphen, belegt die Aussage genau einen Platz der Prämissenliste (Test).
+- [x] Alle Einträge samt Nachweisen bleiben erhalten, und der angebotene Eintrag ist deterministisch gewählt (Test).
+
+### F-10.31 Gleichnamige Lemmata beim Einbauen nicht verdecken
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-10.09, F-10.30
+- Quelle: ARCH §11.3. Befund aus F-10.30 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+`with_lemmas` (`knowledge_reuse.py`) baut jedes angebotene Lemma ein, dessen Name im Beweis vorkommt. Tragen zwei Lemmata denselben Namen bei verschiedener Aussage oder verschiedenem Geltungsbereich, entstehen zwei `have` mit diesem Namen. Das zweite verdeckt das erste, trotzdem nennt die Herkunft beide, obwohl nur eines verwendet wird.
+
+- [ ] Nennt ein Beweis einen Namen, den mehrere angebotene Lemmata tragen, verdeckt keine eingebaute Definition eine andere (Test).
+- [ ] Die Herkunft nennt nur Lemmata, die der Beweis verwenden kann (Test).
