@@ -75,6 +75,7 @@ from mathlab.knowledge.method_experience import MethodStats, rebuild_experience
 from mathlab.knowledge.premise_index import PremiseSource
 from mathlab.knowledge.retrieval import KnowledgeSource, ProofState, SemanticSearch
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
+from mathlab.ops.user_quota import QUOTA_STREAM_ID
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.problems.golden import load_golden
 from mathlab.problems.problem_classifier import latest_domain
@@ -90,7 +91,6 @@ from mathlab.storage.artifacts import (
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
 from mathlab.storage.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
 from mathlab.storage.snapshots import ReplayedState, SnapshotStore, replay
-from mathlab.user_quota import QUOTA_STREAM_ID
 
 LATEST = 2**63 - 1
 """``until`` that covers every stored sequence (``bigint``)."""

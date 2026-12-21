@@ -103,9 +103,11 @@ from mathlab.knowledge.premise_index import (
     export_premises,
     pinned_version,
 )
-from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.local_models import DEFAULT_OLLAMA_URL
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
+from mathlab.ops.span_archive import SpanArchive
+from mathlab.ops.user_quota import UserQuota
 from mathlab.post_run import post_process_on_end
 from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
@@ -113,7 +115,6 @@ from mathlab.proof_report import ReportWriter, create_report, runs_to_report
 from mathlab.proofs.proof_steps import run_extraction
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
-from mathlab.span_archive import SpanArchive
 from mathlab.storage.artifacts import (
     ArtifactError,
     ArtifactStore,
@@ -126,7 +127,6 @@ from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
-from mathlab.user_quota import UserQuota
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000

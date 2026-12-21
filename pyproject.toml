@@ -254,6 +254,20 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "ops imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.ops"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.ops.** -> mathlab.access",
+    "mathlab.ops.** -> mathlab.bus",
+    "mathlab.ops.** -> mathlab.core.**",
+    "mathlab.ops.** -> mathlab.model_adapter",
+    "mathlab.ops.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]

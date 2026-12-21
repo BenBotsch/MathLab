@@ -12,8 +12,8 @@ import pytest
 
 from mathlab.core.contracts import RequestContext
 from mathlab.core.privacy import PrivacyClassification
-from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.model_adapter import FakeModelAdapter, InferenceConfig, ModelRequest
+from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.server import ServerConfig
 
 CONNECTION = {
@@ -121,7 +121,7 @@ def test_exportable_prompts_are_sent_with_secrets_masked() -> None:
 
 
 def test_an_export_failure_does_not_fail_the_model_call(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.WARNING, logger="mathlab.langfuse"):
+    with caplog.at_level(logging.WARNING, logger="mathlab.ops.langfuse"):
         text, _ = run("PUBLIC", Recorder(fail=True))
     assert text == "by simp"
     assert "langfuse export failed: OSError" in caplog.text

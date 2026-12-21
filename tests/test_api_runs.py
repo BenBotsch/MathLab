@@ -35,6 +35,7 @@ from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, theorem_name
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.knowledge.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
+from mathlab.ops.user_quota import UserQuota
 from mathlab.orchestrator import Orchestrator
 from mathlab.post_run import post_process_on_end
 from mathlab.problems.golden import load_golden
@@ -49,7 +50,6 @@ from mathlab.storage.knowledge import (
 )
 from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore
-from mathlab.user_quota import UserQuota
 from test_api_control import MemoryStore
 from test_golden_suite import BUDGET, SorryRejecting, suite
 from test_tactic_generator import NOW

@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.read import Backend
 from mathlab.core.event import EventEnvelope
-from mathlab.span_archive import ArchivedSpan, SpanArchive
+from mathlab.ops.span_archive import ArchivedSpan, SpanArchive
 
 router = APIRouter(tags=["traces"])
 

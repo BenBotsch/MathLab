@@ -28,6 +28,7 @@ from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.engines.verification_cache import VerificationCache, dependencies_from_manifest
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.ops.user_quota import UserQuota
 from mathlab.problems.golden import GoldenTask
 from mathlab.proof_report import CREATED, ProofReport
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
@@ -36,7 +37,6 @@ from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.profiles import PostgresProfileStore
-from mathlab.user_quota import UserQuota
 from test_api_runs import ODD_SUM, REPLIES
 from test_golden_suite import SorryRejecting
 from test_problem_runs import APPROVAL, LEAN

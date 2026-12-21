@@ -12,7 +12,7 @@ from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.read import list_runs
 from mathlab.core.event_types import RunCreated
-from mathlab.user_quota import QUOTA_STREAM_ID, UserQuota, check_user_quota
+from mathlab.ops.user_quota import QUOTA_STREAM_ID, UserQuota, check_user_quota
 from test_api_runs import ODD_SUM, StoreWithRunIds, system
 
 RESEARCHER = Principal(name="r1", role=HumanRole.RESEARCHER)

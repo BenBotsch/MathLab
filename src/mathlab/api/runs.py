@@ -145,6 +145,7 @@ from mathlab.knowledge.knowledge_reuse import TargetLemmas, blind_reuse
 from mathlab.knowledge.premise_index import PremiseSource
 from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.model_adapter import ModelAdapter
+from mathlab.ops.user_quota import UserQuota, check_user_quota, record_rejection
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.problems.golden import GoldenList, GoldenTask, load_golden
 from mathlab.problems.problem_classifier import CLASSIFIED, RuleClassifier, classified
@@ -194,7 +195,6 @@ from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.profiles import ProfileStore, ProfileVersion
 from mathlab.untrusted import one_line
-from mathlab.user_quota import UserQuota, check_user_quota, record_rejection
 
 PROPOSAL_AGENT = "claude-code"
 """Provenance of proposals over the API: an outside agent without special rights."""
