@@ -3,8 +3,8 @@
 // Every function reads only what `GET /knowledge-graph` returns and adds no status: an edge
 // counts as verified under the rule of `isVerifiedEdge`, and a relation that is not verified and
 // not a similarity is shown as a hypothesis (UI §6.2). Possible premises come from their own
-// endpoint (`components/PossiblePremises.tsx`, F-21.15). Reuse across problems is not covered,
-// because no response carries data for it.
+// endpoint (`components/PossiblePremises.tsx`, F-21.15), and so does reuse across problems
+// (`components/ObjectReuse.tsx`, F-21.16).
 
 import type {
   KnowledgeEdge,

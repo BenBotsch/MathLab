@@ -26,18 +26,24 @@ is dropped, because its equivalence cannot be ruled out; a target it cannot read
 ``reuse_counts`` counts a reuse only when the step that names the lemma was verified by the
 checker (``proof.step.verified``). A proposal, an accepted step or a rejected step counts
 nothing (UI §12.2: only real reuse).
+
+``reusing_problems`` answers which other problems reuse an object by that definition (UI §6.3;
+F-21.16). Runs belong to one problem if they share the ``problem_id`` or the ``statement_hash``:
+a golden task gets a new ``problem_id`` at every start (F-10.23). The problem of the run that
+verified the object is not another problem and is left out.
 """
 
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import ProblemCreated, RunCreated, validate_payload
 from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
@@ -270,3 +276,85 @@ def reuse_counts(events: Iterable[EventEnvelope]) -> Counter[UUID]:
         elif event.type == "proof.step.verified":
             verified.add(str(payload["step_id"]))
     return Counter(oid for step, ids in cited.items() if step in verified for oid in ids)
+
+
+class ReusingProblem(BaseModel):
+    """A problem with a verified step that cites the object."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    problem_id: UUID
+    """Of the earliest reusing run."""
+    title: str
+    run_ids: tuple[UUID, ...] = Field(min_length=1)
+    """Runs with such a step, earliest first."""
+
+
+@dataclass(frozen=True)
+class _ProblemRun:
+    run_id: UUID
+    problem_id: UUID
+    title: str
+    keys: frozenset[tuple[str, str]]
+    """What identifies the problem of the run: its ID and, if recorded, its statement hash."""
+
+
+def _problem_of(run_id: UUID, events: Sequence[EventEnvelope]) -> _ProblemRun | None:
+    first: dict[str, EventEnvelope] = {}
+    for event in events:
+        if event.type in ("run.created", "problem.created"):
+            first.setdefault(event.type, event)
+    created = validate_payload(first["run.created"]) if "run.created" in first else None
+    problem = validate_payload(first["problem.created"]) if "problem.created" in first else None
+    statement = None
+    if isinstance(created, RunCreated):
+        problem_id, title, statement = created.problem_id, created.title, created.statement_hash
+    elif isinstance(problem, ProblemCreated):
+        problem_id, title = problem.problem_id, problem.title
+    elif events and events[0].problem_id is not None:
+        problem_id, title = events[0].problem_id, str(events[0].problem_id)
+    else:
+        return None
+    keys = {("problem", str(problem_id))}
+    if statement is not None:
+        keys.add(("statement", statement))
+    return _ProblemRun(run_id, problem_id, title, frozenset(keys))
+
+
+def reusing_problems(
+    object_id: UUID, origin: UUID, runs: Mapping[UUID, Sequence[EventEnvelope]]
+) -> tuple[ReusingProblem, ...]:
+    """Other problems with a verified step that cites ``object_id``, earliest reuse first.
+
+    Args:
+        object_id: The knowledge object.
+        origin: The run that verified it; its problem is left out.
+        runs: Every run with its full event log.
+    """
+    ordered = sorted(
+        (i for i in runs.items() if i[1]), key=lambda i: (i[1][0].timestamp, str(i[0]))
+    )
+    folded = [r for r in (_problem_of(run_id, events) for run_id, events in ordered) if r]
+    # One problem is a set of keys that runs connect, so merge every overlapping set.
+    problems: list[set[tuple[str, str]]] = []
+    for run in folded:
+        overlapping = [keys for keys in problems if keys & run.keys]
+        problems = [keys for keys in problems if not keys & run.keys]
+        problems.append(set(run.keys).union(*overlapping))
+    found = []
+    for keys in problems:
+        members = [r for r in folded if r.keys <= keys]
+        if any(r.run_id == origin for r in members):
+            continue
+        reusing = [r for r in members if reuse_counts(runs[r.run_id])[object_id]]
+        if reusing:
+            found.append(reusing)
+    found.sort(key=lambda reusing: folded.index(reusing[0]))
+    return tuple(
+        ReusingProblem(
+            problem_id=reusing[0].problem_id,
+            title=reusing[0].title,
+            run_ids=tuple(r.run_id for r in reusing),
+        )
+        for reusing in found
+    )

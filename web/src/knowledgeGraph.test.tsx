@@ -141,26 +141,28 @@ const backendWith =
       ? graph
       : url.endsWith("/premises")
         ? { object_id: "P", availability: "NOT_CONFIGURED", premises: [] }
-        : url.endsWith("/runs")
-          ? { runs: [{ run_id: "a1", status: "FAILED", last_sequence: 2 }] }
-          : url.includes("/events")
-            ? url.includes("after=0")
-              ? events
-              : []
-            : url.endsWith("/proof-graph")
-              ? { run_id: "a1", sequence: 2, graph: { nodes: {}, steps: {} } }
-              : url.includes("/stream")
-                ? null
-                : {
-                    run_id: "a1",
-                    status: "FAILED",
-                    last_sequence: 2,
-                    state_version: 0,
-                    metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
-                    run_metrics: metrics,
-                    created: null,
-                    remaining: null,
-                  };
+        : url.endsWith("/reuse")
+          ? { object_id: "P", problems: [] }
+          : url.endsWith("/runs")
+            ? { runs: [{ run_id: "a1", status: "FAILED", last_sequence: 2 }] }
+            : url.includes("/events")
+              ? url.includes("after=0")
+                ? events
+                : []
+              : url.endsWith("/proof-graph")
+                ? { run_id: "a1", sequence: 2, graph: { nodes: {}, steps: {} } }
+                : url.includes("/stream")
+                  ? null
+                  : {
+                      run_id: "a1",
+                      status: "FAILED",
+                      last_sequence: 2,
+                      state_version: 0,
+                      metrics: { model_calls_used: 0, runtime_seconds_used: 0 },
+                      run_metrics: metrics,
+                      created: null,
+                      remaining: null,
+                    };
     return body === null
       ? new Response(null, { status: 503 })
       : new Response(JSON.stringify(body));

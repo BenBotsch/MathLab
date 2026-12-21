@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge-graph/{object_id}/reuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Object Reuse */
+        get: operations["get_object_reuse_api_v1_knowledge_graph__object_id__reuse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overview": {
         parameters: {
             query?: never;
@@ -1575,6 +1592,22 @@ export interface components {
          */
         ObjectClass: "Problem" | "FormalStatement" | "Definition" | "Theorem" | "Lemma" | "Equation" | "Expression" | "Proof" | "ProofMethod" | "Concept" | "Counterexample" | "Experiment" | "Model" | "Publication" | "AgentRun";
         /**
+         * ObjectReuse
+         * @description Real reuse of an object: only steps the checker verified count.
+         */
+        ObjectReuse: {
+            /**
+             * Object Id
+             * Format: uuid
+             */
+            object_id: string;
+            /**
+             * Problems
+             * @description Problems other than the object's origin, earliest reuse first.
+             */
+            problems: components["schemas"]["ReusingProblem"][];
+        };
+        /**
          * OperatingMode
          * @description The five operating modes of a run (ARCH §3.3).
          * @enum {string}
@@ -2162,6 +2195,21 @@ export interface components {
             runs: {
                 [key: string]: components["schemas"]["RunView"];
             };
+        };
+        /**
+         * ReusingProblem
+         * @description A problem with a verified step that cites the object.
+         */
+        ReusingProblem: {
+            /**
+             * Problem Id
+             * Format: uuid
+             */
+            problem_id: string;
+            /** Run Ids */
+            run_ids: string[];
+            /** Title */
+            title: string;
         };
         /** ReviewedStatement */
         ReviewedStatement: {
@@ -3212,6 +3260,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PossiblePremises"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_object_reuse_api_v1_knowledge_graph__object_id__reuse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectReuse"];
                 };
             };
             /** @description Client error */

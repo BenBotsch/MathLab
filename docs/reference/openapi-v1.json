@@ -2424,6 +2424,31 @@
         "title": "ObjectClass",
         "type": "string"
       },
+      "ObjectReuse": {
+        "additionalProperties": false,
+        "description": "Real reuse of an object: only steps the checker verified count.",
+        "properties": {
+          "object_id": {
+            "format": "uuid",
+            "title": "Object Id",
+            "type": "string"
+          },
+          "problems": {
+            "description": "Problems other than the object's origin, earliest reuse first.",
+            "items": {
+              "$ref": "#/components/schemas/ReusingProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "object_id",
+          "problems"
+        ],
+        "title": "ObjectReuse",
+        "type": "object"
+      },
       "OperatingMode": {
         "description": "The five operating modes of a run (ARCH §3.3).",
         "enum": [
@@ -3867,6 +3892,37 @@
           "metrics"
         ],
         "title": "ResearchState",
+        "type": "object"
+      },
+      "ReusingProblem": {
+        "additionalProperties": false,
+        "description": "A problem with a verified step that cites the object.",
+        "properties": {
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Run Ids",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "run_ids"
+        ],
+        "title": "ReusingProblem",
         "type": "object"
       },
       "ReviewedStatement": {
@@ -6288,6 +6344,59 @@
           }
         },
         "summary": "Get Possible Premises",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/knowledge-graph/{object_id}/reuse": {
+      "get": {
+        "operationId": "get_object_reuse_api_v1_knowledge_graph__object_id__reuse_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Object Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectReuse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Object Reuse",
         "tags": [
           "read"
         ]

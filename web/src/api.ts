@@ -36,6 +36,7 @@ export type TrustLevel = Schemas["TrustLevel"];
 export type KnowledgeEdge = Schemas["KnowledgeEdge"];
 export type KnowledgeGraphResponse = Schemas["KnowledgeGraph"];
 export type PossiblePremisesResponse = Schemas["PossiblePremises"];
+export type ObjectReuseResponse = Schemas["ObjectReuse"];
 export type ProblemStatus = Schemas["ProblemStatus"];
 export type Insight = Schemas["Insight"];
 export type OverviewCost = Schemas["OverviewCost"];
@@ -322,6 +323,17 @@ export function getPossiblePremises(
     fetchFn,
     "GET",
     `/knowledge-graph/${encodeURIComponent(objectId)}/premises`,
+  );
+}
+
+export function getObjectReuse(
+  objectId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<ObjectReuseResponse> {
+  return call(
+    fetchFn,
+    "GET",
+    `/knowledge-graph/${encodeURIComponent(objectId)}/reuse`,
   );
 }
 

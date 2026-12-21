@@ -35,7 +35,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.13 | Live-Visualisierung laufender Analysen | `done` | P1 | M3 |
 | F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `done` | P1 | M3 |
 | F-21.15 | Mögliche Premises im Wissensgraphen | `done` | P1 | M3 |
-| F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `ready` | P1 | M3 |
+| F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `done` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `ready` | P1 | M3 |
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `ready` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
@@ -217,14 +217,14 @@ Die Ansicht zeigt die verwendeten Theoreme eines Objekts. Mögliche Premises, al
 
 ### F-21.16 Wiederverwendung eines Lemmas über Probleme im Wissensgraphen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02, F-10.09
 - Quelle: UI §6.3; Befund aus F-21.02
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Am 2026-12-21 umgesetzt. `GET /knowledge-graph/{object_id}/reuse` nennt je Problem die Läufe mit einem Schritt, der das Objekt in `sources` nennt und `proof.step.verified` hat (`reusing_problems` in `mathlab.knowledge_reuse`, dieselbe Zähldefinition wie `reuse_counts` aus F-10.09). Läufe mit gleicher `problem_id` oder gleichem `statement_hash` gelten als ein Problem, weil ein Golden Task bei jedem Start eine neue `problem_id` bekommt (F-10.23). Das Problem des Herkunftslaufs erscheint nicht. Die Ansicht zeigt bei Lemmata und Theoremen die Sektion „Wiederverwendung in anderen Problemen“ mit Titel und Lauf-IDs; der Graphfilter wirkt nicht darauf. Belege: `tests/test_object_reuse.py` (8 Tests: verifizierte Nutzung, vorgeschlagener, akzeptierter und abgelehnter Schritt zählen nicht, Herkunftsproblem, Neustarts, 404, 503) und `web/src/knowledgeExplore.test.tsx` (Sektion, leere Liste, Fehler, Objektklassen, eindeutige React-Keys). Gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-Check, `schema_compat` (0 inkompatible Änderungen), `proof_gate`, `provenance_gate`, `security_gate`, `pytest` (2816 bestanden, 195 übersprungen, ohne PostgreSQL und Lean-Image); im Ordner `web` `format:check`, `typecheck`, `lint`, `test` (57 Dateien, 659 Tests), `build`, `check-pins`, `api:check`. Nicht geprüft: Lauf gegen eine echte Datenbank, Darstellung im Browser, Antwortzeit bei vielen Läufen (der Endpunkt liest bei jeder Anfrage alle Läufe, wie `GET /overview`). Prüfung durch Claude, kein unabhängiger Review.
 
 Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und verifiziert sind (F-10.09), aber die Antwort des Wissensgraphen ordnet Lemmata keinen Problemen zu. Die Ansicht zeigt zu einem Lemma die anderen Probleme, in deren verifizierten Beweisen es vorkommt.
 
-- [ ] Zu einem Lemma erscheinen die Probleme, die es in einem verifizierten Beweis nutzen, und eine Nutzung ohne Verifikation zählt nicht.
+- [x] Zu einem Lemma erscheinen die Probleme, die es in einem verifizierten Beweis nutzen, und eine Nutzung ohne Verifikation zählt nicht.
 
 ### F-21.17 Erfahrungsstatistik je Methode über die API und in der Methods-Seite
 

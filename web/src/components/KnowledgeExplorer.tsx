@@ -11,6 +11,7 @@ import {
   originKinds,
 } from "../knowledgeExplore";
 import { edgeLook, isVerifiedEdge } from "../knowledgeGraph";
+import { ObjectReuse } from "./ObjectReuse";
 import { PossiblePremises } from "./PossiblePremises";
 
 const label = (o: KnowledgeObject) => `${o.object_class}: ${o.name}`;
@@ -133,9 +134,10 @@ export function KnowledgeFilterBar({
  * What the graph says about the selected object (UI §6.3; F-21.02): its dependency chain down to
  * definitions, the theorems it uses, generalisations, special cases and alternative derivations,
  * and the relations that are only hypotheses. Possible premises are loaded separately and shown
- * apart from the used theorems (F-21.15). Reuse in other problems is not in the graph response
- * and is not shown. `graph` may be filtered; `complete` is the unfiltered graph, so that a used
- * theorem hidden by a filter is not offered as a possible premise.
+ * apart from the used theorems (F-21.15). For a lemma or theorem, the other problems whose
+ * verified steps use it are loaded separately too (F-21.16); the graph filter does not apply to
+ * them. `graph` may be filtered; `complete` is the unfiltered graph, so that a used theorem
+ * hidden by a filter is not offered as a possible premise.
  */
 export function KnowledgeExplorer({
   graph,
@@ -202,6 +204,14 @@ export function KnowledgeExplorer({
         )}
         fetchFn={fetchFn}
       />
+      {(object.object_class === "Lemma" ||
+        object.object_class === "Theorem") && (
+        <ObjectReuse
+          key={`reuse-${object.object_id}`}
+          objectId={object.object_id}
+          fetchFn={fetchFn}
+        />
+      )}
       <NeighbourList
         title="Verallgemeinerungen"
         items={rel.generalizations}

@@ -31,6 +31,9 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   suggestion is a text search hit, not a used theorem: it has no status, adds no edge and is not
   stored. ``availability`` says why the list is empty when the index is off or not ready, or the
   object has no statement.
+* ``GET /knowledge-graph/{object_id}/reuse`` lists the other problems with a verified step that
+  cites the object (F-21.16), by the counting rule of F-10.09 (``mathlab.knowledge_reuse``). It
+  reads every run on each request.
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
   recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).
@@ -57,6 +60,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
+from mathlab.knowledge_reuse import ReusingProblem, reusing_problems
 from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.premise_index import PremiseSource
 from mathlab.problem_classifier import latest_domain
@@ -237,6 +241,15 @@ class PossiblePremises(_Body):
     availability: PremiseAvailability
     premises: tuple[PremiseSuggestion, ...] = Field(
         default=(), description="Best first; empty unless availability is AVAILABLE."
+    )
+
+
+class ObjectReuse(_Body):
+    """Real reuse of an object: only steps the checker verified count."""
+
+    object_id: UUID
+    problems: tuple[ReusingProblem, ...] = Field(
+        description="Problems other than the object's origin, earliest reuse first."
     )
 
 
@@ -457,6 +470,19 @@ def get_possible_premises(read: Backend, object_id: UUID) -> PossiblePremises:
     )
 
 
+@router.get("/knowledge-graph/{object_id}/reuse")
+def get_object_reuse(read: Backend, object_id: UUID) -> ObjectReuse:
+    if read.knowledge is None:
+        raise ApiError(ErrorType.UNAVAILABLE, "knowledge store not configured")
+    obj = read.knowledge.get(object_id)
+    if obj is None:
+        raise ApiError(ErrorType.NOT_FOUND, f"knowledge object {object_id} not found")
+    runs = {r: read.events.read(r) for r in read.events.run_ids() if r not in NON_RUN_STREAMS}
+    return ObjectReuse(
+        object_id=object_id, problems=reusing_problems(object_id, obj.source_id, runs)
+    )
+
+
 @router.get(
     "/artifacts/{ref}",
     response_class=Response,
@@ -480,6 +506,7 @@ __all__ = [
     "EventLog",
     "KnowledgeGraph",
     "KnowledgeReader",
+    "ObjectReuse",
     "PossiblePremises",
     "PremiseAvailability",
     "PremiseSuggestion",

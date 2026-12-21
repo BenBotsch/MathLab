@@ -16,6 +16,7 @@ import {
   KnowledgeExplorer,
   KnowledgeFilterBar,
 } from "./components/KnowledgeExplorer";
+import { ObjectReuse } from "./components/ObjectReuse";
 import { PossiblePremises } from "./components/PossiblePremises";
 import {
   dependencyChain,
@@ -238,29 +239,38 @@ describe("flow", () => {
   });
 });
 
-const noPremises: typeof fetch = async () =>
-  new Response(
-    JSON.stringify({
-      object_id: "T",
-      availability: "NOT_CONFIGURED",
-      premises: [],
-    }),
-  );
+type Reusing = { problem_id: string; title: string; run_ids: string[] };
 
+/** Fake of the two endpoints the explorer loads for one object. */
 const answering =
-  (availability: string, names: string[] = []): typeof fetch =>
-  async () =>
+  (
+    availability: string,
+    names: string[] = [],
+    problems: Reusing[] = [],
+  ): typeof fetch =>
+  async (input) =>
     new Response(
-      JSON.stringify({
-        object_id: "T",
-        availability,
-        premises: names.map((name) => ({
-          name,
-          type: `type of ${name}`,
-          reference: `Mathlib@abc/Mathlib.Algebra:${name}`,
-        })),
-      }),
+      JSON.stringify(
+        String(input).endsWith("/reuse")
+          ? { object_id: "T", problems }
+          : {
+              object_id: "T",
+              availability,
+              premises: names.map((name) => ({
+                name,
+                type: `type of ${name}`,
+                reference: `Mathlib@abc/Mathlib.Algebra:${name}`,
+              })),
+            },
+      ),
     );
+
+const noPremises = answering("NOT_CONFIGURED");
+
+const failing: typeof fetch = async () =>
+  new Response(JSON.stringify({ error: "INTERNAL_ERROR", message: "boom" }), {
+    status: 500,
+  });
 
 describe("PossiblePremises", () => {
   const section = () =>
@@ -309,17 +319,73 @@ describe("PossiblePremises", () => {
   });
 
   it("reports a failed request instead of an empty list", async () => {
-    const failing: typeof fetch = async () =>
-      new Response(
-        JSON.stringify({ error: "INTERNAL_ERROR", message: "boom" }),
-        { status: 500 },
-      );
     render(<PossiblePremises objectId="T" usedNames={[]} fetchFn={failing} />);
     expect((await screen.findByRole("alert")).textContent).toContain("boom");
   });
 });
 
+describe("ObjectReuse", () => {
+  const section = () =>
+    screen.getByRole("region", {
+      name: "Wiederverwendung in anderen Problemen",
+    });
+
+  it("lists the other problems with their runs", async () => {
+    const urls: string[] = [];
+    const fetchFn: typeof fetch = async (input, init) => {
+      urls.push(String(input));
+      return answering(
+        "AVAILABLE",
+        [],
+        [
+          { problem_id: "p1", title: "g01", run_ids: ["r1", "r2"] },
+          { problem_id: "p2", title: "g02", run_ids: ["r3"] },
+        ],
+      )(input, init);
+    };
+    render(<ObjectReuse objectId="T" fetchFn={fetchFn} />);
+    expect(await screen.findByText(/g01/)).toBeTruthy();
+    expect(section().textContent).toContain("verifiziertem Beweisschritt: 2");
+    expect(section().textContent).toContain("Läufe: r1, r2");
+    expect(section().textContent).toContain("g02");
+    expect(urls).toEqual(["/api/v1/knowledge-graph/T/reuse"]);
+  });
+
+  it("says so when no verified step of another problem uses it", async () => {
+    render(<ObjectReuse objectId="T" fetchFn={noPremises} />);
+    expect(await screen.findByText(/Kein verifizierter Schritt/)).toBeTruthy();
+  });
+
+  it("reports a failed request instead of no reuse", async () => {
+    render(<ObjectReuse objectId="T" fetchFn={failing} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+  });
+});
+
 describe("KnowledgeExplorer", () => {
+  it.each([
+    ["Lemma", true],
+    ["Theorem", true],
+    ["Definition", false],
+  ] as const)("asks for reuse of a %s: %s", (object_class, shown) => {
+    const x = object("X", object_class);
+    const only = { objects: [x], edges: [], domains: {} };
+    render(
+      <KnowledgeExplorer
+        graph={only}
+        complete={only}
+        object={x}
+        onSelect={() => {}}
+        fetchFn={noPremises}
+      />,
+    );
+    expect(
+      screen.queryByRole("region", {
+        name: "Wiederverwendung in anderen Problemen",
+      }) !== null,
+    ).toBe(shown);
+  });
+
   it("shows the interactions of the selected object and follows a click", () => {
     const onSelect = vi.fn();
     render(
@@ -344,6 +410,23 @@ describe("KnowledgeExplorer", () => {
         .querySelector("button")!,
     );
     expect(onSelect).toHaveBeenCalledWith("G");
+  });
+
+  it("renders the separately loaded sections without a key clash", () => {
+    const error = vi.spyOn(console, "error");
+    const x = object("X", "Lemma");
+    const only = { objects: [x], edges: [], domains: {} };
+    render(
+      <KnowledgeExplorer
+        graph={only}
+        complete={only}
+        object={x}
+        onSelect={() => {}}
+        fetchFn={noPremises}
+      />,
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it("does not suggest a used theorem that a filter hides", async () => {
