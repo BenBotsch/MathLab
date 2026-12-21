@@ -11,7 +11,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.core.status import VerificationStatus
-from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge.knowledge_agent import KnowledgeAgent, KnowledgeInput
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, PermissionDeniedError, check_emit
 from mathlab.storage.events import EventDraft

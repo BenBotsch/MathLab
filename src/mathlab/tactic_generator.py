@@ -53,7 +53,7 @@ from mathlab.core.run import WorkflowStep
 from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.obligations import ObligationKind
-from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
+from mathlab.knowledge.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool

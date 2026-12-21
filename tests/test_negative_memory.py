@@ -4,9 +4,9 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
-from mathlab.negative_evidence import rebuild_negative_evidence
-from mathlab.negative_memory import DeadEndQuery, dead_ends
+from mathlab.knowledge.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge.negative_evidence import rebuild_negative_evidence
+from mathlab.knowledge.negative_memory import DeadEndQuery, dead_ends
 from mathlab.testing.events import Log, attempt_finished, attempt_started, sample_setup
 from mathlab.testing.knowledge import FakeSource
 

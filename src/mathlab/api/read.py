@@ -32,15 +32,16 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   stored. ``availability`` says why the list is empty when the index is off or not ready, or the
   object has no statement.
 * ``GET /knowledge-graph/{object_id}/reuse`` lists the other problems with a verified step that
-  cites the object (F-21.16), by the counting rule of F-10.09 (``mathlab.knowledge_reuse``). It
-  reads every run on each request.
+  cites the object (F-21.16), by the counting rule of F-10.09
+  (``mathlab.knowledge.knowledge_reuse``). It reads every run on each request.
 * ``GET /knowledge/search`` searches theorems and lemmas for a ``goal`` with the retrieval
-  pipeline (F-14.08; ``mathlab.knowledge_search``). Unverified hits are listed under ``rejected``
-  and carry their trust level. A goal or ``hypothesis`` outside the parsable Lean subset is a
-  ``VALIDATION_ERROR``. The semantic stage runs only if the server has an embedding model.
+  pipeline (F-14.08; ``mathlab.knowledge.knowledge_search``). Unverified hits are listed under
+  ``rejected`` and carry their trust level. A goal or ``hypothesis`` outside the parsable Lean
+  subset is a ``VALIDATION_ERROR``. The semantic stage runs only if the server has an embedding
+  model.
 * ``GET /methods/experience`` returns the experience statistics of ARCH §5.2 per proof method,
-  optionally for one ``problem_class`` (F-21.17; ``mathlab.method_experience``). It lists every
-  method of the catalogue and every strategy with an attempt, and reads every run on each
+  optionally for one ``problem_class`` (F-21.17; ``mathlab.knowledge.method_experience``). It lists
+  every method of the catalogue and every strategy with an attempt, and reads every run on each
   request.
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
@@ -68,17 +69,17 @@ from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
-from mathlab.knowledge_reuse import ReusingProblem, reusing_problems
-from mathlab.knowledge_search import KnowledgeSearchResult, search_knowledge
-from mathlab.method_experience import MethodStats, rebuild_experience
+from mathlab.knowledge.knowledge_reuse import ReusingProblem, reusing_problems
+from mathlab.knowledge.knowledge_search import KnowledgeSearchResult, search_knowledge
+from mathlab.knowledge.method_experience import MethodStats, rebuild_experience
+from mathlab.knowledge.premise_index import PremiseSource
+from mathlab.knowledge.retrieval import KnowledgeSource, ProofState, SemanticSearch
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.overview import Overview, RunInput, build_overview
-from mathlab.premise_index import PremiseSource
 from mathlab.problems.golden import load_golden
 from mathlab.problems.problem_classifier import latest_domain
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
-from mathlab.retrieval import KnowledgeSource, ProofState, SemanticSearch
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
     REF_PATTERN,

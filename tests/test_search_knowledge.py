@@ -9,9 +9,9 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.api.runs import StartRunRequest
-from mathlab.knowledge_reuse import reuse_counts
+from mathlab.knowledge.knowledge_reuse import reuse_counts
+from mathlab.knowledge.premise_index import MathlibVersion, Premise, PremiseIndex
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.premise_index import MathlibVersion, Premise, PremiseIndex
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.testing.knowledge import FakeSource, knowledge_object

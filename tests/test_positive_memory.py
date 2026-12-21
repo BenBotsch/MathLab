@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.positive_memory import rebuild_positive_memory, successful_strategies
+from mathlab.knowledge.positive_memory import rebuild_positive_memory, successful_strategies
 from mathlab.testing.events import Log, attempt_finished, attempt_started, sample_setup
 
 METHOD = "proof.induction.natural_numbers"

@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
-from mathlab.negative_evidence import FailureContext, context_of
+from mathlab.knowledge.negative_evidence import FailureContext, context_of
 from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
 

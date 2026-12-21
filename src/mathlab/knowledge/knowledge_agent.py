@@ -19,11 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.event_types import KnowledgeRetrieved, KnowledgeWarning, RetrievedKnowledge
-from mathlab.negative_evidence import NegativeEvidence
-from mathlab.negative_memory import DeadEndQuery, dead_ends, warning
-from mathlab.orchestrator import AgentContext, AgentTask
-from mathlab.permissions import AgentRole
-from mathlab.retrieval import (
+from mathlab.knowledge.negative_evidence import NegativeEvidence
+from mathlab.knowledge.negative_memory import DeadEndQuery, dead_ends, warning
+from mathlab.knowledge.retrieval import (
     Candidate,
     KnowledgeSource,
     ProofState,
@@ -32,6 +30,8 @@ from mathlab.retrieval import (
     SemanticSearch,
     data_version,
 )
+from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.permissions import AgentRole
 from mathlab.storage.knowledge import KnowledgeObject, Relation
 
 VERSION = "0.1.0"

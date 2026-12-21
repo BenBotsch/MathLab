@@ -42,11 +42,11 @@ from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import CachedChecker
-from mathlab.knowledge_reuse import TargetLemmas
+from mathlab.knowledge.knowledge_reuse import TargetLemmas
+from mathlab.knowledge.premise_index import PremiseIndex
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
-from mathlab.premise_index import PremiseIndex
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.run_fork import ForkState

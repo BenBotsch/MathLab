@@ -95,12 +95,12 @@ from mathlab.core.lean_context import join_source, split_context
 from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
 from mathlab.core.tracing import bound_span_attributes
-from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
+from mathlab.knowledge.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
+from mathlab.knowledge.premise_index import PremiseIndex, premise_hint, unknown_names
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
-from mathlab.premise_index import PremiseIndex, premise_hint, unknown_names
 from mathlab.proof_state import ActionKind
 from mathlab.proofs.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.run_fork import ForkState

@@ -13,7 +13,7 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from mathlab.retrieval import RetrievalConfig, Stage
+from mathlab.knowledge.retrieval import RetrievalConfig, Stage
 from mathlab.retrieval_benchmark import (
     CUTOFFS,
     CorpusSource,

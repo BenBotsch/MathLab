@@ -1,6 +1,6 @@
 """F-06.04: the method catalogue covers the table of ARCH §5.1 and its special methods."""
 
-from mathlab.method_experience import MethodExperience
+from mathlab.knowledge.method_experience import MethodExperience
 from mathlab.method_policy import ProblemContext, RulePolicy
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 

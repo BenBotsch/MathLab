@@ -49,7 +49,7 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.status import VerificationStatus
-from mathlab.knowledge_ingest import structure_of
+from mathlab.knowledge.knowledge_ingest import structure_of
 from mathlab.problems.leakage import (
     FINGERPRINT_PATTERN,
     DatasetSplit,

@@ -164,6 +164,22 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "knowledge imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.knowledge"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.knowledge.** -> mathlab.attempts",
+    "mathlab.knowledge.** -> mathlab.core.**",
+    "mathlab.knowledge.** -> mathlab.engines.**",
+    "mathlab.knowledge.** -> mathlab.orchestrator",
+    "mathlab.knowledge.** -> mathlab.permissions",
+    "mathlab.knowledge.** -> mathlab.problems.**",
+    "mathlab.knowledge.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]

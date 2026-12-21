@@ -20,8 +20,8 @@ from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, AxiomPolicy
 from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
-from mathlab.knowledge_ingest import ingest_run, statement_text
-from mathlab.knowledge_reuse import blind_reuse, find_reusable
+from mathlab.knowledge.knowledge_ingest import ingest_run, statement_text
+from mathlab.knowledge.knowledge_reuse import blind_reuse, find_reusable
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.post_run import post_process
 from mathlab.problems.problem_classifier import Classification, RuleClassifier, classified_payload

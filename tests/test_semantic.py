@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError
-from mathlab.retrieval import ProofState, RetrievalPipeline, Stage
+from mathlab.knowledge.retrieval import ProofState, RetrievalPipeline, Stage
 from mathlab.semantic import BATCH, OllamaEmbedder, SemanticIndex, normal_text, texts
 from mathlab.storage.embeddings import TextKind
 from mathlab.testing.knowledge import FakeSource, knowledge_object

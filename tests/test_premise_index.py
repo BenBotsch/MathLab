@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from mathlab.premise_index import (
+from mathlab.knowledge.premise_index import (
     INDEX_NAME,
     MathlibVersion,
     Premise,

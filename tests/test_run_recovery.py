@@ -16,7 +16,7 @@ from mathlab.api.runs import ProposalRequest, StartRunRequest
 from mathlab.core.event_types import AgentStatusChanged, RunCompleted, validate_payload
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
-from mathlab.knowledge_ingest import ingest_on_end
+from mathlab.knowledge.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.post_run import post_process_on_end
 from mathlab.storage.artifacts import FileSystemArtifactStore

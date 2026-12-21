@@ -96,17 +96,17 @@ from mathlab.engines.verification_cache import (
     VerificationCache,
     dependencies_from_manifest,
 )
-from mathlab.knowledge_ingest import ingest_on_end
-from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
-from mathlab.local_models import DEFAULT_OLLAMA_URL
-from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
-from mathlab.post_run import post_process_on_end
-from mathlab.premise_index import (
+from mathlab.knowledge.knowledge_ingest import ingest_on_end
+from mathlab.knowledge.premise_index import (
     PremiseSource,
     build_in_background,
     export_premises,
     pinned_version,
 )
+from mathlab.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
+from mathlab.local_models import DEFAULT_OLLAMA_URL
+from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.post_run import post_process_on_end
 from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report

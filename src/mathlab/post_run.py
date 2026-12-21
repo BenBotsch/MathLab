@@ -34,14 +34,14 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.provenance import VersionContext
-from mathlab.knowledge_ingest import (
+from mathlab.knowledge.knowledge_ingest import (
     IngestReport,
     KnowledgeSink,
     RunEvents,
     StatementSink,
     ingest_run,
 )
-from mathlab.negative_evidence import rebuild_negative_evidence
+from mathlab.knowledge.negative_evidence import rebuild_negative_evidence
 from mathlab.replay_marks import MARKED, replay_marks
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import ArtifactStore

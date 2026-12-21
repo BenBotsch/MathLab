@@ -32,7 +32,7 @@ from mathlab.core.provenance import VersionContext
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, theorem_name
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden_suite import SMOKE_DIR
-from mathlab.knowledge_ingest import ingest_on_end
+from mathlab.knowledge.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
 from mathlab.post_run import post_process_on_end

@@ -6,7 +6,7 @@ import pytest
 
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
 from mathlab.core.status import VerificationStatus
-from mathlab.retrieval import (
+from mathlab.knowledge.retrieval import (
     ProofState,
     RecallQuery,
     RetrievalConfig,

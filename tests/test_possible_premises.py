@@ -11,7 +11,7 @@ from mathlab.api import create_app
 from mathlab.api.read import SUGGESTED_PREMISES, ReadBackend
 from mathlab.core.event import EventEnvelope
 from mathlab.core.status import VerificationStatus
-from mathlab.premise_index import MathlibVersion, Premise, PremiseIndex, PremiseSource
+from mathlab.knowledge.premise_index import MathlibVersion, Premise, PremiseIndex, PremiseSource
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import (
     KnowledgeEdge,

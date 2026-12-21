@@ -17,9 +17,9 @@ from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome, LeanChecker
 from mathlab.engines.verification_archive import archive_check
-from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
-from mathlab.knowledge_ingest import statement_text
-from mathlab.knowledge_reuse import (
+from mathlab.knowledge.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge.knowledge_ingest import statement_text
+from mathlab.knowledge.knowledge_reuse import (
     ReusableLemma,
     ReuseError,
     TargetLemmas,

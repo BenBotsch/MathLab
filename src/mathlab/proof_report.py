@@ -62,7 +62,7 @@ from mathlab.engines.verification_archive import (
     archived_result,
     load_manifest,
 )
-from mathlab.knowledge_ingest import RunEvents
+from mathlab.knowledge.knowledge_ingest import RunEvents
 from mathlab.post_run import alternative
 from mathlab.proofs.proof_steps import ProofSteps, StepRunner, extract_steps, run_extraction
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics

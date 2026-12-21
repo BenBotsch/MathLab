@@ -10,7 +10,7 @@ from mathlab.api import API_PREFIX, create_app
 from mathlab.api.read import ReadBackend
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.status import VerificationStatus
-from mathlab.retrieval import SemanticSearch, Stage
+from mathlab.knowledge.retrieval import SemanticSearch, Stage
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.knowledge import ObjectClass, Relation, TrustLevel, ValidityScope
 from mathlab.storage.snapshots import InMemorySnapshotStore

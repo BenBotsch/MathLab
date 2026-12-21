@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.core.attempt_protocol import AttemptBudget
-from mathlab.negative_evidence import (
+from mathlab.knowledge.negative_evidence import (
     FailureContext,
     NegativeEvidence,
     rebuild_negative_evidence,

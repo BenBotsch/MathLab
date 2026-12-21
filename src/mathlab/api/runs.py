@@ -133,11 +133,12 @@ from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.verification_cache import CachedChecker, Dependencies, VerificationCache
 from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
-from mathlab.knowledge_reuse import TargetLemmas, blind_reuse
+from mathlab.knowledge.knowledge_reuse import TargetLemmas, blind_reuse
+from mathlab.knowledge.premise_index import PremiseSource
+from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
-from mathlab.premise_index import PremiseSource
 from mathlab.problems.golden import GoldenList, GoldenTask, load_golden
 from mathlab.problems.problem_classifier import CLASSIFIED, RuleClassifier, classified
 from mathlab.problems.problem_import import (
@@ -179,7 +180,6 @@ from mathlab.problems.target_conjecture import conjecture_from_target
 from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
-from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore

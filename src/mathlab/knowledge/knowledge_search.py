@@ -12,7 +12,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.fingerprint import parse_term
-from mathlab.retrieval import (
+from mathlab.knowledge.retrieval import (
     Candidate,
     KnowledgeSource,
     ProofState,

@@ -52,7 +52,7 @@ def knowledge_edge(relation: Relation, **overrides: object) -> KnowledgeEdge:
 
 
 class FakeSource:
-    """Implements ``mathlab.retrieval.KnowledgeSource`` over dicts."""
+    """Implements ``mathlab.knowledge.retrieval.KnowledgeSource`` over dicts."""
 
     def __init__(self) -> None:
         self.objs: dict[UUID, KnowledgeObject] = {}

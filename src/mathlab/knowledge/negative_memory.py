@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event_types import KnowledgeWarning
-from mathlab.negative_evidence import NegativeEvidence, applies
+from mathlab.knowledge.negative_evidence import NegativeEvidence, applies
 
 
 class DeadEndQuery(BaseModel):
