@@ -34,6 +34,10 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
 * ``GET /knowledge-graph/{object_id}/reuse`` lists the other problems with a verified step that
   cites the object (F-21.16), by the counting rule of F-10.09 (``mathlab.knowledge_reuse``). It
   reads every run on each request.
+* ``GET /knowledge/search`` searches theorems and lemmas for a ``goal`` with the retrieval
+  pipeline (F-14.08; ``mathlab.knowledge_search``). Unverified hits are listed under ``rejected``
+  and carry their trust level. A goal or ``hypothesis`` outside the parsable Lean subset is a
+  ``VALIDATION_ERROR``. The semantic stage runs only if the server has an embedding model.
 * ``GET /methods/experience`` returns the experience statistics of ARCH §5.2 per proof method,
   optionally for one ``problem_class`` (F-21.17; ``mathlab.method_experience``). It lists every
   method of the catalogue and every strategy with an attempt, and reads every run on each
@@ -66,6 +70,7 @@ from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, v
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.knowledge_reuse import ReusingProblem, reusing_problems
+from mathlab.knowledge_search import KnowledgeSearchResult, search_knowledge
 from mathlab.method_experience import MethodStats, rebuild_experience
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.overview import Overview, RunInput, build_overview
@@ -73,6 +78,7 @@ from mathlab.premise_index import PremiseSource
 from mathlab.problem_classifier import latest_domain
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
+from mathlab.retrieval import KnowledgeSource, ProofState, SemanticSearch
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
     REF_PATTERN,
@@ -94,6 +100,9 @@ NON_RUN_STREAMS = frozenset({PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID, QUOTA_S
 SUGGESTED_PREMISES = 8
 """Possible premises per knowledge object, as many as a search agent prompt lists (F-10.24)."""
 
+STATEMENT_LENGTH = 2000
+"""Longest goal or hypothesis of a knowledge search, in characters."""
+
 
 class EventLog(Protocol):
     """The reading side of ``PostgresEventStore``."""
@@ -103,16 +112,8 @@ class EventLog(Protocol):
     def run_ids(self) -> list[UUID]: ...
 
 
-class KnowledgeReader(Protocol):
+class KnowledgeReader(KnowledgeSource, Protocol):
     """The reading side of ``PostgresKnowledgeStore``."""
-
-    def objects(self) -> list[KnowledgeObject]: ...
-
-    def edges(self) -> list[KnowledgeEdge]: ...
-
-    def get(self, object_id: UUID) -> KnowledgeObject | None: ...
-
-    def statement(self, object_id: UUID) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -120,7 +121,7 @@ class ReadBackend:
     """Sources of the read endpoints.
 
     ``knowledge`` is optional until a store is configured, ``premises`` unless the server has a
-    Mathlib premise index.
+    Mathlib premise index, ``semantic`` unless it has an embedding model.
     """
 
     events: EventLog
@@ -128,6 +129,7 @@ class ReadBackend:
     artifacts: ArtifactStore
     knowledge: KnowledgeReader | None = None
     premises: PremiseSource | None = None
+    semantic: SemanticSearch | None = None
 
 
 class _Body(BaseModel):
@@ -471,6 +473,36 @@ def get_knowledge_graph(read: Backend) -> KnowledgeGraph:
         edges=tuple(read.knowledge.edges()),
         domains={o.object_id: d for o in objects if (d := by_run[o.source_id]) is not None},
     )
+
+
+StatementText = Annotated[str, Field(min_length=1, max_length=STATEMENT_LENGTH)]
+PremiseName = Annotated[str, Field(min_length=1, max_length=200)]
+
+
+@router.get("/knowledge/search")
+def search(
+    read: Backend,
+    goal: Annotated[
+        str,
+        Query(min_length=1, max_length=STATEMENT_LENGTH, description="Lean statement to prove."),
+    ],
+    hypothesis: Annotated[
+        list[StatementText] | None,
+        Query(max_length=20, description="Available hypotheses, as Lean statements."),
+    ] = None,
+    name: Annotated[
+        list[PremiseName] | None,
+        Query(max_length=20, description="Premise names to prefer, with or without namespace."),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=50, description="Hits per list.")] = 10,
+) -> KnowledgeSearchResult:
+    if read.knowledge is None:
+        raise ApiError(ErrorType.UNAVAILABLE, "knowledge store not configured")
+    state = ProofState(goal=goal, hypotheses=tuple(hypothesis or ()), plan=tuple(name or ()))
+    try:
+        return search_knowledge(read.knowledge, state, limit, read.semantic)
+    except ValueError as error:
+        raise ApiError(ErrorType.VALIDATION_ERROR, f"unreadable statement: {error}") from error
 
 
 @router.get("/knowledge-graph/{object_id}/premises")

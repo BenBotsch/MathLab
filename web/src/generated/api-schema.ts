@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_knowledge_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/methods/experience": {
         parameters: {
             query?: never;
@@ -1482,6 +1499,38 @@ export interface components {
             objects: components["schemas"]["KnowledgeObject"][];
         };
         /**
+         * KnowledgeHit
+         * @description One theorem or lemma the search found.
+         */
+        KnowledgeHit: {
+            /**
+             * Duplicates
+             * @description Further usable entries with the same statement and domain.
+             */
+            duplicates: string[];
+            /** @description The stored object; trust_level and quarantined mark an unverified one. */
+            entry: components["schemas"]["KnowledgeObject"];
+            /**
+             * Reason
+             * @description Why validation rejected the hit; empty for a usable one.
+             */
+            reason: string;
+            /** Score */
+            score: number;
+            /**
+             * Stages
+             * @description Retrieval stages that found the hit.
+             */
+            stages: components["schemas"]["Stage"][];
+            /**
+             * Statement
+             * @description Formal statement; null if none is stored.
+             */
+            statement: string | null;
+            /** @description Domain of the statement beyond its types. */
+            validity: components["schemas"]["ValidityScope"];
+        };
+        /**
          * KnowledgeObject
          * @description One node of the knowledge graph.
          */
@@ -1518,6 +1567,29 @@ export interface components {
             /** @description ``VERIFIED`` for a verified object, ``PLAUSIBLE`` otherwise. */
             readonly trust_level: components["schemas"]["TrustLevel"];
             verification_status: components["schemas"]["VerificationStatus"];
+        };
+        /** KnowledgeSearchResult */
+        KnowledgeSearchResult: {
+            /**
+             * Rejected
+             * @description Best first; unverified or unsuitable for the goal, see reason.
+             */
+            rejected: components["schemas"]["KnowledgeHit"][];
+            /**
+             * Rejected Total
+             * @description Number of rejected hits before the limit.
+             */
+            rejected_total: number;
+            /**
+             * Stages
+             * @description Stages that ran; without SEMANTIC if no embedding model answered.
+             */
+            stages: components["schemas"]["Stage"][];
+            /**
+             * Usable
+             * @description Best first; only verified entries.
+             */
+            usable: components["schemas"]["KnowledgeHit"][];
         };
         /** LemmaSection */
         LemmaSection: {
@@ -2766,6 +2838,11 @@ export interface components {
             kind: components["schemas"]["SourceKind"];
         };
         /**
+         * Stage
+         * @enum {string}
+         */
+        Stage: "EXACT" | "SEMANTIC" | "GRAPH" | "RERANK" | "VALIDATE";
+        /**
          * StartRunRequest
          * @description Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``.
          */
@@ -3121,6 +3198,24 @@ export interface components {
             type: string;
         };
         /**
+         * ValidityScope
+         * @description The domain a statement holds on beyond its variable types (``CanonicalContent``).
+         *
+         *     Both sets are kept sorted and without duplicates; empty means unrestricted.
+         */
+        ValidityScope: {
+            /**
+             * Exceptions
+             * @default []
+             */
+            exceptions: string[];
+            /**
+             * Scope
+             * @default []
+             */
+            scope: string[];
+        };
+        /**
          * VerificationSection
          * @description The archived check of one proof.
          */
@@ -3393,6 +3488,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectReuse"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_api_v1_knowledge_search_get: {
+        parameters: {
+            query: {
+                /** @description Lean statement to prove. */
+                goal: string;
+                /** @description Available hypotheses, as Lean statements. */
+                hypothesis?: string[] | null;
+                /** @description Premise names to prefer, with or without namespace. */
+                name?: string[] | null;
+                /** @description Hits per list. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSearchResult"];
                 };
             };
             /** @description Client error */

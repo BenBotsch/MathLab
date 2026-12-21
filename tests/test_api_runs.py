@@ -40,7 +40,12 @@ from mathlab.post_run import post_process_on_end
 from mathlab.problem_classifier import Classification, RuleClassifier
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass
+from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeObject,
+    ObjectClass,
+    ValidityScope,
+)
 from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.tactic_generator import VERIFICATION_AGENT
@@ -411,6 +416,15 @@ class MemoryKnowledge:
 
     def statement(self, object_id: UUID) -> str | None:
         return None  # the runs here index no statements
+
+    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return [e for e in self._edges.values() if e.from_object_id == object_id]
+
+    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return [e for e in self._edges.values() if e.to_object_id == object_id]
+
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return ValidityScope()
 
 
 VERSIONS = VersionContext(toolchain="leanprover/lean4:v4.36.0")

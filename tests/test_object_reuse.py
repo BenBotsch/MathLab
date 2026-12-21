@@ -14,7 +14,12 @@ from mathlab.core.status import VerificationStatus
 from mathlab.knowledge_reuse import PREFIX, ReusingProblem, reusing_problems
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass
+from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeObject,
+    ObjectClass,
+    ValidityScope,
+)
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from mathlab.testing.events import Log, step_proposed, step_rejected, step_verified
 
@@ -149,6 +154,15 @@ class Knowledge:
 
     def statement(self, object_id: UUID) -> str | None:
         return None
+
+    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return []
+
+    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return []
+
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return ValidityScope()
 
 
 class Events:

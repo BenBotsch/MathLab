@@ -112,6 +112,12 @@ class KnowledgeView:
     def get(self, object_id: UUID) -> KnowledgeObject | None:
         return self.memory.objects.get(object_id)
 
+    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return [e for e in self.edges() if e.from_object_id == object_id]
+
+    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return [e for e in self.edges() if e.to_object_id == object_id]
+
     def statement(self, object_id: UUID) -> str | None:
         return self.memory.statements.get(object_id)
 

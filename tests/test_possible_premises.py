@@ -13,7 +13,12 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.status import VerificationStatus
 from mathlab.premise_index import MathlibVersion, Premise, PremiseIndex, PremiseSource
 from mathlab.storage.artifacts import FileSystemArtifactStore
-from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject, ObjectClass
+from mathlab.storage.knowledge import (
+    KnowledgeEdge,
+    KnowledgeObject,
+    ObjectClass,
+    ValidityScope,
+)
 from mathlab.storage.snapshots import InMemorySnapshotStore
 
 VERSION = MathlibVersion(mathlib_rev="a" * 40, toolchain="leanprover/lean4:v4.36.0")
@@ -62,6 +67,15 @@ class Knowledge:
 
     def statement(self, object_id: UUID) -> str | None:
         return self._statement if object_id == LEMMA.object_id else None
+
+    def edges_from(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return []
+
+    def edges_to(self, object_id: UUID) -> list[KnowledgeEdge]:
+        return []
+
+    def validity(self, object_id: UUID) -> ValidityScope:
+        return ValidityScope()
 
 
 class NoEvents:

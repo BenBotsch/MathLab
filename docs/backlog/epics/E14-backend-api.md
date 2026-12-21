@@ -27,7 +27,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.05 | Erkennung konkurrierender Kommandos | `done` | P0 | M1 |
 | F-14.06 | Artefaktverweise statt großer Payloads | `done` | P0 | M1 |
 | F-14.07 | Verhalten bei Verbindungs- und Komponentenausfällen | `done` | P0 | M1 |
-| F-14.08 | Endpunkt für Wissenssuche | `ready` | P1 | M3 |
+| F-14.08 | Endpunkt für Wissenssuche | `done` | P1 | M3 |
 | F-14.09 | CLI-App | `done` | P0 | M1 |
 | F-14.10 | WebSockets bei nachgewiesenem Bedarf | `ready` | P2 | M6 |
 | F-14.11 | Interner Research Event Bus | `done` | P0 | M1 |
@@ -155,14 +155,14 @@ Das Backend liefert für die Fehlerfälle aus UI §18.2 die nötigen Zustände. 
 
 ### F-14.08 Endpunkt für Wissenssuche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-14.01, F-10.06
 - Quelle: UI §16.4 (`/knowledge/search`)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `GET /api/v1/knowledge/search` (`api/read.py`, `knowledge_search.py`) sucht mit der Pipeline aus F-10.06 über Theoreme und Lemmas. Parameter sind `goal`, `hypothesis`, `name` und `limit`. Die Antwort trennt `usable` von `rejected` mit Begründung, weil die Prüfung jeden unverifizierten Treffer aussortiert. Jeder Treffer trägt `trust_level` und `quarantined`. Tests in `tests/test_knowledge_search.py`, die Verdrahtung mit PostgreSQL in `tests/test_server.py`. Vertrag und Web-Typen sind neu erzeugt. Grenzen: Das Ziel muss eine Lean-Aussage der lesbaren Teilmenge sein, eine Suche nur nach dem Namen gibt es nicht. Jede Anfrage liest alle Einträge und ihre Aussagen. Am 2026-12-21 liefen `ruff`, `mypy`, `lint-imports`, die API- und Sicherheits-Gates, die Web-Prüfungen (665 Tests) und `pytest` mit PostgreSQL (3055 bestanden, 108 übersprungen, weil die Container-Images nicht gesetzt waren).
 
 Theorem- und Lemma-Suche über die Retrieval-Pipeline. Jeder Treffer enthält seine Vertrauensebene.
 
-- [ ] Nicht verifizierte Treffer sind in der Antwort als solche markiert.
+- [x] Nicht verifizierte Treffer sind in der Antwort als solche markiert.
 
 ### F-14.09 CLI-App
 

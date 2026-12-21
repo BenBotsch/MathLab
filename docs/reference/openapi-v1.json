@@ -2157,6 +2157,69 @@
         "title": "KnowledgeGraph",
         "type": "object"
       },
+      "KnowledgeHit": {
+        "additionalProperties": false,
+        "description": "One theorem or lemma the search found.",
+        "properties": {
+          "duplicates": {
+            "description": "Further usable entries with the same statement and domain.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/KnowledgeObject",
+            "description": "The stored object; trust_level and quarantined mark an unverified one."
+          },
+          "reason": {
+            "description": "Why validation rejected the hit; empty for a usable one.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "stages": {
+            "description": "Retrieval stages that found the hit.",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Formal statement; null if none is stored.",
+            "title": "Statement"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/ValidityScope",
+            "description": "Domain of the statement beyond its types."
+          }
+        },
+        "required": [
+          "entry",
+          "statement",
+          "validity",
+          "score",
+          "stages",
+          "reason",
+          "duplicates"
+        ],
+        "title": "KnowledgeHit",
+        "type": "object"
+      },
       "KnowledgeObject": {
         "additionalProperties": false,
         "description": "One node of the knowledge graph.",
@@ -2230,6 +2293,48 @@
           "quarantined"
         ],
         "title": "KnowledgeObject",
+        "type": "object"
+      },
+      "KnowledgeSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "rejected": {
+            "description": "Best first; unverified or unsuitable for the goal, see reason.",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeHit"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "rejected_total": {
+            "description": "Number of rejected hits before the limit.",
+            "title": "Rejected Total",
+            "type": "integer"
+          },
+          "stages": {
+            "description": "Stages that ran; without SEMANTIC if no embedding model answered.",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "usable": {
+            "description": "Best first; only verified entries.",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeHit"
+            },
+            "title": "Usable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "usable",
+          "rejected",
+          "rejected_total",
+          "stages"
+        ],
+        "title": "KnowledgeSearchResult",
         "type": "object"
       },
       "LemmaSection": {
@@ -5270,6 +5375,17 @@
         "title": "SourceRef",
         "type": "object"
       },
+      "Stage": {
+        "enum": [
+          "EXACT",
+          "SEMANTIC",
+          "GRAPH",
+          "RERANK",
+          "VALIDATE"
+        ],
+        "title": "Stage",
+        "type": "string"
+      },
       "StartRunRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``.",
@@ -6153,6 +6269,30 @@
         "title": "UsedHypothesis",
         "type": "object"
       },
+      "ValidityScope": {
+        "additionalProperties": false,
+        "description": "The domain a statement holds on beyond its variable types (``CanonicalContent``).\n\nBoth sets are kept sorted and without duplicates; empty means unrestricted.",
+        "properties": {
+          "exceptions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "scope": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "array"
+          }
+        },
+        "title": "ValidityScope",
+        "type": "object"
+      },
       "VerificationSection": {
         "additionalProperties": false,
         "description": "The archived check of one proof.",
@@ -6612,6 +6752,124 @@
           }
         },
         "summary": "Get Object Reuse",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/knowledge/search": {
+      "get": {
+        "operationId": "search_api_v1_knowledge_search_get",
+        "parameters": [
+          {
+            "description": "Lean statement to prove.",
+            "in": "query",
+            "name": "goal",
+            "required": true,
+            "schema": {
+              "description": "Lean statement to prove.",
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Goal",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Available hypotheses, as Lean statements.",
+            "in": "query",
+            "name": "hypothesis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Available hypotheses, as Lean statements.",
+              "title": "Hypothesis"
+            }
+          },
+          {
+            "description": "Premise names to prefer, with or without namespace.",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premise names to prefer, with or without namespace.",
+              "title": "Name"
+            }
+          },
+          {
+            "description": "Hits per list.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Hits per list.",
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Search",
         "tags": [
           "read"
         ]

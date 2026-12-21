@@ -361,7 +361,7 @@ def build_app(
         premises=premises,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
-    read = ReadBackend(events, snapshots, artifacts, knowledge, premises)
+    read = ReadBackend(events, snapshots, artifacts, knowledge, premises, semantic)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
     ingest_missed_late_proofs(read, ingest_proof)  # proofs accepted after post-processing

@@ -51,6 +51,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `done` | P2 | M3 |
 | F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
 | F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `done` | P2 | M3 |
+| F-10.32 | Zu tief verschachtelte Aussagen als unlesbar behandeln | `todo` | P2 | M3 |
 
 ## Features
 
@@ -434,3 +435,15 @@ Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval 
 
 - [x] Nennt ein Beweis einen Namen, den mehrere angebotene Lemmata tragen, verdeckt keine eingebaute Definition eine andere (Test).
 - [x] Die Herkunft nennt nur Lemmata, die der Beweis verwenden kann (Test).
+
+### F-10.32 Zu tief verschachtelte Aussagen als unlesbar behandeln
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-10.05
+- Quelle: ARCH §11.3. Befund aus F-14.08 am 2026-12-21.
+- Bearbeiter: offen · Nachweise: offen
+
+`index_statement` wirft bei langen Ketten wie `a + a + … + a` mit 500 Gliedern `RecursionError` statt `ValueError`, obwohl `parse_term` die Aussage noch liest. Die Aufrufer fangen nur `ValueError` ab, zum Beispiel `_index` in `retrieval.py`. Die Wissenssuche fängt den Fehler selbst ab (F-14.08), alle anderen Wege nicht.
+
+- [ ] Eine zu tief verschachtelte Aussage führt bei der Indexierung zu `ValueError` (Test).
+- [ ] Abruf und Aufnahme brechen an einer solchen Aussage nicht ab (Test).

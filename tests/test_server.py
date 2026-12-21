@@ -343,12 +343,23 @@ def test_a_proof_proposed_after_the_run_ended_is_stored_and_indexed(tmp_path: Pa
         url = f"{API_PREFIX}/runs/{run_id}/proposals"
         assert client.post(url, json={"proof": "by omega"}).json()["status"] == "VERIFIED"
         [update] = [e for e in store.read(UUID(run_id)) if e.type == "knowledge.updated"]
-    assert update.payload["entity_type"] == "Theorem"
-    knowledge = PostgresKnowledgeStore(config(tmp_path).database_url)
-    theorem_id = UUID(str(update.payload["entity_id"]))
-    theorem = knowledge.get(theorem_id)
-    assert theorem is not None and theorem.source_id == UUID(run_id)
-    assert knowledge.statement(theorem_id) is not None
+        assert update.payload["entity_type"] == "Theorem"
+        knowledge = PostgresKnowledgeStore(config(tmp_path).database_url)
+        theorem_id = UUID(str(update.payload["entity_id"]))
+        theorem = knowledge.get(theorem_id)
+        assert theorem is not None and theorem.source_id == UUID(run_id)
+        statement = knowledge.statement(theorem_id)
+        assert statement is not None
+        # The search of the server reads the same store (F-14.08).
+        query: dict[str, str | int] = {"goal": statement, "limit": 50}
+        found = client.get(f"{API_PREFIX}/knowledge/search", params=query)
+    assert found.status_code == 200, found.text
+    offered = {
+        object_id
+        for hit in found.json()["usable"]
+        for object_id in (hit["entry"]["object_id"], *hit["duplicates"])
+    }
+    assert str(theorem_id) in offered
 
 
 @needs_db
