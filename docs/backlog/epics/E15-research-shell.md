@@ -35,7 +35,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.13 | Desktop-Verteilung | `ready` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
-| F-15.16 | Projekte in der Research Overview | `blocked` | P1 | M2 |
+| F-15.16 | Projekte in der Research Overview | `ready` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
@@ -237,14 +237,16 @@ Die bestehenden Komponenten lesen Server State, Event Projection und View State 
 
 ### F-15.16 Projekte in der Research Overview
 
-- Status: `blocked` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.11, OD-13
 - Quelle: UI §13.1. Angelegt am 2026-12-03 bei der Arbeit an F-15.11, weil das System noch kein Projekt kennt, das mehrere Probleme bündelt.
 - Bearbeiter: offen · Nachweise: offen
 
-Die Research Overview gruppiert Probleme nach Forschungsprojekt. Blockiert am 2026-12-18 durch [OD-13](../../decisions/OPEN_DECISIONS.md): Das System kennt kein Projekt, und es ist offen, wie eines entsteht und welche Ereignisse es trägt.
+Die Research Overview gruppiert Probleme nach Forschungsprojekt. Nach [ADR-0014](../../decisions/adr-0014-projekt-als-namensfeld.md) ist ein Projekt ein optionaler Name am Run (`project` in `run.created`). Vom 2026-12-18 bis 2026-12-21 war das Feature durch OD-13 blockiert.
 
-- [ ] Jede Zeile der Research Overview nennt ihr Projekt, und die Spalte ist filterbar.
+- [ ] `POST /runs` nimmt einen optionalen Projektnamen an, und `run.created` trägt ihn. Ohne Angabe bleibt das Feld leer.
+- [ ] `mathlab run start` und das MCP-Werkzeug `start_run` reichen den Namen durch, ein Fork übernimmt den Namen des Quell-Runs.
+- [ ] Jede Zeile der Research Overview nennt die Projekte ihrer Runs oder „nicht erfasst“, und die Spalte ist filterbar.
 
 ### F-15.17 Navigation und Panels auf schmalen Bildschirmen
 

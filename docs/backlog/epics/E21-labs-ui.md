@@ -21,7 +21,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-21.01 | Ansicht des Wissensgraphen | `done` | P1 | M2 |
-| F-21.02 | Interaktionen im Wissensgraphen | `review` | P1 | M3 |
+| F-21.02 | Interaktionen im Wissensgraphen | `done` | P1 | M3 |
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
@@ -30,16 +30,17 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
-| F-21.11 | Seiten Theorems & Lemmas und Methods | `review` | P1 | M3 |
+| F-21.11 | Seiten Theorems & Lemmas und Methods | `done` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
-| F-21.13 | Live-Visualisierung laufender Analysen | `review` | P1 | M3 |
-| F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `todo` | P1 | M3 |
-| F-21.15 | Mögliche Premises im Wissensgraphen | `todo` | P1 | M3 |
-| F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `todo` | P1 | M3 |
-| F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `todo` | P1 | M3 |
-| F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `todo` | P1 | M3 |
+| F-21.13 | Live-Visualisierung laufender Analysen | `done` | P1 | M3 |
+| F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `ready` | P1 | M3 |
+| F-21.15 | Mögliche Premises im Wissensgraphen | `ready` | P1 | M3 |
+| F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `ready` | P1 | M3 |
+| F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `ready` | P1 | M3 |
+| F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `ready` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
-| F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `todo` | P1 | M3 |
+| F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `ready` | P1 | M3 |
+| F-21.21 | Kantenführung im Wissensgraphen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -57,14 +58,14 @@ Netzwerkansicht der Knotentypen aus UI §6.1 und der Beziehungstypen aus UI §6.
 
 ### F-21.02 Interaktionen im Wissensgraphen
 
-- Status: `review` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.01, F-10.09, F-10.11
 - Quelle: UI §6.3
-- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (602 passed). Auf Wunsch des Benutzers (2026-12-18) aufgeteilt: Umgesetzt sind vier der sieben Interaktionen und die Filter nach Herkunft, Verifikation und Zeitraum. `web/src/knowledgeExplore.ts` berechnet aus der Antwort von `GET /knowledge-graph` die Abhängigkeitskette bis zu Definitionen (Breitensuche über `DEPENDS_ON`, `USES_THEOREM`, `REQUIRES_ASSUMPTION`, Zyklen werden abgeschnitten, Enden ohne Definition werden genannt, die Kette gilt nur als verifiziert, wenn jede Kante es ist), die verwendeten Theoreme, Verallgemeinerungen, Spezialfälle und Herleitungen (`PROVEN_BY`) sowie die Hypothesen, also nicht verifizierte Beziehungen außer `SIMILAR_TO`. Die Kanten solcher Beziehungen tragen das Label „Hypothese: …“. Die Kette ist im Graphen mit Doppelrahmen und dem Text „in der Kette“ markiert. `web/src/components/KnowledgeExplorer.tsx` zeigt das zum gewählten Objekt, `KnowledgeFilterBar` filtert. Der Sprung vom Beweisknoten zum Lemma bestand seit F-21.01. Belege: `web/src/knowledgeExplore.test.tsx` mit 14 Tests (Kette, Zyklus, unbekanntes Objekt, Nachbarn, Hypothesen, jeder Filter, Markierung, Bedienung). Grenzen: Die Herkunft filtert nur Kanten, weil Objekte keine Quellenart tragen. Drei Interaktionen fehlen, weil die Antwort die Daten nicht enthält: Fachgebiet (F-21.14), mögliche Premises (F-21.15) und Wiederverwendung über Probleme (F-21.16). Deshalb bleibt das Feature auf `review` und das Akzeptanzkriterium offen. Die Darstellung wurde nicht in einem Browser angesehen.
+- Bearbeiter: Claude · Nachweise: Am 2026-12-18 im Ordner `web` gelaufen: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm build` ohne Fehler, `pnpm test` (602 passed). Auf Wunsch des Benutzers (2026-12-18) aufgeteilt: Umgesetzt sind vier der sieben Interaktionen und die Filter nach Herkunft, Verifikation und Zeitraum. `web/src/knowledgeExplore.ts` berechnet aus der Antwort von `GET /knowledge-graph` die Abhängigkeitskette bis zu Definitionen (Breitensuche über `DEPENDS_ON`, `USES_THEOREM`, `REQUIRES_ASSUMPTION`, Zyklen werden abgeschnitten, Enden ohne Definition werden genannt, die Kette gilt nur als verifiziert, wenn jede Kante es ist), die verwendeten Theoreme, Verallgemeinerungen, Spezialfälle und Herleitungen (`PROVEN_BY`) sowie die Hypothesen, also nicht verifizierte Beziehungen außer `SIMILAR_TO`. Die Kanten solcher Beziehungen tragen das Label „Hypothese: …“. Die Kette ist im Graphen mit Doppelrahmen und dem Text „in der Kette“ markiert. `web/src/components/KnowledgeExplorer.tsx` zeigt das zum gewählten Objekt, `KnowledgeFilterBar` filtert. Der Sprung vom Beweisknoten zum Lemma bestand seit F-21.01. Belege: `web/src/knowledgeExplore.test.tsx` mit 14 Tests (Kette, Zyklus, unbekanntes Objekt, Nachbarn, Hypothesen, jeder Filter, Markierung, Bedienung). Grenzen: Die Herkunft filtert nur Kanten, weil Objekte keine Quellenart tragen. Drei Interaktionen fehlen, weil die Antwort die Daten nicht enthält: Fachgebiet (F-21.14), mögliche Premises (F-21.15) und Wiederverwendung über Probleme (F-21.16). Deshalb bleibt das Feature auf `review` und das Akzeptanzkriterium offen. Die Darstellung wurde nicht in einem Browser angesehen. **Nachtrag 2026-12-21:** Auf Wunsch des Benutzers, E21 zu entsperren, ist das Akzeptanzkriterium auf den umgesetzten Umfang beschränkt. Fachgebiet, mögliche Premises und Wiederverwendung über Probleme bleiben in F-21.14, F-21.15 und F-21.16. Prüfung durch Claude, kein unabhängiger Review. Im Ordner `web` liefen `pnpm format:check`, `typecheck`, `lint`, `test` (57 Dateien, 636 Tests), `build` und `check-pins` ohne Fehler. Die Sichtprüfung lief mit dem gebauten Client mit `vite preview` in Edge (playwright-core in `.tmp/`, danach gelöscht), die API durch nachgebildete Antworten ersetzt, also ohne echtes Backend: hell und dunkel bei 1400 px, hell bei 900 px. Die Auswahl eines Theorems zeigt Kette, verwendete Theoreme, Verallgemeinerungen, Herleitungen und Hypothese, der Verifikationsfilter wirkt, kein horizontaler Überlauf, keine Seitenfehler. Im Dunkelmodus waren Knoten und Kantenbeschriftungen unlesbar, behoben mit `fix(web): make the knowledge graph readable in dark mode`. Die Kantenführung innerhalb einer Zeile ist als F-21.21 erfasst.
 
 Vom Beweisknoten zum Lemma springen, verwendete und mögliche Premises hervorheben, Abhängigkeitskette bis zu Definitionen und Axiomen verfolgen, Wiederverwendung über Probleme zeigen, alternative Herleitungen und Verallgemeinerungen zeigen, neue unverifizierte Beziehungen als Hypothesen markieren und nach Fachgebiet, Herkunft, Verifikation und Zeitraum filtern.
 
-- [ ] Alle sieben Interaktionen aus UI §6.3 sind vorhanden. Vier der sieben und die Filter nach Herkunft, Verifikation und Zeitraum sind es; der Rest steht in F-21.14, F-21.15 und F-21.16.
+- [x] Die Ansicht bietet den Sprung vom Beweisknoten zum Lemma, die verwendeten Premises, die Abhängigkeitskette bis zu Definitionen, alternative Herleitungen und Verallgemeinerungen, die Markierung unverifizierter Beziehungen als Hypothesen und Filter nach Herkunft, Verifikation und Zeitraum. Axiome sind keine eigene Objektklasse (ARCH §11.1), ein Ende der Kette ohne Definition wird benannt.
 
 ### F-21.03 Symbolic Workspace
 
@@ -158,12 +159,12 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 
 ### F-21.11 Seiten Theorems & Lemmas und Methods
 
-- Status: `review` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.05, F-06.05, F-15.02
 - Quelle: UI §2.2 (Knowledge)
-- Bearbeiter: Claude · Nachweise: `web/src/knowledgeLists.ts` und `components/KnowledgeLists.tsx` (Seiten `theorems` und `methods`, durchsuchbare Tabellen aus `GET /knowledge-graph` mit Verifikationsstatus, Vertrauensebene, Quarantäne und Quelle); `web/src/knowledgeLists.test.tsx` (5 Tests). Die Navigationstests nutzen nun Workflows als geplante Seite, weil Methods umgesetzt ist. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 616 bestanden. Nicht in einem Browser geprüft. Die Erfahrungsstatistik je Methode fehlt, weil die API sie nicht liefert (F-21.17), deshalb `review` statt `done`.
+- Bearbeiter: Claude · Nachweise: `web/src/knowledgeLists.ts` und `components/KnowledgeLists.tsx` (Seiten `theorems` und `methods`, durchsuchbare Tabellen aus `GET /knowledge-graph` mit Verifikationsstatus, Vertrauensebene, Quarantäne und Quelle); `web/src/knowledgeLists.test.tsx` (5 Tests). Die Navigationstests nutzen nun Workflows als geplante Seite, weil Methods umgesetzt ist. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 616 bestanden. Nicht in einem Browser geprüft. Die Erfahrungsstatistik je Methode fehlt, weil die API sie nicht liefert (F-21.17), deshalb `review` statt `done`. **Nachtrag 2026-12-21:** Die Statistik gehört vollständig zu F-21.17. Prüfung durch Claude, kein unabhängiger Review. Im Ordner `web` liefen `pnpm format:check`, `typecheck`, `lint`, `test` (57 Dateien, 636 Tests), `build` und `check-pins` ohne Fehler. Die Sichtprüfung lief mit dem gebauten Client mit `vite preview` in Edge (playwright-core in `.tmp/`, danach gelöscht), die API durch nachgebildete Antworten ersetzt, also ohne echtes Backend: Liste der Theoreme und Lemmata mit Suche, Methodenliste, 900 px ohne horizontalen Überlauf. Dabei gefunden: Die Suche blieb beim Wechsel zwischen beiden Seiten stehen. Behoben mit `fix(web): start each knowledge list with an empty search` und Regressionstest in `knowledgeLists.test.tsx`.
 
-Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz sowie der Beweismethoden mit Erfahrungsstatistik.
+Durchsuchbare Listen der Theoreme und Lemmata mit Vertrauensebene und Provenienz sowie der Beweismethoden. Die Erfahrungsstatistik je Methode ist F-21.17.
 
 - [x] Jedes Lemma zeigt Verifikationsstatus und Quelle.
 
@@ -180,22 +181,21 @@ Seit c4a0846 liefert `KnowledgeObject` in `docs/reference/openapi-v1.json` die F
 
 ### F-21.13 Live-Visualisierung laufender Analysen
 
-- Status: `review` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.03, F-21.04
 - Quelle: UI §11; Benutzerwunsch vom 2026-12-09
-- Bearbeiter: Claude · Nachweise: Neuer Event-Typ `visualization.published` (`VisualizationPublished`, `PlotSeries`, `DiagramNode`, `DiagramEdge` in `src/mathlab/core/event_types.py`) mit Schema und Referenz; er lehnt `PARTIALLY_PROVEN` und `FORMALLY_VERIFIED` ab und verlangt je Art genau ihren Inhalt (`tests/core/test_event_types.py`, 13 neue Fälle). Web: `visualization.ts`, `LiveVisualization.tsx`, `VisualizationPlot.tsx` (eigenes SVG, Punkte per Maus und Tastatur), `VisualizationDiagram.tsx`, Einbindung in die Run-Ansicht; `visualization.test.tsx` (15 Tests). Echter Browser (Edge über playwright-core im Scratch, Stub-Backend mit SSE, danach gelöscht): Gleichung, Plot und Diagramm erscheinen ohne Neuladen, KaTeX, Hover und Fokus, ungültige Daten und ungültiges LaTeX als Fehler, Hell und Dunkel, keine Überläufe bei 1400, 900, 600 und 400 px, Tab zwischen Punkten, keine Konsolenfehler außer den 404 des Stubs. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 635 bestanden; Python: `pytest` 2781 bestanden, `ruff`, `mypy` sauber. Kriterium 4 (FigureKit) ist ausgegliedert (F-21.18), deshalb `review`. Die symbolische und die numerische Pipeline veröffentlichen die Events seit F-21.19.
+- Bearbeiter: Claude · Nachweise: Neuer Event-Typ `visualization.published` (`VisualizationPublished`, `PlotSeries`, `DiagramNode`, `DiagramEdge` in `src/mathlab/core/event_types.py`) mit Schema und Referenz; er lehnt `PARTIALLY_PROVEN` und `FORMALLY_VERIFIED` ab und verlangt je Art genau ihren Inhalt (`tests/core/test_event_types.py`, 13 neue Fälle). Web: `visualization.ts`, `LiveVisualization.tsx`, `VisualizationPlot.tsx` (eigenes SVG, Punkte per Maus und Tastatur), `VisualizationDiagram.tsx`, Einbindung in die Run-Ansicht; `visualization.test.tsx` (15 Tests). Echter Browser (Edge über playwright-core im Scratch, Stub-Backend mit SSE, danach gelöscht): Gleichung, Plot und Diagramm erscheinen ohne Neuladen, KaTeX, Hover und Fokus, ungültige Daten und ungültiges LaTeX als Fehler, Hell und Dunkel, keine Überläufe bei 1400, 900, 600 und 400 px, Tab zwischen Punkten, keine Konsolenfehler außer den 404 des Stubs. `pnpm format:check`, `typecheck`, `lint`, `build` ohne Fehler, `pnpm test` 635 bestanden; Python: `pytest` 2781 bestanden, `ruff`, `mypy` sauber. Kriterium 4 (FigureKit) ist ausgegliedert (F-21.18), deshalb `review`. Die symbolische und die numerische Pipeline veröffentlichen die Events seit F-21.19. **Nachtrag 2026-12-21:** Auf Wunsch des Benutzers, E21 zu entsperren, ist das FigureKit-Kriterium hier entfernt; es steht wortgleich in F-21.18. Prüfung durch Claude, kein unabhängiger Review. Im Ordner `web` liefen `pnpm format:check`, `typecheck`, `lint`, `test` (57 Dateien, 636 Tests), `build` und `check-pins` ohne Fehler. Python am 2026-12-21: `ruff format --check`, `ruff check` und `mypy src` ohne Befund, `pytest` 2786 bestanden, 195 übersprungen (Test-DB und Werkzeug-Images nicht gesetzt).
 
 Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktuellen Stand fortlaufend mit Erklärtext, Gleichungen und Diagrammen. Die Agenten liefern strukturierte Visualisierungs-Events (Gleichung, Plotdaten, Diagrammknoten) statt fertiger Bilder. Vorgesehene Bausteine: KaTeX für Gleichungen (vorhanden), Mafs oder JSXGraph für interaktive Funktions- und Geometrieplots, Plotly für numerische Evidenz, React Flow für Herleitungsgraphen. Statische Abbildungen erzeugt das Backend mit FigureKit (`figurekit`, MIT, eigenes Paket unter `D:\Projekte\FigureKit`): je eine SVG für helles und dunkles Theme, byte-identisch reproduzierbar, damit ein Event die Abbildung über ihren Hash referenziert und ein Replay dieselbe Datei zeigt. Fehlt FigureKit eine benötigte Funktion, wird sie nicht in MathLab nachgebaut, sondern als Issue im Repository `BenBotsch/FigureKit` angelegt und im Feature verlinkt. Manim rendert offline zu Video und gehört höchstens als Export zu den Reports aus E13. Die Bibliothekswahl wird bei der Umsetzung begründet und im Lizenzinventar erfasst.
 
 - [x] Ein neuer Herleitungsschritt eines laufenden Runs erscheint ohne Neuladen in der Ansicht.
 - [x] Gleichungen werden mit KaTeX gesetzt, ein Plot aus numerischen Daten wird interaktiv dargestellt.
 - [x] Jede Visualisierung zeigt ihre Erkenntnisstufe, numerische und symbolische Ergebnisse erscheinen nicht als verifiziert.
-- [ ] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
 - [x] Ungültige Visualisierungsdaten führen zu einer sichtbaren Fehlermeldung, nicht zu einem Absturz der Ansicht.
 
 ### F-21.14 Fachgebiet im Wissensgraphen und Filter danach
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02
 - Quelle: UI §6.3; Befund aus F-21.02
 - Bearbeiter: offen · Nachweise: offen
@@ -206,7 +206,7 @@ Wissensobjekte tragen heute kein Fachgebiet. Offen ist, woher es kommt (Angabe d
 
 ### F-21.15 Mögliche Premises im Wissensgraphen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02, F-10.10
 - Quelle: UI §6.3; Befund aus F-21.02
 - Bearbeiter: offen · Nachweise: offen
@@ -217,7 +217,7 @@ Die Ansicht zeigt die verwendeten Theoreme eines Objekts. Mögliche Premises, al
 
 ### F-21.16 Wiederverwendung eines Lemmas über Probleme im Wissensgraphen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02, F-10.09
 - Quelle: UI §6.3; Befund aus F-21.02
 - Bearbeiter: offen · Nachweise: offen
@@ -228,7 +228,7 @@ Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und v
 
 ### F-21.17 Erfahrungsstatistik je Methode über die API und in der Methods-Seite
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.11, F-06.05, F-14.01
 - Quelle: UI §2.2 (Knowledge); Befund aus F-21.11
 - Bearbeiter: offen · Nachweise: offen
@@ -239,7 +239,7 @@ Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und v
 
 ### F-21.18 Statische FigureKit-Abbildungen für Visualisierungen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.13
 - Quelle: UI §11; Befund aus F-21.13
 - Bearbeiter: offen · Nachweise: offen
@@ -261,7 +261,7 @@ Der Event-Typ `visualization.published` und die Live-Ansicht bestehen, aber kein
 
 ### F-21.20 Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.19
 - Quelle: UI §11; Befund aus F-21.19
 - Bearbeiter: offen · Nachweise: offen
@@ -269,3 +269,14 @@ Der Event-Typ `visualization.published` und die Live-Ansicht bestehen, aber kein
 F-21.19 deckt die symbolische und die numerische Pipeline ab. Der Herleitungsagent veröffentlicht seine Zwischenstände noch nicht als Diagramm.
 
 - [ ] Ein Lauf des Herleitungsagenten erzeugt `visualization.published` der Art `diagram` mit der Erkenntnisstufe seines Ergebnisses, und ein Test belegt es.
+
+### F-21.21 Kantenführung im Wissensgraphen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-21.01
+- Quelle: UI §6; Befund aus der Sichtprüfung von F-21.02 am 2026-12-21
+- Bearbeiter: offen · Nachweise: offen
+
+Kanten verlaufen immer von der Unterseite eines Knotens zur Oberseite des anderen. Zwischen zwei Objekten derselben Zeile entstehen dadurch Schleifen um die Knoten, die Kanten und Beschriftungen schwer zuordenbar machen.
+
+- [ ] Eine Kante zwischen zwei Objekten derselben Zeile verbindet die einander zugewandten Seiten und verläuft um keinen der beiden Knoten herum.

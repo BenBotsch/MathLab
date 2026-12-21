@@ -25,3 +25,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0011](adr-0011-modellregistry.md) | Werkzeuge für Modellregistry und Datensatzversionierung | `accepted` |
 | [ADR-0012](adr-0012-embedding-retrieval.md) | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `accepted` |
 | [ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md) | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `accepted` |
+| [ADR-0014](adr-0014-projekt-als-namensfeld.md) | Projekt als optionaler Name am Run | `accepted` |

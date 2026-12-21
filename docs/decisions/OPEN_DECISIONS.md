@@ -16,7 +16,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-10 | Embedding-Modell und Vektorspeicher für das semantische Retrieval | `decided` ([ADR-0012](adr-0012-embedding-retrieval.md)) | F-10.06 |
 | OD-11 | Werkzeuge für Modellregistry und Datensatzversionierung | `decided` ([ADR-0011](adr-0011-modellregistry.md)) | F-12.13 |
 | OD-12 | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `decided` ([ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md)) | F-10.09 |
-| OD-13 | Projektmodell für die Research Overview | `open` | F-15.16 |
+| OD-13 | Projektmodell für die Research Overview | `decided` ([ADR-0014](adr-0014-projekt-als-namensfeld.md)) | F-15.16 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -142,6 +142,8 @@ Optionen:
 B erfüllt die Abnahme von F-10.09 im bestehenden Modus, macht Benchmark-Ergebnisse aber von der Reihenfolge der Runs abhängig. A hält die Benchmarks sauber und braucht eine Erweiterung der Run-API. Die Entscheidung betrifft die Bedeutung eines Betriebsmodus und die Vergleichbarkeit von Benchmarks und liegt deshalb beim Benutzer.
 
 ## OD-13 Projektmodell für die Research Overview
+
+Entschieden: [ADR-0014](adr-0014-projekt-als-namensfeld.md) (`accepted`, 2026-12-21), Option A.
 
 Erfasst 2026-12-18 bei F-15.16.
 

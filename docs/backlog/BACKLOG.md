@@ -4,16 +4,16 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-402 Features in 27 Epics. Erledigt sind 314 von 402.
+403 Features in 27 Epics. Erledigt sind 317 von 403.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 44 |
-| `ready` | 40 |
+| `todo` | 39 |
+| `ready` | 47 |
 | `in-progress` | 0 |
-| `review` | 3 |
-| `done` | 314 |
-| `blocked` | 1 |
+| `review` | 0 |
+| `done` | 317 |
+| `blocked` | 0 |
 | `dropped` | 0 |
 
 ## Epics
@@ -38,12 +38,12 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 4 | `in-progress` | 2/12 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 6 | `in-progress` | 25/29 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 6 | `in-progress` | 18/23 |
-| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `done` | 13/13 |
+| E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 2 | `done` | 13/13 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 0 | `in-progress` | 8/20 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 1 | `in-progress` | 11/21 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
@@ -58,6 +58,13 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
+| [F-15.16](epics/E15-research-shell.md#f-1516-projekte-in-der-research-overview) | Projekte in der Research Overview | P1 | M2 |
+| [F-21.14](epics/E21-labs-ui.md#f-2114-fachgebiet-im-wissensgraphen-und-filter-danach) | Fachgebiet im Wissensgraphen und Filter danach | P1 | M3 |
+| [F-21.15](epics/E21-labs-ui.md#f-2115-mögliche-premises-im-wissensgraphen) | Mögliche Premises im Wissensgraphen | P1 | M3 |
+| [F-21.16](epics/E21-labs-ui.md#f-2116-wiederverwendung-eines-lemmas-über-probleme-im-wissensgraphen) | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | P1 | M3 |
+| [F-21.17](epics/E21-labs-ui.md#f-2117-erfahrungsstatistik-je-methode-über-die-api-und-in-der-methods-seite) | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | P1 | M3 |
+| [F-21.18](epics/E21-labs-ui.md#f-2118-statische-figurekit-abbildungen-für-visualisierungen) | Statische FigureKit-Abbildungen für Visualisierungen | P1 | M3 |
+| [F-21.20](epics/E21-labs-ui.md#f-2120-herleitungsagent-veröffentlicht-diagramme-seiner-zwischenstände) | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | P1 | M3 |
 | [F-06.04](epics/E06-strategy-engine.md#f-0604-vollständiger-methodenkatalog) | Vollständiger Methodenkatalog | P1 | M3 |
 | [F-10.18](epics/E10-wissensgraph.md#f-1018-ast-muster-mit-platzhaltern-und-geltungsbereiche-in-der-suche) | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | P1 | M3 |
 | [F-14.08](epics/E14-backend-api.md#f-1408-endpunkt-für-wissenssuche) | Endpunkt für Wissenssuche | P1 | M3 |
@@ -111,7 +118,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
-| [M3](ROADMAP.md#m3) | 7 | 0 | 1 | 6 |
+| [M3](ROADMAP.md#m3) | 8 | 0 | 1 | 7 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
-| [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
-| [M6](ROADMAP.md#m6) | 14 | 0 | 6 | 8 |
+| [M5](ROADMAP.md#m5) | 10 | 1 | 4 | 5 |
+| [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

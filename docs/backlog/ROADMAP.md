@@ -9,8 +9,8 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 164 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 32 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 166 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 43 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 22 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
@@ -152,7 +152,8 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24 | F-10.25 |
 | [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
 | [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
-| [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13 | keine |
+| [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13, F-21.14, F-21.15, F-21.16, F-21.17, F-21.18, F-21.19, F-21.20 | F-21.21 |
+| [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |
 | [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17 |
 
 ## M4
@@ -186,12 +187,12 @@ Exit-Kriterium aus ARCH §19, Phase 5:
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E03](epics/E03-problem-engine.md) | keine | keine | F-03.15 |
+| [E03](epics/E03-problem-engine.md) | keine | keine | F-03.09, F-03.15 |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | keine | F-05.08 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | keine | F-07.14 |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.16 |
 | [E13](epics/E13-explanation-reports.md) | F-13.03 | F-13.02, F-13.05, F-13.06, F-13.10, F-13.12 | F-13.07, F-13.08, F-13.09, F-13.11 |
-| [E14](epics/E14-backend-api.md) | keine | keine | F-14.29 |
+| [E14](epics/E14-backend-api.md) | keine | keine | F-14.28, F-14.29 |
 | [E15](epics/E15-research-shell.md) | keine | keine | F-15.13, F-15.14 |
 | [E17](epics/E17-inspector.md) | keine | F-17.10 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.08, F-21.10 | keine |
