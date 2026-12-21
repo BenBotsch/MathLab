@@ -16,9 +16,11 @@ as proof artifact (F-10.03). A later run on another problem finds it with the Kn
 ``find_reusable`` does step 1 for every ``VERIFIED`` premise the Knowledge Agent finds for a
 target and yields one lemma per premise. A premise can stand for several entries with the same
 statement (F-10.30); the first of them that can be loaded and is allowed represents it, so a
-broken or excluded copy does not hide another one. ``with_lemmas`` does steps 2 and 3 for a
-proposed proof, for exactly the lemmas the proof names. The Tactic Generator uses both
-(F-10.21).
+broken or excluded copy does not hide another one. Different lemmas can have the same theorem
+name; a later one is offered as ``name_2``, ``name_3`` and so on, so that no ``have`` shadows
+another and the cited lemma is the one the proof refers to (F-10.31). ``with_lemmas`` does
+steps 2 and 3 for a proposed proof, for exactly the lemmas the proof names. The Tactic
+Generator uses both (F-10.21).
 
 In ``BLIND_REDISCOVERY`` the known solution stays hidden. ``blind_reuse`` binds the lookup to one
 target and drops every lemma that could reveal it (ADR-0013): a lemma whose statement has the
@@ -41,6 +43,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import count
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -77,6 +80,7 @@ class ReusableLemma(BaseModel):
 
     object_id: UUID
     name: str = Field(min_length=1)
+    """The name a proof refers to it by; ``statement`` declares the same name."""
     statement: str = Field(min_length=1)
     proof_code: str = Field(min_length=1)
     origin_source_id: UUID
@@ -142,7 +146,7 @@ def find_reusable(
 
     Only usable premises with trust level ``VERIFIED`` and an intact archive are returned, and
     only lemmas that ``allows`` accepts. An entry that cannot be loaded is skipped and logged; a
-    target that is no theorem header yields nothing.
+    target that is no theorem header yields nothing. Every returned lemma has a name of its own.
     """
     try:
         goal = statement_text(lean_statement)
@@ -165,7 +169,38 @@ def find_reusable(
             if allows is None or allows(lemma):
                 lemmas.append(lemma)
                 break
-    return tuple(lemmas)
+    return _distinct_names(lemmas)
+
+
+def _renamed(lemma: ReusableLemma, name: str) -> ReusableLemma:
+    """``lemma`` with ``name`` as its theorem name."""
+    statement = re.sub(
+        rf"(\btheorem\s+){re.escape(lemma.name)}",
+        lambda match: match[1] + name,
+        lemma.statement,
+        count=1,
+    )
+    return lemma.model_copy(update={"name": name, "statement": statement})
+
+
+def _distinct_names(lemmas: Sequence[ReusableLemma]) -> tuple[ReusableLemma, ...]:
+    """``lemmas`` in the same order, each under a name of its own.
+
+    The first lemma of a name keeps it. A later one is renamed in ``name`` and ``statement``,
+    so that the prompt and the ``have`` agree; the suffix skips names that other lemmas have.
+    """
+    taken = {lemma.name for lemma in lemmas}
+    used: set[str] = set()
+    named: list[ReusableLemma] = []
+    for lemma in lemmas:
+        name = lemma.name
+        if name in used:
+            name = next(n for i in count(2) if (n := f"{lemma.name}_{i}") not in taken)
+            lemma = _renamed(lemma, name)
+            taken.add(name)
+        used.add(name)
+        named.append(lemma)
+    return tuple(named)
 
 
 def _names(proof: str, name: str) -> bool:
@@ -176,7 +211,8 @@ def with_lemmas(proof: str, lemmas: Sequence[ReusableLemma]) -> tuple[str, tuple
     """``proof`` with a ``have`` for every lemma it names, and the provenance of those lemmas.
 
     A lemma the proof does not name is neither inlined nor cited, so only real use is recorded.
-    A proof that does not start with ``by`` is returned unchanged.
+    A proof that does not start with ``by`` is returned unchanged. The names of ``lemmas`` must
+    differ, as those of ``find_reusable`` do.
     """
     used = [lemma for lemma in lemmas if _names(proof, lemma.name)]
     if not used or not proof.startswith("by"):

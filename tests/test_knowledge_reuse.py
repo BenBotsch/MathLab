@@ -18,6 +18,7 @@ from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome, LeanChecker
 from mathlab.engines.verification_archive import archive_check
 from mathlab.knowledge_agent import KnowledgeAgent, KnowledgeInput
+from mathlab.knowledge_ingest import statement_text
 from mathlab.knowledge_reuse import (
     ReusableLemma,
     ReuseError,
@@ -25,11 +26,13 @@ from mathlab.knowledge_reuse import (
     find_reusable,
     inline,
     load_reusable,
+    prompt_hint,
     reuse_counts,
     source_ref,
     with_lemmas,
 )
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
+from mathlab.storage.knowledge import ValidityScope
 from mathlab.testing.events import Log, step_proposed, step_rejected, step_verified
 from mathlab.testing.knowledge import FakeSource
 from test_knowledge_ingest import stored_manifest
@@ -192,14 +195,21 @@ def test_with_lemmas_inlines_and_cites_only_named_lemmas() -> None:
 TARGET = f"theorem t (a b : {NAT}) : a + b = b + a"
 
 
-def copy_in_graph(src: FakeSource, store: FileSystemArtifactStore, name: str, run_id: UUID) -> UUID:
-    """A verified entry with its own archive for the same helper lemma."""
+def entry_in_graph(
+    src: FakeSource, store: FileSystemArtifactStore, name: str, header: str, run_id: UUID
+) -> UUID:
+    """A verified entry for ``header`` with its own archive."""
     return src.add(
         name,
-        f"{ALL} a : {NAT}, a + 0 = a",
+        statement_text(header),
         source_id=run_id,
-        proof_artifact_id=stored_manifest(store, f"theorem aux (a : {NAT}) : a + 0 = a"),
+        proof_artifact_id=stored_manifest(store, header),
     )
+
+
+def copy_in_graph(src: FakeSource, store: FileSystemArtifactStore, name: str, run_id: UUID) -> UUID:
+    """A verified entry with its own archive for the same helper lemma."""
+    return entry_in_graph(src, store, name, f"theorem aux (a : {NAT}) : a + 0 = a", run_id)
 
 
 def test_copies_of_a_lemma_are_offered_once(tmp_path: Path) -> None:
@@ -228,3 +238,65 @@ def test_broken_or_excluded_copy_does_not_hide_another(
     src.objs[excluded] = broken
     assert [found.object_id for found in find_reusable(src, store, TARGET)] == [allowed]
     assert f"knowledge object {excluded} not reusable" in caplog.text
+
+
+def test_lemmas_of_one_name_are_offered_under_different_names(tmp_path: Path) -> None:
+    src, store = FakeSource(), FileSystemArtifactStore(tmp_path)
+    headers = (
+        f"theorem aux (a : {NAT}) : a + 0 = a",
+        f"theorem aux (a : {NAT}) : 0 + a = a",
+    )
+    ids = [
+        entry_in_graph(src, store, name, header, uuid4())
+        for name, header in zip(("a_entry", "b_entry"), headers, strict=True)
+    ]
+
+    found = find_reusable(src, store, TARGET)
+    first, second = found
+    assert [(lem.object_id, lem.name) for lem in found] == [(ids[0], "aux"), (ids[1], "aux_2")]
+    assert second.statement == f"theorem aux_2 (a : {NAT}) : 0 + a = a"
+    assert f"- {first.statement}\n- {second.statement}\n" in prompt_hint(found)
+
+    for proof, named in (
+        ("by exact aux a", [first]),
+        ("by exact aux_2 a", [second]),
+        ("by exact (aux a).trans (aux_2 a).symm", [first, second]),
+    ):
+        inlined, cited = with_lemmas(proof, found)
+        assert [line.split()[1] for line in inlined.split("\n") if "have " in line] == [
+            lem.name for lem in named
+        ]
+        assert cited == tuple(source_ref(lem) for lem in named)
+
+
+def test_a_new_name_does_not_take_the_name_of_another_lemma(tmp_path: Path) -> None:
+    src, store = FakeSource(), FileSystemArtifactStore(tmp_path)
+    # The same statement on two domains keeps two places (F-10.30).
+    low = entry_in_graph(src, store, "a_entry", f"theorem aux (a : {NAT}) : a + 0 = a", uuid4())
+    high = entry_in_graph(src, store, "b_entry", f"theorem aux (a : {NAT}) : a + 0 = a", uuid4())
+    other = entry_in_graph(src, store, "c_entry", f"theorem aux_2 (a : {NAT}) : 0 + a = a", uuid4())
+    src.domains[high] = ValidityScope(scope=("a > 0",))
+
+    found = find_reusable(src, store, TARGET)
+    assert {lem.object_id: lem.name for lem in found} == {low: "aux", high: "aux_3", other: "aux_2"}
+
+
+@needs_image
+def test_lean_accepts_a_proof_that_uses_two_lemmas_of_one_name(tmp_path: Path) -> None:
+    assert IMAGE is not None
+    src, store = FakeSource(), FileSystemArtifactStore(tmp_path)
+    for name, header in (
+        ("a_entry", "theorem aux (a : Nat) : a + 0 = a"),
+        ("b_entry", "theorem aux (a : Nat) : 0 + a = a"),
+    ):
+        entry_in_graph(src, store, name, header, uuid4())
+    target = confirmed("theorem swap_zero (a : Nat) : a + 0 = 0 + a")
+    checker = LeanChecker(IMAGE, targets={target.id: target}.get)
+
+    proof, cited = with_lemmas(
+        "by exact (aux a).trans (aux_2 a).symm", find_reusable(src, store, target.lean_code)
+    )
+
+    assert len(cited) == 2
+    outcome = check(checker, target, proof)
+    assert outcome.response.valid_steps == 1, outcome.response.messages

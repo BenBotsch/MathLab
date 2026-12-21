@@ -50,7 +50,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
 | F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `todo` | P2 | M3 |
 | F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
-| F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `todo` | P2 | M3 |
+| F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `done` | P2 | M3 |
 
 ## Features
 
@@ -425,12 +425,12 @@ Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval 
 
 ### F-10.31 Gleichnamige Lemmata beim Einbauen nicht verdecken
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-10.09, F-10.30
 - Quelle: ARCH §11.3. Befund aus F-10.30 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/knowledge_reuse.py`: `find_reusable` gibt jedem Lemma einen eigenen Namen. Das bestplatzierte behält seinen Satznamen, weitere heißen `name_2`, `name_3` und so fort, wobei Namen anderer angebotener Lemmata übersprungen werden. `name` und `statement` werden gemeinsam umbenannt, damit Prompt und `have` übereinstimmen. Das archivierte Manifest und der Wissenseintrag bleiben unverändert. Statt das zweite Lemma wegzulassen, bleiben so beide verwendbar. `with_lemmas` baut nur das Lemma ein, dessen Namen der Beweis nennt, und nur dieses steht in der Herkunft. Tests in `tests/test_knowledge_reuse.py`: eigene Namen samt Prompt, Einbau und Herkunft je genanntem Namen, Überspringen eines vergebenen Namens bei gleicher Aussage auf anderem Geltungsbereich, und mit echtem Lean ein Beweis, der beide gleichnamigen Lemmata verwendet. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 3028 bestanden, 108 übersprungen. Zusätzlich mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` die Tests zu Wiederverwendung, Taktikgenerator, Suchagent und API-Läufen: 215 bestanden, 2 übersprungen. Grenze: Ein Beweisvorschlag, der einen mehrfach vergebenen Namen ohne Suffix nennt, erhält das bestplatzierte Lemma. Passt es nicht, weist Lean den Beweis ab.
 
 `with_lemmas` (`knowledge_reuse.py`) baut jedes angebotene Lemma ein, dessen Name im Beweis vorkommt. Tragen zwei Lemmata denselben Namen bei verschiedener Aussage oder verschiedenem Geltungsbereich, entstehen zwei `have` mit diesem Namen. Das zweite verdeckt das erste, trotzdem nennt die Herkunft beide, obwohl nur eines verwendet wird.
 
-- [ ] Nennt ein Beweis einen Namen, den mehrere angebotene Lemmata tragen, verdeckt keine eingebaute Definition eine andere (Test).
-- [ ] Die Herkunft nennt nur Lemmata, die der Beweis verwenden kann (Test).
+- [x] Nennt ein Beweis einen Namen, den mehrere angebotene Lemmata tragen, verdeckt keine eingebaute Definition eine andere (Test).
+- [x] Die Herkunft nennt nur Lemmata, die der Beweis verwenden kann (Test).
