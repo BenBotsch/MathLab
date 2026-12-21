@@ -164,12 +164,14 @@ Vermerk zur Weitergabe: permissiv. Wird das Image `mathlab-lean` weitergegeben, 
 | cvc5 | 1.3.1 | BSD-3-Clause | Werkzeug | [cvc5/cvc5](https://github.com/cvc5/cvc5) |
 | NumPy | 2.3.4 | BSD-3-Clause | Werkzeug | [numpy/numpy](https://github.com/numpy/numpy) |
 | SciPy | 1.16.3 | BSD-3-Clause | Werkzeug | [scipy/scipy](https://github.com/scipy/scipy) |
-| Node.js | 22 | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
+| Node.js | 22 (Build-Stufe des Backend-Images `node:22.24.0-bookworm-slim`) | MIT | Entwicklung | [nodejs.org](https://nodejs.org/) |
+| Claude Code CLI | 2.1.341 (`@anthropic-ai/claude-code`) | proprietär, Nutzungsbedingungen von Anthropic | Laufzeit im Image von `backend` (F-14.23) | [anthropics/claude-code](https://github.com/anthropics/claude-code) |
+| Docker CLI | 29.8.0 (`docker:29.8.0-cli`) | Apache-2.0 | Laufzeit im Image von `runner` (F-14.23) | [docker/cli](https://github.com/docker/cli) |
 | pnpm | 12.16.1 | MIT | Entwicklung | [pnpm/pnpm](https://github.com/pnpm/pnpm) |
 | Ollama | 0.40.16 | MIT | Werkzeug | [ollama/ollama](https://github.com/ollama/ollama) |
 | pip-audit | 2.10.1 | Apache-2.0 | Entwicklung | [pypa/pip-audit](https://github.com/pypa/pip-audit) |
 
-Vermerk zur Weitergabe: Die Images werden nur lokal gebaut und nicht verteilt. Wer ein Debian-basiertes Image weitergibt, übernimmt die Pflichten der enthaltenen GPL-Pakete, etwa das Angebot der Quellen. Grundlage sind die Dateien `/usr/share/doc/*/copyright` im Image.
+Vermerk zur Weitergabe: Die Images werden nur lokal gebaut und nicht verteilt, die proprietäre Claude-Code-CLI im Image von `backend` darf nicht weitergegeben werden. Wer ein Debian-basiertes Image weitergibt, übernimmt die Pflichten der enthaltenen GPL-Pakete, etwa das Angebot der Quellen. Grundlage sind die Dateien `/usr/share/doc/*/copyright` im Image.
 
 ## Modellgewichte
 

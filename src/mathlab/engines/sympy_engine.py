@@ -75,7 +75,9 @@ class SymPyEngine:
             try:
                 result = run_sandboxed(self._image, ["python", "runner.py"], work, limits)
             except FileNotFoundError as error:
-                raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+                raise EngineUnavailableError(
+                    f"sandbox unavailable: {error}", trace_id=ctx.trace_id
+                ) from error
         if result.failure_class is FailureClass.RESOURCE_EXHAUSTION:
             raise EngineTimeoutError("sympy exceeded its sandbox limits", trace_id=ctx.trace_id)
         try:

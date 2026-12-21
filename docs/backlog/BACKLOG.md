@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-416 Features in 27 Epics. Erledigt sind 335 von 416.
+417 Features in 27 Epics. Erledigt sind 336 von 417.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 44 |
-| `ready` | 37 |
+| `todo` | 45 |
+| `ready` | 36 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 335 |
+| `done` | 336 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 12 | 2 | `in-progress` | 14/17 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 12 | 1 | `done` | 21/21 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 13 | 1 | `in-progress` | 21/22 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 5 | `in-progress` | 24/25 |
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 6 | `in-progress` | 26/29 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 6 | `in-progress` | 27/29 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 6 | `in-progress` | 19/23 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
@@ -57,7 +57,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
-| [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
 | [F-26.06](epics/E26-architektur-wartbarkeit.md#f-2606-fachpakete-statt-flacher-modulablage) | Fachpakete statt flacher Modulablage | P1 | M3 |
 | [F-26.07](epics/E26-architektur-wartbarkeit.md#f-2607-runlauncher-in-application-services-zerlegen) | RunLauncher in Application-Services zerlegen | P1 | M3 |
 | [F-26.08](epics/E26-architektur-wartbarkeit.md#f-2608-steuerfläche-des-orchestrators-abtrennen) | Steuerfläche des Orchestrators abtrennen | P1 | M3 |

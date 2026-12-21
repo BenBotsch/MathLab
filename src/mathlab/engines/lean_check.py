@@ -639,7 +639,9 @@ class LeanChecker:
                 )
                 response = with_independent_check(response, independent)
         except FileNotFoundError as error:
-            raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+            raise EngineUnavailableError(
+                f"sandbox unavailable: {error}", trace_id=ctx.trace_id
+            ) from error
         runs = [response.cpu_seconds, *(r.cpu_seconds for r in (recheck, independent) if r)]
         total = None if None in runs else sum(c for c in runs if c is not None)
         return response.model_copy(update={"cpu_seconds": total}), recheck, independent
@@ -713,7 +715,9 @@ class LeanChecker:
         try:
             result = run_check(self._image, source, limits)
         except FileNotFoundError as error:
-            raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+            raise EngineUnavailableError(
+                f"sandbox unavailable: {error}", trace_id=ctx.trace_id
+            ) from error
         if result.failure_class is FailureClass.RESOURCE_EXHAUSTION:
             raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
         report = parse_axiom_report(result.stdout, marker, name, self._policy)
@@ -775,7 +779,9 @@ class LeanChecker:
         try:
             result = run_check(self._image, source, limits)
         except FileNotFoundError as error:
-            raise EngineUnavailableError("docker not found", trace_id=ctx.trace_id) from error
+            raise EngineUnavailableError(
+                f"sandbox unavailable: {error}", trace_id=ctx.trace_id
+            ) from error
         if result.failure_class is FailureClass.RESOURCE_EXHAUSTION:
             raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
         report = parse_axiom_report(result.stdout, marker, GOAL_NAME, self._policy)

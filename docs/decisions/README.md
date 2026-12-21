@@ -27,3 +27,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0013](adr-0013-wiederverwendung-blind-rediscovery.md) | Wissen aus früheren Runs in `BLIND_REDISCOVERY` | `accepted` |
 | [ADR-0014](adr-0014-projekt-als-namensfeld.md) | Projekt als optionaler Name am Run | `accepted` |
 | [ADR-0015](adr-0015-geltungsbereich-zielaussage.md) | Geltungsbereich nur für das Lemma der Zielaussage | `accepted` |
+| [ADR-0016](adr-0016-pruefdienst-im-compose.md) | Prüfdienst für den Compose-Betrieb | `accepted` |

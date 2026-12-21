@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -41,6 +41,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.19 | `proof.completed` nach vollständigem Beweis | `done` | P1 | M2 |
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
+| F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `todo` | P1 | M2 |
 
 ## Features
 
@@ -300,3 +301,15 @@ Der Prüfpfad setzt Importe, Zielaussage und Beweis zusammen und verlangt, dass 
 Der Testersatz für nanoda in `tests/test_lean_independent.py` lehnt jede Quelle ab, die `bad` enthält. Die Quelle trägt aber eine zufällige Markierung aus `uuid4().hex`, und `bad` ist eine gültige Hex-Folge. Dadurch schlägt ein Test mit gültigem Beweis in etwa 0,7 % der Prüfungen fehl. Mit einer erzwungenen Markierung, die `bad` enthält, scheitern zwei Tests zuverlässig. Der Prüfer selbst ist nicht betroffen.
 
 - [x] Die Tests laufen mit einer Markierung durch, die `bad` enthält.
+
+### F-04.22 Fehlende Sandbox lehnt keinen Beweis ab
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.03
+- Quelle: Zusatzfund bei F-14.23 am 2026-12-21
+- Bearbeiter: offen · Nachweise: offen
+
+Startet `uv run mathlab-server` auf dem Host und fehlt das Lean-Image, endet `docker run` mit Exit-Code 125. Der Lean-Prüfer wertet das wie einen Fehler im Beweis: Die Antwort nennt `invalid_steps: 2` und „lean exited with 125“. Ein nicht geprüfter Beweis erscheint so als abgelehnt. Nachgestellt am 2026-12-21 mit einem nicht vorhandenen Image. Der Prüfdienst im Compose-Netz ist nicht betroffen, er prüft vorher, ob das Image vorhanden ist.
+
+- [ ] Fehlt das Image oder ist der Docker-Daemon nicht erreichbar, meldet der Lean-Prüfer `EngineUnavailableError`, und kein Beweisschritt wird abgelehnt.
+- [ ] Die übrigen Aufrufer der Sandbox melden den Ausfall ebenfalls als nicht verfügbar statt als Ergebnis.

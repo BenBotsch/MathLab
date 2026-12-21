@@ -42,7 +42,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.20 | Brüche in Antwortschemas im OpenAPI-Abgleich | `done` | P1 | M1 |
 | F-14.21 | API-Server im Compose-Dienst `backend` | `done` | P1 | M2 |
 | F-14.22 | Agentenstatus nach einem Backend-Absturz | `done` | P1 | M2 |
-| F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `ready` | P2 | M2 |
+| F-14.23 | Lean-Prüfer und Modell für den Compose-Dienst `backend` | `done` | P2 | M2 |
 | F-14.24 | Begrenzte Schreibwarteschlange des Busses | `done` | P2 | M2 |
 | F-14.25 | Zeitlimit der Clients für Beweisvorschläge | `done` | P1 | M2 |
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
@@ -354,15 +354,15 @@ flowchart TD
 
 ### F-14.23 Lean-Prüfer und Modell für den Compose-Dienst `backend`
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-14.21
 - Quelle: ARCH §18.3. Angelegt am 2026-12-08 bei der Arbeit an F-14.21: Der Container hat keinen Docker-Socket, weil dieser Root-Rechten auf dem Host entspricht. Ohne ihn startet der Container weder den Lean-Prüfer noch die Claude-Code-CLI.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat: run the Lean checker for the Compose backend through a sandbox runner (F-14.23)` auf `develop`. Wahl und Begründung stehen in [ADR-0016](../../decisions/adr-0016-pruefdienst-im-compose.md): Ein Socket-Proxy filtert nach API-Pfaden und kann eine Sandbox nicht von einem Container unterscheiden, der das Host-Dateisystem einbindet. Deshalb ist `runner` ein eigener Dienst (`src/mathlab/engines/sandbox_runner.py`, `docker/runner.Dockerfile`) und als einziger mit dem Socket verbunden. Er baut `docker run` selbst mit den Flags der Host-Sandbox. Eine Anfrage wählt nur ein erlaubtes Image, das Kommando, Limits unter festen Obergrenzen und ein Verzeichnis des Volumes `sandbox-work`, das der Container über `volume-subpath` allein sieht. `backend` setzt `MATHLAB_SANDBOX_URL`, kopiert das Arbeitsverzeichnis in das Volume und liest nur reguläre Dateien der obersten Ebene zurück. Fällt der Prüfdienst aus, bleibt das Ergebnis offen (`EngineUnavailableError`). Das Image von `backend` enthält die gepinnte Claude-Code-CLI 2.1.341. Belege am 2026-12-21 mit Docker 29.8.0 in einem eigenen Compose-Projekt: `backend`, `db` und `runner` waren `healthy`. Ein über `POST /runs` im Container gestarteter Run auf g01 (`proposals_only`) lehnte `by exact absurd` mit „Type mismatch“ ab und verifizierte `by ring` (`proof.step.verified`, `proof.completed`), der `runner` startete dafür Sandbox-Container aus `mathlab-lean:latest`. Im `backend` gibt es weder Docker-Client noch `/var/run/docker.sock`, `docker inspect` zeigt nur die drei Volumes, `privileged=false`, und der Benutzer hat uid 1000 ohne Zusatzgruppen. Der `runner` lehnte ein fremdes Image und zu hohe Limits mit 403 ab, ein Pfad als Arbeitsverzeichnis, eigene Mounts, `privileged` und Root-Benutzer mit 422. `db` erreicht den `runner` nicht, der `runner` hat keinen Weg ins Internet. Tests: `tests/test_sandbox_runner.py` (Richtlinie, Ablehnungen, Endpunkt über echten HTTP-Server, Rückkopieren ohne Links und Unterverzeichnisse, Ausfall als offenes Ergebnis, Compose-Dateien: nur `runner` mit Socket, internes Netz, gleiche Images, Volume-Mount mit Docker). Gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Proof-, Provenance- und Security-Gate ohne Befund; `pytest` mit PostgreSQL und Sandbox-Image 3110 passed, 104 skipped; alle 469 Tests mit Lean-Image bestanden. Zwei davon (`test_generator_and_verifier_prove_a_golden_task`, `test_container_reproduction_repeats_the_recheck`) überschritten bei voll ausgelastetem Host das Limit von 120 s und bestanden im Wiederholungslauf bei geringerer Last. Nicht ausgeführt: ein Modellaufruf im Container, weil dafür eine Anmeldung der Subscription mit `docker compose exec backend claude auth login` nötig ist. Die CLI ist im Container (`claude --version` 2.1.341, `claude auth status` meldet nicht angemeldet). Grenzen: Wer Code im `runner` ausführt, ist Root auf dem Host. Der `runner` authentifiziert nicht und verlässt sich auf das interne Netz. Auf dem Host-Pfad lehnt ein fehlendes Lean-Image Beweise fälschlich ab (F-04.22).
 
 Der Dienst `backend` kann Runs mit Modell und Lean-Prüfer ausführen, ohne den Docker-Socket des Hosts einzubinden. Möglich sind ein eigener Prüfdienst im Compose-Netz oder ein Socket-Proxy mit eng begrenzten Rechten. Die Wahl wird begründet.
 
-- [ ] Ein über die API im Container gestarteter Run auf einer Golden-Aufgabe erreicht ein Prüfergebnis des Lean-Prüfers.
-- [ ] Der Container hat keinen uneingeschränkten Zugriff auf den Docker-Daemon des Hosts.
+- [x] Ein über die API im Container gestarteter Run auf einer Golden-Aufgabe erreicht ein Prüfergebnis des Lean-Prüfers.
+- [x] Der Container hat keinen uneingeschränkten Zugriff auf den Docker-Daemon des Hosts.
 
 ### F-14.24 Begrenzte Schreibwarteschlange des Busses
 

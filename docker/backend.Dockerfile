@@ -1,5 +1,13 @@
 # Backend image (F-00.04). Python and dependencies are pinned by the base tag and uv.lock.
+# It holds no Docker client: the sandbox runner starts all containers (F-14.23, ADR-0016).
 FROM ghcr.io/astral-sh/uv:0.11.28 AS uv
+
+# Claude Code CLI of the tactic generator (ADR-0003). compose.yaml passes the version the server
+# expects (MATHLAB_CLAUDE_CLI_VERSION), so both cannot drift apart.
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS claude
+ARG CLAUDE_CLI_VERSION=2.1.341
+RUN npm install --global "@anthropic-ai/claude-code@${CLAUDE_CLI_VERSION}" \
+    && cp "$(readlink -f "$(command -v claude)")" /claude-cli
 
 FROM python:3.12.12-slim-bookworm
 COPY --from=uv /uv /usr/local/bin/uv
@@ -13,9 +21,13 @@ RUN uv sync --frozen --no-dev
 # Read at runtime: golden tasks for POST /runs, Lake manifest as the verification cache key.
 COPY benchmarks/golden benchmarks/golden
 COPY lean/lake-manifest.json lean/lake-manifest.json
-RUN useradd --create-home --uid 1000 mathlab && mkdir /data && chown mathlab /data
+COPY --from=claude /claude-cli /usr/local/bin/claude
+# /data: artifacts and cache. /claude: subscription login of the CLI. /sandbox: working
+# directories handed to the sandbox runner. New named volumes take over this ownership.
+RUN useradd --create-home --uid 1000 mathlab \
+    && mkdir /data /claude /sandbox && chown mathlab /data /claude /sandbox
 USER mathlab
-ENV MATHLAB_DATA_DIR=/data
+ENV MATHLAB_DATA_DIR=/data CLAUDE_CONFIG_DIR=/claude DISABLE_AUTOUPDATER=1
 EXPOSE 8000
 # Inside the container the API has to listen on all interfaces; compose publishes it only on
 # 127.0.0.1 of the host (F-14.21).
