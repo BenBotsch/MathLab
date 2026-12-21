@@ -202,9 +202,9 @@ def find_alternatives(
 def main(argv: Sequence[str] | None = None) -> int:
     """Search all method routes of a golden task with the Lean image and store the report."""
     from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
-    from mathlab.lemmas import LemmaTargets
     from mathlab.methods.registry import MethodRegistry
     from mathlab.model_adapter import FakeModelAdapter
+    from mathlab.proofs.lemmas import LemmaTargets
     from mathlab.storage.artifacts import FileSystemArtifactStore
     from mathlab.strategy_agents import strategy_agents
     from mathlab.strategy_comparison import CATALOGUE

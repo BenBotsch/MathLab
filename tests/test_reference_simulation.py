@@ -26,9 +26,9 @@ from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.engines.smt_engine import SmtStatus
 from mathlab.engines.sympy_engine import SymPyEngine
 from mathlab.experimental_agent import ExperimentalAgent
-from mathlab.lemmas import LemmaTargets
 from mathlab.orchestrator import AgentTask
-from mathlab.reconstruction import reconstruct_calculation
+from mathlab.proofs.lemmas import LemmaTargets
+from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.symbolic_agent import SymbolicAgent

@@ -13,14 +13,19 @@ from uuid import uuid4
 
 import pytest
 
-from mathlab import proof_steps
 from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.entities import VerificationResult
 from mathlab.engines.lean_check import DEFAULT_LIMITS, LeanChecker
 from mathlab.engines.sandbox import SandboxResult
 from mathlab.engines.verification_archive import archive_check
 from mathlab.golden import load_golden
-from mathlab.proof_steps import ProofSteps, StepExtractionError, extract_steps, run_extraction
+from mathlab.proofs import proof_steps
+from mathlab.proofs.proof_steps import (
+    ProofSteps,
+    StepExtractionError,
+    extract_steps,
+    run_extraction,
+)
 from mathlab.storage.artifacts import ArtifactIntegrityError, FileSystemArtifactStore
 from mathlab.storage.knowledge import ObjectClass
 from test_reference_odd_sum import INDUCTION

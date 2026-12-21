@@ -136,6 +136,18 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "proofs builds on core, storage, engines and nothing else"
+type = "forbidden"
+source_modules = ["mathlab.proofs"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.proofs.** -> mathlab.core.**",
+    "mathlab.proofs.** -> mathlab.engines.**",
+    "mathlab.proofs.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
 name = "only the server imports the api package"
 type = "protected"
 protected_modules = ["mathlab.api"]

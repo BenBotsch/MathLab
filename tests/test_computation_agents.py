@@ -36,7 +36,7 @@ from mathlab.permissions import (
     AgentRole,
     Tool,
 )
-from mathlab.reconstruction import UnsupportedExpressionError, identity_statement
+from mathlab.proofs.reconstruction import UnsupportedExpressionError, identity_statement
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.symbolic_agent import SymbolicAgent

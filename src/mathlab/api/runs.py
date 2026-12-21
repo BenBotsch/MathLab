@@ -136,7 +136,6 @@ from mathlab.experimental_agent import ExperimentalAgent
 from mathlab.golden import GoldenList, GoldenTask, load_golden
 from mathlab.golden_suite import SEARCH_AGENT, SuiteResult, confirm_task, prepare_run, run_suite
 from mathlab.knowledge_reuse import TargetLemmas, blind_reuse
-from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
@@ -159,8 +158,9 @@ from mathlab.problem_targets import (
     review_statement,
 )
 from mathlab.problem_variants import ProblemVariantProjection
+from mathlab.proofs.lemmas import LemmaTargets
+from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.proposal_run import PROPOSAL_WAITER, ProposalWaiter
-from mathlab.reconstruction import reconstruct_calculation
 from mathlab.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.run_fork import ForkState, VerifiedPrefixError, fork_state
 from mathlab.search_budget import SearchBudgetController, SearchLimits

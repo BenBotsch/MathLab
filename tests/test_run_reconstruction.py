@@ -19,8 +19,8 @@ from mathlab.core.run import RunStatus
 from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome
 from mathlab.engines.verification_cache import Dependencies, VerificationCache
 from mathlab.golden_suite import prepare_run
-from mathlab.lemmas import LemmaTargets
 from mathlab.orchestrator import AgentContext, AgentTask
+from mathlab.proofs.lemmas import LemmaTargets
 from test_api_runs import ODD_SUM, system
 from test_orchestrator import MemorySink, message, orchestrator, task
 from test_reconstruction import FakeChecker, payload, target

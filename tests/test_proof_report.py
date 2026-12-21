@@ -30,7 +30,7 @@ from mathlab.proof_report import (
     load_report,
     runs_to_report,
 )
-from mathlab.proof_steps import run_extraction
+from mathlab.proofs.proof_steps import run_extraction
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore

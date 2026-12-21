@@ -8,7 +8,7 @@ import pytest
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.status import ProofNodeStatus
-from mathlab.proof_graph import NodeKind, ProofHypergraph, Relation, rebuild_hypergraph
+from mathlab.proofs.proof_graph import NodeKind, ProofHypergraph, Relation, rebuild_hypergraph
 
 RUN = uuid4()
 NOW = datetime(2026, 11, 26, tzinfo=UTC)

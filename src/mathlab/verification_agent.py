@@ -20,10 +20,10 @@ Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_s
 ``state_after`` (F-17.12), which end up in ``proof.step.rejected`` and ``proof.step.verified``.
 
 With ``lemma_checker`` a ``LEMMA`` obligation is checked by that checker, which knows only the
-lemma targets of ``mathlab.lemmas.LemmaTargets``; a ``STEP`` obligation always uses ``checker``
-(F-08.14). So neither checker can verify a statement of the other kind, also when both share a
-verification cache (F-04.18). With a cache, a proof the search already checked is recorded with
-that archived result instead of a second Lean run.
+lemma targets of ``mathlab.proofs.lemmas.LemmaTargets``; a ``STEP`` obligation always uses
+``checker`` (F-08.14). So neither checker can verify a statement of the other kind, also when both
+share a verification cache (F-04.18). With a cache, a proof the search already checked is recorded
+with that archived result instead of a second Lean run.
 """
 
 from collections.abc import Callable

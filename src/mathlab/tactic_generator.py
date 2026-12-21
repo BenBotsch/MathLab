@@ -15,8 +15,8 @@ which records the checker result; only then can the proof count as ``VERIFIED``.
 Task input (``AgentTask.input``): ``statement_id``, ``statement_hash``, ``lean_statement`` and
 ``attempt_id``; optional ``goal`` (the current proof state, default the statement) and
 ``proof_node_id`` (the node of the proof graph the task works on); ``kind`` ``LEMMA`` for a
-statement confirmed through ``mathlab.lemmas.LemmaTargets``, whose accepted proof is handed to the
-Verification Agent as a ``LEMMA`` obligation with the node as its id (F-07.07).
+statement confirmed through ``mathlab.proofs.lemmas.LemmaTargets``, whose accepted proof is handed
+to the Verification Agent as a ``LEMMA`` obligation with the node as its id (F-07.07).
 
 ``system_prompt`` and ``prompt_version`` let a Strategy Agent steer the generator towards its
 method (F-07.07).

@@ -110,7 +110,7 @@ from mathlab.premise_index import (
 )
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
-from mathlab.proof_steps import run_extraction
+from mathlab.proofs.proof_steps import run_extraction
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
 from mathlab.span_archive import SpanArchive

@@ -64,7 +64,7 @@ from mathlab.engines.verification_archive import (
 )
 from mathlab.knowledge_ingest import RunEvents
 from mathlab.post_run import alternative
-from mathlab.proof_steps import ProofSteps, StepRunner, extract_steps, run_extraction
+from mathlab.proofs.proof_steps import ProofSteps, StepRunner, extract_steps, run_extraction
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 from mathlab.storage.events import EventDraft

@@ -24,8 +24,8 @@ With ``attempts`` the start task writes ``proof.attempt.started`` with the targe
 it ends (F-07.17). Branch tasks belong to the same attempt and write neither.
 
 With ``lemmas`` the prompt allows auxiliary lemmas before the proof (F-08.14). The agent takes
-them out of the reply with :func:`mathlab.lemmas.split_lemmas`; only the rest is the proposal for
-the goal. Each lemma not seen before in this run gets its own goal node with
+them out of the reply with :func:`mathlab.proofs.lemmas.split_lemmas`; only the rest is the
+proposal for the goal. Each lemma not seen before in this run gets its own goal node with
 ``proof.goal.created`` and ``lemma.discovered`` under the node id as ``lemma_id``, and a ``LEMMA``
 task for the Verification Agent against the lemma's target from ``LemmaTargets``. The lemma is
 checked whether or not the main proof succeeds; its ``lemma.verified`` comes from the
@@ -96,13 +96,13 @@ from mathlab.core.provenance import SourceRef
 from mathlab.core.run import WorkflowStep
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
-from mathlab.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.parallel_candidates import CandidateResult, ParallelConfig, run_round
 from mathlab.permissions import AgentRole, Tool
 from mathlab.premise_index import PremiseIndex, premise_hint, unknown_names
 from mathlab.proof_state import ActionKind
+from mathlab.proofs.lemmas import LemmaCandidate, LemmaTargets, split_lemmas
 from mathlab.run_fork import ForkState
 from mathlab.search_budget import SearchBudgetController, Usage
 from mathlab.search_checkpoint import (

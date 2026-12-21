@@ -15,8 +15,8 @@ The method decides the proof obligations of the branch:
   and the induction step with :func:`induction_obligations`. Both become goals below one
   ``proof.expansion.created`` with ``action_kind`` ``METHOD``, each announced with
   ``lemma.discovered``. They are checked on their own as ``LEMMA`` obligations against targets
-  of ``mathlab.lemmas.LemmaTargets`` with the lemma checker, so they can never verify the main
-  goal.
+  of ``mathlab.proofs.lemmas.LemmaTargets`` with the lemma checker, so they can never verify the
+  main goal.
 
 Each obligation is proven by a ``TacticGenerator`` (F-07.04) with a method-specific system
 prompt; it proposes, pre-checks, repairs and hands an accepted proof to the Verification Agent.
@@ -56,12 +56,12 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.lean_context import join_source, split_context
 from mathlab.engines.obligations import ObligationKind
-from mathlab.lemmas import LemmaTargets
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole
+from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.tactic_generator import SYSTEM_PROMPT, TacticGenerator
 
 VERSION = "0.1.0"

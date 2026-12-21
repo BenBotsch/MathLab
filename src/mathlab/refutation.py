@@ -51,7 +51,7 @@ from mathlab.engines.obligations import (
 )
 from mathlab.engines.smt_engine import SmtEngine, SmtRequest, SmtResult, SmtStatus
 from mathlab.engines.verification_cache import CachedChecker
-from mathlab.reconstruction import to_lean
+from mathlab.proofs.reconstruction import to_lean
 from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
 from mathlab.storage.artifacts import ArtifactStore
 

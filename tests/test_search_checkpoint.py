@@ -16,8 +16,8 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.status import ProofNodeStatus
-from mathlab.proof_graph import ProofHypergraph, rebuild_hypergraph
 from mathlab.proof_state import ActionKind
+from mathlab.proofs.proof_graph import ProofHypergraph, rebuild_hypergraph
 from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals, Usage
 from mathlab.search_checkpoint import (
     CheckpointVersionError,

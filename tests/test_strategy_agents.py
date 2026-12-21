@@ -17,11 +17,11 @@ from mathlab.core.contracts import EngineInfo, RequestContext
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.golden import load_golden
-from mathlab.lemmas import LemmaTargets
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.strategy_agents import (
     ACTION_KIND,

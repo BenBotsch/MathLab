@@ -15,8 +15,8 @@ from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.core.status import ProofNodeStatus
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
-from mathlab.proof_graph import rebuild_hypergraph
 from mathlab.proof_planner import ACTION_KIND, ProofPlanner, Subgoal, parse_plan
+from mathlab.proofs.proof_graph import rebuild_hypergraph
 from mathlab.storage.events import EventDraft
 
 NOW = datetime(2026, 12, 6, tzinfo=UTC)

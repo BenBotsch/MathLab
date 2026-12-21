@@ -10,7 +10,7 @@ from mathlab.core.contracts import EngineFailureError, FailureCode, RequestConte
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.golden import load_golden
 from mathlab.golden_suite import confirm_task
-from mathlab.lemmas import REVIEWER, LemmaTargets, split_lemmas
+from mathlab.proofs.lemmas import REVIEWER, LemmaTargets, split_lemmas
 from mathlab.tactic_generator import extract_proof
 
 NOW = datetime(2026, 12, 3, tzinfo=UTC)

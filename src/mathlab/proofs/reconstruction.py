@@ -60,7 +60,7 @@ from mathlab.engines.obligations import (
     check_obligation,
 )
 from mathlab.engines.verification_cache import CachedChecker
-from mathlab.lemmas import LemmaTargets
+from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.storage.artifacts import ArtifactStore
 
 IDENTITY_OPERATIONS = frozenset({"simplify", "expand", "factor"})

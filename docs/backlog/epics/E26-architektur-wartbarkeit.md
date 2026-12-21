@@ -27,7 +27,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
 | F-26.05 | Rückwärts-Importe auflösen | `done` | P1 | M2 |
-| F-26.06 | Fachpakete statt flacher Modulablage | `ready` | P1 | M3 |
+| F-26.06 | Fachpakete statt flacher Modulablage | `in-progress` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
@@ -113,10 +113,10 @@ Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_r
 
 ### F-26.06 Fachpakete statt flacher Modulablage
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02, F-26.05
 - Quelle: ADR-0005, ARCH §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert sie nach Fachgebiet in Unterpakete, zum Beispiel Suche (`search_*`, `proof_planner`, `parallel_candidates`), Wissen (`knowledge_*`, `retrieval*`, `semantic`, `premise_index`, `*_memory`, `lemmas`), Agenten, Benchmarks (`golden*`, `*_benchmark`, `special_suite`, `leakage`), Beweisdarstellung (`proof_*`, `alternative_proofs`), Probleme (`problem_*`, `source_import`, `autoformalization`) und Betrieb (`langfuse`, `span_archive`, `user_quota`). `tracing` liegt seit F-26.05 in `core` und `run_recovery` in `api`. Der genaue Zuschnitt wird im Feature gegen die Importstruktur festgelegt. Umgesetzt wird ein Paket pro Commit mit `git mv`, ohne Weiterleitungsmodule.
 

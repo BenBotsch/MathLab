@@ -35,9 +35,9 @@ from mathlab.engines.lean_check import (
     response_from,
 )
 from mathlab.engines.sandbox import SandboxResult
-from mathlab.lemmas import LemmaTargets
 from mathlab.permissions import ROLE_PERMISSIONS
-from mathlab.reconstruction import (
+from mathlab.proofs.lemmas import LemmaTargets
+from mathlab.proofs.reconstruction import (
     Reconstruction,
     UnsupportedExpressionError,
     identity_statement,

@@ -17,8 +17,8 @@ from mathlab.core.event_types import EVENT_PAYLOADS
 from mathlab.engines.lean_check import TOOLCHAIN
 from mathlab.golden import load_golden
 from mathlab.golden_suite import confirm_task
-from mathlab.lemmas import LemmaTargets
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.proofs.lemmas import LemmaTargets
 from mathlab.reference_example import (
     STATEMENT,
     Observation,
