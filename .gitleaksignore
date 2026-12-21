@@ -1,3 +1,6 @@
 # Known false positives of the secret scan (F-24.04). One fingerprint per line.
 # tests/test_tracing.py: dummy key that checks log redaction, not a real secret.
 ead6310d5d9f2eb34e9f6859c2d482dd7308c520:tests/test_tracing.py:generic-api-key:94
+# Dummy keys that check that a model failure leaks no text, not real secrets.
+1199c0a669362a69c7e11d7113eef76f8ad30572:tests/test_conjecture_generator.py:generic-api-key:292
+0b9dc7b2edc251d17b005549bc9f76752927db54:tests/test_research_agent.py:generic-api-key:421
