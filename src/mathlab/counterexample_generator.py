@@ -154,7 +154,7 @@ class CounterexampleAgent:
         except _STEP_ERRORS as error:
             problems.append(f"random points: {error}")
         else:
-            emit_outcomes(ctx, [outcome], data.proof_node_id)
+            await emit_outcomes(ctx, [outcome], data.proof_node_id, store=self._store)
             evidence.append(outcome.run.id)
             found += sampled
 

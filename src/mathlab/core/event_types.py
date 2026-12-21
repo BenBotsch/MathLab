@@ -931,6 +931,17 @@ class DiagramEdge(Payload):
     label: str | None = None
 
 
+class StaticFigure(Payload):
+    """A plot drawn once as a fixed SVG per theme, referenced by content hash (F-21.18).
+
+    ``renderer`` names the library and version that drew the files.
+    """
+
+    light: ArtifactRef = Field(min_length=1)
+    dark: ArtifactRef = Field(min_length=1)
+    renderer: str = Field(min_length=1)
+
+
 class VisualizationPublished(Payload):
     """An agent published a structured visualization for the live view (F-21.13).
 
@@ -938,7 +949,8 @@ class VisualizationPublished(Payload):
     edges, each with an explanatory text. ``epistemic_level`` is what the content claims. A
     visualization is evidence or a derivation and never a proof, so ``PARTIALLY_PROVEN`` and
     ``FORMALLY_VERIFIED`` are rejected: only the verification backend, through a checker result,
-    moves a statement there. Each ``kind`` carries exactly its own content.
+    moves a statement there. Each ``kind`` carries exactly its own content. F-21.18 adds
+    ``figure``, the static drawing of a plot, optional so earlier payloads stay valid.
     """
 
     visualization_id: UUID
@@ -951,6 +963,8 @@ class VisualizationPublished(Payload):
     series: tuple[PlotSeries, ...] = ()
     nodes: tuple[DiagramNode, ...] = ()
     edges: tuple[DiagramEdge, ...] = ()
+    figure: StaticFigure | None = None
+    """Static drawing of a ``plot``."""
 
     @model_validator(mode="after")
     def _consistent(self) -> "VisualizationPublished":
@@ -966,6 +980,8 @@ class VisualizationPublished(Payload):
         }
         if not content[self.kind]:
             raise ValueError(f"a {self.kind} needs its content")
+        if self.figure is not None and self.kind != "plot":
+            raise ValueError("only a plot has a static figure")
         extra = [name for name, present in content.items() if present and name != self.kind]
         if extra:
             raise ValueError(f"a {self.kind} must not carry {extra[0]} content")

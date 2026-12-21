@@ -52,6 +52,7 @@ from mathlab.refutation import (
     special_cases,
 )
 from mathlab.simulation import SimulationOutcome, SimulationSpec, simulate
+from mathlab.static_figure import with_static_figure
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.visualization_events import EVENT_TYPE as VISUALIZATION_EVENT
 from mathlab.visualization_events import sample_plot
@@ -235,7 +236,7 @@ class ExperimentalAgent:
                 version=data.version,
                 derived_from=data.derived_from,
             )
-        emit_outcomes(ctx, [outcome], data.proof_node_id)
+        await emit_outcomes(ctx, [outcome], data.proof_node_id, store=self._store)
         hypothesis = simulation_hypothesis(data.spec, outcome)
         if hypothesis is not None:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
@@ -280,7 +281,7 @@ class ExperimentalAgent:
                     seed=data.seed,
                     store=self._store,
                 )
-        emit_outcomes(ctx, study.outcomes, data.proof_node_id)
+        await emit_outcomes(ctx, study.outcomes, data.proof_node_id, store=self._store)
         for hypothesis in study.hypotheses:
             ctx.emit("hypothesis.created", hypothesis, proof_node_id=data.proof_node_id)
         return _result(
@@ -304,7 +305,7 @@ class ExperimentalAgent:
                 store=self._store,
             )
         run = outcome.run
-        emit_outcomes(ctx, [outcome], data.proof_node_id)
+        await emit_outcomes(ctx, [outcome], data.proof_node_id, store=self._store)
         candidates = ordered_candidates([*special, *sampled])
         if candidates:
             events = [counterexample_found(conjecture, c) for c in candidates]
@@ -343,16 +344,25 @@ class ExperimentalAgent:
         )
 
 
-def emit_outcomes(
-    ctx: AgentContext, outcomes: Iterable[SimulationOutcome], proof_node_id: UUID | None
+async def emit_outcomes(
+    ctx: AgentContext,
+    outcomes: Iterable[SimulationOutcome],
+    proof_node_id: UUID | None,
+    *,
+    store: ArtifactStore | None = None,
 ) -> None:
-    """Write each run with its settings and findings, then its samples."""
+    """Write each run with its settings and findings, then its samples.
+
+    With a ``store``, a published plot also gets its static figure (F-21.18).
+    """
     for outcome in outcomes:
         ctx.emit("simulation.run.completed", outcome.completed(), proof_node_id=proof_node_id)
         for sample in _samples(outcome):
             ctx.emit("simulation.sample.received", sample, proof_node_id=proof_node_id)
         plot = sample_plot(outcome)
         if plot is not None:
+            if store is not None:
+                plot = await with_static_figure(plot, store)
             ctx.emit(VISUALIZATION_EVENT, plot, proof_node_id=proof_node_id)
 
 

@@ -26,8 +26,12 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `ast-serialize` | 0.13.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ast-serialize/) |
 | `click` | 8.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/click/) |
 | `colorama` | 0.4.6 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/colorama/) |
+| `contourpy` | 1.4.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/contourpy/) |
 | `coverage` | 7.18.0 | Apache-2.0 | Entwicklung | [PyPI](https://pypi.org/project/coverage/) |
+| `cycler` | 0.12.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/cycler/) |
 | `fastapi` | 0.165.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fastapi/) |
+| `figurekit` | 1.7.0 | MIT (Schriften: OFL-1.1) | Laufzeit | [PyPI](https://pypi.org/project/figurekit/) |
+| `fonttools` | 4.69.1 | MIT | Laufzeit | [PyPI](https://pypi.org/project/fonttools/) |
 | `grimp` | 3.21 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/grimp/) |
 | `h11` | 0.16.0 | MIT | Laufzeit | [PyPI](https://pypi.org/project/h11/) |
 | `httpcore2` | 2.18.1 | BSD-3-Clause | Entwicklung | [PyPI](https://pypi.org/project/httpcore2/) |
@@ -37,16 +41,20 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `idna` | 3.20 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/idna/) |
 | `import-linter` | 2.17 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/import-linter/) |
 | `iniconfig` | 2.3.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/iniconfig/) |
+| `kiwisolver` | 1.5.1 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/kiwisolver/) |
 | `librt` | 0.17.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/librt/) |
 | `markdown-it-py` | 4.4.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/markdown-it-py/) |
+| `matplotlib` | 3.11.2 | Matplotlib-Lizenz (PSF-basiert) | Laufzeit | [PyPI](https://pypi.org/project/matplotlib/) |
 | `mdurl` | 0.1.2 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mdurl/) |
 | `mypy` | 2.4.1 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy/) |
 | `mypy-extensions` | 1.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/mypy-extensions/) |
+| `numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Laufzeit | [PyPI](https://pypi.org/project/numpy/) |
 | `opentelemetry-api` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-api/) |
 | `opentelemetry-sdk` | 1.45.2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-sdk/) |
 | `opentelemetry-semantic-conventions` | 0.66b2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-semantic-conventions/) |
 | `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/packaging/) |
 | `pathspec` | 1.1.1 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/pathspec/) |
+| `pillow` | 13.0.0 | MIT-CMU | Laufzeit | [PyPI](https://pypi.org/project/pillow/) |
 | `pluggy` | 1.7.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pluggy/) |
 | `psycopg` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg/) |
 | `psycopg-binary` | 3.3.9 | LGPL-3.0-only | Laufzeit | [PyPI](https://pypi.org/project/psycopg-binary/) |
@@ -54,7 +62,9 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `pydantic` | 2.14.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic/) |
 | `pydantic-core` | 2.50.5 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pydantic-core/) |
 | `pygments` | 2.21.0 | BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/pygments/) |
+| `pyparsing` | 3.3.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pyparsing/) |
 | `pytest` | 9.2.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pytest/) |
+| `python-dateutil` | 4.0.0 | BSD-3-Clause | Laufzeit | [PyPI](https://pypi.org/project/python-dateutil/) |
 | `pyyaml` | 6.0.4 | MIT | Laufzeit | [PyPI](https://pypi.org/project/pyyaml/) |
 | `rich` | 15.0.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/rich/) |
 | `ruff` | 0.17.6 | MIT | Entwicklung | [PyPI](https://pypi.org/project/ruff/) |
@@ -71,7 +81,8 @@ Vermerke zur Weitergabe:
 
 - `psycopg`, `psycopg-binary` und `psycopg-pool` stehen unter LGPL-3.0. Die Nutzung als eigenständig installierte Bibliothek ist unkritisch. Wird ein Image oder Paket mit diesen Bibliotheken weitergegeben, gehören der Lizenztext und die Möglichkeit, die Bibliothek auszutauschen, dazu.
 - `hypothesis` und `pathspec` stehen unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an deren Dateien; beide sind reine Entwicklungsabhängigkeiten.
-- Alle übrigen Pakete sind permissiv (MIT, BSD, Apache-2.0, PSF-2.0). Bei Weitergabe werden Copyright- und Lizenzhinweise beigelegt.
+- `figurekit` (F-21.18) bringt die Schriften Bricolage Grotesque und JetBrains Mono unter der SIL Open Font License 1.1 mit, `matplotlib` eigene Schriften (DejaVu, STIX). Die erzeugten SVG enthalten Text als Pfade; die OFL erlaubt das. Wird ein Image weitergegeben, gehören die Lizenztexte der Schriften dazu.
+- Alle übrigen Pakete sind permissiv (MIT, MIT-CMU, BSD, 0BSD, Zlib, CC0-1.0, Apache-2.0, PSF-2.0 und die Matplotlib-Lizenz). Bei Weitergabe werden Copyright- und Lizenzhinweise beigelegt.
 
 ## Web-Pakete
 

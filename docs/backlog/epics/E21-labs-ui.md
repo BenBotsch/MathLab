@@ -37,11 +37,12 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.15 | Mögliche Premises im Wissensgraphen | `done` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `done` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `done` | P1 | M3 |
-| F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `ready` | P1 | M3 |
+| F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `done` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
 | F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `ready` | P1 | M3 |
 | F-21.21 | Kantenführung im Wissensgraphen | `todo` | P2 | M3 |
 | F-21.22 | Beweismethoden als Wissensobjekte anlegen | `todo` | P2 | M3 |
+| F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -240,14 +241,14 @@ Knowledge Reuse zählt Schritte, die ein Wissensobjekt in `sources` nennen und v
 
 ### F-21.18 Statische FigureKit-Abbildungen für Visualisierungen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.13
 - Quelle: UI §11; Befund aus F-21.13
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/static_figure.py` zeichnet einen Plot mit FigureKit 1.7.0 (PyPI, Abhängigkeit `figurekit>=1.7`) für helles und dunkles Theme als SVG; der Untertitel nennt die Erkenntnisstufe und „not a formal proof“. `VisualizationPublished` hat das neue optionale Feld `figure` (`StaticFigure`: `light`, `dark`, `renderer`), nur für die Art `plot`; die Payload-Version bleibt 1. `emit_outcomes` (Experimental- und Gegenbeispiel-Agent) legt beide Dateien im Artefaktspeicher ab, bevor das Event geschrieben wird. Lässt sich eine Abbildung nicht zeichnen oder speichern, erscheint der Plot ohne sie und eine Warnung wird protokolliert. `tests/test_static_figure.py` (10 Tests): zweimaliges Zeichnen und ein zweiter Prozess ergeben dieselben Bytes, das Event enthält die Hashes, zwei Läufe verweisen auf dieselben Dateien, Fehlerfall, nur Plots. FigureKit fehlte keine Funktion, es wurde kein Issue angelegt. Gleichungen und Diagramme erhalten keine statische Abbildung. Beide Bilder wurden als PNG-Vorschau angesehen. Am 2026-12-21: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Proof-, Provenance- und Security-Gate ohne Befund, `pytest` 2840 bestanden, 195 übersprungen (Test-DB und Werkzeug-Images nicht gesetzt), `pip-audit` ohne bekannte Schwachstellen; im Ordner `web` `pnpm format:check`, `typecheck`, `lint`, `test` (665 Tests), `build`, `check-pins`, `api:check` ohne Fehler. Nicht gegen das echte Backend und nicht im Backend-Image unter Linux geprüft. Prüfung durch Claude, kein unabhängiger Review. Die Anzeige in der UI ist F-21.23.
 
 F-21.13 stellt Gleichungen, Plots und Diagramme aus Daten dar. Die statische Abbildung mit FigureKit (`figurekit`, MIT, `D:\Projekte\FigureKit`) fehlt: eine SVG je Theme, byte-identisch, vom Event über ihren Hash referenziert. Das braucht eine Python-Abhängigkeit (Lizenzinventar) und einen Renderer im Backend. Fehlt FigureKit eine Funktion, wird ein Issue in `BenBotsch/FigureKit` angelegt und hier verlinkt.
 
-- [ ] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
+- [x] Eine statische Abbildung wird mit FigureKit für helles und dunkles Theme erzeugt, das Event enthält ihren Hash, und zweimaliges Rendern ergibt denselben Hash.
 
 ### F-21.19 Agenten veröffentlichen Visualisierungs-Events
 
@@ -292,3 +293,14 @@ Kanten verlaufen immer von der Unterseite eines Knotens zur Oberseite des andere
 Die obere Tabelle der Methods-Seite zeigt Wissensobjekte der Klasse `ProofMethod` (F-21.11). Kein Code legt solche Objekte an, die Tabelle bleibt deshalb im Betrieb leer. Die Statistik darunter (F-21.17) ist davon nicht betroffen. Zu klären ist, ob der Methodenkatalog als Wissensobjekte angelegt wird oder die Tabelle entfällt.
 
 - [ ] Die Methods-Seite zeigt die Methoden des Katalogs genau einmal, und ein Test belegt das.
+
+### F-21.23 Statische Abbildung eines Plots in der UI ansehen und herunterladen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-21.18
+- Quelle: UI §11; Befund aus F-21.18
+- Bearbeiter: offen · Nachweise: offen
+
+Seit F-21.18 verweist `visualization.published` eines Plots im Feld `figure` auf je eine SVG für helles und dunkles Theme. Die Live-Ansicht zeichnet den Plot aus den Daten und zeigt die gespeicherten Dateien nicht an. `GET /artifacts/{ref}` liefert sie als `application/octet-stream`.
+
+- [ ] Die Plot-Karte zeigt die gespeicherte Abbildung zum aktiven Theme und bietet sie zum Herunterladen an, und ein Test belegt das.

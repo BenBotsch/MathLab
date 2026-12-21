@@ -104,10 +104,38 @@
       ],
       "title": "PlotSeries",
       "type": "object"
+    },
+    "StaticFigure": {
+      "additionalProperties": false,
+      "description": "A plot drawn once as a fixed SVG per theme, referenced by content hash (F-21.18).\n\n``renderer`` names the library and version that drew the files.",
+      "properties": {
+        "dark": {
+          "minLength": 1,
+          "title": "Dark",
+          "type": "string"
+        },
+        "light": {
+          "minLength": 1,
+          "title": "Light",
+          "type": "string"
+        },
+        "renderer": {
+          "minLength": 1,
+          "title": "Renderer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "light",
+        "dark",
+        "renderer"
+      ],
+      "title": "StaticFigure",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "An agent published a structured visualization for the live view (F-21.13).\n\nThe agent delivers data, not an image: a LaTeX equation, plot series or diagram nodes and\nedges, each with an explanatory text. ``epistemic_level`` is what the content claims. A\nvisualization is evidence or a derivation and never a proof, so ``PARTIALLY_PROVEN`` and\n``FORMALLY_VERIFIED`` are rejected: only the verification backend, through a checker result,\nmoves a statement there. Each ``kind`` carries exactly its own content.",
+  "description": "An agent published a structured visualization for the live view (F-21.13).\n\nThe agent delivers data, not an image: a LaTeX equation, plot series or diagram nodes and\nedges, each with an explanatory text. ``epistemic_level`` is what the content claims. A\nvisualization is evidence or a derivation and never a proof, so ``PARTIALLY_PROVEN`` and\n``FORMALLY_VERIFIED`` are rejected: only the verification backend, through a checker result,\nmoves a statement there. Each ``kind`` carries exactly its own content. F-21.18 adds\n``figure``, the static drawing of a plot, optional so earlier payloads stay valid.",
   "properties": {
     "edges": {
       "default": [],
@@ -137,6 +165,17 @@
       "default": "",
       "title": "Explanation",
       "type": "string"
+    },
+    "figure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StaticFigure"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "kind": {
       "enum": [
