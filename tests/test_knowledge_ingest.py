@@ -98,6 +98,12 @@ class KnowledgeView:
     def edges(self) -> list[KnowledgeEdge]:
         return list(self.memory.edges.values())
 
+    def get(self, object_id: UUID) -> KnowledgeObject | None:
+        return self.memory.objects.get(object_id)
+
+    def statement(self, object_id: UUID) -> str | None:
+        return self.memory.statements.get(object_id)
+
 
 def artifact() -> str:
     return "sha256:" + uuid4().hex * 2

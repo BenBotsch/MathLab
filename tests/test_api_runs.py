@@ -405,6 +405,12 @@ class MemoryKnowledge:
     def edges(self) -> list[KnowledgeEdge]:
         return list(self._edges.values())
 
+    def get(self, object_id: UUID) -> KnowledgeObject | None:
+        return self._objects.get(object_id)
+
+    def statement(self, object_id: UUID) -> str | None:
+        return None  # the runs here index no statements
+
 
 VERSIONS = VersionContext(toolchain="leanprover/lean4:v4.36.0")
 

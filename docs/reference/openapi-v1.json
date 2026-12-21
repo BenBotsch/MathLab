@@ -2543,6 +2543,35 @@
         "title": "OverviewWarning",
         "type": "object"
       },
+      "PossiblePremises": {
+        "additionalProperties": false,
+        "description": "Premises that could serve the object's statement; none of them counts as used.",
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/PremiseAvailability"
+          },
+          "object_id": {
+            "format": "uuid",
+            "title": "Object Id",
+            "type": "string"
+          },
+          "premises": {
+            "default": [],
+            "description": "Best first; empty unless availability is AVAILABLE.",
+            "items": {
+              "$ref": "#/components/schemas/PremiseSuggestion"
+            },
+            "title": "Premises",
+            "type": "array"
+          }
+        },
+        "required": [
+          "object_id",
+          "availability"
+        ],
+        "title": "PossiblePremises",
+        "type": "object"
+      },
       "Premise": {
         "additionalProperties": false,
         "description": "A theorem or axiom a step relies on.",
@@ -2583,6 +2612,41 @@
           "cited"
         ],
         "title": "Premise",
+        "type": "object"
+      },
+      "PremiseAvailability": {
+        "enum": [
+          "AVAILABLE",
+          "NOT_CONFIGURED",
+          "NOT_READY",
+          "NO_STATEMENT"
+        ],
+        "title": "PremiseAvailability",
+        "type": "string"
+      },
+      "PremiseSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reference": {
+            "description": "Exact library reference: Mathlib@<rev>/<module>:<name>.",
+            "title": "Reference",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "reference"
+        ],
+        "title": "PremiseSuggestion",
         "type": "object"
       },
       "ProblemRow": {
@@ -6171,6 +6235,59 @@
           }
         },
         "summary": "Get Knowledge Graph",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/knowledge-graph/{object_id}/premises": {
+      "get": {
+        "operationId": "get_possible_premises_api_v1_knowledge_graph__object_id__premises_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Object Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossiblePremises"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Possible Premises",
         "tags": [
           "read"
         ]

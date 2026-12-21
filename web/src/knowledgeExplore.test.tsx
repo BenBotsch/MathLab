@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -10,6 +16,7 @@ import {
   KnowledgeExplorer,
   KnowledgeFilterBar,
 } from "./components/KnowledgeExplorer";
+import { PossiblePremises } from "./components/PossiblePremises";
 import {
   dependencyChain,
   domainNames,
@@ -231,14 +238,97 @@ describe("flow", () => {
   });
 });
 
+const noPremises: typeof fetch = async () =>
+  new Response(
+    JSON.stringify({
+      object_id: "T",
+      availability: "NOT_CONFIGURED",
+      premises: [],
+    }),
+  );
+
+const answering =
+  (availability: string, names: string[] = []): typeof fetch =>
+  async () =>
+    new Response(
+      JSON.stringify({
+        object_id: "T",
+        availability,
+        premises: names.map((name) => ({
+          name,
+          type: `type of ${name}`,
+          reference: `Mathlib@abc/Mathlib.Algebra:${name}`,
+        })),
+      }),
+    );
+
+describe("PossiblePremises", () => {
+  const section = () =>
+    screen.getByRole("region", { name: "Mögliche Premises" });
+
+  it("shows hits as suggestions with their reference and leaves out used ones", async () => {
+    const urls: string[] = [];
+    const fetchFn: typeof fetch = async (input, init) => {
+      urls.push(String(input));
+      return answering("AVAILABLE", ["Nat.add_zero", "Nat.add_comm"])(
+        input,
+        init,
+      );
+    };
+    render(
+      <PossiblePremises
+        objectId="T"
+        usedNames={["Nat.add_comm"]}
+        fetchFn={fetchFn}
+      />,
+    );
+    expect(await screen.findByText(/Vorschlag:/)).toBeTruthy();
+    expect(section().textContent).toContain("Sie werden nicht verwendet");
+    expect(section().textContent).toContain(
+      "Mathlib@abc/Mathlib.Algebra:Nat.add_zero",
+    );
+    expect(section().textContent).not.toContain("Nat.add_comm");
+    expect(within(section()).queryByRole("button")).toBeNull();
+    expect(urls).toEqual(["/api/v1/knowledge-graph/T/premises"]);
+  });
+
+  it.each([
+    ["NOT_CONFIGURED", "ohne Premise-Index"],
+    ["NOT_READY", "nicht bereit"],
+    ["NO_STATEMENT", "keine formale Aussage"],
+    ["AVAILABLE", "keine weitere Premise"],
+  ])("says why the list is empty (%s)", async (availability, text) => {
+    render(
+      <PossiblePremises
+        objectId="T"
+        usedNames={[]}
+        fetchFn={answering(availability)}
+      />,
+    );
+    expect(await screen.findByText(new RegExp(text))).toBeTruthy();
+  });
+
+  it("reports a failed request instead of an empty list", async () => {
+    const failing: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({ error: "INTERNAL_ERROR", message: "boom" }),
+        { status: 500 },
+      );
+    render(<PossiblePremises objectId="T" usedNames={[]} fetchFn={failing} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+  });
+});
+
 describe("KnowledgeExplorer", () => {
   it("shows the interactions of the selected object and follows a click", () => {
     const onSelect = vi.fn();
     render(
       <KnowledgeExplorer
         graph={graph}
+        complete={graph}
         object={graph.objects[0]!}
         onSelect={onSelect}
+        fetchFn={noPremises}
       />,
     );
     expect(screen.getByText(/Ohne Definition am Ende/)).toBeTruthy();
@@ -256,12 +346,33 @@ describe("KnowledgeExplorer", () => {
     expect(onSelect).toHaveBeenCalledWith("G");
   });
 
+  it("does not suggest a used theorem that a filter hides", async () => {
+    const t = object("T", "Theorem");
+    const complete: KnowledgeGraphResponse = {
+      objects: [t, object("A", "Theorem", { name: "Nat.add_comm" })],
+      edges: [edge("T", "USES_THEOREM", "A")],
+      domains: {},
+    };
+    render(
+      <KnowledgeExplorer
+        graph={{ objects: [t], edges: [], domains: {} }}
+        complete={complete}
+        object={t}
+        onSelect={() => {}}
+        fetchFn={answering("AVAILABLE", ["Nat.add_comm"])}
+      />,
+    );
+    expect(await screen.findByText(/keine weitere Premise/)).toBeTruthy();
+  });
+
   it("says so when nothing is recorded", () => {
     render(
       <KnowledgeExplorer
         graph={{ objects: [object("X", "Lemma")], edges: [], domains: {} }}
+        complete={{ objects: [object("X", "Lemma")], edges: [], domains: {} }}
         object={object("X", "Lemma")}
         onSelect={() => {}}
+        fetchFn={noPremises}
       />,
     );
     expect(screen.getByText("Keine Abhängigkeiten erfasst.")).toBeTruthy();

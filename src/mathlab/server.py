@@ -22,8 +22,9 @@ Configuration:
 Mathlib premises (F-10.24): with ``MATHLAB_PREMISES=on`` the server reads the premise index of
 the pinned Mathlib from ``<data dir>/premises`` or, if it is missing or of another version, exports
 it from the Lean image in the background (``premise_index.build_in_background``, about 20 minutes).
-Runs started before it is ready run without premises. Off by default, because the export needs
-the Lean image and takes long.
+Runs started before it is ready run without premises. The knowledge graph suggests possible
+premises from the same index (F-21.15). Off by default, because the export needs the Lean image and
+takes long.
 
 Semantic retrieval (F-10.19): ``MATHLAB_EMBEDDING_MODEL`` names an embedding model of the Ollama
 instance at ``MATHLAB_OLLAMA_URL`` (default ``http://127.0.0.1:11434``). The server embeds the
@@ -320,6 +321,7 @@ def build_app(
             semantic.refresh_in_background()
         reports.submit(run_id)  # needs Lean for a while, so the run does not wait for it
 
+    premises = premise_source(config)  # once: it starts the background build
     runs = RunLauncher(
         bus,
         checker or lean,
@@ -337,10 +339,10 @@ def build_app(
         numeric=None if config.numeric_image is None else NumericEngine(config.numeric_image),
         knowledge=knowledge,
         semantic=semantic,
-        premises=premise_source(config),
+        premises=premises,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
-    read = ReadBackend(events, snapshots, artifacts, knowledge)
+    read = ReadBackend(events, snapshots, artifacts, knowledge, premises)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
     if semantic is not None:

@@ -135,7 +135,9 @@ export function KnowledgeGraph({
           </button>
           <KnowledgeExplorer
             graph={graph}
+            complete={full}
             object={selected}
+            fetchFn={fetchFn}
             onSelect={onSelect}
           />
         </div>

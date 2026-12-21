@@ -34,7 +34,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 | F-21.13 | Live-Visualisierung laufender Analysen | `done` | P1 | M3 |
 | F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `done` | P1 | M3 |
-| F-21.15 | Mögliche Premises im Wissensgraphen | `ready` | P1 | M3 |
+| F-21.15 | Mögliche Premises im Wissensgraphen | `done` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `ready` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `ready` | P1 | M3 |
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `ready` | P1 | M3 |
@@ -206,14 +206,14 @@ Wissensobjekte tragen heute kein Fachgebiet. Offen ist, woher es kommt (Angabe d
 
 ### F-21.15 Mögliche Premises im Wissensgraphen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02, F-10.10
 - Quelle: UI §6.3; Befund aus F-21.02
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Am 2026-12-21 umgesetzt. Neuer Endpunkt `GET /knowledge-graph/{object_id}/premises` in `src/mathlab/api/read.py`: Er sucht mit der gespeicherten formalen Aussage des Objekts im Premise-Index (F-10.10) und liefert bis zu acht Sätze mit Name, Typ und Referenz, so viele wie ein Prompt des Search Agent nennt. `availability` unterscheidet `AVAILABLE`, `NOT_CONFIGURED`, `NOT_READY` und `NO_STATEMENT`. Die Vorschläge werden nicht gespeichert, tragen keinen Status und sind keine Kanten. Der Server reicht dieselbe Indexquelle an Runs und Lesezugriffe. Web: `components/PossiblePremises.tsx` zeigt die Treffer im Abschnitt „Mögliche Premises (Vorschläge)“ getrennt von „Verwendete Theoreme“, jeden mit „Vorschlag:“ und dem Hinweis, dass er nicht verwendet wird; ein bereits verwendetes Theorem gleichen Namens erscheint dort nicht noch einmal, auch wenn ein Filter es im Graphen ausblendet. Belege: `tests/test_possible_premises.py` (7 Tests: Referenz, Graph ohne neue Kante, Obergrenze, drei Gründe für eine leere Liste, `404`, `503`) und `web/src/knowledgeExplore.test.tsx` (8 neue Fälle). `ruff format --check`, `ruff check`, `mypy` (360 Dateien), `lint-imports`, `openapi --check`, `schema_compat` (keine inkompatible Änderung), Proof-, Provenance- und Security-Gate ohne Befund; `pytest` 2808 passed, 195 übersprungen (kein PostgreSQL, kein Lean-Image). Im Ordner `web` `format:check`, `typecheck`, `lint`, `test` (651 Tests), `build`, `check-pins` und `api:check` ohne Fehler. Ein Lauf der Webtests meldete einen Fehlschlag, dessen Testname nicht festgehalten wurde; acht folgende Läufe waren grün. Grenzen: Die Suche ist die einfache Textsuche aus F-10.10 über Bezeichner und Notation; die Trefferqualität wurde nicht an einem echten Index geprüft. Nur Objekte mit indexierter Aussage erhalten Vorschläge. Die Verdrahtung in `build_app` ist ohne laufende Datenbank nicht getestet, die Darstellung nicht im Browser angesehen. Prüfung durch Claude, kein unabhängiger Review.
 
 Die Ansicht zeigt die verwendeten Theoreme eines Objekts. Mögliche Premises, also solche, die der Premise-Index (F-10.10) für die Aussage vorschlägt, fehlen, weil die Antwort von `GET /knowledge-graph` sie nicht enthält. Ein Endpunkt oder eine Erweiterung liefert sie, die Ansicht hebt sie getrennt von den verwendeten hervor und kennzeichnet sie als Vorschlag.
 
-- [ ] Verwendete und mögliche Premises sind in der Ansicht unterscheidbar, und eine mögliche Premise gilt nicht als verwendet.
+- [x] Verwendete und mögliche Premises sind in der Ansicht unterscheidbar, und eine mögliche Premise gilt nicht als verwendet.
 
 ### F-21.16 Wiederverwendung eines Lemmas über Probleme im Wissensgraphen
 

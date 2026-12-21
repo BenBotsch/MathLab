@@ -11,6 +11,7 @@ import {
   originKinds,
 } from "../knowledgeExplore";
 import { edgeLook, isVerifiedEdge } from "../knowledgeGraph";
+import { PossiblePremises } from "./PossiblePremises";
 
 const label = (o: KnowledgeObject) => `${o.object_class}: ${o.name}`;
 
@@ -131,18 +132,25 @@ export function KnowledgeFilterBar({
 /**
  * What the graph says about the selected object (UI §6.3; F-21.02): its dependency chain down to
  * definitions, the theorems it uses, generalisations, special cases and alternative derivations,
- * and the relations that are only hypotheses. Premises that could be used and reuse in other
- * problems are not in the graph response and are not shown.
+ * and the relations that are only hypotheses. Possible premises are loaded separately and shown
+ * apart from the used theorems (F-21.15). Reuse in other problems is not in the graph response
+ * and is not shown. `graph` may be filtered; `complete` is the unfiltered graph, so that a used
+ * theorem hidden by a filter is not offered as a possible premise.
  */
 export function KnowledgeExplorer({
   graph,
+  complete,
   object,
   onSelect,
+  fetchFn,
 }: {
   graph: KnowledgeGraphResponse;
+  complete: KnowledgeGraphResponse;
   object: KnowledgeObject;
   onSelect: (id: string) => void;
+  fetchFn?: typeof fetch;
 }) {
+  const used = usedPremises(graph, object.object_id);
   const chain = dependencyChain(graph, object.object_id);
   const rel = related(graph, object.object_id);
   const hypotheses = hypothesesOf(graph, object.object_id);
@@ -182,9 +190,17 @@ export function KnowledgeExplorer({
       </section>
       <NeighbourList
         title="Verwendete Theoreme"
-        items={usedPremises(graph, object.object_id)}
+        items={used}
         empty="Keine verwendeten Theoreme erfasst."
         onSelect={onSelect}
+      />
+      <PossiblePremises
+        key={object.object_id}
+        objectId={object.object_id}
+        usedNames={usedPremises(complete, object.object_id).map(
+          (n) => n.object.name,
+        )}
+        fetchFn={fetchFn}
       />
       <NeighbourList
         title="Verallgemeinerungen"

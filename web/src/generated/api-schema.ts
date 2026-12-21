@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge-graph/{object_id}/premises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Possible Premises */
+        get: operations["get_possible_premises_api_v1_knowledge_graph__object_id__premises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overview": {
         parameters: {
             query?: never;
@@ -1606,6 +1623,24 @@ export interface components {
             run_id: string;
         };
         /**
+         * PossiblePremises
+         * @description Premises that could serve the object's statement; none of them counts as used.
+         */
+        PossiblePremises: {
+            availability: components["schemas"]["PremiseAvailability"];
+            /**
+             * Object Id
+             * Format: uuid
+             */
+            object_id: string;
+            /**
+             * Premises
+             * @description Best first; empty unless availability is AVAILABLE.
+             * @default []
+             */
+            premises: components["schemas"]["PremiseSuggestion"][];
+        };
+        /**
          * Premise
          * @description A theorem or axiom a step relies on.
          */
@@ -1618,6 +1653,23 @@ export interface components {
             module: string | null;
             /** Name */
             name: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * PremiseAvailability
+         * @enum {string}
+         */
+        PremiseAvailability: "AVAILABLE" | "NOT_CONFIGURED" | "NOT_READY" | "NO_STATEMENT";
+        /** PremiseSuggestion */
+        PremiseSuggestion: {
+            /** Name */
+            name: string;
+            /**
+             * Reference
+             * @description Exact library reference: Mathlib@<rev>/<module>:<name>.
+             */
+            reference: string;
             /** Type */
             type: string;
         };
@@ -3120,6 +3172,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeGraph"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_possible_premises_api_v1_knowledge_graph__object_id__premises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PossiblePremises"];
                 };
             };
             /** @description Client error */

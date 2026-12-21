@@ -26,6 +26,11 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   derived by the storage models from status and relation (F-10.04). ``domains`` names the domain
   of each object whose source run has classified its problem (F-21.14); it is read from the
   events on every request, and the stored objects stay unchanged.
+* ``GET /knowledge-graph/{object_id}/premises`` suggests premises of the pinned Mathlib for the
+  stored formal statement of an object (F-21.15), from the premise index of F-10.10. A
+  suggestion is a text search hit, not a used theorem: it has no status, adds no edge and is not
+  stored. ``availability`` says why the list is empty when the index is off or not ready, or the
+  object has no statement.
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
   recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).
@@ -38,6 +43,7 @@ pool, which keeps the blocking store calls off the event loop (ADR-0004).
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from typing import Annotated, Protocol
 from uuid import UUID
 
@@ -52,6 +58,7 @@ from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, v
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.overview import Overview, RunInput, build_overview
+from mathlab.premise_index import PremiseSource
 from mathlab.problem_classifier import latest_domain
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
@@ -73,6 +80,9 @@ LATEST = 2**63 - 1
 NON_RUN_STREAMS = frozenset({PROBLEM_STREAM_ID, CONFIGURATION_STREAM_ID, QUOTA_STREAM_ID})
 """Streams of problems and audit events; they are no runs and do not appear as such."""
 
+SUGGESTED_PREMISES = 8
+"""Possible premises per knowledge object, as many as a search agent prompt lists (F-10.24)."""
+
 
 class EventLog(Protocol):
     """The reading side of ``PostgresEventStore``."""
@@ -89,15 +99,24 @@ class KnowledgeReader(Protocol):
 
     def edges(self) -> list[KnowledgeEdge]: ...
 
+    def get(self, object_id: UUID) -> KnowledgeObject | None: ...
+
+    def statement(self, object_id: UUID) -> str | None: ...
+
 
 @dataclass(frozen=True)
 class ReadBackend:
-    """Sources of the read endpoints; ``knowledge`` is optional until a store is configured."""
+    """Sources of the read endpoints.
+
+    ``knowledge`` is optional until a store is configured, ``premises`` unless the server has a
+    Mathlib premise index.
+    """
 
     events: EventLog
     snapshots: SnapshotStore
     artifacts: ArtifactStore
     knowledge: KnowledgeReader | None = None
+    premises: PremiseSource | None = None
 
 
 class _Body(BaseModel):
@@ -192,6 +211,32 @@ class KnowledgeGraph(_Body):
     domains: dict[UUID, str] = Field(
         description="Object ID to the domain of the problem it comes from. An object whose "
         "source run has no classification is absent: its domain is not recorded."
+    )
+
+
+class PremiseAvailability(Enum):
+    AVAILABLE = "AVAILABLE"
+    NOT_CONFIGURED = "NOT_CONFIGURED"
+    """The server runs without a premise index."""
+    NOT_READY = "NOT_READY"
+    """The index is still being built, or building it failed."""
+    NO_STATEMENT = "NO_STATEMENT"
+    """No formal statement is stored for the object, so there is nothing to search with."""
+
+
+class PremiseSuggestion(_Body):
+    name: str
+    type: str
+    reference: str = Field(description="Exact library reference: Mathlib@<rev>/<module>:<name>.")
+
+
+class PossiblePremises(_Body):
+    """Premises that could serve the object's statement; none of them counts as used."""
+
+    object_id: UUID
+    availability: PremiseAvailability
+    premises: tuple[PremiseSuggestion, ...] = Field(
+        default=(), description="Best first; empty unless availability is AVAILABLE."
     )
 
 
@@ -383,6 +428,35 @@ def get_knowledge_graph(read: Backend) -> KnowledgeGraph:
     )
 
 
+@router.get("/knowledge-graph/{object_id}/premises")
+def get_possible_premises(read: Backend, object_id: UUID) -> PossiblePremises:
+    if read.knowledge is None:
+        raise ApiError(ErrorType.UNAVAILABLE, "knowledge store not configured")
+    if read.knowledge.get(object_id) is None:
+        raise ApiError(ErrorType.NOT_FOUND, f"knowledge object {object_id} not found")
+
+    def answer(
+        availability: PremiseAvailability, premises: tuple[PremiseSuggestion, ...] = ()
+    ) -> PossiblePremises:
+        return PossiblePremises(object_id=object_id, availability=availability, premises=premises)
+
+    if read.premises is None:
+        return answer(PremiseAvailability.NOT_CONFIGURED)
+    statement = read.knowledge.statement(object_id)
+    if statement is None:
+        return answer(PremiseAvailability.NO_STATEMENT)
+    index = read.premises()
+    if index is None:
+        return answer(PremiseAvailability.NOT_READY)
+    return answer(
+        PremiseAvailability.AVAILABLE,
+        tuple(
+            PremiseSuggestion(name=p.name, type=p.type, reference=p.reference)
+            for p in index.search(statement, SUGGESTED_PREMISES)
+        ),
+    )
+
+
 @router.get(
     "/artifacts/{ref}",
     response_class=Response,
@@ -406,6 +480,9 @@ __all__ = [
     "EventLog",
     "KnowledgeGraph",
     "KnowledgeReader",
+    "PossiblePremises",
+    "PremiseAvailability",
+    "PremiseSuggestion",
     "ProofGraph",
     "ProofNodeDetail",
     "ReadBackend",

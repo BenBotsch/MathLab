@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-403 Features in 27 Epics. Erledigt sind 319 von 403.
+403 Features in 27 Epics. Erledigt sind 320 von 403.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 39 |
-| `ready` | 45 |
+| `ready` | 44 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 319 |
+| `done` | 320 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 2 | `done` | 13/13 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 1 | `in-progress` | 12/21 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 1 | `in-progress` | 13/21 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
@@ -58,7 +58,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | --- | --- | --- | --- |
 | [F-09.09](epics/E09-trial-and-error-tracking.md#f-0909-gpu-zeit-lokaler-modelle-messen) | GPU-Zeit lokaler Modelle messen | P2 | M2 |
 | [F-14.23](epics/E14-backend-api.md#f-1423-lean-prüfer-und-modell-für-den-compose-dienst-backend) | Lean-Prüfer und Modell für den Compose-Dienst `backend` | P2 | M2 |
-| [F-21.15](epics/E21-labs-ui.md#f-2115-mögliche-premises-im-wissensgraphen) | Mögliche Premises im Wissensgraphen | P1 | M3 |
 | [F-21.16](epics/E21-labs-ui.md#f-2116-wiederverwendung-eines-lemmas-über-probleme-im-wissensgraphen) | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | P1 | M3 |
 | [F-21.17](epics/E21-labs-ui.md#f-2117-erfahrungsstatistik-je-methode-über-die-api-und-in-der-methods-seite) | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | P1 | M3 |
 | [F-21.18](epics/E21-labs-ui.md#f-2118-statische-figurekit-abbildungen-für-visualisierungen) | Statische FigureKit-Abbildungen für Visualisierungen | P1 | M3 |
