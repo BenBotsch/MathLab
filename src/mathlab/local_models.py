@@ -3,7 +3,9 @@
 ``OllamaAdapter`` puts a model served by a local Ollama instance behind ``ModelAdapter``, the
 same interface as the Claude CLI adapter (F-07.01). It calls ``/api/generate`` without streaming
 and records tokens and latency; cost is ``None`` (not measured, ADR-0003) because local inference
-has no price per call.
+has no price per call. ``gpu_seconds`` is the time Ollama spent on the prompt and the answer
+while the model sat in GPU memory (F-09.09); Ollama reports no GPU busy time, so the figure is an
+upper bound for a model that is only partly offloaded, and it leaves out the load time.
 
 ``mathlab-local-bench`` measures, per model:
 
@@ -28,7 +30,7 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -84,6 +86,8 @@ def http_json(url: str, body: dict[str, Any] | None, timeout: float) -> Any:
         raise EngineUnavailableError(f"ollama not reachable at {url}: {exc}") from None
 
 
+PS_TIMEOUT_SECONDS = 10.0
+"""Wait for ``/api/ps`` after a call; the server just answered, so it is short."""
 DEFAULT_NUM_PREDICT = 512
 """Output cap of a proposal; a tactic proof is far shorter."""
 
@@ -154,11 +158,8 @@ class OllamaAdapter:
 
     async def _complete(self, request: ModelRequest, timeout: float) -> ModelCall:
         start = self._clock()
-        data = await asyncio.to_thread(
-            self._opener,
-            f"{self._base}/api/generate",
-            self.body(request.config, request.prompt),
-            timeout,
+        data, latency, gpu_seconds = await asyncio.to_thread(
+            self._generate, request, timeout, start
         )
         if not isinstance(data, dict) or not isinstance(data.get("response"), str):
             raise EngineFailureError("ollama answer has no text", FailureCode.SYNTAX_ERROR)
@@ -174,11 +175,55 @@ class OllamaAdapter:
             input_tokens=_count(data, "prompt_eval_count"),
             output_tokens=_count(data, "eval_count"),
             cost=None,
-            latency_seconds=max(self._clock() - start, 0.0),
+            latency_seconds=latency,
             attempts=1,
+            gpu_seconds=gpu_seconds,
         )
         self.calls.append(call)
         return call
+
+    def _generate(
+        self, request: ModelRequest, timeout: float, start: float
+    ) -> tuple[Any, float, float | None]:
+        """The answer, its latency and its GPU time, in one worker thread.
+
+        The latency ends before the residency query that the GPU time needs.
+        """
+        data = self._opener(
+            f"{self._base}/api/generate", self.body(request.config, request.prompt), timeout
+        )
+        latency = max(self._clock() - start, 0.0)
+        return data, latency, self._gpu_seconds(data, request.config.model)
+
+    def _gpu_seconds(self, data: Any, model: str) -> float | None:
+        """Inference time of the call if the model ran at least partly on the GPU, else ``None``.
+
+        A server that cannot say where the model sits (no ``/api/ps`` answer, no entry for the
+        model) or a call without both durations leaves the value unmeasured.
+        """
+        if not isinstance(data, dict):
+            return None
+        prompt_ns, eval_ns = data.get("prompt_eval_duration"), data.get("eval_duration")
+        if not (_is_count(prompt_ns) and _is_count(eval_ns)):
+            return None
+        try:
+            running = self._opener(f"{self._base}/api/ps", None, PS_TIMEOUT_SECONDS)["models"]
+            entry = next(m for m in running if m.get("name") in _names(model))
+            vram = entry["size_vram"]
+        except (EngineUnavailableError, EngineFailureError, KeyError, TypeError, StopIteration):
+            return None
+        if not _is_count(vram) or vram <= 0:
+            return None
+        return (prompt_ns + eval_ns) / 1e9
+
+
+def _is_count(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _names(model: str) -> tuple[str, ...]:
+    """Names under which ``/api/ps`` can list ``model``; Ollama adds the tag ``latest``."""
+    return (model,) if ":" in model else (model, f"{model}:latest")
 
 
 def _count(data: dict[str, Any], key: str) -> int | None:

@@ -182,6 +182,7 @@ class CriticAgent:
                     input_tokens=call.input_tokens,
                     output_tokens=call.output_tokens,
                     cost=call.cost,
+                    gpu_seconds=call.gpu_seconds,
                 )
             model_version = call.model_version
             findings.extend(f for f in parse_findings(call.text) if f not in findings)

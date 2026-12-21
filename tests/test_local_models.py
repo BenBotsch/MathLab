@@ -252,3 +252,65 @@ def test_main_writes_markdown_and_json(tmp_path: Path, capsys: pytest.CaptureFix
     assert data["success"] == [] and data["ollama_version"] == "0.40.16"
     assert "# Benchmark lokaler Modelle" in out.read_text(encoding="utf-8")
     assert "report written" in capsys.readouterr().out
+
+
+def gpu_seconds(fake: Any, model: str = "qwen3:8b") -> float | None:
+    adapter = lm.OllamaAdapter(BASE, opener=fake)
+    config = InferenceConfig(model=model, prompt_version="p1")
+    call = asyncio.run(adapter.complete(ModelRequest(prompt="p", config=config), CTX))
+    return call.gpu_seconds
+
+
+def test_gpu_time_is_the_inference_time_of_a_model_in_gpu_memory() -> None:
+    # prompt_eval 0.2 s + eval 2 s; the 3 s load time is left out.
+    assert gpu_seconds(FakeOllama(vram=4)) == pytest.approx(2.2)
+    assert gpu_seconds(FakeOllama(vram=8)) == pytest.approx(2.2)  # fully offloaded
+
+
+def test_gpu_time_stays_unmeasured_without_gpu_or_without_a_measurement() -> None:
+    assert gpu_seconds(FakeOllama(vram=0)) is None  # runs on the CPU only
+    assert gpu_seconds(FakeOllama(), model="qwen3:other") is None  # not listed by /api/ps
+
+    class Unreachable(FakeOllama):
+        def __call__(self, url: str, body: dict[str, Any] | None, timeout: float) -> Any:
+            if url.endswith("/api/ps"):
+                raise EngineUnavailableError("down")
+            return super().__call__(url, body, timeout)
+
+    assert gpu_seconds(Unreachable()) is None  # the call itself still works
+
+    class Garbled(FakeOllama):
+        def __call__(self, url: str, body: dict[str, Any] | None, timeout: float) -> Any:
+            if url.endswith("/api/ps"):
+                return {"models": [{"name": "qwen3:8b", "size": 8}]}
+            return super().__call__(url, body, timeout)
+
+    assert gpu_seconds(Garbled()) is None
+
+
+@pytest.mark.parametrize("missing", ["prompt_eval_duration", "eval_duration"])
+def test_gpu_time_needs_both_durations(missing: str) -> None:
+    class Partial(FakeOllama):
+        def __call__(self, url: str, body: dict[str, Any] | None, timeout: float) -> Any:
+            answer = super().__call__(url, body, timeout)
+            if url.endswith("/api/generate"):
+                answer = {k: v for k, v in answer.items() if k != missing}
+            return answer
+
+    assert gpu_seconds(Partial()) is None
+
+
+def test_gpu_time_finds_a_model_named_without_its_tag() -> None:
+    class Tagged(FakeOllama):
+        def __call__(self, url: str, body: dict[str, Any] | None, timeout: float) -> Any:
+            if url.endswith("/api/ps"):
+                return {"models": [{"name": "qwen3:latest", "size": 8, "size_vram": 8}]}
+            return super().__call__(url, body, timeout)
+
+    assert gpu_seconds(Tagged(), model="qwen3") == pytest.approx(2.2)
+
+
+def test_the_latency_does_not_include_the_residency_query() -> None:
+    adapter = lm.OllamaAdapter(BASE, opener=FakeOllama(), clock=ticks())
+    call = asyncio.run(adapter.complete(request(), CTX))
+    assert call.latency_seconds == 1.0

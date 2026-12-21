@@ -223,6 +223,16 @@ def test_every_proposal_is_recorded_and_the_error_feeds_the_next_prompt() -> Non
     assert all(u["input_tokens"] is not None and u["cost"] is None for u in usage)
 
 
+def test_gpu_time_of_a_local_model_call_is_recorded_when_measured() -> None:
+    """F-09.09: ``usage.recorded`` carries the GPU time of the call; unmeasured stays ``None``."""
+    for gpu_seconds in (2.5, None):
+        model = FakeModelAdapter(["by omega"], gpu_seconds=gpu_seconds)
+        _, sink, _ = solve(model, ScriptedVerifier("by omega"), TARGET)
+        (usage,) = sink.of("usage.recorded")
+        assert usage["operation"] == "model.complete"
+        assert usage["gpu_seconds"] == gpu_seconds
+
+
 def test_every_step_records_the_goal_it_works_on() -> None:
     """F-17.12: open before a step and after a rejected one, closed after the accepted one."""
     model = FakeModelAdapter(["by linarith", "by omega"])

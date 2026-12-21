@@ -30,15 +30,15 @@ Ergänzung des Backlogs aus F-09.05. Kein Event trägt bisher CPU- oder GPU-Zeit
 
 ### F-09.09 GPU-Zeit lokaler Modelle messen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-09.08
 - Quelle: ARCH §10.1 (Kosten); UI §12.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(models): measure the GPU time of local model calls (F-09.09)` auf `develop`. Entscheidung: Ollama liefert keine GPU-Auslastung, aber je Antwort `prompt_eval_duration` und `eval_duration`. `OllamaAdapter` fragt danach `/api/ps` und setzt `ModelCall.gpu_seconds` auf die Summe beider Zeiten, wenn das Modell mit `size_vram` größer 0 gelistet ist. NVML ist nicht nötig, es kommt keine Abhängigkeit hinzu. Die Ladezeit zählt nicht mit. Bei teilweiser Auslagerung auf die CPU ist der Wert eine obere Grenze. Läuft das Modell nur auf der CPU, fehlt eine der beiden Zeiten, ist `/api/ps` nicht erreichbar oder listet das Modell nicht, bleibt der Wert `None`, und der Aufruf gelingt trotzdem. Die sechs Agenten, die Modellaufrufe als `usage.recorded` festhalten (Taktikgenerator, Suchagent, Beweisplaner, Vermutungsgenerator, Kritiker, Rechercheagent), geben `gpu_seconds` weiter. Damit wirken das GPU-Budget des Runs (F-24.06) und die Run-Metriken ohne weitere Änderung. Der CLI-Adapter meldet weiter `None`. Belege: `tests/test_local_models.py::test_gpu_time_is_the_inference_time_of_a_model_in_gpu_memory`, `::test_gpu_time_stays_unmeasured_without_gpu_or_without_a_measurement`, `::test_gpu_time_needs_both_durations`, `::test_gpu_time_finds_a_model_named_without_its_tag`, `::test_the_latency_does_not_include_the_residency_query`; `tests/test_tactic_generator.py::test_gpu_time_of_a_local_model_call_is_recorded_when_measured`. Am 2026-12-21 mit dem lokalen Ollama 0.40.16 und `qwen3.5:4b` auf der GPU gemessen: 0,204 s GPU-Zeit aus 0,183 s Prompt und 0,021 s Antwort bei 9,65 s Ladezeit, die nicht zählt; das Modell danach wieder entladen. Gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Beweis-, Provenance- und Security-Gate und `git diff --check` ohne Befund; `pytest` ohne PostgreSQL und Werkzeug-Images 3021 passed, 213 skipped. Grenze: Eine Messung der tatsächlichen GPU-Auslastung (NVML) gibt es nicht, und andere Prozesse auf derselben GPU zählen nicht heraus.
 
 Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemessen, GPU-Zeit meldet bisher keine Quelle. Lokale Modelle sind die erste Quelle, die eine GPU nutzt. Wie die GPU-Zeit pro Aufruf gemessen wird, etwa über den Inferenzserver oder über NVML, ist noch zu klären.
 
-- [ ] Ein Aufruf eines lokalen Modells auf einer GPU schreibt `gpu_seconds` in `usage.recorded`.
-- [ ] Ohne GPU oder ohne Messung bleibt der Wert `None` (Test).
+- [x] Ein Aufruf eines lokalen Modells auf einer GPU schreibt `gpu_seconds` in `usage.recorded`.
+- [x] Ohne GPU oder ohne Messung bleibt der Wert `None` (Test).
 
 ## Übersicht
 
@@ -52,7 +52,7 @@ Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemesse
 | F-09.06 | Workflow D Nachbearbeitung und Lernen | `done` | P1 | M2 |
 | F-09.07 | Metrik für verifizierten Fortschritt | `ready` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
-| F-09.09 | GPU-Zeit lokaler Modelle messen | `ready` | P2 | M2 |
+| F-09.09 | GPU-Zeit lokaler Modelle messen | `done` | P2 | M2 |
 
 ## Features
 

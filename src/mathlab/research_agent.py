@@ -475,6 +475,7 @@ class ResearchAgent:
                 input_tokens=call.input_tokens,
                 output_tokens=call.output_tokens,
                 cost=call.cost,
+                gpu_seconds=call.gpu_seconds,
             )
         return call
 

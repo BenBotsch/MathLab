@@ -103,6 +103,8 @@ class ModelCall(BaseModel):
     latency_seconds: float = Field(ge=0)
     attempts: int = Field(ge=1)
     """1 plus the number of retries."""
+    gpu_seconds: float | None = Field(default=None, ge=0)
+    """GPU time of the call; ``None`` means not measured or no GPU involved, not 0 (F-09.09)."""
 
 
 class ModelRateLimitedError(EngineUnavailableError):
@@ -141,10 +143,12 @@ class FakeModelAdapter:
         *,
         version: str = "fake-1",
         fail_with: Exception | None = None,
+        gpu_seconds: float | None = None,
     ) -> None:
         self._responses = responses
         self._version = version
         self._fail_with = fail_with
+        self._gpu_seconds = gpu_seconds
         self.calls = 0
 
     @property
@@ -175,6 +179,7 @@ class FakeModelAdapter:
             cost=None,
             latency_seconds=0.0,
             attempts=1,
+            gpu_seconds=self._gpu_seconds,
         )
 
 
