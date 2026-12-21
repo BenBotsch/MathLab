@@ -169,3 +169,13 @@ def test_url_comes_from_the_environment(url: str) -> None:
     out = io.StringIO()
     assert cli.main(["runs", "list"], env={cli.API_URL_ENV: url}, out=out) == 0
     assert out.getvalue() == "no runs\n"
+
+
+def test_start_passes_the_project_name_to_the_run(url: str) -> None:
+    """F-15.16, ADR-0014."""
+    code, text = call(url, "--json", "runs", "start", ODD_SUM, "--project", "Zahlentheorie")
+    assert code == 0, text
+    run_id = json.loads(text)["run_id"]
+    assert call(url, "runs", "watch", run_id)[0] == 0
+    _, detail = call(url, "--json", "runs", "show", run_id)
+    assert json.loads(detail)["created"]["project"] == "Zahlentheorie"

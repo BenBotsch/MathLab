@@ -1630,6 +1630,8 @@ export interface components {
              * Format: uuid
              */
             problem_id: string;
+            /** Projects */
+            projects: string[];
             recommendation: components["schemas"]["Recommendation"];
             /** Runs */
             runs: number;
@@ -2203,6 +2205,8 @@ export interface components {
              */
             problem_id: string;
             profile?: components["schemas"]["ProfileRef"] | null;
+            /** Project */
+            project?: string | null;
             /** Started By */
             started_by?: string | null;
             /** Statement Hash */
@@ -2597,6 +2601,11 @@ export interface components {
              * @description Imported Lean problem whose statement a person confirmed.
              */
             problem_id?: string | null;
+            /**
+             * Project
+             * @description Research project the run belongs to (ADR-0014); names are compared exactly.
+             */
+            project?: string | null;
             /**
              * Proposals Only
              * @description Only check proposals from outside; needs no model and ignores model_calls.

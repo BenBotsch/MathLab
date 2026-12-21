@@ -2624,6 +2624,13 @@
             "title": "Problem Id",
             "type": "string"
           },
+          "projects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
           "recommendation": {
             "$ref": "#/components/schemas/Recommendation"
           },
@@ -2642,6 +2649,7 @@
         "required": [
           "problem_id",
           "title",
+          "projects",
           "status",
           "last_activity",
           "runs",
@@ -4083,6 +4091,18 @@
               }
             ]
           },
+          "project": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
           "started_by": {
             "anyOf": [
               {
@@ -5000,6 +5020,21 @@
             ],
             "description": "Imported Lean problem whose statement a person confirmed.",
             "title": "Problem Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Research project the run belongs to (ADR-0014); names are compared exactly.",
+            "title": "Project"
           },
           "proposals_only": {
             "default": false,

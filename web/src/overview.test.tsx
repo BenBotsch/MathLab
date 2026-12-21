@@ -8,13 +8,14 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import type { OverviewResponse, ProblemRow } from "./api";
-import { COLUMNS, costText, filterRows } from "./overview";
+import { COLUMNS, costText, filterRows, groupByProject } from "./overview";
 
 afterEach(cleanup);
 
 const row = (overrides: Partial<ProblemRow> = {}): ProblemRow => ({
   problem_id: "p1",
   title: "g01",
+  projects: [],
   status: "PROVED",
   last_activity: "2026-12-03T12:05:00Z",
   runs: 1,
@@ -84,6 +85,7 @@ describe("overview model", () => {
   it("has a column for every field of UI §13.1", () => {
     expect(COLUMNS.map((c) => c.key)).toEqual([
       "title",
+      "project",
       "status",
       "last_activity",
       "agents",
@@ -92,6 +94,39 @@ describe("overview model", () => {
       "benchmark",
       "recommendation",
     ]);
+  });
+
+  it("shows the project names of a row and filters each of them", () => {
+    const rows = [
+      row({ title: "a", projects: ["Primes", "number theory"] }),
+      row({ title: "b" }),
+    ];
+    const text = COLUMNS.find((c) => c.key === "project")!.text;
+    expect(rows.map(text)).toEqual(["Primes, number theory", "nicht erfasst"]);
+    const only = (value: string) =>
+      filterRows(rows, { project: value }).map((r) => r.title);
+    expect(only("primes")).toEqual(["a"]);
+    expect(only("Number")).toEqual(["a"]);
+    expect(only("nicht erfasst")).toEqual(["b"]);
+  });
+
+  it("groups by project, named groups first, order within a group kept", () => {
+    const groups = groupByProject([
+      row({ title: "none" }),
+      row({ title: "z", projects: ["Zeta"] }),
+      row({ title: "a2", projects: ["Algebra"] }),
+      row({ title: "both", projects: ["Algebra", "Zeta"] }),
+      row({ title: "a1", projects: ["Algebra"] }),
+      row({ title: "odd", projects: ["nicht erfasst"] }),
+    ]);
+    expect(groups.map((g) => [g.label, g.rows.map((r) => r.title)])).toEqual([
+      ["Algebra", ["a2", "a1"]],
+      ["Algebra, Zeta", ["both"]],
+      ["nicht erfasst", ["odd"]],
+      ["Zeta", ["z"]],
+      ["nicht erfasst", ["none"]],
+    ]);
+    expect(new Set(groups.map((g) => g.key)).size).toBe(groups.length);
   });
 
   it("shows unmeasured cost as not measured, not as 0", () => {
@@ -149,6 +184,45 @@ describe("research overview page", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     expect(within(table).getByText("Collatz")).toBeTruthy();
     expect(within(table).queryByText("g01")).toBeNull();
+  });
+
+  it("groups the problems by project and keeps the headers while filtering", async () => {
+    const named: OverviewResponse = {
+      ...overview,
+      problems: [row(), { ...open, projects: ["Zahlentheorie"] }],
+    };
+    render(
+      <App
+        fetchFn={async (input) =>
+          new Response(
+            JSON.stringify(
+              String(input).endsWith("/overview") ? named : { runs: [] },
+            ),
+            { headers: { "Content-Type": "application/json" } },
+          )
+        }
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    const table = await screen.findByRole("table");
+    const headers = () =>
+      [...table.querySelectorAll('th[scope="rowgroup"]')].map(
+        (th) => th.textContent,
+      );
+    expect(headers()).toEqual([
+      "Projekt: Zahlentheorie",
+      "Projekt: nicht erfasst",
+    ]);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Filter Projekt" }),
+      {
+        target: { value: "nicht erfasst" },
+      },
+    );
+    expect(headers()).toEqual(["Projekt: nicht erfasst"]);
+    expect(within(table).getByText("g01")).toBeTruthy();
+    expect(within(table).queryByText("Collatz")).toBeNull();
   });
 
   it("opens a run from the overview in Active Runs", async () => {

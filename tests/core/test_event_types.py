@@ -686,6 +686,16 @@ def test_a_goal_statement_may_carry_an_optional_latex_rendering(event_type: str)
         validate_payload(envelope(event_type, EXAMPLES[event_type] | {"latex": ""}))
 
 
+def test_a_run_may_carry_an_optional_project_name() -> None:
+    """ADR-0014: ``project`` is optional, but never an empty string."""
+    example = EXAMPLES["run.created"]
+    named = validate_payload(envelope("run.created", example | {"project": "Primes"}))
+    assert named.model_dump()["project"] == "Primes"
+    assert validate_payload(envelope("run.created", example)).model_dump()["project"] is None
+    with pytest.raises(ValidationError):
+        validate_payload(envelope("run.created", example | {"project": ""}))
+
+
 @pytest.mark.parametrize("value", [-0.1, 1.5])
 def test_node_assessment_is_bounded(value: float) -> None:
     payload = {

@@ -35,7 +35,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.13 | Desktop-Verteilung | `ready` | P2 | M5 |
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
-| F-15.16 | Projekte in der Research Overview | `ready` | P1 | M2 |
+| F-15.16 | Projekte in der Research Overview | `done` | P1 | M2 |
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
@@ -237,16 +237,17 @@ Die bestehenden Komponenten lesen Server State, Event Projection und View State 
 
 ### F-15.16 Projekte in der Research Overview
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.11, OD-13
 - Quelle: UI §13.1. Angelegt am 2026-12-03 bei der Arbeit an F-15.11, weil das System noch kein Projekt kennt, das mehrere Probleme bündelt.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat: group and filter the research overview by project` auf `develop`. `RunCreated.project` in `src/mathlab/core/event_types.py` ist optional, `StartRunRequest.project` in `src/mathlab/api/runs.py` kürzt Leerzeichen am Rand und lehnt leere Namen, Steuerzeichen und mehr als 200 Zeichen ab, `fork` reicht den Namen weiter. `ProblemRow.projects` in `src/mathlab/overview.py` sammelt die verschiedenen Namen der Runs eines Problems. `runs start --project` und das Feld `project` von `start_run` reichen den Namen durch. In `web/src/overview.ts` kommt die Spalte „Projekt“ dazu, und `groupByProject` gruppiert die Zeilen, sobald ein Problem einen Namen trägt: benannte Gruppen nach Namen, „nicht erfasst“ zuletzt, ein Problem mit mehreren Namen einmal unter deren Kombination. Tests: `tests/test_api_runs.py` (Name in `run.created` und Übersicht, abgelehnte Namen ohne Event), `tests/test_run_fork.py`, `tests/test_cli.py`, `tests/test_mcp_server.py`, `tests/test_overview.py`, `tests/core/test_event_types.py`, `web/src/overview.test.tsx`. Am 2026-12-21 liefen `ruff format --check .`, `ruff check .`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat --base HEAD` (0 inkompatible Änderungen), `proof_gate`, `provenance_gate`, `security_gate` und `pytest` (2799 passed, 195 übersprungen, ohne PostgreSQL und ohne Lean-Image), im Ordner `web` `pnpm format:check`, `typecheck`, `lint`, `test` (639 passed), `build`, `check-pins` und `api:check`, alle ohne Befund. Die Gruppierung wurde zusätzlich in Chromium im hellen und dunklen Modus gegen eine nachgestellte API angesehen, nicht gegen einen laufenden Server.
 
 Die Research Overview gruppiert Probleme nach Forschungsprojekt. Nach [ADR-0014](../../decisions/adr-0014-projekt-als-namensfeld.md) ist ein Projekt ein optionaler Name am Run (`project` in `run.created`). Vom 2026-12-18 bis 2026-12-21 war das Feature durch OD-13 blockiert.
 
-- [ ] `POST /runs` nimmt einen optionalen Projektnamen an, und `run.created` trägt ihn. Ohne Angabe bleibt das Feld leer.
-- [ ] `mathlab run start` und das MCP-Werkzeug `start_run` reichen den Namen durch, ein Fork übernimmt den Namen des Quell-Runs.
-- [ ] Jede Zeile der Research Overview nennt die Projekte ihrer Runs oder „nicht erfasst“, und die Spalte ist filterbar.
+- [x] `POST /runs` nimmt einen optionalen Projektnamen an, und `run.created` trägt ihn. Ohne Angabe bleibt das Feld leer.
+- [x] `mathlab runs start` und das MCP-Werkzeug `start_run` reichen den Namen durch, ein Fork übernimmt den Namen des Quell-Runs.
+- [x] Jede Zeile der Research Overview nennt die Projekte ihrer Runs oder „nicht erfasst“, und die Spalte ist filterbar.
+- [x] Sobald ein Problem einen Projektnamen trägt, gruppiert die Tabelle die Probleme nach Projekt.
 
 ### F-15.17 Navigation und Panels auf schmalen Bildschirmen
 

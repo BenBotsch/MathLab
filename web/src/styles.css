@@ -1214,6 +1214,12 @@ th {
   min-width: 6rem;
 }
 
+/* Project group headers (F-15.16). */
+.research-overview th[scope="rowgroup"] {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
 /* Alternative proofs side by side (F-16.08); columns wrap on narrow screens. */
 .proof-routes {
   display: grid;

@@ -998,3 +998,38 @@ def test_launcher_state_stays_bounded_after_many_ended_runs(tmp_path: Path) -> N
     assert not runs.controllers and not runs._tasks
     assert set(runs._runs) == set(ids[-2:]) and len(runs._targets) == 2
     assert not runs._created  # the store holds run.created of every ended run
+
+
+def test_a_run_carries_its_project_name_into_run_created_and_overview(tmp_path: Path) -> None:
+    """F-15.16, ADR-0014: the name is optional, trimmed and otherwise stored as given."""
+    _, bus, runs, commands, backend = system(tmp_path)
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        portal = client.portal
+        assert portal is not None
+
+        def start(body: dict[str, Any]) -> dict[str, Any]:
+            r = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM, **body})
+            assert r.status_code == 202, r.text
+            run_id = UUID(r.json()["run_id"])
+            portal.call(runs.wait, run_id)
+            created: dict[str, Any] = client.get(f"{API_PREFIX}/runs/{run_id}").json()["created"]
+            return created
+
+        assert start({})["project"] is None
+        assert start({"project": "  Zahlentheorie 2026  "})["project"] == "Zahlentheorie 2026"
+        assert start({"project": "x" * 200})["project"] == "x" * 200
+        overview = client.get(f"{API_PREFIX}/overview").json()
+        rows = [row["projects"] for row in overview["problems"]]
+        assert sorted(name for names in rows for name in names) == [
+            "Zahlentheorie 2026",
+            "x" * 200,
+        ]
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 201, "two\nlines", "bell\x07", 7])
+def test_an_unusable_project_name_refuses_the_start(tmp_path: Path, name: object) -> None:
+    store, bus, runs, commands, backend = system(tmp_path)
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        body = {"golden_task_id": ODD_SUM, "project": name}
+        assert client.post(f"{API_PREFIX}/runs", json=body).status_code == 422
+    assert store.events == []

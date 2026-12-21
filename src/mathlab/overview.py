@@ -4,8 +4,9 @@
 of UI §13.1: per problem status, date, agent activity, last insight, cost, benchmark and
 recommended action, plus the active runs, warnings and success metrics of UI §2.1.
 
-There is no project entity yet, so the rows are problems (user decision of 2026-12-03); projects
-follow as F-15.16 (todo). Every value comes from events:
+The rows are problems (user decision of 2026-12-03). A project is no entity of its own but an
+optional name on a run (ADR-0014), so a row lists the distinct names of its runs. Every value comes
+from events:
 
 * ``status`` is ``PROVED`` only after a ``proof.completed`` of the verification backend. Otherwise
   it is ``IN_PROGRESS`` while a run is running or paused, ``OPEN`` after runs that ended without
@@ -16,6 +17,8 @@ follow as F-15.16 (todo). Every value comes from events:
   ``counterexample.checked`` with ``VERIFIED``, i.e. only results the checker confirmed.
 * The cost sums the ``usage.recorded`` calls of all runs (F-23.05). Tokens and cost stay ``None`` as
   long as no call reported them, as in ``RunMetrics``; not measured is not free (ADR-0003).
+* ``projects`` are the names of the runs' ``run.created``, compared exactly and sorted; it is empty
+  if no run carries one.
 * ``benchmark`` names the golden list and task when a run's title is a task id of that list.
 * ``recommendation`` is a fixed rule on these facts, never a model output, and says so with
   ``kind = "RULE"``. The rules are listed in ``_recommend``.
@@ -99,6 +102,8 @@ class Recommendation(_Body):
 class ProblemRow(_Body):
     problem_id: UUID
     title: str
+    projects: tuple[str, ...]
+    """Project names of the problem's runs (ADR-0014); empty if none is recorded."""
     status: ProblemStatus
     last_activity: datetime | None
     runs: int
@@ -156,6 +161,7 @@ class _Run:
     run_id: UUID
     problem_id: UUID
     title: str
+    project: str | None
     status: RunStatus
     last_activity: datetime
     metrics: RunMetrics
@@ -274,6 +280,7 @@ def _fold(run: RunInput) -> _Run | None:
         run_id=run.run_id,
         problem_id=problem_id,
         title=title,
+        project=created.project if created is not None else None,
         status=run.status,
         last_activity=run.events[-1].timestamp,
         metrics=rebuild_run_metrics(run.events).get(run.run_id) or RunMetrics(),
@@ -305,6 +312,7 @@ def _row(
     return ProblemRow(
         problem_id=problem_id,
         title=name,
+        projects=tuple(sorted({r.project for r in runs if r.project is not None})),
         status=status,
         last_activity=latest.last_activity if latest is not None else imported_at,
         runs=len(runs),

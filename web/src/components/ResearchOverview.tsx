@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiRequestError, getOverview, type OverviewResponse } from "../api";
-import { COLUMNS, filterRows } from "../overview";
+import { COLUMNS, filterRows, groupByProject } from "../overview";
 
 type State =
   | { kind: "loading" }
@@ -10,7 +10,8 @@ type State =
 /**
  * Research Overview (UI §2.1, §13.1; F-15.11): success metrics, warnings, active runs and one row
  * per problem with a filter for every column. The recommended action is a fixed rule of the
- * backend and is labelled as such; no model proposes it.
+ * backend and is labelled as such; no model proposes it. As soon as one problem has a project
+ * name, the rows are grouped by project (F-15.16); a filter does not change that.
  */
 export function ResearchOverview({
   fetchFn,
@@ -43,6 +44,10 @@ export function ResearchOverview({
   if (state.kind === "failed") return <p role="alert">{state.message}</p>;
   const { problems, active_runs, warnings, success } = state.overview;
   const rows = filterRows(problems, filters);
+  const grouped = problems.some((p) => p.projects.length > 0);
+  const groups = grouped
+    ? groupByProject(rows)
+    : [{ key: "all", label: null, rows }];
 
   return (
     <div className="research-overview">
@@ -134,15 +139,24 @@ export function ResearchOverview({
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.problem_id}>
-                {COLUMNS.map((c) => (
-                  <td key={c.key}>{c.text(row)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
+          {groups.map((group) => (
+            <tbody key={group.key}>
+              {group.label !== null && (
+                <tr>
+                  <th scope="rowgroup" colSpan={COLUMNS.length}>
+                    Projekt: {group.label}
+                  </th>
+                </tr>
+              )}
+              {group.rows.map((row) => (
+                <tr key={row.problem_id}>
+                  {COLUMNS.map((c) => (
+                    <td key={c.key}>{c.text(row)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
         {rows.length === 0 && <p>Kein Problem passt zu den Filtern.</p>}
       </section>

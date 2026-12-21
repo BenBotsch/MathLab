@@ -139,6 +139,10 @@ TOOLS: list[dict[str, Any]] = [
                 "model_calls": {"type": "integer", "minimum": 1, "maximum": 100},
                 "runtime_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
                 "studies": _STUDIES,
+                "project": {
+                    "type": "string",
+                    "description": "Research project the run belongs to; groups the overview.",
+                },
             },
             [],
         ),

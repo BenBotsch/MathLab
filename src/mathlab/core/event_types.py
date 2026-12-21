@@ -1392,6 +1392,8 @@ class RunCreated(Payload):
     agent_quota: AgentQuota | None = None
     started_by: str | None = Field(default=None, min_length=1)
     """Principal who started the run; user quotas sum over it (F-24.10)."""
+    project: str | None = Field(default=None, min_length=1)
+    """Name of the research project the run belongs to (ADR-0014); ``None`` if not given."""
 
 
 class RunStartRejected(Payload):

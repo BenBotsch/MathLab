@@ -169,3 +169,20 @@ def test_fork_after_a_verified_step_is_refused(tmp_path: Path) -> None:
         assert refused.status_code == 422
         assert "accepted proof" in refused.text
         assert len(store.run_ids()) == 1
+
+
+@pytest.mark.parametrize("name", ["Zahlentheorie", None])
+def test_a_re_run_keeps_the_project_of_its_source(tmp_path: Path, name: str | None) -> None:
+    """F-15.16, ADR-0014."""
+    store = StoreWithRunIds()
+    _, bus, runs, commands, backend = system(tmp_path, store=store, history=store.read)
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        assert client.portal is not None
+        body = {"golden_task_id": ODD_SUM} | ({} if name is None else {"project": name})
+        source = UUID(client.post(f"{API_PREFIX}/runs", json=body).json()["run_id"])
+        client.portal.call(runs.wait, source)
+        r = client.post(f"{API_PREFIX}/runs/{source}/fork", json={})
+        assert r.status_code == 202, r.text
+        fork = UUID(r.json()["run_id"])
+        client.portal.call(runs.wait, fork)
+        assert events_of(client, fork)[0]["payload"]["project"] == name

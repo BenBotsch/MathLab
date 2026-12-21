@@ -46,10 +46,10 @@
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
-The client chooses task or problem, budget and the studies only. The target statement comes from
-the golden list or from the archived original a person confirmed, never from the start request,
-and the agents run in ``BLIND_REDISCOVERY``. The server's verification backend alone decides
-``VERIFIED``.
+The client chooses task or problem, budget, the studies and the project name only. The target
+statement comes from the golden list or from the archived original a person confirmed, never from
+the start request, and the agents run in ``BLIND_REDISCOVERY``. The server's verification backend
+alone decides ``VERIFIED``.
 """
 
 import asyncio
@@ -64,7 +64,15 @@ from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
 from mathlab.access import (
     MAX_RUN_MODEL_CALLS,
@@ -230,6 +238,21 @@ class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+MAX_PROJECT_CHARS = 200
+"""Longest project name ``POST /runs`` accepts (ADR-0014)."""
+
+ProjectName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=MAX_PROJECT_CHARS,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+    ),
+]
+"""A single line without control characters; surrounding white space is dropped."""
+
+
 class StartRunRequest(_Body):
     """Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``."""
 
@@ -259,6 +282,10 @@ class StartRunRequest(_Body):
             "Parameter studies and symbolic calculations the run carries out next to its search "
             "(F-07.21). They are evidence about the run's own target and need the engine images."
         ),
+    )
+    project: ProjectName | None = Field(
+        default=None,
+        description="Research project the run belongs to (ADR-0014); names are compared exactly.",
     )
 
     @model_validator(mode="after")
@@ -719,9 +746,9 @@ class RunLauncher:
         """Start a new run on the source run's task with provenance on source and sequence.
 
         The new run names ``source_id`` and ``request.sequence`` in ``run.created``. Limits the
-        request leaves out come from the source's ``run.created``. Nothing is written to the
-        source run. The search starts afresh on the same confirmed target; it does not yet
-        rebuild the source's search state up to ``sequence``.
+        request leaves out and the project name come from the source's ``run.created``. Nothing
+        is written to the source run. The search starts afresh on the same confirmed target; it
+        does not yet rebuild the source's search state up to ``sequence``.
         """
         if self._history is None:
             raise ApiError(ErrorType.UNAVAILABLE, "run history not configured")
@@ -762,6 +789,7 @@ class RunLauncher:
                 max_cpu_seconds=source.max_cpu_seconds,
                 max_gpu_seconds=source.max_gpu_seconds,
                 agent=source.agent_quota,
+                project=source.project,
             ),
             forked_from=RunFork(run_id=source_id, sequence=request.sequence),
             fork=state,
@@ -1024,6 +1052,7 @@ class RunLauncher:
             max_gpu_seconds=run.budget.max_gpu_seconds,
             agent_quota=run.budget.agent,
             started_by=None if principal is None else principal.name,
+            project=request.project,
         )
         # No await lies between the check and the ledger entry, so concurrent starts of one user
         # cannot both pass on the same remaining quota.

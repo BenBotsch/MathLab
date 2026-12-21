@@ -20,8 +20,9 @@ from test_api_read import MemoryEventLog
 GOLDEN = {"g01": "golden-m1"}
 
 
-def created(problem_id: UUID, title: str) -> dict[str, Any]:
+def created(problem_id: UUID, title: str, project: str | None = None) -> dict[str, Any]:
     return {
+        **({} if project is None else {"project": project}),
         "problem_id": str(problem_id),
         "title": title,
         "mode": "BLIND_REDISCOVERY",
@@ -148,6 +149,21 @@ def test_runs_of_one_problem_are_aggregated() -> None:
     assert row.runs == 2
     assert row.cost.model_calls == 2
     assert row.last_activity == T0 + timedelta(minutes=12)
+
+
+def test_a_row_lists_the_distinct_project_names_of_its_runs() -> None:
+    """F-15.16, ADR-0014: names are compared exactly; without a name the row lists none."""
+    named, unnamed, imported = uuid4(), uuid4(), uuid4()
+    runs = []
+    for name in ("number theory", "Primes", None, "Primes", "primes"):
+        log = Log()
+        log.add("run.created", created(named, "Collatz", name))
+        runs.append((log, RunStatus.RUNNING))
+    result = overview(
+        *runs, (budget_run(unnamed, 0), RunStatus.COMPLETED), problems=register(imported)
+    )
+    rows = {row.problem_id: row.projects for row in result.problems}
+    assert rows == {named: ("Primes", "number theory", "primes"), unnamed: (), imported: ()}
 
 
 def test_lemma_is_the_last_insight_without_proof() -> None:

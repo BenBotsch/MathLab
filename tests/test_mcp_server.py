@@ -297,3 +297,15 @@ def test_cli_imports_a_file_unchanged(url: str, tmp_path: Path) -> None:
     assert code == 0, text
     imported = json.loads(text)
     assert Client(url).download(f"/artifacts/{imported['original']}") == source.read_bytes()
+
+
+def test_claude_code_names_the_project_of_a_run(url: str) -> None:
+    """F-15.16, ADR-0014."""
+    mcp = Session(url)
+    run_id = mcp.tool("start_run", golden_task_id=ODD_SUM, project="Zahlentheorie")["run_id"]
+    events = mcp.finished(run_id)
+    assert events[0]["payload"]["project"] == "Zahlentheorie"
+    refused = mcp.send(
+        "tools/call", {"name": "start_run", "arguments": {"golden_task_id": ODD_SUM, "project": 1}}
+    )
+    assert refused["error"]["code"] == mcp_server.INVALID_PARAMS

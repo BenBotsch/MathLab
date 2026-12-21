@@ -5,7 +5,8 @@ request to ``/api/v1``, and the server decides. It starts runs, follows their li
 pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), imports
 papers, datasets and simulation models as sources and problems from the sections of a paper
 (F-14.28), shows the result and downloads artifacts, and runs the golden suite. ``runs start`` can
-ask the run for parameter studies and calculations with ``--study`` (F-07.25). ``--json`` prints
+ask the run for parameter studies and calculations with ``--study`` (F-07.25) and names its
+research project with ``--project`` (ADR-0014). ``--json`` prints
 the server's answers unchanged for scripts. Titles, origins and headings come from imported
 documents; the server reduces each to one plain line, and the CLI prints them as text only.
 
@@ -276,6 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask no model, only check proofs given with 'runs propose'",
     )
+    start.add_argument("--project", help="name of the research project the run belongs to")
     start.add_argument("--model-calls", type=int, default=4)
     start.add_argument("--runtime-seconds", type=int, default=300)
     start.add_argument(
@@ -397,6 +399,8 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         }
         if args.studies:
             request["studies"] = args.studies
+        if args.project is not None:
+            request["project"] = args.project
         if args.problem is not None:
             request["problem_id"] = args.problem
         else:

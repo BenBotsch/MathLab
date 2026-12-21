@@ -1,6 +1,7 @@
 // Model of the Research Overview (UI §13.1, F-15.11): the columns of the problem table, how each
-// cell is shown, and the per-column filter. A filter matches the shown text of its column, case
-// insensitive, so what the user reads is what the filter searches.
+// cell is shown, the per-column filter and the grouping by research project (F-15.16). A filter
+// matches the shown text of its column, case insensitive, so what the user reads is what the filter
+// searches.
 
 import type { ProblemRow } from "./api";
 
@@ -32,9 +33,15 @@ export function costText(row: ProblemRow): string {
   return parts.join(" · ");
 }
 
-/** The columns of UI §13.1, in the order of the table. */
+/** The project names of the problem's runs (ADR-0014). */
+export function projectText(row: ProblemRow): string {
+  return row.projects.length === 0 ? "nicht erfasst" : row.projects.join(", ");
+}
+
+/** The columns of UI §13.1 plus the project, in the order of the table. */
 export const COLUMNS: readonly OverviewColumn[] = [
   { key: "title", label: "Problem", text: (r) => r.title },
+  { key: "project", label: "Projekt", text: projectText },
   { key: "status", label: "Status", text: (r) => STATUS_LABEL[r.status] },
   {
     key: "last_activity",
@@ -79,5 +86,36 @@ export function filterRows(
     active.every((c) =>
       c.text(row).toLowerCase().includes(filters[c.key]!.trim().toLowerCase()),
     ),
+  );
+}
+
+export interface ProjectGroup {
+  /** Unique per set of names, also if a project is literally called "nicht erfasst". */
+  key: string;
+  label: string;
+  rows: ProblemRow[];
+}
+
+/**
+ * Rows by research project. A problem whose runs carry several names belongs to the group of that
+ * combination, so it appears once. Named groups come first, sorted by name; the rows keep their
+ * order within a group.
+ */
+export function groupByProject(rows: readonly ProblemRow[]): ProjectGroup[] {
+  const groups = new Map<string, ProjectGroup>();
+  for (const row of rows) {
+    const key = JSON.stringify(row.projects);
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, { key, label: projectText(row), rows: [row] });
+    } else {
+      group.rows.push(row);
+    }
+  }
+  const unnamed = JSON.stringify([]);
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(a.key === unnamed) - Number(b.key === unnamed) ||
+      a.label.localeCompare(b.label, "de"),
   );
 }
