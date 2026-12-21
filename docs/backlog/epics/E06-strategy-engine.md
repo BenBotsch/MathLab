@@ -27,7 +27,7 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
 | F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `todo` | P1 | M4 |
-| F-06.08 | Klassifikationshinweis für algebraische Umformung zuordnen | `todo` | P2 | M3 |
+| F-06.08 | Klassifikationshinweis für algebraische Umformung zuordnen | `done` | P2 | M3 |
 
 ## Features
 
@@ -157,11 +157,11 @@ Aus F-06.06 ausgelagert. Eine gelernte Policy (Contextual Bandit oder RL) ersetz
 
 ### F-06.08 Klassifikationshinweis für algebraische Umformung zuordnen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-06.06
 - Quelle: ARCH §5.2, §7.2 (Schritt 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `CATEGORY_OF_HINT` in `src/mathlab/method_policy.py` ordnet `algebraic_manipulation` der Kategorie `algebra` zu. `POLICY_VERSION` ist `2`, damit gespeicherte Auswahlen die Rangregel benennen; die Version deckt auch die seit F-06.04 geltende Beschränkung auf ausführbare Methoden ab. Test `test_the_algebra_hint_of_the_classifier_suggests_algebraic_manipulation` in `tests/test_strategy_policy.py`, vor der Änderung fehlgeschlagen. `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat`, Beweis-, Provenienz- und Security-Gate sowie `pytest` (2850 bestanden, 204 übersprungen ohne Images und Dienste) grün.
 
 Aufgefallen bei F-06.04. `CATEGORY_OF_HINT` in `src/mathlab/method_policy.py` ordnet nur `mathematical_induction` einer Kategorie zu. Der Hinweis `algebraic_manipulation` des Klassifizierers, der auch zu seinen Ersatzvorschlägen gehört, trifft die Kategorie `algebra` der Methode `proof.algebra.manipulation` deshalb nie, und die Policy behandelt sie als nicht vorgeschlagen.
 
-- [ ] Ein Hinweis `algebraic_manipulation` stuft `proof.algebra.manipulation` als vorgeschlagen ein, belegt durch einen Test.
+- [x] Ein Hinweis `algebraic_manipulation` stuft `proof.algebra.manipulation` als vorgeschlagen ein, belegt durch einen Test.

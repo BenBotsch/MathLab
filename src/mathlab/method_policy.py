@@ -16,6 +16,10 @@ Workflow B step 1 (ARCH §7.2) fetches the methods suitable for a problem from t
 The choice is stored as ``strategy.selected`` with the method version, the reason and every
 alternative with its reason (``selected_payload``). A learned policy (Contextual Bandit or RL,
 ARCH §6.1) replaces this in M4 and has to beat it on a fixed set at equal budget.
+
+``POLICY_VERSION`` changes with the selection rules, so a stored choice names the rules that
+made it. Version 2 selects executable methods only (F-06.04) and maps the algebra hint
+(F-06.08).
 """
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -27,9 +31,12 @@ from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 
 POLICY = "rules"
-POLICY_VERSION = "1"
+POLICY_VERSION = "2"
 
-CATEGORY_OF_HINT: dict[str, str] = {"mathematical_induction": "induction"}
+CATEGORY_OF_HINT: dict[str, str] = {
+    "algebraic_manipulation": "algebra",
+    "mathematical_induction": "induction",
+}
 """Classifier method names whose registry category is spelled differently."""
 
 

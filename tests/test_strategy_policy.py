@@ -108,7 +108,7 @@ def test_selection_is_deterministic_and_stored_as_event_payload() -> None:
         first.method.version,
         problem,
     )
-    assert (stored.policy, stored.policy_version, stored.reason) == ("rules", "1", first.reason)
+    assert (stored.policy, stored.policy_version, stored.reason) == ("rules", "2", first.reason)
     assert [a.method for a in stored.alternatives] == ["proof.b"]
 
 
@@ -133,6 +133,19 @@ def test_a_method_that_is_not_executable_is_never_selected() -> None:
     ]
     with pytest.raises(NoEligibleMethodError):
         RulePolicy(registry(planned), MethodExperience()).select(context())
+
+
+def test_the_algebra_hint_of_the_classifier_suggests_algebraic_manipulation() -> None:
+    directory = Path(mathlab.methods.__file__).parent
+    algebra = load_method(directory / "algebraic_manipulation.yaml")
+    contradiction = load_method(directory / "contradiction.yaml")
+    facts = frozenset(algebra.preconditions + contradiction.preconditions)
+    policy = RulePolicy(registry(algebra, contradiction), MethodExperience())
+
+    selection = policy.select(context("algebraic_manipulation", "contradiction", facts=facts))
+
+    assert selection.method.id == "proof.algebra.manipulation"
+    assert "category algebra is suggestion 1" in selection.reason
 
 
 def test_policy_choice_without_reason_is_rejected() -> None:
