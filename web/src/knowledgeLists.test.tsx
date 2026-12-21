@@ -43,6 +43,7 @@ const graph: KnowledgeGraphResponse = {
     object("d1", "Definition", "Even"),
   ],
   edges: [],
+  domains: {},
 } as KnowledgeGraphResponse;
 
 const backend: typeof fetch = async () =>

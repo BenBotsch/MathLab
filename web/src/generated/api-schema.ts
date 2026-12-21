@@ -1406,6 +1406,13 @@ export interface components {
         /** KnowledgeGraph */
         KnowledgeGraph: {
             /**
+             * Domains
+             * @description Object ID to the domain of the problem it comes from. An object whose source run has no classification is absent: its domain is not recorded.
+             */
+            domains: {
+                [key: string]: string;
+            };
+            /**
              * Edges
              * @description Typed relations; each keeps its own verification status and provenance.
              */

@@ -36,6 +36,7 @@ from mathlab.golden_suite import SMOKE_DIR
 from mathlab.model_adapter import FakeModelAdapter, ModelAdapter, ModelCall, ModelRequest
 from mathlab.orchestrator import Orchestrator
 from mathlab.post_run import post_process_on_end
+from mathlab.problem_classifier import Classification, RuleClassifier
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
@@ -489,6 +490,11 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     assert client.get(f"{API_PREFIX}/runs/{run_id}").json()["status"] == "COMPLETED"
     graph = client.get(f"{API_PREFIX}/knowledge-graph").json()
     [lemma] = graph["objects"]
+    assert graph["domains"] == {str(lemma_id): "sequences_and_series"}
+    [classification] = [e for e in store.read(run_id) if e.type == "problem.classified"]
+    first_agent = next(e for e in store.read(run_id) if e.type == "agent.started")
+    assert classification.sequence < first_agent.sequence
+    assert classification.problem_id == store.read(run_id)[0].problem_id
     assert lemma["object_id"] == str(lemma_id)
     assert lemma["source_id"] == str(run_id)
     assert lemma["verification_status"] == "VERIFIED"
@@ -501,6 +507,20 @@ def test_ended_run_is_ingested_into_the_knowledge_graph(tmp_path: Path) -> None:
     assert types.index("knowledge.updated") < [e.type for e in store.read(run_id)].index(
         "run.postprocessed"
     )
+
+
+def test_run_whose_problem_cannot_be_classified_still_completes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(self: RuleClassifier, lean_statement: str) -> Classification:
+        raise RuntimeError("classifier unavailable")
+
+    monkeypatch.setattr(RuleClassifier, "classify", broken)
+    store, run_id, *_ = run_with_lemma(tmp_path, MemoryKnowledge())
+
+    assert "problem.classified" not in [e.type for e in store.read(run_id)]
+    [done] = [e for e in store.read(run_id) if e.type == "run.completed"]
+    assert done.payload["final_status"] == "COMPLETED"
 
 
 def test_knowledge_updates_reach_the_live_stream_of_the_run(tmp_path: Path) -> None:
@@ -757,7 +777,7 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         run_id = started.run_id
         assert await asyncio.to_thread(store.writing.wait, 2)
 
-        stream = event_stream(run_id, 1, events=store, bus=bus, keepalive_seconds=0.01)
+        stream = event_stream(run_id, 2, events=store, bus=bus, keepalive_seconds=0.01)
         assert await asyncio.wait_for(anext(stream), 1) == ": keep-alive\n\n"
         await stream.aclose()
         assert await asyncio.wait_for(commands.state_version(run_id), 1) == 0
@@ -765,10 +785,9 @@ def test_stream_and_api_answer_while_an_orchestrator_write_is_delayed(tmp_path: 
         async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
             answer = await asyncio.wait_for(client.get(f"{API_PREFIX}/runs/{run_id}/events"), 1)
         assert answer.status_code == 200
-        assert [e["type"] for e in answer.json()] == ["run.created"]
-        assert [e.type for e in store.events] == [
-            "run.created"
-        ]  # the delayed write is still pending
+        written = ["run.created", "problem.classified"]
+        assert [e["type"] for e in answer.json()] == written
+        assert [e.type for e in store.events] == written  # the delayed write is still pending
 
         store.release.set()
         await asyncio.wait_for(runs.wait(run_id), 5)
@@ -890,8 +909,8 @@ def test_a_crashing_orchestrator_ends_the_run_failed_and_logs_the_cause(
     caplog.set_level(logging.ERROR, logger="mathlab.api.runs")
     store, read, run_id = run_to_end(tmp_path)
     events = store.read(run_id)
-    assert [e.type for e in events] == ["run.created", "run.completed"]
-    assert events[1].payload == {"final_status": "FAILED", "stop_reason": "INTERNAL_ERROR"}
+    assert [e.type for e in events] == ["run.created", "problem.classified", "run.completed"]
+    assert events[-1].payload == {"final_status": "FAILED", "stop_reason": "INTERNAL_ERROR"}
     assert get_run(read, run_id).status.value == "FAILED"
     crashed = [r for r in caplog.records if r.getMessage() == f"run {run_id} crashed"]
     assert crashed and "orchestrator bug" in str(crashed[0].exc_info[1])  # type: ignore[index]

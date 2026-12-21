@@ -21,6 +21,7 @@ from mathlab.engines.sandbox import SandboxLimits
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.knowledge_ingest import ingest_run, statement_text
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
+from mathlab.problem_classifier import Classification, RuleClassifier, classified_payload
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -280,6 +281,29 @@ def test_knowledge_graph_endpoint_finds_lemma_under_its_proof_node_id(tmp_path: 
     assert edge["relation"] == "DEPENDS_ON"
     assert edge["trust_level"] == "VERIFIED" and edge["quarantined"] is False
     assert edge["provenance"]["epistemic_level"] == "FORMALLY_VERIFIED"
+    assert graph["domains"] == {}  # the run never classified its problem
+
+
+def test_knowledge_graph_names_the_latest_domain_of_the_source_run(tmp_path: Path) -> None:
+    log, ids = failed_run()
+    problem_id = uuid4()
+    for domain in ("algebra", "number_theory"):
+        classification = Classification(domain=domain, methods=("divisibility",), complexity=1)
+        payload = classified_payload(problem_id, classification, RuleClassifier())
+        log.add("problem.classified", payload)
+    events, knowledge = MemoryEvents(log.events), MemoryKnowledge()
+    ingest_run(events, knowledge, log.run_id, VERSIONS)
+    other = knowledge.objects[ids["base"]].model_copy(
+        update={"object_id": uuid4(), "source_id": uuid4()}
+    )
+    knowledge.add(other)
+
+    backend = ReadBackend(
+        events, InMemorySnapshotStore(), FileSystemArtifactStore(tmp_path), KnowledgeView(knowledge)
+    )
+    domains = TestClient(create_app(backend)).get("/api/v1/knowledge-graph").json()["domains"]
+
+    assert domains == {str(ids["base"]): "number_theory", str(ids["main"]): "number_theory"}
 
 
 def test_knowledge_graph_endpoint_without_store_is_unavailable(tmp_path: Path) -> None:

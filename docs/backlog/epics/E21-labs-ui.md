@@ -33,7 +33,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `done` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 | F-21.13 | Live-Visualisierung laufender Analysen | `done` | P1 | M3 |
-| F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `ready` | P1 | M3 |
+| F-21.14 | Fachgebiet im Wissensgraphen und Filter danach | `done` | P1 | M3 |
 | F-21.15 | Mögliche Premises im Wissensgraphen | `ready` | P1 | M3 |
 | F-21.16 | Wiederverwendung eines Lemmas über Probleme im Wissensgraphen | `ready` | P1 | M3 |
 | F-21.17 | Erfahrungsstatistik je Methode über die API und in der Methods-Seite | `ready` | P1 | M3 |
@@ -195,14 +195,14 @@ Während Agenten eine Analyse oder Herleitung erarbeiten, zeigt die UI den aktue
 
 ### F-21.14 Fachgebiet im Wissensgraphen und Filter danach
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-21.02
 - Quelle: UI §6.3; Befund aus F-21.02
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Herkunft ergibt sich aus Quelle und Code, ein OD-Eintrag war nicht nötig: ARCH §3.1 und §7.1 (Schritt 6) klassifizieren das Problem nach Gebiet, das tut der Problem Classifier (F-03.06), und die Methodenstatistik führt dieses Gebiet schon als Problemklasse. Ein Wissensobjekt erbt das Gebiet des Problems aus seinem Quell-Run. Bisher schrieb kein Ablauf `problem.classified`; der `RunLauncher` tut es jetzt vor dem ersten Agenten, ein Fehler dabei wird protokolliert und lässt den Run weiterlaufen. `GET /knowledge-graph` liest die Gebiete bei jedem Abruf aus den Events und liefert sie unter `domains`, gespeicherte Objekte bleiben unverändert. Der Client filtert nach Gebiet oder „Nicht erfasst“ und nennt das Gebiet des gewählten Objekts. Grenzen: Objekte aus früheren Runs sind „nicht erfasst“, nachträglich wird nichts klassifiziert. Die Regeln kennen nur die Gebiete der Golden Tasks, eine Aussage ohne Treffer gilt als `algebra`. Ein Lemma trägt das Gebiet des Problems, nicht seiner eigenen Aussage. Am 2026-12-21 gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (7 eingehalten), `openapi --check`, `schema_compat` (0 inkompatible Änderungen), `proof_gate`, `provenance_gate`, `security_gate`; `pytest` 2801 bestanden, 195 übersprungen (ohne PostgreSQL und Lean-Image), danach `tests/test_api_runs.py` erneut (35 bestanden, 2 übersprungen). Im Ordner `web`: `format:check`, `typecheck`, `lint`, `test` (57 Dateien, 643 Tests), `build`, `check-pins`, `api:check` ohne Fehler. Die Darstellung wurde nicht in einem Browser angesehen. Prüfung durch Claude, kein unabhängiger Review.
 
 Wissensobjekte tragen heute kein Fachgebiet. Offen ist, woher es kommt (Angabe der Quelle, Klassifikation durch das Retrieval oder durch den Menschen); die Antwort fällt in dieses Feature und gehört, falls sie sich nicht aus Code und Quelle ergibt, als OD-Eintrag erfasst. Danach filtert der Wissensgraph nach Fachgebiet.
 
-- [ ] Der Wissensgraph filtert nach Fachgebiet, und ein Objekt ohne Fachgebiet erscheint als „nicht erfasst“, nicht in einem Fachgebiet.
+- [x] Der Wissensgraph filtert nach Fachgebiet, und ein Objekt ohne Fachgebiet erscheint als „nicht erfasst“, nicht in einem Fachgebiet.
 
 ### F-21.15 Mögliche Premises im Wissensgraphen
 

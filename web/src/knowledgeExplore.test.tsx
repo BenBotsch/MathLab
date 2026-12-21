@@ -12,8 +12,10 @@ import {
 } from "./components/KnowledgeExplorer";
 import {
   dependencyChain,
+  domainNames,
   filterGraph,
   hypothesesOf,
+  NO_DOMAIN,
   NO_FILTER,
   related,
   usedPremises,
@@ -100,6 +102,7 @@ const graph: KnowledgeGraphResponse = {
     edge("T", "IMPLIES", "H", { level: "MODEL_PROPOSED", kind: "AGENT" }),
     edge("T", "SIMILAR_TO", "M", { level: "MODEL_PROPOSED", kind: "AGENT" }),
   ],
+  domains: { T: "number_theory", L1: "number_theory", D: "algebra" },
 };
 
 describe("dependencyChain", () => {
@@ -125,6 +128,7 @@ describe("dependencyChain", () => {
     const cyclic: KnowledgeGraphResponse = {
       objects: [object("A", "Lemma"), object("B", "Lemma")],
       edges: [edge("A", "DEPENDS_ON", "B"), edge("B", "DEPENDS_ON", "A")],
+      domains: {},
     };
     expect(dependencyChain(cyclic, "A")!.steps).toHaveLength(2);
     expect(dependencyChain(graph, "nope")).toBeNull();
@@ -191,6 +195,25 @@ describe("filterGraph", () => {
     expect(ids(early)).toEqual(["L3"]);
   });
 
+  it("filters by domain, keeping only edges between objects of it", () => {
+    const only = filterGraph(graph, { ...NO_FILTER, domain: "number_theory" });
+    expect(ids(only)).toEqual(["T", "L1"]);
+    expect(only.edges.map((e) => [e.from_object_id, e.to_object_id])).toEqual([
+      ["T", "L1"],
+    ]);
+  });
+
+  it("puts objects without a domain under no domain, only under not recorded", () => {
+    const none = ids(filterGraph(graph, { ...NO_FILTER, domain: NO_DOMAIN }));
+    expect(none).toContain("H");
+    expect(none).not.toContain("T");
+    for (const domain of domainNames(graph))
+      expect(ids(filterGraph(graph, { ...NO_FILTER, domain }))).not.toContain(
+        "H",
+      );
+    expect(domainNames(graph)).toEqual(["algebra", "number_theory"]);
+  });
+
   it("changes nothing without a filter", () => {
     expect(filterGraph(graph, NO_FILTER)).toEqual(graph);
   });
@@ -236,7 +259,7 @@ describe("KnowledgeExplorer", () => {
   it("says so when nothing is recorded", () => {
     render(
       <KnowledgeExplorer
-        graph={{ objects: [object("X", "Lemma")], edges: [] }}
+        graph={{ objects: [object("X", "Lemma")], edges: [], domains: {} }}
         object={object("X", "Lemma")}
         onSelect={() => {}}
       />,
@@ -247,6 +270,26 @@ describe("KnowledgeExplorer", () => {
 });
 
 describe("KnowledgeFilterBar", () => {
+  it("offers the domains that occur and the objects without one", () => {
+    const onChange = vi.fn();
+    render(
+      <KnowledgeFilterBar
+        graph={graph}
+        filter={NO_FILTER}
+        onChange={onChange}
+      />,
+    );
+    const select = screen.getByLabelText("Fachgebiet");
+    expect([...select.querySelectorAll("option")].map((o) => o.text)).toEqual([
+      "Alle",
+      "algebra",
+      "number_theory",
+      "Nicht erfasst",
+    ]);
+    fireEvent.change(select, { target: { value: NO_DOMAIN } });
+    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, domain: NO_DOMAIN });
+  });
+
   it("offers the origins that occur and reports changes", () => {
     function Host() {
       const [filter, setFilter] = useState<GraphFilter>(NO_FILTER);

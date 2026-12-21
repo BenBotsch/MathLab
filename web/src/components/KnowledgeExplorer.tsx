@@ -1,7 +1,9 @@
 import type { KnowledgeGraphResponse, KnowledgeObject } from "../api";
 import {
   dependencyChain,
+  domainNames,
   hypothesesOf,
+  NO_DOMAIN,
   related,
   usedPremises,
   type GraphFilter,
@@ -46,7 +48,7 @@ function NeighbourList({
   );
 }
 
-/** Filter form of UI §6.3: origin, verification and period (the subject area is not in the data). */
+/** Filter form of UI §6.3: domain, origin, verification and period. */
 export function KnowledgeFilterBar({
   graph,
   filter,
@@ -64,6 +66,21 @@ export function KnowledgeFilterBar({
       aria-label="Wissensgraph filtern"
       onSubmit={(e) => e.preventDefault()}
     >
+      <label>
+        Fachgebiet
+        <select
+          value={filter.domain}
+          onChange={(e) => set("domain", e.target.value)}
+        >
+          <option value="">Alle</option>
+          {domainNames(graph).map((domain) => (
+            <option key={domain} value={domain}>
+              {domain}
+            </option>
+          ))}
+          <option value={NO_DOMAIN}>Nicht erfasst</option>
+        </select>
+      </label>
       <label>
         Herkunft der Beziehung
         <select
@@ -114,8 +131,8 @@ export function KnowledgeFilterBar({
 /**
  * What the graph says about the selected object (UI §6.3; F-21.02): its dependency chain down to
  * definitions, the theorems it uses, generalisations, special cases and alternative derivations,
- * and the relations that are only hypotheses. Premises that could be used, reuse in other
- * problems and the subject area are not in the graph response and are not shown.
+ * and the relations that are only hypotheses. Premises that could be used and reuse in other
+ * problems are not in the graph response and are not shown.
  */
 export function KnowledgeExplorer({
   graph,

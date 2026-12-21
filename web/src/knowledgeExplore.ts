@@ -3,7 +3,7 @@
 // Every function reads only what `GET /knowledge-graph` returns and adds no status: an edge
 // counts as verified under the rule of `isVerifiedEdge`, and a relation that is not verified and
 // not a similarity is shown as a hypothesis (UI §6.2). Not covered, because the response carries
-// no data for them: a subject area filter, possible premises, and reuse across problems.
+// no data for them: possible premises and reuse across problems.
 
 import type {
   KnowledgeEdge,
@@ -165,13 +165,19 @@ export interface GraphFilter {
   /** `yyyy-mm-dd`; empty is open. Compared with `created_at` by date, in UTC. */
   readonly from: string;
   readonly to: string;
+  /** Domain of the objects (F-21.14); `NO_DOMAIN` is those without one, empty is every domain. */
+  readonly domain: string;
 }
+
+/** Filter value for objects without a recorded domain; no classifier name has parentheses. */
+export const NO_DOMAIN = "(none)";
 
 export const NO_FILTER: GraphFilter = {
   origin: "",
   verification: "",
   from: "",
   to: "",
+  domain: "",
 };
 
 function inPeriod(createdAt: string, filter: GraphFilter): boolean {
@@ -191,7 +197,8 @@ function verificationMatches(verified: boolean, filter: GraphFilter): boolean {
 
 /**
  * The graph after the filters. Edges are filtered by origin, verification and period, objects by
- * verification and period; an edge also needs both its objects.
+ * verification, period and domain; an edge also needs both its objects. An object without a
+ * recorded domain matches only `NO_DOMAIN`, never a domain.
  */
 export function filterGraph(
   graph: KnowledgeGraphResponse,
@@ -200,7 +207,9 @@ export function filterGraph(
   const objects = graph.objects.filter(
     (o) =>
       verificationMatches(o.verification_status === "VERIFIED", filter) &&
-      inPeriod(o.created_at, filter),
+      inPeriod(o.created_at, filter) &&
+      (filter.domain === "" ||
+        (graph.domains[o.object_id] ?? NO_DOMAIN) === filter.domain),
   );
   const kept = new Set(objects.map((o) => o.object_id));
   const edges = graph.edges.filter(
@@ -211,7 +220,14 @@ export function filterGraph(
       verificationMatches(isVerifiedEdge(e), filter) &&
       inPeriod(e.created_at, filter),
   );
-  return { objects, edges };
+  return { objects, edges, domains: graph.domains };
+}
+
+/** Domains that occur on objects, for the domain filter. */
+export function domainNames(graph: KnowledgeGraphResponse): string[] {
+  return [
+    ...new Set(graph.objects.flatMap((o) => graph.domains[o.object_id] ?? [])),
+  ].sort();
 }
 
 /** Source kinds that occur on edges, for the origin filter. */

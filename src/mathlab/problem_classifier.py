@@ -12,7 +12,8 @@ against the known class of each golden task (``measure``). The rules were writte
 at that list; the measured rate is therefore an upper bound for unseen problems, not a
 generalisation estimate.
 
-The result is stored as a ``problem.classified`` event (``classified_payload``).
+The result is stored as a ``problem.classified`` event (``classified``). The ``RunLauncher``
+writes it when a run starts (F-21.14); ``latest_domain`` reads it for the knowledge graph.
 ``ProblemClassificationProjection`` rebuilds the current classification per problem from the
 log; it is what the Strategy Engine (F-06.06) reads. A later event supersedes an earlier one.
 """
@@ -94,10 +95,10 @@ class RuleClassifier:
         return Classification(domain=domain, methods=(method, *fallbacks), complexity=complexity)
 
 
-def classified_payload(
+def classified(
     problem_id: UUID, classification: Classification, classifier: RuleClassifier
-) -> JsonObject:
-    """Payload of the ``problem.classified`` event that stores ``classification``."""
+) -> ProblemClassified:
+    """The ``problem.classified`` payload that stores ``classification``."""
     return ProblemClassified.model_validate(
         {
             "problem_id": problem_id,
@@ -106,7 +107,25 @@ def classified_payload(
             "classifier_version": classifier.version,
         },
         strict=False,
-    ).model_dump(mode="json")
+    )
+
+
+def classified_payload(
+    problem_id: UUID, classification: Classification, classifier: RuleClassifier
+) -> JsonObject:
+    """``classified`` as the JSON payload of an event."""
+    return classified(problem_id, classification, classifier).model_dump(mode="json")
+
+
+def latest_domain(events: Iterable[EventEnvelope]) -> str | None:
+    """Domain of the last ``problem.classified`` of one run's events; ``None`` without one."""
+    domain = None
+    for event in events:
+        if event.type == CLASSIFIED:
+            payload = validate_payload(event)
+            assert isinstance(payload, ProblemClassified)
+            domain = payload.domain
+    return domain
 
 
 class ProblemClassificationProjection:

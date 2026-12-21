@@ -23,7 +23,9 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
   verification status and, for edges, its provenance, so the client can mark everything below
   ``VERIFIED``; the API adds no status of its own. ``trust_level`` and ``quarantined`` are
-  derived by the storage models from status and relation (F-10.04).
+  derived by the storage models from status and relation (F-10.04). ``domains`` names the domain
+  of each object whose source run has classified its problem (F-21.14); it is read from the
+  events on every request, and the stored objects stay unchanged.
 * ``GET /overview`` returns the Research Overview of UI §13.1 (F-15.11): one row per problem
   with status, date, agent activity, last insight, cost, benchmark and a rule-based
   recommendation, plus active runs, warnings and success metrics (``mathlab.overview``).
@@ -50,6 +52,7 @@ from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, v
 from mathlab.core.run import RunStatus
 from mathlab.golden import load_golden
 from mathlab.overview import Overview, RunInput, build_overview
+from mathlab.problem_classifier import latest_domain
 from mathlab.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
@@ -185,6 +188,10 @@ class KnowledgeGraph(_Body):
     objects: tuple[KnowledgeObject, ...]
     edges: tuple[KnowledgeEdge, ...] = Field(
         description="Typed relations; each keeps its own verification status and provenance."
+    )
+    domains: dict[UUID, str] = Field(
+        description="Object ID to the domain of the problem it comes from. An object whose "
+        "source run has no classification is absent: its domain is not recorded."
     )
 
 
@@ -367,8 +374,12 @@ def get_overview(read: Backend) -> Overview:
 def get_knowledge_graph(read: Backend) -> KnowledgeGraph:
     if read.knowledge is None:
         raise ApiError(ErrorType.UNAVAILABLE, "knowledge store not configured")
+    objects = tuple(read.knowledge.objects())
+    by_run = {s: latest_domain(read.events.read(s)) for s in {o.source_id for o in objects}}
     return KnowledgeGraph(
-        objects=tuple(read.knowledge.objects()), edges=tuple(read.knowledge.edges())
+        objects=objects,
+        edges=tuple(read.knowledge.edges()),
+        domains={o.object_id: d for o in objects if (d := by_run[o.source_id]) is not None},
     )
 
 

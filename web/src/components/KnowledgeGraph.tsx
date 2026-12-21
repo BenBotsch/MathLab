@@ -121,6 +121,8 @@ export function KnowledgeGraph({
             {selected.verification_status === "VERIFIED"
               ? "Formal verifiziert"
               : "Nicht verifiziert"}
+            {" · Fachgebiet: "}
+            {full.domains[selected.object_id] ?? "nicht erfasst"}
             {selected.proof_artifact_id && (
               <>
                 {" "}

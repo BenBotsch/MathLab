@@ -141,6 +141,7 @@ from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.parallel_candidates import ParallelConfig
 from mathlab.premise_index import PremiseSource
+from mathlab.problem_classifier import CLASSIFIED, RuleClassifier, classified
 from mathlab.problem_import import (
     PROBLEM_STREAM_ID,
     ImportResult,
@@ -1137,6 +1138,7 @@ class RunLauncher:
         self, run_id: UUID, orchestrator: Orchestrator, tasks: list[AgentTask]
     ) -> object:
         try:
+            await self._classify(orchestrator)
             return await orchestrator.execute(tasks)
         except Exception:
             await self._record_crash(run_id, orchestrator)
@@ -1148,6 +1150,21 @@ class RunLauncher:
                 await self._bus.flush(run_id)
             if self._on_run_end is not None:
                 await asyncio.to_thread(self._on_run_end, run_id)
+
+    async def _classify(self, orchestrator: Orchestrator) -> None:
+        """Write ``problem.classified`` for a started run (ARCH §7.1 step 6; F-21.14).
+
+        The classifier reads only the target statement. The result describes the problem and
+        steers nothing here, so a run whose classification cannot be written goes on without.
+        """
+        run = orchestrator.run
+        try:
+            classifier = RuleClassifier()
+            classification = classifier.classify(self._runs[run.id][0].lean_code)
+            payload = classified(run.problem_id, classification, classifier)
+            await self._publish(orchestrator, CLASSIFIED, payload)
+        except Exception:
+            log.exception("could not classify the problem of run %s", run.id)
 
     async def _record_crash(self, run_id: UUID, orchestrator: Orchestrator) -> None:
         """Log the exception being handled and end the run ``FAILED`` with ``INTERNAL_ERROR``.

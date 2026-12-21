@@ -13,6 +13,7 @@ import type {
   KnowledgeGraphResponse,
 } from "./api";
 import { edgeLook, toKnowledgeFlow } from "./knowledgeGraph";
+import { NO_DOMAIN } from "./knowledgeExplore";
 
 afterEach(cleanup);
 
@@ -67,6 +68,7 @@ const edge = (overrides: Partial<KnowledgeEdge> = {}): KnowledgeEdge => ({
 const knowledge: KnowledgeGraphResponse = {
   objects: [lemma("P", "sum_odd_eq_sq"), lemma("Q", "odd_add_odd")],
   edges: [edge()],
+  domains: { P: "number_theory" },
 };
 
 describe("edge look", () => {
@@ -179,10 +181,14 @@ describe("knowledge graph page", () => {
     const detail = await screen.findByTestId("knowledge-detail");
     expect(detail.textContent).toContain("Lemma: odd_add_odd");
     expect(detail.textContent).toContain("Formal verifiziert");
+    expect(detail.textContent).toContain("Fachgebiet: nicht erfasst");
 
     // Knowledge graph → proof graph: another lemma opens its run and node.
     fireEvent.click(
       screen.getByRole("button", { name: "Lemma: sum_odd_eq_sq" }),
+    );
+    expect(screen.getByTestId("knowledge-detail").textContent).toContain(
+      "Fachgebiet: number_theory",
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Im Proof Graph öffnen" }),
@@ -198,8 +204,29 @@ describe("knowledge graph page", () => {
     ).toBe("page");
   });
 
+  it("filters the objects by domain", async () => {
+    render(<App fetchFn={backend} />);
+    fireEvent.click(screen.getByRole("button", { name: "Knowledge Graph" }));
+    const select = await screen.findByLabelText("Fachgebiet");
+    const listed = () =>
+      [
+        ...screen
+          .getByRole("list", { name: "Wissensobjekte" })
+          .querySelectorAll("button"),
+      ].map((b) => b.textContent);
+
+    fireEvent.change(select, { target: { value: "number_theory" } });
+    expect(listed()).toEqual(["Lemma: sum_odd_eq_sq"]);
+    fireEvent.change(select, { target: { value: NO_DOMAIN } });
+    expect(listed()).toEqual(["Lemma: odd_add_odd"]);
+  });
+
   it("says when the selected node is not in the knowledge graph", async () => {
-    const onlyP = { objects: [knowledge.objects[0]!], edges: [] };
+    const onlyP = {
+      objects: [knowledge.objects[0]!],
+      edges: [],
+      domains: {},
+    };
     render(<App fetchFn={backendWith(onlyP)} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
     fireEvent.click(
