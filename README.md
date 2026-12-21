@@ -1,6 +1,44 @@
+<div align="center">
+
 # MathLab
 
+**Agentische mathematische Forschung, in der nur der formale Prüfer entscheidet.**
+
+[![CI](https://github.com/BenBotsch/MathLab/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/BenBotsch/MathLab/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)
+![Lean 4](https://img.shields.io/badge/Lean-4-1baf7a)
+
+[Architektur](#architektur) · [Setup](#setup-und-tests) · [Starten](#starten) ·
+[Dokumentation](docs/README.md) · [Backlog](docs/backlog/BACKLOG.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
+  <img src="docs/readme/banner.svg" alt="Fünf Schritte: Aussage formalisieren, Strategien und Beweisschritte vorschlagen, formal mit Lean 4 prüfen, numerische und symbolische Evidenz sammeln, Ereignisse und Wissensgraph festhalten.">
+</picture>
+
+</div>
+
 MathLab ist ein agentisches System für mathematische Forschung und Beweisführung. Sprachmodelle schlagen Beweisschritte, Strategien und Vermutungen vor. Ob ein Ergebnis gilt, entscheidet allein ein formaler Prüfer wie Lean 4. Das Repository enthält das Python-Backend unter `src/mathlab/`, die Oberfläche unter `web/`, die Lean-Umgebung unter `lean/` und die Dokumentation unter `docs/`.
+
+## Grundsätze
+
+- **Kein Beweis ohne Prüfnachweis.** Nur das Verifikations-Backend setzt den Status `VERIFIED`. Agenten und Oberfläche können es nicht.
+- **Evidenz ist kein Beweis.** Numerische und symbolische Ergebnisse behalten ihre Erkenntnisstufe, bis sie formal geprüft sind.
+- **Nichts wird überschrieben.** Ereignisse werden nur angehängt, Eingriffe erzeugen neue Versuche, Branches oder Runs.
+
+## Architektur
+
+```mermaid
+flowchart LR
+    ui["Oberfläche, CLI, MCP"] --> api["API"]
+    api --> orch["Orchestrator"]
+    orch --> agents["Agenten<br/>Sprachmodelle"]
+    agents -->|Vorschläge| lean{{"Lean 4"}}
+    agents -->|Experimente| sym["SymPy, Z3, cvc5,<br/>NumPy"]
+    lean -->|Prüfnachweis| store[("PostgreSQL<br/>Ereignisse, Wissensgraph")]
+    sym -->|Evidenz| store
+    store --> api
+```
 
 ## Voraussetzungen
 

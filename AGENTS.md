@@ -24,13 +24,17 @@ Alle Abhängigkeiten sind `done`. Keine verknüpfte offene Entscheidung aus [OPE
 
 Jedes Akzeptanzkriterium ist abgehakt und durch einen ausgeführten Nachweis belegt. Formatter, Linter und Tests sind gelaufen, das Ergebnis steht unter „Nachweise“. Betroffene Dokumentation ist aktualisiert. Die Änderung ist als Conventional Commit auf `develop` festgehalten.
 
+## Prüfung durch einen Review-Agenten
+
+Nach jeder Umsetzung prüft genau ein Review-Agent mit frischem Kontext die Änderung. Er erhält den Diff, das Feature und die Akzeptanzkriterien, aber nicht die eigene Begründung. Er ändert keine Dateien. Bestätigte Befunde werden behoben und die betroffenen Prüfungen wiederholt. Sein Ergebnis ersetzt keine Freigabe durch den Benutzer.
+
 ## Grenzen
 
 Ein Agent bearbeitet genau ein Feature. Pro Feature arbeitet höchstens ein Agent. Es werden keine weiteren Agenten pro Datei, Prüfdimension oder Befund gestartet.
 
 Was beim Arbeiten zusätzlich auffällt, wird als neues Feature mit Status `todo` angelegt und nicht nebenbei umgesetzt. Eine fachliche Frage, die sich aus Code und Quelle nicht beantworten lässt, wird als OD-Eintrag erfasst, und das Feature erhält den Status `blocked`.
 
-Gearbeitet wird auf `develop`. Auf `main` wird nicht direkt gearbeitet. Jeder Push braucht eine neue ausdrückliche Freigabe des Benutzers. Hooks und Signaturen werden nicht umgangen.
+Gearbeitet wird direkt auf `develop`. Einen eigenen Branch gibt es nur als Ausnahme, etwa für eine riskante oder lange laufende Änderung. Auf `main` wird nicht direkt gearbeitet, dort landen nur Releases. Commits folgen Conventional Commits und enthalten weder `Co-Authored-By` noch eine Werkzeugsignatur. Jeder Push braucht eine neue ausdrückliche Freigabe des Benutzers. Hooks und Signaturen werden nicht umgangen.
 
 Wer eine Abhängigkeit, ein Werkzeug-Image, ein Modell oder einen Datensatz hinzufügt oder die Version wechselt, ergänzt im selben Commit das [Lizenzinventar](docs/licenses.md). `tests/test_license_inventory.py` prüft Python- und Web-Pakete sowie Lean und Mathlib.
 
