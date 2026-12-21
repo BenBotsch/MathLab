@@ -27,7 +27,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.03 | Coverage-Baseline und Gate | `done` | P1 | M2 |
 | F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
 | F-26.05 | Rückwärts-Importe auflösen | `done` | P1 | M2 |
-| F-26.06 | Fachpakete statt flacher Modulablage | `in-progress` | P1 | M3 |
+| F-26.06 | Fachpakete statt flacher Modulablage | `done` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
@@ -39,6 +39,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
+| F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -113,17 +114,17 @@ Heute importieren tiefere Schichten Module der Anwendungsebene. `storage/model_r
 
 ### F-26.06 Fachpakete statt flacher Modulablage
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02, F-26.05
 - Quelle: ADR-0005, ARCH §18.3
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Sieben Commits `refactor: move … into the proofs|problems|knowledge|agents|search|benchmarks|ops package (F-26.06)` auf `develop`, je Paket einer, mit `git mv` und ohne Weiterleitungsmodule. 56 Module sind verschoben, 42 bleiben flach (Begründung im Nachtrag vom 2026-12-21 in ADR-0005 und in F-26.18). Der Zuschnitt folgte der Importstruktur: Aus den Importen aller Module habe ich einen Abhängigkeitsgraphen gebildet und die Pakete so gewählt, dass die Kette `proofs` → `problems` → `knowledge` → `agents` → `search` → `benchmarks` keinen Zyklus enthält, `ops` steht daneben. Module, die die Kette in beide Richtungen schneiden (`orchestrator`, `attempt_recording`, `refutation`, `post_run`, `replay_marks`, `search_budget`, `local_models`, `semantic`, `retrieval_benchmark`), bleiben flach. Je Paket ein Vertrag in `pyproject.toml` (`proofs`, `problems`, `knowledge`, `agents`, `search`, `benchmarks`, `ops`): verboten ist jedes `mathlab.*`, erlaubt sind nur die in `ignore_imports` genannten tieferen Pakete und flachen Module, ein höheres Paket ist also ausgeschlossen. `lint-imports`: 14 Verträge erfüllt, 0 verletzt, nach jedem der sieben Commits. `tests/test_import_contracts.py` hat sieben neue Fälle, die je einen Import in ein höheres Paket in eine Kopie des Quellbaums schreiben und erwarten, dass der Linter den Vertrag und den Importpfad nennt (17 Tests bestanden). Einstiegspunkte: Alle sieben Ziele aus `[project.scripts]` lassen sich importieren und sind aufrufbar. `mathlab --help`, `mathlab-server --help`, `python -m mathlab.local_models`, `.retrieval_benchmark`, `.datasets` und `.storage.backup` mit `--help` laufen, `mathlab-mcp` lässt sich importieren und startet ohne Fehlermeldung bis zum Abbruch nach fünf Sekunden. Die Konsolenskripte `mathlab-local-bench` und weitere sind in der vorhandenen virtuellen Umgebung nicht installiert, geprüft wurden darum die Modulaufrufe. Der CI-Schritt „Golden smoke“ ruft jetzt `mathlab.benchmarks.golden_suite` auf. Zwei Pfade mussten angepasst werden: `REPO_ROOT` in `problems/golden.py` und `benchmarks/external_benchmarks.py` (`parents[3]`). Drei Docstrings in `core/event_types.py` nennen den neuen Pfad von `ambiguity`, `schemas/events/problem.ambiguity.recorded.schema.json` und `problem.ambiguity.resolved.schema.json` wurden neu erzeugt, der Diff betrifft nur Beschreibungen (`schema_compat`: 0 inkompatible Änderungen). Dokumentation: `docs/README.md`, `docs/reference/agents.md`, ADR-0005 (Nachtrag vom 2026-12-21), Kommentar im Importvertrag, vier Benchmark-READMEs und zwei Kommentare in `web/src`. Die Provenienzhashes der vier geänderten READMEs sind erneuert (`provenance_gate --update`, Diff nur vier Hashes). Die Nachweise abgeschlossener Features, ADR-0009, OPEN_DECISIONS und die drei Berichte unter `benchmarks/reports/` bleiben unverändert und nennen die alten Pfade, weil sie den damaligen Stand festhalten. Gelaufen am 2026-12-22 nach dem letzten Commit: `ruff format --check`, `ruff check`, `mypy` (379 Dateien), `lint-imports`, OpenAPI-, Schema-, Beweis-, Provenance- und Security-Gate und `git diff --check` ohne Befund; `pytest` ohne PostgreSQL und Werkzeug-Images 3028 passed, 213 skipped (vor dem Umbau 3021 und 213, der Unterschied sind die sieben neuen Vertragstests); nach jedem Commit lief die gesamte Suite. Mit dem Lean-Image `mathlab-lean:ci` lief die Suite in zwei Teilen: 2028 passed bis `test_premise_index`, dort war der Docker-Daemon beendet. Nach dessen Neustart liefen alle Dateien ab `test_premise_index` 1075 passed, 49 skipped. Nicht gelaufen sind Tests, die PostgreSQL oder die Claude-CLI brauchen. Zusatzfund F-04.23: Docker 29.8 meldet einen beendeten Daemon mit einer Meldung, die F-04.22 nicht erkennt.
 
 Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert sie nach Fachgebiet in Unterpakete, zum Beispiel Suche (`search_*`, `proof_planner`, `parallel_candidates`), Wissen (`knowledge_*`, `retrieval*`, `semantic`, `premise_index`, `*_memory`, `lemmas`), Agenten, Benchmarks (`golden*`, `*_benchmark`, `special_suite`, `leakage`), Beweisdarstellung (`proof_*`, `alternative_proofs`), Probleme (`problem_*`, `source_import`, `autoformalization`) und Betrieb (`langfuse`, `span_archive`, `user_quota`). `tracing` liegt seit F-26.05 in `core` und `run_recovery` in `api`. Der genaue Zuschnitt wird im Feature gegen die Importstruktur festgelegt. Umgesetzt wird ein Paket pro Commit mit `git mv`, ohne Weiterleitungsmodule.
 
-- [ ] Jedes neue Paket hat einen Vertrag im Import-Linter, und der Linter besteht nach jedem Commit.
-- [ ] Die Einstiegspunkte in `pyproject.toml` (`mathlab`, `mathlab-server`, `mathlab-mcp`, `mathlab-local-bench`, `mathlab-retrieval-bench`, `mathlab-replay`, `mathlab-backup`) funktionieren weiter.
-- [ ] Nach jedem Commit sind Formatter, Linter, `mypy` und `pytest` grün.
-- [ ] Dokumentation, die Modulpfade nennt (`docs/README.md`, Referenzdokumente), ist aktualisiert. Die Nachweise abgeschlossener Features bleiben unverändert.
+- [x] Jedes neue Paket hat einen Vertrag im Import-Linter, und der Linter besteht nach jedem Commit.
+- [x] Die Einstiegspunkte in `pyproject.toml` (`mathlab`, `mathlab-server`, `mathlab-mcp`, `mathlab-local-bench`, `mathlab-retrieval-bench`, `mathlab-replay`, `mathlab-backup`) funktionieren weiter.
+- [x] Nach jedem Commit sind Formatter, Linter, `mypy` und `pytest` grün.
+- [x] Dokumentation, die Modulpfade nennt (`docs/README.md`, Referenzdokumente), ist aktualisiert. Die Nachweise abgeschlossener Features bleiben unverändert.
 
 ### F-26.07 RunLauncher in Application-Services zerlegen
 
@@ -270,3 +271,18 @@ F-26.13 aktiviert von `eslint-plugin-react-hooks` nur `rules-of-hooks` und `exha
 - [ ] `eslint.config.js` bindet das Preset `recommended` von `eslint-plugin-react-hooks` ein, und `pnpm lint` besteht.
 - [ ] Jeder der 7 Befunde ist behoben oder mit Begründung an der Stelle ausgenommen.
 - [ ] `pnpm typecheck`, `pnpm test`, `pnpm build` und `pnpm run format:check` bestehen. Das Verhalten der Oberfläche ist unverändert.
+
+### F-26.18 Verbleibende flache Module prüfen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.06
+- Quelle: F-26.06 (Nachweise)
+- Bearbeiter: offen · Nachweise: offen
+
+F-26.06 hat 56 Module in sieben Fachpakete verschoben. 42 Module liegen weiter flach unter `src/mathlab/`. Drei davon blieben flach, obwohl sie fachlich zu einem Paket gehören, weil sie sonst einen Importzyklus zwischen Paketen schließen: `local_models` (Ollama-Adapter und Benchmark in einem Modul, Einstiegspunkt `mathlab-local-bench`), `semantic` und `retrieval_benchmark`. `semantic` und `retrieval_benchmark` lesen die HTTP-Hilfen aus `local_models`, und `local_models` ruft die Golden Suite auf, die wiederum die Wissensbausteine liest. Das Feature trennt den Adapter samt HTTP-Hilfen vom Benchmark, prüft die übrigen flachen Module (`orchestrator`, `attempt_recording`, `refutation`, `post_run`, `replay_marks`, `search_budget` und weitere) auf einen gemeinsamen Zuschnitt und verschiebt, was ohne Zyklus möglich ist. Es bleibt bei einem Paket je Commit ohne Weiterleitungsmodule.
+
+- [ ] `local_models` ist in Adapter und Benchmark getrennt, `semantic` und `retrieval_benchmark` liegen in einem Paket und bilden mit ihrem Vertrag keinen Zyklus.
+- [ ] Für jedes übrige flache Modul steht im Feature, warum es flach bleibt oder in welches Paket es zieht.
+- [ ] Jedes neue Paket hat einen Vertrag im Import-Linter, und der Linter besteht nach jedem Commit.
+- [ ] Die Einstiegspunkte `mathlab-local-bench` und `mathlab-retrieval-bench` funktionieren weiter.
+- [ ] Nach jedem Commit sind Formatter, Linter, `mypy` und `pytest` grün.

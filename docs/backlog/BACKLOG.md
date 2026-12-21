@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-417 Features in 27 Epics. Erledigt sind 338 von 417.
+419 Features in 27 Epics. Erledigt sind 339 von 419.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 44 |
-| `ready` | 35 |
+| `todo` | 46 |
+| `ready` | 34 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 338 |
+| `done` | 339 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 12 | 2 | `in-progress` | 14/17 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 13 | 1 | `done` | 22/22 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 1 | `in-progress` | 22/23 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 5 | `in-progress` | 24/25 |
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 8 | `in-progress` | 7/17 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 9 | `in-progress` | 8/18 |
 
 ## Now
 
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-26.06](epics/E26-architektur-wartbarkeit.md#f-2606-fachpakete-statt-flacher-modulablage) | Fachpakete statt flacher Modulablage | P1 | M3 |
 | [F-26.07](epics/E26-architektur-wartbarkeit.md#f-2607-runlauncher-in-application-services-zerlegen) | RunLauncher in Application-Services zerlegen | P1 | M3 |
 | [F-26.08](epics/E26-architektur-wartbarkeit.md#f-2608-steuerfläche-des-orchestrators-abtrennen) | Steuerfläche des Orchestrators abtrennen | P1 | M3 |
 | [F-26.09](epics/E26-architektur-wartbarkeit.md#f-2609-event-typen-nach-domänen-teilen) | Event-Typen nach Domänen teilen | P2 | M3 |

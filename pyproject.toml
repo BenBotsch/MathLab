@@ -85,12 +85,15 @@ skip_empty = true
 output = ".tmp/coverage.json"
 
 # Module boundaries (F-26.02, ADR-0005). Direction of the dependencies, from the bottom:
-# core <- storage, methods <- engines <- the flat modules in src/mathlab <- api <- server.
-# `cli` and `mcp_server` are entry points of their own, `testing` is for tests only.
-# The sub-packages know nothing about the flat modules (F-26.05 resolved the last backward
-# imports). The `ignore_imports` entries only name the allowed directions, such as
-# `storage.** -> core.**`. An entry that matches no import fails the contract (default
-# `unmatched_ignore_imports_alerting`), so a stale entry does not stay unnoticed.
+# core <- storage, methods <- engines <- proofs <- problems <- knowledge <- agents <- search
+# <- benchmarks, with the flat infrastructure modules (orchestrator, bus, model_adapter and the
+# like) between them, <- api <- server. `ops` stands beside the chain. `cli` and `mcp_server` are
+# entry points of their own, `testing` is for tests only. The packages know nothing about the
+# packages above them (F-26.05 resolved the last backward imports, F-26.06 grouped the rest). The
+# `ignore_imports` entries only name the allowed directions, such as `storage.** -> core.**`; a
+# package may import nothing that is not listed. An entry that matches no import fails the
+# contract (default `unmatched_ignore_imports_alerting`), so a stale entry does not stay
+# unnoticed.
 [tool.importlinter]
 root_package = "mathlab"
 

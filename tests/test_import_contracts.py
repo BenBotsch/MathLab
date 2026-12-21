@@ -1,4 +1,4 @@
-"""Module boundaries are checked by Import Linter (F-26.02, ADR-0005).
+"""Module boundaries are checked by Import Linter (F-26.02, F-26.06, ADR-0005).
 
 The contracts live in ``pyproject.toml``. The first test runs them against the repository. The
 others copy the source tree, break one rule and expect the linter to fail and to name the import,
@@ -93,6 +93,48 @@ def test_the_repository_keeps_its_import_contracts() -> None:
             "entry points are imported by nothing",
             "mathlab.bus -> mathlab.server",
         ),
+        (
+            "proofs/lemmas.py",
+            "from mathlab.problems import golden",
+            "proofs imports only",
+            "mathlab.proofs.lemmas -> mathlab.problems.golden",
+        ),
+        (
+            "problems/golden.py",
+            "from mathlab.knowledge import retrieval",
+            "problems imports only",
+            "mathlab.problems.golden -> mathlab.knowledge.retrieval",
+        ),
+        (
+            "knowledge/retrieval.py",
+            "from mathlab.agents import critic_agent",
+            "knowledge imports only",
+            "mathlab.knowledge.retrieval -> mathlab.agents.critic_agent",
+        ),
+        (
+            "agents/critic_agent.py",
+            "from mathlab.search import proof_state",
+            "agents imports only",
+            "mathlab.agents.critic_agent -> mathlab.search.proof_state",
+        ),
+        (
+            "search/proof_state.py",
+            "from mathlab.benchmarks import benchmark_metrics",
+            "search imports only",
+            "mathlab.search.proof_state -> mathlab.benchmarks.benchmark_metrics",
+        ),
+        (
+            "benchmarks/benchmark_metrics.py",
+            "from mathlab.ops import langfuse",
+            "benchmarks imports only",
+            "mathlab.benchmarks.benchmark_metrics -> mathlab.ops.langfuse",
+        ),
+        (
+            "ops/langfuse.py",
+            "from mathlab.search import proof_state",
+            "ops imports only",
+            "mathlab.ops.langfuse -> mathlab.search.proof_state",
+        ),
     ],
     ids=[
         "core-imports-a-flat-module",
@@ -103,6 +145,13 @@ def test_the_repository_keeps_its_import_contracts() -> None:
         "a-flat-module-imports-api",
         "production-code-imports-test-helpers",
         "a-module-imports-the-server",
+        "proofs-import-problems",
+        "problems-import-knowledge",
+        "knowledge-imports-agents",
+        "agents-import-search",
+        "search-imports-benchmarks",
+        "benchmarks-import-ops",
+        "ops-imports-search",
     ],
 )
 def test_a_new_forbidden_import_fails_the_linter(

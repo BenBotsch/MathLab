@@ -9,8 +9,8 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 131 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 167 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 55 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 168 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 56 |
 | [M4](#m4) | ML und RL | ARCH Phase 4 | 16 |
 | [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 23 |
 | [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 25 |
@@ -113,7 +113,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E00](epics/E00-projektfundament.md) | keine | F-00.06, F-00.10, F-00.11, F-00.12, F-00.13, F-00.14, F-00.15, F-00.16, F-00.17, F-00.18 | keine |
 | [E02](epics/E02-event-sourcing-persistenz.md) | keine | F-02.09, F-02.10, F-02.11, F-02.12 | keine |
 | [E03](epics/E03-problem-engine.md) | keine | F-03.04, F-03.06, F-03.07, F-03.08, F-03.11, F-03.14 | keine |
-| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.12, F-04.13, F-04.14, F-04.15, F-04.16, F-04.17, F-04.18, F-04.19, F-04.20, F-04.22 | F-04.21 |
+| [E04](epics/E04-formal-verification.md) | keine | F-04.09, F-04.10, F-04.12, F-04.13, F-04.14, F-04.15, F-04.16, F-04.17, F-04.18, F-04.19, F-04.20, F-04.22, F-04.23 | F-04.21 |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | F-05.03, F-05.04, F-05.05, F-05.06, F-05.10, F-05.11, F-05.12 | keine |
 | [E06](epics/E06-strategy-engine.md) | F-06.01, F-06.02, F-06.03 | F-06.05, F-06.06 | keine |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.06, F-07.07, F-07.08, F-07.10, F-07.13, F-07.15, F-07.19, F-07.20, F-07.21, F-07.22 | F-07.23, F-07.24, F-07.25 |
@@ -155,7 +155,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13, F-21.14, F-21.15, F-21.16, F-21.17, F-21.18, F-21.19, F-21.20 | F-21.21, F-21.22, F-21.23 |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |
-| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17 |
+| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17, F-26.18 |
 
 ## M4
 

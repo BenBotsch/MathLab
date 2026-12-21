@@ -70,3 +70,19 @@ F-26.02 prüft die Importrichtung mit dem Import-Linter: `core` ← `storage` un
 - `run_recovery` und `schema_compat` rufen die `api` und liegen in `api`.
 
 Die Gruppierung der flachen Module in Fachpakete ist nicht Teil dieses Nachtrags. Sie folgt mit F-26.06.
+
+## Nachtrag vom 2026-12-21: Fachpakete
+
+F-26.06 hat 56 der rund 100 flachen Module in sieben Fachpakete verschoben, je Paket ein Commit mit `git mv` und ohne Weiterleitungsmodule. Der Zuschnitt folgt der Importstruktur: Jedes Paket importiert nur tiefere Pakete und flache Infrastrukturmodule. Die Pakete bilden von unten nach oben diese Kette, `ops` steht daneben:
+
+| Paket | Module |
+| --- | --- |
+| `proofs` | `lemmas`, `reconstruction`, `proof_steps`, `proof_graph` |
+| `problems` | `golden`, `leakage`, `ambiguity`, `fidelity_check`, `problem_import`, `problem_classifier`, `problem_variants`, `problem_targets`, `source_import`, `target_conjecture`, `autoformalization` |
+| `knowledge` | `knowledge_*`, `retrieval`, `premise_index`, `negative_memory`, `negative_evidence`, `positive_memory`, `method_experience` |
+| `agents` | `critic_agent`, `research_agent`, `symbolic_agent`, `verification_agent`, `experimental_agent`, `conjecture_generator`, `counterexample_generator`, `tactic_generator`, `strategy_agents`, `repair` |
+| `search` | `search_agent`, `proof_planner`, `parallel_candidates`, `search_checkpoint`, `search_strategies`, `proof_state`, `run_fork` |
+| `benchmarks` | `golden_suite`, `external_benchmarks`, `benchmark_metrics`, `special_suite`, `comparison`, `strategy_comparison`, `discover_and_prove`, `reference_example`, `alternative_proofs`, `proof_comparison` |
+| `ops` | `langfuse`, `span_archive`, `user_quota` |
+
+Flach bleiben die Module, die den Run tragen oder von mehreren Paketen in beide Richtungen gebraucht werden: `orchestrator`, `attempt_recording`, `refutation`, `post_run`, `replay_marks`, `search_budget`, `bus`, `messaging`, `model_adapter`, `permissions` und die Einstiegspunkte `cli`, `server` und `mcp_server`. Ein Paket für sie hätte Zyklen erzeugt, weil `orchestrator` den Suchbudget-Typ liest und die Agenten und die Suche den Orchestrator. Ebenso bleiben `local_models`, `semantic` und `retrieval_benchmark` flach: `semantic` und `retrieval_benchmark` lesen die HTTP-Hilfen von `local_models`, und `local_models` ruft die Golden Suite auf, die wiederum die Wissensbausteine liest.
