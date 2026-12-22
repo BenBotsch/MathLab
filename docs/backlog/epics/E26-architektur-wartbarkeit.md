@@ -43,7 +43,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.19 | Gemeinsamer Hook zum Laden von Daten | `done` | P2 | M3 |
 | F-26.20 | Gemeinsame UI-Bausteine | `done` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `done` | P2 | M3 |
-| F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
+| F-26.22 | Große Komponenten aufteilen | `done` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `todo` | P2 | M3 |
@@ -348,15 +348,15 @@ Alle Styles liegen in einer Datei mit über 1600 Zeilen.
 
 ### F-26.22 Große Komponenten aufteilen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.13
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Abschnitte in `web/src/components/nodeInspector/` und `web/src/components/simulation/`; keine Testdatei geändert. Am 2026-12-22 `pnpm test` 883 bestanden, 1 fehlgeschlagen (`StatusCards.test.tsx`, bekannt als F-26.26; die Datei allein 8 bestanden), `test:e2e` 6 bestanden mit verlängerten Zeitlimits, weil der Rechner voll ausgelastet war, `typecheck`, `lint`, `format:check`, `build` ohne Befund. Review durch einen Agenten: keine Befunde.
 
 `NodeInspector.tsx` und `SimulationWorkspace.tsx` bündeln Laden, Zustand und Darstellung.
 
-- [ ] Jeder Abschnitt ist eine eigene Komponente.
-- [ ] Die bestehenden Tests laufen unverändert.
+- [x] Jeder Abschnitt ist eine eigene Komponente.
+- [x] Die bestehenden Tests laufen unverändert.
 
 ### F-26.23 Code Splitting im Web-Client
 

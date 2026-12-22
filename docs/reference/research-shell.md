@@ -41,6 +41,10 @@ Seitenpanels und Timeline lassen sich ein- und ausklappen und in der Größe zie
 
 Die Ansichten bauen Buttons, Felder, Panels, Tabellen sowie Leer- und Fehlerzustände aus `web/src/components/ui/`: `Button`, `Field`, `Panel`, `DataTable`, `EmptyState` und `ErrorState`. Ein `Button` sendet ein Formular nur mit `type="submit"`. `web/src/uiBuildingBlocks.test.ts` schlägt bei den üblichen Formen fehl, in denen eine Ansicht einen dieser Bausteine von Hand baut. Bei Leerzuständen erkennt er Sätze wie „Keine …“ oder „… ist leer“, andere Formulierungen nicht.
 
+## Große Ansichten
+
+Node Inspector und Simulation Workspace bestehen aus je einer Komponente pro Abschnitt, in `web/src/components/nodeInspector/` und `web/src/components/simulation/`. `NodeInspector.tsx` und `SimulationWorkspace.tsx` setzen sie zusammen. Lauf- und Darstellungsauswahl der Simulation liegen in den Hooks `useRunSelection` und `useSimulationView`.
+
 ## Stylesheet
 
 Die Design Tokens stehen in `web/src/theme/tokens.ts`. `web/src/styles.css` enthält nur Importe aus `web/src/styles/`: `base.css` mit den Grundlagen, danach je eine Datei pro Bereich. Die Reihenfolge der Importe ist die Reihenfolge der Kaskade. Tests lesen das zusammengesetzte Stylesheet über `readStylesheet()`.
