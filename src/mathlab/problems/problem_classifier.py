@@ -12,7 +12,7 @@ against the known class of each golden task (``measure``). The rules were writte
 at that list; the measured rate is therefore an upper bound for unseen problems, not a
 generalisation estimate.
 
-The result is stored as a ``problem.classified`` event (``classified``). The ``RunLauncher``
+The result is stored as a ``problem.classified`` event (``classified``). The ``RunExecutor``
 writes it when a run starts (F-21.14); ``latest_domain`` reads it for the knowledge graph.
 ``ProblemClassificationProjection`` rebuilds the current classification per problem from the
 log; it is what the Strategy Engine (F-06.06) reads. A later event supersedes an earlier one.

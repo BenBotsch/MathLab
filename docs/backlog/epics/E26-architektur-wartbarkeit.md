@@ -28,10 +28,10 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.04 | Testclient ohne Deprecation-Warnung | `done` | P2 | M2 |
 | F-26.05 | Rückwärts-Importe auflösen | `done` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `done` | P1 | M3 |
-| F-26.07 | RunLauncher in Application-Services zerlegen | `ready` | P1 | M3 |
+| F-26.07 | RunLauncher in Application-Services zerlegen | `done` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
-| F-26.10 | Composition Root und typisierte Einstellungen | `todo` | P2 | M3 |
+| F-26.10 | Composition Root und typisierte Einstellungen | `ready` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
@@ -46,6 +46,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
+| F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `todo` | P2 | M3 |
 
 ## Features
 
@@ -134,17 +135,17 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.07 RunLauncher in Application-Services zerlegen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Die Anwendungsfälle liegen in `src/mathlab/api/services/` (`RunStarter`, `RunExecutor`, `ForkService`, `ProblemImportService`, `SourceImportService`, `ProfileService`, `GoldenSuiteService`, `ProposalService`, `ComputationPlanner`, `RunLedger`, `ProblemRegister`, `RunCheckers`), das längste Modul hat 293 Zeilen. `RunLauncher` verbindet die Services nur noch, `api/runs.py` enthält die Routen, die Anfragemodelle liegen in `api/run_models.py`. `tests/test_run_services.py` nutzt die Services ohne HTTP-Schicht. An den bestehenden Tests ist allein der `monkeypatch`-Pfad in `tests/test_run_reconstruction.py` geändert. `openapi --check` ohne Befund, `schema_compat` gegen `3ffb40a` 0 inkompatible Änderungen. `ruff format --check`, `ruff check`, `mypy` und `lint-imports` (14 Verträge) ohne Befund. `pytest` mit PostgreSQL: 3196 bestanden, 109 übersprungen, eine Warnung (F-26.25). Review-Agent: kein Verhaltensunterschied, veraltete Texte und drei schwache Tests behoben. Nicht geprüft: Tests mit Lean- und Engine-Images, GitHub Actions.
 
 `RunLauncher` in `api/runs.py` umfasst 1054 Zeilen und 34 Methoden, das Modul importiert 50 weitere MathLab-Module. Er vereint Run-Start (allein `start()` mit rund 180 Zeilen), Fork, Problem- und Quellimport, Profile, Golden Suite und Proposals. Das Feature trennt diese Anwendungsfälle in eigene Services und lässt die Routen nur noch Anfragen übersetzen. Anschlussfeatures aus E13 und E22 setzen dann nicht mehr auf die große Klasse auf.
 
-- [ ] Run-Start, Fork, Problemimport, Quellimport, Profile, Golden Suite und Proposals sind getrennte Einheiten mit höchstens 400 Zeilen.
-- [ ] Jeder Service hat Tests ohne HTTP-Schicht.
-- [ ] `docs/reference/openapi-v1.json` ist unverändert, `openapi --check` und `schema_compat` bestehen.
-- [ ] Die bestehenden API-Tests laufen ohne inhaltliche Änderung ihrer Assertions.
+- [x] Run-Start, Fork, Problemimport, Quellimport, Profile, Golden Suite und Proposals sind getrennte Einheiten mit höchstens 400 Zeilen.
+- [x] Jeder Service hat Tests ohne HTTP-Schicht.
+- [x] `docs/reference/openapi-v1.json` ist unverändert, `openapi --check` und `schema_compat` bestehen.
+- [x] Die bestehenden API-Tests laufen ohne inhaltliche Änderung ihrer Assertions.
 
 ### F-26.08 Steuerfläche des Orchestrators abtrennen
 
@@ -175,14 +176,14 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.10 Composition Root und typisierte Einstellungen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.07
 - Quelle: Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen
 
-`server.build_app` (42 Importe) und `RunLauncher._computations` verdrahten Agenten, Engines und Stores von Hand, und die Einstellungen kommen aus verstreuten `*_from_env`-Funktionen. Das Feature führt eine Agenten-Registry mit Factories und ein typisiertes Einstellungsobjekt ein. Eine neue Abhängigkeit wie `pydantic-settings` wird nur aufgenommen, wenn `pydantic` allein nicht genügt, und dann ins Lizenzinventar eingetragen.
+`server.build_app` (42 Importe) und `ComputationPlanner.plan` verdrahten Agenten, Engines und Stores von Hand, und die Einstellungen kommen aus verstreuten `*_from_env`-Funktionen. Das Feature führt eine Agenten-Registry mit Factories und ein typisiertes Einstellungsobjekt ein. Eine neue Abhängigkeit wie `pydantic-settings` wird nur aufgenommen, wenn `pydantic` allein nicht genügt, und dann ins Lizenzinventar eingetragen.
 
-- [ ] Ein neuer Agent wird an genau einer Stelle registriert, ohne `RunLauncher` oder `build_app` zu ändern.
+- [ ] Ein neuer Agent wird an genau einer Stelle registriert, ohne die Run-Services oder `build_app` zu ändern.
 - [ ] Alle Umgebungsvariablen werden an einer Stelle gelesen und validiert. Eine ungültige Angabe bricht mit einer klaren Fehlermeldung beim Start ab.
 - [ ] Das Verhalten ohne gesetzte Variablen ist unverändert, die bestehenden Server-Tests bestehen.
 
@@ -363,3 +364,14 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 - [x] Browsertests prüfen gegen einen laufenden Server Run-Auswahl, Inspector und Timeline.
 - [x] CI führt sie aus.
 - [x] Die neue Abhängigkeit steht im Lizenzinventar.
+
+### F-26.25 `parametrize` mit Iterator in den Tests ersetzen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-15.35
+- Quelle: `pytest`-Lauf am 2026-12-22 (F-26.07)
+- Bearbeiter: offen · Nachweise: offen
+
+`tests/test_validation_messages.py::test_message_matches_the_fixture` übergibt `parametrize` ein `zip`-Objekt. `pytest` meldet dafür `PytestRemovedIn10Warning`.
+
+- [ ] Der vollständige `pytest`-Lauf meldet die Warnung nicht mehr.

@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-443 Features in 27 Epics. Erledigt sind 357 von 443.
+444 Features in 27 Epics. Erledigt sind 358 von 444.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 40 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 357 |
+| `done` | 358 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 6 | 2 | `done` | 15/15 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 14 | `in-progress` | 9/24 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 15 | `in-progress` | 10/25 |
 
 ## Now
 
@@ -62,7 +62,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.21](epics/E26-architektur-wartbarkeit.md#f-2621-stylesheet-aufteilen) | Stylesheet aufteilen | P2 | M3 |
 | [F-26.22](epics/E26-architektur-wartbarkeit.md#f-2622-große-komponenten-aufteilen) | Große Komponenten aufteilen | P2 | M3 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
-| [F-26.07](epics/E26-architektur-wartbarkeit.md#f-2607-runlauncher-in-application-services-zerlegen) | RunLauncher in Application-Services zerlegen | P1 | M3 |
+| [F-26.10](epics/E26-architektur-wartbarkeit.md#f-2610-composition-root-und-typisierte-einstellungen) | Composition Root und typisierte Einstellungen | P2 | M3 |
 | [F-26.08](epics/E26-architektur-wartbarkeit.md#f-2608-steuerfläche-des-orchestrators-abtrennen) | Steuerfläche des Orchestrators abtrennen | P1 | M3 |
 | [F-26.09](epics/E26-architektur-wartbarkeit.md#f-2609-event-typen-nach-domänen-teilen) | Event-Typen nach Domänen teilen | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |

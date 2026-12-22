@@ -79,7 +79,7 @@ def api_run(
         run, _, start = prepare(*args, **kwargs)
         return run, {start.agent_id: Calculating(*calculations)}, start
 
-    monkeypatch.setattr("mathlab.api.runs.prepare_run", prepared)
+    monkeypatch.setattr("mathlab.api.services.start.prepare_run", prepared)
 
     async def scenario() -> list[Any]:
         store, _, runs, _, _ = system(

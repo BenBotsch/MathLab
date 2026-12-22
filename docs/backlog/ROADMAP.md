@@ -155,7 +155,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13, F-21.14, F-21.15, F-21.16, F-21.17, F-21.18, F-21.19, F-21.20 | F-21.21, F-21.22, F-21.23 |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |
-| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08, F-26.24 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17, F-26.18, F-26.19, F-26.20, F-26.21, F-26.22, F-26.23 |
+| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08, F-26.24 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17, F-26.18, F-26.19, F-26.20, F-26.21, F-26.22, F-26.23, F-26.25 |
 
 ## M4
 
