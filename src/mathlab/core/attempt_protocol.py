@@ -1,6 +1,6 @@
 """Mandatory protocol fields of a proof attempt (ARCH §9.2; F-09.02).
 
-The fields are required parts of the attempt event payloads in :mod:`mathlab.core.event_types`.
+The fields are required parts of the attempt event payloads in :mod:`mathlab.core.payloads.proof`.
 The event store validates every payload before it writes, so an attempt with a missing field is
 rejected and never stored. Where a value may legitimately be absent (no benchmark, unquantised
 model, tokens not reported by the CLI), the key is still required and carries an explicit

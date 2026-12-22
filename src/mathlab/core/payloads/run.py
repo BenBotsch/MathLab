@@ -1,0 +1,219 @@
+"""Payloads of the run (start, budget, quotas, pause, end, follow-up work) and of
+configuration changes."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from mathlab.core.payloads.base import Payload
+from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.profile import ProfileRef
+from mathlab.core.run import AgentQuota, OperatingMode, RunStatus, StopReason
+from mathlab.core.status import VerificationStatus
+
+
+class QuotaExceeded(Payload):
+    """A quota was reached; the orchestrator stops the run or the agent (F-24.06; ARCH §21).
+
+    ``scope`` is ``RUN`` or ``AGENT``; for ``AGENT`` the agent and its execution are named.
+    ``resource`` is ``model_calls``, ``tokens``, ``cost``, ``cpu_seconds``, ``gpu_seconds`` or
+    ``runtime_seconds``. ``used`` is the consumption when the stop was decided.
+    """
+
+    scope: Literal["RUN", "AGENT"]
+    resource: str = Field(min_length=1)
+    limit: float = Field(ge=0)
+    used: float = Field(ge=0)
+    agent_id: str | None = Field(default=None, min_length=1)
+    execution_id: UUID | None = None
+
+
+class BudgetUpdated(Payload):
+    """Consumed budget so far (ADR-0003), or a change of the limits (F-08.04).
+
+    ``branch_id`` names the search branch the update belongs to, ``None`` for the whole run.
+    ``limits`` holds the new limits after a change, ``reason`` the rule that caused it. Both
+    are ``None`` for a plain consumption update, so earlier payloads stay valid.
+    """
+
+    model_calls_used: int = Field(ge=0)
+    tokens_used: int | None = Field(default=None, ge=0)
+    runtime_seconds_used: float = Field(ge=0)
+    branch_id: UUID | None = None
+    limits: JsonObject | None = None
+    reason: str | None = Field(default=None, min_length=1)
+
+
+class RunFork(BaseModel):
+    """Provenance of a run forked from a historical state of another run (UI §9.3; F-19.08).
+
+    ``sequence`` is the last event of ``run_id`` the fork starts from; ``None`` marks a re-run
+    with the same configuration from the start. The source run stays as it is.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    run_id: UUID
+    sequence: int | None = Field(default=None, ge=1)
+
+
+class RunCreated(Payload):
+    """First event of a run: what it works on and under which limits (F-14.18).
+
+    ``title`` names the problem for people, e.g. the golden task id. The statement fields are
+    those of the confirmed formal target, so the run header needs no other source.
+    """
+
+    problem_id: UUID
+    title: str = Field(min_length=1)
+    mode: OperatingMode
+    max_model_calls: int = Field(ge=0)
+    max_tokens: int | None = Field(default=None, ge=0)
+    max_runtime_seconds: int = Field(ge=1)
+    natural_statement: str | None = None
+    statement_id: UUID
+    statement_hash: str = Field(min_length=1)
+    lean_code: str = Field(min_length=1)
+    latex: str | None = Field(default=None, min_length=1)
+    """Optional LaTeX rendering of the target statement (ADR-0008); not part of the hash."""
+    profile: ProfileRef | None = None
+    """Agent and model profile version the run uses (F-07.15); ``None`` for runs without one."""
+    forked_from: RunFork | None = None
+    """Source run and sequence of a fork or re-run (F-19.08); ``None`` for a new run."""
+    max_cost: float | None = Field(default=None, ge=0)
+    """Run quotas of F-24.06 set at the start (F-24.10); ``None`` is unlimited."""
+    max_cpu_seconds: float | None = Field(default=None, ge=0)
+    max_gpu_seconds: float | None = Field(default=None, ge=0)
+    agent_quota: AgentQuota | None = None
+    started_by: str | None = Field(default=None, min_length=1)
+    """Principal who started the run; user quotas sum over it (F-24.10)."""
+    project: str | None = Field(default=None, min_length=1)
+    """Name of the research project the run belongs to (ADR-0014); ``None`` if not given."""
+
+
+class RunStartRejected(Payload):
+    """A run start was refused because it would exceed a user quota (F-24.10; ARCH §21).
+
+    ``reserved`` is the sum the user's earlier runs reserved; ``requested`` is the new run's
+    limit, ``None`` if it sets none for a resource the quota covers. No run was created.
+    """
+
+    title: str = Field(min_length=1)
+    resource: Literal["cost", "tokens", "runtime_seconds"]
+    limit: float = Field(ge=0)
+    reserved: float = Field(ge=0)
+    requested: float | None = Field(default=None, ge=0)
+    reason: str = Field(min_length=1)
+    started_by: str = Field(min_length=1)
+    started_by_role: str = Field(min_length=1)
+
+
+class RunPaused(Payload):
+    """The run was paused."""
+
+    reason: str | None = None
+
+
+class RunResumed(Payload):
+    """A paused run continues (F-07.03)."""
+
+
+TERMINAL_RUN_STATUSES = frozenset({RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED})
+
+
+class RunCompleted(Payload):
+    """The run ended in a terminal status; ``stop_reason`` says why (F-08.04)."""
+
+    final_status: RunStatus
+    stop_reason: StopReason | None = None
+
+    @field_validator("final_status")
+    @classmethod
+    def _terminal(cls, value: RunStatus) -> RunStatus:
+        if value not in TERMINAL_RUN_STATUSES:
+            raise ValueError(f"{value.name} is not a terminal run status")
+        return value
+
+
+class AttemptAlternative(BaseModel):
+    """One attempt of a run as compared by Workflow D (ARCH §7.4 step 2; F-09.06).
+
+    The dimensions stay separate: correctness (checker status and step counts), length (steps),
+    compute cost (model calls, tokens, duration) and method. There is no total score.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    attempt_id: UUID
+    method: str | None
+    """Strategy ID of the attempt; ``None`` if no strategy was selected."""
+    verification_status: VerificationStatus
+    valid_steps: int = Field(ge=0)
+    invalid_steps: int = Field(ge=0)
+    steps: int = Field(ge=0)
+    """Proposed proof steps of the attempt."""
+    model_calls: int | None = Field(default=None, ge=0)
+    tokens: int | None = Field(default=None, ge=0)
+    duration_ms: int | None = Field(default=None, ge=0)
+
+
+class RunPostprocessed(Payload):
+    """Workflow D ran after the end of the run (ARCH §7.4; F-09.06).
+
+    One field per step: (1) final status and metrics, (2) attempts as alternatives,
+    (3) knowledge graph entries, (4) failed attempts kept as negative evidence, (5) attempts
+    marked as replay data and (6) the requested proof report. Steps 3 and 5 write their own
+    events (``knowledge.updated``, ``replay.data.marked``); this event lists their IDs.
+    ``knowledge_failed`` marks an ingestion that raised; the other steps still ran.
+    """
+
+    final_status: RunStatus | None
+    """Status of ``run.completed``; ``None`` if the run has not ended."""
+    metrics: JsonObject
+    """``RunMetrics`` of the run (F-09.05) as JSON."""
+    alternatives: list[AttemptAlternative]
+    knowledge_entry_ids: list[UUID]
+    knowledge_skipped: list[UUID]
+    knowledge_failed: bool = False
+    negative_evidence: list[UUID]
+    """Finished attempts without a checked proof (F-09.04)."""
+    replay_marked: list[UUID]
+    """Attempts marked in this run of Workflow D (F-12.08)."""
+    report: Literal["REQUESTED"] = "REQUESTED"
+    """The proof report (F-13.04) is requested; it is produced outside this workflow."""
+
+
+class ReportCreated(Payload):
+    """A new version of the proof report was stored (UI §13.4; F-13.04).
+
+    The report itself is the immutable JSON artifact; a correction is a new version that names its
+    predecessor. The report describes the checks of ``verification_result_ids`` and is no check.
+    """
+
+    report_id: UUID
+    version: int = Field(ge=1)
+    artifact: ArtifactRef
+    previous_report_id: UUID | None = None
+    covered_sequence: int = Field(ge=1)
+    """Last event of the run the report covers."""
+    verification_result_ids: tuple[UUID, ...] = Field(min_length=1)
+    complete: bool
+    """``False`` if a proof has no derivation, e.g. because Lean was unavailable."""
+
+
+class ConfigurationChanged(Payload):
+    """A new version of a system configuration was saved (F-15.12, UI §2.1).
+
+    ``changed_by`` and ``changed_by_role`` name the principal the rights check ran for. The
+    event carries only name, version and content hash; the content lives in the versioned store,
+    so a configuration never puts a secret into the event log.
+    """
+
+    kind: Literal["PROFILE"]
+    name: str = Field(min_length=1)
+    version: int = Field(ge=1)
+    content_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    previous_version: int | None = Field(default=None, ge=1)
+    changed_by: str = Field(min_length=1)
+    changed_by_role: str = Field(min_length=1)

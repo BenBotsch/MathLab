@@ -5,7 +5,7 @@ event keeps the version it was written with forever; readers migrate it on the f
 (*upcasting*) before they validate it against the current payload schema. The stored event is
 never rewritten.
 
-Rules for a change of a payload schema in ``mathlab.core.event_types``:
+Rules for a change of a payload schema in ``mathlab.core.payloads``:
 
 * Compatible changes keep the version: a new optional field with a default, a new enum value,
   a wider type, a constraint removed. Every stored payload stays valid as it is.

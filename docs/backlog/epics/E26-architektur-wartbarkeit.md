@@ -30,7 +30,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.06 | Fachpakete statt flacher Modulablage | `done` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `done` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `done` | P1 | M3 |
-| F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
+| F-26.09 | Event-Typen nach Domänen teilen | `done` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `ready` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `ready` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
@@ -163,16 +163,16 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.09 Event-Typen nach Domänen teilen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise (2026-12-22): Die Payload-Klassen liegen nach Domänen in `src/mathlab/core/payloads/` (`base`, `problem`, `proof`, `research`, `knowledge`, `agent`, `control`, `run`). `core/event_types.py` hat noch die Registry `EVENT_PAYLOADS`, die Validierung und den Referenzgenerator und exportiert alle Klassen weiter, sodass kein Aufrufer geändert wurde. Zwei `{}`-Vorgaben tragen `noqa: RUF012`, weil ruff die Pydantic-Basis über Dateigrenzen nicht erkennt; `default_factory` hätte das Schema geändert. Geprüft: Schemas aller Eventtypen und Reihenfolge der Registry vor und nach dem Umbau gleich, `docs/reference/event-types.md` nach Neuerzeugung unverändert, `schema_compat` gegen `e49120a` 0 inkompatible Änderungen, `openapi --check`, `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (14 Verträge), `tests/core` (626 bestanden, unverändert), `pytest` mit PostgreSQL (3197 bestanden, 109 übersprungen, 1 Warnung aus F-26.25). Die Review fand keine Fehler. Nicht geprüft: Tests mit Lean- und Engine-Images, GitHub Actions.
 
 `core/event_types.py` hat 1598 Zeilen und 88 Klassen. Das Feature teilt die Typen nach Domäne (etwa Run, Beweis, Wissen, Forschung). Die Registry bleibt zentral, damit weiterhin jeder Eventtyp genau einmal eingetragen ist.
 
-- [ ] Die Eventtypen liegen in Modulen je Domäne, die Registry ist eine einzige Stelle.
-- [ ] `schemas/events/*.schema.json` und `docs/reference/event-types.md` sind unverändert, `schema_compat` meldet 0 inkompatible Änderungen.
-- [ ] Die Tests unter `tests/core/` laufen ohne inhaltliche Änderung ihrer Assertions.
+- [x] Die Eventtypen liegen in Modulen je Domäne, die Registry ist eine einzige Stelle.
+- [x] `schemas/events/*.schema.json` und `docs/reference/event-types.md` sind unverändert, `schema_compat` meldet 0 inkompatible Änderungen.
+- [x] Die Tests unter `tests/core/` laufen ohne inhaltliche Änderung ihrer Assertions.
 
 ### F-26.10 Composition Root und typisierte Einstellungen
 
