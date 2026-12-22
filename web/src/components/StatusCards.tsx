@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { getRun, watchRun } from "../api";
+import { getRun } from "../api";
 import { useClientStore } from "../state";
 import { errorText } from "../errorText";
-import { createBatcher } from "../updateBatch";
+import { subscribeRun } from "../runStream";
 import { STATUS_LABELS, formatDuration } from "./RunHeader";
 
 /**
@@ -28,45 +28,53 @@ export function StatusCards({
   const { state, dispatch } = useClientStore();
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     let running = false;
-    let again = false;
+    // Highest sequence the stream has announced, and the one the loaded run accounts for.
+    let wanted = 0;
+    let seen = 0;
     const reload = async () => {
-      if (running) {
-        again = true;
-        return;
-      }
       running = true;
       do {
-        again = false;
+        const requested = wanted;
         try {
           const run = await getRun(runId, fetchFn);
-          if (!controller.signal.aborted)
-            dispatch({ kind: "server/run-loaded", detail: run });
+          seen = Math.max(run.last_sequence, requested);
+          if (active) dispatch({ kind: "server/run-loaded", detail: run });
         } catch (err) {
-          if (!controller.signal.aborted)
+          seen = requested;
+          if (active)
             dispatch({
               kind: "server/run-failed",
               runId,
               message: errorText(err),
             });
         }
-      } while (again && !controller.signal.aborted);
+      } while (active && wanted > seen);
       running = false;
     };
     void reload();
     // The reload fetches the whole run, so a batch needs one reload however many events it holds.
-    const batch = createBatcher<number>(() => void reload());
-    void watchRun(
+    const changed = (latest: number) => {
+      wanted = Math.max(wanted, latest);
+      if (!running && wanted > seen) void reload();
+    };
+    const unsubscribe = subscribeRun(
       runId,
-      (sequence) => batch.push(sequence),
-      controller.signal,
+      {
+        onLoad: (_, latest) => changed(latest),
+        onEvents: (_, __, latest) => changed(latest),
+        // Without the events the stream cannot say what changed: ask for the run at each retry.
+        onFailed: () => {
+          if (!running) void reload();
+        },
+      },
       fetchFn,
       retryMs,
     );
     return () => {
-      batch.cancel();
-      controller.abort();
+      active = false;
+      unsubscribe();
     };
   }, [runId, fetchFn, retryMs, dispatch]);
 

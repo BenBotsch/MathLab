@@ -4,7 +4,6 @@ import { Background, Controls, ReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getProofGraph,
-  watchRun,
   type EventEnvelope,
   type ProofGraphResponse,
 } from "../api";
@@ -33,8 +32,8 @@ import { NODE_STATUSES, type NodeStatus } from "../theme/tokens";
 import { STATUS_LABEL } from "./NodeStatusBadge";
 import { ProofGraphMenu } from "./ProofGraphMenu";
 import type { DetailSection } from "../proofGraphMenu";
-import { loadProjection, project, type EventProjection } from "../state";
-import { createBatcher } from "../updateBatch";
+import { type EventProjection } from "../state";
+import { RETRY_MS, subscribeRun } from "../runStream";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
 
 const NODE_TYPES = { proof: ProofNode };
@@ -356,23 +355,7 @@ interface Loaded {
 }
 
 /**
- * Read the server graph first and the events after it, then fold the newer events into the
- * graph, so both stand at the same sequence.
- */
-async function loadGraph(
-  runId: string,
-  fetchFn: typeof fetch,
-): Promise<Loaded> {
-  const server = await getProofGraph(runId, fetchFn);
-  const projection = await loadProjection(runId, fetchFn);
-  return {
-    projection,
-    server: projection.events.reduce(applyGraphDelta, server),
-  };
-}
-
-/**
- * Loads the run's events and proof-graph status, then follows the event stream and applies
+ * Loads the proof-graph status, follows the run's shared event stream (F-19.14) and applies
  * each event as a delta (F-16.05), so a verified step updates its node without a reload. A
  * message without envelope or a skipped sequence reloads both from the server.
  */
@@ -397,66 +380,69 @@ export function ProofGraph({
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
+    let active = true;
     // The effect owns the current state; React state only mirrors it for rendering.
     let current: Loaded | null = null;
-    let reloading = false;
+    let projection: EventProjection | null = null;
+    // Loads are numbered: an answer is shown unless a newer one already is, so a burst of
+    // reloads cannot keep the graph stale. `loading` ends with the answer to the newest one.
+    let load = 0;
+    let applied = 0;
+    let loading = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const show = (next: Loaded) => {
       current = next;
-      if (!signal.aborted) setData(next);
+      setData(next);
+      setFailed(false);
     };
-    const reload = async (): Promise<Loaded | null> => {
-      if (reloading) return null;
-      reloading = true;
-      try {
-        const loaded = await loadGraph(runId, fetchFn);
-        show(loaded);
-        return loaded;
-      } catch {
-        if (!signal.aborted) setFailed(true);
-        return null;
-      } finally {
-        reloading = false;
-      }
-    };
-    // At a high event rate the view takes the events in batches, a few times per second (UI
-    // §18.1; F-16.12). Every event still reaches the projection; only the redraw is aggregated.
-    const batch = createBatcher<EventEnvelope>((events) => {
-      if (current === null || reloading || signal.aborted) return;
-      const projection = project(current.projection, events);
-      if (projection.gapAfter !== null) void reload();
-      else if (projection !== current.projection)
-        show({
-          projection,
-          server: events.reduce(applyGraphDelta, current.server),
-        });
-    });
-    const onEvent = (_: number, event?: EventEnvelope) => {
-      if (current === null || reloading) return;
-      if (event === undefined) {
-        batch.cancel();
-        void reload();
-        return;
-      }
-      batch.push(event);
+    const loadGraph = () => {
+      clearTimeout(retry);
+      loading = true;
+      const mine = ++load;
+      getProofGraph(runId, fetchFn).then(
+        (server) => {
+          if (!active || mine < applied || projection === null) return;
+          applied = mine;
+          if (mine === load) loading = false;
+          // Events that arrived while the graph was loading are folded in as well.
+          show({
+            projection,
+            server: projection.events.reduce(applyGraphDelta, server),
+          });
+        },
+        () => {
+          if (!active || mine !== load) return;
+          setFailed(true);
+          retry = setTimeout(loadGraph, retryMs ?? RETRY_MS);
+        },
+      );
     };
     setData(null);
     setFailed(false);
-    void reload().then((loaded) => {
-      if (loaded === null || signal.aborted) return;
-      void watchRun(
-        runId,
-        onEvent,
-        signal,
-        fetchFn,
-        retryMs,
-        loaded.projection.lastSequence,
-      );
-    });
+    const unsubscribe = subscribeRun(
+      runId,
+      {
+        onLoad(loaded) {
+          projection = loaded;
+          loadGraph();
+        },
+        onEvents(next, events) {
+          projection = next;
+          if (loading || current === null) return;
+          show({
+            projection: next,
+            server: events.reduce(applyGraphDelta, current.server),
+          });
+        },
+        onFailed: () => setFailed(true),
+      },
+      fetchFn,
+      retryMs,
+    );
     return () => {
-      batch.cancel();
-      controller.abort();
+      active = false;
+      clearTimeout(retry);
+      unsubscribe();
     };
   }, [runId, fetchFn, retryMs]);
   if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;

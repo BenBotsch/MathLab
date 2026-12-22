@@ -33,7 +33,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
 | F-19.12 | Markierung der gewählten Timeline-Zeile | `done` | P2 | M2 |
 | F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `done` | P2 | M2 |
-| F-19.14 | Gemeinsamer Eventstrom je Run | `in-progress` | P0 | M2 |
+| F-19.14 | Gemeinsamer Eventstrom je Run | `done` | P0 | M2 |
 | F-19.15 | Sichtbare Ereignisliste in der Timeline | `ready` | P1 | M2 |
 
 ## Features
@@ -187,18 +187,18 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 ### F-19.14 Gemeinsamer Eventstrom je Run
 
-- Status: `in-progress` · Priorität: P0 · Meilenstein: M2
+- Status: `done` · Priorität: P0 · Meilenstein: M2
 - Abhängigkeiten: F-19.13, F-15.23
 - Quelle: UI-Review vom 2026-12-22; UI §17.2, §18.1
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/runStream.ts` hält je Run und `fetchFn` eine Ladung und einen Strom; `useRunEvents`, `ProofGraph` und `StatusCards` abonnieren ihn. `web/src/runStream.test.tsx` (6 Tests): Beweisgraph, Statuskarten und Ereignisliste zusammen mit einer Ladung und einem Strom, späte Ansicht und Abbruch mit der letzten, Event während eines Neuladens, Wiederholung nach fehlgeschlagenem Laden und deren Ende. Neuladen bei Sequenzlücke und Nachricht ohne Envelope in `web/src/useRunEvents.test.tsx` und `web/src/proofGraph.test.tsx`. In `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm check-pins`, `pnpm api:check` ohne Befund, `pnpm test` 672 bestanden, `vite build` erfolgreich (Chunk-Warnung, siehe F-26.23). Browserprüfung mit Edge headless gegen einen Server mit In-Memory-Daten, vor den Korrekturen aus der Review: nach Run-Auswahl und Knotenklick ist nur der eine Strom offen (vorher sieben Anfragen), der Inspector lädt. Review durch einen Agenten mit frischem Kontext: keine schweren Befunde, fünf kleine behoben
 
 Jede Ansicht eines Runs öffnet bisher einen eigenen SSE-Strom. Ab sechs Strömen ist das Verbindungslimit von HTTP/1.1 erschöpft, und weitere Anfragen bleiben hängen. Alle Ansichten teilen sich künftig je Run einen Strom und eine Ladung der gespeicherten Events.
 
-- [ ] Mehrere gleichzeitig sichtbare Ansichten desselben Runs öffnen genau einen Strom und laden die gespeicherten Events einmal.
-- [ ] Verlässt die letzte Ansicht den Run, wird der Strom abgebrochen.
-- [ ] Eine Sequenzlücke und eine Nachricht ohne Envelope laden weiterhin neu; Events, die während des Ladens eintreffen, gehen nicht verloren.
-- [ ] Ein fehlgeschlagenes Laden wird wiederholt, solange eine Ansicht den Run zeigt.
-- [ ] Im Browser bleibt bei gewähltem Run keine Anfrage am Verbindungslimit hängen, und der Inspector lädt den gewählten Knoten.
+- [x] Mehrere gleichzeitig sichtbare Ansichten desselben Runs öffnen genau einen Strom und laden die gespeicherten Events einmal.
+- [x] Verlässt die letzte Ansicht den Run, wird der Strom abgebrochen.
+- [x] Eine Sequenzlücke und eine Nachricht ohne Envelope laden weiterhin neu; Events, die während des Ladens eintreffen, gehen nicht verloren.
+- [x] Ein fehlgeschlagenes Laden wird wiederholt, solange eine Ansicht den Run zeigt.
+- [x] Im Browser bleibt bei gewähltem Run keine Anfrage am Verbindungslimit hängen, und der Inspector lädt den gewählten Knoten.
 
 ### F-19.15 Sichtbare Ereignisliste in der Timeline
 

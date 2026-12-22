@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-438 Features in 27 Epics. Erledigt sind 339 von 438.
+438 Features in 27 Epics. Erledigt sind 340 von 438.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 49 |
-| `ready` | 49 |
-| `in-progress` | 1 |
+| `todo` | 48 |
+| `ready` | 50 |
+| `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 339 |
+| `done` | 340 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -41,7 +41,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
-| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `in-progress` | 13/15 |
+| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `in-progress` | 14/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
@@ -67,6 +67,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.31](epics/E15-research-shell.md#f-1531-gestaltete-formulare-und-bedienelemente) | Gestaltete Formulare und Bedienelemente | P2 | M2 |
 | [F-26.24](epics/E26-architektur-wartbarkeit.md#f-2624-browsertests-für-die-oberfläche) | Browsertests für die Oberfläche | P1 | M3 |
 | [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |
+| [F-26.19](epics/E26-architektur-wartbarkeit.md#f-2619-gemeinsamer-hook-zum-laden-von-daten) | Gemeinsamer Hook zum Laden von Daten | P2 | M3 |
 | [F-26.20](epics/E26-architektur-wartbarkeit.md#f-2620-gemeinsame-ui-bausteine) | Gemeinsame UI-Bausteine | P2 | M3 |
 | [F-26.21](epics/E26-architektur-wartbarkeit.md#f-2621-stylesheet-aufteilen) | Stylesheet aufteilen | P2 | M3 |
 | [F-26.22](epics/E26-architektur-wartbarkeit.md#f-2622-große-komponenten-aufteilen) | Große Komponenten aufteilen | P2 | M3 |
@@ -120,7 +121,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 5 | 0 | 2 | 3 |
-| [M3](ROADMAP.md#m3) | 14 | 0 | 4 | 10 |
+| [M3](ROADMAP.md#m3) | 13 | 0 | 4 | 9 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 10 | 1 | 4 | 5 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

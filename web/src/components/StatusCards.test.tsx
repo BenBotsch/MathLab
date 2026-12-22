@@ -13,6 +13,7 @@ import {
   eventEnvelope,
   metricsView,
   pacedStream,
+  sseMessage,
   runMetrics as fullRunMetrics,
 } from "../apiFixtures";
 
@@ -73,13 +74,24 @@ function backend(details: RunDetail[]) {
       });
       return new Response(body, { status: 200 });
     }
+    if (String(input).includes("/events")) {
+      // The nine events the run detail accounts for.
+      const after = Number(
+        new URL(String(input), "http://x").searchParams.get("after"),
+      );
+      return ok(
+        Array.from({ length: 9 }, (_, i) => eventEnvelope("r1", i + 1)).slice(
+          after,
+        ),
+      );
+    }
     const run = details[Math.min(gets, details.length - 1)];
     gets += 1;
     return ok(run);
   };
   return {
     fetchFn,
-    send: (seq: number) => push(`id: ${seq}\nevent: x\ndata: {}\n\n`),
+    send: (seq: number) => push(sseMessage(eventEnvelope("r1", seq))),
     gets: () => gets,
   };
 }
@@ -201,6 +213,7 @@ describe("StatusCards at a high event rate (F-15.23)", () => {
           sent = event.sequence;
         });
       }
+      if (String(input).includes("/events")) return ok([]);
       gets += 1;
       return ok(detail({ run_metrics: runMetrics({ proof_attempts: sent }) }));
     };

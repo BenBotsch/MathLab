@@ -40,7 +40,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
 | F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
-| F-26.19 | Gemeinsamer Hook zum Laden von Daten | `todo` | P2 | M3 |
+| F-26.19 | Gemeinsamer Hook zum Laden von Daten | `ready` | P2 | M3 |
 | F-26.20 | Gemeinsame UI-Bausteine | `ready` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
@@ -295,7 +295,7 @@ F-26.06 hat 56 Module in sieben Fachpakete verschoben. 42 Module liegen weiter f
 
 ### F-26.19 Gemeinsamer Hook zum Laden von Daten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-19.14
 - Quelle: UI-Review vom 2026-12-22
 - Bearbeiter: offen · Nachweise: offen
