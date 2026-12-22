@@ -196,11 +196,15 @@ async function failureOf(
 function fieldErrors(details: unknown): FieldError[] {
   if (!Array.isArray(details)) return [];
   return details.flatMap((entry: unknown) => {
-    const { loc, msg } = (entry ?? {}) as { loc?: unknown; msg?: unknown };
+    const { loc, msg, type } = (entry ?? {}) as {
+      loc?: unknown;
+      msg?: unknown;
+      type?: unknown;
+    };
     return Array.isArray(loc) &&
       loc.every((p) => typeof p === "string" || typeof p === "number") &&
       typeof msg === "string"
-      ? [{ loc, msg }]
+      ? [{ loc, msg, ...(typeof type === "string" && { type }) }]
       : [];
   });
 }

@@ -54,7 +54,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.32 | Run-Ansicht in Reitern | `done` | P2 | M2 |
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `done` | P2 | M2 |
 | F-15.34 | Übrige Reiter per Tastatur und URL | `done` | P2 | M2 |
-| F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `ready` | P2 | M2 |
+| F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `done` | P2 | M2 |
 
 ## Features
 
@@ -490,11 +490,11 @@ Die Reiter im Experimentlabor und in der unteren Zone (Timeline, Console) reagie
 
 ### F-15.35 Deutsche Begründungen bei abgelehnten Feldern
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.33
 - Quelle: Review zu F-15.33 vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/validationText.ts` übersetzt nach dem Fehlertyp der Antwort und übernimmt Grenzwerte aus der Meldung. Unbekannte Typen und `value_error` behalten den Text des Servers. Tests in `web/src/validationText.test.ts`; `tests/test_validation_messages.py` hält die Meldungen mit Grenzwert gegen die installierte Pydantic-Version (gemeinsame Fixture `web/src/fixtures/validation-limits.json`). Am 2026-12-22 liefen `pnpm typecheck`, `lint`, `format:check`, `check-pins`, `api:check`, `test` (798 passed), `build`, `ruff check`, `ruff format --check`, `mypy` und `uv run pytest` (3040 passed, 213 skipped). Ein Web-Testlauf unter Last hatte einen Fehlschlag, die Wiederholung lief vollständig durch. Review durch einen Agenten: `int_parsing_size` und fehlende Testfälle ergänzt. Nicht geprüft: Darstellung in einem echten Browser
 
 Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber englisch vom Server, etwa „String should have at most 500 characters“.
 
-- [ ] Die häufigen Begründungen der Feldprüfung erscheinen auf Deutsch.
+- [x] Die häufigen Begründungen der Feldprüfung erscheinen auf Deutsch.

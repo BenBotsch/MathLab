@@ -1,4 +1,5 @@
 import { ApiRequestError, type FieldError } from "./apiError";
+import { reasonText } from "./validationText";
 
 const TITLES: Readonly<Record<string, string>> = {
   VALIDATION_ERROR: "Eingabe abgelehnt",
@@ -36,14 +37,17 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 const MAX_NAMED_FIELDS = 5;
 
 /** `Titel (…)` for `["body", "title"]`; a check of the whole request names no field. */
-function fieldText({ loc, msg }: FieldError): string {
-  const path = loc.slice(1).map(String);
+function fieldText(error: FieldError): string {
+  const reason = reasonText(error);
+  // For unreadable JSON the location is a character position, not a field.
+  const path =
+    error.type === "json_invalid" ? [] : error.loc.slice(1).map(String);
   const first = path[0];
-  if (first === undefined) return `Anfrage (${msg})`;
+  if (first === undefined) return `Anfrage (${reason})`;
   const label = Object.hasOwn(FIELD_LABELS, first)
     ? FIELD_LABELS[first]
     : first;
-  return `${[label, ...path.slice(1)].join(".")} (${msg})`;
+  return `${[label, ...path.slice(1)].join(".")} (${reason})`;
 }
 
 function detail(err: ApiRequestError): string {

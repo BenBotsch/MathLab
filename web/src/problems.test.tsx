@@ -223,7 +223,7 @@ describe("ProblemExplorer", () => {
     });
     fireEvent.click(within(form).getByRole("button", { name: "Importieren" }));
     expect((await within(form).findByRole("alert")).textContent).toBe(
-      "Eingabe abgelehnt: Titel (String should have at most 500 characters) (Trace-ID t1)",
+      "Eingabe abgelehnt: Titel (höchstens 500 Zeichen) (Trace-ID t1)",
     );
   });
 
