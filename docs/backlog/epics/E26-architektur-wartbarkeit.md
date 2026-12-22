@@ -42,11 +42,12 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
 | F-26.19 | Gemeinsamer Hook zum Laden von Daten | `done` | P2 | M3 |
 | F-26.20 | Gemeinsame UI-Bausteine | `done` | P2 | M3 |
-| F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
+| F-26.21 | Stylesheet aufteilen | `done` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `todo` | P2 | M3 |
+| F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `todo` | P2 | M3 |
 
 ## Features
 
@@ -335,15 +336,15 @@ Nachweise:
 
 ### F-26.21 Stylesheet aufteilen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-15.06
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/styles/stylesheet.test.ts`; am 2026-12-22 `pnpm test` 858 bestanden, `test:e2e` 6 bestanden, `typecheck`, `lint`, `format:check`, `build` ohne Befund. Das von `vite build` erzeugte CSS ist byteweise gleich dem Stand vor der Aufteilung. Review durch einen Agenten: keine Befunde am Code, ein veralteter Pfad in der Doku (E15), behoben. Nicht geprüft: Sichtprüfung im Entwicklungsserver.
 
 Alle Styles liegen in einer Datei mit über 1600 Zeilen.
 
-- [ ] Tokens, Grundlagen und Bereiche liegen in getrennten Dateien.
-- [ ] Das Erscheinungsbild ändert sich nicht.
+- [x] Tokens, Grundlagen und Bereiche liegen in getrennten Dateien.
+- [x] Das Erscheinungsbild ändert sich nicht.
 
 ### F-26.22 Große Komponenten aufteilen
 
@@ -392,3 +393,14 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 `tests/test_validation_messages.py::test_message_matches_the_fixture` übergibt `parametrize` ein `zip`-Objekt. `pytest` meldet dafür `PytestRemovedIn10Warning`.
 
 - [ ] Der vollständige `pytest`-Lauf meldet die Warnung nicht mehr.
+
+### F-26.26 Zeitabhängigen Test der Statuskarten stabilisieren
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: keine
+- Quelle: `vitest`-Lauf am 2026-12-22 (F-26.21)
+- Bearbeiter: offen · Nachweise: offen
+
+`web/src/components/StatusCards.test.tsx`, Test „stops reloading once it is gone, also for a batch still waiting“, wartet mit festen Zeiten. Im Gesamtlauf schlug er in zwei von drei Läufen fehl (`expected 3 to be 2`), im letzten Lauf bestand er.
+
+- [ ] Der Test steuert die Zeit selbst und hängt nicht von der Last des Rechners ab.

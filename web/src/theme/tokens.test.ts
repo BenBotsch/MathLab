@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readStylesheet } from "../styles/readStylesheet";
 import { AA_GRAPHIC, AA_TEXT, contrastRatio } from "./contrast";
 import {
   FONT_SIZES,
@@ -116,7 +117,7 @@ describe("fonts, font sizes and spacing come only from tokens", () => {
   const files = sources(join(__dirname, ".."));
 
   it("scans the stylesheets and components", () => {
-    expect(files.some((f) => f.endsWith("styles.css"))).toBe(true);
+    expect(files.some((f) => f.endsWith("base.css"))).toBe(true);
   });
 
   it.each(files)("%s", (file) => {
@@ -131,7 +132,7 @@ describe("fonts, font sizes and spacing come only from tokens", () => {
 });
 
 describe("radius and shadow come only from tokens", () => {
-  const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+  const css = readStylesheet();
   it("uses no literal border radius", () => {
     const literal = [...css.matchAll(/border-radius\s*:\s*([^;}]+)/g)]
       .map((m) => (m[1] ?? "").trim())
@@ -148,7 +149,7 @@ describe("radius and shadow come only from tokens", () => {
 
 describe("colour tokens used in the stylesheet", () => {
   it("are all defined", () => {
-    const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+    const css = readStylesheet();
     // `--workspace-*` are set at runtime by the workspace component.
     const defined = new Set(
       [
@@ -165,7 +166,7 @@ describe("colour tokens used in the stylesheet", () => {
   });
 
   it("marks the selected timeline row with an edge that hover does not have", () => {
-    const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+    const css = readStylesheet();
     expect(css).toMatch(
       /\.timeline-row-node\[data-selected\]\s*\{[^}]*box-shadow:\s*inset 3px 0 0 var\(--color-primary\)/,
     );
@@ -174,7 +175,7 @@ describe("colour tokens used in the stylesheet", () => {
 });
 
 describe("controls and dividers (F-15.31)", () => {
-  const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+  const css = readStylesheet();
   const rules = [
     ...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g),
   ].map((m) => ({

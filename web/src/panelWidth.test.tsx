@@ -1,21 +1,17 @@
 // Components follow the width of their panel (F-15.18). jsdom has no layout engine, so the
 // stylesheet is checked as text and the measuring of the virtual list with a stub observer.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VirtualList } from "./components/VirtualList";
+import { readStylesheet } from "./styles/readStylesheet";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-const css = readFileSync(
-  resolve(process.cwd(), "src/styles.css"),
-  "utf8",
-).replace(/\/\*[\s\S]*?\*\//g, "");
+const css = readStylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** `property: value` pairs of every declaration with the selector it belongs to. */
 function declarations(property: string): { selector: string; value: string }[] {

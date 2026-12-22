@@ -1,0 +1,89 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+/*
+ * Controls (F-15.31). `:where` keeps the specificity at zero, so every class rule below can
+ * still restyle a control. Control borders use `--color-border` (3:1); dividers use the subtle one.
+ */
+:where(button, input, select, textarea) {
+  color: var(--color-text);
+  font: inherit;
+}
+
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea
+) {
+  background: var(--color-background);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--color-primary);
+}
+
+:where(textarea) {
+  resize: vertical;
+}
+
+:where(button) {
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+:where(button:hover:not(:disabled)) {
+  border-color: var(--color-primary);
+}
+
+:where(button, input, select, textarea):disabled {
+  color: var(--color-text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Full-width rows of the virtual lists: an outer ring would be clipped by the scroll box. */
+.console-entry:focus-visible,
+.timeline-row-node:focus-visible {
+  outline-offset: -2px;
+}
+
+h1 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-xl);
+  margin: 0 0 var(--space-4);
+}

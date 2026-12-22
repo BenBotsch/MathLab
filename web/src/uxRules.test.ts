@@ -1,15 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readStylesheet } from "./styles/readStylesheet";
 
 /**
  * UX rule "kein endlos blinkender Graph" (UI §14.4; F-15.10): the only endless animation is the
  * spinner of a running status, and it stops when the user asks for reduced motion.
  */
-const css = readFileSync(join(__dirname, "styles.css"), "utf-8").replace(
-  /\/\*[\s\S]*?\*\//g,
-  "",
-);
+const css = readStylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("motion", () => {
   it("animates endlessly only the spinner", () => {

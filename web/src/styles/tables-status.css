@@ -1,0 +1,76 @@
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--size-border) solid var(--color-border-subtle);
+}
+
+th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border) solid currentColor;
+  border-radius: var(--size-radius);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+}
+
+.status-icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status-badge[data-role="primary"] {
+  color: var(--color-primary);
+}
+.status-badge[data-role="success"] {
+  color: var(--color-success);
+}
+.status-badge[data-role="warning"] {
+  color: var(--color-warning);
+}
+.status-badge[data-role="danger"] {
+  color: var(--color-danger);
+}
+.status-badge[data-role="danger-strong"] {
+  color: var(--color-danger-strong);
+}
+.status-badge[data-role="discovery"] {
+  color: var(--color-discovery);
+}
+.status-badge[data-role="neutral"] {
+  color: var(--color-neutral);
+}
+
+/* Little decorative motion (UI §14.1): the spinner turns slowly and stops on request. */
+.spin {
+  transform-origin: center;
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

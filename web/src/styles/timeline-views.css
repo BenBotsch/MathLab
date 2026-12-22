@@ -1,0 +1,143 @@
+/* Timeline filter bar (F-19.02): nine filters of UI §8.3 and a full-text search. */
+.timeline-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.timeline-filter label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.timeline-filter select,
+.timeline-filter input {
+  max-width: 12rem;
+  font: inherit;
+}
+
+/* Toolbar of the timeline (F-19.15): one wrapping row above the list. */
+.timeline-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.timeline-filters > summary {
+  cursor: pointer;
+}
+
+.timeline-filters[open] {
+  flex-basis: 100%;
+}
+
+.timeline-count {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Timeline views and swimlanes (F-19.03, UI §8.2). */
+.timeline-view {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.timeline-lanes {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  overflow: auto;
+}
+
+.timeline-lane > h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.timeline-lane > .virtual-list {
+  max-height: 12rem;
+}
+
+/* Replay slider and reconstructed state (F-19.06, UI §9.1, §9.2). */
+.replay {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+/* The lower zone is short, so its replay mark takes one slim line (F-19.15). */
+.zone-timeline .zone-replay {
+  margin-bottom: var(--space-1);
+  padding-block: 0;
+}
+
+.replay-bar {
+  display: flex;
+  flex: 1 1 20rem;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.replay-bar label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.replay-position {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.replay-details[open] {
+  flex-basis: 100%;
+}
+
+.replay-state {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  max-height: 5rem;
+  margin: var(--space-2) 0 0;
+  overflow: auto;
+}
+
+.replay-state dt {
+  font-weight: 600;
+}
+
+.replay-state dd {
+  margin: 0;
+}
+
+/* Read-only replay mark of every zone (F-19.07, UI §9.3). */
+.zone-replay {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border) solid var(--color-warning);
+  border-radius: var(--size-radius);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.run-view-mode[data-replay="true"] {
+  color: var(--color-warning);
+  font-weight: 600;
+}

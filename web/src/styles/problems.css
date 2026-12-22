@@ -1,0 +1,43 @@
+/* Problem Explorer: original and formal statement side by side (F-21.09). */
+.problem-statements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+
+.problem-text {
+  white-space: pre-wrap;
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--size-radius);
+  padding: var(--space-2);
+}
+
+/* Review and start of a run from a problem (F-15.24). */
+.problem-run form {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-width: 40rem;
+}
+
+.problem-run fieldset {
+  display: grid;
+  gap: var(--space-1);
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--size-radius);
+}
+
+.problem-run fieldset label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.problem-run textarea {
+  display: block;
+  width: min(100%, 32rem);
+}
+
+.problem-run input[type="number"] {
+  display: block;
+}

@@ -451,7 +451,7 @@ Buttons, Eingaben und Formulare sehen wie Browser-Standard aus, Trennlinien sind
 - [x] Das Importformular hat Beschriftungen und Abstände nach einem Raster.
 - [x] Trennlinien nutzen ein dezentes Token.
 
-Die Grundregeln für Bedienelemente stehen in `web/src/styles.css` mit Spezifität null, damit Klassenregeln sie überschreiben. Bedienelemente und Graphknoten behalten `--color-border` (3:1), Trennlinien und Kartenränder nutzen `--color-border-subtle`. Der Griff zum Ändern der Panelbreite ist ein Bedienelement und zeichnet eine ein Pixel breite Linie in `--color-border`.
+Die Grundregeln für Bedienelemente stehen in `web/src/styles/base.css` mit Spezifität null, damit Klassenregeln sie überschreiben. Bedienelemente und Graphknoten behalten `--color-border` (3:1), Trennlinien und Kartenränder nutzen `--color-border-subtle`. Der Griff zum Ändern der Panelbreite ist ein Bedienelement und zeichnet eine ein Pixel breite Linie in `--color-border`.
 
 ### F-15.32 Run-Ansicht in Reitern
 

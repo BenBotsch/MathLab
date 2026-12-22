@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-447 Features in 27 Epics. Erledigt sind 366 von 447.
+448 Features in 27 Epics. Erledigt sind 367 von 448.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 47 |
-| `ready` | 34 |
+| `todo` | 48 |
+| `ready` | 33 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 366 |
+| `done` | 367 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 6 | 2 | `done` | 15/15 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 15 | `in-progress` | 16/25 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 16 | `in-progress` | 17/26 |
 
 ## Now
 
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-26.21](epics/E26-architektur-wartbarkeit.md#f-2621-stylesheet-aufteilen) | Stylesheet aufteilen | P2 | M3 |
 | [F-26.22](epics/E26-architektur-wartbarkeit.md#f-2622-große-komponenten-aufteilen) | Große Komponenten aufteilen | P2 | M3 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
