@@ -172,3 +172,76 @@ describe("colour tokens used in the stylesheet", () => {
     expect(css).not.toMatch(/\.timeline-row-node:hover\s*\{[^}]*box-shadow/);
   });
 });
+
+describe("controls and dividers (F-15.31)", () => {
+  const css = readFileSync(join(__dirname, "..", "styles.css"), "utf-8");
+  const rules = [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ].map((m) => ({
+    selector: (m[1] ?? "").replace(/\s+/g, " ").trim(),
+    body: m[2] ?? "",
+  }));
+  const body = (part: RegExp) =>
+    rules.find((r) => part.test(r.selector))?.body ?? "";
+
+  it("styles buttons, inputs and selects from the tokens", () => {
+    const base = body(/^:where\( button, input:not.*select, textarea \)$/);
+    expect(base).toContain("background: var(--color-background)");
+    expect(base).toContain("solid var(--color-border);");
+    expect(base).toContain("border-radius: var(--radius-sm)");
+  });
+
+  it("shows the keyboard focus on every control", () => {
+    const focus = body(/button, input, select, textarea.*:focus-visible$/);
+    expect(focus).toContain("outline: 2px solid var(--color-primary)");
+    // Only the drag handle and the chart marks drop the outline; both mark focus themselves.
+    expect(
+      rules
+        .filter((r) => /outline:\s*(none|0)/.test(r.body))
+        .map((r) => r.selector),
+    ).toEqual([
+      ".resize-handle:hover, .resize-handle:focus-visible",
+      ".viz-series [tabindex]:focus, .viz-series [tabindex]:hover",
+    ]);
+  });
+
+  it("keeps the strong border colour for controls only", () => {
+    const strong = rules
+      .filter((r) => /border[\w-]*:[^;]*var\(--color-border\)/.test(r.body))
+      .map((r) => r.selector)
+      .filter(
+        (s) =>
+          !/button|input|select|textarea|toggle|nav-entry|palette|--xy|run-id-copy|knowledge-canvas/.test(
+            s,
+          ),
+      );
+    expect(strong).toEqual([]);
+  });
+
+  it("keeps the strong border on controls and graph nodes", () => {
+    for (const selector of [
+      /\.run-id-copy$/,
+      /button, input:not.*textarea \)$/,
+    ]) {
+      expect(body(selector)).not.toContain("--color-border-subtle");
+    }
+    expect(css).toMatch(/--xy-node-border: 1px solid var\(--color-border\);/);
+  });
+
+  it("does not highlight a disabled button on hover", () => {
+    expect(css).toContain(":where(button:hover:not(:disabled))");
+  });
+
+  it("draws the focus ring of list rows inside the scroll box", () => {
+    expect(body(/\.timeline-row-node:focus-visible$/)).toContain(
+      "outline-offset: -2px",
+    );
+  });
+
+  it("lays the form grid out in one column with the label above", () => {
+    expect(body(/\.form-grid$/)).toContain("gap: var(--space-3)");
+    const label = body(/\.form-grid label$/);
+    expect(label).toContain("display: grid");
+    expect(label).toContain("gap: var(--space-1)");
+  });
+});

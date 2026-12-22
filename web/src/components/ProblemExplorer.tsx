@@ -205,7 +205,11 @@ export function ProblemImport({
     }
   };
   return (
-    <form aria-label="Problem importieren" onSubmit={(e) => void submit(e)}>
+    <form
+      className="form-grid"
+      aria-label="Problem importieren"
+      onSubmit={(e) => void submit(e)}
+    >
       <h3>Problem importieren</h3>
       <label>
         Format

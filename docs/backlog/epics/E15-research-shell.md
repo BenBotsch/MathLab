@@ -50,7 +50,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.28 | Verknüpfungen zwischen den Seiten | `done` | P2 | M2 |
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `done` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `done` | P2 | M2 |
-| F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
+| F-15.31 | Gestaltete Formulare und Bedienelemente | `done` | P2 | M2 |
 | F-15.32 | Run-Ansicht in Reitern | `done` | P2 | M2 |
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `ready` | P2 | M2 |
 | F-15.34 | Übrige Reiter per Tastatur und URL | `todo` | P2 | M2 |
@@ -439,16 +439,18 @@ Die Bezeichnungen für Run-, Verifikations-, Vertrauens- und Ergebnisstatus steh
 
 ### F-15.31 Gestaltete Formulare und Bedienelemente
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.06
 - Quelle: UI-Review vom 2026-12-22; UI §14
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/theme/tokens.test.ts`, `web/src/problems.test.tsx`; 2026-12-22: `pnpm --dir web test` 750 bestanden, `typecheck`, `lint`, `format:check`, `build`, `check-pins` und `api:check` erfolgreich. Review durch einen Agenten, vier Befunde und die Testlücken behoben. Sichtprüfung hell und dunkel mit Edge an einer statischen Vorschau aus Tokens, `styles.css` und nachgebautem Formular, vor den Korrekturen aus dem Review; die laufende Anwendung wurde nicht geprüft.
 
 Buttons, Eingaben und Formulare sehen wie Browser-Standard aus, Trennlinien sind zu kräftig.
 
-- [ ] Buttons, Eingaben und Auswahlfelder nutzen in beiden Themes die Design Tokens, mit sichtbarem Fokus.
-- [ ] Das Importformular hat Beschriftungen und Abstände nach einem Raster.
-- [ ] Trennlinien nutzen ein dezentes Token.
+- [x] Buttons, Eingaben und Auswahlfelder nutzen in beiden Themes die Design Tokens, mit sichtbarem Fokus.
+- [x] Das Importformular hat Beschriftungen und Abstände nach einem Raster.
+- [x] Trennlinien nutzen ein dezentes Token.
+
+Die Grundregeln für Bedienelemente stehen in `web/src/styles.css` mit Spezifität null, damit Klassenregeln sie überschreiben. Bedienelemente und Graphknoten behalten `--color-border` (3:1), Trennlinien und Kartenränder nutzen `--color-border-subtle`. Der Griff zum Ändern der Panelbreite ist ein Bedienelement und zeichnet eine ein Pixel breite Linie in `--color-border`.
 
 ### F-15.32 Run-Ansicht in Reitern
 

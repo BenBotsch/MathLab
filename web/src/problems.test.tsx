@@ -197,6 +197,8 @@ describe("ProblemExplorer", () => {
     const form = await screen.findByRole("form", {
       name: "Problem importieren",
     });
+    // Labels stand above their controls on the form grid (F-15.31).
+    expect(form.classList.contains("form-grid")).toBe(true);
     fireEvent.change(within(form).getByLabelText("Format"), {
       target: { value: "LATEX" },
     });
