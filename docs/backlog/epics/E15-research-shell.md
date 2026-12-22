@@ -52,8 +52,9 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.30 | Einheitliche Statusanzeige | `done` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `done` | P2 | M2 |
 | F-15.32 | Run-Ansicht in Reitern | `done` | P2 | M2 |
-| F-15.33 | Abgelehnte Eingaben nennen das Feld | `ready` | P2 | M2 |
-| F-15.34 | Übrige Reiter per Tastatur und URL | `todo` | P2 | M2 |
+| F-15.33 | Abgelehnte Eingaben nennen das Feld | `done` | P2 | M2 |
+| F-15.34 | Übrige Reiter per Tastatur und URL | `ready` | P2 | M2 |
+| F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `ready` | P2 | M2 |
 
 ## Features
 
@@ -466,18 +467,18 @@ Die Run-Seite stapelt alle Bereiche untereinander.
 
 ### F-15.33 Abgelehnte Eingaben nennen das Feld
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.24
 - Quelle: Review zu F-15.24 vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `failureOf` in `web/src/api.ts` übernimmt `details` und verwirft fehlerhafte Einträge. `errorText.ts` nennt bis zu fünf Felder mit der Beschriftung des Formulars und der Begründung des Servers und zählt den Rest. Tests in `web/src/errorText.test.ts` und `web/src/problems.test.tsx` (`names the fields the server refused`). Am 2026-12-22 liefen `pnpm typecheck`, `lint`, `format:check`, `check-pins`, `api:check`, `test` (760 passed), `build` und `uv run pytest` (3029 passed, 213 skipped) ohne Befund. Review durch einen Agenten: fehlende Beschriftungen im Profilformular und eine Testlücke behoben; englische Begründungen sind F-15.35. Checklistenfehler zeigen weiter den Schlüssel (`Checkliste.GOAL`), das Formular sendet nur boolesche Werte. Nicht geprüft: Darstellung in einem echten Browser
 
 Bei `VALIDATION_ERROR` zeigt die Oberfläche nur „invalid request“. Die betroffenen Felder stehen in `details` der Antwort, die `web/src/errorText.ts` verwirft.
 
-- [ ] Eine an der Feldprüfung gescheiterte Anfrage nennt in der Oberfläche die betroffenen Felder.
+- [x] Eine an der Feldprüfung gescheiterte Anfrage nennt in der Oberfläche die betroffenen Felder.
 
 ### F-15.34 Übrige Reiter per Tastatur und URL
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.32
 - Quelle: Umsetzung von F-15.32 vom 2026-12-22
 - Bearbeiter: offen · Nachweise: offen
@@ -486,3 +487,14 @@ Die Reiter im Experimentlabor und in der unteren Zone (Timeline, Console) reagie
 
 - [ ] Beide Reiterleisten sind per Pfeiltasten, Pos1 und Ende bedienbar.
 - [ ] Der gewählte Reiter des Experimentlabors steht in der URL.
+
+### F-15.35 Deutsche Begründungen bei abgelehnten Feldern
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.33
+- Quelle: Review zu F-15.33 vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber englisch vom Server, etwa „String should have at most 500 characters“.
+
+- [ ] Die häufigen Begründungen der Feldprüfung erscheinen auf Deutsch.

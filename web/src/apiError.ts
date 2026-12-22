@@ -1,3 +1,10 @@
+/** One field the schema check of the API refused (`details` of its error body). */
+export interface FieldError {
+  /** Where the value was: `body`, `title` or `query`, `limit`. */
+  readonly loc: readonly (string | number)[];
+  readonly msg: string;
+}
+
 /** A call the Control API refused or did not answer. */
 export class ApiRequestError extends Error {
   constructor(
@@ -5,6 +12,7 @@ export class ApiRequestError extends Error {
     readonly error: string,
     message: string,
     readonly traceId: string | null = null,
+    readonly fields: readonly FieldError[] = [],
   ) {
     super(message);
   }

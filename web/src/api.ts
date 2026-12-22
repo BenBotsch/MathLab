@@ -2,7 +2,7 @@
 // from docs/reference/openapi-v1.json (`pnpm api:generate`, F-26.12), so a schema change shows up
 // in the type check; only the aliases below carry the names the client uses.
 
-import { ApiRequestError } from "./apiError";
+import { ApiRequestError, type FieldError } from "./apiError";
 import { errorSummary } from "./errorText";
 import { publishNotice } from "./notices";
 
@@ -174,19 +174,35 @@ async function failureOf(
   let error = "HTTP_ERROR";
   let message = `${method} ${path} failed with ${response.status}`;
   let traceId = response.headers.get("X-Trace-Id");
+  let fields: readonly FieldError[] = [];
   try {
     const data = (await response.json()) as {
       error?: string;
       message?: string;
       trace_id?: string;
+      details?: unknown;
     };
+    fields = fieldErrors(data.details);
     error = data.error ?? error;
     message = data.message ?? message;
     traceId = data.trace_id ?? traceId;
   } catch {
     // The body is not JSON, e.g. a proxy error page; keep the generic message.
   }
-  return new ApiRequestError(response.status, error, message, traceId);
+  return new ApiRequestError(response.status, error, message, traceId, fields);
+}
+
+/** The well-formed entries of `details`; anything else is dropped. */
+function fieldErrors(details: unknown): FieldError[] {
+  if (!Array.isArray(details)) return [];
+  return details.flatMap((entry: unknown) => {
+    const { loc, msg } = (entry ?? {}) as { loc?: unknown; msg?: unknown };
+    return Array.isArray(loc) &&
+      loc.every((p) => typeof p === "string" || typeof p === "number") &&
+      typeof msg === "string"
+      ? [{ loc, msg }]
+      : [];
+  });
 }
 
 /** A read. Its failure is also announced, with the trace ID the views do not show. */

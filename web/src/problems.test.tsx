@@ -191,6 +191,42 @@ describe("ProblemExplorer", () => {
     ).toBe("#/active-runs?run=r1");
   });
 
+  it("names the fields the server refused (F-15.33)", async () => {
+    const fallback = backend([]);
+    const fetchFn: typeof fetch = async (input, init) =>
+      init?.method === "POST"
+        ? new Response(
+            JSON.stringify({
+              error: "VALIDATION_ERROR",
+              message: "invalid request",
+              trace_id: "t1",
+              details: [
+                {
+                  loc: ["body", "title"],
+                  msg: "String should have at most 500 characters",
+                  type: "string_too_long",
+                },
+              ],
+            }),
+            { status: 422 },
+          )
+        : fallback(input, init);
+    render(<ProblemExplorer fetchFn={fetchFn} />);
+    const form = await screen.findByRole("form", {
+      name: "Problem importieren",
+    });
+    fireEvent.change(within(form).getByLabelText("Titel"), {
+      target: { value: "New" },
+    });
+    fireEvent.change(within(form).getByLabelText("Aussage"), {
+      target: { value: "x" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Importieren" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe(
+      "Eingabe abgelehnt: Titel (String should have at most 500 characters) (Trace-ID t1)",
+    );
+  });
+
   it("imports a problem and lists it afterwards", async () => {
     const requests: { url: string; body: string | null }[] = [];
     render(<ProblemExplorer fetchFn={backend(requests)} />);
