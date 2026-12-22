@@ -1,10 +1,8 @@
-import { Fragment, useEffect, useState } from "react";
-import {
-  getMethodExperience,
-  type MethodExperienceResponse,
-  type MethodStats,
-} from "../api";
+import { Fragment, useState } from "react";
+import { getMethodExperience, type MethodStats } from "../api";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { percent } from "./MetricsDashboard";
 import { formatDuration } from "./RunHeader";
 
@@ -87,29 +85,16 @@ function Statistics({ stats }: { stats: MethodStats }) {
  */
 export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
   const [problemClass, setProblemClass] = useState("");
-  const [response, setResponse] = useState<MethodExperienceResponse | null>(
-    null,
+  const { data, error, reload } = useLoad(
+    (f) => getMethodExperience(problemClass || null, f),
+    fetchFn,
+    problemClass,
   );
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let stale = false;
-    setError(null);
-    getMethodExperience(problemClass || null, fetchFn).then(
-      (body) => {
-        if (!stale) setResponse(body);
-      },
-      (reason: unknown) => {
-        if (!stale) setError(errorText(reason));
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, [problemClass, fetchFn]);
-
-  // An answer for another class is outdated and not shown under the new choice.
-  const current =
-    (response?.problem_class ?? "") === problemClass ? response : null;
+  // The choices stay while the answer for another class is loading.
+  const [classes, setClasses] = useState<readonly string[]>([]);
+  if (data !== undefined && data.problem_classes !== classes)
+    setClasses(data.problem_classes);
+  const current = data ?? null;
   const used = current?.methods.filter((m) => m.attempts > 0) ?? [];
   const unused = current?.methods.filter((m) => m.attempts === 0) ?? [];
   return (
@@ -122,15 +107,17 @@ export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
           onChange={(event) => setProblemClass(event.target.value)}
         >
           <option value="">Alle</option>
-          {(response?.problem_classes ?? []).map((name) => (
+          {classes.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
         </select>
       </label>
-      {error !== null ? (
-        <p role="alert">Statistik nicht ladbar: {error}</p>
+      {error !== undefined ? (
+        <LoadError onRetry={reload}>
+          Statistik nicht ladbar: {errorText(error)}
+        </LoadError>
       ) : current === null ? (
         <p>Statistik wird geladen …</p>
       ) : (

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
 import { getPossiblePremises, type PossiblePremisesResponse } from "../api";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 const REASONS: Record<
   Exclude<PossiblePremisesResponse["availability"], "AVAILABLE">,
@@ -21,32 +22,17 @@ const REASONS: Record<
 export function PossiblePremises({
   objectId,
   usedNames,
-  fetchFn,
+  fetchFn = fetch,
 }: {
   objectId: string;
   usedNames: readonly string[];
   fetchFn?: typeof fetch | undefined;
 }) {
-  const [response, setResponse] = useState<PossiblePremisesResponse | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let stale = false;
-    getPossiblePremises(objectId, fetchFn).then(
-      (body) => {
-        if (stale) return;
-        setError(null);
-        setResponse(body);
-      },
-      (reason: unknown) => {
-        if (!stale) setError(errorText(reason));
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, [objectId, fetchFn]);
+  const {
+    data: response,
+    error,
+    reload,
+  } = useLoad((f) => getPossiblePremises(objectId, f), fetchFn, objectId);
 
   const suggestions = (response?.premises ?? []).filter(
     (p) => !usedNames.includes(p.name),
@@ -54,9 +40,11 @@ export function PossiblePremises({
   return (
     <section aria-label="Mögliche Premises" className="possible-premises">
       <h4>Mögliche Premises (Vorschläge)</h4>
-      {error !== null ? (
-        <p role="alert">Vorschläge nicht ladbar: {error}</p>
-      ) : response === null ? (
+      {error !== undefined ? (
+        <LoadError onRetry={reload}>
+          Vorschläge nicht ladbar: {errorText(error)}
+        </LoadError>
+      ) : response === undefined ? (
         <p>Vorschläge werden geladen …</p>
       ) : response.availability !== "AVAILABLE" ? (
         <p>{REASONS[response.availability]}</p>

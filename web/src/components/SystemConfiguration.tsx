@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   listProfiles,
   listProfileVersions,
   saveProfile,
   type AgentProfile,
-  type ProfileSummary,
-  type ProfileVersion,
 } from "../api";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 const NEW_RUNS_ONLY =
   "Eine Änderung gilt nur für neue Runs. Laufende Runs behalten ihre Version.";
@@ -129,31 +129,26 @@ export function SystemConfiguration({
 }: {
   fetchFn?: typeof fetch;
 }) {
-  const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [versions, setVersions] = useState<ProfileVersion[]>([]);
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    listProfiles(fetchFn).then(
-      (list) => {
-        setError(null);
-        setProfiles(list);
-        setSelected((s) => s ?? list[0]?.name ?? null);
-      },
-      (err: unknown) => setError(errorText(err)),
-    );
-  }, [fetchFn]);
-  useEffect(load, [load]);
-  useEffect(() => {
-    if (selected === null) return;
-    listProfileVersions(selected, fetchFn).then(setVersions, (err: unknown) =>
-      setError(errorText(err)),
-    );
-  }, [selected, fetchFn, profiles]);
+  const profileList = useLoad(listProfiles, fetchFn, "");
+  const profiles = profileList.data;
+  if (selected === null && profiles?.[0] !== undefined)
+    setSelected(profiles[0].name);
+  const versionList = useLoad(
+    (f) => listProfileVersions(selected ?? "", f),
+    fetchFn,
+    selected,
+  );
+  const versions = versionList.data ?? [];
+  const error = profileList.error ?? versionList.error;
   // A failed repeat keeps the loaded view and what is typed into it.
-  if (error && profiles === null) return <p role="alert">{error}</p>;
-  if (profiles === null) return <p>Lade Konfiguration …</p>;
+  if (profiles === undefined) {
+    if (error === undefined) return <p>Lade Konfiguration …</p>;
+    return (
+      <LoadError onRetry={profileList.reload}>{errorText(error)}</LoadError>
+    );
+  }
   const latest = profiles.find((p) => p.name === selected)?.latest;
   return (
     <section aria-label="Systemkonfiguration">
@@ -176,6 +171,16 @@ export function SystemConfiguration({
         </ul>
       )}
       {message && <p role="status">{message}</p>}
+      {error !== undefined && (
+        <LoadError
+          onRetry={() => {
+            profileList.reload();
+            versionList.reload();
+          }}
+        >
+          {errorText(error)}
+        </LoadError>
+      )}
       {selected && latest && (
         <>
           <ProfileForm
@@ -185,7 +190,8 @@ export function SystemConfiguration({
             fetchFn={fetchFn}
             onSaved={(text) => {
               setMessage(text);
-              load();
+              profileList.reload();
+              versionList.reload();
             }}
           />
           <table aria-label="Versionen">

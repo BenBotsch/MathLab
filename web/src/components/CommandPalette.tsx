@@ -5,6 +5,9 @@ import {
   paletteCommands,
   type CommandTarget,
 } from "../commands";
+import { useLoad } from "../useLoad";
+
+const NO_NODES: Record<string, { goal: string }> = {};
 
 /**
  * Command palette (F-15.21): Ctrl+K opens it, typing narrows the list, the arrow keys move,
@@ -23,7 +26,13 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [nodes, setNodes] = useState<Record<string, { goal: string }>>({});
+  // Without the graph the palette still offers its other entries, so no error is shown.
+  const { data } = useLoad(
+    (f) => getProofGraph(runId ?? "", f),
+    fetchFn,
+    open ? runId : null,
+  );
+  const nodes: Record<string, { goal: string }> = data?.graph.nodes ?? NO_NODES;
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -42,19 +51,7 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
-    if (runId === null) {
-      setNodes({});
-      return;
-    }
-    let live = true;
-    getProofGraph(runId, fetchFn).then(
-      (response) => live && setNodes(response.graph.nodes),
-      () => live && setNodes({}),
-    );
-    return () => {
-      live = false;
-    };
-  }, [open, runId, fetchFn]);
+  }, [open]);
 
   const commands = useMemo(() => paletteCommands(nodes), [nodes]);
   const shown = useMemo(

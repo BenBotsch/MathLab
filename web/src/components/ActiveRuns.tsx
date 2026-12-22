@@ -21,6 +21,8 @@ import { DetailLevelContext } from "../detailLevel";
 import { DETAIL_SECTION } from "../proofGraphMenu";
 import { useClientStore, type ClientAction, type ViewState } from "../state";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 /** "Active Runs": the run workspace with its four zones (F-15.03). */
 export function ActiveRuns({
@@ -224,20 +226,16 @@ function RunsPage({
   const selected = view.selectedRunId;
   const compared = view.comparedRunIds;
 
+  const { data, error, reload } = useLoad(listRuns, fetchFn, "");
+  // The list lives in the client store (F-15.15), so the answer is handed on.
   useEffect(() => {
-    let active = true;
-    listRuns(fetchFn).then(
-      (list) =>
-        active && dispatch({ kind: "server/runs-loaded", runs: list.runs }),
-      (err: unknown) => {
-        const message = errorText(err);
-        if (active) dispatch({ kind: "server/runs-failed", message });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn, dispatch]);
+    if (data !== undefined)
+      dispatch({ kind: "server/runs-loaded", runs: data.runs });
+  }, [data, dispatch]);
+  useEffect(() => {
+    if (error !== undefined)
+      dispatch({ kind: "server/runs-failed", message: errorText(error) });
+  }, [error, dispatch]);
 
   return (
     <>
@@ -298,7 +296,7 @@ function RunsPage({
       )}
       <h2>Runs</h2>
       {runListError !== null ? (
-        <p role="alert">{runListError}</p>
+        <LoadError onRetry={reload}>{runListError}</LoadError>
       ) : runList === null ? (
         <p>Lade Runs …</p>
       ) : runList.length === 0 ? (

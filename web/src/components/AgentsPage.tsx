@@ -8,6 +8,7 @@ import {
 } from "../agents";
 import { profileEntries } from "../agentComparison";
 import { useAllRuns } from "../allRuns";
+import { LoadError } from "./LoadError";
 import { AgentComparison } from "./AgentComparison";
 
 /**
@@ -37,7 +38,11 @@ export function AgentsPage({
   );
   if (state.kind === "loading") return <p role="status">Agenten laden …</p>;
   if (state.kind === "failed")
-    return <p role="alert">Runs konnten nicht geladen werden.</p>;
+    return (
+      <LoadError onRetry={state.retry}>
+        Runs konnten nicht geladen werden.
+      </LoadError>
+    );
   const at = now();
   const profiles = runs.flatMap((r) => r.profiles);
   const queue = runs.flatMap((r) => r.queue);

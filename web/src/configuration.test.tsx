@@ -80,6 +80,24 @@ describe("SystemConfiguration", () => {
     expect(screen.getByText(/gilt nur für neue Runs/)).toBeTruthy();
   });
 
+  it("reports a version list that cannot be loaded and asks again (F-26.19)", async () => {
+    const working = backend();
+    let down = true;
+    const fetchFn: typeof fetch = (input, init) =>
+      down && String(input).endsWith("/versions")
+        ? Promise.reject(new Error("versions down"))
+        : working(input, init);
+    render(<SystemConfiguration fetchFn={fetchFn} />);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Backend nicht erreichbar",
+    );
+
+    down = false;
+    fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
+    expect(await screen.findByText("anthropic/claude@v1")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("saves a new version and says it applies to new runs only", async () => {
     const requests: { method: string; url: string; body: string | null }[] = [];
     render(<SystemConfiguration fetchFn={backend(requests)} />);

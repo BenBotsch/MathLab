@@ -27,10 +27,11 @@ import {
   parseManifest,
   stepVerification,
   type AxiomReport,
-  type CheckLog,
   type StepVerification,
 } from "../verification";
 import { useRunEvents } from "../useRunEvents";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 const GOAL_CHANGE: Record<DiffGoal["change"], { sign: string; label: string }> =
   {
@@ -103,16 +104,22 @@ export function StateDiffView({ diff }: { diff: StateDiff }) {
   );
 }
 
-type Loaded =
-  | { readonly kind: "idle" }
-  | { readonly kind: "loading" }
-  | { readonly kind: "failed" }
-  | {
-      readonly kind: "loaded";
-      readonly source: string;
-      readonly log: CheckLog;
-      readonly axioms: AxiomReport | null;
-    };
+/** The archived check of a step: Lean code, tool log and axiom report. */
+async function loadProof(manifestRef: string, fetchFn: typeof fetch) {
+  const manifest = parseManifest(await getArtifactText(manifestRef, fetchFn));
+  const [source, log, axioms] = await Promise.all([
+    getArtifactText(manifest.source, fetchFn),
+    getArtifactText(manifest.log, fetchFn),
+    manifest.axiomReport === null
+      ? Promise.resolve(null)
+      : getArtifactText(manifest.axiomReport, fetchFn),
+  ]);
+  return {
+    source,
+    log: parseLog(log),
+    axioms: axioms === null ? null : parseAxiomReport(axioms),
+  };
+}
 
 /** Axiom report; `sorry` and disallowed axioms are marked with text, not colour alone. */
 export function AxiomReportView({ report }: { report: AxiomReport }) {
@@ -191,32 +198,15 @@ export function VerificationPanel({
   verification: StepVerification;
   fetchFn?: typeof fetch;
 }) {
-  const [loaded, setLoaded] = useState<Loaded>({ kind: "idle" });
-  const load = async (manifestRef: string) => {
-    setLoaded({ kind: "loading" });
-    try {
-      const manifest = parseManifest(
-        await getArtifactText(manifestRef, fetchFn),
-      );
-      const [source, log, axioms] = await Promise.all([
-        getArtifactText(manifest.source, fetchFn),
-        getArtifactText(manifest.log, fetchFn),
-        manifest.axiomReport === null
-          ? Promise.resolve(null)
-          : getArtifactText(manifest.axiomReport, fetchFn),
-      ]);
-      setLoaded({
-        kind: "loaded",
-        source,
-        log: parseLog(log),
-        axioms: axioms === null ? null : parseAxiomReport(axioms),
-      });
-    } catch {
-      setLoaded({ kind: "failed" });
-    }
-  };
-  const messages =
-    loaded.kind === "loaded" ? leanMessages(loaded.log.output) : [];
+  // Set by the button: nothing is fetched before.
+  const [requested, setRequested] = useState<string | null>(null);
+  const {
+    data: proof,
+    error,
+    loading,
+    reload,
+  } = useLoad((f) => loadProof(requested ?? "", f), fetchFn, requested);
+  const messages = proof ? leanMessages(proof.log.output) : [];
   return (
     <section aria-label="Verifikation">
       <h4>Verifikation</h4>
@@ -241,27 +231,30 @@ export function VerificationPanel({
           Status offen: kein Prüfnachweis für diesen Schritt.
         </p>
       )}
-      {verification.status === "VERIFIED" && loaded.kind === "idle" && (
-        <button type="button" onClick={() => void load(verification.manifest)}>
+      {verification.status === "VERIFIED" && requested === null && (
+        <button
+          type="button"
+          onClick={() => setRequested(verification.manifest)}
+        >
           Lean-Code und Logs laden
         </button>
       )}
-      {loaded.kind === "loading" && <p>Lade Prüfartefakte …</p>}
-      {loaded.kind === "failed" && (
-        <p role="alert">Prüfartefakte nicht ladbar</p>
+      {loading && <p>Lade Prüfartefakte …</p>}
+      {error !== undefined && (
+        <LoadError onRetry={reload}>Prüfartefakte nicht ladbar</LoadError>
       )}
-      {loaded.kind === "loaded" && (
+      {proof && (
         <>
-          {loaded.axioms && <AxiomReportView report={loaded.axioms} />}
+          {proof.axioms && <AxiomReportView report={proof.axioms} />}
           <h5>Lean-Code</h5>
           <LeanCode
-            source={loaded.source}
+            source={proof.source}
             marked={new Set(messages.map((m) => m.line))}
           />
           <h5>Toollog</h5>
           <p>
-            Exit-Code {loaded.log.exitCode ?? "nicht erfasst"}
-            {loaded.log.timedOut && ", Zeitlimit überschritten"}
+            Exit-Code {proof.log.exitCode ?? "nicht erfasst"}
+            {proof.log.timedOut && ", Zeitlimit überschritten"}
           </p>
           {messages.length > 0 && (
             <ul className="lean-messages" aria-label="Meldungen">
@@ -284,7 +277,7 @@ export function VerificationPanel({
               ))}
             </ul>
           )}
-          <pre className="tool-log">{loaded.log.output}</pre>
+          <pre className="tool-log">{proof.log.output}</pre>
         </>
       )}
     </section>

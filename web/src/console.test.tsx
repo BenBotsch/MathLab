@@ -133,6 +133,20 @@ describe("ConsoleView", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(LOG_REF);
   });
 
+  it("loads the log again on request and then shows it (F-26.19)", async () => {
+    const answers: Record<string, string> = {};
+    render(<ConsoleView events={EVENTS} fetchFn={artifactFetch(answers)} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /proof\.step\.rejected/ }),
+    );
+    await screen.findByRole("alert");
+
+    answers[LOG_REF] = "now there";
+    fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
+    expect(await screen.findByText("now there")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("offers no input, so it cannot run commands", () => {
     render(<ConsoleView events={EVENTS} fetchFn={artifactFetch({})} />);
     expect(screen.queryByRole("textbox")).toBeNull();

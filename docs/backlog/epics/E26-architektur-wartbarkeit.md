@@ -40,7 +40,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
 | F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
-| F-26.19 | Gemeinsamer Hook zum Laden von Daten | `ready` | P2 | M3 |
+| F-26.19 | Gemeinsamer Hook zum Laden von Daten | `done` | P2 | M3 |
 | F-26.20 | Gemeinsame UI-Bausteine | `ready` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
@@ -296,14 +296,22 @@ F-26.06 hat 56 Module in sieben Fachpakete verschoben. 42 Module liegen weiter f
 
 ### F-26.19 Gemeinsamer Hook zum Laden von Daten
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-19.14
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude
 
 Jede Komponente baut Laden, Fehler und Abbruch selbst.
 
-- [ ] Ein Hook liefert Laden, Fehler, Daten, Abbruch und Wiederholen, und die lesenden Ansichten nutzen ihn.
+- [x] Ein Hook liefert Laden, Fehler, Daten, Abbruch und Wiederholen, und die lesenden Ansichten nutzen ihn.
+
+Nachweise:
+
+- `web/src/useLoad.ts` mit `web/src/components/LoadError.tsx` (Knopf „Erneut laden“). `web/src/useLoad.test.tsx` belegt Laden, Fehler, Wiederholen, Abbruch bei neuem Schlüssel und beim Schließen, den Erhalt der Daten und die neue `version`. Das Wiederholen in Ansichten belegen Tests für Konsole, Run-Header und Systemkonfiguration.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test` (812 Tests), `pnpm format:check`, `pnpm build` grün. `pnpm test:e2e` (6 Tests) grün.
+- Nicht umgestellt: Ansichten am Eventstrom (`useRunEvents`, Proof Graph, Statuskarten), weil ihr Stream selbst neu verbindet.
+- Nicht geprüft: das Wiederholen in den übrigen Ansichten einzeln und der Hook unter StrictMode.
+- Ein Review-Agent fand keine schwere Regression und drei Befunde (flackernder Fehler im Ausführungsgraph, Run-Header ohne Hook, stummer Fehler der Versionsliste). Alle drei sind behoben.
 
 ### F-26.20 Gemeinsame UI-Bausteine
 

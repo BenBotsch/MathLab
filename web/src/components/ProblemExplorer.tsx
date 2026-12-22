@@ -1,35 +1,23 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useAllRuns } from "../allRuns";
 import {
   getArtifactText,
   importProblem,
-  type EventEnvelope,
   type ImportProblemRequest,
 } from "../api";
 import { foldProblems, PROBLEM_STREAM_ID, type Problem } from "../problems";
 import { loadProjection } from "../state";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { ProblemRunStart } from "./ProblemRunStart";
 import { RunLink } from "./RunLink";
 
 const MISSING = "nicht erfasst";
 
-/** Text of the archived original: ``null`` while loading or without an original. */
+/** Text of the archived original: nothing is loaded without one. */
 function useOriginalText(original: string | null, fetchFn: typeof fetch) {
-  const [text, setText] = useState<string | null | "failed">(null);
-  useEffect(() => {
-    let active = true;
-    setText(null);
-    if (original === null) return;
-    getArtifactText(original, fetchFn).then(
-      (t) => active && setText(t),
-      () => active && setText("failed"),
-    );
-    return () => {
-      active = false;
-    };
-  }, [original, fetchFn]);
-  return text;
+  return useLoad((f) => getArtifactText(original ?? "", f), fetchFn, original);
 }
 
 /** The unchanged original input, read-only: shown as text, never in an editable field. */
@@ -38,7 +26,7 @@ function Original({
   text,
 }: {
   problem: Problem;
-  text: string | null | "failed";
+  text: ReturnType<typeof useOriginalText>;
 }) {
   return (
     <section aria-label="Originalaussage" className="problem-original">
@@ -47,12 +35,12 @@ function Original({
       </h4>
       {problem.original === null ? (
         <p className="placeholder">Kein Original archiviert.</p>
-      ) : text === "failed" ? (
-        <p role="alert">Original nicht ladbar</p>
-      ) : text === null ? (
+      ) : text.error !== undefined ? (
+        <LoadError onRetry={text.reload}>Original nicht ladbar</LoadError>
+      ) : text.data === undefined ? (
         <p>Lade Original …</p>
       ) : (
-        <pre className="problem-text">{text}</pre>
+        <pre className="problem-text">{text.data}</pre>
       )}
       {problem.original && (
         <p className="inspector-source">
@@ -110,7 +98,7 @@ function ProblemDetail({
       </div>
       <ProblemRunStart
         problem={problem}
-        leanCode={original === "failed" ? null : original}
+        leanCode={original.data ?? null}
         fetchFn={fetchFn}
         onReviewed={onReviewed}
         onRunStarted={onRunStarted}
@@ -258,21 +246,12 @@ export function ProblemImport({
   );
 }
 
-function useProblemStream(fetchFn: typeof fetch, reload: number) {
-  const [events, setEvents] = useState<
-    readonly EventEnvelope[] | null | "failed"
-  >(null);
-  useEffect(() => {
-    let active = true;
-    loadProjection(PROBLEM_STREAM_ID, fetchFn).then(
-      (p) => active && setEvents(p.events),
-      () => active && setEvents("failed"),
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn, reload]);
-  return events;
+function useProblemStream(fetchFn: typeof fetch) {
+  return useLoad(
+    async (f) => (await loadProjection(PROBLEM_STREAM_ID, f)).events,
+    fetchFn,
+    "",
+  );
 }
 
 /**
@@ -287,24 +266,32 @@ export function ProblemExplorer({
   fetchFn?: typeof fetch;
   onRunStarted?: (runId: string) => void;
 }) {
-  const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const runs = useAllRuns(fetchFn);
-  const stream = useProblemStream(fetchFn, reload);
+  const stream = useProblemStream(fetchFn);
   const problems = useMemo(
     () =>
-      runs.kind === "loaded" && Array.isArray(stream)
-        ? foldProblems(stream, runs.runs)
+      runs.kind === "loaded" && stream.data !== undefined
+        ? foldProblems(stream.data, runs.runs)
         : [],
-    [runs, stream],
+    [runs, stream.data],
   );
   const imported = (id: string) => {
     setSelected(id);
-    setReload((n) => n + 1);
+    stream.reload();
   };
-  if (runs.kind === "failed" || stream === "failed")
-    return <p role="alert">Probleme konnten nicht geladen werden.</p>;
-  if (runs.kind === "loading" || stream === null)
+  if (runs.kind === "failed" || stream.error !== undefined)
+    return (
+      <LoadError
+        onRetry={() => {
+          if (runs.kind === "failed") runs.retry();
+          if (stream.error !== undefined) stream.reload();
+        }}
+      >
+        Probleme konnten nicht geladen werden.
+      </LoadError>
+    );
+  if (runs.kind === "loading" || stream.data === undefined)
     return <p role="status">Probleme laden …</p>;
   const detail = problems.find((p) => p.problemId === selected) ?? null;
   return (
@@ -354,7 +341,7 @@ export function ProblemExplorer({
           key={detail.problemId}
           problem={detail}
           fetchFn={fetchFn}
-          onReviewed={() => setReload((n) => n + 1)}
+          onReviewed={stream.reload}
           onRunStarted={onRunStarted}
         />
       )}

@@ -1,11 +1,7 @@
 import "@xyflow/react/dist/style.css";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
-import { useEffect, useMemo, useState } from "react";
-import {
-  getKnowledgeGraph,
-  type KnowledgeGraphResponse,
-  type KnowledgeObject,
-} from "../api";
+import { useMemo, useState } from "react";
+import { getKnowledgeGraph, type KnowledgeObject } from "../api";
 import {
   dependencyChain,
   filterGraph,
@@ -15,12 +11,9 @@ import {
 import { toKnowledgeFlow } from "../knowledgeGraph";
 import { KnowledgeExplorer, KnowledgeFilterBar } from "./KnowledgeExplorer";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { VERIFICATION_STATUS_LABEL } from "../statusLabels";
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "loaded"; graph: KnowledgeGraphResponse }
-  | { kind: "failed"; message: string };
 
 /**
  * Knowledge graph view (UI §6, F-21.01): objects and typed relations from GET /knowledge-graph.
@@ -39,26 +32,12 @@ export function KnowledgeGraph({
   onSelect: (objectId: string) => void;
   onOpenInProofGraph: (object: KnowledgeObject) => void;
 }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const { data, error, reload } = useLoad(getKnowledgeGraph, fetchFn, "");
   const [filter, setFilter] = useState<GraphFilter>(NO_FILTER);
 
-  useEffect(() => {
-    let active = true;
-    getKnowledgeGraph(fetchFn).then(
-      (graph) => active && setLoad({ kind: "loaded", graph }),
-      (err: unknown) => {
-        const message = errorText(err);
-        if (active) setLoad({ kind: "failed", message });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
-
   const shown = useMemo(
-    () => (load.kind === "loaded" ? filterGraph(load.graph, filter) : null),
-    [load, filter],
+    () => (data === undefined ? null : filterGraph(data, filter)),
+    [data, filter],
   );
   const flow = useMemo(() => {
     if (shown === null) return null;
@@ -70,9 +49,10 @@ export function KnowledgeGraph({
     return toKnowledgeFlow(shown, selectedId, marked);
   }, [shown, selectedId]);
 
-  if (load.kind === "loading") return <p>Lade Wissensgraph …</p>;
-  if (load.kind === "failed") return <p role="alert">{load.message}</p>;
-  const full = load.graph;
+  if (error !== undefined)
+    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+  if (data === undefined) return <p>Lade Wissensgraph …</p>;
+  const full = data;
   const graph = shown ?? full;
   const selected = full.objects.find((o) => o.object_id === selectedId);
 

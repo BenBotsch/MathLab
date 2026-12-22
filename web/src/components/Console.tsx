@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { getArtifactText, type EventEnvelope } from "../api";
 import { consoleEntries, logLines, type ConsoleEntry } from "../console";
 import { VirtualList } from "./VirtualList";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 /** Row height of entries and log lines in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 24;
-
-type Loaded =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | { kind: "loaded"; lines: readonly string[] };
 
 /**
  * Console of the bottom zone (UI §3.1, F-19.05): logs and tool output referenced by artifact ID.
@@ -60,28 +57,26 @@ function ConsoleLog({
   entry: ConsoleEntry;
   fetchFn: typeof fetch;
 }) {
-  const [state, setState] = useState<Loaded>({ kind: "loading" });
-  useEffect(() => {
-    let active = true;
-    getArtifactText(entry.ref, fetchFn).then(
-      (text) => active && setState({ kind: "loaded", lines: logLines(text) }),
-      () => active && setState({ kind: "failed" }),
-    );
-    return () => {
-      active = false;
-    };
-  }, [entry.ref, fetchFn]);
+  const {
+    data: lines,
+    error,
+    reload,
+  } = useLoad(
+    async (f) => logLines(await getArtifactText(entry.ref, f)),
+    fetchFn,
+    entry.ref,
+  );
   const title = `${entry.event.type} · ${entry.field}`;
   return (
     <section className="console-log" aria-label={`Log ${title}`}>
       <h4>{title}</h4>
-      {state.kind === "loading" && <p>Lade Log …</p>}
-      {state.kind === "failed" && (
-        <p role="alert">Log {entry.ref} nicht ladbar</p>
+      {lines === undefined && error === undefined && <p>Lade Log …</p>}
+      {error !== undefined && (
+        <LoadError onRetry={reload}>Log {entry.ref} nicht ladbar</LoadError>
       )}
-      {state.kind === "loaded" && (
+      {lines !== undefined && (
         <VirtualList
-          items={state.lines.map((text, index) => ({ text, index }))}
+          items={lines.map((text, index) => ({ text, index }))}
           rowHeight={ROW_HEIGHT}
           label="Logzeilen"
           itemKey={(line) => String(line.index)}

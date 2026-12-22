@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useAllRuns } from "../allRuns";
+import { LoadError } from "./LoadError";
 import {
   calculationsOf,
   type Calculation,
@@ -151,7 +152,11 @@ export function SymbolicWorkspace({
   );
   if (state.kind === "loading") return <p role="status">Rechnungen laden …</p>;
   if (state.kind === "failed")
-    return <p role="alert">Runs konnten nicht geladen werden.</p>;
+    return (
+      <LoadError onRetry={state.retry}>
+        Runs konnten nicht geladen werden.
+      </LoadError>
+    );
   return (
     <section aria-label="Symbolic Workspace">
       <h2>Symbolic Workspace</h2>

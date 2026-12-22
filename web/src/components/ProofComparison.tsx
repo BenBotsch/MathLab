@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   comparisonProblem,
   proofRoute,
@@ -9,6 +8,8 @@ import { loadProjection } from "../state";
 import type { NodeStatus } from "../theme/tokens";
 import { NodeStatusBadge } from "./NodeStatusBadge";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 /** Checker outcome shown with the node status badge: label and icon, never colour alone. */
 const BADGE: Record<CheckStatus, NodeStatus> = {
@@ -16,11 +17,6 @@ const BADGE: Record<CheckStatus, NodeStatus> = {
   REJECTED: "FAILED",
   OPEN: "WAITING",
 };
-
-type Loaded =
-  | { kind: "loading" }
-  | { kind: "failed"; message: string }
-  | { kind: "loaded"; routes: ProofRouteView[] };
 
 /** One column: method, route status and the steps in proposal order. Read-only (UI §4.4). */
 export function RouteColumn({ route }: { route: ProofRouteView }) {
@@ -102,31 +98,21 @@ export function ProofComparison({
   runIds: readonly string[];
   fetchFn: typeof fetch;
 }) {
-  const [state, setState] = useState<Loaded>({ kind: "loading" });
   const key = runIds.join(",");
+  const { data, error, reload } = useLoad(
+    async (f) => {
+      const ids = key === "" ? [] : key.split(",");
+      const projections = await Promise.all(
+        ids.map((id) => loadProjection(id, f)),
+      );
+      return projections.map((p, i) => proofRoute(ids[i] ?? "", p.events));
+    },
+    fetchFn,
+    key,
+  );
 
-  useEffect(() => {
-    let active = true;
-    setState({ kind: "loading" });
-    const ids = key === "" ? [] : key.split(",");
-    Promise.all(ids.map((id) => loadProjection(id, fetchFn))).then(
-      (projections) =>
-        active &&
-        setState({
-          kind: "loaded",
-          routes: projections.map((p, i) => proofRoute(ids[i] ?? "", p.events)),
-        }),
-      (err: unknown) => {
-        const message = errorText(err);
-        if (active) setState({ kind: "failed", message });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [key, fetchFn]);
-
-  if (state.kind === "loading") return <p>Lade Beweise …</p>;
-  if (state.kind === "failed") return <p role="alert">{state.message}</p>;
-  return <ProofComparisonView routes={state.routes} />;
+  if (error !== undefined)
+    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+  if (data === undefined) return <p>Lade Beweise …</p>;
+  return <ProofComparisonView routes={data} />;
 }

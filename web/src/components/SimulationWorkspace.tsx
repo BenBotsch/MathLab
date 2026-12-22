@@ -14,6 +14,8 @@ import {
 } from "../simulation";
 import { calculationsOf, type Calculation } from "../symbolic";
 import { useRunEvents, type RunEvents } from "../useRunEvents";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import {
   MARK_LABEL,
   MEASURE_LABEL,
@@ -398,11 +400,14 @@ export function SimulationWorkspace({
   /** Set in replay: a historical state is read-only, so no parameter can be changed (UI §9.3). */
   replayAt?: number | null;
 }) {
-  const [runs, setRuns] = useState<readonly string[] | null>(null);
-  const [statuses, setStatuses] = useState<Readonly<Record<string, RunStatus>>>(
-    {},
+  const runList = useLoad(listRuns, fetchFn, "");
+  const runs = useMemo(
+    () => runList.data?.runs.map(({ run_id }) => run_id),
+    [runList.data],
   );
-  const [runsFailed, setRunsFailed] = useState(false);
+  const statuses: Readonly<Record<string, RunStatus>> = Object.fromEntries(
+    runList.data?.runs.map((r) => [r.run_id, r.status]) ?? [],
+  );
   const [chosenRun, setChosenRun] = useState(initialRunId);
   // Another run selected from outside, e.g. through the URL, replaces the choice (F-15.26).
   const [seenRun, setSeenRun] = useState(initialRunId);
@@ -417,23 +422,6 @@ export function SimulationWorkspace({
   const [yChoice, setYChoice] = useState<string | null>(null);
   const [measureChoice, setMeasureChoice] = useState<Measure>("value");
 
-  useEffect(() => {
-    let active = true;
-    listRuns(fetchFn).then(
-      (r) => {
-        if (!active) return;
-        setRunsFailed(false);
-        setRuns(r.runs.map(({ run_id }) => run_id));
-        setStatuses(
-          Object.fromEntries(r.runs.map((x) => [x.run_id, x.status])),
-        );
-      },
-      () => active && setRunsFailed(true),
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
   const onChange = useCallback(
     (runId: string, state: RunEvents) =>
       setFeeds((all) => ({ ...all, [runId]: state })),
@@ -462,8 +450,13 @@ export function SimulationWorkspace({
     };
   }, [followed, feeds]);
 
-  if (runsFailed) return <p role="alert">Runs konnten nicht geladen werden.</p>;
-  if (runs === null) return <p role="status">Runs laden …</p>;
+  if (runList.error !== undefined)
+    return (
+      <LoadError onRetry={runList.reload}>
+        Runs konnten nicht geladen werden.
+      </LoadError>
+    );
+  if (runs === undefined) return <p role="status">Runs laden …</p>;
 
   // Each run starts with its first simulations, so a second run is visible at once.
   // A changed version is shown next to the simulation it derives from (F-20.18).

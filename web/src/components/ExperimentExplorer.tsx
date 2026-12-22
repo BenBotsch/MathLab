@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAllRuns } from "../allRuns";
+import { LoadError } from "./LoadError";
 import { type Attempt, foldAttempts, searchAttempts } from "../experiments";
 import { RunLink } from "./RunLink";
 
@@ -99,7 +100,11 @@ export function ExperimentExplorer({
   );
   if (state.kind === "loading") return <p role="status">Versuche laden …</p>;
   if (state.kind === "failed")
-    return <p role="alert">Runs konnten nicht geladen werden.</p>;
+    return (
+      <LoadError onRetry={state.retry}>
+        Runs konnten nicht geladen werden.
+      </LoadError>
+    );
   const hits = searchAttempts(attempts, query);
   const detail = attempts.find((a) => a.attemptId === selected) ?? null;
   return (

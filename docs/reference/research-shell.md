@@ -37,6 +37,10 @@ Die globale Navigation links gliedert die Seiten in feste Gruppen. Umgesetzt ist
 
 Seitenpanels und Timeline lassen sich ein- und ausklappen und in der Größe ziehen. Die Aufteilung speichert der Browser unter `mathlab.layout`, das Farbschema (hell, dunkel oder System) unter `mathlab.theme`. Ist das Fenster so schmal, dass dem Canvas weniger als 480 Pixel bleiben, klappt die Shell zuerst den Inspector und dann den Agent Explorer ein.
 
+## Laden und Fehler
+
+Lesende Ansichten laden über `useLoad` (`web/src/useLoad.ts`). Der Hook liefert Daten, Fehler und Ladezustand, bricht Anfragen ab, deren Antwort niemand mehr braucht, und wiederholt sie auf Anforderung. Scheitert ein Abruf, zeigt die Ansicht die Meldung mit dem Knopf „Erneut laden“ (`LoadError`). Bereits geladene Daten desselben Gegenstands bleiben dabei erhalten. Ansichten, die dem Eventstrom folgen (`useRunEvents`, Proof Graph, Statuskarten), nutzen den Hook nicht: Ihr Stream verbindet sich selbst neu.
+
 ## Auswahl über Ansichten hinweg
 
 Gewählter Run und gewählter Knoten liegen im gemeinsamen View State der Shell, nicht in einer Ansicht. Ein Wechsel der Ansicht behält beide, ein anderer Run hebt die Knotenauswahl auf. Gewählt wird ein Knoten auf drei Wegen:

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { getAgentGraph, type AgentGraphResponse } from "../api";
 import {
   AGENT_EDGE_KINDS,
@@ -6,6 +6,8 @@ import {
   BOX,
   layoutAgentGraph,
 } from "../agentGraph";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 /** Legend of the four operational edge kinds: line sample and German label. */
 function AgentEdgeLegend() {
@@ -145,24 +147,11 @@ export function AgentExecutionGraph({
   version: number;
   fetchFn?: typeof fetch;
 }) {
-  const [graph, setGraph] = useState<AgentGraphResponse | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    getAgentGraph(runId, fetchFn).then(
-      (g) => {
-        if (!live) return;
-        setGraph(g);
-        setFailed(false);
-      },
-      () => {
-        if (live) setFailed(true);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [runId, version, fetchFn]);
+  const {
+    data: graph,
+    error,
+    reload,
+  } = useLoad((f) => getAgentGraph(runId, f), fetchFn, runId, version);
   return (
     <section
       className="agent-execution-graph"
@@ -172,7 +161,9 @@ export function AgentExecutionGraph({
       <p className="placeholder">
         Operative Ausführung, keine mathematische Beweislogik.
       </p>
-      {failed && <p role="alert">Ausführungsgraph nicht ladbar</p>}
+      {error !== undefined && (
+        <LoadError onRetry={reload}>Ausführungsgraph nicht ladbar</LoadError>
+      )}
       {graph && <AgentExecutionGraphView graph={graph} />}
     </section>
   );

@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { getKnowledgeGraph, type KnowledgeGraphResponse } from "../api";
+import { useMemo, useState } from "react";
+import { getKnowledgeGraph } from "../api";
 import { listObjects, searchObjects, type ListKind } from "../knowledgeLists";
 import { MethodStatistics } from "./MethodStatistics";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { TRUST_LEVEL_LABEL, VERIFICATION_STATUS_LABEL } from "../statusLabels";
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "loaded"; graph: KnowledgeGraphResponse }
-  | { kind: "failed"; message: string };
 
 const TITLE: Readonly<Record<ListKind, string>> = {
   theorems: "Theorems & Lemmas",
@@ -27,36 +24,23 @@ export function KnowledgeLists({
   kind: ListKind;
   fetchFn: typeof fetch;
 }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const { data, error, reload } = useLoad(getKnowledgeGraph, fetchFn, "");
   const [query, setQuery] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    setLoad({ kind: "loading" });
-    getKnowledgeGraph(fetchFn).then(
-      (graph) => active && setLoad({ kind: "loaded", graph }),
-      (err: unknown) => {
-        const message = errorText(err);
-        if (active) setLoad({ kind: "failed", message });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
-
   const all = useMemo(
-    () => (load.kind === "loaded" ? listObjects(load.graph, kind) : []),
-    [load, kind],
+    () => (data === undefined ? [] : listObjects(data, kind)),
+    [data, kind],
   );
   const rows = useMemo(() => searchObjects(all, query), [all, query]);
 
   return (
     <section aria-label={TITLE[kind]}>
       <h2>{TITLE[kind]}</h2>
-      {load.kind === "loading" && <p>Lade Wissensgraph …</p>}
-      {load.kind === "failed" && <p role="alert">{load.message}</p>}
-      {load.kind === "loaded" && (
+      {error !== undefined && (
+        <LoadError onRetry={reload}>{errorText(error)}</LoadError>
+      )}
+      {data === undefined && error === undefined && <p>Lade Wissensgraph …</p>}
+      {data !== undefined && (
         <>
           <input
             type="search"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getRun, listRuns, type RunDetail } from "../api";
 import { proofRoute, type ProofRouteView } from "../proofComparison";
 import {
@@ -11,16 +11,14 @@ import {
 import { loadProjection } from "../state";
 import { ProofComparisonView } from "./ProofComparison";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 
 const STATE_LABEL: Record<ProofState, string> = {
   FINISHED: "Fertiger Beweis",
   PARTIAL: "Partieller Beweis",
   NONE: "Kein geprüfter Teil",
 };
-
-function failure(err: unknown): string {
-  return errorText(err);
-}
 
 /** UI §13.2 dimensions per proof, one column per run; no total score. */
 export function DimensionTable({
@@ -74,53 +72,35 @@ export function DimensionTable({
   );
 }
 
-type Comparison =
-  | { kind: "idle" }
-  | { kind: "loading" }
-  | { kind: "failed"; message: string }
-  | { kind: "loaded"; group: StatementGroup; routes: ProofRouteView[] };
-
 /** Proof Explorer page (F-21.05): statements, their proofs and a comparison of one statement. */
 export function ProofExplorer({ fetchFn }: { fetchFn: typeof fetch }) {
-  const [groups, setGroups] = useState<
-    | { kind: "loading" }
-    | { kind: "failed"; message: string }
-    | { kind: "loaded"; groups: StatementGroup[] }
-  >({ kind: "loading" });
-  const [comparison, setComparison] = useState<Comparison>({ kind: "idle" });
-
-  useEffect(() => {
-    let active = true;
-    listRuns(fetchFn)
-      .then((list) =>
-        Promise.all(list.runs.map((r) => getRun(r.run_id, fetchFn))),
-      )
-      .then(
-        (runs) =>
-          active &&
-          setGroups({ kind: "loaded", groups: groupByStatement(runs) }),
-        (err: unknown) =>
-          active && setGroups({ kind: "failed", message: failure(err) }),
+  const groups = useLoad(
+    async (f) => {
+      const list = await listRuns(f);
+      const runs = await Promise.all(list.runs.map((r) => getRun(r.run_id, f)));
+      return groupByStatement(runs);
+    },
+    fetchFn,
+    "",
+  );
+  const [chosen, setChosen] = useState<StatementGroup | null>(null);
+  const comparison = useLoad(
+    async (f) => {
+      const runs = chosen?.runs ?? [];
+      const projections = await Promise.all(
+        runs.map((r) => loadProjection(r.run_id, f)),
       );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
+      return projections.map((p, i) =>
+        proofRoute(runs[i]?.run_id ?? "", p.events),
+      );
+    },
+    fetchFn,
+    chosen?.statementHash ?? null,
+  );
 
   const open = (group: StatementGroup) => {
-    setComparison({ kind: "loading" });
-    Promise.all(group.runs.map((r) => loadProjection(r.run_id, fetchFn))).then(
-      (projections) =>
-        setComparison({
-          kind: "loaded",
-          group,
-          routes: projections.map((p, i) =>
-            proofRoute(group.runs[i]?.run_id ?? "", p.events),
-          ),
-        }),
-      (err: unknown) =>
-        setComparison({ kind: "failed", message: failure(err) }),
-    );
+    if (group.statementHash === chosen?.statementHash) comparison.reload();
+    else setChosen(group);
   };
 
   return (
@@ -130,41 +110,45 @@ export function ProofExplorer({ fetchFn }: { fetchFn: typeof fetch }) {
         Beweise je Zielaussage. Verglichen werden nur Beweise derselben formalen
         Aussage. Länge ist kein Wahrheitskriterium.
       </p>
-      {groups.kind === "loading" && <p>Lade Beweise …</p>}
-      {groups.kind === "failed" && <p role="alert">{groups.message}</p>}
-      {groups.kind === "loaded" && groups.groups.length === 0 && (
+      {groups.loading && groups.data === undefined && <p>Lade Beweise …</p>}
+      {groups.error !== undefined && (
+        <LoadError onRetry={groups.reload}>{errorText(groups.error)}</LoadError>
+      )}
+      {groups.data?.length === 0 && (
         <p>Keine Runs mit Zielaussage vorhanden.</p>
       )}
-      {groups.kind === "loaded" &&
-        groups.groups.map((group) => (
-          <article key={group.statementHash} aria-label={group.statement}>
-            <h3>{group.statement}</h3>
-            <ul>
-              {group.runs.map((run) => (
-                <li key={run.run_id}>
-                  <code>{run.run_id}</code> · {run.created?.mode} ·{" "}
-                  {STATE_LABEL[proofState(run)]}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled={group.runs.length < 2}
-              onClick={() => open(group)}
-            >
-              Beweise vergleichen
-            </button>
-          </article>
-        ))}
-      {comparison.kind === "loading" && <p>Lade Vergleich …</p>}
-      {comparison.kind === "failed" && <p role="alert">{comparison.message}</p>}
-      {comparison.kind === "loaded" && (
+      {groups.data?.map((group) => (
+        <article key={group.statementHash} aria-label={group.statement}>
+          <h3>{group.statement}</h3>
+          <ul>
+            {group.runs.map((run) => (
+              <li key={run.run_id}>
+                <code>{run.run_id}</code> · {run.created?.mode} ·{" "}
+                {STATE_LABEL[proofState(run)]}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            disabled={group.runs.length < 2}
+            onClick={() => open(group)}
+          >
+            Beweise vergleichen
+          </button>
+        </article>
+      ))}
+      {comparison.loading && comparison.data === undefined && (
+        <p>Lade Vergleich …</p>
+      )}
+      {comparison.error !== undefined && (
+        <LoadError onRetry={comparison.reload}>
+          {errorText(comparison.error)}
+        </LoadError>
+      )}
+      {chosen !== null && comparison.data !== undefined && (
         <>
-          <ProofComparisonView routes={comparison.routes} />
-          <DimensionTable
-            routes={comparison.routes}
-            runs={comparison.group.runs}
-          />
+          <ProofComparisonView routes={comparison.data} />
+          <DimensionTable routes={comparison.data} runs={chosen.runs} />
         </>
       )}
     </section>

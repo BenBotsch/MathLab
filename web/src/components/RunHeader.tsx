@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getRun,
   sendCommand,
@@ -9,6 +9,8 @@ import {
 import { useDetailLevel } from "../detailLevel";
 import { errorText } from "../errorText";
 import { useClientStore } from "../state";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -59,28 +61,31 @@ export function RunHeader({
   const [commandError, setCommandError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<CommandType | null>(null);
 
-  const reload = useCallback(
-    () =>
-      getRun(runId, fetchFn).then(
-        (run) => dispatch({ kind: "server/run-loaded", detail: run }),
-        (err: unknown) =>
-          dispatch({
-            kind: "server/run-failed",
-            runId,
-            message: errorText(err),
-          }),
-      ),
-    [runId, fetchFn, dispatch],
-  );
+  const {
+    data: detail,
+    error: loadError,
+    reload,
+  } = useLoad((f) => getRun(runId, f), fetchFn, runId);
+
+  useEffect(() => setCommandError(null), [runId, fetchFn]);
 
   useEffect(() => {
-    setCommandError(null);
-    void reload();
-  }, [reload]);
+    if (detail !== undefined) dispatch({ kind: "server/run-loaded", detail });
+  }, [detail, dispatch]);
+
+  useEffect(() => {
+    if (loadError !== undefined)
+      dispatch({
+        kind: "server/run-failed",
+        runId,
+        message: errorText(loadError),
+      });
+  }, [loadError, runId, dispatch]);
 
   const error = state.server.runErrors[runId];
   const loaded = state.server.runs[runId];
-  if (error !== undefined) return <p role="alert">{error}</p>;
+  if (error !== undefined)
+    return <LoadError onRetry={reload}>{error}</LoadError>;
   if (loaded === undefined) return <p>Lade Run …</p>;
   // A narrowed `const`, so the command handlers below see a loaded run.
   const run: RunDetail = loaded;
@@ -122,7 +127,7 @@ export function RunHeader({
     } finally {
       setSending(false);
     }
-    await reload();
+    reload();
   }
 
   const active = run.status === "RUNNING" || run.status === "PAUSED";

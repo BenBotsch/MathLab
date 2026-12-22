@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getOverview, type OverviewResponse } from "../api";
 import { COLUMNS, filterRows, groupByProject } from "../overview";
 import { errorText } from "../errorText";
+import { useLoad } from "../useLoad";
+import { LoadError } from "./LoadError";
 import { RunLink } from "./RunLink";
 import { RUN_STATUS_LABEL } from "../statusLabels";
 
@@ -13,11 +15,6 @@ const WARNING_LABEL: Record<
   RUN_PAUSED: RUN_STATUS_LABEL.PAUSED,
   BUDGET_EXHAUSTED: "Budgetgrenze erreicht",
 };
-
-type State =
-  | { kind: "loading" }
-  | { kind: "loaded"; overview: OverviewResponse }
-  | { kind: "failed"; message: string };
 
 /**
  * Research Overview (UI §2.1, §13.1; F-15.11): success metrics, warnings, active runs and one row
@@ -32,26 +29,13 @@ export function ResearchOverview({
   fetchFn: typeof fetch;
   onOpenRun: (runId: string) => void;
 }) {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const { data, error, reload } = useLoad(getOverview, fetchFn, "");
   const [filters, setFilters] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    let active = true;
-    getOverview(fetchFn).then(
-      (overview) => active && setState({ kind: "loaded", overview }),
-      (err: unknown) => {
-        const message = errorText(err);
-        if (active) setState({ kind: "failed", message });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [fetchFn]);
-
-  if (state.kind === "loading") return <p>Lade Übersicht …</p>;
-  if (state.kind === "failed") return <p role="alert">{state.message}</p>;
-  const { problems, active_runs, warnings, success } = state.overview;
+  if (error !== undefined)
+    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+  if (data === undefined) return <p>Lade Übersicht …</p>;
+  const { problems, active_runs, warnings, success } = data;
   const rows = filterRows(problems, filters);
   const grouped = problems.some((p) => p.projects.length > 0);
   const groups = grouped

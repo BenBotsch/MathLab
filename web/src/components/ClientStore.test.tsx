@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail } from "../api";
 import { DetailLevelContext } from "../detailLevel";
@@ -58,6 +58,27 @@ describe("components on the client store (F-15.15)", () => {
     expect(screen.getByText("Pausiert")).toBeTruthy();
     expect(screen.getByText("11")).toBeTruthy();
     expect(screen.getByText("Tokens").nextSibling?.textContent).toBe("10");
+  });
+
+  it("loads the run again after a failure (F-26.19)", async () => {
+    let down = true;
+    const fetchFn: typeof fetch = () =>
+      down
+        ? Promise.reject(new Error("run down"))
+        : Promise.resolve(new Response(JSON.stringify(detail)));
+    render(
+      <ClientStateProvider>
+        <RunHeader runId="r1" fetchFn={fetchFn} />
+      </ClientStateProvider>,
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Backend nicht erreichbar",
+    );
+
+    down = false;
+    fireEvent.click(screen.getByRole("button", { name: "Erneut laden" }));
+    expect(await screen.findByText("Pausiert")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("show the error of the server state", () => {
