@@ -1,6 +1,6 @@
 # E19 Timeline, Console und Replay
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §14.1 (Experiment Explorer); UI §3.1, §8, §9, §10.1 (Fork / Re-Run), §17.2, §18.2, §20 (Stufe 1), §21 (Epic UI-06)
 - Abhängige Epics: E02, E14, E15, E16
 
@@ -33,6 +33,8 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.11 | Fork mit Suchzustand der Quelle | `done` | P1 | M2 |
 | F-19.12 | Markierung der gewählten Timeline-Zeile | `done` | P2 | M2 |
 | F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `done` | P2 | M2 |
+| F-19.14 | Gemeinsamer Eventstrom je Run | `in-progress` | P0 | M2 |
+| F-19.15 | Sichtbare Ereignisliste in der Timeline | `ready` | P1 | M2 |
 
 ## Features
 
@@ -182,3 +184,30 @@ Ein Fork aus F-19.08 startet die Suche bisher neu auf demselben Ziel. Er soll de
 
 - [x] Bei 1000 Events pro Sekunde rendert die Timeline höchstens einige Male pro Sekunde neu, und jedes Event steht danach in der Liste.
 - [x] Eine Sequenzlücke und eine Nachricht ohne Envelope laden wie bisher neu, ohne dass gebündelte Events einen älteren Stand überschreiben.
+
+### F-19.14 Gemeinsamer Eventstrom je Run
+
+- Status: `in-progress` · Priorität: P0 · Meilenstein: M2
+- Abhängigkeiten: F-19.13, F-15.23
+- Quelle: UI-Review vom 2026-12-22; UI §17.2, §18.1
+- Bearbeiter: Claude · Nachweise: offen
+
+Jede Ansicht eines Runs öffnet bisher einen eigenen SSE-Strom. Ab sechs Strömen ist das Verbindungslimit von HTTP/1.1 erschöpft, und weitere Anfragen bleiben hängen. Alle Ansichten teilen sich künftig je Run einen Strom und eine Ladung der gespeicherten Events.
+
+- [ ] Mehrere gleichzeitig sichtbare Ansichten desselben Runs öffnen genau einen Strom und laden die gespeicherten Events einmal.
+- [ ] Verlässt die letzte Ansicht den Run, wird der Strom abgebrochen.
+- [ ] Eine Sequenzlücke und eine Nachricht ohne Envelope laden weiterhin neu; Events, die während des Ladens eintreffen, gehen nicht verloren.
+- [ ] Ein fehlgeschlagenes Laden wird wiederholt, solange eine Ansicht den Run zeigt.
+- [ ] Im Browser bleibt bei gewähltem Run keine Anfrage am Verbindungslimit hängen, und der Inspector lädt den gewählten Knoten.
+
+### F-19.15 Sichtbare Ereignisliste in der Timeline
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-19.02
+- Quelle: UI-Review vom 2026-12-22; UI §8
+- Bearbeiter: offen · Nachweise: offen
+
+Bei 1440×900 verdrängen die Filter die Ereignisliste vollständig, sie hat die Höhe 0.
+
+- [ ] Die Filter lassen sich ein- und ausklappen.
+- [ ] Bei 1440×900 sind in der Timeline-Zone mindestens fünf Ereigniszeilen sichtbar, belegt durch eine Prüfung im Browser.

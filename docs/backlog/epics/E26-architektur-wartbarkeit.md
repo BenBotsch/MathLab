@@ -40,6 +40,12 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
 | F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
+| F-26.19 | Gemeinsamer Hook zum Laden von Daten | `todo` | P2 | M3 |
+| F-26.20 | Gemeinsame UI-Bausteine | `ready` | P2 | M3 |
+| F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
+| F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
+| F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
+| F-26.24 | Browsertests für die Oberfläche | `ready` | P1 | M3 |
 
 ## Features
 
@@ -286,3 +292,74 @@ F-26.06 hat 56 Module in sieben Fachpakete verschoben. 42 Module liegen weiter f
 - [ ] Jedes neue Paket hat einen Vertrag im Import-Linter, und der Linter besteht nach jedem Commit.
 - [ ] Die Einstiegspunkte `mathlab-local-bench` und `mathlab-retrieval-bench` funktionieren weiter.
 - [ ] Nach jedem Commit sind Formatter, Linter, `mypy` und `pytest` grün.
+
+### F-26.19 Gemeinsamer Hook zum Laden von Daten
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-19.14
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Jede Komponente baut Laden, Fehler und Abbruch selbst.
+
+- [ ] Ein Hook liefert Laden, Fehler, Daten, Abbruch und Wiederholen, und die lesenden Ansichten nutzen ihn.
+
+### F-26.20 Gemeinsame UI-Bausteine
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-15.06
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Buttons, Felder, Panels, Leer- und Fehlerzustände und Tabellen sind mehrfach gebaut.
+
+- [ ] Für diese Bausteine gibt es je eine Komponente mit Tests, und die Ansichten verwenden sie.
+
+### F-26.21 Stylesheet aufteilen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-15.06
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Alle Styles liegen in einer Datei mit über 1600 Zeilen.
+
+- [ ] Tokens, Grundlagen und Bereiche liegen in getrennten Dateien.
+- [ ] Das Erscheinungsbild ändert sich nicht.
+
+### F-26.22 Große Komponenten aufteilen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.13
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+`NodeInspector.tsx` und `SimulationWorkspace.tsx` bündeln Laden, Zustand und Darstellung.
+
+- [ ] Jeder Abschnitt ist eine eigene Komponente.
+- [ ] Die bestehenden Tests laufen unverändert.
+
+### F-26.23 Code Splitting im Web-Client
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-15.01
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Der Build erzeugt einen JavaScript-Chunk von rund 866 kB.
+
+- [ ] Seiten, Graphbibliothek und KaTeX werden bei Bedarf geladen.
+- [ ] `vite build` meldet keine Chunk-Warnung.
+
+### F-26.24 Browsertests für die Oberfläche
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-26.13
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehler bleiben dadurch unentdeckt.
+
+- [ ] Browsertests prüfen gegen einen laufenden Server Run-Auswahl, Inspector und Timeline.
+- [ ] CI führt sie aus.
+- [ ] Die neue Abhängigkeit steht im Lizenzinventar.

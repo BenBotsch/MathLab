@@ -124,15 +124,15 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E12](epics/E12-metriken-lernen.md) | F-12.01 | F-12.08 | keine |
 | [E13](epics/E13-explanation-reports.md) | keine | F-13.01, F-13.04 | keine |
 | [E14](epics/E14-backend-api.md) | keine | F-14.15, F-14.17, F-14.21, F-14.22, F-14.25, F-14.26, F-14.27 | F-14.16, F-14.23, F-14.24 |
-| [E15](epics/E15-research-shell.md) | F-15.11 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.22 | F-15.19, F-15.20, F-15.21, F-15.23 |
+| [E15](epics/E15-research-shell.md) | F-15.11, F-15.24 | F-15.08, F-15.12, F-15.15, F-15.16, F-15.17, F-15.18, F-15.22, F-15.25, F-15.26, F-15.27, F-15.29 | F-15.19, F-15.20, F-15.21, F-15.23, F-15.28, F-15.30, F-15.31, F-15.32 |
 | [E16](epics/E16-proof-graph-ui.md) | keine | F-16.07, F-16.08, F-16.10, F-16.11, F-16.12 | keine |
 | [E17](epics/E17-inspector.md) | keine | F-17.07, F-17.08, F-17.12, F-17.14 | keine |
 | [E18](epics/E18-agent-explorer.md) | keine | F-18.05, F-18.06, F-18.07 | F-18.08 |
-| [E19](epics/E19-timeline-replay.md) | keine | F-19.03, F-19.08, F-19.10, F-19.11 | F-19.12, F-19.13 |
+| [E19](epics/E19-timeline-replay.md) | F-19.14 | F-19.03, F-19.08, F-19.10, F-19.11, F-19.15 | F-19.12, F-19.13 |
 | [E20](epics/E20-human-in-the-loop.md) | keine | F-20.03, F-20.04, F-20.05, F-20.06, F-20.07, F-20.08, F-20.11, F-20.13, F-20.14, F-20.15, F-20.16, F-20.17, F-20.18 | keine |
 | [E21](epics/E21-labs-ui.md) | F-21.05 | F-21.01, F-21.03, F-21.04, F-21.07, F-21.09, F-21.12 | keine |
 | [E23](epics/E23-observability.md) | keine | F-23.02, F-23.04, F-23.06 | F-23.03 |
-| [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.08, F-24.10, F-24.11 | F-24.12 |
+| [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.08, F-24.10, F-24.11, F-24.13 | F-24.12 |
 | [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.01, F-26.02, F-26.03, F-26.05, F-26.12, F-26.13 | F-26.04 |
 
 ## M3
@@ -151,11 +151,11 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | F-06.08 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11 | keine |
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24, F-10.26, F-10.27, F-10.28 | F-10.25, F-10.29, F-10.30, F-10.31, F-10.32 |
-| [E14](epics/E14-backend-api.md) | keine | F-14.08 | keine |
+| [E14](epics/E14-backend-api.md) | keine | F-14.08 | F-14.30 |
 | [E16](epics/E16-proof-graph-ui.md) | keine | keine | F-16.13 |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.02, F-21.11, F-21.13, F-21.14, F-21.15, F-21.16, F-21.17, F-21.18, F-21.19, F-21.20 | F-21.21, F-21.22, F-21.23 |
 | [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.05 | keine |
-| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17, F-26.18 |
+| [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.06, F-26.07, F-26.08, F-26.24 | F-26.09, F-26.10, F-26.11, F-26.14, F-26.15, F-26.16, F-26.17, F-26.18, F-26.19, F-26.20, F-26.21, F-26.22, F-26.23 |
 
 ## M4
 

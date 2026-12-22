@@ -4,13 +4,13 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-419 Features in 27 Epics. Erledigt sind 339 von 419.
+438 Features in 27 Epics. Erledigt sind 339 von 438.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 46 |
-| `ready` | 34 |
-| `in-progress` | 0 |
+| `todo` | 49 |
+| `ready` | 49 |
+| `in-progress` | 1 |
 | `review` | 0 |
 | `done` | 339 |
 | `blocked` | 0 |
@@ -36,19 +36,19 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 6 | `in-progress` | 27/29 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 8 | 9 | 6 | `in-progress` | 19/23 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 7 | `in-progress` | 27/30 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 10 | `in-progress` | 19/32 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
-| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 5 | 6 | 2 | `done` | 13/13 |
+| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `in-progress` | 13/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 4 | 1 | `done` | 12/12 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 5 | 1 | `in-progress` | 12/13 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 9 | 9 | `in-progress` | 8/18 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 14 | `in-progress` | 8/24 |
 
 ## Now
 
@@ -56,6 +56,21 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-15.24](epics/E15-research-shell.md#f-1524-run-aus-der-oberfläche-starten) | Run aus der Oberfläche starten | P0 | M2 |
+| [F-19.15](epics/E19-timeline-replay.md#f-1915-sichtbare-ereignisliste-in-der-timeline) | Sichtbare Ereignisliste in der Timeline | P1 | M2 |
+| [F-15.25](epics/E15-research-shell.md#f-1525-automatisch-eingeklappte-panels-nicht-speichern) | Automatisch eingeklappte Panels nicht speichern | P1 | M2 |
+| [F-15.26](epics/E15-research-shell.md#f-1526-adressierbare-ansichten) | Adressierbare Ansichten | P1 | M2 |
+| [F-15.27](epics/E15-research-shell.md#f-1527-run-liste-mit-titel-und-datum) | Run-Liste mit Titel und Datum | P1 | M2 |
+| [F-15.29](epics/E15-research-shell.md#f-1529-rückmeldungen-bei-aktionen-und-fehlern) | Rückmeldungen bei Aktionen und Fehlern | P1 | M2 |
+| [F-24.13](epics/E24-sicherheit-sandbox.md#f-2413-host-prüfung-und-schutzheader) | Host-Prüfung und Schutzheader | P1 | M2 |
+| [F-15.30](epics/E15-research-shell.md#f-1530-einheitliche-statusanzeige) | Einheitliche Statusanzeige | P2 | M2 |
+| [F-15.31](epics/E15-research-shell.md#f-1531-gestaltete-formulare-und-bedienelemente) | Gestaltete Formulare und Bedienelemente | P2 | M2 |
+| [F-26.24](epics/E26-architektur-wartbarkeit.md#f-2624-browsertests-für-die-oberfläche) | Browsertests für die Oberfläche | P1 | M3 |
+| [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |
+| [F-26.20](epics/E26-architektur-wartbarkeit.md#f-2620-gemeinsame-ui-bausteine) | Gemeinsame UI-Bausteine | P2 | M3 |
+| [F-26.21](epics/E26-architektur-wartbarkeit.md#f-2621-stylesheet-aufteilen) | Stylesheet aufteilen | P2 | M3 |
+| [F-26.22](epics/E26-architektur-wartbarkeit.md#f-2622-große-komponenten-aufteilen) | Große Komponenten aufteilen | P2 | M3 |
+| [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.07](epics/E26-architektur-wartbarkeit.md#f-2607-runlauncher-in-application-services-zerlegen) | RunLauncher in Application-Services zerlegen | P1 | M3 |
 | [F-26.08](epics/E26-architektur-wartbarkeit.md#f-2608-steuerfläche-des-orchestrators-abtrennen) | Steuerfläche des Orchestrators abtrennen | P1 | M3 |
 | [F-26.09](epics/E26-architektur-wartbarkeit.md#f-2609-event-typen-nach-domänen-teilen) | Event-Typen nach Domänen teilen | P2 | M3 |
@@ -104,8 +119,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 3 | 0 | 2 | 1 |
-| [M3](ROADMAP.md#m3) | 13 | 0 | 4 | 9 |
+| [M2](ROADMAP.md#m2) | 5 | 0 | 2 | 3 |
+| [M3](ROADMAP.md#m3) | 14 | 0 | 4 | 10 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 10 | 1 | 4 | 5 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

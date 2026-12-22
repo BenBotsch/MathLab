@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -32,6 +32,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
 | F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
 | F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
+| F-24.13 | Host-Prüfung und Schutzheader | `ready` | P1 | M2 |
 
 ## Features
 
@@ -205,3 +206,15 @@ Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebung
 
 - [x] `pnpm audit --audit-level=high` meldet für `web/` nichts mehr.
 - [x] Der CI-Schritt `Dependency audit (web, development)` lässt den Job bei einem Fund fehlschlagen.
+
+### F-24.13 Host-Prüfung und Schutzheader
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-14.01, F-14.14
+- Quelle: UI-Review vom 2026-12-22; UI §18.3
+- Bearbeiter: offen · Nachweise: offen
+
+Die API beantwortet Anfragen mit fremdem `Host`-Header und setzt keine Schutzheader (DNS-Rebinding, Einbetten in Frames).
+
+- [ ] Eine Anfrage mit nicht erlaubtem Host wird abgewiesen; erlaubte Hosts sind konfigurierbar.
+- [ ] Antworten tragen `Content-Security-Policy` mit `frame-ancestors 'none'`, `X-Content-Type-Options` und `Referrer-Policy`.

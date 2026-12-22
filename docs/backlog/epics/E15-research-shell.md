@@ -43,6 +43,15 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.21 | Befehlspalette und Breadcrumbs | `done` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
+| F-15.24 | Run aus der Oberfläche starten | `ready` | P0 | M2 |
+| F-15.25 | Automatisch eingeklappte Panels nicht speichern | `ready` | P1 | M2 |
+| F-15.26 | Adressierbare Ansichten | `ready` | P1 | M2 |
+| F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
+| F-15.28 | Verknüpfungen zwischen den Seiten | `todo` | P2 | M2 |
+| F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `ready` | P1 | M2 |
+| F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
+| F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
+| F-15.32 | Run-Ansicht in Reitern | `todo` | P2 | M2 |
 
 ## Features
 
@@ -330,3 +339,116 @@ Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Vers
 `web/src/components/StatusCards.tsx` lädt `GET /runs/{id}` bei jedem Event des Streams neu und faltet nur gleichzeitige Reloads zusammen. Bei 1000 Events pro Sekunde läuft daher ununterbrochen ein Request nach dem anderen, und jede Antwort zeichnet die Karten neu. Der Baustein `createBatcher` aus `web/src/updateBatch.ts` begrenzt die Reloads auf wenige pro Sekunde.
 
 - [x] Bei 1000 Events pro Sekunde lädt `StatusCards` den Run höchstens einige Male pro Sekunde neu, und nach dem letzten Event zeigen die Karten den Stand des Servers.
+
+### F-15.24 Run aus der Oberfläche starten
+
+- Status: `ready` · Priorität: P0 · Meilenstein: M2
+- Abhängigkeiten: F-14.12, F-15.04
+- Quelle: UI-Review vom 2026-12-22; UI §3
+- Bearbeiter: offen · Nachweise: offen
+
+Die Oberfläche kann Probleme importieren, aber keinen Run starten.
+
+- [ ] Aus einem importierten Problem lässt sich mit Modus und Budget ein Run starten.
+- [ ] Nach dem Start ist der neue Run ausgewählt.
+- [ ] Ein abgelehnter Start zeigt den Grund an.
+
+### F-15.25 Automatisch eingeklappte Panels nicht speichern
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.07
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Ein schmales Fenster klappt Inspector und Agent Explorer ein, und dieser Zustand wird als Wahl des Benutzers gespeichert.
+
+- [ ] Nur ein Ein- oder Ausklappen durch den Benutzer wird gespeichert.
+- [ ] Nach schmalem und wieder breitem Fenster sind die Panels wie zuvor geöffnet.
+
+### F-15.26 Adressierbare Ansichten
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.02, F-15.04
+- Quelle: UI-Review vom 2026-12-22; UI §2
+- Bearbeiter: offen · Nachweise: offen
+
+Seite, Run und Knoten stehen nicht in der URL, ein Neuladen verliert sie. Eine Routentabelle ersetzt die Verzweigungskette in `App.tsx`.
+
+- [ ] Seite, gewählter Run und gewählter Knoten stehen in der URL und überstehen ein Neuladen.
+- [ ] Zurück und Vorwärts des Browsers wechseln zwischen den Ansichten.
+- [ ] Die Seiten sind in einer Tabelle definiert.
+
+### F-15.27 Run-Liste mit Titel und Datum
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.04
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Die Run-Auswahl zeigt nur UUIDs.
+
+- [ ] Die Liste zeigt je Run Titel, Startzeit und Status, die neuesten zuerst.
+- [ ] Die UUID bleibt einsehbar und kopierbar.
+
+### F-15.28 Verknüpfungen zwischen den Seiten
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.26
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Einträge in Problems, Experiments und Research Overview führen nicht zum zugehörigen Run oder Objekt.
+
+- [ ] Jeder Eintrag mit zugehörigem Run führt per Klick und Tastatur dorthin.
+
+### F-15.29 Rückmeldungen bei Aktionen und Fehlern
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-15.10
+- Quelle: UI-Review vom 2026-12-22; UI §15.3
+- Bearbeiter: offen · Nachweise: offen
+
+Erfolg, Verbindungsverlust und Darstellungsfehler bleiben unsichtbar oder zeigen rohe Fehlertexte.
+
+- [ ] Jede schreibende Aktion meldet Erfolg oder Fehler sichtbar.
+- [ ] Ein unterbrochener Eventstrom wird angezeigt, bis er wieder steht.
+- [ ] Eine Anfrage ohne Antwort endet nach einem Timeout mit der Möglichkeit, sie zu wiederholen.
+- [ ] Ein Darstellungsfehler in einem Bereich zeigt eine Meldung, die übrige Oberfläche bleibt bedienbar.
+- [ ] Fehlertexte sind verständlich und nennen die Trace-ID.
+
+### F-15.30 Einheitliche Statusanzeige
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.05
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Statuswörter sind teils englisch, teils deutsch, und dieselben Zähler erscheinen doppelt.
+
+- [ ] Jeder Status hat in allen Ansichten dieselbe Bezeichnung in einer Sprache.
+- [ ] Kein Zähler steht doppelt auf derselben Seite.
+
+### F-15.31 Gestaltete Formulare und Bedienelemente
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.06
+- Quelle: UI-Review vom 2026-12-22; UI §14
+- Bearbeiter: offen · Nachweise: offen
+
+Buttons, Eingaben und Formulare sehen wie Browser-Standard aus, Trennlinien sind zu kräftig.
+
+- [ ] Buttons, Eingaben und Auswahlfelder nutzen in beiden Themes die Design Tokens, mit sichtbarem Fokus.
+- [ ] Das Importformular hat Beschriftungen und Abstände nach einem Raster.
+- [ ] Trennlinien nutzen ein dezentes Token.
+
+### F-15.32 Run-Ansicht in Reitern
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.26
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Die Run-Seite stapelt alle Bereiche untereinander.
+
+- [ ] Überblick, Beweisgraph und Metriken sind per Maus und Tastatur umschaltbare Reiter.
+- [ ] Der gewählte Reiter steht in der URL.

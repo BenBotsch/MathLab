@@ -49,6 +49,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
 | F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
 | F-14.29 | Größenlimit für Request-Bodys | `todo` | P2 | M5 |
+| F-14.30 | Oberfläche vom Server ausliefern | `ready` | P2 | M3 |
 
 ## Features
 
@@ -437,3 +438,15 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 - [ ] Eine Anfrage, die die Grenze ihres Endpunkts überschreitet, wird mit einem typisierten Fehler abgelehnt, bevor der Body vollständig gelesen ist.
 - [ ] Die Grenze je Endpunkt steht in der OpenAPI-Beschreibung, und eine Anfrage knapp unter der Grenze wird angenommen.
+
+### F-14.30 Oberfläche vom Server ausliefern
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-14.14
+- Quelle: UI-Review vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+`mathlab-server` liefert die gebaute Oberfläche nicht aus; dokumentiert ist nur der Vite-Entwicklungsserver.
+
+- [ ] Mit gebautem `web/dist` liefert `mathlab-server` die Oberfläche auf demselben Ursprung wie die API.
+- [ ] Ohne Build startet der Server mit einem Hinweis im Log.
