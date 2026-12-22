@@ -52,6 +52,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
 | F-15.32 | Run-Ansicht in Reitern | `todo` | P2 | M2 |
+| F-15.33 | Abgelehnte Eingaben nennen das Feld | `ready` | P2 | M2 |
 
 ## Features
 
@@ -453,3 +454,14 @@ Die Run-Seite stapelt alle Bereiche untereinander.
 
 - [ ] Überblick, Beweisgraph und Metriken sind per Maus und Tastatur umschaltbare Reiter.
 - [ ] Der gewählte Reiter steht in der URL.
+
+### F-15.33 Abgelehnte Eingaben nennen das Feld
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.24
+- Quelle: Review zu F-15.24 vom 2026-12-22
+- Bearbeiter: offen · Nachweise: offen
+
+Bei `VALIDATION_ERROR` zeigt die Oberfläche nur „invalid request“. Die betroffenen Felder stehen in `details` der Antwort, die `web/src/errorText.ts` verwirft.
+
+- [ ] Eine an der Feldprüfung gescheiterte Anfrage nennt in der Oberfläche die betroffenen Felder.
