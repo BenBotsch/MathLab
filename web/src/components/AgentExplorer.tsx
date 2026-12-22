@@ -16,6 +16,10 @@ import { AgentInspector } from "./AgentInspector";
 import { AgentTraceSpans } from "./AgentTraceSpans";
 import { AgentUsageTable } from "./AgentUsageTable";
 import { VirtualList } from "./VirtualList";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /** Row height of the agent list in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 56;
@@ -51,14 +55,13 @@ function AgentRow({
       ))}
       <div className="agent-body">
         <div className="agent-head">
-          <button
-            type="button"
+          <Button
             className="agent-select"
             aria-pressed={selected}
             onClick={() => onSelect(execution.executionId)}
           >
             {execution.agentId}
-          </button>
+          </Button>
           <span
             className="status-badge"
             data-role={AGENT_STATUS_ROLE[execution.status]}
@@ -75,10 +78,10 @@ function AgentRow({
             "Keine Aufgabe"
           )}
           {failed && execution.reason && (
-            <span className="agent-error" role="alert">
+            <ErrorState inline className="agent-error">
               {" "}
               {execution.reason}
-            </span>
+            </ErrorState>
           )}
         </div>
         {execution.lastActivity && (
@@ -112,7 +115,7 @@ export function AgentExplorerView({
   const rows = useMemo(() => agentTree(foldAgents(events)), [events]);
   const [selected, setSelected] = useState<string | null>(null);
   if (rows.length === 0)
-    return <p className="placeholder">Noch keine Agenten gestartet.</p>;
+    return <EmptyState>Noch keine Agenten gestartet.</EmptyState>;
   const card = rows.find((r) => r.execution.executionId === selected);
   return (
     <>
@@ -177,10 +180,14 @@ export function AgentExplorer({
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
   return (
-    <section className="agent-explorer" aria-label="Agentenliste">
-      <h3>Agenten</h3>
+    <Panel
+      className="agent-explorer"
+      label="Agentenliste"
+      title="Agenten"
+      level={3}
+    >
       {state.kind === "loading" && <p>Lade Agenten …</p>}
-      {state.kind === "failed" && <p role="alert">Agenten nicht ladbar</p>}
+      {state.kind === "failed" && <ErrorState>Agenten nicht ladbar</ErrorState>}
       {state.kind === "loaded" && (
         <AgentExplorerView
           events={eventsUntil(state.events, at)}
@@ -197,6 +204,6 @@ export function AgentExplorer({
           fetchFn={fetchFn}
         />
       )}
-    </section>
+    </Panel>
   );
 }

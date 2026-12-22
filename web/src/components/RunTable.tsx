@@ -1,6 +1,8 @@
 import type { RunList } from "../api";
 import { publishNotice } from "../notices";
 import { RUN_STATUS_LABEL } from "../statusLabels";
+import { Button } from "./ui/Button";
+import { DataTable } from "./ui/DataTable";
 
 type Run = RunList["runs"][number];
 
@@ -48,24 +50,23 @@ export function RunTable({
   onToggleCompared: (runId: string) => void;
 }) {
   return (
-    <table className="run-table">
-      <thead>
-        <tr>
-          <th scope="col">Titel</th>
-          <th scope="col">Startzeit</th>
-          <th scope="col">Status</th>
-          <th scope="col">Letzte Sequenz</th>
-          <th scope="col">Vergleichen</th>
-        </tr>
-      </thead>
+    <DataTable
+      className="run-table"
+      columns={[
+        "Titel",
+        "Startzeit",
+        "Status",
+        "Letzte Sequenz",
+        "Vergleichen",
+      ]}
+    >
       <tbody>
         {[...runs]
           .sort((a, b) => startOf(b) - startOf(a))
           .map((run) => (
             <tr key={run.run_id}>
               <td>
-                <button
-                  type="button"
+                <Button
                   className="run-select"
                   aria-pressed={run.run_id === selected}
                   // Titles repeat, so the ID tells the buttons apart.
@@ -73,17 +74,16 @@ export function RunTable({
                   onClick={() => onSelect(run.run_id)}
                 >
                   {run.title ?? "Ohne Titel"}
-                </button>
+                </Button>
                 <div className="run-id">
                   <code id={`run-id-${run.run_id}`}>{run.run_id}</code>
-                  <button
-                    type="button"
+                  <Button
                     className="run-id-copy"
                     aria-label={`Run-ID ${run.run_id} kopieren`}
                     onClick={() => void copyRunId(run.run_id)}
                   >
                     Kopieren
-                  </button>
+                  </Button>
                 </div>
               </td>
               <td>
@@ -104,6 +104,6 @@ export function RunTable({
             </tr>
           ))}
       </tbody>
-    </table>
+    </DataTable>
   );
 }

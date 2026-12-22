@@ -36,6 +36,11 @@ import { type EventProjection } from "../state";
 import { RETRY_MS, subscribeRun } from "../runStream";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
 import { VERIFICATION_STATUS_LABEL } from "../statusLabels";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
+import { EmptyState } from "./ui/EmptyState";
 
 const NODE_TYPES = { proof: ProofNode };
 
@@ -115,8 +120,7 @@ export function GraphFilterBar({
     options: readonly (readonly [string, string])[],
     set: (value: string | null) => GraphFilter,
   ) => (
-    <label>
-      {label}{" "}
+    <Field label={<>{label} </>}>
       <select
         value={value ?? ""}
         onChange={(e) => onChange(set(e.target.value || null))}
@@ -128,7 +132,7 @@ export function GraphFilterBar({
           </option>
         ))}
       </select>
-    </label>
+    </Field>
   );
   return (
     <fieldset className="graph-filter">
@@ -159,20 +163,18 @@ export function GraphFilterBar({
         ),
         (grade) => ({ ...filter, grade: grade as VerificationGrade | null }),
       )}
-      <label>
-        Geändert ab{" "}
+      <Field label={<>Geändert ab </>}>
         <input
           type="datetime-local"
           onChange={(e) => onChange({ ...filter, from: isoOf(e.target.value) })}
         />
-      </label>
-      <label>
-        bis{" "}
+      </Field>
+      <Field label={<>bis </>}>
         <input
           type="datetime-local"
           onChange={(e) => onChange({ ...filter, to: isoOf(e.target.value) })}
         />
-      </label>
+      </Field>
     </fieldset>
   );
 }
@@ -257,14 +259,17 @@ export function ProofGraphView({
       ? undefined
       : model.nodes.find((n) => n.id === selectedNodeId);
   return (
-    <section className="proof-graph" aria-label="Proof Search Graph">
-      <h3>Beweisgraph</h3>
+    <Panel
+      className="proof-graph"
+      label="Proof Search Graph"
+      title="Beweisgraph"
+      level={3}
+    >
       <EdgeLegend />
       {model.nodes.length > 0 && (
         <>
           <GraphFilterBar model={model} filter={filter} onChange={setFilter} />
-          <label className="graph-layout">
-            Layout{" "}
+          <Field className="graph-layout" label={<>Layout </>}>
             <select
               value={layout}
               onChange={(e) => setLayout(e.target.value as LayoutKind)}
@@ -275,23 +280,21 @@ export function ProofGraphView({
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
         </>
       )}
       {focused && (
         <p className="proof-graph-focus">
           Fokus auf Teilgraph{" "}
-          <button type="button" onClick={() => setFocus(null)}>
-            Ganzen Graphen zeigen
-          </button>
+          <Button onClick={() => setFocus(null)}>Ganzen Graphen zeigen</Button>
         </p>
       )}
       {flow.nodes.length === 0 ? (
-        <p className="placeholder">
+        <EmptyState>
           {model.nodes.length === 0
             ? "Noch keine Knoten im Beweisgraphen."
             : "Kein Knoten passt zum Filter."}
-        </p>
+        </EmptyState>
       ) : (
         <div className="proof-graph-canvas">
           <ToggleCollapse.Provider value={toggle}>
@@ -325,13 +328,12 @@ export function ProofGraphView({
       )}
       {selectedNode && menuNode === undefined && (
         // Keyboard path to the context menu of the selected node (F-16.07).
-        <button
-          type="button"
+        <Button
           className="proof-graph-menu-open"
           onClick={() => setMenu({ nodeId: selectedNode.id, position: null })}
         >
           Aktionen für Knoten
-        </button>
+        </Button>
       )}
       {menuNode && (
         <ProofGraphMenu
@@ -344,7 +346,7 @@ export function ProofGraphView({
           onClose={() => setMenu(null)}
         />
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -444,7 +446,7 @@ export function ProofGraph({
       unsubscribe();
     };
   }, [runId, fetchFn, retryMs]);
-  if (failed) return <p role="alert">Beweisgraph nicht ladbar</p>;
+  if (failed) return <ErrorState>Beweisgraph nicht ladbar</ErrorState>;
   if (data === null) return <p>Lade Beweisgraph …</p>;
   const events = eventsUntil(data.projection.events, at);
   return (

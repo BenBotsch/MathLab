@@ -10,6 +10,7 @@ import type { NodeStatus } from "../theme/tokens";
 import { createContext, memo, useContext } from "react";
 import type { FlowNodeData, GraphNodeKind } from "../proofGraph";
 import { NodeStatusBadge, STATUS_LABEL } from "./NodeStatusBadge";
+import { Button } from "./ui/Button";
 
 const PRIORITY_LABEL = {
   LOW: "niedrig",
@@ -52,14 +53,13 @@ function CollapseControl({ id, data }: { id: string; data: FlowNodeData }) {
   return (
     <div className="proof-node-collapse">
       {toggle && (
-        <button
-          type="button"
+        <Button
           className="nodrag"
           aria-expanded={hidden === null}
           onClick={() => toggle(id)}
         >
           {hidden === null ? "Einklappen" : "Ausklappen"}
-        </button>
+        </Button>
       )}
       {hidden !== null && (
         <span

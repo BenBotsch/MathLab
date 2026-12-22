@@ -1,7 +1,9 @@
 import { getObjectReuse } from "../api";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /**
  * Other problems that reuse a lemma or theorem (UI §6.3; F-21.16). The server counts only steps
@@ -22,16 +24,17 @@ export function ObjectReuse({
   } = useLoad((f) => getObjectReuse(objectId, f), fetchFn, objectId);
 
   return (
-    <section aria-label="Wiederverwendung in anderen Problemen">
-      <h4>Wiederverwendung in anderen Problemen</h4>
+    <Panel label="Wiederverwendung in anderen Problemen" level={4}>
       {error !== undefined ? (
-        <LoadError onRetry={reload}>
+        <ErrorState onRetry={reload}>
           Wiederverwendung nicht ladbar: {errorText(error)}
-        </LoadError>
+        </ErrorState>
       ) : response === undefined ? (
         <p>Wiederverwendung wird geladen …</p>
       ) : response.problems.length === 0 ? (
-        <p>Kein verifizierter Schritt eines anderen Problems verwendet es.</p>
+        <EmptyState>
+          Kein verifizierter Schritt eines anderen Problems verwendet es.
+        </EmptyState>
       ) : (
         <>
           <p>
@@ -48,6 +51,6 @@ export function ObjectReuse({
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

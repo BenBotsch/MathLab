@@ -15,7 +15,6 @@ import {
 import { calculationsOf, type Calculation } from "../symbolic";
 import { useRunEvents, type RunEvents } from "../useRunEvents";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import {
   MARK_LABEL,
   MEASURE_LABEL,
@@ -24,6 +23,11 @@ import {
 } from "./SimulationPlot";
 import { ExperimentChange } from "./ExperimentChange";
 import { TrustBadge } from "./SymbolicWorkspace";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
+import { DataTable } from "./ui/DataTable";
 
 const MISSING = "nicht erfasst";
 /** Simulations shown at first; the others can be switched on. */
@@ -121,12 +125,11 @@ function Findings({ simulation: s }: { simulation: Simulation }) {
       : [`Verletzungen der Behauptung: ${s.violations}`]),
   ];
   return (
-    <section aria-label="Befunde">
-      <h4>Befunde</h4>
+    <Panel label="Befunde" level={4}>
       {items.length === 0 ? (
-        <p>
+        <EmptyState>
           {s.settings === null ? MISSING : "Keine Auffälligkeiten erfasst."}
-        </p>
+        </EmptyState>
       ) : (
         <ul>
           {items.map((text, i) => (
@@ -136,7 +139,7 @@ function Findings({ simulation: s }: { simulation: Simulation }) {
       )}
       <h4>Vermutungen</h4>
       {s.hypotheses.length === 0 ? (
-        <p>Keine Vermutung aus dieser Simulation.</p>
+        <EmptyState>Keine Vermutung aus dieser Simulation.</EmptyState>
       ) : (
         <ul>
           {s.hypotheses.map((h) => (
@@ -146,7 +149,7 @@ function Findings({ simulation: s }: { simulation: Simulation }) {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -162,19 +165,9 @@ function SampleTable({
     <details>
       <summary>Stichproben als Tabelle ({simulation.samples.length})</summary>
       <div className="simulation-table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Index</th>
-              {names.map((n) => (
-                <th key={n} scope="col">
-                  {n}
-                </th>
-              ))}
-              <th scope="col">{MEASURE_LABEL[measure]}</th>
-              <th scope="col">Behauptung</th>
-            </tr>
-          </thead>
+        <DataTable
+          columns={["Index", ...names, MEASURE_LABEL[measure], "Behauptung"]}
+        >
           <tbody>
             {simulation.samples.map((s) => (
               <tr key={s.index}>
@@ -190,7 +183,7 @@ function SampleTable({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
     </details>
   );
@@ -205,13 +198,12 @@ function OtherEvidence({
   const checked = calculations.filter((c) => c.reconstruction !== null);
   return (
     <>
-      <section aria-label="Symbolik">
-        <h3>Symbolik</h3>
+      <Panel label="Symbolik" level={3}>
         <p className="inspector-source">
           Event <code>symbolic.calculation.completed</code>
         </p>
         {calculations.length === 0 ? (
-          <p>Keine symbolischen Rechnungen vorhanden.</p>
+          <EmptyState>Keine symbolischen Rechnungen vorhanden.</EmptyState>
         ) : (
           <ul>
             {calculations.map((c) => (
@@ -222,14 +214,15 @@ function OtherEvidence({
             ))}
           </ul>
         )}
-      </section>
-      <section aria-label="Formale Prüfung">
-        <h3>Formale Prüfung</h3>
+      </Panel>
+      <Panel label="Formale Prüfung" level={3}>
         <p className="inspector-source">
           Event <code>symbolic.reconstruction.completed</code>
         </p>
         {checked.length === 0 ? (
-          <p>Kein Ergebnis einer formalen Prüfung vorhanden.</p>
+          <EmptyState>
+            Kein Ergebnis einer formalen Prüfung vorhanden.
+          </EmptyState>
         ) : (
           <ul>
             {checked.map((c) => (
@@ -249,7 +242,7 @@ function OtherEvidence({
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </>
   );
 }
@@ -266,8 +259,7 @@ function Select({
   onChange: (value: string) => void;
 }) {
   return (
-    <label>
-      {label}{" "}
+    <Field label={<>{label} </>}>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([id, text]) => (
           <option key={id} value={id}>
@@ -275,7 +267,7 @@ function Select({
           </option>
         ))}
       </select>
-    </label>
+    </Field>
   );
 }
 
@@ -347,7 +339,7 @@ function SimulationCard({
           valueExtent={values}
         />
       ) : (
-        <p>Keine darstellbaren Stichproben.</p>
+        <EmptyState>Keine darstellbaren Stichproben.</EmptyState>
       )}
       <Settings simulation={s} />
       <Findings simulation={s} />
@@ -452,9 +444,9 @@ export function SimulationWorkspace({
 
   if (runList.error !== undefined)
     return (
-      <LoadError onRetry={runList.reload}>
+      <ErrorState onRetry={runList.reload}>
         Runs konnten nicht geladen werden.
-      </LoadError>
+      </ErrorState>
     );
   if (runs === undefined) return <p role="status">Runs laden …</p>;
 
@@ -488,8 +480,7 @@ export function SimulationWorkspace({
     (id) => (feeds[id]?.kind ?? "loading") === "loading",
   );
   return (
-    <section aria-label="Simulation Workspace">
-      <h2>Simulation</h2>
+    <Panel label="Simulation Workspace" title="Simulation" level={2}>
       <p className="placeholder">
         Simulationen sind Evidenz und kein Beweis. Die Plots zeigen eine Auswahl
         der ausgewerteten Punkte, die Befunde beziehen sich auf alle.
@@ -498,7 +489,7 @@ export function SimulationWorkspace({
         <RunFeed key={id} runId={id} fetchFn={fetchFn} onChange={onChange} />
       ))}
       {runId === undefined ? (
-        <p>Keine Runs vorhanden.</p>
+        <EmptyState>Keine Runs vorhanden.</EmptyState>
       ) : (
         <>
           <div className="simulation-controls">
@@ -551,34 +542,43 @@ export function SimulationWorkspace({
             )}
           </div>
           {failed.length > 0 && (
-            <p role="alert">Events nicht geladen für: {failed.join(", ")}</p>
+            <ErrorState>
+              Events nicht geladen für: {failed.join(", ")}
+            </ErrorState>
           )}
           {loading && <p role="status">Events laden …</p>}
-          <section aria-label="Numerik">
-            <h3>Numerik</h3>
+          <Panel label="Numerik" level={3}>
             <p className="inspector-source">
               Events <code>simulation.run.completed</code> und{" "}
               <code>simulation.sample.received</code>
             </p>
             {simulations.length === 0 ? (
-              !loading && <p>Keine Simulationen vorhanden.</p>
+              !loading && <EmptyState>Keine Simulationen vorhanden.</EmptyState>
             ) : (
               <>
                 {simulations.length > 1 && (
                   <fieldset className="simulation-choice">
                     <legend>Angezeigte Simulationen</legend>
                     {simulations.map((s, i) => (
-                      <label key={s.id}>
+                      <Field
+                        key={s.id}
+                        label={
+                          <>
+                            {" "}
+                            {i + 1}. {nameOf(s)}
+                            {followed.length > 1 && ` (${s.runId})`}
+                          </>
+                        }
+                        controlFirst
+                      >
                         <input
                           type="checkbox"
                           checked={isShown(s)}
                           onChange={(e) =>
                             setToggled({ ...toggled, [s.id]: e.target.checked })
                           }
-                        />{" "}
-                        {i + 1}. {nameOf(s)}
-                        {followed.length > 1 && ` (${s.runId})`}
-                      </label>
+                        />
+                      </Field>
                     ))}
                     <p className="inspector-source">
                       Simulationen mit gleichem Experiment und gleichen
@@ -610,10 +610,10 @@ export function SimulationWorkspace({
                 </div>
               </>
             )}
-          </section>
+          </Panel>
           <OtherEvidence calculations={calculations} />
         </>
       )}
-    </section>
+    </Panel>
   );
 }

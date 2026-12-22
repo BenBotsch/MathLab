@@ -7,6 +7,9 @@ import {
 } from "../hypothesis";
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 const NOT_RECORDED = "nicht erfasst";
 
@@ -43,13 +46,16 @@ export function HypothesisCard({
           </dd>
         </div>
       </dl>
-      <section className="hypothesis-evidence" aria-label="Empirische Evidenz">
-        <h5>Empirische Evidenz</h5>
+      <Panel
+        className="hypothesis-evidence"
+        label="Empirische Evidenz"
+        level={5}
+      >
         <p className="hypothesis-note" role="note">
           Evidenz ist kein Beweis. Erkenntnisstufe: {LEVEL_LABEL[h.level]}.
         </p>
         {h.simulations.length === 0 ? (
-          <p>Keine Simulationsläufe verknüpft.</p>
+          <EmptyState>Keine Simulationsläufe verknüpft.</EmptyState>
         ) : (
           <ul aria-label="Simulationsläufe">
             {h.simulations.map((s) => (
@@ -87,12 +93,12 @@ export function HypothesisCard({
             ))}
           </ul>
         )}
-      </section>
-      <section
+      </Panel>
+      <Panel
         className="hypothesis-obligations"
-        aria-label="Formale Beweispflichten"
+        label="Formale Beweispflichten"
+        level={5}
       >
-        <h5>Formale Beweispflichten</h5>
         <ul>
           {h.obligations.map((o) => (
             <li key={o}>{o}: offen</li>
@@ -112,7 +118,7 @@ export function HypothesisCard({
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </details>
   );
 }
@@ -124,14 +130,18 @@ export function HypothesisInspectorView({
 }) {
   const hypotheses = hypothesesOf(events);
   return (
-    <section className="hypothesis-inspector" aria-label="Hypothesen-Inspector">
-      <h4>Hypothesen</h4>
+    <Panel
+      className="hypothesis-inspector"
+      label="Hypothesen-Inspector"
+      title="Hypothesen"
+      level={4}
+    >
       {hypotheses.length === 0 ? (
-        <p className="placeholder">Keine Hypothesen in diesem Run.</p>
+        <EmptyState>Keine Hypothesen in diesem Run.</EmptyState>
       ) : (
         hypotheses.map((h) => <HypothesisCard key={h.id} hypothesis={h} />)
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -148,6 +158,6 @@ export function HypothesisInspector({
   const state = useRunEvents(runId, fetchFn);
   if (state.kind === "loading") return <p>Lade Hypothesen …</p>;
   if (state.kind === "failed")
-    return <p role="alert">Hypothesen nicht ladbar</p>;
+    return <ErrorState>Hypothesen nicht ladbar</ErrorState>;
   return <HypothesisInspectorView events={eventsUntil(state.events, at)} />;
 }

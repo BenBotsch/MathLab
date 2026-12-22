@@ -22,6 +22,11 @@ import { ConsoleView } from "./Console";
 import { ForkControl } from "./ForkControl";
 import { ReplayControl } from "./ReplayControl";
 import { VirtualList } from "./VirtualList";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 /** Row height of the timeline in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 28;
@@ -75,17 +80,15 @@ export function TimelineFilterBar({
       aria-label="Timeline filtern"
       onSubmit={(e) => e.preventDefault()}
     >
-      <label>
-        Suche
+      <Field label="Suche">
         <input
           type="search"
           value={filter.text}
           onChange={(e) => set("text", e.target.value)}
         />
-      </label>
+      </Field>
       {CHOICES.map(([key, label]) => (
-        <label key={key}>
-          {label}
+        <Field key={key} label={<>{label}</>}>
           <select
             value={filter[key]}
             onChange={(e) => set(key, e.target.value)}
@@ -97,10 +100,9 @@ export function TimelineFilterBar({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
       ))}
-      <label>
-        Severity
+      <Field label="Severity">
         <select
           value={filter.severity}
           onChange={(e) =>
@@ -114,9 +116,8 @@ export function TimelineFilterBar({
             </option>
           ))}
         </select>
-      </label>
-      <label>
-        Verifikationsstatus
+      </Field>
+      <Field label="Verifikationsstatus">
         <select
           value={filter.verification}
           onChange={(e) =>
@@ -131,26 +132,24 @@ export function TimelineFilterBar({
           <option value="VERIFIED">Verifiziert</option>
           <option value="REJECTED">Abgelehnt</option>
         </select>
-      </label>
-      <label>
-        Von
+      </Field>
+      <Field label="Von">
         <input
           type="datetime-local"
           value={filter.from}
           onChange={(e) => set("from", e.target.value)}
         />
-      </label>
-      <label>
-        Bis
+      </Field>
+      <Field label="Bis">
         <input
           type="datetime-local"
           value={filter.to}
           onChange={(e) => set("to", e.target.value)}
         />
-      </label>
-      <button type="button" onClick={() => onChange(EMPTY_FILTER)}>
+      </Field>
+      <Button onClick={() => onChange(EMPTY_FILTER)}>
         Filter zurücksetzen
-      </button>
+      </Button>
     </form>
   );
 }
@@ -202,8 +201,7 @@ export function TimelineView({
                 onChange={setFilter}
               />
             </details>
-            <label className="timeline-view">
-              Ansicht
+            <Field className="timeline-view" label="Ansicht">
               <select
                 value={view}
                 onChange={(e) => setView(e.target.value as TimelineViewKind)}
@@ -214,7 +212,7 @@ export function TimelineView({
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
             <p className="timeline-count" aria-live="polite">
               {shown.length} von {events.length} Ereignissen
             </p>
@@ -223,9 +221,9 @@ export function TimelineView({
         {controls}
       </div>
       {empty ? (
-        <p className="placeholder">Noch keine Ereignisse.</p>
+        <EmptyState>Noch keine Ereignisse.</EmptyState>
       ) : shown.length === 0 ? (
-        <p className="placeholder">Keine Ereignisse für diese Filter.</p>
+        <EmptyState>Keine Ereignisse für diese Filter.</EmptyState>
       ) : view === "chronological" ? (
         <EventList
           events={shown}
@@ -234,25 +232,28 @@ export function TimelineView({
           onSelectNode={onSelectNode}
         />
       ) : shownLanes.length === 0 ? (
-        <p className="placeholder">Keine Ereignisse in dieser Ansicht.</p>
+        <EmptyState>Keine Ereignisse in dieser Ansicht.</EmptyState>
       ) : (
         <div className="timeline-lanes">
           {shownLanes.map((lane) => (
-            <section
+            <Panel
               key={lane.key}
               className="timeline-lane"
-              aria-label={`Spur ${lane.key}`}
+              label={`Spur ${lane.key}`}
+              title={
+                <>
+                  {lane.key} ({lane.events.length})
+                </>
+              }
+              level={4}
             >
-              <h4>
-                {lane.key} ({lane.events.length})
-              </h4>
               <EventList
                 events={lane.events}
                 nodes={nodes}
                 selectedNodeId={selectedNodeId}
                 onSelectNode={onSelectNode}
               />
-            </section>
+            </Panel>
           ))}
         </div>
       )}
@@ -298,8 +299,7 @@ function EventList({
           </>
         );
         return node !== undefined && onSelectNode ? (
-          <button
-            type="button"
+          <Button
             className="timeline-row timeline-row-node"
             data-type={event.type}
             data-selected={node === selectedNodeId || undefined}
@@ -307,7 +307,7 @@ function EventList({
             onClick={() => onSelectNode(node)}
           >
             {cells}
-          </button>
+          </Button>
         ) : (
           <div className="timeline-row" data-type={event.type}>
             {cells}
@@ -359,7 +359,9 @@ export function Timeline({
         onSelect={setTab}
       />
       {state.kind === "loading" && <p>Lade Ereignisse …</p>}
-      {state.kind === "failed" && <p role="alert">Timeline nicht ladbar</p>}
+      {state.kind === "failed" && (
+        <ErrorState>Timeline nicht ladbar</ErrorState>
+      )}
       {/* Both panels always exist, so each tab's `aria-controls` has its target. */}
       <div
         className="timeline-panel"

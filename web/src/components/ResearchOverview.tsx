@@ -3,9 +3,13 @@ import { getOverview, type OverviewResponse } from "../api";
 import { COLUMNS, filterRows, groupByProject } from "../overview";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { RunLink } from "./RunLink";
 import { RUN_STATUS_LABEL } from "../statusLabels";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
+import { DataTable } from "./ui/DataTable";
 
 const WARNING_LABEL: Record<
   OverviewResponse["warnings"][number]["code"],
@@ -33,7 +37,7 @@ export function ResearchOverview({
   const [filters, setFilters] = useState<Record<string, string>>({});
 
   if (error !== undefined)
-    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+    return <ErrorState onRetry={reload}>{errorText(error)}</ErrorState>;
   if (data === undefined) return <p>Lade Übersicht …</p>;
   const { problems, active_runs, warnings, success } = data;
   const rows = filterRows(problems, filters);
@@ -62,61 +66,50 @@ export function ResearchOverview({
         </dl>
       </section>
 
-      <section aria-label="Warnungen">
-        <h3>Warnungen</h3>
+      <Panel label="Warnungen" level={3}>
         {warnings.length === 0 ? (
-          <p>Keine Warnungen.</p>
+          <EmptyState>Keine Warnungen.</EmptyState>
         ) : (
           <ul>
             {warnings.map((w) => (
               <li key={`${w.code}-${w.run_id}`}>
                 <strong>{WARNING_LABEL[w.code]}</strong> {w.message}{" "}
-                <button
-                  type="button"
+                <Button
                   className="run-select"
                   onClick={() => onOpenRun(w.run_id)}
                 >
                   <code>{w.run_id}</code>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section aria-label="Aktive Runs">
-        <h3>Aktive Runs</h3>
+      <Panel label="Aktive Runs" level={3}>
         {active_runs.length === 0 ? (
-          <p>Keine aktiven Runs.</p>
+          <EmptyState>Keine aktiven Runs.</EmptyState>
         ) : (
           <ul>
             {active_runs.map((r) => (
               <li key={r.run_id}>
-                <button
-                  type="button"
+                <Button
                   className="run-select"
                   onClick={() => onOpenRun(r.run_id)}
                 >
                   {r.title}
-                </button>{" "}
+                </Button>{" "}
                 {RUN_STATUS_LABEL[r.status]} · {r.agents_active} Agenten aktiv
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section aria-label="Probleme">
-        <h3>Probleme</h3>
-        <table>
-          <thead>
-            <tr>
-              {COLUMNS.map((c) => (
-                <th key={c.key} scope="col">
-                  {c.label}
-                </th>
-              ))}
-            </tr>
+      <Panel label="Probleme" level={3}>
+        <DataTable
+          columns={COLUMNS.map((c) => c.label)}
+          filters={
             <tr>
               {COLUMNS.map((c) => (
                 <th key={c.key} scope="col">
@@ -131,7 +124,8 @@ export function ResearchOverview({
                 </th>
               ))}
             </tr>
-          </thead>
+          }
+        >
           {groups.map((group) => (
             <tbody key={group.key}>
               {group.label !== null && (
@@ -169,9 +163,11 @@ export function ResearchOverview({
               ))}
             </tbody>
           ))}
-        </table>
-        {rows.length === 0 && <p>Kein Problem passt zu den Filtern.</p>}
-      </section>
+        </DataTable>
+        {rows.length === 0 && (
+          <EmptyState>Kein Problem passt zu den Filtern.</EmptyState>
+        )}
+      </Panel>
     </div>
   );
 }

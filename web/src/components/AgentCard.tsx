@@ -3,6 +3,7 @@ import {
   durationSeconds,
   type AgentExecution,
 } from "../agents";
+import { Panel } from "./ui/Panel";
 
 /** Display names of the workflow B steps (ARCH §7.2): the work phase on the card. */
 const WORKFLOW_STEP_LABEL: Readonly<Record<string, string>> = {
@@ -62,11 +63,17 @@ export function AgentCard({
       : (WORKFLOW_STEP_LABEL[e.workflowStep] ?? e.workflowStep);
   const open = e.openToolCalls.map((c) => c.tool).join(", ");
   return (
-    <section className="agent-card" aria-label={`Agentenkarte ${e.agentId}`}>
-      <h4>
-        {e.agentId}
-        {e.agentVersion && ` · v${e.agentVersion}`}
-      </h4>
+    <Panel
+      className="agent-card"
+      label={`Agentenkarte ${e.agentId}`}
+      title={
+        <>
+          {e.agentId}
+          {e.agentVersion && ` · v${e.agentVersion}`}
+        </>
+      }
+      level={4}
+    >
       <dl>
         <dt>Agent und Rolle</dt>
         <dd>
@@ -116,6 +123,6 @@ export function AgentCard({
           {open === "" ? "keine offenen Toolergebnisse" : `offen: ${open}`}
         </dd>
       </dl>
-    </section>
+    </Panel>
   );
 }

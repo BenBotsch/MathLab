@@ -4,6 +4,9 @@ import type { AgentExecution } from "../agents";
 import { confirmationText } from "../confirmation";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
 
 type Mode = "follow_up" | "attempt" | "hint" | "retry";
 
@@ -108,15 +111,14 @@ export function AgentActions({
   }
 
   const input = (name: string, label: string, type = "text") => (
-    <label key={name}>
-      {label}
+    <Field key={name} label={<>{label}</>}>
       <input
         type={type}
         value={fields[name] ?? ""}
         disabled={sending}
         onChange={(ev) => setFields({ ...fields, [name]: ev.target.value })}
       />
-    </label>
+    </Field>
   );
 
   const modes: Mode[] = ["follow_up", "attempt", "hint"];
@@ -125,8 +127,7 @@ export function AgentActions({
   return (
     <section className="agent-actions" aria-label={`Aktionen für ${e.agentId}`}>
       <div className="agent-actions-bar">
-        <button
-          type="button"
+        <Button
           disabled={!active || sending}
           onClick={() =>
             setConfirming(
@@ -135,11 +136,10 @@ export function AgentActions({
           }
         >
           Agent stoppen
-        </button>
+        </Button>
         {modes.map((m) => (
-          <button
+          <Button
             key={m}
-            type="button"
             aria-pressed={mode === m}
             disabled={sending}
             onClick={() => {
@@ -149,7 +149,7 @@ export function AgentActions({
             }}
           >
             {MODE_LABEL[m]}
-          </button>
+          </Button>
         ))}
       </div>
       {mode !== null && (
@@ -164,14 +164,14 @@ export function AgentActions({
               {input("max_runtime_seconds", "Zeitbudget (s)", "number")}
             </>
           )}
-          <button type="submit" disabled={sending}>
+          <Button type="submit" disabled={sending}>
             Senden
-          </button>
+          </Button>
         </form>
       )}
       {sending && <span>Warte auf Bestätigung …</span>}
       {done && <p role="status">{done}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState>{error}</ErrorState>}
       {confirming && (
         <ConfirmDialog
           text={confirming}

@@ -1,8 +1,13 @@
 import { useMemo, useState } from "react";
 import { useAllRuns } from "../allRuns";
-import { LoadError } from "./LoadError";
 import { type Attempt, foldAttempts, searchAttempts } from "../experiments";
 import { RunLink } from "./RunLink";
+import { Button } from "./ui/Button";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const MISSING = "nicht erfasst";
 
@@ -15,8 +20,7 @@ function show(value: unknown): string {
 
 function Fields({ label, data }: { label: string; data: object | null }) {
   return (
-    <section aria-label={label}>
-      <h4>{label}</h4>
+    <Panel label={label} level={4}>
       {data === null ? (
         <p>{MISSING}</p>
       ) : (
@@ -29,7 +33,7 @@ function Fields({ label, data }: { label: string; data: object | null }) {
           ))}
         </dl>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -44,21 +48,18 @@ function AttemptDetail({ attempt }: { attempt: Attempt }) {
       </p>
       <Fields label="Start" data={start} />
       <Fields label="Setup" data={attempt.setup} />
-      <section aria-label="Taktiken">
-        <h4>Taktiken</h4>
+      <Panel label="Taktiken" level={4}>
         <p>
           {attempt.tactics.length === 0 ? MISSING : attempt.tactics.join(" · ")}
         </p>
         <p>Verifizierte Schritte: {attempt.verifiedSteps}</p>
-      </section>
-      <section aria-label="Werkzeuge">
-        <h4>Werkzeuge</h4>
+      </Panel>
+      <Panel label="Werkzeuge" level={4}>
         <p>{attempt.tools.length === 0 ? MISSING : attempt.tools.join(", ")}</p>
-      </section>
-      <section aria-label="Fehler">
-        <h4>Fehler</h4>
+      </Panel>
+      <Panel label="Fehler" level={4}>
         {attempt.failures.length === 0 ? (
-          <p>Keine abgelehnten Schritte.</p>
+          <EmptyState>Keine abgelehnten Schritte.</EmptyState>
         ) : (
           <ul>
             {attempt.failures.map((f) => (
@@ -68,7 +69,7 @@ function AttemptDetail({ attempt }: { attempt: Attempt }) {
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
       {attempt.outcome === null ? (
         <p role="status">Versuch läuft noch.</p>
       ) : (
@@ -101,52 +102,38 @@ export function ExperimentExplorer({
   if (state.kind === "loading") return <p role="status">Versuche laden …</p>;
   if (state.kind === "failed")
     return (
-      <LoadError onRetry={state.retry}>
+      <ErrorState onRetry={state.retry}>
         Runs konnten nicht geladen werden.
-      </LoadError>
+      </ErrorState>
     );
   const hits = searchAttempts(attempts, query);
   const detail = attempts.find((a) => a.attemptId === selected) ?? null;
   return (
-    <section className="experiments-page" aria-label="Experiments">
-      <h2>Experiments</h2>
+    <Panel className="experiments-page" label="Experiments" level={2}>
       {state.failedRuns.length > 0 && (
-        <p role="alert">
+        <ErrorState>
           Events nicht geladen für: {state.failedRuns.join(", ")}
-        </p>
+        </ErrorState>
       )}
-      <label>
-        Suche
+      <Field label="Suche">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Versuchs-ID, Run, Agent, Strategie, Modell, Taktik, Fehlerklasse"
         />
-      </label>
+      </Field>
       {hits.length === 0 ? (
-        <p>Keine Versuche gefunden.</p>
+        <EmptyState>Keine Versuche gefunden.</EmptyState>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Versuch</th>
-              <th>Run</th>
-              <th>Agent</th>
-              <th>Strategie</th>
-              <th>Ende</th>
-            </tr>
-          </thead>
+        <DataTable columns={["Versuch", "Run", "Agent", "Strategie", "Ende"]}>
           <tbody>
             {hits.map((a) => (
               <tr key={a.attemptId}>
                 <td>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(a.attemptId)}
-                  >
+                  <Button onClick={() => setSelected(a.attemptId)}>
                     {a.attemptId}
-                  </button>
+                  </Button>
                 </td>
                 <td>
                   <RunLink runId={a.runId} />
@@ -159,9 +146,9 @@ export function ExperimentExplorer({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       {detail !== null && <AttemptDetail attempt={detail} />}
-    </section>
+    </Panel>
   );
 }

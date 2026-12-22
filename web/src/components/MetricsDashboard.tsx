@@ -10,6 +10,9 @@ import {
 import { useClientStore } from "../state";
 import { useRunEvents } from "../useRunEvents";
 import { formatDuration } from "./RunHeader";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 const NOT_RECORDED = "nicht erfasst";
 
@@ -93,10 +96,8 @@ export function MetricsDashboardView({
   ];
   const solvability = m.estimated_solvability ?? null;
   return (
-    <section className="metrics-dashboard" aria-label="Metriken">
-      <h3>Metriken</h3>
-      <section aria-label="Run-Kennzahlen">
-        <h4>Run-Kennzahlen</h4>
+    <Panel className="metrics-dashboard" label="Metriken" level={3}>
+      <Panel label="Run-Kennzahlen" level={4}>
         <p className="placeholder">
           Aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele
           stehen in der Kopfzeile, Tokens im Überblick.
@@ -132,9 +133,8 @@ export function MetricsDashboardView({
             ))}
           </ul>
         )}
-      </section>
-      <section aria-label="Qualitätsmetriken">
-        <h4>Qualitätsmetriken</h4>
+      </Panel>
+      <Panel label="Qualitätsmetriken" level={4}>
         <dl className="run-facts">
           <div>
             <dt>Formal Success</dt>
@@ -163,10 +163,13 @@ export function MetricsDashboardView({
             </dd>
           </div>
         </dl>
-        <section aria-label="Value Estimate">
-          <h5>Value Estimate (Schätzung)</h5>
+        <Panel
+          label="Value Estimate"
+          title="Value Estimate (Schätzung)"
+          level={5}
+        >
           {series.length === 0 ? (
-            <p className="placeholder">Keine Schätzungen erfasst.</p>
+            <EmptyState>Keine Schätzungen erfasst.</EmptyState>
           ) : (
             <>
               <EstimateChart points={series} />
@@ -177,9 +180,9 @@ export function MetricsDashboardView({
               </p>
             </>
           )}
-        </section>
-      </section>
-    </section>
+        </Panel>
+      </Panel>
+    </Panel>
   );
 }
 
@@ -200,7 +203,7 @@ export function MetricsDashboard({
   const run = state.server.runs[runId];
   if (run === undefined) return null;
   if (events.kind === "failed")
-    return <p role="alert">Metriken nicht ladbar</p>;
+    return <ErrorState>Metriken nicht ladbar</ErrorState>;
   if (events.kind === "loading") return <p>Lade Metriken …</p>;
   return <MetricsDashboardView run={run} events={events.events} />;
 }

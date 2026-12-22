@@ -3,6 +3,8 @@ import type { EventEnvelope } from "../api";
 import { AGENT_STATUS_LABEL } from "../agents";
 import { reconstruct } from "../replay";
 import { describeEvent } from "../timeline";
+import { Button } from "./ui/Button";
+import { Field } from "./ui/Field";
 
 /**
  * Time slider of UI §9.1 (F-19.06). It moves through the stored events of a run; `at` is the
@@ -34,8 +36,7 @@ export function ReplayControl({
   return (
     <section className="replay" aria-label="Replay">
       <div className="replay-bar">
-        <label>
-          Zeitpunkt
+        <Field label="Zeitpunkt">
           <input
             type="range"
             min={0}
@@ -48,17 +49,13 @@ export function ReplayControl({
               onSeek(value >= last ? null : value);
             }}
           />
-        </label>
+        </Field>
         <span className="replay-position" aria-live="polite" title={position}>
           {position}
         </span>
-        <button
-          type="button"
-          disabled={at === null}
-          onClick={() => onSeek(null)}
-        >
+        <Button disabled={at === null} onClick={() => onSeek(null)}>
           Live
-        </button>
+        </Button>
       </div>
       {at !== null && (
         <details className="replay-details">

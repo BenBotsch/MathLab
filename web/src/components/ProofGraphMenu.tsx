@@ -11,6 +11,9 @@ import {
 } from "../proofGraphMenu";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
 
 const EMPTY: InvestigationForm = {
   strategy: "",
@@ -118,8 +121,7 @@ export function ProofGraphMenu({
 
   const entries = nodeMenu(node, runId !== null);
   const input = (name: keyof InvestigationForm, label: string) => (
-    <label key={name}>
-      {label}
+    <Field key={name} label={<>{label}</>}>
       <input
         value={form?.fields[name] ?? ""}
         disabled={sending}
@@ -131,7 +133,7 @@ export function ProofGraphMenu({
           })
         }
       />
-    </label>
+    </Field>
   );
 
   return (
@@ -152,21 +154,20 @@ export function ProofGraphMenu({
       <ul role="menu" aria-label={`Aktionen für ${node.label}`}>
         {entries.map((entry, i) => (
           <li key={entry.id} role="none">
-            <button
-              type="button"
+            <Button
               role="menuitem"
               ref={i === 0 ? first : undefined}
               disabled={sending}
               onClick={() => choose(entry.action)}
             >
               {entry.label}
-            </button>
+            </Button>
           </li>
         ))}
         <li role="none">
-          <button type="button" role="menuitem" onClick={onClose}>
+          <Button role="menuitem" onClick={onClose}>
             Schließen
-          </button>
+          </Button>
         </li>
       </ul>
       {form !== null && (
@@ -176,9 +177,9 @@ export function ProofGraphMenu({
           {input("model_profile", "Modellprofil")}
           {input("max_runtime_seconds", "Zeitbudget in Sekunden")}
           {input("reason", "Begründung (optional)")}
-          <button type="submit" disabled={sending}>
+          <Button type="submit" disabled={sending}>
             Senden
-          </button>
+          </Button>
         </form>
       )}
       {confirming && form !== null && (
@@ -189,7 +190,7 @@ export function ProofGraphMenu({
           onCancel={() => setConfirming(false)}
         />
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState>{error}</ErrorState>}
       {done && <p role="status">{done}</p>}
     </div>
   );

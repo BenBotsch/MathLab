@@ -1,4 +1,6 @@
 import { Component, type ReactNode } from "react";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
 
 /** A rendering error stays in its area; the rest of the shell keeps working (F-15.29). */
 export class ErrorBoundary extends Component<
@@ -21,10 +23,12 @@ export class ErrorBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     return (
       <div className="area-failed">
-        <p role="alert">{this.props.label} kann nicht dargestellt werden.</p>
-        <button type="button" onClick={() => this.setState({ failed: false })}>
+        <ErrorState>
+          {this.props.label} kann nicht dargestellt werden.
+        </ErrorState>
+        <Button onClick={() => this.setState({ failed: false })}>
           Erneut versuchen
-        </button>
+        </Button>
       </div>
     );
   }

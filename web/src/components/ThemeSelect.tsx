@@ -5,6 +5,7 @@ import {
   savePreference,
   type ThemePreference,
 } from "../theme/theme";
+import { Field } from "./ui/Field";
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "system", label: "System" },
@@ -29,8 +30,7 @@ export function ThemeSelect({
   }
 
   return (
-    <label className="theme-select">
-      Darstellung
+    <Field className="theme-select" label="Darstellung">
       <select
         value={preference}
         onChange={(event) => choose(event.target.value as ThemePreference)}
@@ -41,6 +41,6 @@ export function ThemeSelect({
           </option>
         ))}
       </select>
-    </label>
+    </Field>
   );
 }

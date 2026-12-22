@@ -31,7 +31,10 @@ import {
 } from "../verification";
 import { useRunEvents } from "../useRunEvents";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 const GOAL_CHANGE: Record<DiffGoal["change"], { sign: string; label: string }> =
   {
@@ -73,8 +76,7 @@ function DiffGoalView({ goal }: { goal: DiffGoal }) {
 /** Proof state before and after the step of a node as a diff (UI §7.1 point 4; F-17.02). */
 export function StateDiffView({ diff }: { diff: StateDiff }) {
   return (
-    <section aria-label="Proof State Diff">
-      <h4>Proof State Diff</h4>
+    <Panel label="Proof State Diff" level={4}>
       <p>
         Schritt <code>{diff.tactic}</code>: {STEP_CHECK[diff.check]}
       </p>
@@ -88,7 +90,7 @@ export function StateDiffView({ diff }: { diff: StateDiff }) {
         ))}
       </ul>
       {diff.added.length === 0 && (
-        <p className="placeholder">Der Schritt öffnet keine neuen Ziele.</p>
+        <EmptyState>Der Schritt öffnet keine neuen Ziele.</EmptyState>
       )}
       {!diff.recorded && (
         <p className="placeholder">
@@ -100,7 +102,7 @@ export function StateDiffView({ diff }: { diff: StateDiff }) {
         Zustand vorher <code>{diff.fingerprintBefore ?? "nicht erfasst"}</code>,
         nachher <code>{diff.fingerprintAfter ?? "nicht erfasst"}</code>
       </p>
-    </section>
+    </Panel>
   );
 }
 
@@ -124,18 +126,23 @@ async function loadProof(manifestRef: string, fetchFn: typeof fetch) {
 /** Axiom report; `sorry` and disallowed axioms are marked with text, not colour alone. */
 export function AxiomReportView({ report }: { report: AxiomReport }) {
   return (
-    <section aria-label="Axiomreport">
-      <h5>
-        Axiomreport
-        {report.theorem && (
-          <>
-            {" "}
-            für <code>{report.theorem}</code>
-          </>
-        )}
-      </h5>
+    <Panel
+      label="Axiomreport"
+      title={
+        <>
+          Axiomreport
+          {report.theorem && (
+            <>
+              {" "}
+              für <code>{report.theorem}</code>
+            </>
+          )}
+        </>
+      }
+      level={5}
+    >
       {report.axioms.length === 0 ? (
-        <p>Keine Axiome.</p>
+        <EmptyState>Keine Axiome.</EmptyState>
       ) : (
         <ul className="axiom-list">
           {report.axioms.map((a) => {
@@ -151,14 +158,18 @@ export function AxiomReportView({ report }: { report: AxiomReport }) {
           })}
         </ul>
       )}
-      {report.sorry.length > 0 && <p role="alert">Der Beweis enthält sorry.</p>}
+      {report.sorry.length > 0 && (
+        <ErrorState>Der Beweis enthält sorry.</ErrorState>
+      )}
       {report.rejected.length > 0 && (
-        <p role="alert">Nicht erlaubte Axiome: {report.rejected.join(", ")}</p>
+        <ErrorState>
+          Nicht erlaubte Axiome: {report.rejected.join(", ")}
+        </ErrorState>
       )}
       {report.extraTrust.length > 0 && (
         <p>Zusätzliches Vertrauen: {report.extraTrust.join(", ")}</p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -208,8 +219,7 @@ export function VerificationPanel({
   } = useLoad((f) => loadProof(requested ?? "", f), fetchFn, requested);
   const messages = proof ? leanMessages(proof.log.output) : [];
   return (
-    <section aria-label="Verifikation">
-      <h4>Verifikation</h4>
+    <Panel label="Verifikation" level={4}>
       {verification.status === "VERIFIED" && (
         <p data-status="VERIFIED">
           ✓ verifiziert, Prüfergebnis <code>{verification.resultId}</code>
@@ -232,16 +242,13 @@ export function VerificationPanel({
         </p>
       )}
       {verification.status === "VERIFIED" && requested === null && (
-        <button
-          type="button"
-          onClick={() => setRequested(verification.manifest)}
-        >
+        <Button onClick={() => setRequested(verification.manifest)}>
           Lean-Code und Logs laden
-        </button>
+        </Button>
       )}
       {loading && <p>Lade Prüfartefakte …</p>}
       {error !== undefined && (
-        <LoadError onRetry={reload}>Prüfartefakte nicht ladbar</LoadError>
+        <ErrorState onRetry={reload}>Prüfartefakte nicht ladbar</ErrorState>
       )}
       {proof && (
         <>
@@ -280,7 +287,7 @@ export function VerificationPanel({
           <pre className="tool-log">{proof.log.output}</pre>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -326,18 +333,19 @@ export function LemmaRecheck({
   return (
     <>
       {" "}
-      <button
-        type="button"
+      <Button
         disabled={state.kind === "sending"}
         onClick={() => void recheck()}
       >
         Erneut überprüfen
-      </button>
+      </Button>
       {state.kind === "sending" && <span> Warte auf Bestätigung …</span>}
       {state.kind === "sent" && (
         <span role="status"> Erneute Prüfung angefordert.</span>
       )}
-      {state.kind === "failed" && <span role="alert"> {state.message}</span>}
+      {state.kind === "failed" && (
+        <ErrorState inline> {state.message}</ErrorState>
+      )}
     </>
   );
 }
@@ -355,10 +363,9 @@ export function LemmaProvenanceView({
   fetchFn?: typeof fetch;
 }) {
   return (
-    <section aria-label="Lemmata und Provenienz">
-      <h4>Lemmata und Provenienz</h4>
+    <Panel label="Lemmata und Provenienz" level={4}>
       {entries.length === 0 ? (
-        <p className="placeholder">Keine Lemmata oder Quellen erfasst.</p>
+        <EmptyState>Keine Lemmata oder Quellen erfasst.</EmptyState>
       ) : (
         <ul className="lemma-list">
           {entries.map((entry, i) => (
@@ -378,9 +385,9 @@ export function LemmaProvenanceView({
               {onSeek && (
                 <>
                   {" "}
-                  <button type="button" onClick={() => onSeek(entry.sequence)}>
+                  <Button onClick={() => onSeek(entry.sequence)}>
                     In Timeline zeigen (#{entry.sequence})
-                  </button>
+                  </Button>
                 </>
               )}
               {runId && entry.lemmaId && entry.status === "VERIFIED" && (
@@ -403,7 +410,7 @@ export function LemmaProvenanceView({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -426,10 +433,9 @@ export function AlternativesView({
 }) {
   const total = ALTERNATIVE_GROUP.reduce((n, [c]) => n + groups[c].length, 0);
   return (
-    <section aria-label="Alternativen">
-      <h4>Alternativen</h4>
+    <Panel label="Alternativen" level={4}>
       {total === 0 ? (
-        <p className="placeholder">Keine alternativen Fortsetzungen bekannt.</p>
+        <EmptyState>Keine alternativen Fortsetzungen bekannt.</EmptyState>
       ) : (
         ALTERNATIVE_GROUP.filter(([c]) => groups[c].length > 0).map(
           ([check, label]) => (
@@ -445,12 +451,9 @@ export function AlternativesView({
                     {onSeek && (
                       <>
                         {" "}
-                        <button
-                          type="button"
-                          onClick={() => onSeek(a.sequence)}
-                        >
+                        <Button onClick={() => onSeek(a.sequence)}>
                           In Timeline zeigen (#{a.sequence})
-                        </button>
+                        </Button>
                       </>
                     )}
                   </li>
@@ -460,7 +463,7 @@ export function AlternativesView({
           ),
         )
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -474,17 +477,15 @@ function value(v: number | string | null, unit = ""): string {
 export function AttemptView({ info }: { info: AttemptInfo | null }) {
   if (info === null)
     return (
-      <section aria-label="Versionen und Ressourcen">
-        <h4>Versionen und Ressourcen</h4>
-        <p className="placeholder">
+      <Panel label="Versionen und Ressourcen" level={4}>
+        <EmptyState>
           Zu diesem Knoten ist kein Beweisversuch erfasst.
-        </p>
-      </section>
+        </EmptyState>
+      </Panel>
     );
   const f = info.finished;
   return (
-    <section aria-label="Versionen und Ressourcen">
-      <h4>Versionen und Ressourcen</h4>
+    <Panel label="Versionen und Ressourcen" level={4}>
       <dl>
         <dt>Versuch</dt>
         <dd>
@@ -532,7 +533,7 @@ export function AttemptView({ info }: { info: AttemptInfo | null }) {
           </>
         )}
       </dl>
-    </section>
+    </Panel>
   );
 }
 
@@ -578,24 +579,22 @@ export function NodeInspectorView({
   const attempt = attemptInfo(events, nodeId);
   if (details === null)
     return (
-      <p className="placeholder">
+      <EmptyState>
         Zu diesem Knoten gibt es in diesem Stand kein Ereignis.
-      </p>
+      </EmptyState>
     );
   return (
     <div className="node-inspector" data-version={details.sequence}>
-      <section aria-label="Zielaussage">
-        <h4>Zielaussage</h4>
+      <Panel label="Zielaussage" level={4}>
         {details.latex === null ? (
-          <p className="placeholder">
+          <EmptyState>
             Keine LaTeX-Fassung für diesen Knoten, siehe Lean-Aussage.
-          </p>
+          </EmptyState>
         ) : (
           <Latex source={details.latex} testId="inspector-latex" />
         )}
-      </section>
-      <section aria-label="Lean-Aussage">
-        <h4>Lean-Aussage</h4>
+      </Panel>
+      <Panel label="Lean-Aussage" level={4}>
         {details.hypotheses.length > 0 && (
           <ul className="inspector-hypotheses" aria-label="Hypothesen">
             {details.hypotheses.map((h, i) => (
@@ -611,9 +610,8 @@ export function NodeInspectorView({
         <p className="inspector-source">
           Knoten <code>{details.nodeId}</code>, Ereignis #{details.sequence}
         </p>
-      </section>
-      <section aria-label="Methode">
-        <h4>Methode</h4>
+      </Panel>
+      <Panel label="Methode" level={4}>
         <dl>
           <dt>Methode</dt>
           <dd>{details.method ?? "keine (Wurzelziel)"}</dd>
@@ -626,11 +624,11 @@ export function NodeInspectorView({
             <Parameters info={attempt} />
           </dd>
         </dl>
-      </section>
+      </Panel>
       {diff === null ? (
-        <p className="placeholder">
+        <EmptyState>
           Wurzelziel: kein Schritt, kein Proof State Diff.
-        </p>
+        </EmptyState>
       ) : (
         <StateDiffView diff={diff} />
       )}
@@ -667,7 +665,8 @@ export function NodeInspector({
 }) {
   const state = useRunEvents(runId, fetchFn);
   if (state.kind === "loading") return <p>Lade Knoten …</p>;
-  if (state.kind === "failed") return <p role="alert">Knoten nicht ladbar</p>;
+  if (state.kind === "failed")
+    return <ErrorState>Knoten nicht ladbar</ErrorState>;
   return (
     <NodeInspectorView
       events={eventsUntil(state.events, at)}

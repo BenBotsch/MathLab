@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useAllRuns } from "../allRuns";
-import { LoadError } from "./LoadError";
 import {
   calculationsOf,
   type Calculation,
@@ -9,6 +8,10 @@ import {
 } from "../symbolic";
 import { Latex } from "./Latex";
 import { RunLink } from "./RunLink";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 const MISSING = "nicht erfasst";
 
@@ -64,23 +67,16 @@ function CalculationView({ calculation: c }: { calculation: Calculation }) {
         Run <RunLink runId={c.runId} /> · Agent {c.agentId ?? MISSING} ·{" "}
         <time dateTime={c.timestamp}>{c.timestamp}</time>
       </p>
-      <section aria-label="Ausgangsausdruck">
-        <h4>Ausgangsausdruck</h4>
+      <Panel label="Ausgangsausdruck" level={4}>
         <FormulaView formula={c.expression} />
-      </section>
-      <section aria-label="Variablen und Voraussetzungen">
-        <h4>Variablen und Voraussetzungen</h4>
+      </Panel>
+      <Panel label="Variablen und Voraussetzungen" level={4}>
         {c.assumptions.length === 0 ? (
           <p>{MISSING}</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Variable</th>
-                <th scope="col">Definitionsbereich</th>
-                <th scope="col">Voraussetzung</th>
-              </tr>
-            </thead>
+          <DataTable
+            columns={["Variable", "Definitionsbereich", "Voraussetzung"]}
+          >
             <tbody>
               {c.assumptions.map((a, i) => (
                 <tr key={i}>
@@ -92,11 +88,10 @@ function CalculationView({ calculation: c }: { calculation: Calculation }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
-      </section>
-      <section aria-label="Umformungen">
-        <h4>Umformungen</h4>
+      </Panel>
+      <Panel label="Umformungen" level={4}>
         <ol className="symbolic-steps">
           {c.steps.map((step, i) => (
             <li key={i} data-trust={step.trust}>
@@ -108,15 +103,18 @@ function CalculationView({ calculation: c }: { calculation: Calculation }) {
             </li>
           ))}
         </ol>
-      </section>
-      <section
+      </Panel>
+      <Panel
         className="symbolic-result"
-        aria-label="Ergebnis"
         data-trust={c.trust}
+        label="Ergebnis"
+        title={
+          <>
+            Ergebnis <TrustBadge trust={c.trust} />
+          </>
+        }
+        level={4}
       >
-        <h4>
-          Ergebnis <TrustBadge trust={c.trust} />
-        </h4>
         <FormulaView formula={c.result} />
         <p>{reconstructionText(c)}</p>
         {c.reconstruction?.proof && (
@@ -125,7 +123,7 @@ function CalculationView({ calculation: c }: { calculation: Calculation }) {
             Prüfergebnis <code>{c.reconstruction.proof.resultId}</code>
           </p>
         )}
-      </section>
+      </Panel>
     </article>
   );
 }
@@ -153,29 +151,28 @@ export function SymbolicWorkspace({
   if (state.kind === "loading") return <p role="status">Rechnungen laden …</p>;
   if (state.kind === "failed")
     return (
-      <LoadError onRetry={state.retry}>
+      <ErrorState onRetry={state.retry}>
         Runs konnten nicht geladen werden.
-      </LoadError>
+      </ErrorState>
     );
   return (
-    <section aria-label="Symbolic Workspace">
-      <h2>Symbolic Workspace</h2>
+    <Panel label="Symbolic Workspace" level={2}>
       <p className="placeholder">
         Symbolische Ergebnisse sind Evidenz und kein Beweis. Als formal geprüft
         gilt nur, was Lean bestätigt hat.
       </p>
       {state.failedRuns.length > 0 && (
-        <p role="alert">
+        <ErrorState>
           Events nicht geladen für: {state.failedRuns.join(", ")}
-        </p>
+        </ErrorState>
       )}
       {calculations.length === 0 ? (
-        <p>Keine symbolischen Rechnungen vorhanden.</p>
+        <EmptyState>Keine symbolischen Rechnungen vorhanden.</EmptyState>
       ) : (
         calculations.map((c) => (
           <CalculationView key={c.eventId} calculation={c} />
         ))
       )}
-    </section>
+    </Panel>
   );
 }

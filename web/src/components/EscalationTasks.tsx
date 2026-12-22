@@ -7,6 +7,10 @@ import {
 } from "../escalations";
 import { useRunEvents } from "../useRunEvents";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 /** Answer form of one escalation; the task disappears only with the resolution event. */
 function EscalationAnswer({
@@ -45,21 +49,22 @@ function EscalationAnswer({
         void submit();
       }}
     >
-      <label>
-        Antwort
+      <Field label="Antwort">
         <textarea value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <button
+      </Field>
+      <Button
         type="submit"
         disabled={state.kind === "sending" || text.trim() === ""}
       >
         Antworten
-      </button>
+      </Button>
       {state.kind === "sending" && <span> Warte auf Bestätigung …</span>}
       {state.kind === "sent" && (
         <span role="status"> Antwort gesendet, warte auf Freigabe.</span>
       )}
-      {state.kind === "failed" && <span role="alert"> {state.message}</span>}
+      {state.kind === "failed" && (
+        <ErrorState inline> {state.message}</ErrorState>
+      )}
     </form>
   );
 }
@@ -79,22 +84,25 @@ export function EscalationTasksView({
   const open = openEscalations(events);
   if (open.length === 0) return null;
   return (
-    <section aria-label="Offene Eskalationen">
-      <h2>Offene Eskalationen ({open.length})</h2>
+    <Panel
+      label="Offene Eskalationen"
+      title={<>Offene Eskalationen ({open.length})</>}
+      level={2}
+    >
       <ul>
         {open.map((e) => (
           <li key={e.escalationId}>
             <strong>{REASON_LABEL[e.reasonCode] ?? e.reasonCode}</strong>:{" "}
             {e.reason}{" "}
-            <button type="button" onClick={() => onSelectNode?.(e.nodeId)}>
+            <Button onClick={() => onSelectNode?.(e.nodeId)}>
               Knoten <code>{e.nodeId}</code> zeigen
-            </button>
+            </Button>
             <span> Zweig wartet auf Antwort.</span>
             <EscalationAnswer runId={runId} escalation={e} fetchFn={fetchFn} />
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 

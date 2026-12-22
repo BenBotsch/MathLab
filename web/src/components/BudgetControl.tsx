@@ -3,6 +3,9 @@ import { sendCommand, type RunLimits } from "../api";
 import { confirmationText } from "../confirmation";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
 
 /** Limits the form changes, mapped to the `run.budget` fields of the Control API (F-20.02). */
 const FIELDS = [
@@ -107,8 +110,7 @@ export function BudgetControl({
   return (
     <form className="run-budget" aria-label="Budget ändern" onSubmit={submit}>
       {FIELDS.map(([field, current, label]) => (
-        <label key={field}>
-          {label}
+        <Field key={field} label={<>{label}</>}>
           <input
             type="number"
             min={0}
@@ -119,23 +121,22 @@ export function BudgetControl({
             disabled={disabled || sending}
             onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
           />
-        </label>
+        </Field>
       ))}
-      <label>
-        Begründung
+      <Field label="Begründung">
         <input
           type="text"
           value={reason}
           disabled={disabled || sending}
           onChange={(e) => setReason(e.target.value)}
         />
-      </label>
-      <button type="submit" disabled={disabled || sending || empty}>
+      </Field>
+      <Button type="submit" disabled={disabled || sending || empty}>
         Budget ändern
-      </button>
+      </Button>
       {sending && <span>Warte auf Bestätigung …</span>}
       {pending === null && <span role="status">Nur ganze Zahlen ab 0.</span>}
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState>{error}</ErrorState>}
       {confirming && (
         <ConfirmDialog
           text={confirming.text}

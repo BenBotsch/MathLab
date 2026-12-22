@@ -8,8 +8,11 @@ import {
 } from "../agents";
 import { profileEntries } from "../agentComparison";
 import { useAllRuns } from "../allRuns";
-import { LoadError } from "./LoadError";
 import { AgentComparison } from "./AgentComparison";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /**
  * Agent Explorer page across runs (UI §2.1, §2.2; ARCH §14.1; F-18.07): the agent hierarchy of
@@ -39,36 +42,25 @@ export function AgentsPage({
   if (state.kind === "loading") return <p role="status">Agenten laden …</p>;
   if (state.kind === "failed")
     return (
-      <LoadError onRetry={state.retry}>
+      <ErrorState onRetry={state.retry}>
         Runs konnten nicht geladen werden.
-      </LoadError>
+      </ErrorState>
     );
   const at = now();
   const profiles = runs.flatMap((r) => r.profiles);
   const queue = runs.flatMap((r) => r.queue);
   return (
-    <section className="agents-page" aria-label="Agents">
-      <h2>Agents</h2>
+    <Panel className="agents-page" label="Agents" level={2}>
       {state.failedRuns.length > 0 && (
-        <p role="alert">
+        <ErrorState>
           Events nicht geladen für: {state.failedRuns.join(", ")}
-        </p>
+        </ErrorState>
       )}
-      <section aria-label="Warteschlangen">
-        <h3>Warteschlangen</h3>
+      <Panel label="Warteschlangen" level={3}>
         {queue.length === 0 ? (
-          <p>Keine wartenden Aufträge.</p>
+          <EmptyState>Keine wartenden Aufträge.</EmptyState>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Agent</th>
-                <th>Auftrag</th>
-                <th>Art</th>
-                <th>Run</th>
-                <th>Wartezeit</th>
-              </tr>
-            </thead>
+          <DataTable columns={["Agent", "Auftrag", "Art", "Run", "Wartezeit"]}>
             <tbody>
               {[...queue]
                 .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
@@ -88,15 +80,19 @@ export function AgentsPage({
                   );
                 })}
             </tbody>
-          </table>
+          </DataTable>
         )}
-      </section>
+      </Panel>
       <AgentComparison entries={profiles} />
       {runs.map(({ runId, rows }) => (
-        <section key={runId} aria-label={`Agenten von ${runId}`}>
-          <h3>{runId}</h3>
+        <Panel
+          key={runId}
+          label={`Agenten von ${runId}`}
+          title={<>{runId}</>}
+          level={3}
+        >
           {rows.length === 0 ? (
-            <p>Keine Agenten.</p>
+            <EmptyState>Keine Agenten.</EmptyState>
           ) : (
             <ul className="agents-page-list">
               {rows.map(({ execution: e, depth }) => (
@@ -117,8 +113,8 @@ export function AgentsPage({
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       ))}
-    </section>
+    </Panel>
   );
 }

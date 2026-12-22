@@ -41,7 +41,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
 | F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
 | F-26.19 | Gemeinsamer Hook zum Laden von Daten | `done` | P2 | M3 |
-| F-26.20 | Gemeinsame UI-Bausteine | `ready` | P2 | M3 |
+| F-26.20 | Gemeinsame UI-Bausteine | `done` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
@@ -315,14 +315,23 @@ Nachweise:
 
 ### F-26.20 Gemeinsame UI-Bausteine
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-15.06
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude
 
 Buttons, Felder, Panels, Leer- und Fehlerzustände und Tabellen sind mehrfach gebaut.
 
-- [ ] Für diese Bausteine gibt es je eine Komponente mit Tests, und die Ansichten verwenden sie.
+- [x] Für diese Bausteine gibt es je eine Komponente mit Tests, und die Ansichten verwenden sie.
+
+Nachweise:
+
+- `web/src/components/ui/` mit `Button`, `Field`, `Panel`, `EmptyState`, `ErrorState` (ersetzt `LoadError`) und `DataTable`; Tests in `ui.test.tsx`. `web/src/uiBuildingBlocks.test.ts` belegt, dass die Ansichten sie nicht von Hand bauen.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test` (836 Tests), `pnpm format:check` grün; `pnpm build` und `pnpm test:e2e` (6 Tests) grün, vor der letzten Schärfung des Regeltests.
+- Sichtbare Änderung: Leerzustände, die bisher in normaler Schriftfarbe standen, sind jetzt gedämpft. Spaltenköpfe ohne `scope` haben jetzt `scope="col"`.
+- Nicht geprüft: Sichtprüfung im Browser. Der Regeltest erkennt Leerzustände nur an typischen Formulierungen.
+- Erläuternde Hinweise (`className="placeholder"` ohne Leerzustand) und Abschnitte ohne Überschrift bleiben eigenes Markup.
+- Ein Review-Agent fand keine Umstellungsfehler, aber von Hand gebaute Leerzustände, die der Regeltest durchließ. Beides ist behoben.
 
 ### F-26.21 Stylesheet aufteilen
 

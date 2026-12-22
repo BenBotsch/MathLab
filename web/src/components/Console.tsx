@@ -3,7 +3,10 @@ import { getArtifactText, type EventEnvelope } from "../api";
 import { consoleEntries, logLines, type ConsoleEntry } from "../console";
 import { VirtualList } from "./VirtualList";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /** Row height of entries and log lines in pixels (geometry of the virtual list). */
 const ROW_HEIGHT = 24;
@@ -24,7 +27,7 @@ export function ConsoleView({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const open = entries.find((e) => e.key === openKey) ?? null;
   if (entries.length === 0)
-    return <p className="placeholder">Keine Logs oder Toolausgaben.</p>;
+    return <EmptyState>Keine Logs oder Toolausgaben.</EmptyState>;
   return (
     <div className="console">
       <VirtualList
@@ -33,8 +36,7 @@ export function ConsoleView({
         label="Logs und Toolausgaben"
         itemKey={(e) => e.key}
         renderRow={(entry) => (
-          <button
-            type="button"
+          <Button
             className="console-entry"
             aria-pressed={entry.key === openKey}
             onClick={() => setOpenKey(entry.key === openKey ? null : entry.key)}
@@ -42,7 +44,7 @@ export function ConsoleView({
             <span className="console-seq">#{entry.event.sequence}</span>
             <code>{entry.event.type}</code>
             <span>{entry.field}</span>
-          </button>
+          </Button>
         )}
       />
       {open && <ConsoleLog key={open.key} entry={open} fetchFn={fetchFn} />}
@@ -68,11 +70,15 @@ function ConsoleLog({
   );
   const title = `${entry.event.type} · ${entry.field}`;
   return (
-    <section className="console-log" aria-label={`Log ${title}`}>
-      <h4>{title}</h4>
+    <Panel
+      className="console-log"
+      label={`Log ${title}`}
+      title={<>{title}</>}
+      level={4}
+    >
       {lines === undefined && error === undefined && <p>Lade Log …</p>}
       {error !== undefined && (
-        <LoadError onRetry={reload}>Log {entry.ref} nicht ladbar</LoadError>
+        <ErrorState onRetry={reload}>Log {entry.ref} nicht ladbar</ErrorState>
       )}
       {lines !== undefined && (
         <VirtualList
@@ -90,6 +96,6 @@ function ConsoleLog({
           )}
         />
       )}
-    </section>
+    </Panel>
   );
 }

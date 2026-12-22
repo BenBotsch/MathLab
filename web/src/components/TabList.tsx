@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { Button } from "./ui/Button";
 
 /**
  * A tab strip by mouse and keyboard: arrow keys, Home and End move and select (F-15.32,
@@ -36,9 +37,8 @@ export function TabList<Id extends string>({
   return (
     <div className="timeline-tabs" role="tablist" aria-label={label}>
       {tabs.map((tab) => (
-        <button
+        <Button
           key={tab.id}
-          type="button"
           role="tab"
           id={`${idPrefix}-tab-${tab.id}`}
           aria-selected={tab.id === selected}
@@ -48,7 +48,7 @@ export function TabList<Id extends string>({
           onKeyDown={onKeyDown}
         >
           {tab.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -7,6 +7,10 @@ import {
 } from "../api";
 import { errorText } from "../errorText";
 import type { Problem } from "../problems";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 /** The checklist of F-03.05; the record type makes a new item a type error until it has a text. */
 const CHECKLIST: Record<FidelityItem, string> = {
@@ -96,32 +100,30 @@ function FidelityForm({
       <fieldset>
         <legend>Checkliste</legend>
         {ITEMS.map((item) => (
-          <label key={item}>
+          <Field key={item} label={<>{CHECKLIST[item]}</>} controlFirst>
             <input
               type="checkbox"
               checked={checked.has(item)}
               onChange={() => toggle(item)}
             />
-            {CHECKLIST[item]}
-          </label>
+          </Field>
         ))}
       </fieldset>
-      <label>
-        Anmerkungen
+      <Field label="Anmerkungen">
         <textarea
           required={!complete}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
-      </label>
+      </Field>
       {/* Nobody can confirm a statement they were not shown. */}
-      <button
+      <Button
         type="submit"
         disabled={state.kind === "sending" || leanCode === null}
       >
         {complete ? "Zielaussage bestätigen" : "Zielaussage ablehnen"}
-      </button>
-      {state.kind === "failed" && <p role="alert">{state.message}</p>}
+      </Button>
+      {state.kind === "failed" && <ErrorState>{state.message}</ErrorState>}
     </form>
   );
 }
@@ -164,8 +166,7 @@ function StartForm({
   };
   return (
     <form aria-label="Run starten" onSubmit={(e) => void submit(e)}>
-      <label>
-        Modus
+      <Field label="Modus">
         <select
           value={proposalsOnly ? "proposals" : "search"}
           onChange={(e) => setProposalsOnly(e.target.value === "proposals")}
@@ -173,10 +174,9 @@ function StartForm({
           <option value="search">Suche mit Modell</option>
           <option value="proposals">Nur Vorschläge prüfen</option>
         </select>
-      </label>
+      </Field>
       {!proposalsOnly && (
-        <label>
-          Modellaufrufe
+        <Field label="Modellaufrufe">
           <input
             type="number"
             required
@@ -186,10 +186,9 @@ function StartForm({
             value={modelCalls}
             onChange={(e) => setModelCalls(e.target.value)}
           />
-        </label>
+        </Field>
       )}
-      <label>
-        Laufzeit in Sekunden
+      <Field label="Laufzeit in Sekunden">
         <input
           type="number"
           required
@@ -199,9 +198,8 @@ function StartForm({
           value={seconds}
           onChange={(e) => setSeconds(e.target.value)}
         />
-      </label>
-      <label>
-        Token-Grenze (optional)
+      </Field>
+      <Field label="Token-Grenze (optional)">
         <input
           type="number"
           min={0}
@@ -209,11 +207,11 @@ function StartForm({
           value={tokens}
           onChange={(e) => setTokens(e.target.value)}
         />
-      </label>
-      <button type="submit" disabled={state.kind === "sending"}>
+      </Field>
+      <Button type="submit" disabled={state.kind === "sending"}>
         Run starten
-      </button>
-      {state.kind === "failed" && <p role="alert">{state.message}</p>}
+      </Button>
+      {state.kind === "failed" && <ErrorState>{state.message}</ErrorState>}
     </form>
   );
 }
@@ -244,8 +242,7 @@ export function ProblemRunStart({
     />
   );
   return (
-    <section aria-label="Neuer Run" className="problem-run">
-      <h4>Neuer Run</h4>
+    <Panel className="problem-run" label="Neuer Run" level={4}>
       {problem.inputFormat !== "LEAN" || problem.original === null ? (
         <p className="placeholder">
           Ein Run braucht ein als Lean-Aussage importiertes Problem.
@@ -274,6 +271,6 @@ export function ProblemRunStart({
           {review}
         </>
       )}
-    </section>
+    </Panel>
   );
 }

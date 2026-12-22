@@ -5,6 +5,8 @@ import {
 } from "../agentInspector";
 import type { EventEnvelope } from "../api";
 import { resultStatusLabel } from "../statusLabels";
+import { EmptyState } from "./ui/EmptyState";
+import { Panel } from "./ui/Panel";
 
 const KIND_LABEL: Record<HistoryKind, string> = {
   SUBTASK: "Subtask",
@@ -53,8 +55,7 @@ export function AgentInspector({
 }) {
   const history = agentHistory(events, executionId);
   return (
-    <section className="agent-inspector" aria-label="Strukturierte Ausgaben">
-      <h4>Strukturierte Ausgaben</h4>
+    <Panel className="agent-inspector" label="Strukturierte Ausgaben" level={4}>
       <p className="inspector-source">
         Gezeigt werden nur aufgezeichnete Ereignisse, Toolein- und -ausgaben und
         gemeldete Ergebnisse, kein Mitschnitt interner Gedanken des Modells.
@@ -69,7 +70,7 @@ export function AgentInspector({
       </dl>
       <h5>Verlauf</h5>
       {history.entries.length === 0 ? (
-        <p className="placeholder">Keine Subtasks oder Toolaufrufe.</p>
+        <EmptyState>Keine Subtasks oder Toolaufrufe.</EmptyState>
       ) : (
         <ol className="agent-history" aria-label="Verlauf">
           {history.entries.map((e) => (
@@ -83,7 +84,7 @@ export function AgentInspector({
       )}
       <h5>Kontext und abgerufene Lemmata</h5>
       {history.resources.length === 0 ? (
-        <p className="placeholder">Keine Ressourcen erfasst.</p>
+        <EmptyState>Keine Ressourcen erfasst.</EmptyState>
       ) : (
         <ul aria-label="Kontext">
           {history.resources.map((r, i) => (
@@ -95,7 +96,7 @@ export function AgentInspector({
       )}
       <h5>Gemeldete Ergebnisse und Begründungen</h5>
       {history.results.length === 0 ? (
-        <p className="placeholder">Kein Ergebnis gemeldet.</p>
+        <EmptyState>Kein Ergebnis gemeldet.</EmptyState>
       ) : (
         <ul aria-label="Ergebnisse">
           {history.results.map((r) => (
@@ -111,6 +112,6 @@ export function AgentInspector({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

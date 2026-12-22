@@ -10,11 +10,12 @@ import { useDetailLevel } from "../detailLevel";
 import { errorText } from "../errorText";
 import { useClientStore } from "../state";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RUN_STATUS_LABEL } from "../statusLabels";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
 
 export const MODE_LABELS: Record<OperatingMode, string> = {
   BLIND_REDISCOVERY: "Blind Rediscovery",
@@ -85,7 +86,7 @@ export function RunHeader({
   const error = state.server.runErrors[runId];
   const loaded = state.server.runs[runId];
   if (error !== undefined)
-    return <LoadError onRetry={reload}>{error}</LoadError>;
+    return <ErrorState onRetry={reload}>{error}</ErrorState>;
   if (loaded === undefined) return <p>Lade Run …</p>;
   // A narrowed `const`, so the command handlers below see a loaded run.
   const run: RunDetail = loaded;
@@ -222,33 +223,30 @@ export function RunHeader({
         </details>
       )}
       <div className="run-controls" role="toolbar" aria-label="Run-Steuerung">
-        <button
-          type="button"
+        <Button
           disabled={replay || sending || run.status !== "RUNNING"}
           onClick={() => request("run.pause")}
         >
           Pause
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           disabled={replay || sending || run.status !== "PAUSED"}
           onClick={() => request("run.resume")}
         >
           Resume
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           disabled={replay || sending || !active}
           onClick={() => request("run.stop")}
         >
           Stop
-        </button>
-        <button type="button" disabled title="Geplant mit F-13.05">
+        </Button>
+        <Button disabled title="Geplant mit F-13.05">
           Export
-        </button>
-        <button type="button" disabled title="Geplant mit F-11.14">
+        </Button>
+        <Button disabled title="Geplant mit F-11.14">
           Run vergleichen
-        </button>
+        </Button>
         {sending && <span>Warte auf Bestätigung …</span>}
       </div>
       {confirming !== null && !replay && (
@@ -259,7 +257,7 @@ export function RunHeader({
           onCancel={() => setConfirming(null)}
         />
       )}
-      {commandError && <p role="alert">{commandError}</p>}
+      {commandError && <ErrorState>{commandError}</ErrorState>}
       {limits && (
         <BudgetControl
           runId={run.run_id}

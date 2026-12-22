@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Button } from "./ui/Button";
 
 /**
  * In-app confirmation of a costly or destructive action (F-20.09). Nothing is sent until the
@@ -33,12 +34,12 @@ export function ConfirmDialog({
     >
       <p id="confirm-dialog-text">{text}</p>
       <div className="confirm-dialog-actions">
-        <button type="button" ref={cancel} onClick={onCancel}>
+        <Button ref={cancel} onClick={onCancel}>
           Abbrechen
-        </button>
-        <button type="button" className="confirm-danger" onClick={onConfirm}>
+        </Button>
+        <Button className="confirm-danger" onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

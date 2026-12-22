@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { forkRun } from "../api";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
 
 /**
  * "Fork from Here" of UI §9.3 (F-19.08). At a historical point `at` it starts a new run whose
@@ -34,10 +36,10 @@ export function ForkControl({
   };
   return (
     <div className="fork-control">
-      <button type="button" disabled={busy} onClick={() => void fork()}>
+      <Button disabled={busy} onClick={() => void fork()}>
         {at === null ? "Re-Run" : `Fork ab Sequenz ${at}`}
-      </button>
-      {error !== null && <p role="alert">{error}</p>}
+      </Button>
+      {error !== null && <ErrorState>{error}</ErrorState>}
     </div>
   );
 }

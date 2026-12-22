@@ -1,4 +1,5 @@
 import { NAVIGATION } from "../navigation";
+import { Button } from "./ui/Button";
 
 /** Stable left navigation (UI §2.2; F-15.02). Unimplemented pages carry a visible marker. */
 export function GlobalNav({
@@ -18,8 +19,7 @@ export function GlobalNav({
           <ul>
             {group.entries.map((entry) => (
               <li key={entry.id}>
-                <button
-                  type="button"
+                <Button
                   className="nav-entry"
                   data-implemented={entry.implemented}
                   aria-current={entry.id === current ? "page" : undefined}
@@ -32,7 +32,7 @@ export function GlobalNav({
                       <span className="nav-pending">(geplant)</span>
                     </>
                   )}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

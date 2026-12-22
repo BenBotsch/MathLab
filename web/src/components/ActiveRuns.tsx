@@ -22,7 +22,9 @@ import { DETAIL_SECTION } from "../proofGraphMenu";
 import { useClientStore, type ClientAction, type ViewState } from "../state";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
 
 /** "Active Runs": the run workspace with its four zones (F-15.03). */
 export function ActiveRuns({
@@ -129,7 +131,7 @@ function Pending({ zone }: { zone: string }) {
   return (
     <>
       <h3>{zone}</h3>
-      <p className="placeholder">Noch nicht umgesetzt.</p>
+      <EmptyState>Noch nicht umgesetzt.</EmptyState>
     </>
   );
 }
@@ -168,7 +170,7 @@ function SelectionInspector({
     <div className="selection-inspector">
       <h3>Detail Inspector</h3>
       {view.selectedNodeId === null ? (
-        <p className="placeholder">Kein Knoten ausgewählt.</p>
+        <EmptyState>Kein Knoten ausgewählt.</EmptyState>
       ) : (
         <>
           {view.selectedRunId !== null && (
@@ -180,20 +182,15 @@ function SelectionInspector({
               onSeek={(sequence) => dispatch({ kind: "replay/seek", sequence })}
             />
           )}
-          <button
-            type="button"
-            className="panel-toggle"
-            onClick={onShowInKnowledgeGraph}
-          >
+          <Button className="panel-toggle" onClick={onShowInKnowledgeGraph}>
             Im Wissensgraph zeigen
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             className="panel-toggle"
             onClick={() => dispatch({ kind: "view/select-node", nodeId: null })}
           >
             Auswahl aufheben
-          </button>
+          </Button>
         </>
       )}
       {view.selectedRunId !== null && (
@@ -296,11 +293,11 @@ function RunsPage({
       )}
       <h2>Runs</h2>
       {runListError !== null ? (
-        <LoadError onRetry={reload}>{runListError}</LoadError>
+        <ErrorState onRetry={reload}>{runListError}</ErrorState>
       ) : runList === null ? (
         <p>Lade Runs …</p>
       ) : runList.length === 0 ? (
-        <p>Keine Runs vorhanden.</p>
+        <EmptyState>Keine Runs vorhanden.</EmptyState>
       ) : (
         <RunTable
           runs={runList}

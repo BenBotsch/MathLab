@@ -2,9 +2,12 @@ import { Fragment, useState } from "react";
 import { getMethodExperience, type MethodStats } from "../api";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { percent } from "./MetricsDashboard";
 import { formatDuration } from "./RunHeader";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const rate = (value: number | null | undefined) =>
   value == null ? "kein Versuch beendet" : percent(value);
@@ -98,10 +101,13 @@ export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
   const used = current?.methods.filter((m) => m.attempts > 0) ?? [];
   const unused = current?.methods.filter((m) => m.attempts === 0) ?? [];
   return (
-    <section aria-label="Erfahrungsstatistik" className="method-statistics">
-      <h3>Erfahrungsstatistik je Methode</h3>
-      <label>
-        Problemklasse{" "}
+    <Panel
+      className="method-statistics"
+      label="Erfahrungsstatistik"
+      title="Erfahrungsstatistik je Methode"
+      level={3}
+    >
+      <Field label={<>Problemklasse </>}>
         <select
           value={problemClass}
           onChange={(event) => setProblemClass(event.target.value)}
@@ -113,17 +119,17 @@ export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
             </option>
           ))}
         </select>
-      </label>
+      </Field>
       {error !== undefined ? (
-        <LoadError onRetry={reload}>
+        <ErrorState onRetry={reload}>
           Statistik nicht ladbar: {errorText(error)}
-        </LoadError>
+        </ErrorState>
       ) : current === null ? (
         <p>Statistik wird geladen …</p>
       ) : (
         <>
           {used.length === 0 && (
-            <p className="placeholder">Noch kein Beweisversuch erfasst.</p>
+            <EmptyState>Noch kein Beweisversuch erfasst.</EmptyState>
           )}
           {used.map((stats) => (
             <Statistics key={stats.method} stats={stats} />
@@ -133,6 +139,6 @@ export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
           )}
         </>
       )}
-    </section>
+    </Panel>
   );
 }

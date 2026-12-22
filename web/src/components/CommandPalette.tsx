@@ -6,6 +6,7 @@ import {
   type CommandTarget,
 } from "../commands";
 import { useLoad } from "../useLoad";
+import { EmptyState } from "./ui/EmptyState";
 
 const NO_NODES: Record<string, { goal: string }> = {};
 
@@ -102,7 +103,7 @@ export function CommandPalette({
         }}
       />
       {shown.length === 0 ? (
-        <p className="placeholder">Kein Treffer.</p>
+        <EmptyState>Kein Treffer.</EmptyState>
       ) : (
         <ul role="listbox" aria-label="Treffer">
           {shown.map((command, index) => (

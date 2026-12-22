@@ -12,8 +12,11 @@ import { toKnowledgeFlow } from "../knowledgeGraph";
 import { KnowledgeExplorer, KnowledgeFilterBar } from "./KnowledgeExplorer";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { VERIFICATION_STATUS_LABEL } from "../statusLabels";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /**
  * Knowledge graph view (UI §6, F-21.01): objects and typed relations from GET /knowledge-graph.
@@ -50,22 +53,26 @@ export function KnowledgeGraph({
   }, [shown, selectedId]);
 
   if (error !== undefined)
-    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+    return <ErrorState onRetry={reload}>{errorText(error)}</ErrorState>;
   if (data === undefined) return <p>Lade Wissensgraph …</p>;
   const full = data;
   const graph = shown ?? full;
   const selected = full.objects.find((o) => o.object_id === selectedId);
 
   return (
-    <section className="knowledge-graph" aria-label="Wissensgraph">
-      <h2>Knowledge Graph</h2>
+    <Panel
+      className="knowledge-graph"
+      label="Wissensgraph"
+      title="Knowledge Graph"
+      level={2}
+    >
       {full.objects.length > 0 && (
         <KnowledgeFilterBar graph={full} filter={filter} onChange={setFilter} />
       )}
       {full.objects.length === 0 ? (
-        <p>Der Wissensgraph ist leer.</p>
+        <EmptyState>Der Wissensgraph ist leer.</EmptyState>
       ) : graph.objects.length === 0 ? (
-        <p>Keine Objekte für diese Filter.</p>
+        <EmptyState>Keine Objekte für diese Filter.</EmptyState>
       ) : (
         <div className="knowledge-canvas">
           <ReactFlow
@@ -106,9 +113,9 @@ export function KnowledgeGraph({
               </>
             )}
           </p>
-          <button type="button" onClick={() => onOpenInProofGraph(selected)}>
+          <Button onClick={() => onOpenInProofGraph(selected)}>
             Im Proof Graph öffnen
-          </button>
+          </Button>
           <KnowledgeExplorer
             graph={graph}
             complete={full}
@@ -121,16 +128,15 @@ export function KnowledgeGraph({
       <ul className="knowledge-list" aria-label="Wissensobjekte">
         {graph.objects.map((o) => (
           <li key={o.object_id}>
-            <button
-              type="button"
+            <Button
               aria-pressed={o.object_id === selectedId}
               onClick={() => onSelect(o.object_id)}
             >
               {o.object_class}: {o.name}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

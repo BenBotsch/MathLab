@@ -12,7 +12,11 @@ import { loadProjection } from "../state";
 import { ProofComparisonView } from "./ProofComparison";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
+import { DataTable } from "./ui/DataTable";
 
 const STATE_LABEL: Record<ProofState, string> = {
   FINISHED: "Fertiger Beweis",
@@ -43,17 +47,10 @@ export function DimensionTable({
     </tr>
   );
   return (
-    <table aria-label="Vergleich nach Dimensionen">
-      <thead>
-        <tr>
-          <th scope="col">Dimension</th>
-          {rows.map((d) => (
-            <th scope="col" key={d.runId}>
-              <code>{d.runId}</code>
-            </th>
-          ))}
-        </tr>
-      </thead>
+    <DataTable
+      aria-label="Vergleich nach Dimensionen"
+      columns={["Dimension", ...rows.map((d) => <code>{d.runId}</code>)]}
+    >
       <tbody>
         {line("Formal geprüft", (d) => (d.verified ? "ja" : "nein"))}
         {line("Methoden", (d) => d.methods.join(", ") || "unbekannt")}
@@ -68,7 +65,7 @@ export function DimensionTable({
         )}
         {line("Verständlichkeit", () => "nicht gemessen")}
       </tbody>
-    </table>
+    </DataTable>
   );
 }
 
@@ -104,18 +101,19 @@ export function ProofExplorer({ fetchFn }: { fetchFn: typeof fetch }) {
   };
 
   return (
-    <section aria-label="Proof Explorer">
-      <h2>Proof Explorer</h2>
+    <Panel label="Proof Explorer" level={2}>
       <p className="placeholder">
         Beweise je Zielaussage. Verglichen werden nur Beweise derselben formalen
         Aussage. Länge ist kein Wahrheitskriterium.
       </p>
       {groups.loading && groups.data === undefined && <p>Lade Beweise …</p>}
       {groups.error !== undefined && (
-        <LoadError onRetry={groups.reload}>{errorText(groups.error)}</LoadError>
+        <ErrorState onRetry={groups.reload}>
+          {errorText(groups.error)}
+        </ErrorState>
       )}
       {groups.data?.length === 0 && (
-        <p>Keine Runs mit Zielaussage vorhanden.</p>
+        <EmptyState>Keine Runs mit Zielaussage vorhanden.</EmptyState>
       )}
       {groups.data?.map((group) => (
         <article key={group.statementHash} aria-label={group.statement}>
@@ -128,22 +126,18 @@ export function ProofExplorer({ fetchFn }: { fetchFn: typeof fetch }) {
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            disabled={group.runs.length < 2}
-            onClick={() => open(group)}
-          >
+          <Button disabled={group.runs.length < 2} onClick={() => open(group)}>
             Beweise vergleichen
-          </button>
+          </Button>
         </article>
       ))}
       {comparison.loading && comparison.data === undefined && (
         <p>Lade Vergleich …</p>
       )}
       {comparison.error !== undefined && (
-        <LoadError onRetry={comparison.reload}>
+        <ErrorState onRetry={comparison.reload}>
           {errorText(comparison.error)}
-        </LoadError>
+        </ErrorState>
       )}
       {chosen !== null && comparison.data !== undefined && (
         <>
@@ -151,6 +145,6 @@ export function ProofExplorer({ fetchFn }: { fetchFn: typeof fetch }) {
           <DimensionTable routes={comparison.data} runs={chosen.runs} />
         </>
       )}
-    </section>
+    </Panel>
   );
 }

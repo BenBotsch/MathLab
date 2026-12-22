@@ -7,7 +7,9 @@ import {
   layoutAgentGraph,
 } from "../agentGraph";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /** Legend of the four operational edge kinds: line sample and German label. */
 function AgentEdgeLegend() {
@@ -47,7 +49,7 @@ export function AgentExecutionGraphView({
 }) {
   const layout = useMemo(() => layoutAgentGraph(graph), [graph]);
   if (layout.nodes.length === 0)
-    return <p className="placeholder">Noch keine Agentenausführungen.</p>;
+    return <EmptyState>Noch keine Agentenausführungen.</EmptyState>;
   const at = new Map(layout.nodes.map((n) => [n.id, n]));
   return (
     <>
@@ -153,18 +155,19 @@ export function AgentExecutionGraph({
     reload,
   } = useLoad((f) => getAgentGraph(runId, f), fetchFn, runId, version);
   return (
-    <section
+    <Panel
       className="agent-execution-graph"
-      aria-label="Agent Execution Graph"
+      label="Agent Execution Graph"
+      title="Ausführungsgraph"
+      level={3}
     >
-      <h3>Ausführungsgraph</h3>
       <p className="placeholder">
         Operative Ausführung, keine mathematische Beweislogik.
       </p>
       {error !== undefined && (
-        <LoadError onRetry={reload}>Ausführungsgraph nicht ladbar</LoadError>
+        <ErrorState onRetry={reload}>Ausführungsgraph nicht ladbar</ErrorState>
       )}
       {graph && <AgentExecutionGraphView graph={graph} />}
-    </section>
+    </Panel>
   );
 }

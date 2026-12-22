@@ -1,7 +1,9 @@
 import { getPossiblePremises, type PossiblePremisesResponse } from "../api";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
+import { EmptyState } from "./ui/EmptyState";
 
 const REASONS: Record<
   Exclude<PossiblePremisesResponse["availability"], "AVAILABLE">,
@@ -38,18 +40,24 @@ export function PossiblePremises({
     (p) => !usedNames.includes(p.name),
   );
   return (
-    <section aria-label="Mögliche Premises" className="possible-premises">
-      <h4>Mögliche Premises (Vorschläge)</h4>
+    <Panel
+      className="possible-premises"
+      label="Mögliche Premises"
+      title="Mögliche Premises (Vorschläge)"
+      level={4}
+    >
       {error !== undefined ? (
-        <LoadError onRetry={reload}>
+        <ErrorState onRetry={reload}>
           Vorschläge nicht ladbar: {errorText(error)}
-        </LoadError>
+        </ErrorState>
       ) : response === undefined ? (
         <p>Vorschläge werden geladen …</p>
       ) : response.availability !== "AVAILABLE" ? (
         <p>{REASONS[response.availability]}</p>
       ) : suggestions.length === 0 ? (
-        <p>Der Premise-Index schlägt keine weitere Premise vor.</p>
+        <EmptyState>
+          Der Premise-Index schlägt keine weitere Premise vor.
+        </EmptyState>
       ) : (
         <>
           <p>
@@ -67,6 +75,6 @@ export function PossiblePremises({
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

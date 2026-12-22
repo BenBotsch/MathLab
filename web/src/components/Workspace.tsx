@@ -19,6 +19,7 @@ import {
   shownLayout,
   type Layout,
 } from "../layout";
+import { Button } from "./ui/Button";
 
 type SizeKey = "agentWidth" | "inspectorWidth" | "timelineHeight";
 type OpenKey = "agentOpen" | "inspectorOpen" | "timelineOpen";
@@ -201,14 +202,9 @@ function PanelToggle({
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="panel-toggle"
-      aria-pressed={open}
-      onClick={onToggle}
-    >
+    <Button className="panel-toggle" aria-pressed={open} onClick={onToggle}>
       {label}
-    </button>
+    </Button>
   );
 }
 

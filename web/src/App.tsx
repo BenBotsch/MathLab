@@ -10,6 +10,7 @@ import { PAGES } from "./pages";
 import { parseRoute } from "./route";
 import { ClientStateProvider, initialState, useClientStore } from "./state";
 import { useUrlSync } from "./useUrlSync";
+import { EmptyState } from "./components/ui/EmptyState";
 
 /**
  * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
@@ -88,9 +89,7 @@ function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
             {render === undefined ? (
               <>
                 <h2>{findEntry(page)?.label}</h2>
-                <p className="placeholder">
-                  Diese Ansicht ist noch nicht umgesetzt.
-                </p>
+                <EmptyState>Diese Ansicht ist noch nicht umgesetzt.</EmptyState>
               </>
             ) : (
               render({ fetchFn, openPage: setPage, state, dispatch })

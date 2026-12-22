@@ -1,5 +1,7 @@
 import { agentUsage, type ToolCallRow } from "../agentUsage";
 import type { EventEnvelope } from "../api";
+import { DataTable } from "./ui/DataTable";
+import { Panel } from "./ui/Panel";
 
 const NOT_RECORDED = "nicht erfasst";
 
@@ -25,11 +27,19 @@ export function AgentUsageTable({
   const rows = agentUsage(events);
   if (rows.length === 0) return null;
   return (
-    <section className="agent-usage" aria-label="Toolaufrufe und Kosten">
-      <h4>Toolaufrufe, Latenzen und Kosten</h4>
+    <Panel
+      className="agent-usage"
+      label="Toolaufrufe und Kosten"
+      title="Toolaufrufe, Latenzen und Kosten"
+      level={4}
+    >
       {rows.map(({ agentId, usage, toolCalls, retries }) => (
-        <section key={agentId} aria-label={`Verbrauch ${agentId}`}>
-          <h5>{agentId}</h5>
+        <Panel
+          key={agentId}
+          label={`Verbrauch ${agentId}`}
+          title={<>{agentId}</>}
+          level={5}
+        >
           <dl>
             <dt>Modellaufrufe</dt>
             <dd>
@@ -49,16 +59,10 @@ export function AgentUsageTable({
             <dd>{retries}</dd>
           </dl>
           {toolCalls.length > 0 && (
-            <table className="agent-usage-calls">
-              <thead>
-                <tr>
-                  <th scope="col">Tool</th>
-                  <th scope="col">Modell</th>
-                  <th scope="col">Latenz</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Tokens</th>
-                </tr>
-              </thead>
+            <DataTable
+              className="agent-usage-calls"
+              columns={["Tool", "Modell", "Latenz", "Status", "Tokens"]}
+            >
               <tbody>
                 {toolCalls.map((c) => (
                   <tr key={c.callId} data-status={c.status}>
@@ -73,10 +77,10 @@ export function AgentUsageTable({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           )}
-        </section>
+        </Panel>
       ))}
-    </section>
+    </Panel>
   );
 }

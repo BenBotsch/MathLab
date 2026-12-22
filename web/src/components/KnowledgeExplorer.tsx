@@ -13,6 +13,10 @@ import {
 import { edgeLook, isVerifiedEdge } from "../knowledgeGraph";
 import { ObjectReuse } from "./ObjectReuse";
 import { PossiblePremises } from "./PossiblePremises";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const label = (o: KnowledgeObject) => `${o.object_class}: ${o.name}`;
 
@@ -28,17 +32,16 @@ function NeighbourList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <section aria-label={title}>
-      <h4>{title}</h4>
+    <Panel label={title} level={4}>
       {items.length === 0 ? (
-        <p>{empty}</p>
+        <EmptyState>{empty}</EmptyState>
       ) : (
         <ul>
           {items.map(({ object, edge }) => (
             <li key={edge.edge_id}>
-              <button type="button" onClick={() => onSelect(object.object_id)}>
+              <Button onClick={() => onSelect(object.object_id)}>
                 {label(object)}
-              </button>{" "}
+              </Button>{" "}
               <span>
                 {isVerifiedEdge(edge) ? "verifiziert" : edgeLook(edge).label}
               </span>
@@ -46,7 +49,7 @@ function NeighbourList({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -68,8 +71,7 @@ export function KnowledgeFilterBar({
       aria-label="Wissensgraph filtern"
       onSubmit={(e) => e.preventDefault()}
     >
-      <label>
-        Fachgebiet
+      <Field label="Fachgebiet">
         <select
           value={filter.domain}
           onChange={(e) => set("domain", e.target.value)}
@@ -82,9 +84,8 @@ export function KnowledgeFilterBar({
           ))}
           <option value={NO_DOMAIN}>Nicht erfasst</option>
         </select>
-      </label>
-      <label>
-        Herkunft der Beziehung
+      </Field>
+      <Field label="Herkunft der Beziehung">
         <select
           value={filter.origin}
           onChange={(e) => set("origin", e.target.value)}
@@ -96,9 +97,8 @@ export function KnowledgeFilterBar({
             </option>
           ))}
         </select>
-      </label>
-      <label>
-        Verifikation
+      </Field>
+      <Field label="Verifikation">
         <select
           value={filter.verification}
           onChange={(e) =>
@@ -109,23 +109,21 @@ export function KnowledgeFilterBar({
           <option value="VERIFIED">Verifiziert</option>
           <option value="UNVERIFIED">Nicht verifiziert</option>
         </select>
-      </label>
-      <label>
-        Von
+      </Field>
+      <Field label="Von">
         <input
           type="date"
           value={filter.from}
           onChange={(e) => set("from", e.target.value)}
         />
-      </label>
-      <label>
-        Bis
+      </Field>
+      <Field label="Bis">
         <input
           type="date"
           value={filter.to}
           onChange={(e) => set("to", e.target.value)}
         />
-      </label>
+      </Field>
     </form>
   );
 }
@@ -159,18 +157,17 @@ export function KnowledgeExplorer({
   const names = new Map(graph.objects.map((o) => [o.object_id, o]));
   return (
     <div className="knowledge-explorer">
-      <section aria-label="Abhängigkeitskette">
-        <h4>Abhängigkeitskette</h4>
+      <Panel label="Abhängigkeitskette" level={4}>
         {chain === null || chain.steps.length <= 1 ? (
-          <p>Keine Abhängigkeiten erfasst.</p>
+          <EmptyState>Keine Abhängigkeiten erfasst.</EmptyState>
         ) : (
           <>
             <ol>
               {chain.steps.slice(1).map(({ object: o, depth, via }) => (
                 <li key={o.object_id} data-depth={depth}>
-                  <button type="button" onClick={() => onSelect(o.object_id)}>
+                  <Button onClick={() => onSelect(o.object_id)}>
                     {label(o)}
-                  </button>{" "}
+                  </Button>{" "}
                   (Tiefe {depth}
                   {via !== null && !isVerifiedEdge(via)
                     ? ", Beziehung nicht verifiziert"
@@ -189,7 +186,7 @@ export function KnowledgeExplorer({
             </p>
           </>
         )}
-      </section>
+      </Panel>
       <NeighbourList
         title="Verwendete Theoreme"
         items={used}
@@ -230,10 +227,9 @@ export function KnowledgeExplorer({
         empty="Keine Herleitung erfasst."
         onSelect={onSelect}
       />
-      <section aria-label="Hypothesen">
-        <h4>Hypothesen</h4>
+      <Panel label="Hypothesen" level={4}>
         {hypotheses.length === 0 ? (
-          <p>Keine unverifizierten Beziehungen.</p>
+          <EmptyState>Keine unverifizierten Beziehungen.</EmptyState>
         ) : (
           <ul>
             {hypotheses.map((e) => (
@@ -246,7 +242,7 @@ export function KnowledgeExplorer({
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

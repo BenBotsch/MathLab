@@ -4,8 +4,11 @@ import {
   spanDurationMs,
 } from "../agentTrace";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { ApiRequestError, getTrace, type EventEnvelope } from "../api";
+import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /**
  * Technical trace of one agent execution (UI §17.1; F-18.05): its spans from the span archive
@@ -39,18 +42,13 @@ export function AgentTraceSpans({
   const unavailable = error instanceof ApiRequestError && error.status === 503;
 
   return (
-    <section className="agent-trace" aria-label="Technischer Trace">
-      <h4>Technischer Trace</h4>
+    <Panel className="agent-trace" label="Technischer Trace" level={4}>
       {data === undefined && error === undefined && <p>Lade Spans …</p>}
-      {unavailable && (
-        <p className="placeholder">Span-Archiv nicht konfiguriert.</p>
-      )}
+      {unavailable && <EmptyState>Span-Archiv nicht konfiguriert.</EmptyState>}
       {error !== undefined && !unavailable && (
-        <LoadError onRetry={reload}>Spans nicht ladbar</LoadError>
+        <ErrorState onRetry={reload}>Spans nicht ladbar</ErrorState>
       )}
-      {data?.length === 0 && (
-        <p className="placeholder">Keine Spans erfasst.</p>
-      )}
+      {data?.length === 0 && <EmptyState>Keine Spans erfasst.</EmptyState>}
       {data !== undefined && data.length > 0 && (
         <ul aria-label="Spans">
           {data.map(({ span, depth, proofNodeId }) => (
@@ -63,19 +61,18 @@ export function AgentTraceSpans({
               {proofNodeId !== null && (
                 <>
                   {" "}
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => onSelectNode(proofNodeId)}
                     aria-label={`Knoten ${proofNodeId} im Inspector öffnen`}
                   >
                     Knoten öffnen
-                  </button>
+                  </Button>
                 </>
               )}
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

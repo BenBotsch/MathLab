@@ -4,6 +4,7 @@ import { useClientStore } from "../state";
 import { errorText } from "../errorText";
 import { subscribeRun } from "../runStream";
 import { formatDuration } from "./RunHeader";
+import { ErrorState } from "./ui/ErrorState";
 
 /**
  * Runtime and budget use of a run as status cards (UI §3.3, §12.1; F-15.05). Status and counters
@@ -81,7 +82,7 @@ export function StatusCards({
 
   const error = state.server.runErrors[runId];
   const run = state.server.runs[runId];
-  if (error !== undefined) return <p role="alert">{error}</p>;
+  if (error !== undefined) return <ErrorState>{error}</ErrorState>;
   if (run === undefined) return <p>Lade Kennzahlen …</p>;
   const m = run.run_metrics;
   const created = run.created ?? null;

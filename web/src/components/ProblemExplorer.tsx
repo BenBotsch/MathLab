@@ -9,9 +9,14 @@ import { foldProblems, PROBLEM_STREAM_ID, type Problem } from "../problems";
 import { loadProjection } from "../state";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { ProblemRunStart } from "./ProblemRunStart";
 import { RunLink } from "./RunLink";
+import { Button } from "./ui/Button";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const MISSING = "nicht erfasst";
 
@@ -29,14 +34,18 @@ function Original({
   text: ReturnType<typeof useOriginalText>;
 }) {
   return (
-    <section aria-label="Originalaussage" className="problem-original">
-      <h4>
-        Originalaussage {problem.inputFormat && `(${problem.inputFormat})`}
-      </h4>
+    <Panel
+      className="problem-original"
+      label="Originalaussage"
+      title={
+        <>Originalaussage {problem.inputFormat && `(${problem.inputFormat})`}</>
+      }
+      level={4}
+    >
       {problem.original === null ? (
-        <p className="placeholder">Kein Original archiviert.</p>
+        <EmptyState>Kein Original archiviert.</EmptyState>
       ) : text.error !== undefined ? (
-        <LoadError onRetry={text.reload}>Original nicht ladbar</LoadError>
+        <ErrorState onRetry={text.reload}>Original nicht ladbar</ErrorState>
       ) : text.data === undefined ? (
         <p>Lade Original …</p>
       ) : (
@@ -47,7 +56,7 @@ function Original({
           Artefakt <code>{problem.original}</code>, unveränderlich
         </p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -72,16 +81,15 @@ function ProblemDetail({
       </p>
       <div className="problem-statements">
         <Original problem={problem} text={original} />
-        <section aria-label="Formale Zielaussage">
-          <h4>Formale Zielaussage</h4>
+        <Panel label="Formale Zielaussage" level={4}>
           {problem.targets.length === 0 ? (
-            <p className="placeholder">
+            <EmptyState>
               {problem.approved === true
                 ? "Bestätigt, noch von keinem Run verwendet."
                 : "Noch keine bestätigte formale Zielaussage."}
               {problem.formalizedHashes.length > 0 &&
                 ` Formalisiert mit Hash ${problem.formalizedHashes.join(", ")}.`}
-            </p>
+            </EmptyState>
           ) : (
             problem.targets.map((t) => (
               <div key={t.statementHash}>
@@ -94,7 +102,7 @@ function ProblemDetail({
               </div>
             ))
           )}
-        </section>
+        </Panel>
       </div>
       <ProblemRunStart
         problem={problem}
@@ -103,8 +111,7 @@ function ProblemDetail({
         onReviewed={onReviewed}
         onRunStarted={onRunStarted}
       />
-      <section aria-label="Klassifikation">
-        <h4>Klassifikation</h4>
+      <Panel label="Klassifikation" level={4}>
         {c === null ? (
           <p>{MISSING}</p>
         ) : (
@@ -119,11 +126,10 @@ function ProblemDetail({
             <dd>{c.classifier}</dd>
           </dl>
         )}
-      </section>
-      <section aria-label="Varianten">
-        <h4>Varianten</h4>
+      </Panel>
+      <Panel label="Varianten" level={4}>
         {problem.variants.length === 0 ? (
-          <p>Keine Varianten erfasst.</p>
+          <EmptyState>Keine Varianten erfasst.</EmptyState>
         ) : (
           <ul>
             {problem.variants.map((v) => (
@@ -133,11 +139,10 @@ function ProblemDetail({
             ))}
           </ul>
         )}
-      </section>
-      <section aria-label="Runs">
-        <h4>Runs</h4>
+      </Panel>
+      <Panel label="Runs" level={4}>
         {problem.runs.length === 0 ? (
-          <p>Keine Runs.</p>
+          <EmptyState>Keine Runs.</EmptyState>
         ) : (
           <ul>
             {problem.runs.map((r) => (
@@ -148,7 +153,7 @@ function ProblemDetail({
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </article>
   );
 }
@@ -199,8 +204,7 @@ export function ProblemImport({
       onSubmit={(e) => void submit(e)}
     >
       <h3>Problem importieren</h3>
-      <label>
-        Format
+      <Field label="Format">
         <select
           value={format}
           onChange={(e) =>
@@ -211,37 +215,34 @@ export function ProblemImport({
             <option key={f}>{f}</option>
           ))}
         </select>
-      </label>
-      <label>
-        Titel
+      </Field>
+      <Field label="Titel">
         <input
           required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-      </label>
-      <label>
-        Aussage
+      </Field>
+      <Field label="Aussage">
         <textarea
           required
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
-      </label>
+      </Field>
       {format === "LEAN" && (
-        <label>
-          Informeller Text
+        <Field label="Informeller Text">
           <textarea
             required
             value={informal}
             onChange={(e) => setInformal(e.target.value)}
           />
-        </label>
+        </Field>
       )}
-      <button type="submit" disabled={state.kind === "sending"}>
+      <Button type="submit" disabled={state.kind === "sending"}>
         Importieren
-      </button>
-      {state.kind === "failed" && <p role="alert">{state.message}</p>}
+      </Button>
+      {state.kind === "failed" && <ErrorState>{state.message}</ErrorState>}
     </form>
   );
 }
@@ -282,49 +283,38 @@ export function ProblemExplorer({
   };
   if (runs.kind === "failed" || stream.error !== undefined)
     return (
-      <LoadError
+      <ErrorState
         onRetry={() => {
           if (runs.kind === "failed") runs.retry();
           if (stream.error !== undefined) stream.reload();
         }}
       >
         Probleme konnten nicht geladen werden.
-      </LoadError>
+      </ErrorState>
     );
   if (runs.kind === "loading" || stream.data === undefined)
     return <p role="status">Probleme laden …</p>;
   const detail = problems.find((p) => p.problemId === selected) ?? null;
   return (
-    <section className="problems-page" aria-label="Problems">
-      <h2>Problems</h2>
+    <Panel className="problems-page" label="Problems" level={2}>
       {runs.failedRuns.length > 0 && (
-        <p role="alert">
+        <ErrorState>
           Events nicht geladen für: {runs.failedRuns.join(", ")}
-        </p>
+        </ErrorState>
       )}
       {problems.length === 0 ? (
-        <p>Keine Probleme vorhanden.</p>
+        <EmptyState>Keine Probleme vorhanden.</EmptyState>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Problem</th>
-              <th>Format</th>
-              <th>Gebiet</th>
-              <th>Varianten</th>
-              <th>Runs</th>
-            </tr>
-          </thead>
+        <DataTable
+          columns={["Problem", "Format", "Gebiet", "Varianten", "Runs"]}
+        >
           <tbody>
             {problems.map((p) => (
               <tr key={p.problemId}>
                 <td>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(p.problemId)}
-                  >
+                  <Button onClick={() => setSelected(p.problemId)}>
                     {p.title}
-                  </button>
+                  </Button>
                 </td>
                 <td>{p.inputFormat ?? MISSING}</td>
                 <td>{p.classification?.domain ?? MISSING}</td>
@@ -333,7 +323,7 @@ export function ProblemExplorer({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       {detail && (
         // Keyed, so answers typed for one problem never carry over to another.
@@ -346,6 +336,6 @@ export function ProblemExplorer({
         />
       )}
       <ProblemImport fetchFn={fetchFn} onImported={imported} />
-    </section>
+    </Panel>
   );
 }

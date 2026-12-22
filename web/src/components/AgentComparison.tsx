@@ -4,6 +4,11 @@ import {
   type Budget,
   type ProfileEntry,
 } from "../agentComparison";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const NOT_RECORDED = "nicht erfasst";
 
@@ -44,22 +49,28 @@ export function AgentComparison({
       return next;
     });
   return (
-    <section aria-label="Agentenvergleich">
-      <h3>Agentenvergleich</h3>
+    <Panel label="Agentenvergleich" level={3}>
       {entries.length === 0 ? (
-        <p>Keine Agenten zum Vergleichen.</p>
+        <EmptyState>Keine Agenten zum Vergleichen.</EmptyState>
       ) : (
         <ul>
           {entries.map((e) => (
             <li key={e.key}>
-              <label>
+              <Field
+                label={
+                  <>
+                    {" "}
+                    {e.agentId} {e.agentVersion} ({e.runId})
+                  </>
+                }
+                controlFirst
+              >
                 <input
                   type="checkbox"
                   checked={picked.has(e.key)}
                   onChange={() => toggle(e.key)}
-                />{" "}
-                {e.agentId} {e.agentVersion} ({e.runId})
-              </label>
+                />
+              </Field>
             </li>
           ))}
         </ul>
@@ -68,23 +79,22 @@ export function AgentComparison({
         (result.comparable ? (
           <p>Gleiches Budget: {budgetText(result.budget)}.</p>
         ) : (
-          <p role="alert" data-comparable="false">
+          <ErrorState data-comparable="false">
             Nicht vergleichbar: {result.reason}
-          </p>
+          </ErrorState>
         ))}
       {chosen.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Agent</th>
-              <th scope="col">Run</th>
-              <th scope="col">Budget</th>
-              <th scope="col">Erfolg</th>
-              <th scope="col">Tokens</th>
-              <th scope="col">Kosten</th>
-              <th scope="col">Fehlerklassen</th>
-            </tr>
-          </thead>
+        <DataTable
+          columns={[
+            "Agent",
+            "Run",
+            "Budget",
+            "Erfolg",
+            "Tokens",
+            "Kosten",
+            "Fehlerklassen",
+          ]}
+        >
           <tbody>
             {chosen.map((e) => (
               <tr key={e.key} data-profile={e.key}>
@@ -103,8 +113,8 @@ export function AgentComparison({
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
-    </section>
+    </Panel>
   );
 }

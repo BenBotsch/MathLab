@@ -7,7 +7,12 @@ import {
 } from "../api";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { Button } from "./ui/Button";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
+import { Panel } from "./ui/Panel";
 
 const NEW_RUNS_ONLY =
   "Eine Änderung gilt nur für neue Runs. Laufende Runs behalten ihre Version.";
@@ -72,49 +77,44 @@ function ProfileForm({
   };
   return (
     <form aria-label="Profil bearbeiten" onSubmit={(e) => void submit(e)}>
-      <label>
-        Provider
+      <Field label="Provider">
         <input
           required
           value={provider}
           onChange={(e) => setProvider(e.target.value)}
         />
-      </label>
-      <label>
-        Modell
+      </Field>
+      <Field label="Modell">
         <input
           required
           value={model}
           onChange={(e) => setModel(e.target.value)}
         />
-      </label>
-      <label>
-        Modellversion
+      </Field>
+      <Field label="Modellversion">
         <input
           required
           value={modelVersion}
           onChange={(e) => setModelVersion(e.target.value)}
         />
-      </label>
-      <label>
-        Promptversion
+      </Field>
+      <Field label="Promptversion">
         <input
           value={promptVersion}
           onChange={(e) => setPromptVersion(e.target.value)}
         />
-      </label>
-      <label>
-        Parameter (JSON, ohne Secrets)
+      </Field>
+      <Field label="Parameter (JSON, ohne Secrets)">
         <textarea
           value={parameters}
           onChange={(e) => setParameters(e.target.value)}
         />
-      </label>
+      </Field>
       <p>{NEW_RUNS_ONLY}</p>
-      <button type="submit" disabled={sending}>
+      <Button type="submit" disabled={sending}>
         Neue Version speichern
-      </button>
-      {error && <p role="alert">{error}</p>}
+      </Button>
+      {error && <ErrorState>{error}</ErrorState>}
     </form>
   );
 }
@@ -146,40 +146,38 @@ export function SystemConfiguration({
   if (profiles === undefined) {
     if (error === undefined) return <p>Lade Konfiguration …</p>;
     return (
-      <LoadError onRetry={profileList.reload}>{errorText(error)}</LoadError>
+      <ErrorState onRetry={profileList.reload}>{errorText(error)}</ErrorState>
     );
   }
   const latest = profiles.find((p) => p.name === selected)?.latest;
   return (
-    <section aria-label="Systemkonfiguration">
-      <h2>Systemkonfiguration</h2>
+    <Panel label="Systemkonfiguration" level={2}>
       {profiles.length === 0 ? (
-        <p>Keine Profile konfiguriert.</p>
+        <EmptyState>Keine Profile konfiguriert.</EmptyState>
       ) : (
         <ul aria-label="Profile">
           {profiles.map((p) => (
             <li key={p.name}>
-              <button
-                type="button"
+              <Button
                 aria-pressed={p.name === selected}
                 onClick={() => setSelected(p.name)}
               >
                 {p.name} v{p.latest.ref.version}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
       {message && <p role="status">{message}</p>}
       {error !== undefined && (
-        <LoadError
+        <ErrorState
           onRetry={() => {
             profileList.reload();
             versionList.reload();
           }}
         >
           {errorText(error)}
-        </LoadError>
+        </ErrorState>
       )}
       {selected && latest && (
         <>
@@ -194,15 +192,10 @@ export function SystemConfiguration({
               versionList.reload();
             }}
           />
-          <table aria-label="Versionen">
-            <thead>
-              <tr>
-                <th>Version</th>
-                <th>Modell</th>
-                <th>Erstellt</th>
-                <th>Hash</th>
-              </tr>
-            </thead>
+          <DataTable
+            aria-label="Versionen"
+            columns={["Version", "Modell", "Erstellt", "Hash"]}
+          >
             <tbody>
               {versions.map((v) => (
                 <tr key={v.ref.version}>
@@ -218,9 +211,9 @@ export function SystemConfiguration({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

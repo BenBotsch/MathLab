@@ -9,7 +9,8 @@ import type { NodeStatus } from "../theme/tokens";
 import { NodeStatusBadge } from "./NodeStatusBadge";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 /** Checker outcome shown with the node status badge: label and icon, never colour alone. */
 const BADGE: Record<CheckStatus, NodeStatus> = {
@@ -64,8 +65,12 @@ export function ProofComparisonView({
 }) {
   const problem = comparisonProblem(routes);
   return (
-    <section className="proof-comparison" aria-label="Beweisvergleich">
-      <h2>Alternative Beweise</h2>
+    <Panel
+      className="proof-comparison"
+      label="Beweisvergleich"
+      title="Alternative Beweise"
+      level={2}
+    >
       {problem !== null ? (
         <p role="status">{problem}</p>
       ) : (
@@ -86,7 +91,7 @@ export function ProofComparisonView({
           </div>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -112,7 +117,7 @@ export function ProofComparison({
   );
 
   if (error !== undefined)
-    return <LoadError onRetry={reload}>{errorText(error)}</LoadError>;
+    return <ErrorState onRetry={reload}>{errorText(error)}</ErrorState>;
   if (data === undefined) return <p>Lade Beweise …</p>;
   return <ProofComparisonView routes={data} />;
 }

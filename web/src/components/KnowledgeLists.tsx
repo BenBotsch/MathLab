@@ -4,8 +4,11 @@ import { listObjects, searchObjects, type ListKind } from "../knowledgeLists";
 import { MethodStatistics } from "./MethodStatistics";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
-import { LoadError } from "./LoadError";
 import { TRUST_LEVEL_LABEL, VERIFICATION_STATUS_LABEL } from "../statusLabels";
+import { DataTable } from "./ui/DataTable";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 const TITLE: Readonly<Record<ListKind, string>> = {
   theorems: "Theorems & Lemmas",
@@ -34,10 +37,9 @@ export function KnowledgeLists({
   const rows = useMemo(() => searchObjects(all, query), [all, query]);
 
   return (
-    <section aria-label={TITLE[kind]}>
-      <h2>{TITLE[kind]}</h2>
+    <Panel label={TITLE[kind]} level={2}>
       {error !== undefined && (
-        <LoadError onRetry={reload}>{errorText(error)}</LoadError>
+        <ErrorState onRetry={reload}>{errorText(error)}</ErrorState>
       )}
       {data === undefined && error === undefined && <p>Lade Wissensgraph …</p>}
       {data !== undefined && (
@@ -49,18 +51,18 @@ export function KnowledgeLists({
             onChange={(event) => setQuery(event.target.value)}
           />
           {rows.length === 0 ? (
-            <p className="placeholder">Keine Einträge.</p>
+            <EmptyState>Keine Einträge.</EmptyState>
           ) : (
-            <table className="knowledge-list">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Klasse</th>
-                  <th>Verifikation</th>
-                  <th>Vertrauen</th>
-                  <th>Quelle</th>
-                </tr>
-              </thead>
+            <DataTable
+              className="knowledge-list"
+              columns={[
+                "Name",
+                "Klasse",
+                "Verifikation",
+                "Vertrauen",
+                "Quelle",
+              ]}
+            >
               <tbody>
                 {rows.map((o) => (
                   <tr key={o.object_id}>
@@ -75,11 +77,11 @@ export function KnowledgeLists({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           )}
         </>
       )}
       {kind === "methods" && <MethodStatistics fetchFn={fetchFn} />}
-    </section>
+    </Panel>
   );
 }

@@ -2,6 +2,9 @@ import { useState } from "react";
 import { getRun, sendCommand } from "../api";
 import type { Simulation } from "../simulation";
 import { errorText } from "../errorText";
+import { Button } from "./ui/Button";
+import { ErrorState } from "./ui/ErrorState";
+import { Field } from "./ui/Field";
 
 type Form = {
   parameters: string;
@@ -118,9 +121,9 @@ export function ExperimentChange({
   };
   return (
     <section aria-label="Parameter ändern">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button aria-expanded={open} onClick={() => setOpen(!open)}>
         Parameter ändern
-      </button>
+      </Button>
       {open && (
         <form
           onSubmit={(e) => {
@@ -132,24 +135,21 @@ export function ExperimentChange({
             Das Backend startet einen neuen Lauf als nächste Version. Diese
             Version und ihre Ergebnisse bleiben unverändert.
           </p>
-          <label>
-            Parameter (JSON, nur geänderte Schlüssel wirken)
+          <Field label="Parameter (JSON, nur geänderte Schlüssel wirken)">
             <textarea
               value={form.parameters}
               onChange={(e) => set("parameters")(e.target.value)}
             />
-          </label>
-          <label>
-            Seed
+          </Field>
+          <Field label="Seed">
             <input
               type="text"
               inputMode="numeric"
               value={form.seed}
               onChange={(e) => set("seed")(e.target.value)}
             />
-          </label>
-          <label>
-            Präzision
+          </Field>
+          <Field label="Präzision">
             <select
               value={form.precision}
               onChange={(e) => set("precision")(e.target.value)}
@@ -160,27 +160,25 @@ export function ExperimentChange({
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            Toleranz
+          </Field>
+          <Field label="Toleranz">
             <input
               type="text"
               inputMode="decimal"
               value={form.tolerance}
               onChange={(e) => set("tolerance")(e.target.value)}
             />
-          </label>
-          <label>
-            Begründung (optional)
+          </Field>
+          <Field label="Begründung (optional)">
             <input
               type="text"
               value={form.reason}
               onChange={(e) => set("reason")(e.target.value)}
             />
-          </label>
-          <button type="submit" disabled={state.kind === "sending"}>
+          </Field>
+          <Button type="submit" disabled={state.kind === "sending"}>
             Neue Version anfordern
-          </button>
+          </Button>
           {state.kind === "sending" && <span> Warte auf Bestätigung …</span>}
           {state.kind === "sent" && (
             <span role="status">
@@ -190,7 +188,7 @@ export function ExperimentChange({
             </span>
           )}
           {state.kind === "failed" && (
-            <span role="alert"> {state.message}</span>
+            <ErrorState inline> {state.message}</ErrorState>
           )}
         </form>
       )}

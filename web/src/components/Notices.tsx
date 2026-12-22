@@ -7,6 +7,7 @@ import {
 } from "react";
 import { onNotice, type NoticeInput } from "../notices";
 import { onStreamHealth, streamLost } from "../runStream";
+import { Button } from "./ui/Button";
 
 /** How long a success message stays. Errors stay until the user closes them. */
 export const SUCCESS_MS = 5000;
@@ -86,23 +87,18 @@ export function Notices({ onReload }: { onReload: () => void }) {
             {notice.traceId && ` (Trace-ID ${notice.traceId})`}
           </span>
           {notice.retry && (
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setNotices((all) => all.filter((n) => !n.retry));
                 onReload();
               }}
             >
               Neu laden
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            aria-label="Meldung schließen"
-            onClick={() => close(notice)}
-          >
+          <Button aria-label="Meldung schließen" onClick={() => close(notice)}>
             ×
-          </button>
+          </Button>
         </p>
       ))}
     </div>

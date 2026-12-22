@@ -8,13 +8,16 @@ import { useRunEvents } from "../useRunEvents";
 import { Latex } from "./Latex";
 import { VisualizationDiagram } from "./VisualizationDiagram";
 import { VisualizationPlot } from "./VisualizationPlot";
+import { EmptyState } from "./ui/EmptyState";
+import { ErrorState } from "./ui/ErrorState";
+import { Panel } from "./ui/Panel";
 
 function Card({ v }: { v: Visualization }) {
   if (v.kind === "invalid")
     return (
       <article className="viz-card viz-invalid" aria-label={v.title}>
         <h4>{v.title}</h4>
-        <p role="alert">Visualisierung nicht darstellbar: {v.error}</p>
+        <ErrorState>Visualisierung nicht darstellbar: {v.error}</ErrorState>
       </article>
     );
   return (
@@ -58,16 +61,15 @@ export function LiveVisualization({
   const events = useRunEvents(runId, fetchFn);
   if (events.kind === "loading") return <p>Lade Visualisierungen …</p>;
   if (events.kind === "failed")
-    return <p role="alert">Visualisierungen nicht ladbar.</p>;
+    return <ErrorState>Visualisierungen nicht ladbar.</ErrorState>;
   const items = visualizationsOf(eventsUntil(events.events, at));
   return (
-    <section className="live-visualization" aria-label="Live-Visualisierung">
-      <h3>Live-Visualisierung</h3>
+    <Panel className="live-visualization" label="Live-Visualisierung" level={3}>
       {items.length === 0 ? (
-        <p className="placeholder">Noch keine Visualisierung veröffentlicht.</p>
+        <EmptyState>Noch keine Visualisierung veröffentlicht.</EmptyState>
       ) : (
         items.map((v) => <Card key={v.id} v={v} />)
       )}
-    </section>
+    </Panel>
   );
 }
