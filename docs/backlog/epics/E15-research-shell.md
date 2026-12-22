@@ -43,7 +43,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.21 | Befehlspalette und Breadcrumbs | `done` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
-| F-15.24 | Run aus der Oberfläche starten | `ready` | P0 | M2 |
+| F-15.24 | Run aus der Oberfläche starten | `done` | P0 | M2 |
 | F-15.25 | Automatisch eingeklappte Panels nicht speichern | `ready` | P1 | M2 |
 | F-15.26 | Adressierbare Ansichten | `ready` | P1 | M2 |
 | F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
@@ -342,16 +342,17 @@ Der Serverstart legt das Profil aus der Umgebung nur an, wenn es noch keine Vers
 
 ### F-15.24 Run aus der Oberfläche starten
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M2
-- Abhängigkeiten: F-14.12, F-15.04
+- Status: `done` · Priorität: P0 · Meilenstein: M2
+- Abhängigkeiten: F-14.12, F-14.27, F-15.04
 - Quelle: UI-Review vom 2026-12-22; UI §3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-22 umgesetzt. Der Problem Explorer zeigt je Problem „Neuer Run“ (`web/src/components/ProblemRunStart.tsx`): die Prüfung mit den sieben Punkten aus F-03.05 samt Lean-Aussage und informellem Text, danach Modus, Modellaufrufe, Laufzeit und optionale Token-Grenze. Bestätigen oder Ablehnen geht erst, wenn die Lean-Aussage geladen ist. Ein Run-Wechsel setzt jetzt den Replay-Punkt zurück (`state.ts`), sonst hätte der neue Run auf dem Stand des alten geöffnet. Prüfungen in `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (683 passed, darunter `problemRunStart.test.tsx` und `state.test.ts`), `vite build` (Warnung zur Chunk-Größe), `pnpm check-pins`, `pnpm api:check`. Browsercheck gegen das echte Backend mit Testmodell und Testprüfer: importiert, bestätigt, gestartet, der Run endete `COMPLETED` und war unter Active Runs ausgewählt; er lief vor den Korrekturen aus dem Review. Das Review fand vier Fehler (Replay-Punkt, Bestätigen ohne geladene Aussage, fehlende Obergrenzen des Budgets, Anmerkungen nur aus Leerzeichen), alle behoben.
 
 Die Oberfläche kann Probleme importieren, aber keinen Run starten.
 
-- [ ] Aus einem importierten Problem lässt sich mit Modus und Budget ein Run starten.
-- [ ] Nach dem Start ist der neue Run ausgewählt.
-- [ ] Ein abgelehnter Start zeigt den Grund an.
+- [x] Ein Mensch prüft die Zielaussage eines importierten Lean-Problems in der Oberfläche anhand der Checkliste und bestätigt oder lehnt sie ab (Endpunkt aus F-14.27).
+- [x] Aus einem bestätigten Problem lässt sich mit Modus (Suche mit Modell oder nur Vorschläge prüfen) und Budget ein Run starten.
+- [x] Nach dem Start ist der neue Run ausgewählt.
+- [x] Ein abgelehnter Start zeigt den Grund an.
 
 ### F-15.25 Automatisch eingeklappte Panels nicht speichern
 

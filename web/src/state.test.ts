@@ -202,6 +202,12 @@ describe("selection", () => {
       selectedNodeId: null,
     });
     expect(other.projection).toBe(node.projection);
+
+    // A replay point of one run must not cut off another (F-15.24).
+    const replaying = reduce(node, { kind: "replay/seek", sequence: 3 });
+    expect(
+      reduce(replaying, { kind: "view/select-run", runId: "other" }).replay,
+    ).toEqual({ atSequence: null, snapshotVersion: null });
   });
 });
 

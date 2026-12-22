@@ -9,30 +9,36 @@ import {
 import { foldProblems, PROBLEM_STREAM_ID, type Problem } from "../problems";
 import { loadProjection } from "../state";
 import { errorText } from "../errorText";
+import { ProblemRunStart } from "./ProblemRunStart";
 
 const MISSING = "nicht erfasst";
 
-/** The unchanged original input, read-only: shown as text, never in an editable field. */
-function Original({
-  problem,
-  fetchFn,
-}: {
-  problem: Problem;
-  fetchFn: typeof fetch;
-}) {
+/** Text of the archived original: ``null`` while loading or without an original. */
+function useOriginalText(original: string | null, fetchFn: typeof fetch) {
   const [text, setText] = useState<string | null | "failed">(null);
   useEffect(() => {
     let active = true;
     setText(null);
-    if (problem.original === null) return;
-    getArtifactText(problem.original, fetchFn).then(
+    if (original === null) return;
+    getArtifactText(original, fetchFn).then(
       (t) => active && setText(t),
       () => active && setText("failed"),
     );
     return () => {
       active = false;
     };
-  }, [problem.original, fetchFn]);
+  }, [original, fetchFn]);
+  return text;
+}
+
+/** The unchanged original input, read-only: shown as text, never in an editable field. */
+function Original({
+  problem,
+  text,
+}: {
+  problem: Problem;
+  text: string | null | "failed";
+}) {
   return (
     <section aria-label="Originalaussage" className="problem-original">
       <h4>
@@ -59,11 +65,16 @@ function Original({
 function ProblemDetail({
   problem,
   fetchFn,
+  onReviewed,
+  onRunStarted,
 }: {
   problem: Problem;
   fetchFn: typeof fetch;
+  onReviewed: () => void;
+  onRunStarted: (runId: string) => void;
 }) {
   const c = problem.classification;
+  const original = useOriginalText(problem.original, fetchFn);
   return (
     <article aria-label={`Problem ${problem.title}`}>
       <h3>{problem.title}</h3>
@@ -71,12 +82,14 @@ function ProblemDetail({
         Problem <code>{problem.problemId}</code>
       </p>
       <div className="problem-statements">
-        <Original problem={problem} fetchFn={fetchFn} />
+        <Original problem={problem} text={original} />
         <section aria-label="Formale Zielaussage">
           <h4>Formale Zielaussage</h4>
           {problem.targets.length === 0 ? (
             <p className="placeholder">
-              Noch keine bestätigte formale Zielaussage.
+              {problem.approved === true
+                ? "Bestätigt, noch von keinem Run verwendet."
+                : "Noch keine bestätigte formale Zielaussage."}
               {problem.formalizedHashes.length > 0 &&
                 ` Formalisiert mit Hash ${problem.formalizedHashes.join(", ")}.`}
             </p>
@@ -94,6 +107,13 @@ function ProblemDetail({
           )}
         </section>
       </div>
+      <ProblemRunStart
+        problem={problem}
+        leanCode={original === "failed" ? null : original}
+        fetchFn={fetchFn}
+        onReviewed={onReviewed}
+        onRunStarted={onRunStarted}
+      />
       <section aria-label="Klassifikation">
         <h4>Klassifikation</h4>
         {c === null ? (
@@ -257,8 +277,10 @@ function useProblemStream(fetchFn: typeof fetch, reload: number) {
  */
 export function ProblemExplorer({
   fetchFn = fetch,
+  onRunStarted = () => undefined,
 }: {
   fetchFn?: typeof fetch;
+  onRunStarted?: (runId: string) => void;
 }) {
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -321,7 +343,16 @@ export function ProblemExplorer({
           </tbody>
         </table>
       )}
-      {detail && <ProblemDetail problem={detail} fetchFn={fetchFn} />}
+      {detail && (
+        // Keyed, so answers typed for one problem never carry over to another.
+        <ProblemDetail
+          key={detail.problemId}
+          problem={detail}
+          fetchFn={fetchFn}
+          onReviewed={() => setReload((n) => n + 1)}
+          onRunStarted={onRunStarted}
+        />
+      )}
       <ProblemImport fetchFn={fetchFn} onImported={imported} />
     </section>
   );

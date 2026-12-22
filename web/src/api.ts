@@ -13,6 +13,10 @@ export type OperatingMode = Schemas["OperatingMode"];
 export type RunCreated = Schemas["RunCreated"];
 export type RunFork = Schemas["RunFork"];
 export type StartedRun = Schemas["StartedRun"];
+export type StartRunRequest = Schemas["StartRunRequest"];
+export type FidelityItem = Schemas["FidelityItem"];
+export type FidelityReviewRequest = Schemas["FidelityReviewRequest"];
+export type ReviewedStatement = Schemas["ReviewedStatement"];
 export type RunLimits = Schemas["RunLimits"];
 export type RemainingBudget = Schemas["RemainingBudget"];
 export type MetricsView = Schemas["MetricsView"];
@@ -161,6 +165,14 @@ export async function getArtifactText(
 
 export function listRuns(fetchFn: typeof fetch = fetch): Promise<RunList> {
   return call(fetchFn, "GET", "/runs");
+}
+
+/** Start a run on a confirmed problem or a golden task (F-14.12, F-14.27). */
+export function startRun(
+  body: StartRunRequest,
+  fetchFn: typeof fetch = fetch,
+): Promise<StartedRun> {
+  return call(fetchFn, "POST", "/runs", body);
 }
 
 /**
@@ -361,6 +373,20 @@ export function importProblem(
   fetchFn: typeof fetch = fetch,
 ): Promise<ImportedProblem> {
   return call(fetchFn, "POST", "/problems", body);
+}
+
+/** Record a person's fidelity check of an imported Lean problem (F-14.27). */
+export function reviewProblem(
+  problemId: string,
+  body: FidelityReviewRequest,
+  fetchFn: typeof fetch = fetch,
+): Promise<ReviewedStatement> {
+  return call(
+    fetchFn,
+    "POST",
+    `/problems/${encodeURIComponent(problemId)}/fidelity-reviews`,
+    body,
+  );
 }
 
 export function listProfiles(

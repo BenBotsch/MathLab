@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-438 Features in 27 Epics. Erledigt sind 340 von 438.
+438 Features in 27 Epics. Erledigt sind 341 von 438.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 48 |
-| `ready` | 50 |
+| `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 340 |
+| `done` | 341 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 7 | `in-progress` | 27/30 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 10 | `in-progress` | 19/32 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 10 | `in-progress` | 20/32 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-15.24](epics/E15-research-shell.md#f-1524-run-aus-der-oberfläche-starten) | Run aus der Oberfläche starten | P0 | M2 |
 | [F-19.15](epics/E19-timeline-replay.md#f-1915-sichtbare-ereignisliste-in-der-timeline) | Sichtbare Ereignisliste in der Timeline | P1 | M2 |
 | [F-15.25](epics/E15-research-shell.md#f-1525-automatisch-eingeklappte-panels-nicht-speichern) | Automatisch eingeklappte Panels nicht speichern | P1 | M2 |
 | [F-15.26](epics/E15-research-shell.md#f-1526-adressierbare-ansichten) | Adressierbare Ansichten | P1 | M2 |

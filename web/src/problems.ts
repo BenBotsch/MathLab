@@ -46,6 +46,10 @@ export interface Problem {
   readonly original: string | null;
   /** Hashes of `problem.formalized`, in order. */
   readonly formalizedHashes: readonly string[];
+  /** Informal text given next to a Lean statement; the review compares the two. */
+  readonly informalStatement: string | null;
+  /** Latest fidelity review of the last formalized statement; `null` before the first. */
+  readonly approved: boolean | null;
   /** Distinct formal targets of the problem's runs, first seen first. */
   readonly targets: readonly FormalTarget[];
   readonly classification: Classification | null;
@@ -64,6 +68,8 @@ interface Draft {
   inputFormat: string | null;
   original: string | null;
   formalizedHashes: string[];
+  informalStatement: string | null;
+  approved: boolean | null;
   targets: FormalTarget[];
   classification: Classification | null;
   variants: Variant[];
@@ -89,6 +95,8 @@ export function foldProblems(
         inputFormat: null,
         original: null,
         formalizedHashes: [],
+        informalStatement: null,
+        approved: null,
         targets: [],
         classification: null,
         variants: [],
@@ -112,9 +120,19 @@ export function foldProblems(
       const p = get(id, title);
       p.inputFormat = str(payload, "input_format");
       p.original = str(payload, "original");
+      p.informalStatement = str(payload, "informal_statement");
     }
+  // Reviews name the formal statement, not the problem.
+  const statements = new Map<string, Draft>();
   for (const { runId, events } of streams)
     for (const { type, payload } of events) {
+      if (type === "statement.fidelity.reviewed") {
+        const statement = str(payload, "formal_statement_id");
+        const p = statements.get(statement ?? "");
+        if (p && typeof payload.approved === "boolean")
+          p.approved = payload.approved;
+        continue;
+      }
       const id = str(payload, "problem_id");
       if (id === null) continue;
       if (type === "run.created" && runId !== null) {
@@ -138,6 +156,11 @@ export function foldProblems(
         const p = problems.get(id);
         if (p && hash !== null && !p.formalizedHashes.includes(hash))
           p.formalizedHashes.push(hash);
+        const statement = str(payload, "formal_statement_id");
+        if (p && statement !== null && !statements.has(statement)) {
+          statements.set(statement, p);
+          p.approved = null;
+        }
       } else if (type === "problem.classified") {
         const p = problems.get(id);
         const domain = str(payload, "domain");

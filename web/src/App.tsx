@@ -98,7 +98,13 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
           ) : page === "agents" ? (
             <AgentsPage fetchFn={fetchFn} />
           ) : page === "problems" ? (
-            <ProblemExplorer fetchFn={fetchFn} />
+            <ProblemExplorer
+              fetchFn={fetchFn}
+              onRunStarted={(runId) => {
+                dispatch({ kind: "view/select-run", runId });
+                setPage(DEFAULT_PAGE);
+              }}
+            />
           ) : page === "settings" ? (
             <SystemConfiguration fetchFn={fetchFn} />
           ) : page === "proof-explorer" ? (
@@ -182,8 +188,6 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
                         )
                       }
                       onForked={(runId) => {
-                        // The new run is live; the replay point belonged to the source run.
-                        dispatch({ kind: "replay/live" });
                         dispatch({ kind: "view/select-run", runId });
                       }}
                     />

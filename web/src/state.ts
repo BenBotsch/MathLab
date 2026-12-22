@@ -239,11 +239,12 @@ export function reduce(state: ClientState, action: ClientAction): ClientState {
       return projection === state.projection ? state : { ...state, projection };
     }
     case "view/select-run":
-      // A node id belongs to one run, so another run drops the node selection.
+      // A node id and a replay point belong to one run, so another run drops both.
       return action.runId === state.view.selectedRunId
         ? state
         : {
             ...state,
+            replay: { atSequence: null, snapshotVersion: null },
             view: {
               ...state.view,
               selectedRunId: action.runId,
