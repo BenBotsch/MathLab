@@ -75,10 +75,11 @@ beforeAll(() => {
 describe("route", () => {
   it("round-trips page, run and node, including reserved characters", () => {
     const route = {
-      page: "simulation",
+      page: "experiments",
       runId: "r 1&x",
       nodeId: "n#2?",
       tab: "overview" as const,
+      lab: "symbolic" as const,
     };
     expect(parseRoute(formatRoute(route))).toEqual(route);
   });
@@ -90,6 +91,7 @@ describe("route", () => {
         runId: null,
         nodeId: null,
         tab: "overview",
+        lab: "attempts",
       }),
     ).toBe("#/overview");
   });
@@ -101,6 +103,7 @@ describe("route", () => {
         runId: null,
         nodeId: null,
         tab: "overview",
+        lab: "attempts",
       });
   });
 

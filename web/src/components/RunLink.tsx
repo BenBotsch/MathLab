@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DEFAULT_LAB_TAB } from "../labTabs";
 import { DEFAULT_PAGE } from "../navigation";
 import { formatRoute } from "../route";
 import { DEFAULT_RUN_TAB } from "../runTabs";
@@ -25,6 +26,8 @@ export function RunLink({
     runId,
     nodeId: selected ? view.selectedNodeId : null,
     tab: selected ? view.runTab : DEFAULT_RUN_TAB,
+    // Not part of this address; the laboratory keeps its tab.
+    lab: DEFAULT_LAB_TAB,
   });
   return (
     <a className="run-link" href={href} title={title}>

@@ -1,44 +1,47 @@
-import { useState } from "react";
+import { LAB_TABS, type LabTab } from "../labTabs";
 import { ExperimentExplorer } from "./ExperimentExplorer";
 import { SymbolicWorkspace } from "./SymbolicWorkspace";
+import { TabList } from "./TabList";
 
-const TABS = [
-  { id: "attempts", label: "Versuche", View: ExperimentExplorer },
-  { id: "symbolic", label: "Symbolik", View: SymbolicWorkspace },
-] as const;
+const VIEWS = { attempts: ExperimentExplorer, symbolic: SymbolicWorkspace };
 
 /**
  * Page "Experiments": proof attempts (F-19.10) and symbolic calculations (F-21.03) as tabs. UI
  * §2.1 puts both into the Experiment Laboratory, and UI §2.2 has no own navigation entry for
- * symbolic work.
+ * symbolic work. The selected tab belongs to the shell, which puts it into the URL (F-15.34).
  */
-export function ExperimentLaboratory({ fetchFn }: { fetchFn: typeof fetch }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("attempts");
+export function ExperimentLaboratory({
+  tab,
+  onSelect,
+  fetchFn,
+}: {
+  tab: LabTab;
+  onSelect: (tab: LabTab) => void;
+  fetchFn: typeof fetch;
+}) {
   return (
     <>
-      <div
-        className="timeline-tabs"
-        role="tablist"
-        aria-label="Experiment Laboratory"
-      >
-        {TABS.map(({ id, label }) => (
-          <button
+      <TabList
+        label="Experiment Laboratory"
+        idPrefix="laboratory"
+        tabs={LAB_TABS}
+        selected={tab}
+        onSelect={onSelect}
+      />
+      {LAB_TABS.map(({ id }) => {
+        const View = VIEWS[id];
+        return (
+          <div
             key={id}
-            type="button"
-            role="tab"
-            id={`laboratory-tab-${id}`}
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
+            role="tabpanel"
+            id={`laboratory-panel-${id}`}
+            aria-labelledby={`laboratory-tab-${id}`}
+            hidden={id !== tab}
           >
-            {label}
-          </button>
-        ))}
-      </div>
-      {TABS.filter(({ id }) => id === tab).map(({ id, View }) => (
-        <div key={id} role="tabpanel" aria-labelledby={`laboratory-tab-${id}`}>
-          <View fetchFn={fetchFn} />
-        </div>
-      ))}
+            {id === tab && <View fetchFn={fetchFn} />}
+          </div>
+        );
+      })}
     </>
   );
 }

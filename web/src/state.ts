@@ -16,6 +16,7 @@
 // projection is rebuilt from `GET /runs/{id}/events` (`loadProjection`) and the live stream
 // continues after its last sequence.
 
+import { DEFAULT_LAB_TAB, type LabTab } from "./labTabs";
 import { DEFAULT_RUN_TAB, type RunTab } from "./runTabs";
 import {
   createContext,
@@ -59,6 +60,7 @@ export interface EventProjection {
 export interface ViewState {
   readonly selectedRunId: string | null;
   readonly runTab: RunTab;
+  readonly labTab: LabTab;
   /** Proof node selected in any view; every open view marks it (F-16.06). */
   readonly selectedNodeId: string | null;
   readonly zoom: number;
@@ -106,6 +108,7 @@ export type ViewAction =
   | { kind: "view/select-run"; runId: string | null }
   | { kind: "view/select-node"; nodeId: string | null }
   | { kind: "view/run-tab"; tab: RunTab }
+  | { kind: "view/lab-tab"; tab: LabTab }
   | { kind: "view/zoom"; zoom: number }
   | { kind: "view/detail-level"; level: DetailLevel }
   | { kind: "view/filters"; filters: readonly string[] }
@@ -144,6 +147,7 @@ export const initialState: ClientState = {
     selectedRunId: null,
     selectedNodeId: null,
     runTab: DEFAULT_RUN_TAB,
+    labTab: DEFAULT_LAB_TAB,
     zoom: 1,
     detailLevel: "explore",
     filters: [],
@@ -262,6 +266,8 @@ export function reduce(state: ClientState, action: ClientAction): ClientState {
       };
     case "view/run-tab":
       return { ...state, view: { ...state.view, runTab: action.tab } };
+    case "view/lab-tab":
+      return { ...state, view: { ...state.view, labTab: action.tab } };
     case "view/zoom":
       return { ...state, view: { ...state.view, zoom: action.zoom } };
     case "view/detail-level":

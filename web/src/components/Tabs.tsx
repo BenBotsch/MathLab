@@ -1,7 +1,8 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { TabList } from "./TabList";
 
 /**
- * Tabs by mouse and keyboard: arrow keys, Home and End move and select. The first panel is
+ * Tabs with their panels; the strip is `TabList`. The first panel is
  * always mounted: what it loads is needed beside the tabs too, e.g. the status cards keep the
  * run header current. Every other panel is mounted when first opened. A mounted panel is only
  * hidden, so filters and zoom survive a change of tab.
@@ -26,41 +27,15 @@ export function Tabs<Id extends string>({
   );
   if (!opened.has(selected)) setOpened(new Set([...opened, selected]));
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const at = tabs.findIndex((tab) => tab.id === selected);
-    const to = {
-      ArrowRight: (at + 1) % tabs.length,
-      ArrowLeft: (at + tabs.length - 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key];
-    const target = to === undefined ? undefined : tabs[to];
-    if (target === undefined) return;
-    event.preventDefault();
-    onSelect(target.id);
-    document.getElementById(`${idPrefix}-tab-${target.id}`)?.focus();
-  };
-
   return (
     <>
-      <div className="timeline-tabs" role="tablist" aria-label={label}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`${idPrefix}-tab-${tab.id}`}
-            aria-selected={tab.id === selected}
-            aria-controls={`${idPrefix}-panel-${tab.id}`}
-            tabIndex={tab.id === selected ? 0 : -1}
-            onClick={() => onSelect(tab.id)}
-            onKeyDown={onKeyDown}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <TabList
+        label={label}
+        idPrefix={idPrefix}
+        tabs={tabs}
+        selected={selected}
+        onSelect={onSelect}
+      />
       {tabs.map((tab) => (
         <div
           key={tab.id}

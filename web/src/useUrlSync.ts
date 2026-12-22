@@ -1,4 +1,5 @@
 import { useEffect, useRef, type Dispatch } from "react";
+import { LAB_PAGE } from "./labTabs";
 import { formatRoute, parseRoute, type Route } from "./route";
 import type { ClientAction } from "./state";
 
@@ -11,11 +12,11 @@ export function useUrlSync(
   setPage: (page: string) => void,
   dispatch: Dispatch<ClientAction>,
 ): void {
-  const { page, runId, nodeId, tab } = route;
+  const { page, runId, nodeId, tab, lab } = route;
   const written = useRef<Route | null>(null);
 
   useEffect(() => {
-    const next = { page, runId, nodeId, tab };
+    const next = { page, runId, nodeId, tab, lab };
     const hash = formatRoute(next);
     const last = written.current;
     written.current = next;
@@ -23,7 +24,7 @@ export function useUrlSync(
     if (last !== null && (last.page !== page || last.runId !== runId))
       window.history.pushState(null, "", hash);
     else window.history.replaceState(null, "", hash);
-  }, [page, runId, nodeId, tab]);
+  }, [page, runId, nodeId, tab, lab]);
 
   useEffect(() => {
     const follow = () => {
@@ -43,6 +44,9 @@ export function useUrlSync(
       dispatch({ kind: "view/select-run", runId: target.runId });
       dispatch({ kind: "view/select-node", nodeId: target.nodeId });
       dispatch({ kind: "view/run-tab", tab: target.tab });
+      // Other pages do not name it, so it stays as it was.
+      if (target.page === LAB_PAGE)
+        dispatch({ kind: "view/lab-tab", tab: target.lab });
     };
     window.addEventListener("popstate", follow);
     window.addEventListener("hashchange", follow);

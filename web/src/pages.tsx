@@ -64,7 +64,13 @@ export const PAGES: Readonly<
   methods: ({ fetchFn }) => (
     <KnowledgeLists key="methods" kind="methods" fetchFn={fetchFn} />
   ),
-  experiments: ({ fetchFn }) => <ExperimentLaboratory fetchFn={fetchFn} />,
+  experiments: ({ fetchFn, state, dispatch }) => (
+    <ExperimentLaboratory
+      tab={state.view.labTab}
+      onSelect={(tab) => dispatch({ kind: "view/lab-tab", tab })}
+      fetchFn={fetchFn}
+    />
+  ),
   simulation: ({ fetchFn, state, dispatch }) => (
     <SimulationWorkspace
       fetchFn={fetchFn}

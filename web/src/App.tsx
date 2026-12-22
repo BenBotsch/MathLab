@@ -27,6 +27,7 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
         selectedRunId: route.runId,
         selectedNodeId: route.nodeId,
         runTab: route.tab,
+        labTab: route.lab,
       },
     };
   });
@@ -40,8 +41,17 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
 function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
   const [page, setPage] = useState(() => parseRoute(window.location.hash).page);
   const { state, dispatch } = useClientStore();
-  const { selectedRunId: runId, selectedNodeId: nodeId, runTab } = state.view;
-  useUrlSync({ page, runId, nodeId, tab: runTab }, setPage, dispatch);
+  const {
+    selectedRunId: runId,
+    selectedNodeId: nodeId,
+    runTab,
+    labTab,
+  } = state.view;
+  useUrlSync(
+    { page, runId, nodeId, tab: runTab, lab: labTab },
+    setPage,
+    dispatch,
+  );
   const render = PAGES[page];
   // The load effects depend on `fetchFn`: a new identity repeats their requests without
   // mounting the views again, so what the user has typed stays (F-15.29).

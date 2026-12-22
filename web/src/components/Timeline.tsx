@@ -17,6 +17,7 @@ import {
 import { eventsUntil } from "../replay";
 import { lanes, TIMELINE_VIEWS, type TimelineViewKind } from "../timelineViews";
 import { useRunEvents } from "../useRunEvents";
+import { TabList } from "./TabList";
 import { ConsoleView } from "./Console";
 import { ForkControl } from "./ForkControl";
 import { ReplayControl } from "./ReplayControl";
@@ -317,6 +318,11 @@ function EventList({
   );
 }
 
+const ZONE_TABS = [
+  { id: "events", label: "Timeline" },
+  { id: "console", label: "Console" },
+] as const;
+
 /**
  * Live timeline of a run: stored events first, then the event stream (F-19.01). With `onSeek`
  * it carries the replay slider (F-19.06) and lists only the events up to `at`.
@@ -342,35 +348,27 @@ export function Timeline({
   onForked?: ((runId: string) => void) | undefined;
 }) {
   const state = useRunEvents(runId, fetchFn, retryMs);
-  const [tab, setTab] = useState<"events" | "console">("events");
+  const [tab, setTab] = useState<(typeof ZONE_TABS)[number]["id"]>("events");
   return (
     <section className="timeline" aria-label="Timeline">
-      <div className="timeline-tabs" role="tablist" aria-label="Untere Zone">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "events"}
-          onClick={() => setTab("events")}
-        >
-          Timeline
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "console"}
-          onClick={() => setTab("console")}
-        >
-          Console
-        </button>
-      </div>
+      <TabList
+        label="Untere Zone"
+        idPrefix="timeline"
+        tabs={ZONE_TABS}
+        selected={tab}
+        onSelect={setTab}
+      />
       {state.kind === "loading" && <p>Lade Ereignisse …</p>}
       {state.kind === "failed" && <p role="alert">Timeline nicht ladbar</p>}
-      {state.kind === "loaded" && (
-        <div
-          className="timeline-panel"
-          role="tabpanel"
-          hidden={tab !== "events"}
-        >
+      {/* Both panels always exist, so each tab's `aria-controls` has its target. */}
+      <div
+        className="timeline-panel"
+        role="tabpanel"
+        id="timeline-panel-events"
+        aria-labelledby="timeline-tab-events"
+        hidden={tab !== "events"}
+      >
+        {state.kind === "loaded" && (
           <TimelineView
             events={eventsUntil(state.events, at)}
             selectedNodeId={selectedNodeId}
@@ -396,16 +394,22 @@ export function Timeline({
               </>
             }
           />
-        </div>
-      )}
-      {state.kind === "loaded" && tab === "console" && (
-        <div className="timeline-panel" role="tabpanel">
+        )}
+      </div>
+      <div
+        className="timeline-panel"
+        role="tabpanel"
+        id="timeline-panel-console"
+        aria-labelledby="timeline-tab-console"
+        hidden={tab !== "console"}
+      >
+        {state.kind === "loaded" && tab === "console" && (
           <ConsoleView
             events={eventsUntil(state.events, at)}
             fetchFn={fetchFn}
           />
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
