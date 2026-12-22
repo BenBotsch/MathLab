@@ -528,7 +528,7 @@ describe("experiment change (F-20.18)", () => {
     submit();
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain(
-        "CONFLICT: run has ended",
+        "Konflikt: run has ended",
       ),
     );
     expect(sent).toHaveLength(1);

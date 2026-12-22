@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch } from "react";
-import { ApiRequestError, listRuns } from "../api";
+import { listRuns } from "../api";
 import { AgentExplorer } from "./AgentExplorer";
 import { HypothesisInspector } from "./HypothesisInspector";
 import { LiveVisualization } from "./LiveVisualization";
@@ -12,10 +12,12 @@ import { EscalationTasks } from "./EscalationTasks";
 import { StatusCards } from "./StatusCards";
 import { Timeline } from "./Timeline";
 import { Workspace } from "./Workspace";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { DetailLevelSelect } from "./DetailLevelSelect";
 import { DetailLevelContext } from "../detailLevel";
 import { DETAIL_SECTION } from "../proofGraphMenu";
 import { useClientStore, type ClientAction, type ViewState } from "../state";
+import { errorText } from "../errorText";
 
 /** "Active Runs": the run workspace with its four zones (F-15.03). */
 export function ActiveRuns({
@@ -37,60 +39,80 @@ export function ActiveRuns({
         }
         replayAt={state.replay.atSequence}
         agents={
-          state.view.selectedRunId === null ? (
-            <Pending zone="Agent Explorer" />
-          ) : (
-            <AgentExplorer
-              runId={state.view.selectedRunId}
-              fetchFn={fetchFn}
-              at={state.replay.atSequence}
-              onSelectNode={(nodeId) =>
-                dispatch({ kind: "view/select-node", nodeId })
-              }
-            />
-          )
+          <ErrorBoundary
+            resetKey={state.view.selectedRunId}
+            label="Der Agent Explorer"
+          >
+            {state.view.selectedRunId === null ? (
+              <Pending zone="Agent Explorer" />
+            ) : (
+              <AgentExplorer
+                runId={state.view.selectedRunId}
+                fetchFn={fetchFn}
+                at={state.replay.atSequence}
+                onSelectNode={(nodeId) =>
+                  dispatch({ kind: "view/select-node", nodeId })
+                }
+              />
+            )}
+          </ErrorBoundary>
         }
         canvas={
-          <RunsPage
-            fetchFn={fetchFn}
-            view={state.view}
-            at={state.replay.atSequence}
-            dispatch={dispatch}
-          />
+          <ErrorBoundary
+            resetKey={state.view.selectedRunId}
+            label="Die Forschungsansicht"
+          >
+            <RunsPage
+              fetchFn={fetchFn}
+              view={state.view}
+              at={state.replay.atSequence}
+              dispatch={dispatch}
+            />
+          </ErrorBoundary>
         }
         inspector={
-          <SelectionInspector
-            onShowInKnowledgeGraph={() => openPage("knowledge-graph")}
-            view={state.view}
-            at={state.replay.atSequence}
-            fetchFn={fetchFn}
-            dispatch={dispatch}
-          />
+          <ErrorBoundary
+            resetKey={`${state.view.selectedRunId}:${state.view.selectedNodeId}`}
+            label="Der Detail Inspector"
+          >
+            <SelectionInspector
+              onShowInKnowledgeGraph={() => openPage("knowledge-graph")}
+              view={state.view}
+              at={state.replay.atSequence}
+              fetchFn={fetchFn}
+              dispatch={dispatch}
+            />
+          </ErrorBoundary>
         }
         timeline={
-          state.view.selectedRunId === null ? (
-            <Pending zone="Timeline & Console" />
-          ) : (
-            <Timeline
-              runId={state.view.selectedRunId}
-              fetchFn={fetchFn}
-              at={state.replay.atSequence}
-              selectedNodeId={state.view.selectedNodeId}
-              onSelectNode={(nodeId) =>
-                dispatch({ kind: "view/select-node", nodeId })
-              }
-              onSeek={(sequence) =>
-                dispatch(
-                  sequence === null
-                    ? { kind: "replay/live" }
-                    : { kind: "replay/seek", sequence },
-                )
-              }
-              onForked={(runId) => {
-                dispatch({ kind: "view/select-run", runId });
-              }}
-            />
-          )
+          <ErrorBoundary
+            resetKey={state.view.selectedRunId}
+            label="Timeline & Console"
+          >
+            {state.view.selectedRunId === null ? (
+              <Pending zone="Timeline & Console" />
+            ) : (
+              <Timeline
+                runId={state.view.selectedRunId}
+                fetchFn={fetchFn}
+                at={state.replay.atSequence}
+                selectedNodeId={state.view.selectedNodeId}
+                onSelectNode={(nodeId) =>
+                  dispatch({ kind: "view/select-node", nodeId })
+                }
+                onSeek={(sequence) =>
+                  dispatch(
+                    sequence === null
+                      ? { kind: "replay/live" }
+                      : { kind: "replay/seek", sequence },
+                  )
+                }
+                onForked={(runId) => {
+                  dispatch({ kind: "view/select-run", runId });
+                }}
+              />
+            )}
+          </ErrorBoundary>
         }
       />
     </DetailLevelContext.Provider>
@@ -205,10 +227,7 @@ function RunsPage({
       (list) =>
         active && dispatch({ kind: "server/runs-loaded", runs: list.runs }),
       (err: unknown) => {
-        const message =
-          err instanceof ApiRequestError
-            ? `${err.error}: ${err.message}`
-            : "Backend nicht erreichbar";
+        const message = errorText(err);
         if (active) dispatch({ kind: "server/runs-failed", message });
       },
     );
@@ -220,7 +239,7 @@ function RunsPage({
   return (
     <>
       {selected && (
-        <>
+        <ErrorBoundary resetKey={selected} label="Die Run-Ansicht">
           <RunHeader runId={selected} fetchFn={fetchFn} replayAt={at} />
           <StatusCards runId={selected} fetchFn={fetchFn} />
           <MetricsDashboard runId={selected} fetchFn={fetchFn} />
@@ -245,10 +264,12 @@ function RunsPage({
             }}
           />
           <LiveVisualization runId={selected} fetchFn={fetchFn} at={at} />
-        </>
+        </ErrorBoundary>
       )}
       {compared.length >= 2 && (
-        <ProofComparison runIds={compared} fetchFn={fetchFn} />
+        <ErrorBoundary resetKey={compared.join()} label="Der Beweisvergleich">
+          <ProofComparison runIds={compared} fetchFn={fetchFn} />
+        </ErrorBoundary>
       )}
       <h2>Runs</h2>
       {runListError !== null ? (

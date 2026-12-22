@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ApiRequestError, forkRun } from "../api";
+import { forkRun } from "../api";
+import { errorText } from "../errorText";
 
 /**
  * "Fork from Here" of UI §9.3 (F-19.08). At a historical point `at` it starts a new run whose
@@ -26,9 +27,7 @@ export function ForkControl({
       const started = await forkRun(runId, at, fetchFn);
       onForked(started.run_id);
     } catch (e) {
-      setError(
-        e instanceof ApiRequestError ? e.message : "Fork fehlgeschlagen",
-      );
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }

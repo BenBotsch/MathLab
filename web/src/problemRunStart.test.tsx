@@ -162,7 +162,7 @@ describe("start a run from a problem (F-15.24)", () => {
     });
     fireEvent.click(within(form).getByRole("button", { name: "Run starten" }));
     expect((await within(form).findByRole("alert")).textContent).toBe(
-      "CONFLICT: user quota exceeded",
+      "Konflikt: user quota exceeded",
     );
     expect(started).not.toHaveBeenCalled();
   });

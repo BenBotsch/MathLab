@@ -32,6 +32,24 @@ interface Source {
   close(): void;
 }
 
+const lost = new Set<symbol>();
+const healthListeners = new Set<() => void>();
+
+/** Whether the event stream of a followed run is interrupted right now (F-15.29). */
+export const streamLost = (): boolean => lost.size > 0;
+
+export function onStreamHealth(listener: () => void): () => void {
+  healthListeners.add(listener);
+  return () => void healthListeners.delete(listener);
+}
+
+function setLost(source: symbol, isLost: boolean): void {
+  if (lost.has(source) === isLost) return;
+  if (isLost) lost.add(source);
+  else lost.delete(source);
+  for (const listener of healthListeners) listener();
+}
+
 // Keyed by the fetch function too: another `fetchFn` talks to another backend.
 const sources = new WeakMap<typeof fetch, Map<string, Source>>();
 
@@ -47,6 +65,7 @@ function openSource(
   let failed = false;
   let reloading = false;
   let watching = false;
+  const health = Symbol(runId);
   let latest = 0;
   // Highest sequence that arrived during a reload and may be missing from its result.
   let missed = 0;
@@ -64,6 +83,8 @@ function openSource(
       reloading = false;
       if (signal.aborted) return;
       failed = true;
+      // Once the stream runs, its own state tells whether the connection is back.
+      if (!watching) setLost(health, true);
       for (const s of subscribers) s.onFailed?.();
       retry = setTimeout(() => void reload(), retryMs);
       return;
@@ -83,6 +104,7 @@ function openSource(
         fetchFn,
         retryMs,
         loaded.lastSequence,
+        (connected) => setLost(health, !connected),
       );
     } else if (missed > loaded.lastSequence) void reload();
   };
@@ -124,6 +146,7 @@ function openSource(
       clearTimeout(retry);
       batch.cancel();
       controller.abort();
+      setLost(health, false);
     },
   };
 }

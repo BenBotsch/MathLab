@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Breadcrumbs } from "./components/Breadcrumbs";
 import { CommandPalette } from "./components/CommandPalette";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GlobalNav } from "./components/GlobalNav";
+import { Notices } from "./components/Notices";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
 import { PAGES } from "./pages";
@@ -34,12 +36,20 @@ export function App({ fetchFn = fetch }: { fetchFn?: typeof fetch }) {
   );
 }
 
-function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
+function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
   const [page, setPage] = useState(() => parseRoute(window.location.hash).page);
   const { state, dispatch } = useClientStore();
   const { selectedRunId: runId, selectedNodeId: nodeId } = state.view;
   useUrlSync({ page, runId, nodeId }, setPage, dispatch);
   const render = PAGES[page];
+  // The load effects depend on `fetchFn`: a new identity repeats their requests without
+  // mounting the views again, so what the user has typed stays (F-15.29).
+  const [reloads, setReloads] = useState(0);
+  const fetchFn = useCallback<typeof fetch>(
+    (input, init) => baseFetch(input, init),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseFetch, reloads],
+  );
   return (
     <div className="shell">
       <header className="shell-header">
@@ -61,18 +71,21 @@ function Shell({ fetchFn }: { fetchFn: typeof fetch }) {
       <div className="shell-body">
         <GlobalNav current={page} onSelect={setPage} />
         <main className="workspace">
-          {render === undefined ? (
-            <>
-              <h2>{findEntry(page)?.label}</h2>
-              <p className="placeholder">
-                Diese Ansicht ist noch nicht umgesetzt.
-              </p>
-            </>
-          ) : (
-            render({ fetchFn, openPage: setPage, state, dispatch })
-          )}
+          <ErrorBoundary resetKey={page} label="Diese Ansicht">
+            {render === undefined ? (
+              <>
+                <h2>{findEntry(page)?.label}</h2>
+                <p className="placeholder">
+                  Diese Ansicht ist noch nicht umgesetzt.
+                </p>
+              </>
+            ) : (
+              render({ fetchFn, openPage: setPage, state, dispatch })
+            )}
+          </ErrorBoundary>
         </main>
       </div>
+      <Notices onReload={() => setReloads((n) => n + 1)} />
     </div>
   );
 }

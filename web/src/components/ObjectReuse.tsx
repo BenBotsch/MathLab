@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getObjectReuse, type ObjectReuseResponse } from "../api";
+import { errorText } from "../errorText";
 
 /**
  * Other problems that reuse a lemma or theorem (UI §6.3; F-21.16). The server counts only steps
@@ -19,11 +20,12 @@ export function ObjectReuse({
     let stale = false;
     getObjectReuse(objectId, fetchFn).then(
       (body) => {
-        if (!stale) setResponse(body);
+        if (stale) return;
+        setError(null);
+        setResponse(body);
       },
       (reason: unknown) => {
-        if (!stale)
-          setError(reason instanceof Error ? reason.message : String(reason));
+        if (!stale) setError(errorText(reason));
       },
     );
     return () => {

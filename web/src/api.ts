@@ -2,6 +2,11 @@
 // from docs/reference/openapi-v1.json (`pnpm api:generate`, F-26.12), so a schema change shows up
 // in the type check; only the aliases below carry the names the client uses.
 
+import { ApiRequestError } from "./apiError";
+import { errorSummary } from "./errorText";
+import { publishNotice } from "./notices";
+
+export { ApiRequestError };
 import type { components } from "./generated/api-schema";
 
 type Schemas = components["schemas"];
@@ -63,21 +68,12 @@ export type SavedProfile = Schemas["SavedProfile"];
 export const API_PREFIX = "/api/v1";
 
 /** Error body of the API (`ApiError`); `error` is the error type, e.g. `UNAVAILABLE`. */
-export class ApiRequestError extends Error {
-  constructor(
-    readonly status: number,
-    readonly error: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 export function getProofGraph(
   runId: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<ProofGraphResponse> {
-  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/proof-graph`);
+  return call(fetchFn, `/runs/${encodeURIComponent(runId)}/proof-graph`);
 }
 
 /** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */
@@ -97,6 +93,21 @@ export type CommandType =
   | "experiment.change_parameters"
   | "escalation.resolve";
 
+const COMMAND_DONE: Readonly<Record<CommandType, string>> = {
+  "run.pause": "Run pausiert.",
+  "run.resume": "Run fortgesetzt.",
+  "run.stop": "Run gestoppt.",
+  "run.budget": "Budget geändert.",
+  "agent.stop": "Agent gestoppt.",
+  "agent.follow_up": "Auftrag an den Agenten angenommen.",
+  "branch.prioritize": "Priorität geändert.",
+  "branch.investigate": "Neuer Versuch angenommen.",
+  "hint.add": "Hinweis gespeichert.",
+  "lemma.recheck": "Erneute Prüfung angenommen.",
+  "experiment.change_parameters": "Parameteränderung angenommen.",
+  "escalation.resolve": "Antwort angenommen.",
+};
+
 /** Target of a command that does not apply to the whole run (F-18.06). */
 export interface CommandTarget {
   agent_id?: string;
@@ -105,66 +116,177 @@ export interface CommandTarget {
   proof_node_id?: string;
 }
 
-async function call<T>(
+/** A request without answer ends after this time; a write may compile Lean and takes longer. */
+export const READ_TIMEOUT_MS = 30_000;
+export const WRITE_TIMEOUT_MS = 120_000;
+
+/** Send one request and read its answer, both within `timeoutMs` (F-15.29). */
+async function request<T>(
   fetchFn: typeof fetch,
-  method: "GET" | "POST" | "PUT",
   path: string,
-  body?: unknown,
+  init: RequestInit,
+  timeoutMs: number,
+  read: (response: Response) => Promise<T>,
 ): Promise<T> {
-  const init: RequestInit =
-    body === undefined
-      ? { method, headers: { Accept: "application/json" } }
-      : {
-          method,
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        };
-  const response = await fetchFn(`${API_PREFIX}${path}`, init);
-  if (!response.ok) {
-    let error = "HTTP_ERROR";
-    let message = `${method} ${path} failed with ${response.status}`;
-    try {
-      const data = (await response.json()) as {
-        error?: string;
-        message?: string;
-      };
-      error = data.error ?? error;
-      message = data.message ?? message;
-    } catch {
-      // The body is not JSON, e.g. a proxy error page; keep the generic message.
-    }
-    throw new ApiRequestError(response.status, error, message);
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Sent along so that a request without answer can still be found in the server log. Outside
+  // a secure context there is no `randomUUID`; then the server picks the ID.
+  const traceId = globalThis.crypto.randomUUID?.() ?? null;
+  const headers = new Headers(init.headers);
+  if (traceId) headers.set("X-Trace-Id", traceId);
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new ApiRequestError(
+          0,
+          "TIMEOUT",
+          init.method === "GET"
+            ? "Der Server hat nicht rechtzeitig geantwortet."
+            : "Keine Antwort. Ob die Aktion ausgeführt wurde, ist offen; prüfe den Stand, bevor du sie wiederholst.",
+          traceId,
+        ),
+      );
+      controller.abort();
+    }, timeoutMs);
+  });
+  const answer = async () => {
+    const response = await fetchFn(`${API_PREFIX}${path}`, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+    if (!response.ok) throw await failureOf(response, init.method, path);
+    return read(response);
+  };
+  try {
+    return await Promise.race([answer(), timeout]);
+  } finally {
+    clearTimeout(timer);
   }
-  return (await response.json()) as T;
+}
+
+async function failureOf(
+  response: Response,
+  method: string | undefined,
+  path: string,
+): Promise<ApiRequestError> {
+  let error = "HTTP_ERROR";
+  let message = `${method} ${path} failed with ${response.status}`;
+  let traceId = response.headers.get("X-Trace-Id");
+  try {
+    const data = (await response.json()) as {
+      error?: string;
+      message?: string;
+      trace_id?: string;
+    };
+    error = data.error ?? error;
+    message = data.message ?? message;
+    traceId = data.trace_id ?? traceId;
+  } catch {
+    // The body is not JSON, e.g. a proxy error page; keep the generic message.
+  }
+  return new ApiRequestError(response.status, error, message, traceId);
+}
+
+/** A read. Its failure is also announced, with the trace ID the views do not show. */
+async function get<T>(
+  fetchFn: typeof fetch,
+  path: string,
+  accept: string,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  try {
+    return await request(
+      fetchFn,
+      path,
+      { method: "GET", headers: { Accept: accept } },
+      READ_TIMEOUT_MS,
+      read,
+    );
+  } catch (err) {
+    // Without a span archive the trace view explains itself (F-23.02).
+    const expected =
+      path.endsWith("/spans") &&
+      err instanceof ApiRequestError &&
+      err.status === 503;
+    if (!expected)
+      publishNotice({
+        kind: "error",
+        text: errorSummary(err),
+        traceId: err instanceof ApiRequestError ? err.traceId : null,
+        retry: err instanceof ApiRequestError && err.error === "TIMEOUT",
+      });
+    throw err;
+  }
+}
+
+function call<T>(fetchFn: typeof fetch, path: string): Promise<T> {
+  return get(
+    fetchFn,
+    path,
+    "application/json",
+    async (response) => (await response.json()) as T,
+  );
+}
+
+/**
+ * A write. Success is announced as `done`. A failure is announced too: the sender shows it next
+ * to its control, which may be gone by the time the answer arrives.
+ */
+async function write<T>(
+  fetchFn: typeof fetch,
+  method: "POST" | "PUT",
+  path: string,
+  body: unknown,
+  done: string,
+): Promise<T> {
+  let result: T;
+  try {
+    result = await request(
+      fetchFn,
+      path,
+      {
+        method,
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      },
+      WRITE_TIMEOUT_MS,
+      async (response) => (await response.json()) as T,
+    );
+  } catch (err) {
+    publishNotice({
+      kind: "error",
+      text: errorSummary(err),
+      traceId: err instanceof ApiRequestError ? err.traceId : null,
+    });
+    throw err;
+  }
+  publishNotice({ kind: "success", text: done });
+  return result;
 }
 
 /**
  * Bytes of a stored artifact as text (`GET /artifacts/{ref}`, F-14.06). The server serves every
  * artifact as `application/octet-stream`; Lean sources and JSON reports are UTF-8.
  */
-export async function getArtifactText(
+export function getArtifactText(
   ref: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<string> {
-  const path = `/artifacts/${encodeURIComponent(ref)}`;
-  const response = await fetchFn(`${API_PREFIX}${path}`, {
-    method: "GET",
-    headers: { Accept: "application/octet-stream" },
-  });
-  if (!response.ok)
-    throw new ApiRequestError(
-      response.status,
-      "HTTP_ERROR",
-      `GET ${path} failed with ${response.status}`,
-    );
-  return response.text();
+  return get(
+    fetchFn,
+    `/artifacts/${encodeURIComponent(ref)}`,
+    "application/octet-stream",
+    (response) => response.text(),
+  );
 }
 
 export function listRuns(fetchFn: typeof fetch = fetch): Promise<RunList> {
-  return call(fetchFn, "GET", "/runs");
+  return call(fetchFn, "/runs");
 }
 
 /** Start a run on a confirmed problem or a golden task (F-14.12, F-14.27). */
@@ -172,7 +294,7 @@ export function startRun(
   body: StartRunRequest,
   fetchFn: typeof fetch = fetch,
 ): Promise<StartedRun> {
-  return call(fetchFn, "POST", "/runs", body);
+  return write(fetchFn, "POST", "/runs", body, "Run gestartet.");
 }
 
 /**
@@ -184,11 +306,12 @@ export function forkRun(
   sequence: number | null,
   fetchFn: typeof fetch = fetch,
 ): Promise<StartedRun> {
-  return call(
+  return write(
     fetchFn,
     "POST",
     `/runs/${encodeURIComponent(runId)}/fork`,
     sequence === null ? {} : { sequence },
+    "Neuer Run gestartet.",
   );
 }
 
@@ -196,7 +319,7 @@ export function getRun(
   runId: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<RunDetail> {
-  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}`);
+  return call(fetchFn, `/runs/${encodeURIComponent(runId)}`);
 }
 
 /** One page of stored events with `sequence > after` (F-14.03). */
@@ -208,7 +331,6 @@ export function listEvents(
 ): Promise<EventEnvelope[]> {
   return call(
     fetchFn,
-    "GET",
     `/runs/${encodeURIComponent(runId)}/events?after=${after}&limit=${limit}`,
   );
 }
@@ -227,16 +349,25 @@ export function sendCommand(
   commandId: string = crypto.randomUUID(),
   target: CommandTarget = {},
 ): Promise<CommandAck> {
-  return call(fetchFn, "POST", `/runs/${encodeURIComponent(runId)}/commands`, {
-    command_id: commandId,
-    type,
-    run_id: runId,
-    requested_by: "user",
-    expected_state_version: expectedVersion,
-    parameters,
-    ...target,
-  });
+  return write(
+    fetchFn,
+    "POST",
+    `/runs/${encodeURIComponent(runId)}/commands`,
+    {
+      command_id: commandId,
+      type,
+      run_id: runId,
+      requested_by: "user",
+      expected_state_version: expectedVersion,
+      parameters,
+      ...target,
+    },
+    COMMAND_DONE[type],
+  );
 }
+
+/** The server sends a keep-alive every 15 seconds. */
+export const STREAM_IDLE_MS = 45_000;
 
 /**
  * Follow `GET /runs/{run_id}/stream` (F-14.03) and call `onEvent` with the sequence of each
@@ -252,22 +383,40 @@ export async function watchRun(
   fetchFn: typeof fetch = fetch,
   retryMs = 1000,
   from = 0,
+  onConnection: (connected: boolean) => void = () => {},
 ): Promise<void> {
   let after = from;
   while (!signal.aborted) {
+    // A connection that stays silent longer than several keep-alives is dead.
+    const connection = new AbortController();
+    const stop = () => connection.abort();
+    signal.addEventListener("abort", stop, { once: true });
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    let reader: ReadableStreamDefaultReader<string> | undefined;
+    const alive = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        stop();
+        void reader?.cancel().catch(() => {});
+      }, STREAM_IDLE_MS);
+    };
     try {
+      alive();
       const response = await fetchFn(
         `${API_PREFIX}/runs/${encodeURIComponent(runId)}/stream?after=${after}`,
-        { headers: { Accept: "text/event-stream" }, signal },
+        {
+          headers: { Accept: "text/event-stream" },
+          signal: connection.signal,
+        },
       );
       if (!response.ok || !response.body) throw new Error("stream unavailable");
-      const reader = response.body
-        .pipeThrough(new TextDecoderStream())
-        .getReader();
+      reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      onConnection(true);
       let buffer = "";
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        alive();
         buffer += value;
         const blocks = buffer.split("\n\n");
         buffer = blocks.pop() ?? "";
@@ -281,8 +430,12 @@ export async function watchRun(
       }
     } catch {
       // Network error or abort; the loop condition decides whether to retry.
+    } finally {
+      clearTimeout(idle);
+      signal.removeEventListener("abort", stop);
     }
     if (signal.aborted) return;
+    onConnection(false);
     await new Promise((resolve) => setTimeout(resolve, retryMs));
   }
 }
@@ -308,7 +461,7 @@ export function getAgentGraph(
   runId: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<AgentGraphResponse> {
-  return call(fetchFn, "GET", `/runs/${encodeURIComponent(runId)}/agent-graph`);
+  return call(fetchFn, `/runs/${encodeURIComponent(runId)}/agent-graph`);
 }
 
 export function getTrace(
@@ -318,7 +471,6 @@ export function getTrace(
 ): Promise<TraceView> {
   return call(
     fetchFn,
-    "GET",
     `/runs/${encodeURIComponent(runId)}/traces/${encodeURIComponent(traceId)}`,
   );
 }
@@ -326,7 +478,7 @@ export function getTrace(
 export function getKnowledgeGraph(
   fetchFn: typeof fetch = fetch,
 ): Promise<KnowledgeGraphResponse> {
-  return call(fetchFn, "GET", "/knowledge-graph");
+  return call(fetchFn, "/knowledge-graph");
 }
 
 export function getPossiblePremises(
@@ -335,7 +487,6 @@ export function getPossiblePremises(
 ): Promise<PossiblePremisesResponse> {
   return call(
     fetchFn,
-    "GET",
     `/knowledge-graph/${encodeURIComponent(objectId)}/premises`,
   );
 }
@@ -346,7 +497,6 @@ export function getObjectReuse(
 ): Promise<ObjectReuseResponse> {
   return call(
     fetchFn,
-    "GET",
     `/knowledge-graph/${encodeURIComponent(objectId)}/reuse`,
   );
 }
@@ -359,20 +509,20 @@ export function getMethodExperience(
     problemClass === null
       ? ""
       : `?problem_class=${encodeURIComponent(problemClass)}`;
-  return call(fetchFn, "GET", `/methods/experience${query}`);
+  return call(fetchFn, `/methods/experience${query}`);
 }
 
 export function getOverview(
   fetchFn: typeof fetch = fetch,
 ): Promise<OverviewResponse> {
-  return call(fetchFn, "GET", "/overview");
+  return call(fetchFn, "/overview");
 }
 
 export function importProblem(
   body: ImportProblemRequest,
   fetchFn: typeof fetch = fetch,
 ): Promise<ImportedProblem> {
-  return call(fetchFn, "POST", "/problems", body);
+  return write(fetchFn, "POST", "/problems", body, "Problem importiert.");
 }
 
 /** Record a person's fidelity check of an imported Lean problem (F-14.27). */
@@ -381,25 +531,26 @@ export function reviewProblem(
   body: FidelityReviewRequest,
   fetchFn: typeof fetch = fetch,
 ): Promise<ReviewedStatement> {
-  return call(
+  return write(
     fetchFn,
     "POST",
     `/problems/${encodeURIComponent(problemId)}/fidelity-reviews`,
     body,
+    "Prüfung gespeichert.",
   );
 }
 
 export function listProfiles(
   fetchFn: typeof fetch = fetch,
 ): Promise<ProfileSummary[]> {
-  return call(fetchFn, "GET", "/profiles");
+  return call(fetchFn, "/profiles");
 }
 
 export function listProfileVersions(
   name: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<ProfileVersion[]> {
-  return call(fetchFn, "GET", `/profiles/${encodeURIComponent(name)}/versions`);
+  return call(fetchFn, `/profiles/${encodeURIComponent(name)}/versions`);
 }
 
 /** Saves a new version; running runs keep the version they started with (F-15.12). */
@@ -408,5 +559,11 @@ export function saveProfile(
   profile: AgentProfile,
   fetchFn: typeof fetch = fetch,
 ): Promise<SavedProfile> {
-  return call(fetchFn, "PUT", `/profiles/${encodeURIComponent(name)}`, profile);
+  return write(
+    fetchFn,
+    "PUT",
+    `/profiles/${encodeURIComponent(name)}`,
+    profile,
+    "Profil gespeichert.",
+  );
 }

@@ -171,7 +171,7 @@ describe("budget change in the run header", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Budget ändern" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
-      `VALIDATION_ERROR: ${message}`,
+      `Eingabe abgelehnt: ${message}`,
     );
     expect(screen.getByText("40 Modellaufrufe, 10 min 0 s")).toBeTruthy();
   });

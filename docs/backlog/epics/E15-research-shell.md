@@ -48,7 +48,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.26 | Adressierbare Ansichten | `done` | P1 | M2 |
 | F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
 | F-15.28 | Verknüpfungen zwischen den Seiten | `ready` | P2 | M2 |
-| F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `ready` | P1 | M2 |
+| F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `done` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
 | F-15.32 | Run-Ansicht in Reitern | `ready` | P2 | M2 |
@@ -409,18 +409,18 @@ Einträge in Problems, Experiments und Research Overview führen nicht zum zugeh
 
 ### F-15.29 Rückmeldungen bei Aktionen und Fehlern
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.10
 - Quelle: UI-Review vom 2026-12-22; UI §15.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/feedback.test.tsx` (Erfolg und Fehler von Schreibaktionen, Trace-ID, Timeout und erneutes Laden, Stream-Hinweis und Watchdog, Fehlergrenzen); in `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (724 Tests), `vite build`, `pnpm run check-pins`, `pnpm run api:check` am 2026-12-22 ohne Befund; Review durch einen Agenten, Befunde behoben. Die Platzierung der Fehlergrenzen in der Shell ist nicht durch einen Test abgedeckt; keine Prüfung im Browser
 
 Erfolg, Verbindungsverlust und Darstellungsfehler bleiben unsichtbar oder zeigen rohe Fehlertexte.
 
-- [ ] Jede schreibende Aktion meldet Erfolg oder Fehler sichtbar.
-- [ ] Ein unterbrochener Eventstrom wird angezeigt, bis er wieder steht.
-- [ ] Eine Anfrage ohne Antwort endet nach einem Timeout mit der Möglichkeit, sie zu wiederholen.
-- [ ] Ein Darstellungsfehler in einem Bereich zeigt eine Meldung, die übrige Oberfläche bleibt bedienbar.
-- [ ] Fehlertexte sind verständlich und nennen die Trace-ID.
+- [x] Jede schreibende Aktion meldet Erfolg oder Fehler sichtbar.
+- [x] Ein unterbrochener Eventstrom wird angezeigt, bis er wieder steht.
+- [x] Eine Anfrage ohne Antwort endet nach einem Timeout mit der Möglichkeit, sie zu wiederholen.
+- [x] Ein Darstellungsfehler in einem Bereich zeigt eine Meldung, die übrige Oberfläche bleibt bedienbar.
+- [x] Fehlertexte sind verständlich und nennen die Trace-ID.
 
 ### F-15.30 Einheitliche Statusanzeige
 

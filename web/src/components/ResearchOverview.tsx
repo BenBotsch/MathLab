@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ApiRequestError, getOverview, type OverviewResponse } from "../api";
+import { getOverview, type OverviewResponse } from "../api";
 import { COLUMNS, filterRows, groupByProject } from "../overview";
+import { errorText } from "../errorText";
 
 type State =
   | { kind: "loading" }
@@ -28,10 +29,7 @@ export function ResearchOverview({
     getOverview(fetchFn).then(
       (overview) => active && setState({ kind: "loaded", overview }),
       (err: unknown) => {
-        const message =
-          err instanceof ApiRequestError
-            ? `${err.error}: ${err.message}`
-            : "Backend nicht erreichbar";
+        const message = errorText(err);
         if (active) setState({ kind: "failed", message });
       },
     );

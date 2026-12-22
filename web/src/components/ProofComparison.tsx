@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { ApiRequestError } from "../api";
 import {
   comparisonProblem,
   proofRoute,
@@ -9,6 +8,7 @@ import {
 import { loadProjection } from "../state";
 import type { NodeStatus } from "../theme/tokens";
 import { NodeStatusBadge } from "./NodeStatusBadge";
+import { errorText } from "../errorText";
 
 /** Checker outcome shown with the node status badge: label and icon, never colour alone. */
 const BADGE: Record<CheckStatus, NodeStatus> = {
@@ -117,10 +117,7 @@ export function ProofComparison({
           routes: projections.map((p, i) => proofRoute(ids[i] ?? "", p.events)),
         }),
       (err: unknown) => {
-        const message =
-          err instanceof ApiRequestError
-            ? `${err.error}: ${err.message}`
-            : "Backend nicht erreichbar";
+        const message = errorText(err);
         if (active) setState({ kind: "failed", message });
       },
     );

@@ -182,7 +182,7 @@ describe("RunHeader", () => {
     render(<RunHeader runId="r1" fetchFn={fetchFn} />);
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "CONFLICT: stale version",
+      "Konflikt: stale version",
     );
     expect(screen.getByText("Running")).toBeTruthy();
   });

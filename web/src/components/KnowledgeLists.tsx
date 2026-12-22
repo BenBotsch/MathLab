@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  ApiRequestError,
-  getKnowledgeGraph,
-  type KnowledgeGraphResponse,
-} from "../api";
+import { getKnowledgeGraph, type KnowledgeGraphResponse } from "../api";
 import { listObjects, searchObjects, type ListKind } from "../knowledgeLists";
 import { MethodStatistics } from "./MethodStatistics";
+import { errorText } from "../errorText";
 
 type Load =
   | { kind: "loading" }
@@ -38,10 +35,7 @@ export function KnowledgeLists({
     getKnowledgeGraph(fetchFn).then(
       (graph) => active && setLoad({ kind: "loaded", graph }),
       (err: unknown) => {
-        const message =
-          err instanceof ApiRequestError
-            ? `${err.error}: ${err.message}`
-            : "Backend nicht erreichbar";
+        const message = errorText(err);
         if (active) setLoad({ kind: "failed", message });
       },
     );

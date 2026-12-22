@@ -2,7 +2,6 @@ import "@xyflow/react/dist/style.css";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ApiRequestError,
   getKnowledgeGraph,
   type KnowledgeGraphResponse,
   type KnowledgeObject,
@@ -15,6 +14,7 @@ import {
 } from "../knowledgeExplore";
 import { toKnowledgeFlow } from "../knowledgeGraph";
 import { KnowledgeExplorer, KnowledgeFilterBar } from "./KnowledgeExplorer";
+import { errorText } from "../errorText";
 
 type Load =
   | { kind: "loading" }
@@ -46,10 +46,7 @@ export function KnowledgeGraph({
     getKnowledgeGraph(fetchFn).then(
       (graph) => active && setLoad({ kind: "loaded", graph }),
       (err: unknown) => {
-        const message =
-          err instanceof ApiRequestError
-            ? `${err.error}: ${err.message}`
-            : "Backend nicht erreichbar";
+        const message = errorText(err);
         if (active) setLoad({ kind: "failed", message });
       },
     );

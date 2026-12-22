@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPossiblePremises, type PossiblePremisesResponse } from "../api";
+import { errorText } from "../errorText";
 
 const REASONS: Record<
   Exclude<PossiblePremisesResponse["availability"], "AVAILABLE">,
@@ -34,11 +35,12 @@ export function PossiblePremises({
     let stale = false;
     getPossiblePremises(objectId, fetchFn).then(
       (body) => {
-        if (!stale) setResponse(body);
+        if (stale) return;
+        setError(null);
+        setResponse(body);
       },
       (reason: unknown) => {
-        if (!stale)
-          setError(reason instanceof Error ? reason.message : String(reason));
+        if (!stale) setError(errorText(reason));
       },
     );
     return () => {

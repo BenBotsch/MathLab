@@ -252,7 +252,7 @@ describe("knowledge graph page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Knowledge Graph" }));
     await waitFor(() =>
       expect(screen.getAllByRole("alert").map((a) => a.textContent)).toContain(
-        "UNAVAILABLE: down",
+        "Dienst nicht verfügbar: down",
       ),
     );
   });

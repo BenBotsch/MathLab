@@ -4,6 +4,7 @@ import {
   type MethodExperienceResponse,
   type MethodStats,
 } from "../api";
+import { errorText } from "../errorText";
 import { percent } from "./MetricsDashboard";
 import { formatDuration } from "./RunHeader";
 
@@ -98,8 +99,7 @@ export function MethodStatistics({ fetchFn }: { fetchFn: typeof fetch }) {
         if (!stale) setResponse(body);
       },
       (reason: unknown) => {
-        if (!stale)
-          setError(reason instanceof Error ? reason.message : String(reason));
+        if (!stale) setError(errorText(reason));
       },
     );
     return () => {

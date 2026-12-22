@@ -137,6 +137,7 @@ export function SystemConfiguration({
   const load = useCallback(() => {
     listProfiles(fetchFn).then(
       (list) => {
+        setError(null);
         setProfiles(list);
         setSelected((s) => s ?? list[0]?.name ?? null);
       },
@@ -150,7 +151,8 @@ export function SystemConfiguration({
       setError(errorText(err)),
     );
   }, [selected, fetchFn, profiles]);
-  if (error) return <p role="alert">{error}</p>;
+  // A failed repeat keeps the loaded view and what is typed into it.
+  if (error && profiles === null) return <p role="alert">{error}</p>;
   if (profiles === null) return <p>Lade Konfiguration …</p>;
   const latest = profiles.find((p) => p.name === selected)?.latest;
   return (

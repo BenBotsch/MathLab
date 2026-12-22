@@ -422,6 +422,7 @@ export function SimulationWorkspace({
     listRuns(fetchFn).then(
       (r) => {
         if (!active) return;
+        setRunsFailed(false);
         setRuns(r.runs.map(({ run_id }) => run_id));
         setStatuses(
           Object.fromEntries(r.runs.map((x) => [x.run_id, x.status])),

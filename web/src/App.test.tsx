@@ -136,7 +136,7 @@ describe("App", () => {
       <App fetchFn={respond({ error: "UNAVAILABLE", message: "down" }, 503)} />,
     );
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "UNAVAILABLE: down",
+      "Dienst nicht verfügbar: down",
     );
   });
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ApiRequestError, getRun, listRuns, type RunDetail } from "../api";
+import { getRun, listRuns, type RunDetail } from "../api";
 import { proofRoute, type ProofRouteView } from "../proofComparison";
 import {
   dimensions,
@@ -10,6 +10,7 @@ import {
 } from "../proofExplorer";
 import { loadProjection } from "../state";
 import { ProofComparisonView } from "./ProofComparison";
+import { errorText } from "../errorText";
 
 const STATE_LABEL: Record<ProofState, string> = {
   FINISHED: "Fertiger Beweis",
@@ -18,9 +19,7 @@ const STATE_LABEL: Record<ProofState, string> = {
 };
 
 function failure(err: unknown): string {
-  return err instanceof ApiRequestError
-    ? `${err.error}: ${err.message}`
-    : "Backend nicht erreichbar";
+  return errorText(err);
 }
 
 /** UI §13.2 dimensions per proof, one column per run; no total score. */
