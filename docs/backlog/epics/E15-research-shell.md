@@ -51,7 +51,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `ready` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
-| F-15.32 | Run-Ansicht in Reitern | `todo` | P2 | M2 |
+| F-15.32 | Run-Ansicht in Reitern | `ready` | P2 | M2 |
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `ready` | P2 | M2 |
 
 ## Features
@@ -449,7 +449,7 @@ Buttons, Eingaben und Formulare sehen wie Browser-Standard aus, Trennlinien sind
 
 ### F-15.32 Run-Ansicht in Reitern
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.26
 - Quelle: UI-Review vom 2026-12-22
 - Bearbeiter: offen · Nachweise: offen

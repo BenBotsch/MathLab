@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 47 |
-| `ready` | 48 |
+| `todo` | 46 |
+| `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 344 |
@@ -62,6 +62,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.28](epics/E15-research-shell.md#f-1528-verknüpfungen-zwischen-den-seiten) | Verknüpfungen zwischen den Seiten | P2 | M2 |
 | [F-15.30](epics/E15-research-shell.md#f-1530-einheitliche-statusanzeige) | Einheitliche Statusanzeige | P2 | M2 |
 | [F-15.31](epics/E15-research-shell.md#f-1531-gestaltete-formulare-und-bedienelemente) | Gestaltete Formulare und Bedienelemente | P2 | M2 |
+| [F-15.32](epics/E15-research-shell.md#f-1532-run-ansicht-in-reitern) | Run-Ansicht in Reitern | P2 | M2 |
 | [F-15.33](epics/E15-research-shell.md#f-1533-abgelehnte-eingaben-nennen-das-feld) | Abgelehnte Eingaben nennen das Feld | P2 | M2 |
 | [F-26.24](epics/E26-architektur-wartbarkeit.md#f-2624-browsertests-für-die-oberfläche) | Browsertests für die Oberfläche | P1 | M3 |
 | [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |
