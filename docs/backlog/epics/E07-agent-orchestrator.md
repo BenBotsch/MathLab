@@ -57,6 +57,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `done` | P2 | M2 |
 | F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `done` | P2 | M2 |
 | F-07.25 | Studien beim Run-Start über MCP und CLI | `done` | P2 | M2 |
+| F-07.26 | Jede Agentenausführung endet mit einem Status | `todo` | P2 | M3 |
 
 ## Features
 
@@ -422,3 +423,13 @@ Das Werkzeug `start_run` und der Befehl `runs start` reichen `studies` an `POST 
 
 - [x] Ein über das MCP-Werkzeug `start_run` gestarteter Run führt eine angeforderte Studie aus.
 - [x] `mathlab runs start` nimmt Studien an, und eine ungültige Studie wird mit der Meldung der API abgelehnt.
+
+### F-07.26 Jede Agentenausführung endet mit einem Status
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-07.03
+- Quelle: ARCH §6.4. Angelegt am 2026-12-22 bei F-26.11: Scheitert in `Orchestrator._execute_agent` allein das Melden des Ergebnisses (ein ungültiger Inhalt, ein Rückgabewert, der keine Nachricht ist, oder ein synchroner Speicher, der nur diesen Schreibvorgang ablehnt), bekommt die Ausführung keinen Endstatus, die Ausnahme bleibt im Task liegen und der Run endet `COMPLETED`. Wird eine Ausführung vor ihrem ersten Schritt abgebrochen, läuft ihr Code nie, sie bekommt keinen Endstatus und der Run hängt bis zum Laufzeitbudget. Das Zweite ist bisher nur durch einen Aufruf innerhalb des Prozesses ausgelöst worden.
+- Bearbeiter: offen · Nachweise: offen
+
+- [ ] Scheitert allein das Melden des Ergebnisses und der Speicher nimmt weitere Ereignisse an, endet die Ausführung `FAILED`, der Fehler steht im Log, und `fail_run_on_agent_failure` gilt wie bei einem Absturz.
+- [ ] Eine vor ihrem ersten Schritt abgebrochene Ausführung endet `CANCELLED`, und der Run endet, ohne auf das Laufzeitbudget zu warten.

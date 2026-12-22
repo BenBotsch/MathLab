@@ -32,7 +32,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `done` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `done` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `done` | P2 | M3 |
-| F-26.11 | Structured Concurrency im Orchestrator prüfen | `ready` | P2 | M3 |
+| F-26.11 | Structured Concurrency im Orchestrator prüfen | `done` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `ready` | P2 | M3 |
@@ -189,15 +189,15 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.11 Structured Concurrency im Orchestrator prüfen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.08
 - Quelle: ADR-0004, Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `docs(orchestrator): reject TaskGroup after a spike (F-26.11)` auf `develop`. Ergebnis: verworfen, Nachtrag in [ADR-0004](../../decisions/adr-0004-workflow-ausfuehrung.md). Probeumbau und Gegenproben liefen als Wegwerf-Skripte unter Python 3.12.7 und sind nicht eingecheckt, `src/` ist unverändert. Elf Testdateien: vor und nach dem Probeumbau 164 bestanden, 2 übersprungen (`MATHLAB_TEST_LEAN_IMAGE` fehlt). Das zweite Kriterium entfällt, weil nicht übernommen wird. `ruff format --check`, `ruff check`, `mypy` (415 Dateien), `lint-imports` (14 eingehalten) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` 3118 passed, 214 skipped (PostgreSQL, Lean- und Engine-Images nicht gesetzt), 1 Warnung. Die elf Testdateien sind `test_orchestrator.py`, `test_agent_stop.py`, `test_agent_follow_up.py`, `test_api_control.py`, `test_api_runs.py`, `test_quotas.py`, `test_budget_change.py`, `test_human_escalation.py`, `test_step_state.py`, `test_run_services.py` und `test_run_recovery.py`. Nicht geprüft: Python 3.13 und neuer, Lean- und Engine-Images, PostgreSQL mit dem Probeumbau, GitHub Actions.
 
 Der Orchestrator startet und beendet Agenten-Tasks selbst, `asyncio.TaskGroup` kommt im Quellcode nicht vor. Das Feature ist ein Spike. Er prüft, ob eine Task-Gruppe Abbruch und Fehlerweitergabe vereinfacht, ohne Pause, Fortsetzen, Checkpoints und die Wiederaufnahme nach einem Absturz (ADR-0004) zu verändern. Der Umbau erfolgt nur, wenn die Tests dafür bestehen.
 
-- [ ] Das Ergebnis ist dokumentiert (ADR-Ergänzung oder Spike-Bericht): übernehmen oder verwerfen, mit Begründung.
-- [ ] Bei Übernahme bestehen die Tests zu Pause, Fortsetzen, Stopp eines Agenten und Absturzwiederaufnahme unverändert.
+- [x] Das Ergebnis ist dokumentiert (ADR-Ergänzung oder Spike-Bericht): übernehmen oder verwerfen, mit Begründung.
+- [x] Bei Übernahme bestehen die Tests zu Pause, Fortsetzen, Stopp eines Agenten und Absturzwiederaufnahme unverändert.
 
 ### F-26.12 API-Client und Typen aus OpenAPI erzeugen
 

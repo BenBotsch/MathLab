@@ -28,3 +28,26 @@ Angenommen am 2026-11-23: Option B wie empfohlen.
 ## Folgen
 
 F-07.03 und F-08.05 werden `ready`, sobald ihre übrigen Abhängigkeiten `done` sind. CPU-lastige Arbeit wie Lean oder SymPy darf die Event-Loop nicht blockieren und läuft deshalb in Subprozessen. Es bleibt das Risiko, dass ein Prozessabsturz den laufenden Schritt verliert. Checkpoints in Schrittgranularität begrenzen diesen Verlust.
+
+## Nachtrag 2026-12-22: `asyncio.TaskGroup` im Orchestrator (F-26.11)
+
+Entscheidung: verworfen. Der Orchestrator startet und beendet seine Tasks weiter selbst (`asyncio.create_task`).
+
+Geprüft wurde ein Probeumbau: `Orchestrator._execute` in einer `TaskGroup`, Agenten- und Rekonstruktions-Tasks über `TaskGroup.create_task`, Python 3.12.7. Der Umbau ist nicht eingecheckt. Elf Testdateien zu Orchestrator, Steuerung, Quoten, Stopp und Wiederaufnahme ergaben vor und nach dem Umbau dasselbe (164 bestanden, 2 ohne Lean-Image übersprungen). Die Tests unterscheiden die Varianten also nicht, die Unterschiede zeigen Gegenproben:
+
+| Gegenprobe | Heute | Mit `TaskGroup` |
+| --- | --- | --- |
+| Ein synchroner Speicher lehnt nur `agent.result.reported` eines von zwei Agenten ab | Run `COMPLETED`, der andere Agent endet `FINISHED`, der betroffene hat keinen Endstatus | `execute` wirft `ExceptionGroup`, der unbeteiligte Agent wird abgebrochen, kein `run.completed` vom Orchestrator |
+| Serverstopp, Agent räumt länger als `control_timeout` auf | Aufräumen läuft weiter, solange die Event-Loop läuft | Ein zweiter Abbruch unterbricht das Aufräumen |
+| Serverstopp, Agent schluckt jeden Abbruch | `execute` endet nach `control_timeout` | `execute` endet nicht (nach 2 s abgebrochen) |
+| Stopp eines Agenten vor seinem ersten Schritt | Der Run hängt bis zum Laufzeitbudget, die Ausführung bekommt keinen Endstatus | unverändert |
+
+Gründe:
+
+- Nichts wird einfacher. Pause, Stopp eines Agenten und das Ende eines Runs brechen einzelne Tasks ab oder warten mit Frist auf sie. Dafür bleiben eigene Handles, `asyncio.wait` mit Frist und `cancel` nötig, die `TaskGroup` hat unter Python 3.12 keinen Aufruf dafür.
+- Die Fehlerweitergabe passt nicht. Eine `TaskGroup` bricht beim ersten Fehler eines Kindes alle anderen ab. Agentenabstürze sollen den Run aber nur mit `fail_run_on_agent_failure` beenden und werden deshalb in `_execute_agent` selbst behandelt.
+- Die Frist beim Serverstopp ginge verloren, weil eine `TaskGroup` ohne Zeitgrenze auf ihre Kinder wartet.
+
+Runs über die API schreiben über `DeferredSink`. Dort lehnt der Bus nach einem gescheiterten Schreibvorgang jedes spätere Ereignis des Runs ab, `execute` scheitert und `_record_crash` beendet den Run `FAILED`. Das ist am Code gelesen, nicht ausgeführt.
+
+Die erste und die letzte Zeile der Tabelle sind Lücken des heutigen Codes und als F-07.26 erfasst. Neu bewerten, wenn die Agenten nicht mehr im Prozess des Orchestrators laufen oder ein Fehler eines Agenten immer den Run beenden soll.
