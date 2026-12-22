@@ -84,6 +84,7 @@ describe("breadcrumbs and command palette (F-15.21)", () => {
       await screen.findByRole("option", { name: /Sum is even/ }),
     );
     await waitFor(() => expect(crumbs.textContent).toContain("Knoten n2"));
+    expect(window.location.hash).toContain("tab=graph");
   });
 
   it("opens with Ctrl+K, navigates with Enter and closes with Escape", async () => {

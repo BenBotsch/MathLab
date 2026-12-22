@@ -4,18 +4,18 @@ import type { ClientAction } from "./state";
 
 /**
  * Keep the URL and the view in step (F-15.26). Another page or run adds a history entry. Another
- * node only rewrites the current one, so "back" leaves a view instead of replaying clicks.
+ * node or tab only rewrites the current one, so "back" leaves a view instead of replaying clicks.
  */
 export function useUrlSync(
   route: Route,
   setPage: (page: string) => void,
   dispatch: Dispatch<ClientAction>,
 ): void {
-  const { page, runId, nodeId } = route;
+  const { page, runId, nodeId, tab } = route;
   const written = useRef<Route | null>(null);
 
   useEffect(() => {
-    const next = { page, runId, nodeId };
+    const next = { page, runId, nodeId, tab };
     const hash = formatRoute(next);
     const last = written.current;
     written.current = next;
@@ -23,7 +23,7 @@ export function useUrlSync(
     if (last !== null && (last.page !== page || last.runId !== runId))
       window.history.pushState(null, "", hash);
     else window.history.replaceState(null, "", hash);
-  }, [page, runId, nodeId]);
+  }, [page, runId, nodeId, tab]);
 
   useEffect(() => {
     const follow = () => {
@@ -42,6 +42,7 @@ export function useUrlSync(
       setPage(target.page);
       dispatch({ kind: "view/select-run", runId: target.runId });
       dispatch({ kind: "view/select-node", nodeId: target.nodeId });
+      dispatch({ kind: "view/run-tab", tab: target.tab });
     };
     window.addEventListener("popstate", follow);
     window.addEventListener("hashchange", follow);

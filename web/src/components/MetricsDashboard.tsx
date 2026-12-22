@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { EventEnvelope, RunDetail } from "../api";
 import {
   costPerProof,
@@ -193,33 +192,11 @@ export function MetricsDashboardView({
 }
 
 /**
- * The dashboard of a run behind a toggle, so the event stream is opened only when someone looks
- * at it. Metrics come from the client store (kept current by the status cards), events from the
- * run stream.
+ * The dashboard of a run, a tab of the run view (F-15.32): it is mounted and opens the event
+ * stream only once someone looks at it. Metrics come from the client store (kept current by the
+ * status cards), events from the run stream.
  */
 export function MetricsDashboard({
-  runId,
-  fetchFn = fetch,
-}: {
-  runId: string;
-  fetchFn?: typeof fetch;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {open ? "Metriken ausblenden" : "Metriken anzeigen"}
-      </button>
-      {open && <LoadedDashboard runId={runId} fetchFn={fetchFn} />}
-    </>
-  );
-}
-
-function LoadedDashboard({
   runId,
   fetchFn = fetch,
 }: {

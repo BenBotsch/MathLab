@@ -183,11 +183,14 @@ describe("knowledge graph page", () => {
   it("finds a verified lemma from the proof graph and back", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     fireEvent.click(
       (await screen.findByText("Nebensatz")).closest(".react-flow__node")!,
     );
 
     // Proof graph → knowledge graph: the selected node is the lemma with the same ID.
+    // Leaving from another tab proves that the way back opens the graph.
+    fireEvent.click(screen.getByRole("tab", { name: "Überblick" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Im Wissensgraph zeigen" }),
     );
@@ -242,6 +245,7 @@ describe("knowledge graph page", () => {
     };
     render(<App fetchFn={backendWith(onlyP)} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     fireEvent.click(
       (await screen.findByText("Nebensatz")).closest(".react-flow__node")!,
     );

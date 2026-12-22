@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-439 Features in 27 Epics. Erledigt sind 346 von 439.
+440 Features in 27 Epics. Erledigt sind 347 von 440.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 46 |
-| `ready` | 47 |
+| `todo` | 47 |
+| `ready` | 46 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 346 |
+| `done` | 347 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 7 | `in-progress` | 27/30 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 11 | `in-progress` | 24/33 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 12 | `in-progress` | 25/34 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
@@ -60,7 +60,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-15.28](epics/E15-research-shell.md#f-1528-verknüpfungen-zwischen-den-seiten) | Verknüpfungen zwischen den Seiten | P2 | M2 |
 | [F-15.30](epics/E15-research-shell.md#f-1530-einheitliche-statusanzeige) | Einheitliche Statusanzeige | P2 | M2 |
 | [F-15.31](epics/E15-research-shell.md#f-1531-gestaltete-formulare-und-bedienelemente) | Gestaltete Formulare und Bedienelemente | P2 | M2 |
-| [F-15.32](epics/E15-research-shell.md#f-1532-run-ansicht-in-reitern) | Run-Ansicht in Reitern | P2 | M2 |
 | [F-15.33](epics/E15-research-shell.md#f-1533-abgelehnte-eingaben-nennen-das-feld) | Abgelehnte Eingaben nennen das Feld | P2 | M2 |
 | [F-26.24](epics/E26-architektur-wartbarkeit.md#f-2624-browsertests-für-die-oberfläche) | Browsertests für die Oberfläche | P1 | M3 |
 | [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |

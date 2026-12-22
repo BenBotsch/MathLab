@@ -175,6 +175,7 @@ describe("App", () => {
   it("keeps the selected run and node when the view changes", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     const node = (await screen.findByText("Nebensatz")).closest(
       ".react-flow__node",
     )!;
@@ -231,6 +232,7 @@ describe("App", () => {
       />,
     );
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     const row = await screen.findByRole("button", {
       name: "proof.step.rejected: Knoten X auswählen",
     });
@@ -251,6 +253,7 @@ describe("App", () => {
   it("keeps selection and filters when the detail level changes (F-15.08)", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     const node = (await screen.findByText("Nebensatz")).closest(
       ".react-flow__node",
     )!;
@@ -297,6 +300,7 @@ describe("App", () => {
   it("offers search and filters for graph and timeline once a run is open (UI §14.4)", async () => {
     render(<App fetchFn={backend} />);
     fireEvent.click(await screen.findByRole("button", { name: "a1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Beweisgraph" }));
     const timelineFilter = await screen.findByRole("form", {
       name: "Timeline filtern",
     });

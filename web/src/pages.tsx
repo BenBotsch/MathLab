@@ -56,6 +56,7 @@ export const PAGES: Readonly<
         // The lemma's source is its run and its ID is the proof node's ID (F-10.03).
         dispatch({ kind: "view/select-run", runId: lemma.source_id });
         dispatch({ kind: "view/select-node", nodeId: lemma.object_id });
+        dispatch({ kind: "view/run-tab", tab: "graph" });
         openPage(DEFAULT_PAGE);
       }}
     />

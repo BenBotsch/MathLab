@@ -9,6 +9,8 @@ import { ProofComparison } from "./ProofComparison";
 import { ProofGraph } from "./ProofGraph";
 import { RunHeader } from "./RunHeader";
 import { RunTable } from "./RunTable";
+import { Tabs } from "./Tabs";
+import { RUN_TABS } from "../runTabs";
 import { EscalationTasks } from "./EscalationTasks";
 import { StatusCards } from "./StatusCards";
 import { Timeline } from "./Timeline";
@@ -242,29 +244,51 @@ function RunsPage({
       {selected && (
         <ErrorBoundary resetKey={selected} label="Die Run-Ansicht">
           <RunHeader runId={selected} fetchFn={fetchFn} replayAt={at} />
-          <StatusCards runId={selected} fetchFn={fetchFn} />
-          <MetricsDashboard runId={selected} fetchFn={fetchFn} />
           <EscalationTasks
             runId={selected}
             fetchFn={fetchFn}
-            onSelectNode={(nodeId) =>
-              dispatch({ kind: "view/select-node", nodeId })
-            }
-          />
-          <ProofGraph
-            runId={selected}
-            fetchFn={fetchFn}
-            at={at}
-            selectedNodeId={view.selectedNodeId}
-            onSelectNode={(nodeId) =>
-              dispatch({ kind: "view/select-node", nodeId })
-            }
-            onOpenDetail={(nodeId, section) => {
+            onSelectNode={(nodeId) => {
               dispatch({ kind: "view/select-node", nodeId });
-              scrollToInspector(DETAIL_SECTION[section].inspector);
+              // "Show" means in the graph.
+              dispatch({ kind: "view/run-tab", tab: "graph" });
             }}
           />
-          <LiveVisualization runId={selected} fetchFn={fetchFn} at={at} />
+          <Tabs
+            key={selected}
+            label="Run-Ansicht"
+            idPrefix="run"
+            tabs={RUN_TABS}
+            selected={view.runTab}
+            onSelect={(tab) => dispatch({ kind: "view/run-tab", tab })}
+            panels={{
+              overview: (
+                <>
+                  <StatusCards runId={selected} fetchFn={fetchFn} />
+                  <LiveVisualization
+                    runId={selected}
+                    fetchFn={fetchFn}
+                    at={at}
+                  />
+                </>
+              ),
+              graph: (
+                <ProofGraph
+                  runId={selected}
+                  fetchFn={fetchFn}
+                  at={at}
+                  selectedNodeId={view.selectedNodeId}
+                  onSelectNode={(nodeId) =>
+                    dispatch({ kind: "view/select-node", nodeId })
+                  }
+                  onOpenDetail={(nodeId, section) => {
+                    dispatch({ kind: "view/select-node", nodeId });
+                    scrollToInspector(DETAIL_SECTION[section].inspector);
+                  }}
+                />
+              ),
+              metrics: <MetricsDashboard runId={selected} fetchFn={fetchFn} />,
+            }}
+          />
         </ErrorBoundary>
       )}
       {compared.length >= 2 && (

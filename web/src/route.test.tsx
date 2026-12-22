@@ -74,14 +74,24 @@ beforeAll(() => {
 
 describe("route", () => {
   it("round-trips page, run and node, including reserved characters", () => {
-    const route = { page: "simulation", runId: "r 1&x", nodeId: "n#2?" };
+    const route = {
+      page: "simulation",
+      runId: "r 1&x",
+      nodeId: "n#2?",
+      tab: "overview" as const,
+    };
     expect(parseRoute(formatRoute(route))).toEqual(route);
   });
 
   it("leaves out what is not selected", () => {
-    expect(formatRoute({ page: "overview", runId: null, nodeId: null })).toBe(
-      "#/overview",
-    );
+    expect(
+      formatRoute({
+        page: "overview",
+        runId: null,
+        nodeId: null,
+        tab: "overview",
+      }),
+    ).toBe("#/overview");
   });
 
   it("opens the start page for an empty or unknown address", () => {
@@ -90,6 +100,7 @@ describe("route", () => {
         page: "active-runs",
         runId: null,
         nodeId: null,
+        tab: "overview",
       });
   });
 
