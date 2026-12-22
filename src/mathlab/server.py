@@ -10,6 +10,8 @@ Configuration:
 * ``MATHLAB_DATA_DIR``: data directory, artifacts live in ``<data dir>/artifacts`` (ADR-0006).
 * ``MATHLAB_ALLOWED_HOSTS``: host names or addresses, comma separated, that the API answers
   besides the loopback ones (F-24.13). A specific ``--host`` address is added by itself.
+* The web client: if ``web/dist`` holds a build (``pnpm build`` in ``web/``), the server serves it
+  at ``/`` on the origin of the API (F-14.30). Without one it logs a hint and serves the API only.
 * ``MATHLAB_LEAN_IMAGE``: image of the Lean checker, default ``mathlab-lean:latest``.
 * ``MATHLAB_SYMPY_IMAGE`` with ``MATHLAB_SMT_IMAGE``, and ``MATHLAB_NUMERIC_IMAGE``: engine images
   of the Symbolic and the Experimental Agent (F-07.20). Without them runs start without the agent.
@@ -71,6 +73,7 @@ from mathlab.api.run_recovery import (
     postprocess_missed_runs,
 )
 from mathlab.api.runs import RunLauncher
+from mathlab.api.ui import mount_ui
 from mathlab.bus import BusRunEvents, ResearchEventBus
 from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
@@ -137,6 +140,7 @@ from mathlab.storage.snapshots import PostgresSnapshotStore
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
+WEB_DIST = REPO_ROOT / "web" / "dist"
 REVALIDATION_TIMEOUT_SECONDS = 300.0
 """Time limit of each recheck at start, as for a proposal."""
 
@@ -155,6 +159,7 @@ def build_app(
     checker: Callable[[TargetLookup], LeanChecker] | None = None,
     model: Callable[[GoldenTask | None], ModelAdapter] | None = None,
     lake_manifest: Path = LAKE_MANIFEST,
+    web_dist: Path = WEB_DIST,
 ) -> FastAPI:
     """Wire the API to PostgreSQL and the file system artifact store.
 
@@ -166,6 +171,7 @@ def build_app(
         checker: Replaces the Lean checker; tests use it to run without the Lean image.
         model: Replaces the Claude CLI adapter; tests use it to replay fixed replies.
         lake_manifest: Source of the dependencies the cache is keyed under.
+        web_dist: Build of the web client, served if present (F-14.30).
     """
     migrate(config.database_url)
     events = PostgresEventStore(config.database_url)
@@ -268,7 +274,7 @@ def build_app(
     if config.spans_path is not None:
         archive = SpanArchive(config.spans_path)
         add_span_exporter(archive)
-    return create_app(
+    app = create_app(
         read,
         bus,
         commands,
@@ -276,6 +282,8 @@ def build_app(
         span_archive=archive,
         allowed_hosts=(*api_app.DEFAULT_ALLOWED_HOSTS, *config.allowed_hosts),
     )
+    mount_ui(app, web_dist)
+    return app
 
 
 def premise_source(config: ServerConfig) -> PremiseSource | None:

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-445 Features in 27 Epics. Erledigt sind 363 von 445.
+447 Features in 27 Epics. Erledigt sind 364 von 447.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 45 |
-| `ready` | 37 |
+| `todo` | 47 |
+| `ready` | 36 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 363 |
+| `done` | 364 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 7 | `in-progress` | 27/30 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 13 | `in-progress` | 31/35 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |
 | [F-26.19](epics/E26-architektur-wartbarkeit.md#f-2619-gemeinsamer-hook-zum-laden-von-daten) | Gemeinsamer Hook zum Laden von Daten | P2 | M3 |
 | [F-26.20](epics/E26-architektur-wartbarkeit.md#f-2620-gemeinsame-ui-bausteine) | Gemeinsame UI-Bausteine | P2 | M3 |
 | [F-26.21](epics/E26-architektur-wartbarkeit.md#f-2621-stylesheet-aufteilen) | Stylesheet aufteilen | P2 | M3 |

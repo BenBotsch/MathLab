@@ -49,7 +49,9 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
 | F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
 | F-14.29 | Größenlimit für Request-Bodys | `todo` | P2 | M5 |
-| F-14.30 | Oberfläche vom Server ausliefern | `ready` | P2 | M3 |
+| F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
+| F-14.31 | Oberfläche im Backend-Image ausliefern | `todo` | P2 | M5 |
+| F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `todo` | P2 | M5 |
 
 ## Features
 
@@ -441,12 +443,34 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 ### F-14.30 Oberfläche vom Server ausliefern
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-14.14
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/api/ui.py` (`mount_ui`), eingebunden in `server.build_app`. Die Oberfläche adressiert ihre Ansichten über den URL-Hash, deshalb braucht es keinen Fallback auf `index.html`. Pfade unter `/api` erreichen die Dateien nie, 404, 405 und die Schrägstrich-Umleitung der API bleiben gleich. MIME-Typen für `.js`, `.css` und Schriften sind fest gesetzt, weil Windows sie aus der Registry liest. Am 2026-12-22 liefen `tests/test_server_ui.py` (14 Tests) und `tests/test_server.py` mit PostgreSQL, darunter `test_the_built_app_serves_the_web_client`. Dazu lief `pnpm build`, danach `mathlab-server` mit diesem Build und PostgreSQL: Chromium zeigte die Startseite unter `/` ohne Konsolenfehler und ohne Antwort ab Status 400. Ein Review fand unter Windows Status 500 bei Pfaden mit unzulässigen Zeichen und einen Testfall ohne Wirkung, beides ist behoben. Danach liefen `ruff format --check`, `ruff check`, `mypy` (417 Dateien), `lint-imports` (14 eingehalten) und `openapi --check` ohne Befund, die volle Suite mit PostgreSQL: 3243 bestanden, 109 übersprungen, 1 Warnung. Nicht geprüft: Lean- und Engine-Images, GitHub Actions.
 
 `mathlab-server` liefert die gebaute Oberfläche nicht aus; dokumentiert ist nur der Vite-Entwicklungsserver.
 
-- [ ] Mit gebautem `web/dist` liefert `mathlab-server` die Oberfläche auf demselben Ursprung wie die API.
-- [ ] Ohne Build startet der Server mit einem Hinweis im Log.
+- [x] Mit gebautem `web/dist` liefert `mathlab-server` die Oberfläche auf demselben Ursprung wie die API.
+- [x] Ohne Build startet der Server mit einem Hinweis im Log.
+
+### F-14.31 Oberfläche im Backend-Image ausliefern
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.30
+- Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
+- Bearbeiter: offen · Nachweise: offen
+
+`docker/backend.Dockerfile` baut die Oberfläche nicht und kopiert keinen Build. Der Compose-Dienst `backend` bedient deshalb nur die API.
+
+- [ ] Der Dienst `backend` aus `compose.yaml` liefert die Oberfläche unter `/` aus.
+
+### F-14.32 Route der Health-Spans ohne doppeltes Präfix
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.01
+- Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
+- Bearbeiter: offen · Nachweise: offen
+
+Die Middleware in `src/mathlab/api/app.py` setzt das Präfix `/api/v1` vor den Pfad jeder Route. `/health` ist ohne Router registriert und enthält es schon, das Span-Attribut `http.route` lautet deshalb `/api/v1/api/v1/health`.
+
+- [ ] Der Span einer Anfrage an `/api/v1/health` nennt `http.route` als `/api/v1/health`.

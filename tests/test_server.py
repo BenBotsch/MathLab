@@ -220,6 +220,21 @@ def test_the_built_app_answers_the_configured_hosts(tmp_path: Path) -> None:
     assert (allowed.status_code, foreign.status_code) == (404, 403)
 
 
+@needs_db
+def test_the_built_app_serves_the_web_client(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<title>MathLab</title>", encoding="utf-8")
+    app = build_app(
+        config(tmp_path), checker=lambda targets: SorryRejecting(), model=replay, web_dist=dist
+    )
+    with TestClient(app) as client:
+        page = client.get("/")
+        health = client.get(f"{API_PREFIX}/health")
+    assert (page.status_code, page.text) == (200, "<title>MathLab</title>")
+    assert health.status_code == 200
+
+
 def wait_for_event(
     read: Callable[[UUID], list[EventEnvelope]],
     run_id: str,

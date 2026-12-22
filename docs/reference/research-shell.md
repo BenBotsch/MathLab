@@ -21,7 +21,7 @@ pnpm check-pins     # alle Versionen exakt gepinnt
 
 Die Typen der API stehen nicht von Hand in `web/src/api.ts`, sondern kommen aus `web/src/generated/api-schema.ts`, das `openapi-typescript` aus `docs/reference/openapi-v1.json` erzeugt. Nach einer Schemaänderung (`uv run python -m mathlab.api.openapi`) erzeugt `pnpm api:generate` die Datei neu; die CI führt `pnpm api:check` aus und schlägt bei einer Abweichung fehl. Die Datei wird nicht von Hand bearbeitet. `web/src/api.ts` benennt die Schemas und enthält die Aufruffunktionen.
 
-Der Entwicklungsserver leitet `/api` an das Backend weiter (`uv run mathlab-server`), Browser und API teilen damit einen Ursprung. Die Testumgebung setzt das Fenster auf 1280 Pixel Breite (`src/testSetup.ts`).
+Der Entwicklungsserver leitet `/api` an das Backend weiter (`uv run mathlab-server`), Browser und API teilen damit einen Ursprung. Ohne Entwicklungsserver liefert `mathlab-server` den Build aus `web/dist` selbst aus (F-14.30). Die Testumgebung setzt das Fenster auf 1280 Pixel Breite (`src/testSetup.ts`).
 
 ## Aufbau
 
