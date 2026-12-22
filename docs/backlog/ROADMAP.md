@@ -132,7 +132,7 @@ Der Wissensgraph aus UI Stufe 2 entsteht in M2 nur als Vorstufe. Sein vollständ
 | [E20](epics/E20-human-in-the-loop.md) | keine | F-20.03, F-20.04, F-20.05, F-20.06, F-20.07, F-20.08, F-20.11, F-20.13, F-20.14, F-20.15, F-20.16, F-20.17, F-20.18 | keine |
 | [E21](epics/E21-labs-ui.md) | F-21.05 | F-21.01, F-21.03, F-21.04, F-21.07, F-21.09, F-21.12 | keine |
 | [E23](epics/E23-observability.md) | keine | F-23.02, F-23.04, F-23.06 | F-23.03 |
-| [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.08, F-24.10, F-24.11, F-24.13, F-24.14 | F-24.12 |
+| [E24](epics/E24-sicherheit-sandbox.md) | keine | F-24.08, F-24.10, F-24.11, F-24.13, F-24.14 | F-24.12, F-24.15 |
 | [E26](epics/E26-architektur-wartbarkeit.md) | keine | F-26.01, F-26.02, F-26.03, F-26.05, F-26.12, F-26.13 | F-26.04 |
 
 ## M3

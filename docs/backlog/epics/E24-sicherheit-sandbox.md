@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -34,6 +34,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
 | F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
 | F-24.14 | Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen | `done` | P1 | M2 |
+| F-24.15 | `katex` auf eine behobene Version aktualisieren | `todo` | P2 | M2 |
 
 ## Features
 
@@ -232,3 +233,16 @@ Die API beantwortet Anfragen mit fremdem `Host`-Header und setzt keine Schutzhea
 - [x] `pnpm audit --audit-level=high` in `web/` endet ohne Befund.
 - [x] Die Web-Tests laufen mit dem neuen Stand.
 - [x] Das Lizenzinventar nennt geänderte Versionen.
+
+### F-24.15 `katex` auf eine behobene Version aktualisieren
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-24.14
+- Quelle: `pnpm audit` am 2026-12-22 (GHSA-238p-pmpm-9mq7)
+- Bearbeiter: offen · Nachweise: offen
+
+Das Laufzeitpaket `katex` 0.16.47 hat eine Schwachstelle der Stufe `low` (vorhandene Prototype Pollution kann die `trust`-Einschränkungen umgehen). Behoben ab 0.18.2.
+
+- [ ] `pnpm audit --prod` in `web/` meldet die Schwachstelle nicht mehr.
+- [ ] Formeln werden weiterhin dargestellt, die Web-Tests laufen.
+- [ ] Das Lizenzinventar nennt die neue Version.
