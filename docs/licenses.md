@@ -107,7 +107,7 @@ Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das
 | `eslint-plugin-jsx-a11y` | 6.10.2 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint-plugin-jsx-a11y) |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/eslint-plugin-react-hooks) |
 | `globals` | 17.15.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/globals) |
-| `jsdom` | 26.1.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/jsdom) |
+| `jsdom` | 31.1.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/jsdom) |
 | `openapi-typescript` | 7.13.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/openapi-typescript) |
 | `prettier` | 3.5.3 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/prettier) |
 | `typescript` | 5.8.3 | Apache-2.0 | Entwicklung | [npm](https://www.npmjs.com/package/typescript) |
@@ -117,12 +117,12 @@ Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das
 
 Transitive Laufzeitpakete im Bundle: `@xyflow/system`, `classcat`, `commander`, `scheduler`, `use-sync-external-store`, `zustand` und die `@types/d3-*`-Typen unter MIT, `d3-color`, `d3-dispatch`, `d3-drag`, `d3-interpolate`, `d3-selection`, `d3-timer`, `d3-transition` und `d3-zoom` unter ISC sowie `d3-ease` unter BSD-3-Clause.
 
-Transitive Entwicklungspakete sind nicht im Bundle. `pnpm licenses list` zählte am Stichtag 399 Pakete: 340 MIT, 21 ISC, 18 Apache-2.0, 8 BSD-2-Clause, 4 BSD-3-Clause, 2 BlueOak-1.0.0, 1 MIT-0, 1 MPL-2.0, 1 CC0-1.0, 1 CC-BY-4.0 (`caniuse-lite`, Browserdaten für den Build), 1 Python-2.0 (`argparse`) und 1 MIT OR CC0-1.0 (`type-fest`). Die vollständige Liste liefert derselbe Befehl in `web/`.
+Transitive Entwicklungspakete sind nicht im Bundle. `pnpm licenses list` zählte am 2026-12-22 (F-24.14) 396 Pakete: 334 MIT, 21 ISC, 21 Apache-2.0, 8 BSD-2-Clause, 4 BSD-3-Clause, 3 BlueOak-1.0.0, 1 MPL-2.0, 1 CC0-1.0, 1 CC-BY-4.0 (`caniuse-lite`, Browserdaten für den Build), 1 Python-2.0 (`argparse`) und 1 MIT OR CC0-1.0 (`type-fest`). Die vollständige Liste liefert derselbe Befehl in `web/`.
 
 Vermerke zu den Werkzeugen von ESLint (F-26.13), alle nur zur Entwicklung und nicht im Bundle:
 
 - `axe-core` (Regelwerk von `eslint-plugin-jsx-a11y`) steht unter MPL-2.0, einem Copyleft auf Dateiebene. Offenzulegen wären nur Änderungen an dessen Dateien.
-- `language-subtag-registry` steht unter CC0-1.0 (Verzicht auf Rechte), `minimatch` und `@isaacs/nonrecursive-glob-match` unter der permissiven BlueOak-1.0.0.
+- `language-subtag-registry` steht unter CC0-1.0 (Verzicht auf Rechte), `lru-cache`, `minimatch` und `@isaacs/nonrecursive-glob-match` unter der permissiven BlueOak-1.0.0.
 
 Vermerk zum Typgenerator `openapi-typescript` (F-26.12), nur zur Entwicklung und nicht im Bundle: Er erzeugt aus `docs/reference/openapi-v1.json` die Datei `web/src/generated/api-schema.ts`. Seine 21 neuen transitiven Pakete sind permissiv (MIT, ISC, Apache-2.0); `argparse` steht unter der Python-2.0-Lizenz (PSF), `type-fest` wahlweise unter MIT oder CC0-1.0. Die erzeugte Datei enthält nur Typdeklarationen.
 

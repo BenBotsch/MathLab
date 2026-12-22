@@ -4,7 +4,7 @@ Die Research Shell ist die Weboberfläche von MathLab unter `web/` (React, Vite,
 
 ## Start und Prüfungen
 
-Voraussetzungen sind Node.js ab 22 und pnpm in der Version aus `web/package.json`. Im Verzeichnis `web/`:
+Voraussetzungen sind Node.js ab 22.22.2 (22er-Reihe), ab 24.15 (24er-Reihe) oder ab 26 und pnpm in der Version aus `web/package.json`. Im Verzeichnis `web/`:
 
 ```text
 pnpm install

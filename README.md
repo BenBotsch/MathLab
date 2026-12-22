@@ -46,7 +46,7 @@ flowchart LR
 | --- | --- | --- |
 | Git | aktuell | Klonen |
 | [uv](https://docs.astral.sh/uv/) | 0.11.28 wie in der CI | Python und Abhängigkeiten. uv installiert die Python-Version aus `.python-version` (3.12) selbst. |
-| Node.js | 22 oder neuer | Oberfläche |
+| Node.js | ab 22.22.2 (22er-Reihe), ab 24.15 (24er-Reihe) oder ab 26 | Oberfläche |
 | pnpm | 12.16.1, festgelegt in `web/package.json` | Oberfläche. Mit `corepack enable` stellt Node die richtige Version bereit. |
 | Docker | optional | PostgreSQL, Lean, SymPy und Sandbox für die Integrationstests |
 

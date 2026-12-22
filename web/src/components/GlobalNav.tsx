@@ -27,7 +27,10 @@ export function GlobalNav({
                 >
                   {entry.label}
                   {!entry.implemented && (
-                    <span className="nav-pending"> (geplant)</span>
+                    <>
+                      {/* Outside the span, so the accessible name keeps the space. */}{" "}
+                      <span className="nav-pending">(geplant)</span>
+                    </>
                   )}
                 </button>
               </li>
