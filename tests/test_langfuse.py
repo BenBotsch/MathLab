@@ -11,7 +11,6 @@ from uuid import uuid4
 import pytest
 
 from mathlab.core.contracts import RequestContext
-from mathlab.core.privacy import PrivacyClassification
 from mathlab.model_adapter import FakeModelAdapter, InferenceConfig, ModelRequest
 from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
 from mathlab.server import ServerConfig
@@ -101,10 +100,10 @@ def test_unclassified_prompts_are_withheld_and_only_metadata_is_exported() -> No
     assert "Prove" not in json.dumps(batch)
 
 
-def test_unknown_classification_counts_as_confidential() -> None:
-    config = LangfuseConfig.from_env({**CONNECTION, "MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION": "x"})
-    assert config is not None
-    assert config.prompt_classification is PrivacyClassification.CONFIDENTIAL
+def test_unknown_classification_is_rejected() -> None:
+    env = {**CONNECTION, "MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION": "x"}
+    with pytest.raises(ValueError, match="MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION"):
+        LangfuseConfig.from_env(env)
 
 
 def test_exportable_prompts_are_sent_with_secrets_masked() -> None:

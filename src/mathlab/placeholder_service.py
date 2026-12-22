@@ -7,7 +7,6 @@ single database reachability check and is used as the container health check.
 """
 
 import argparse
-import os
 import socket
 import sys
 import time
@@ -15,6 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from mathlab.core.environment import collect_environment, fingerprint
+from mathlab.core.settings import database_address, process_environment
 
 Connector = Callable[[str, int, float], None]
 
@@ -57,8 +57,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mathlab.placeholder_service")
     parser.add_argument("--check", action="store_true", help="single health check")
     args = parser.parse_args(argv)
-    host = os.environ.get("MATHLAB_DB_HOST", "localhost")
-    port = int(os.environ.get("MATHLAB_DB_PORT", "5432"))
+    try:
+        host, port = database_address(process_environment())
+    except ValueError as error:
+        parser.error(str(error))
 
     if args.check:
         return 0 if database_reachable(host, port) else 1

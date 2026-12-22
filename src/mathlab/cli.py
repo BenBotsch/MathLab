@@ -21,7 +21,6 @@ request may still take effect.
 import argparse
 import base64
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
@@ -30,8 +29,10 @@ from pathlib import Path
 from typing import Any, TextIO
 from uuid import uuid4
 
-API_URL_ENV = "MATHLAB_API_URL"
-DEFAULT_URL = "http://127.0.0.1:8000"
+from mathlab.core import settings
+
+API_URL_ENV = settings.API_URL_ENV
+DEFAULT_URL = settings.DEFAULT_API_URL
 PREFIX = "/api/v1"
 REQUESTED_BY = "cli"
 TIMEOUT_SECONDS = 30.0
@@ -447,8 +448,12 @@ def main(
     out: TextIO | None = None,
 ) -> int:
     args = build_parser().parse_args(argv)
-    env = os.environ if env is None else env
-    client = Client(args.url or env.get(API_URL_ENV) or DEFAULT_URL)
+    env = settings.process_environment() if env is None else env
+    try:
+        client = Client(args.url or settings.api_url(env))
+    except ValueError as error:
+        sys.stderr.write(f"error: {error}\n")
+        return 1
     try:
         return run(args, client, out or sys.stdout)
     except ApiError as exc:

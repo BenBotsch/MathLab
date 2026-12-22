@@ -45,6 +45,7 @@ from mathlab.core.contracts import (
     RequestContext,
     call_engine,
 )
+from mathlab.core.settings import DEFAULT_OLLAMA_URL
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.model_adapter import (
@@ -58,7 +59,6 @@ from mathlab.problems.golden import GoldenTask, load_golden
 from mathlab.storage.artifacts import ArtifactStore
 
 OLLAMA_PROVIDER = "ollama"
-DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 ADAPTER_VERSION = "ollama-generate-1"
 HARDWARE_PROMPT = (
     "Prove this Lean 4 theorem. Answer with the proof only.\n\n"
@@ -591,6 +591,7 @@ if __name__ == "__main__":  # pragma: no cover
 
 
 __all__ = [
+    "DEFAULT_OLLAMA_URL",
     "HardwareResult",
     "LocalBenchmark",
     "ModelInfo",

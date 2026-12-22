@@ -31,7 +31,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.07 | RunLauncher in Application-Services zerlegen | `done` | P1 | M3 |
 | F-26.08 | Steuerfläche des Orchestrators abtrennen | `done` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `done` | P2 | M3 |
-| F-26.10 | Composition Root und typisierte Einstellungen | `ready` | P2 | M3 |
+| F-26.10 | Composition Root und typisierte Einstellungen | `done` | P2 | M3 |
 | F-26.11 | Structured Concurrency im Orchestrator prüfen | `ready` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
@@ -176,16 +176,16 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.10 Composition Root und typisierte Einstellungen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.07
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise (2026-12-22): Alle Variablen liest und prüft `src/mathlab/core/settings.py`, auch die von CLI, MCP, Backup, Replay-Datensätzen, Sandbox-Runner und Platzhalterdienst. Die Rechenagenten stehen in der Registry `src/mathlab/computing_agents.py`, `ComputationPlanner` arbeitet sie ab. Ein Agent mit einer neuen Engine-Art braucht zusätzlich die Engine in `Engines`, eine neue Studienart das Anfragemodell in `api/studies.py`. `pydantic` genügt, es kam keine Abhängigkeit hinzu. Strenger als vorher brechen jetzt ab: eine unbekannte `MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION` (bisher stillschweigend `CONFIDENTIAL`, `test_langfuse.py` entsprechend geändert), URLs ohne `http(s)`, eine ungültige Datenbank-Verbindungszeichenfolge, Image-Namen mit Leerzeichen und ein `MATHLAB_DATA_DIR`, das eine Datei ist. Belege: Kriterium 1 `test_an_agent_is_added_by_registering_it_alone`, Kriterium 2 `tests/test_settings.py`, Kriterium 3 `test_defaults_without_variables` und die Server-Tests. Geprüft: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (14 Verträge), `openapi --check`, `schema_compat` gegen `0bdad39` 0 inkompatible Änderungen, `pytest` mit PostgreSQL (3223 bestanden, 109 übersprungen, 1 Warnung aus F-26.25). Die Review fand ein ungenutztes Einstellungsfeld, eine nur auf leer geprüfte Datenbank-URL, Tracebacks in CLI und MCP und einen zu schwachen Wächtertest; alles behoben. Nicht geprüft: Tests mit Lean- und Engine-Images, GitHub Actions, Compose-Start.
 
 `server.build_app` (42 Importe) und `ComputationPlanner.plan` verdrahten Agenten, Engines und Stores von Hand, und die Einstellungen kommen aus verstreuten `*_from_env`-Funktionen. Das Feature führt eine Agenten-Registry mit Factories und ein typisiertes Einstellungsobjekt ein. Eine neue Abhängigkeit wie `pydantic-settings` wird nur aufgenommen, wenn `pydantic` allein nicht genügt, und dann ins Lizenzinventar eingetragen.
 
-- [ ] Ein neuer Agent wird an genau einer Stelle registriert, ohne die Run-Services oder `build_app` zu ändern.
-- [ ] Alle Umgebungsvariablen werden an einer Stelle gelesen und validiert. Eine ungültige Angabe bricht mit einer klaren Fehlermeldung beim Start ab.
-- [ ] Das Verhalten ohne gesetzte Variablen ist unverändert, die bestehenden Server-Tests bestehen.
+- [x] Ein neuer Agent wird an genau einer Stelle registriert, ohne die Run-Services oder `build_app` zu ändern.
+- [x] Alle Umgebungsvariablen werden an einer Stelle gelesen und validiert. Eine ungültige Angabe bricht mit einer klaren Fehlermeldung beim Start ab.
+- [x] Das Verhalten ohne gesetzte Variablen ist unverändert, die bestehenden Server-Tests bestehen.
 
 ### F-26.11 Structured Concurrency im Orchestrator prüfen
 

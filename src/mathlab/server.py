@@ -52,7 +52,6 @@ import argparse
 import asyncio
 import ipaddress
 import logging
-import os
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -60,13 +59,11 @@ from uuid import UUID, uuid4
 
 import uvicorn
 from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.access import Principal
 from mathlab.api import app as api_app
 from mathlab.api import create_app
 from mathlab.api.control import CommandService
-from mathlab.api.hosts import allowed_hosts_from_env, normalize_host
 from mathlab.api.read import ReadBackend
 from mathlab.api.run_recovery import (
     close_orphaned_runs,
@@ -79,17 +76,23 @@ from mathlab.core.contracts import EngineUnavailableError, RequestContext
 from mathlab.core.entities import VerificationResult
 from mathlab.core.environment import mathlib_version
 from mathlab.core.epistemic import is_complete
+from mathlab.core.hosts import normalize_host
 from mathlab.core.profile import AgentProfile, ProfileRef
 from mathlab.core.provenance import VersionContext
 from mathlab.core.secrets import secret_values
+from mathlab.core.settings import (
+    CLI_VERSION_ENV,
+    MODEL_ENV,
+    ServerConfig,
+    process_environment,
+)
 from mathlab.core.target import ConfirmedStatement
 from mathlab.core.tracing import (
     JsonLogFormatter,
     TraceIdFilter,
     add_span_exporter,
-    exporter_from_env,
+    span_exporter,
 )
-from mathlab.engines.lean_check import IMAGE as DEFAULT_LEAN_IMAGE
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
 from mathlab.engines.revalidation import RevalidationReport, revalidate
 from mathlab.engines.smt_engine import SmtEngine
@@ -108,9 +111,8 @@ from mathlab.knowledge.premise_index import (
     export_premises,
     pinned_version,
 )
-from mathlab.local_models import DEFAULT_OLLAMA_URL
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
-from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient, LangfuseConfig
+from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient
 from mathlab.ops.span_archive import SpanArchive
 from mathlab.ops.user_quota import UserQuota
 from mathlab.post_run import post_process_on_end
@@ -124,10 +126,9 @@ from mathlab.storage.artifacts import (
     ArtifactError,
     ArtifactStore,
     FileSystemArtifactStore,
-    data_dir,
 )
 from mathlab.storage.embeddings import PostgresEmbeddingStore
-from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
+from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
@@ -135,18 +136,6 @@ from mathlab.storage.snapshots import PostgresSnapshotStore
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
-LEAN_IMAGE_ENV = "MATHLAB_LEAN_IMAGE"
-SYMPY_IMAGE_ENV = "MATHLAB_SYMPY_IMAGE"
-SMT_IMAGE_ENV = "MATHLAB_SMT_IMAGE"
-NUMERIC_IMAGE_ENV = "MATHLAB_NUMERIC_IMAGE"
-CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
-MODEL_ENV = "MATHLAB_MODEL"
-PREMISES_ENV = "MATHLAB_PREMISES"
-EMBEDDING_MODEL_ENV = "MATHLAB_EMBEDDING_MODEL"
-OLLAMA_URL_ENV = "MATHLAB_OLLAMA_URL"
-USER_MAX_COST_ENV = "MATHLAB_USER_MAX_COST"
-USER_MAX_TOKENS_ENV = "MATHLAB_USER_MAX_TOKENS"
-USER_MAX_RUNTIME_ENV = "MATHLAB_USER_MAX_RUNTIME_SECONDS"
 LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
 REVALIDATION_TIMEOUT_SECONDS = 300.0
 """Time limit of each recheck at start, as for a proposal."""
@@ -154,111 +143,10 @@ REVALIDATION_TIMEOUT_SECONDS = 300.0
 log = logging.getLogger(__name__)
 
 
-class ServerConfig(BaseModel):
-    """Everything the server reads from its environment."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    database_url: str = Field(min_length=1)
-    artifacts_dir: Path
-    cache_dir: Path
-    lean_image: str = Field(min_length=1)
-    symbolic_images: tuple[str, str] | None = None
-    """SymPy and SMT image of the Symbolic Agent; ``None`` runs without it."""
-    numeric_image: str | None = None
-    """Image of the Experimental Agent; ``None`` runs without it."""
-    cli_version: str | None
-    model: str | None
-    spans_path: Path | None = None
-    """JSON-lines archive of finished spans (F-23.04); ``None`` keeps no archive."""
-    langfuse: LangfuseConfig | None = None
-    """Optional Langfuse export of model calls (F-23.03); ``None`` runs without Langfuse."""
-    masked_secrets: frozenset[str] = Field(default=frozenset(), repr=False)
-    """Secret values of the environment, masked in every exported text."""
-    premise_dir: Path | None = None
-    """Directory of the Mathlib premise index (F-10.24); ``None`` runs without premises."""
-    embedding_model: str | None = None
-    """Ollama model of the semantic retrieval stage (F-10.19); ``None`` runs without it."""
-    ollama_url: str = DEFAULT_OLLAMA_URL
-    allowed_hosts: tuple[str, ...] = ()
-    user_quota: UserQuota | None = None
-    """What each person may reserve over all their runs (F-24.11); ``None`` is unlimited."""
-
-    @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> "ServerConfig":
-        """Raises:
-        ValueError: If ``MATHLAB_DATABASE_URL`` is missing or empty, only one of the two
-            images of the Symbolic Agent is set, or a user quota is not a positive number.
-        """
-        url = env.get(DATABASE_URL_ENV, "")
-        if not url:
-            raise ValueError(f"{DATABASE_URL_ENV} is not set")
-        sympy, smt = env.get(SYMPY_IMAGE_ENV, ""), env.get(SMT_IMAGE_ENV, "")
-        if bool(sympy) != bool(smt):
-            raise ValueError(f"{SYMPY_IMAGE_ENV} and {SMT_IMAGE_ENV} must be set together")
-        return cls(
-            database_url=url,
-            artifacts_dir=data_dir(env) / "artifacts",
-            cache_dir=data_dir(env) / "verification-cache",
-            lean_image=env.get(LEAN_IMAGE_ENV) or DEFAULT_LEAN_IMAGE,
-            symbolic_images=(sympy, smt) if sympy else None,
-            numeric_image=env.get(NUMERIC_IMAGE_ENV) or None,
-            cli_version=env.get(CLI_VERSION_ENV) or None,
-            model=env.get(MODEL_ENV) or None,
-            spans_path=data_dir(env) / "spans" / "spans.jsonl",
-            langfuse=LangfuseConfig.from_env(env),
-            masked_secrets=secret_values(env),
-            user_quota=user_quota_from_env(env),
-            premise_dir=premise_dir_from_env(env),
-            embedding_model=env.get(EMBEDDING_MODEL_ENV) or None,
-            ollama_url=env.get(OLLAMA_URL_ENV) or DEFAULT_OLLAMA_URL,
-            allowed_hosts=allowed_hosts_from_env(env),
-        )
-
-
-def premise_dir_from_env(env: Mapping[str, str]) -> Path | None:
-    """``<data dir>/premises`` if ``MATHLAB_PREMISES`` is ``on``, else ``None`` (F-10.24).
-
-    Raises:
-        ValueError: If the value is neither ``on``, ``off`` nor empty.
-    """
-    value = env.get(PREMISES_ENV, "").strip().lower()
-    if value not in ("", "on", "off"):
-        raise ValueError(f"{PREMISES_ENV} must be on or off, got {value!r}")
-    return data_dir(env) / "premises" if value == "on" else None
-
-
-def user_quota_from_env(env: Mapping[str, str]) -> UserQuota | None:
-    """The quota every person gets from ``MATHLAB_USER_MAX_*``; ``None`` if none is set (F-24.11).
-
-    Raises:
-        ValueError: If a value is not a positive number; a typo must not switch the quota off.
-    """
-    cost = _positive(env, USER_MAX_COST_ENV, float)
-    tokens = _positive(env, USER_MAX_TOKENS_ENV, int)
-    runtime = _positive(env, USER_MAX_RUNTIME_ENV, int)
-    if cost is None and tokens is None and runtime is None:
-        return None
-    return UserQuota(max_cost=cost, max_tokens=tokens, max_runtime_seconds=runtime)
-
-
 def quota_policy(config: ServerConfig) -> Callable[[Principal], UserQuota | None] | None:
     """The user quota the launcher checks every run start against; ``None`` checks none."""
     quota = config.user_quota
     return None if quota is None else lambda _: quota
-
-
-def _positive[T: (int, float)](env: Mapping[str, str], name: str, kind: type[T]) -> T | None:
-    text = env.get(name, "").strip()
-    if not text:
-        return None
-    try:
-        value = kind(text)
-    except ValueError:
-        raise ValueError(f"{name} must be a number, got {text!r}") from None
-    if not value > 0 or value == float("inf"):
-        raise ValueError(f"{name} must be a positive finite number, got {text!r}")
-    return value
 
 
 def build_app(
@@ -573,12 +461,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> None:
     args = parse_args(argv)
-    source = os.environ if env is None else env
+    source = process_environment() if env is None else env
     configure_logging(source)
-    exporter = exporter_from_env(source)
+    config = ServerConfig.from_env(source)
+    exporter = span_exporter(config.otel_exporter)
     if exporter is not None:
         add_span_exporter(exporter)
-    config = ServerConfig.from_env(source)
     config = config.model_copy(
         update={"allowed_hosts": (*config.allowed_hosts, *bound_host(args.host))}
     )
@@ -586,6 +474,14 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         log.warning("binding to %s; the API has no authentication yet", args.host)
     uvicorn.run(build_app(config), host=args.host, port=args.port)
 
+
+__all__ = [
+    "DEFAULT_HOST",
+    "ServerConfig",
+    "build_app",
+    "main",
+    "parse_args",
+]
 
 if __name__ == "__main__":  # pragma: no cover
     main()

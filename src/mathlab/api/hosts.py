@@ -5,11 +5,14 @@ domain resolve to 127.0.0.1 (DNS rebinding); the browser then sends that domain 
 Only listed names are answered, whatever the port.
 """
 
-import ipaddress
 import re
 from collections.abc import Mapping
 
-ALLOWED_HOSTS_ENV = "MATHLAB_ALLOWED_HOSTS"
+from mathlab.core import settings
+from mathlab.core.hosts import normalize_host
+
+ALLOWED_HOSTS_ENV = settings.ALLOWED_HOSTS_ENV
+allowed_hosts_from_env = settings.allowed_hosts
 LOOPBACK_HOSTS: tuple[str, ...] = ("localhost", "127.0.0.1", "::1")
 
 # Only the framing rule: a ``default-src`` would break the API's own docs page.
@@ -20,22 +23,6 @@ SECURITY_HEADERS: Mapping[str, str] = {
 }
 
 _HOST_HEADER = re.compile(r"(?:\[(?P<v6>[^\]]*)\]|(?P<name>[^:\[\]]*))(?::[0-9]*)?")
-_HOST_NAME = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*")
-
-
-def normalize_host(host: str) -> str:
-    """A host name or address in the form the list is compared in.
-
-    Raises:
-        ValueError: If ``host`` is not one plain name or address, e.g. has a port or scheme.
-    """
-    value = host.strip().lower().removeprefix("[").removesuffix("]")
-    if ":" in value:
-        return ipaddress.IPv6Address(value).compressed
-    value = value.removesuffix(".")
-    if _HOST_NAME.fullmatch(value) is None:
-        raise ValueError(f"not a host name or address: {host!r}")
-    return value
 
 
 def host_allowed(header: str | None, allowed: frozenset[str]) -> bool:
@@ -50,14 +37,11 @@ def host_allowed(header: str | None, allowed: frozenset[str]) -> bool:
     return host in allowed
 
 
-def allowed_hosts_from_env(env: Mapping[str, str]) -> tuple[str, ...]:
-    """Hosts answered besides loopback, comma separated in ``MATHLAB_ALLOWED_HOSTS``.
-
-    Raises:
-        ValueError: If an entry is not a plain host; a typo must not pass unnoticed.
-    """
-    entries = [e for e in env.get(ALLOWED_HOSTS_ENV, "").split(",") if e.strip()]
-    try:
-        return tuple(normalize_host(e) for e in entries)
-    except ValueError as error:
-        raise ValueError(f"{ALLOWED_HOSTS_ENV}: {error}") from None
+__all__ = [
+    "ALLOWED_HOSTS_ENV",
+    "LOOPBACK_HOSTS",
+    "SECURITY_HEADERS",
+    "allowed_hosts_from_env",
+    "host_allowed",
+    "normalize_host",
+]

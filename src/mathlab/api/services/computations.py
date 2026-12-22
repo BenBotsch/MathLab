@@ -4,12 +4,18 @@ import logging
 from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime
 
-from mathlab.agents.conjecture_generator import ConjectureAgent
-from mathlab.agents.counterexample_generator import CounterexampleAgent
-from mathlab.agents.experimental_agent import ExperimentalAgent
-from mathlab.agents.symbolic_agent import SymbolicAgent
+from mathlab import computing_agents
 from mathlab.api.errors import ApiError, ErrorType
-from mathlab.api.studies import AnyStudy, CalculationStudy, task_input
+from mathlab.api.studies import AnyStudy, task_input
+from mathlab.computing_agents import (
+    CONJECTURE_AGENT,
+    COUNTEREXAMPLE_AGENT,
+    EXPERIMENTAL_AGENT,
+    SYMBOLIC_AGENT,
+    AgentContext,
+    ComputingAgent,
+    Engines,
+)
 from mathlab.core.contracts import (
     SimulationEngine,
     SymbolicEngine,
@@ -23,10 +29,6 @@ from mathlab.problems.golden import GoldenTask
 from mathlab.problems.target_conjecture import conjecture_from_target
 from mathlab.storage.artifacts import ArtifactStore
 
-SYMBOLIC_AGENT = "symbolic-agent"
-EXPERIMENTAL_AGENT = "experimental-agent"
-CONJECTURE_AGENT = "conjecture-generator"
-COUNTEREXAMPLE_AGENT = "counterexample-generator"
 COMPUTATION_TIMEOUT_SECONDS = 120.0
 """Longest time of a computing agent; at most half the run's time, so it never uses it up."""
 
@@ -35,7 +37,7 @@ log = logging.getLogger("mathlab.api.runs")
 
 
 class ComputationPlanner:
-    """Builds the computing agents and their tasks for one run."""
+    """Builds the registered computing agents and their tasks for one run."""
 
     def __init__(
         self,
@@ -50,8 +52,8 @@ class ComputationPlanner:
         self._model_name = model_name
         self._artifacts = artifacts
         self._clock = clock
-        self._symbolic = symbolic
-        self._numeric = numeric
+        self._engines = Engines(symbolic, numeric)
+        self._registry: tuple[ComputingAgent, ...] = computing_agents.COMPUTING_AGENTS
 
     def plan(
         self,
@@ -69,7 +71,7 @@ class ComputationPlanner:
         same opt-in: with neither engine configured a run keeps its events as before (F-07.22).
         With ``ask_model`` it also asks the model for conjectures, through an adapter of its own
         so it does not draw on the replies of the search (F-07.23). That is one model call, which
-        ``RunStarter.start`` adds to the run's limit (``MODEL_CALLS_OF_GENERATOR``). If that call
+        ``RunStarter.start`` adds to the run's limit (``model_calls``). If that call
         fails the generator keeps its rule conjectures and the run goes on (F-07.24). The
         Counterexample Generator needs the SMT and the numeric engine.
 
@@ -83,16 +85,26 @@ class ComputationPlanner:
         self._require_engines(studies)
         agents: dict[str, Agent] = {}
         tasks: list[AgentTask] = []
-        if self._symbolic is None and self._numeric is None:
+        if not self._engines:
             return agents, tasks
         conjecture = conjecture_from_target(target)
         if conjecture is None and not studies:
             log.info("no computing agents for %s: target outside their fragment", title)
             return agents, tasks
         limit = min(COMPUTATION_TIMEOUT_SECONDS, runtime_seconds / 2)
+        context = AgentContext(
+            engines=self._engines,
+            artifacts=self._artifacts,
+            clock=self._clock,
+            timeout_seconds=limit,
+            model=(lambda: self._model(task)) if ask_model else None,
+            model_name=self._model_name,
+        )
 
-        def add(agent_id: str, agent: Agent, name: str, data: JsonObject) -> None:
-            agents[agent_id] = agent
+        def add(registered: ComputingAgent, name: str, data: JsonObject) -> None:
+            agent_id = registered.agent_id
+            if agent_id not in agents:
+                agents[agent_id] = registered.build(context)
             tasks.append(
                 AgentTask(
                     task_id=f"{title}:{name}",
@@ -102,77 +114,24 @@ class ComputationPlanner:
                 )
             )
 
-        symbolic = (
-            None
-            if self._symbolic is None
-            else SymbolicAgent(*self._symbolic, timeout_seconds=limit, clock=self._clock)
-        )
-        experimental = (
-            None
-            if self._numeric is None
-            else ExperimentalAgent(
-                self._numeric, store=self._artifacts, timeout_seconds=limit, clock=self._clock
-            )
-        )
-        if conjecture is not None:
-
-            def goal(kind: str) -> JsonObject:
-                return {
-                    "kind": kind,
-                    "goal": conjecture.text,
-                    "problem_id": str(target.problem_id),
-                    "conjecture": conjecture.model_dump(mode="json"),
-                }
-
-            if symbolic is not None:
-                add(SYMBOLIC_AGENT, symbolic, "solver", goal("solver"))
-            if experimental is not None:
-                add(EXPERIMENTAL_AGENT, experimental, "counterexample", goal("counterexample"))
-            generator = (
-                ConjectureAgent(
-                    self._model(task), model_name=self._model_name, timeout_seconds=limit
-                )
-                if ask_model
-                else ConjectureAgent(timeout_seconds=limit)
-            )
-            add(
-                CONJECTURE_AGENT,
-                generator,
-                "conjectures",
-                {
-                    "kind": "conjectures",
-                    "statement_id": str(target.id),
-                    "lean_statement": target.lean_code,
-                },
-            )
-            if self._symbolic is not None and self._numeric is not None:
-                refuter = CounterexampleAgent(
-                    self._symbolic[1],
-                    self._numeric,
-                    store=self._artifacts,
-                    timeout_seconds=limit,
-                    clock=self._clock,
-                )
-                add(
-                    COUNTEREXAMPLE_AGENT,
-                    refuter,
-                    "refutation",
-                    {
-                        "kind": "refutation",
-                        "problem_id": str(target.problem_id),
-                        "conjecture": conjecture.model_dump(mode="json"),
-                    },
-                )
-        else:
+        if conjecture is None:
             log.info("no generators for %s: target outside their fragment", title)
+        else:
+            for registered in self._registry:
+                if registered.conjecture_task and registered.available(self._engines):
+                    assigned = registered.conjecture_task(target, conjecture)
+                    add(registered, assigned.name, assigned.data)
         for number, study in enumerate(studies, start=1):
-            if isinstance(study, CalculationStudy):
-                assert symbolic is not None  # checked by _require_engines
-                add(SYMBOLIC_AGENT, symbolic, f"study-{number}", task_input(study, target))
-            else:
-                assert experimental is not None  # checked by _require_engines
-                add(EXPERIMENTAL_AGENT, experimental, f"study-{number}", task_input(study, target))
+            add(self._runner(study), f"study-{number}", task_input(study, target))
         return agents, tasks
+
+    def model_calls(self, agents: Iterable[str]) -> int:
+        """Model calls the computing ``agents`` of a run with a model add to its limit."""
+        ids = set(agents)
+        return sum(r.model_calls for r in self._registry if r.agent_id in ids)
+
+    def _runner(self, study: AnyStudy) -> ComputingAgent:
+        return next(r for r in self._registry if study.study in r.studies)
 
     def _require_engines(self, studies: Iterable[AnyStudy]) -> None:
         """Reject a study whose engine is not configured, before anything is written.
@@ -181,10 +140,16 @@ class ComputationPlanner:
             ApiError: ``UNAVAILABLE`` naming the missing engine.
         """
         for study in studies:
-            if isinstance(study, CalculationStudy):
-                if self._symbolic is None:
-                    raise ApiError(
-                        ErrorType.UNAVAILABLE, "a calculation needs the symbolic engine images"
-                    )
-            elif self._numeric is None:
-                raise ApiError(ErrorType.UNAVAILABLE, "a parameter study needs the numeric image")
+            runner = self._runner(study)
+            if not runner.available(self._engines):
+                raise ApiError(ErrorType.UNAVAILABLE, runner.missing_engine)
+
+
+__all__ = [
+    "COMPUTATION_TIMEOUT_SECONDS",
+    "CONJECTURE_AGENT",
+    "COUNTEREXAMPLE_AGENT",
+    "EXPERIMENTAL_AGENT",
+    "SYMBOLIC_AGENT",
+    "ComputationPlanner",
+]

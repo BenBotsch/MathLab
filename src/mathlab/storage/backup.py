@@ -54,9 +54,9 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import IO, Protocol
 
+from mathlab.core.settings import database_url, process_environment
 from mathlab.storage.artifacts import REF_PATTERN, data_dir
 from mathlab.storage.database_archive import BackupError, PostgresArchive
-from mathlab.storage.events import DATABASE_URL_ENV
 
 log = logging.getLogger(__name__)
 
@@ -281,7 +281,7 @@ def _sha256(path: Path) -> str:
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     """Entry point of ``mathlab-backup``; returns the exit code (1 on a backup error)."""
-    env = os.environ if env is None else env
+    env = process_environment() if env is None else env
     parser = argparse.ArgumentParser(prog="mathlab-backup", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("create", help="write a timestamped backup set")
@@ -302,17 +302,17 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
                 print(part)
         else:
             print(restore_backup(args.archive, args.target, database))
-    except BackupError as error:
+    except (BackupError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
 
 
 def _database(env: Mapping[str, str]) -> Database:
-    url = env.get(DATABASE_URL_ENV, "")
-    if not url:
-        raise BackupError(f"{DATABASE_URL_ENV} is not set; --artifacts-only skips the database")
-    return PostgresArchive(url)
+    try:
+        return PostgresArchive(database_url(env))
+    except ValueError as error:
+        raise BackupError(f"{error}; --artifacts-only skips the database") from None
 
 
 if __name__ == "__main__":

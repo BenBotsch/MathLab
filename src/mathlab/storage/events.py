@@ -17,7 +17,6 @@ different content raises ``EventIdConflictError``. A rejected duplicate rolls it
 back, so it consumes no sequence number either.
 """
 
-import os
 from collections.abc import Mapping
 from uuid import UUID
 
@@ -29,11 +28,10 @@ from mathlab.core.event import EVENT_TYPE_PATTERN, EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import JsonObject
+from mathlab.core.settings import DATABASE_URL_ENV, process_environment
 from mathlab.storage.artifacts import DEFAULT_MAX_INLINE_BYTES, enforce_inline_limit
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
-
-DATABASE_URL_ENV = "MATHLAB_DATABASE_URL"
 
 NEXT_SEQUENCE_SQL = """
 INSERT INTO event_sequences (run_id, last_sequence) VALUES (%s, 1)
@@ -85,7 +83,7 @@ def database_url(env: Mapping[str, str] | None = None) -> str:
     Raises:
         KeyError: If the variable is not set.
     """
-    return (os.environ if env is None else env)[DATABASE_URL_ENV]
+    return (process_environment() if env is None else env)[DATABASE_URL_ENV]
 
 
 class PostgresEventStore:

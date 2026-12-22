@@ -25,24 +25,29 @@ import base64
 import json
 import logging
 import urllib.request
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
-
 from mathlab.core.contracts import EngineInfo, RequestContext
-from mathlab.core.privacy import EXPORTABLE, PrivacyClassification
+from mathlab.core.privacy import EXPORTABLE
 from mathlab.core.secrets import mask
+from mathlab.core.settings import (
+    LANGFUSE_CLASSIFICATION_ENV,
+    LANGFUSE_HOST_ENV,
+    LANGFUSE_PUBLIC_KEY_ENV,
+    LANGFUSE_SECRET_KEY_ENV,
+    LangfuseConfig,
+)
 from mathlab.model_adapter import ModelAdapter, ModelCall, ModelRequest
 
 log = logging.getLogger(__name__)
 
-HOST_ENV = "LANGFUSE_HOST"
-PUBLIC_KEY_ENV = "LANGFUSE_PUBLIC_KEY"
-SECRET_KEY_ENV = "LANGFUSE_SECRET_KEY"
-CLASSIFICATION_ENV = "MATHLAB_LANGFUSE_PROMPT_CLASSIFICATION"
+HOST_ENV = LANGFUSE_HOST_ENV
+PUBLIC_KEY_ENV = LANGFUSE_PUBLIC_KEY_ENV
+SECRET_KEY_ENV = LANGFUSE_SECRET_KEY_ENV
+CLASSIFICATION_ENV = LANGFUSE_CLASSIFICATION_ENV
 INGESTION_PATH = "/api/public/ingestion"
 WITHHELD = "[WITHHELD: {classification}]"
 """Stand-in for a text the classification keeps inside the system."""
@@ -56,43 +61,6 @@ def _post(url: str, headers: dict[str, str], body: bytes) -> None:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
         response.read()
-
-
-class LangfuseConfig(BaseModel):
-    """Connection and prompt classification of the Langfuse export."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    host: str = Field(min_length=1)
-    public_key: str = Field(min_length=1)
-    secret_key: str = Field(min_length=1, repr=False)
-    prompt_classification: PrivacyClassification = PrivacyClassification.CONFIDENTIAL
-
-    @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> "LangfuseConfig | None":
-        """The configuration from ``env``, or ``None`` if Langfuse is not configured.
-
-        Raises:
-            ValueError: If only some of the three connection variables are set.
-        """
-        values = [env.get(n, "") for n in (HOST_ENV, PUBLIC_KEY_ENV, SECRET_KEY_ENV)]
-        if not any(values):
-            return None
-        if not all(values):
-            raise ValueError(
-                f"{HOST_ENV}, {PUBLIC_KEY_ENV} and {SECRET_KEY_ENV} must be set together"
-            )
-        host, public, secret = values
-        try:
-            level = PrivacyClassification(env.get(CLASSIFICATION_ENV, ""))
-        except ValueError:
-            level = PrivacyClassification.CONFIDENTIAL
-        return cls(
-            host=host.rstrip("/"),
-            public_key=public,
-            secret_key=secret,
-            prompt_classification=level,
-        )
 
 
 class LangfuseClient:
@@ -208,3 +176,18 @@ class LangfuseAdapter:
             # Only the type: a message could quote the prompt.
             log.warning("langfuse export failed: %s", type(error).__name__)
         return call
+
+
+__all__ = [
+    "CLASSIFICATION_ENV",
+    "HOST_ENV",
+    "INGESTION_PATH",
+    "PUBLIC_KEY_ENV",
+    "SECRET_KEY_ENV",
+    "TIMEOUT_SECONDS",
+    "WITHHELD",
+    "LangfuseAdapter",
+    "LangfuseClient",
+    "LangfuseConfig",
+    "Post",
+]

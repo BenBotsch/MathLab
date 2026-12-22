@@ -31,13 +31,14 @@ from opentelemetry.trace import Span, Status, StatusCode
 from opentelemetry.util.types import AttributeValue
 
 from mathlab.core.secrets import mask
+from mathlab.core.settings import OTEL_EXPORTER_ENV, otel_exporter
 
 _current: ContextVar[UUID | None] = ContextVar("mathlab_trace_id", default=None)
 _attributes: ContextVar[tuple[tuple[str, AttributeValue], ...]] = ContextVar(
     "mathlab_span_attributes", default=()
 )
 TRACER_NAME = "mathlab"
-EXPORTER_ENV = "MATHLAB_OTEL_EXPORTER"
+EXPORTER_ENV = OTEL_EXPORTER_ENV
 """``console`` exports spans as JSON on stdout; unset or ``none`` exports nothing."""
 
 
@@ -181,18 +182,18 @@ def add_span_exporter(exporter: SpanExporter, *, batch: bool = True) -> Callable
     return lambda: fanout.remove(processor)
 
 
+def span_exporter(name: str) -> SpanExporter | None:
+    """The exporter of a validated name, ``console`` or ``none``."""
+    return ConsoleSpanExporter() if name == "console" else None
+
+
 def exporter_from_env(env: Mapping[str, str]) -> SpanExporter | None:
     """The exporter named by ``MATHLAB_OTEL_EXPORTER``.
 
     Raises:
         ValueError: If the variable names an unknown exporter.
     """
-    name = env.get(EXPORTER_ENV, "none").strip().lower()
-    if name in ("", "none"):
-        return None
-    if name == "console":
-        return ConsoleSpanExporter()
-    raise ValueError(f"{EXPORTER_ENV} must be 'console' or 'none', got {name!r}")
+    return span_exporter(otel_exporter(env))
 
 
 class TraceIdFilter(logging.Filter):
@@ -240,5 +241,6 @@ __all__ = [
     "end_span",
     "exporter_from_env",
     "span",
+    "span_exporter",
     "start_span",
 ]

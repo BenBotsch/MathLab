@@ -116,11 +116,12 @@ from mathlab.core.contracts import (
 )
 from mathlab.core.failures import FailureClass
 from mathlab.core.lean_context import split_context, split_scoped
+from mathlab.core.settings import DEFAULT_LEAN_IMAGE
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
 from mathlab.core.tracing import span
 from mathlab.engines.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
 
-IMAGE = "mathlab-lean:latest"
+IMAGE = DEFAULT_LEAN_IMAGE
 LEAN_VERSION = "v4.36.0"
 """Pinned in ``lean/lean-toolchain``."""
 TOOLCHAIN = f"leanprover/lean4:{LEAN_VERSION}"

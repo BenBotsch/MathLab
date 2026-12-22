@@ -20,7 +20,6 @@ shares, without a published port.
 
 import argparse
 import logging
-import os
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -29,10 +28,14 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from mathlab.core.settings import (
+    RUNNER_IMAGES_ENV,
+    RUNNER_VOLUME_ENV,
+    process_environment,
+    runner_settings,
+)
 from mathlab.core.tracing import JsonLogFormatter
 from mathlab.engines.sandbox import (
-    DEFAULT_EXCHANGE_DIR,
-    EXCHANGE_DIR_ENV,
     RUNNER_PATH,
     WORKDIR,
     SandboxLimits,
@@ -42,8 +45,8 @@ from mathlab.engines.sandbox import (
 )
 from mathlab.engines.verification_archive import docker_image_id
 
-IMAGES_ENV = "MATHLAB_RUNNER_IMAGES"
-VOLUME_ENV = "MATHLAB_RUNNER_VOLUME"
+IMAGES_ENV = RUNNER_IMAGES_ENV
+VOLUME_ENV = RUNNER_VOLUME_ENV
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8001
 
@@ -72,14 +75,8 @@ class RunnerPolicy(BaseModel):
         """Raises:
         ValueError: If the images or the volume are not set.
         """
-        images = frozenset(i.strip() for i in env.get(IMAGES_ENV, "").split(",") if i.strip())
-        if not images or not env.get(VOLUME_ENV):
-            raise ValueError(f"{IMAGES_ENV} and {VOLUME_ENV} must be set")
-        return cls(
-            images=images,
-            volume=env[VOLUME_ENV],
-            exchange_dir=Path(env.get(EXCHANGE_DIR_ENV) or DEFAULT_EXCHANGE_DIR),
-        )
+        read = runner_settings(env)
+        return cls(images=read.images, volume=read.volume, exchange_dir=read.exchange_dir)
 
     def refusals(self, request: SandboxRequest) -> list[str]:
         """Why ``request`` is not allowed; empty if it is."""
@@ -176,7 +173,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonLogFormatter(frozenset()))
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
-    uvicorn.run(create_app(RunnerPolicy.from_env(os.environ)), host=args.host, port=args.port)
+    uvicorn.run(
+        create_app(RunnerPolicy.from_env(process_environment())), host=args.host, port=args.port
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

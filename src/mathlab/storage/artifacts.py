@@ -20,10 +20,9 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from mathlab.core.primitives import ArtifactRef, JsonObject
+from mathlab.core.settings import DATA_DIR_ENV, DEFAULT_DATA_DIR, data_dir
 
 REF_PATTERN = re.compile(r"^sha256:([0-9a-f]{64})$")
-DEFAULT_DATA_DIR = Path("D:/MathLabData")
-DATA_DIR_ENV = "MATHLAB_DATA_DIR"
 DEFAULT_MAX_INLINE_BYTES = 16 * 1024
 """Default upper bound for a serialized event payload; larger content must be an artifact."""
 
@@ -54,13 +53,6 @@ def _digest(ref: ArtifactRef) -> str:
     if match is None:
         raise ValueError(f"not an artifact reference: {ref!r}")
     return match.group(1)
-
-
-def data_dir(env: Mapping[str, str] | None = None) -> Path:
-    """Data directory from ``MATHLAB_DATA_DIR``, else ``D:/MathLabData`` (ADR-0006)."""
-    env = os.environ if env is None else env
-    value = env.get(DATA_DIR_ENV)
-    return Path(value) if value else DEFAULT_DATA_DIR
 
 
 @runtime_checkable

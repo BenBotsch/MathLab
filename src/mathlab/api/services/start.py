@@ -10,7 +10,7 @@ from mathlab.access import (
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.run_models import StartedRun, StartRunRequest
 from mathlab.api.services.checkers import RunCheckers
-from mathlab.api.services.computations import CONJECTURE_AGENT, ComputationPlanner
+from mathlab.api.services.computations import ComputationPlanner
 from mathlab.api.services.execution import RunExecutor
 from mathlab.api.services.ledger import RunLedger
 from mathlab.api.services.problem_imports import ProblemImportService
@@ -46,9 +46,6 @@ from mathlab.search.parallel_candidates import ParallelConfig
 from mathlab.search.run_fork import ForkState
 from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
-
-MODEL_CALLS_OF_GENERATOR = 1
-"""Model calls of the Conjecture Generator in a run; the run limit rises by this much (F-07.23)."""
 
 
 class RunStarter:
@@ -211,15 +208,15 @@ class RunStarter:
             request.studies,
             ask_model=not request.proposals_only,
         )
-        # The generator's call counts against the run, so the limit rises by it; otherwise the
-        # run could end on its model call budget while the last proposal of the search is checked.
-        asks_model = CONJECTURE_AGENT in computing and not request.proposals_only
-        generator_calls = MODEL_CALLS_OF_GENERATOR if asks_model else 0
+        # Model calls of computing agents count against the run, so the limit rises by them;
+        # otherwise the run could end on its model call budget while the last proposal of the
+        # search is checked (F-07.23).
+        extra_calls = 0 if request.proposals_only else self._computations.model_calls(computing)
         run = run.model_copy(
             update={
                 "budget": run.budget.model_copy(
                     update={
-                        "max_model_calls": run.budget.max_model_calls + generator_calls,
+                        "max_model_calls": run.budget.max_model_calls + extra_calls,
                         "max_cost": request.max_cost,
                         "max_cpu_seconds": request.max_cpu_seconds,
                         "max_gpu_seconds": request.max_gpu_seconds,

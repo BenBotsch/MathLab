@@ -14,7 +14,6 @@ training.
 
 import argparse
 import json
-import os
 import sys
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -22,9 +21,9 @@ from pathlib import Path
 from uuid import UUID
 
 import psycopg
-from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 
+from mathlab.core.settings import database_url, process_environment
 from mathlab.replay_buffer import (
     BUILDER,
     Dataset,
@@ -35,7 +34,7 @@ from mathlab.replay_buffer import (
 )
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore, FileSystemArtifactStore
 from mathlab.storage.connection import connect
-from mathlab.storage.events import DATABASE_URL_ENV, PostgresEventStore
+from mathlab.storage.events import PostgresEventStore
 from mathlab.storage.migrations import SchemaVersionError, migrate
 
 MEDIA_TYPE = "application/jsonl"
@@ -190,7 +189,7 @@ def export_version(manifest: DatasetManifest, artifacts: ArtifactStore, target: 
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     """Entry point of ``mathlab-replay``; returns the exit code (1 on an error)."""
-    env = os.environ if env is None else env
+    env = process_environment() if env is None else env
     parser = argparse.ArgumentParser(prog="mathlab-replay", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     build = sub.add_parser("build", help="store a new version if the data changed")
@@ -205,15 +204,10 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         command.add_argument("--version", type=int, default=None, help="default: the latest")
     export.add_argument("target", type=Path, help="folder that does not exist yet")
     args = parser.parse_args(argv)
-    url = env.get(DATABASE_URL_ENV, "")
-    if not url:
-        print(f"error: {DATABASE_URL_ENV} is not set", file=sys.stderr)
-        return 1
     try:
-        conninfo_to_dict(url)
-    except psycopg.ProgrammingError:
-        # The original message quotes the string and with it the password.
-        print(f"error: {DATABASE_URL_ENV} is not a valid connection string", file=sys.stderr)
+        url = database_url(env)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
         return 1
     datasets, events = PostgresDatasetStore(url), PostgresEventStore(url)
     artifacts = FileSystemArtifactStore.from_env(env)

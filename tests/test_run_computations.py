@@ -15,6 +15,8 @@ from uuid import uuid4
 
 import pytest
 
+from mathlab import computing_agents
+from mathlab.agents.conjecture_generator import ConjectureAgent
 from mathlab.api.runs import (
     CONJECTURE_AGENT,
     COUNTEREXAMPLE_AGENT,
@@ -22,6 +24,7 @@ from mathlab.api.runs import (
     SYMBOLIC_AGENT,
     requested_model_calls,
 )
+from mathlab.computing_agents import ComputingAgent, Task
 from mathlab.core.contracts import (
     EngineUnavailableError,
     RequestContext,
@@ -410,3 +413,31 @@ def test_supported_golden_tasks() -> None:
 )
 def test_other_targets_give_no_conjecture(lean: str) -> None:
     assert conjecture(lean) is None
+
+
+def test_an_agent_is_added_by_registering_it_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    probe = ComputingAgent(
+        "registry-probe",
+        available=bool,
+        build=lambda context: ConjectureAgent(timeout_seconds=context.timeout_seconds),
+        conjecture_task=lambda target, _: Task(
+            "probe",
+            {
+                "kind": "conjectures",
+                "statement_id": str(target.id),
+                "lean_statement": target.lean_code,
+            },
+        ),
+        model_calls=2,
+    )
+    monkeypatch.setattr(
+        computing_agents, "COMPUTING_AGENTS", (*computing_agents.COMPUTING_AGENTS, probe)
+    )
+    detail, events, _ = golden_run(tmp_path, "g01", **engines())
+    assert detail["status"] == "COMPLETED"
+    reported = {e.agent_id: e.payload["message"] for e in of(events, "agent.result.reported")}
+    assert reported["registry-probe"]["status"] in ("SUCCESS", "PARTIAL_SUCCESS")  # it ran
+    # 4 requested calls plus the verification, the generator's one and the probe's two.
+    assert detail["created"]["max_model_calls"] == 8

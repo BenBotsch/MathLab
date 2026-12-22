@@ -21,22 +21,13 @@ from mathlab.access import Principal
 from mathlab.bus import ResearchEventBus
 from mathlab.core.event_types import RunCreated, RunStartRejected
 from mathlab.core.event_versions import current_version
+from mathlab.core.settings import UserQuota
 from mathlab.storage.events import EventDraft
 
 QUOTA_STREAM_ID = UUID("6d617468-6c61-4200-8000-71756f746173")
 """Stream of the ``run.start.rejected`` audit events; it is no run."""
 
 EVENT_TYPE = "run.start.rejected"
-
-
-@dataclass(frozen=True)
-class UserQuota:
-    """Upper bounds one person may reserve over all their runs; ``None`` is unlimited."""
-
-    max_cost: float | None = None
-    max_tokens: int | None = None
-    max_runtime_seconds: int | None = None
-    """Compute time as the sum of the runs' wall-clock limits."""
 
 
 Resource = Literal["cost", "tokens", "runtime_seconds"]

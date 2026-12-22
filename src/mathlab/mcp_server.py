@@ -24,20 +24,18 @@ Register it in Claude Code with ``claude mcp add mathlab -- uv run mathlab-mcp``
 """
 
 import json
-import os
 import sys
 from collections.abc import Callable, Mapping
 from typing import Any, TextIO
 from uuid import UUID
 
 from mathlab.cli import (
-    API_URL_ENV,
-    DEFAULT_URL,
     ApiError,
     Client,
     NoAnswerError,
     UnreachableError,
 )
+from mathlab.core.settings import api_url, process_environment
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_INFO = {"name": "mathlab", "version": "0.1.0"}
@@ -358,8 +356,13 @@ def main(
     env: Mapping[str, str] | None = None,
     client_factory: Callable[[str], Client] = Client,
 ) -> int:
-    env = os.environ if env is None else env
-    serve(client_factory(env.get(API_URL_ENV) or DEFAULT_URL), sys.stdin, sys.stdout)
+    env = process_environment() if env is None else env
+    try:
+        url = api_url(env)
+    except ValueError as error:
+        sys.stderr.write(f"error: {error}\n")
+        return 1
+    serve(client_factory(url), sys.stdin, sys.stdout)
     return 0
 
 

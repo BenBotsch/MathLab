@@ -48,6 +48,7 @@ from mathlab.core.contracts import (
     call_engine,
 )
 from mathlab.core.primitives import JsonObject
+from mathlab.core.settings import process_environment
 
 _DTO = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -212,7 +213,7 @@ async def run_process(argv: Sequence[str], stdin: str, cwd: Path) -> ProcessResu
     process = await asyncio.create_subprocess_exec(
         *argv,
         cwd=cwd,
-        env=subscription_env(os.environ),
+        env=subscription_env(process_environment()),
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,

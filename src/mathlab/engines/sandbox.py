@@ -38,6 +38,12 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.failures import FailureClass
+from mathlab.core.settings import (
+    DEFAULT_EXCHANGE_DIR,
+    SANDBOX_DIR_ENV,
+    SANDBOX_URL_ENV,
+    sandbox_remote,
+)
 
 WORKDIR = "/work"
 CPU_STAT_FILE = ".mathlab-cpu.stat"
@@ -50,9 +56,8 @@ _DOCKER_FAILED_EXIT = 125
 _DAEMON_DOWN_MARKERS = ("error during connect", "cannot connect to the docker daemon")
 """Start of the message of a ``docker`` client that reaches no daemon; its exit code is 1."""
 _MAX_DOCKER_ERROR = 500
-RUNNER_URL_ENV = "MATHLAB_SANDBOX_URL"
-EXCHANGE_DIR_ENV = "MATHLAB_SANDBOX_DIR"
-DEFAULT_EXCHANGE_DIR = "/sandbox"
+RUNNER_URL_ENV = SANDBOX_URL_ENV
+EXCHANGE_DIR_ENV = SANDBOX_DIR_ENV
 RUNNER_PATH = "/run"
 _HTTP_MARGIN_SECONDS = 120.0
 """Time the runner gets beyond the limit of the run to start and kill the container."""
@@ -179,10 +184,11 @@ def run_sandboxed(
     if not workdir.is_dir():
         raise ValueError(f"{workdir} is not a directory")
     limits = limits or SandboxLimits()
-    url = os.environ.get(RUNNER_URL_ENV)
-    if url:
-        exchange = Path(os.environ.get(EXCHANGE_DIR_ENV) or DEFAULT_EXCHANGE_DIR)
-        return _run_remote(url, exchange, image, command, workdir, limits, measure_cpu)
+    remote = sandbox_remote()
+    if remote is not None:
+        return _run_remote(
+            remote.url, remote.exchange_dir, image, command, workdir, limits, measure_cpu
+        )
     return run_local(image, command, workdir, limits, measure_cpu)
 
 
