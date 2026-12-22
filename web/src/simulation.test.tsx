@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -338,6 +339,26 @@ describe("SimulationWorkspace", () => {
     expect(screen.getAllByRole("article")).toHaveLength(2);
     fireEvent.change(other, { target: { value: "r3" } });
     expect((await screen.findByRole("alert")).textContent).toContain("r3");
+  });
+
+  it("shares the chosen run with the URL (F-15.26)", async () => {
+    render(
+      <App
+        fetchFn={api({
+          r1: events(cubic("s1")),
+          r2: events(cubic("s2", { seed: 8 }), "r2"),
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Simulation" }));
+    const select = await screen.findByLabelText<HTMLSelectElement>("Run");
+    fireEvent.change(select, { target: { value: "r2" } });
+    expect(window.location.hash).toBe("#/simulation?run=r2");
+    act(() => {
+      window.history.replaceState(null, "", "#/simulation?run=r1");
+      window.dispatchEvent(new Event("hashchange"));
+    });
+    expect(select.value).toBe("r1");
   });
 
   it("opens from the navigation", async () => {

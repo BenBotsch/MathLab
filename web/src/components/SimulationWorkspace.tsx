@@ -389,9 +389,12 @@ export function SimulationWorkspace({
   fetchFn = fetch,
   initialRunId = null,
   replayAt = null,
+  onSelectRun,
 }: {
   fetchFn?: typeof fetch;
   initialRunId?: string | null;
+  /** Tells the shell which run was picked, so the URL names it. */
+  onSelectRun?: (runId: string) => void;
   /** Set in replay: a historical state is read-only, so no parameter can be changed (UI §9.3). */
   replayAt?: number | null;
 }) {
@@ -401,6 +404,12 @@ export function SimulationWorkspace({
   );
   const [runsFailed, setRunsFailed] = useState(false);
   const [chosenRun, setChosenRun] = useState(initialRunId);
+  // Another run selected from outside, e.g. through the URL, replaces the choice (F-15.26).
+  const [seenRun, setSeenRun] = useState(initialRunId);
+  if (initialRunId !== seenRun) {
+    setSeenRun(initialRunId);
+    setChosenRun(initialRunId);
+  }
   const [otherRun, setOtherRun] = useState("");
   const [feeds, setFeeds] = useState<Readonly<Record<string, RunEvents>>>({});
   const [toggled, setToggled] = useState<Readonly<Record<string, boolean>>>({});
@@ -503,7 +512,10 @@ export function SimulationWorkspace({
               label="Run"
               value={runId}
               options={runs.map((id) => [id, id])}
-              onChange={setChosenRun}
+              onChange={(id) => {
+                setChosenRun(id);
+                onSelectRun?.(id);
+              }}
             />
             <Select
               label="Vergleichen mit"

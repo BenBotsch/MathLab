@@ -228,9 +228,14 @@ describe("research overview page", () => {
   it("opens a run from the overview in Active Runs", async () => {
     render(<App fetchFn={fetchFn} />);
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Goldbach" }));
+    const goldbach = await screen.findByRole("button", { name: "Goldbach" });
+    const entries = window.history.length;
+    fireEvent.click(goldbach);
     expect(screen.getByRole("button", { current: "page" }).textContent).toBe(
       "Active Runs",
     );
+    // Page and run change together, so "back" returns to the overview in one step (F-15.26).
+    expect(window.location.hash).toBe("#/active-runs?run=r9");
+    expect(window.history.length).toBe(entries + 1);
   });
 });

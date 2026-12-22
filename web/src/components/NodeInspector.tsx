@@ -267,7 +267,16 @@ export function VerificationPanel({
             <ul className="lean-messages" aria-label="Meldungen">
               {messages.map((m, i) => (
                 <li key={i} data-severity={m.severity}>
-                  <a href={`#lean-line-${m.line}`}>
+                  <a
+                    href={`#lean-line-${m.line}`}
+                    onClick={(e) => {
+                      // The fragment addresses the view (F-15.26), so it stays as it is.
+                      e.preventDefault();
+                      document
+                        .getElementById(`lean-line-${m.line}`)
+                        ?.scrollIntoView?.({ block: "nearest" });
+                    }}
+                  >
                     Zeile {m.line}:{m.column}
                   </a>{" "}
                   {m.severity}: {m.message}

@@ -204,6 +204,8 @@ describe("VerificationPanel", () => {
     const link = await screen.findByRole("link", { name: "Zeile 2:2" });
     expect(calls).toHaveLength(4);
     expect(link.getAttribute("href")).toBe("#lean-line-2");
+    // The fragment is the address of the view, so the link must not change it (F-15.26).
+    expect(fireEvent.click(link)).toBe(false);
     expect(
       document.getElementById("lean-line-2")?.hasAttribute("data-marked"),
     ).toBe(true);

@@ -45,9 +45,9 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
 | F-15.24 | Run aus der Oberfläche starten | `done` | P0 | M2 |
 | F-15.25 | Automatisch eingeklappte Panels nicht speichern | `done` | P1 | M2 |
-| F-15.26 | Adressierbare Ansichten | `ready` | P1 | M2 |
+| F-15.26 | Adressierbare Ansichten | `done` | P1 | M2 |
 | F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
-| F-15.28 | Verknüpfungen zwischen den Seiten | `todo` | P2 | M2 |
+| F-15.28 | Verknüpfungen zwischen den Seiten | `ready` | P2 | M2 |
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `ready` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
@@ -371,16 +371,18 @@ Nachweise (2026-12-22): `pnpm typecheck`, `lint`, `format:check`, `test` (692 be
 
 ### F-15.26 Adressierbare Ansichten
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.02, F-15.04
 - Quelle: UI-Review vom 2026-12-22; UI §2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten
 
 Seite, Run und Knoten stehen nicht in der URL, ein Neuladen verliert sie. Eine Routentabelle ersetzt die Verzweigungskette in `App.tsx`.
 
-- [ ] Seite, gewählter Run und gewählter Knoten stehen in der URL und überstehen ein Neuladen.
-- [ ] Zurück und Vorwärts des Browsers wechseln zwischen den Ansichten.
-- [ ] Die Seiten sind in einer Tabelle definiert.
+- [x] Seite, gewählter Run und gewählter Knoten stehen in der URL und überstehen ein Neuladen.
+- [x] Zurück und Vorwärts des Browsers wechseln zwischen den Ansichten.
+- [x] Die Seiten sind in einer Tabelle definiert.
+
+Nachweise (2026-12-22, `web/`): `pnpm typecheck`, `lint`, `format:check`, `test` (708 bestanden), `vite build`, `check-pins` und `api:check` sind fehlerfrei. Die Adresse steht als Fragment in der URL (`#/<Seite>?run=…&node=…`, `src/route.ts`, `src/useUrlSync.ts`), die Seiten stehen in `src/pages.tsx`. Ein Seiten- oder Run-Wechsel legt einen Verlaufseintrag an, ein Knotenwechsel ersetzt nur den aktuellen. `route.test.tsx` belegt Neuladen, Zurück, Vorwärts und die Tabelle. Zusätzlich in Edge gegen `vite preview` ohne Backend geprüft: Neuladen, Zurück, Vorwärts und eine eingetippte Adresse. Das Review fand, dass die Zeilenlinks der Lean-Meldungen die Auswahl löschten und die Simulationsseite der URL nicht folgte; beides ist behoben und getestet.
 
 ### F-15.27 Run-Liste mit Titel und Datum
 
@@ -396,7 +398,7 @@ Die Run-Auswahl zeigt nur UUIDs.
 
 ### F-15.28 Verknüpfungen zwischen den Seiten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.26
 - Quelle: UI-Review vom 2026-12-22
 - Bearbeiter: offen · Nachweise: offen
