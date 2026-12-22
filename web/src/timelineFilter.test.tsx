@@ -171,4 +171,29 @@ describe("timeline filter bar", () => {
     fireEvent.click(screen.getByText("Filter zurücksetzen"));
     expect(screen.getByText("7 von 7 Ereignissen")).toBeTruthy();
   });
+
+  it("folds the filters and names how many are active (F-19.15)", () => {
+    render(<TimelineView events={EVENTS} />);
+    const summary = screen.getByText("Filter");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    fireEvent.change(screen.getByLabelText("Agent"), {
+      target: { value: "b" },
+    });
+    fireEvent.click(screen.getByText("Filter (1 aktiv)"));
+    expect(details.open).toBe(false);
+    expect(screen.getByText("3 von 7 Ereignissen")).toBeTruthy();
+  });
+
+  it("keeps the controls in place when the list is empty (F-19.15)", () => {
+    const controls = <input aria-label="Zeitpunkt" />;
+    const view = render(<TimelineView events={EVENTS} controls={controls} />);
+    const slider = screen.getByLabelText("Zeitpunkt");
+    view.rerender(<TimelineView events={[]} controls={controls} />);
+    expect(screen.getByLabelText("Zeitpunkt")).toBe(slider);
+    view.rerender(<TimelineView events={EVENTS} controls={controls} />);
+    expect(screen.getByLabelText("Zeitpunkt")).toBe(slider);
+  });
 });

@@ -761,6 +761,16 @@ th {
   min-height: 0;
 }
 
+/* The event list or the swimlanes keep five rows of 28px (F-19.15); a lower zone scrolls. */
+.timeline-panel > .virtual-list,
+.timeline-panel > .timeline-lanes {
+  min-height: 8.75rem;
+}
+
+.zone-timeline {
+  padding-block: var(--space-2);
+}
+
 .timeline-row {
   display: grid;
   grid-template-columns:
@@ -1009,9 +1019,26 @@ th {
   font: inherit;
 }
 
-.timeline-count {
-  margin: 0 0 var(--space-1);
+/* Toolbar of the timeline (F-19.15): one wrapping row above the list. */
+.timeline-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-1);
   font-size: var(--font-size-sm);
+}
+
+.timeline-filters > summary {
+  cursor: pointer;
+}
+
+.timeline-filters[open] {
+  flex-basis: 100%;
+}
+
+.timeline-count {
+  margin: 0;
   color: var(--color-text-muted);
 }
 
@@ -1020,8 +1047,6 @@ th {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-1);
-  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
@@ -1029,7 +1054,6 @@ th {
   display: grid;
   flex: 1;
   gap: var(--space-2);
-  min-height: 0;
   overflow: auto;
 }
 
@@ -1044,18 +1068,24 @@ th {
 
 /* Replay slider and reconstructed state (F-19.06, UI §9.1, §9.2). */
 .replay {
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-sm);
+  display: flex;
+  flex: 1 1 24rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
 }
 
-.fork-control {
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-sm);
+/* The lower zone is short, so its replay mark takes one slim line (F-19.15). */
+.zone-timeline .zone-replay {
+  margin-bottom: var(--space-1);
+  padding-block: 0;
 }
 
 .replay-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 20rem;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
 }
@@ -1067,14 +1097,25 @@ th {
 }
 
 .replay-position {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-muted);
+}
+
+.replay-details[open] {
+  flex-basis: 100%;
 }
 
 .replay-state {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: var(--space-1) var(--space-3);
+  max-height: 5rem;
   margin: var(--space-2) 0 0;
+  overflow: auto;
 }
 
 .replay-state dt {

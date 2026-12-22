@@ -28,6 +28,9 @@ export function ReplayControl({
     [runId, events, at],
   );
   const current = events.find((e) => e.sequence === state.sequence);
+  const position = `${at === null ? "Live" : "Historisch"} · Sequenz ${shown} von ${last}${
+    current ? ` · ${describeEvent(current).text}` : ""
+  }`;
   return (
     <section className="replay" aria-label="Replay">
       <div className="replay-bar">
@@ -46,9 +49,8 @@ export function ReplayControl({
             }}
           />
         </label>
-        <span className="replay-position" aria-live="polite">
-          {at === null ? "Live" : "Historisch"} · Sequenz {shown} von {last}
-          {current && ` · ${describeEvent(current).text}`}
+        <span className="replay-position" aria-live="polite" title={position}>
+          {position}
         </span>
         <button
           type="button"
@@ -59,38 +61,44 @@ export function ReplayControl({
         </button>
       </div>
       {at !== null && (
-        <dl className="replay-state" aria-label="Rekonstruierter Zustand">
-          <dt>Agenten</dt>
-          <dd>
-            {state.agents.length === 0
-              ? "–"
-              : state.agents
-                  .map((a) => `${a.agentId}: ${AGENT_STATUS_LABEL[a.status]}`)
-                  .join(", ")}
-          </dd>
-          <dt>Offene Teilziele</dt>
-          <dd>{state.openGoals.length}</dd>
-          <dt>Verifizierte Teilziele</dt>
-          <dd>{state.verifiedGoals.length}</dd>
-          <dt>Hypothesen</dt>
-          <dd>{state.hypotheses.join("; ") || "–"}</dd>
-          <dt>Fehler</dt>
-          <dd>{state.failures.map((f) => f.text).join("; ") || "–"}</dd>
-          <dt>Gegenbeispiele</dt>
-          <dd>{state.counterexamples.map((c) => c.text).join("; ") || "–"}</dd>
-          <dt>Modelle und Tools</dt>
-          <dd>
-            {[...Object.values(state.models), ...state.tools].join(", ") || "–"}
-          </dd>
-          <dt>Ressourcen</dt>
-          <dd>
-            {state.budget === null
-              ? "–"
-              : `${state.budget.modelCalls} Modellaufrufe, ${
-                  state.budget.tokens ?? "–"
-                } Tokens, ${state.budget.runtimeSeconds} s`}
-          </dd>
-        </dl>
+        <details className="replay-details">
+          <summary>Rekonstruierter Zustand</summary>
+          <dl className="replay-state" aria-label="Rekonstruierter Zustand">
+            <dt>Agenten</dt>
+            <dd>
+              {state.agents.length === 0
+                ? "–"
+                : state.agents
+                    .map((a) => `${a.agentId}: ${AGENT_STATUS_LABEL[a.status]}`)
+                    .join(", ")}
+            </dd>
+            <dt>Offene Teilziele</dt>
+            <dd>{state.openGoals.length}</dd>
+            <dt>Verifizierte Teilziele</dt>
+            <dd>{state.verifiedGoals.length}</dd>
+            <dt>Hypothesen</dt>
+            <dd>{state.hypotheses.join("; ") || "–"}</dd>
+            <dt>Fehler</dt>
+            <dd>{state.failures.map((f) => f.text).join("; ") || "–"}</dd>
+            <dt>Gegenbeispiele</dt>
+            <dd>
+              {state.counterexamples.map((c) => c.text).join("; ") || "–"}
+            </dd>
+            <dt>Modelle und Tools</dt>
+            <dd>
+              {[...Object.values(state.models), ...state.tools].join(", ") ||
+                "–"}
+            </dd>
+            <dt>Ressourcen</dt>
+            <dd>
+              {state.budget === null
+                ? "–"
+                : `${state.budget.modelCalls} Modellaufrufe, ${
+                    state.budget.tokens ?? "–"
+                  } Tokens, ${state.budget.runtimeSeconds} s`}
+            </dd>
+          </dl>
+        </details>
       )}
     </section>
   );

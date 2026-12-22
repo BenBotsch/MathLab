@@ -16,7 +16,7 @@ export interface Layout {
 export const DEFAULT_LAYOUT: Layout = {
   agentWidth: 20,
   inspectorWidth: 25,
-  timelineHeight: 25,
+  timelineHeight: 32,
   agentOpen: true,
   inspectorOpen: true,
   timelineOpen: true,

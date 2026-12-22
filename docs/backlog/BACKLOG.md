@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-439 Features in 27 Epics. Erledigt sind 341 von 439.
+439 Features in 27 Epics. Erledigt sind 342 von 439.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 48 |
-| `ready` | 50 |
+| `ready` | 49 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 341 |
+| `done` | 342 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -41,7 +41,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
-| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `in-progress` | 14/15 |
+| E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-19.15](epics/E19-timeline-replay.md#f-1915-sichtbare-ereignisliste-in-der-timeline) | Sichtbare Ereignisliste in der Timeline | P1 | M2 |
 | [F-15.25](epics/E15-research-shell.md#f-1525-automatisch-eingeklappte-panels-nicht-speichern) | Automatisch eingeklappte Panels nicht speichern | P1 | M2 |
 | [F-15.26](epics/E15-research-shell.md#f-1526-adressierbare-ansichten) | Adressierbare Ansichten | P1 | M2 |
 | [F-15.27](epics/E15-research-shell.md#f-1527-run-liste-mit-titel-und-datum) | Run-Liste mit Titel und Datum | P1 | M2 |

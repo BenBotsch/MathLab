@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { EventEnvelope } from "../api";
 import {
   chronological,
@@ -163,8 +163,11 @@ export function TimelineView({
   events,
   selectedNodeId = null,
   onSelectNode,
+  controls,
 }: {
   events: readonly EventEnvelope[];
+  /** Further controls of the toolbar above the list, e.g. replay and fork. */
+  controls?: ReactNode;
   /** Node selected in any view; its events are marked (F-19.04). */
   selectedNodeId?: string | null;
   /** With it, a click on an event selects its node in all views (UI §8.3; F-19.04). */
@@ -179,32 +182,48 @@ export function TimelineView({
     [events, filter],
   );
   const shownLanes = useMemo(() => lanes(view, shown), [view, shown]);
-  if (events.length === 0)
-    return <p className="placeholder">Noch keine Ereignisse.</p>;
+  const active = Object.values(filter).filter((value) => value !== "").length;
+  // One wrapping row, so the list keeps the height of the bottom zone (F-19.15). The controls
+  // stay at the same place in the tree without events, or the replay slider would lose focus.
+  const empty = events.length === 0;
   return (
     <>
-      <TimelineFilterBar
-        filter={filter}
-        options={options}
-        onChange={setFilter}
-      />
-      <p className="timeline-count" aria-live="polite">
-        {shown.length} von {events.length} Ereignissen
-      </p>
-      <label className="timeline-view">
-        Ansicht
-        <select
-          value={view}
-          onChange={(e) => setView(e.target.value as TimelineViewKind)}
-        >
-          {TIMELINE_VIEWS.map(([kind, label]) => (
-            <option key={kind} value={kind}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {shown.length === 0 ? (
+      <div className="timeline-toolbar">
+        {!empty && (
+          <>
+            <details className="timeline-filters">
+              <summary>
+                {active === 0 ? "Filter" : `Filter (${active} aktiv)`}
+              </summary>
+              <TimelineFilterBar
+                filter={filter}
+                options={options}
+                onChange={setFilter}
+              />
+            </details>
+            <label className="timeline-view">
+              Ansicht
+              <select
+                value={view}
+                onChange={(e) => setView(e.target.value as TimelineViewKind)}
+              >
+                {TIMELINE_VIEWS.map(([kind, label]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="timeline-count" aria-live="polite">
+              {shown.length} von {events.length} Ereignissen
+            </p>
+          </>
+        )}
+        {controls}
+      </div>
+      {empty ? (
+        <p className="placeholder">Noch keine Ereignisse.</p>
+      ) : shown.length === 0 ? (
         <p className="placeholder">Keine Ereignisse für diese Filter.</p>
       ) : view === "chronological" ? (
         <EventList
@@ -352,26 +371,30 @@ export function Timeline({
           role="tabpanel"
           hidden={tab !== "events"}
         >
-          {onSeek && (
-            <ReplayControl
-              runId={runId}
-              events={state.events}
-              at={at}
-              onSeek={onSeek}
-            />
-          )}
-          {onForked && (
-            <ForkControl
-              runId={runId}
-              at={at}
-              fetchFn={fetchFn}
-              onForked={onForked}
-            />
-          )}
           <TimelineView
             events={eventsUntil(state.events, at)}
             selectedNodeId={selectedNodeId}
             onSelectNode={onSelectNode}
+            controls={
+              <>
+                {onForked && (
+                  <ForkControl
+                    runId={runId}
+                    at={at}
+                    fetchFn={fetchFn}
+                    onForked={onForked}
+                  />
+                )}
+                {onSeek && (
+                  <ReplayControl
+                    runId={runId}
+                    events={state.events}
+                    at={at}
+                    onSeek={onSeek}
+                  />
+                )}
+              </>
+            }
           />
         </div>
       )}

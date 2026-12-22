@@ -1,6 +1,6 @@
 # E19 Timeline, Console und Replay
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §14.1 (Experiment Explorer); UI §3.1, §8, §9, §10.1 (Fork / Re-Run), §17.2, §18.2, §20 (Stufe 1), §21 (Epic UI-06)
 - Abhängige Epics: E02, E14, E15, E16
 
@@ -34,7 +34,7 @@ Historische Zustände sind schreibgeschützt (UI §9.3, §18.2). Direkte histori
 | F-19.12 | Markierung der gewählten Timeline-Zeile | `done` | P2 | M2 |
 | F-19.13 | Gebündelte Updates für Timeline und weitere Ansichten | `done` | P2 | M2 |
 | F-19.14 | Gemeinsamer Eventstrom je Run | `done` | P0 | M2 |
-| F-19.15 | Sichtbare Ereignisliste in der Timeline | `ready` | P1 | M2 |
+| F-19.15 | Sichtbare Ereignisliste in der Timeline | `done` | P1 | M2 |
 
 ## Features
 
@@ -202,12 +202,12 @@ Jede Ansicht eines Runs öffnet bisher einen eigenen SSE-Strom. Ab sechs Ströme
 
 ### F-19.15 Sichtbare Ereignisliste in der Timeline
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-19.02
 - Quelle: UI-Review vom 2026-12-22; UI §8
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Am 2026-12-22 umgesetzt. Die Filter sind einklappbar und zu Beginn geschlossen, die Zahl aktiver Filter steht auf dem Aufklapper. Filter, Ansicht, Zähler, Fork und Replay stehen in einer Werkzeugzeile, der rekonstruierte Zustand im Replay ist eingeklappt, und die Standardhöhe der unteren Zone stieg von 25 % auf 32 %. Prüfungen in `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (685 passed), `vite build`. Messung in Edge headless bei 1440×900, sichtbare Zeilen: Standardhöhe live 7, Replay 6, Ansicht nach Agent 6 in der ersten Spur; mit gespeicherten 25 % aus früheren Sitzungen live 5, Replay 4, Ansicht nach Agent 4. Bei geöffneten Filtern sind weniger Zeilen sichtbar, die Zone scrollt dann. Das Review fand neu aufgebaute Replay-Regler bei leerer Liste, eine Mindesthöhe auch auf Spuren und Console und zu wenige Zeilen im Replay; alle behoben.
 
 Bei 1440×900 verdrängen die Filter die Ereignisliste vollständig, sie hat die Höhe 0.
 
-- [ ] Die Filter lassen sich ein- und ausklappen.
-- [ ] Bei 1440×900 sind in der Timeline-Zone mindestens fünf Ereigniszeilen sichtbar, belegt durch eine Prüfung im Browser.
+- [x] Die Filter lassen sich ein- und ausklappen.
+- [x] Bei 1440×900 sind in der Timeline-Zone mindestens fünf Ereigniszeilen sichtbar, belegt durch eine Prüfung im Browser.

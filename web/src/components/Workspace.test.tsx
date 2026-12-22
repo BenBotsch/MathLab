@@ -152,7 +152,7 @@ describe("Workspace", () => {
     expect(inspector.getAttribute("aria-valuenow")).toBe("27");
     const timeline = handle("Höhe Timeline & Console");
     fireEvent.keyDown(timeline, { key: "ArrowUp" });
-    expect(timeline.getAttribute("aria-valuenow")).toBe("27");
+    expect(timeline.getAttribute("aria-valuenow")).toBe("34");
   });
 
   it("writes the grid template the stylesheet reads", () => {
