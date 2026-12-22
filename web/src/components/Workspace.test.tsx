@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   canvasShare,
@@ -189,6 +195,94 @@ describe("Workspace", () => {
     fireEvent.pointerUp(agents, { pointerId: 1 });
     fireEvent.pointerMove(agents, { clientX: 400, pointerId: 1 });
     expect(agents.getAttribute("aria-valuenow")).toBe("25");
+  });
+});
+
+describe("Workspace in a narrow window (F-15.25)", () => {
+  const resizeTo = (width: number) =>
+    act(() => {
+      globalThis.innerWidth = width;
+      globalThis.dispatchEvent(new Event("resize"));
+    });
+  const stored = () => loadLayout();
+  const wide = globalThis.innerWidth;
+  afterEach(() => {
+    globalThis.innerWidth = wide;
+  });
+
+  it("collapses without storing it and restores when wide again", () => {
+    resizeTo(1600);
+    renderWorkspace();
+    resizeTo(700);
+    expect(zone("Agent Explorer")).toBeNull();
+    expect(zone("Detail Inspector")).toBeNull();
+    expect(stored()).toEqual(DEFAULT_LAYOUT);
+    resizeTo(1600);
+    expect(zone("Agent Explorer")).not.toBeNull();
+    expect(zone("Detail Inspector")).not.toBeNull();
+  });
+
+  it("keeps a panel the user closed closed", () => {
+    resizeTo(1600);
+    renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Detail Inspector" }));
+    resizeTo(700);
+    resizeTo(1600);
+    expect(zone("Detail Inspector")).toBeNull();
+    expect(stored().inspectorOpen).toBe(false);
+  });
+
+  it("lets the user reopen a collapsed panel until the window shrinks", () => {
+    resizeTo(700);
+    renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Detail Inspector" }));
+    expect(zone("Detail Inspector")).not.toBeNull();
+    resizeTo(720);
+    expect(zone("Detail Inspector")).not.toBeNull();
+    resizeTo(690);
+    expect(zone("Detail Inspector")).toBeNull();
+    expect(stored().inspectorOpen).toBe(true);
+  });
+
+  // 924 px of window leave 700 px of workspace: room for one side panel, not for both.
+  it("gives back only what fits next to a reopened panel", () => {
+    resizeTo(700);
+    renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Detail Inspector" }));
+    resizeTo(924);
+    expect(zone("Detail Inspector")).not.toBeNull();
+    expect(zone("Agent Explorer")).toBeNull();
+    resizeTo(1600);
+    expect(zone("Agent Explorer")).not.toBeNull();
+  });
+
+  it("gives back the agent explorer first", () => {
+    resizeTo(700);
+    renderWorkspace();
+    resizeTo(924);
+    expect(zone("Agent Explorer")).not.toBeNull();
+    expect(zone("Detail Inspector")).toBeNull();
+  });
+
+  it("restores the panels after a reload in a wide window", () => {
+    resizeTo(700);
+    renderWorkspace();
+    cleanup();
+    resizeTo(1600);
+    renderWorkspace();
+    expect(zone("Agent Explorer")).not.toBeNull();
+    expect(zone("Detail Inspector")).not.toBeNull();
+  });
+
+  it("stores closing a reopened panel", () => {
+    resizeTo(700);
+    renderWorkspace();
+    const toggle = screen.getByRole("button", { name: "Detail Inspector" });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    resizeTo(1600);
+    expect(zone("Detail Inspector")).toBeNull();
+    expect(stored().inspectorOpen).toBe(false);
   });
 });
 

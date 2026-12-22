@@ -44,7 +44,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
 | F-15.24 | Run aus der Oberfläche starten | `done` | P0 | M2 |
-| F-15.25 | Automatisch eingeklappte Panels nicht speichern | `ready` | P1 | M2 |
+| F-15.25 | Automatisch eingeklappte Panels nicht speichern | `done` | P1 | M2 |
 | F-15.26 | Adressierbare Ansichten | `ready` | P1 | M2 |
 | F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
 | F-15.28 | Verknüpfungen zwischen den Seiten | `todo` | P2 | M2 |
@@ -357,15 +357,17 @@ Die Oberfläche kann Probleme importieren, aber keinen Run starten.
 
 ### F-15.25 Automatisch eingeklappte Panels nicht speichern
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.07
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten
 
 Ein schmales Fenster klappt Inspector und Agent Explorer ein, und dieser Zustand wird als Wahl des Benutzers gespeichert.
 
-- [ ] Nur ein Ein- oder Ausklappen durch den Benutzer wird gespeichert.
-- [ ] Nach schmalem und wieder breitem Fenster sind die Panels wie zuvor geöffnet.
+- [x] Nur ein Ein- oder Ausklappen durch den Benutzer wird gespeichert.
+- [x] Nach schmalem und wieder breitem Fenster sind die Panels wie zuvor geöffnet.
+
+Nachweise (2026-12-22): `pnpm typecheck`, `lint`, `format:check`, `test` (692 bestanden), `vite build`, `check-pins` und `api:check` sind fehlerfrei. `Workspace.test.tsx` belegt unter „Workspace in a narrow window“, dass das automatische Einklappen nicht gespeichert wird, die Panels nach Verbreitern und Neuladen wieder offen sind und vom Benutzer geschlossene Panels geschlossen bleiben. Das Review fand, dass teilweises Verbreitern neben einem wieder geöffneten Panel das Canvas unter 480 px drückte; das ist behoben und getestet. Ein bereits gespeicherter eingeklappter Zustand bleibt, bis das Panel einmal geöffnet wird.
 
 ### F-15.26 Adressierbare Ansichten
 

@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-439 Features in 27 Epics. Erledigt sind 342 von 439.
+439 Features in 27 Epics. Erledigt sind 343 von 439.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 48 |
-| `ready` | 49 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 342 |
+| `done` | 343 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 7 | `in-progress` | 27/30 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 11 | `in-progress` | 20/33 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 11 | `in-progress` | 21/33 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-15.25](epics/E15-research-shell.md#f-1525-automatisch-eingeklappte-panels-nicht-speichern) | Automatisch eingeklappte Panels nicht speichern | P1 | M2 |
 | [F-15.26](epics/E15-research-shell.md#f-1526-adressierbare-ansichten) | Adressierbare Ansichten | P1 | M2 |
 | [F-15.27](epics/E15-research-shell.md#f-1527-run-liste-mit-titel-und-datum) | Run-Liste mit Titel und Datum | P1 | M2 |
 | [F-15.29](epics/E15-research-shell.md#f-1529-rückmeldungen-bei-aktionen-und-fehlern) | Rückmeldungen bei Aktionen und Fehlern | P1 | M2 |

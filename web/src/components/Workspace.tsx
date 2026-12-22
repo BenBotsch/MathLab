@@ -8,13 +8,15 @@ import {
   type RefObject,
 } from "react";
 import {
+  autoCollapse,
   clamp,
-  fitLayout,
   gridTemplate,
   LIMITS,
   loadLayout,
   NAV_PX,
+  NONE_COLLAPSED,
   saveLayout,
+  shownLayout,
   type Layout,
 } from "../layout";
 
@@ -28,7 +30,8 @@ const STEP = 2;
  * Run workspace with the zones of UI §3.1 (F-15.03): agent explorer left, research canvas in the
  * middle, detail inspector right, timeline and console at the bottom. The global navigation is
  * the shell's fifth zone. Side panels collapse and resize, the timeline collapses and changes its
- * height; every change is kept through `saveLayout`.
+ * height. What the user changes is kept through `saveLayout`; panels collapsed for lack of width
+ * are not (F-15.25).
  */
 export function Workspace({
   agents,
@@ -54,12 +57,20 @@ export function Workspace({
       </p>
     );
   const [layout, setLayout] = useState<Layout>(() => loadLayout());
+  const [collapsed, setCollapsed] = useState(NONE_COLLAPSED);
+  const shown = shownLayout(layout, collapsed);
   const ref = useRef<HTMLDivElement>(null);
+  const chosen = useRef(layout);
+  const lastWidth = useRef(Number.POSITIVE_INFINITY);
+  const { columns, rows } = gridTemplate(shown);
 
   useEffect(() => {
-    const { columns, rows } = gridTemplate(layout);
     ref.current?.style.setProperty("--workspace-columns", columns);
     ref.current?.style.setProperty("--workspace-rows", rows);
+  }, [columns, rows]);
+
+  useEffect(() => {
+    chosen.current = layout;
     saveLayout(layout);
   }, [layout]);
 
@@ -67,18 +78,16 @@ export function Workspace({
     // Collapse side panels when the window gets too narrow for the canvas (F-15.07).
     const fit = () => {
       const width = ref.current?.clientWidth || globalThis.innerWidth - NAV_PX;
-      setLayout((current) => {
-        const fitted = fitLayout(current, width);
-        return fitted === current ? current : fitted;
-      });
+      const shrunk = width < lastWidth.current;
+      lastWidth.current = width;
+      setCollapsed((current) =>
+        autoCollapse(chosen.current, current, width, shrunk),
+      );
     };
     fit();
     globalThis.addEventListener("resize", fit);
     return () => globalThis.removeEventListener("resize", fit);
   }, []);
-
-  const update = (patch: Partial<Layout>) =>
-    setLayout((current) => ({ ...current, ...patch }));
 
   const resize = (key: SizeKey, delta: number) =>
     setLayout((current) => ({
@@ -89,29 +98,33 @@ export function Workspace({
       ),
     }));
 
-  const toggle = (key: OpenKey) => update({ [key]: !layout[key] });
+  // The button acts on what is on screen; either way it is now the user's choice.
+  const toggle = (key: OpenKey) => {
+    setLayout((current) => ({ ...current, [key]: !shown[key] }));
+    setCollapsed((current) => ({ ...current, [key]: false }));
+  };
 
   return (
     <div className="run-workspace" ref={ref} data-replay={replayAt !== null}>
       <div className="workspace-toolbar" role="toolbar" aria-label="Panels">
         <PanelToggle
           label="Agent Explorer"
-          open={layout.agentOpen}
+          open={shown.agentOpen}
           onToggle={() => toggle("agentOpen")}
         />
         <PanelToggle
           label="Detail Inspector"
-          open={layout.inspectorOpen}
+          open={shown.inspectorOpen}
           onToggle={() => toggle("inspectorOpen")}
         />
         <PanelToggle
           label="Timeline & Console"
-          open={layout.timelineOpen}
+          open={shown.timelineOpen}
           onToggle={() => toggle("timelineOpen")}
         />
         {controls}
       </div>
-      {layout.agentOpen && (
+      {shown.agentOpen && (
         <>
           <section className="zone zone-agents" aria-label="Agent Explorer">
             {mark}
@@ -132,7 +145,7 @@ export function Workspace({
         {mark}
         {canvas}
       </section>
-      {layout.inspectorOpen && (
+      {shown.inspectorOpen && (
         <>
           <ResizeHandle
             className="handle-inspector"
@@ -153,7 +166,7 @@ export function Workspace({
           </section>
         </>
       )}
-      {layout.timelineOpen && (
+      {shown.timelineOpen && (
         <>
           <ResizeHandle
             className="handle-timeline"

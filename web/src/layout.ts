@@ -125,8 +125,7 @@ export const NAV_PX = 224;
 
 /**
  * Collapse side panels until the canvas gets at least `MIN_CANVAS_PX` of `workspacePx`. The
- * inspector goes first, then the agent explorer; nothing is reopened, so a panel the user opens
- * again stays open until the window shrinks once more. At 1280 px the defaults keep every panel.
+ * inspector goes first, then the agent explorer. At 1280 px the defaults keep every panel.
  */
 export function fitLayout(layout: Layout, workspacePx: number): Layout {
   const fits = (l: Layout) =>
@@ -137,4 +136,57 @@ export function fitLayout(layout: Layout, workspacePx: number): Layout {
   if (!fits(fitted) && fitted.agentOpen)
     fitted = { ...fitted, agentOpen: false };
   return fitted;
+}
+
+/** Side panels collapsed for lack of width. This is not a choice of the user and never stored. */
+export interface AutoCollapsed {
+  readonly agentOpen: boolean;
+  readonly inspectorOpen: boolean;
+  readonly timelineOpen: boolean;
+}
+
+export const NONE_COLLAPSED: AutoCollapsed = {
+  agentOpen: false,
+  inspectorOpen: false,
+  timelineOpen: false,
+};
+
+/**
+ * Panels to collapse after the workspace got `workspacePx` wide. A narrower window collapses
+ * whatever no longer fits. A wider one only gives panels back, so a panel the user reopened in a
+ * narrow window stays open until the window shrinks again. A panel comes back only if it fits next
+ * to those on screen, the agent explorer first.
+ */
+export function autoCollapse(
+  layout: Layout,
+  current: AutoCollapsed,
+  workspacePx: number,
+  shrunk: boolean,
+): AutoCollapsed {
+  if (shrunk) {
+    const fitted = fitLayout(layout, workspacePx);
+    return {
+      agentOpen: layout.agentOpen && !fitted.agentOpen,
+      inspectorOpen: layout.inspectorOpen && !fitted.inspectorOpen,
+      timelineOpen: false,
+    };
+  }
+  let next = current;
+  for (const key of ["agentOpen", "inspectorOpen"] as const) {
+    if (!next[key]) continue;
+    const restored = { ...next, [key]: false };
+    const share = canvasShare(shownLayout(layout, restored));
+    if ((share * workspacePx) / 100 < MIN_CANVAS_PX) break;
+    next = restored;
+  }
+  return next;
+}
+
+/** The layout on screen: the user's choice minus what is collapsed for lack of width. */
+export function shownLayout(layout: Layout, collapsed: AutoCollapsed): Layout {
+  return {
+    ...layout,
+    agentOpen: layout.agentOpen && !collapsed.agentOpen,
+    inspectorOpen: layout.inspectorOpen && !collapsed.inspectorOpen,
+  };
 }
