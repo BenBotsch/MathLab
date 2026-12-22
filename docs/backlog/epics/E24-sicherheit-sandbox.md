@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -34,7 +34,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
 | F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
 | F-24.14 | Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen | `done` | P1 | M2 |
-| F-24.15 | `katex` auf eine behobene Version aktualisieren | `todo` | P2 | M2 |
+| F-24.15 | `katex` auf eine behobene Version aktualisieren | `done` | P2 | M2 |
 
 ## Features
 
@@ -236,13 +236,13 @@ Die API beantwortet Anfragen mit fremdem `Host`-Header und setzt keine Schutzhea
 
 ### F-24.15 `katex` auf eine behobene Version aktualisieren
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-24.14
 - Quelle: `pnpm audit` am 2026-12-22 (GHSA-238p-pmpm-9mq7)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `katex` 0.19.1 (neueste Version). `pnpm audit --prod`: keine bekannten Schwachstellen. `pnpm test` 798 bestanden, `pnpm test:e2e` 6 bestanden; `typecheck`, `lint`, `format:check`, `build`, `check-pins` und `api:check` ohne Befund. Eine Beispielformel in Chromium mit dem neuen Stylesheet gesetzt und angesehen, die KaTeX-Schriften wurden geladen. `tests/test_license_inventory.py` 84 bestanden. Review-Agent ohne Befund. Nicht geprüft: GitHub Actions, andere Browser als Chromium, eine Formel aus einem echten Run.
 
 Das Laufzeitpaket `katex` 0.16.47 hat eine Schwachstelle der Stufe `low` (vorhandene Prototype Pollution kann die `trust`-Einschränkungen umgehen). Behoben ab 0.18.2.
 
-- [ ] `pnpm audit --prod` in `web/` meldet die Schwachstelle nicht mehr.
-- [ ] Formeln werden weiterhin dargestellt, die Web-Tests laufen.
-- [ ] Das Lizenzinventar nennt die neue Version.
+- [x] `pnpm audit --prod` in `web/` meldet die Schwachstelle nicht mehr.
+- [x] Formeln werden weiterhin dargestellt, die Web-Tests laufen.
+- [x] Das Lizenzinventar nennt die neue Version.
