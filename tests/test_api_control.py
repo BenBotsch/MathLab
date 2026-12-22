@@ -316,7 +316,7 @@ def test_pause_resume_and_stop_drive_a_real_orchestrator() -> None:
             control_timeout=1.0,
         )
         run_id = orch.run.id
-        service = CommandService(store, {run_id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {run_id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(
             orch.execute([AgentTask(task_id="t1", agent_id="a", workflow_step=None)])
         )

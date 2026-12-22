@@ -158,7 +158,7 @@ class CommandSink(Protocol):
 
 
 class RunController(Protocol):
-    """Control surface of a running run; ``Orchestrator`` satisfies it."""
+    """Control surface of a running run; ``RunControl`` satisfies it."""
 
     @property
     def run(self) -> Run: ...

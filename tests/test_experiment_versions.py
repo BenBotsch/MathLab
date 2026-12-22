@@ -96,7 +96,9 @@ class Harness:
             clock=lambda: NOW,
             control_timeout=1.0,
         )
-        self.service = CommandService(self.store, {self.orch.run.id: self.orch}, clock=lambda: NOW)
+        self.service = CommandService(
+            self.store, {self.orch.run.id: self.orch.control}, clock=lambda: NOW
+        )
         self._tasks = [task or simulation_task(), AgentTask(task_id="idle", agent_id="idle")]
         self._running: asyncio.Task[Any] | None = None
         self._commands = 0
@@ -232,19 +234,19 @@ def test_unusable_requests_are_refused(tmp_path: Path) -> None:
         [first] = completed(h.store)
         run_id = first.simulation_run_id
         with pytest.raises(ExperimentChangeError, match="not part of this run"):
-            h.orch.change_experiment(uuid4(), {"seed": 1})
+            h.orch.control.change_experiment(uuid4(), {"seed": 1})
         with pytest.raises(ExperimentChangeError, match="leave the settings"):
-            h.orch.change_experiment(run_id, {"seed": 7})
+            h.orch.control.change_experiment(run_id, {"seed": 7})
         with pytest.raises(ExperimentChangeError, match="unknown settings"):
-            h.orch.change_experiment(run_id, {"experiment": "scan"})
+            h.orch.control.change_experiment(run_id, {"experiment": "scan"})
         with pytest.raises(ExperimentChangeError, match="invalid"):
-            h.orch.change_experiment(run_id, {"precision": "float16"})
+            h.orch.control.change_experiment(run_id, {"precision": "float16"})
         with pytest.raises(ExperimentChangeError, match="must be an object"):
-            h.orch.change_experiment(run_id, {"parameters": 3})
+            h.orch.control.change_experiment(run_id, {"parameters": 3})
         assert [e.type for e in h.store.events if e.type == "experiment.version.requested"] == []
         await h.close()
         with pytest.raises(ExperimentChangeError, match="run has ended"):
-            h.orch.change_experiment(run_id, {"seed": 1})
+            h.orch.control.change_experiment(run_id, {"seed": 1})
 
     asyncio.run(scenario())
 
@@ -272,7 +274,7 @@ def test_a_sweep_has_no_single_setting_to_change(tmp_path: Path) -> None:
         runs = completed(h.store)
         assert runs
         with pytest.raises(ExperimentChangeError, match="single simulation"):
-            h.orch.change_experiment(runs[0].simulation_run_id, {"seed": 1})
+            h.orch.control.change_experiment(runs[0].simulation_run_id, {"seed": 1})
         await h.close()
 
     asyncio.run(scenario())

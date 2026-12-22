@@ -123,15 +123,15 @@ def test_orchestrator_records_new_limits_and_refuses_a_limit_below_usage() -> No
         orch = Orchestrator(make_run(), store, {"a": Slow()}, clock=lambda: NOW)
         running = asyncio.create_task(orch.execute(_task()))
         await asyncio.sleep(0.05)
-        orch.change_budget({"max_model_calls": 7}, "user")
+        orch.control.change_budget({"max_model_calls": 7}, "user")
         with pytest.raises(BudgetChangeError):
-            orch.change_budget({"max_runtime_seconds": 0})
+            orch.control.change_budget({"max_runtime_seconds": 0})
         with pytest.raises(BudgetChangeError):
-            orch.change_budget({"agent": 1})
+            orch.control.change_budget({"agent": 1})
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(BudgetChangeError):
-            orch.change_budget({"max_model_calls": 8})
+            orch.control.change_budget({"max_model_calls": 8})
         return store, orch
 
     store, orch = asyncio.run(scenario())
@@ -155,7 +155,7 @@ def test_raised_runtime_moves_the_deadline_of_the_run() -> None:
         start = loop.time()
         running = asyncio.create_task(orch.execute(_task()))
         await asyncio.sleep(0.1)
-        orch.change_budget({"max_runtime_seconds": 2})
+        orch.control.change_budget({"max_runtime_seconds": 2})
         status = await asyncio.wait_for(running, 5)
         return status, loop.time() - start
 

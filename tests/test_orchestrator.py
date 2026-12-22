@@ -176,14 +176,14 @@ def test_pause_and_resume_reach_every_agent_within_the_deadline() -> None:
         await asyncio.sleep(0.03)
         loop = asyncio.get_running_loop()
         started = loop.time()
-        await orch.pause("user")
+        await orch.control.pause("user")
         assert loop.time() - started < 1.0
         assert orch.run.status is RunStatus.PAUSED
         assert sorted(sink.statuses()) == [("a", "PAUSED"), ("b", "PAUSED")]
         events_while_paused = len(sink.events)
         await asyncio.sleep(0.05)
         assert len(sink.events) == events_while_paused  # nobody worked while paused
-        await orch.resume()
+        await orch.control.resume()
         return await running
 
     assert asyncio.run(scenario()) is RunStatus.COMPLETED
@@ -200,9 +200,9 @@ def test_agent_missing_the_pause_deadline_is_cancelled_and_requeued() -> None:
     async def scenario() -> RunStatus:
         running = asyncio.create_task(orch.execute([task("s", "t1")]))
         await asyncio.sleep(0.01)
-        await orch.pause()
+        await orch.control.pause()
         assert ("s", "CANCELLED") in sink.statuses()
-        await orch.resume()
+        await orch.control.resume()
         return await running
 
     assert asyncio.run(scenario()) is RunStatus.COMPLETED
@@ -240,7 +240,7 @@ def test_stop_while_paused_releases_and_cancels_agents() -> None:
     async def scenario() -> RunStatus:
         running = asyncio.create_task(orch.execute([task("a", "t1")]))
         await asyncio.sleep(0.03)
-        await orch.pause()
+        await orch.control.pause()
         orch.stop()
         return await running
 

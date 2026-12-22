@@ -37,6 +37,7 @@ from mathlab.orchestrator import Agent, AgentTask, Orchestrator
 from mathlab.problems.problem_classifier import CLASSIFIED, RuleClassifier, classified
 from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.proposal_run import ProposalWaiter
+from mathlab.run_control import RunControl
 from mathlab.search_budget import SearchBudgetController
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
@@ -86,8 +87,8 @@ class RunExecutor:
         """Runs whose end hook has not finished; ``True`` while it runs."""
         self._late_proofs: set[UUID] = set()
         """Runs a proposal proved while their end hook ran; it may have missed the proof."""
-        self.controllers: dict[UUID, Orchestrator] = {}
-        """Executing runs; pass this mapping to the ``CommandService``."""
+        self.controllers: dict[UUID, RunControl] = {}
+        """Controls of the executing runs; pass this mapping to the ``CommandService``."""
         self.tasks: dict[UUID, asyncio.Task[object]] = {}
         self.runs: dict[UUID, tuple[ConfirmedStatement, UUID]] = {}
         """Target and attempt of executing and recently ended runs; proposals check against them."""
@@ -133,7 +134,7 @@ class RunExecutor:
             reconstruct=self._reconstruct,
             auxiliary=computing,
         )
-        self.controllers[run.id] = orchestrator
+        self.controllers[run.id] = orchestrator.control
         try:
             # Event 1 of the run (F-14.18), stored before the answer and the first agent (F-14.26).
             await self._publish(orchestrator, "run.created", created)

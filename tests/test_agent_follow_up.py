@@ -63,7 +63,7 @@ def test_alternative_model_run_is_linked_to_the_original_run() -> None:
         store = MemoryStore()
         prover, alt = Worker("1.0"), Worker("2.0")
         orch = orchestrator(store, prover, alt)
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(
             orch.execute([AgentTask(task_id="t1", agent_id="prover", input={"goal": "x"})])
         )
@@ -118,8 +118,8 @@ def test_follow_up_tasks_carry_versioned_instructions() -> None:
         running = asyncio.create_task(orch.execute([AgentTask(task_id="t1", agent_id="prover")]))
         await asyncio.sleep(0.03)
         origin = started(store)[0].execution_id
-        orch.follow_up(origin, instruction="try induction on n")
-        orch.follow_up(origin, instruction="use the lemma", model_profile="small_model")
+        orch.control.follow_up(origin, instruction="try induction on n")
+        orch.control.follow_up(origin, instruction="use the lemma", model_profile="small_model")
         await asyncio.sleep(0.05)
         orch.stop()
         await asyncio.wait_for(running, 2)
@@ -143,17 +143,17 @@ def test_unknown_execution_profile_and_ended_run_are_refused() -> None:
         running = asyncio.create_task(orch.execute([AgentTask(task_id="t1", agent_id="prover")]))
         await asyncio.sleep(0.03)
         origin = started(store)[0].execution_id
-        assert orch.execution_agent(origin) == "prover"
+        assert orch.control.execution_agent(origin) == "prover"
         with pytest.raises(FollowUpError, match="unknown agent execution"):
-            orch.follow_up(uuid4(), instruction="x")
+            orch.control.follow_up(uuid4(), instruction="x")
         with pytest.raises(FollowUpError, match="'cloud' has no agent"):
-            orch.follow_up(origin, model_profile="cloud")
+            orch.control.follow_up(origin, model_profile="cloud")
         with pytest.raises(FollowUpError, match="a strategy or a runtime"):
-            orch.follow_up(origin)
+            orch.control.follow_up(origin)
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(FollowUpError, match="run has ended"):
-            orch.follow_up(origin, instruction="x")
+            orch.control.follow_up(origin, instruction="x")
 
     asyncio.run(scenario())
 
@@ -258,7 +258,7 @@ def test_new_attempt_with_strategy_and_runtime() -> None:
         )
         await asyncio.sleep(0.03)
         origin = started(store)[0].execution_id
-        orch.follow_up(origin, strategy="induction", max_runtime_seconds=30)
+        orch.control.follow_up(origin, strategy="induction", max_runtime_seconds=30)
         await asyncio.sleep(0.05)
         orch.stop()
         await asyncio.wait_for(running, 2)

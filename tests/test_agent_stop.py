@@ -29,7 +29,7 @@ def test_stop_cancels_only_that_execution() -> None:
             clock=lambda: NOW,
             control_timeout=1.0,
         )
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(
             orch.execute(
                 [
@@ -53,11 +53,11 @@ def test_stop_cancels_only_that_execution() -> None:
         await asyncio.sleep(0.05)
         assert orch.run.status.name == "RUNNING"
         with pytest.raises(AgentStopError, match="not active"):
-            orch.stop_agent(target)
+            orch.control.stop_agent(target)
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(AgentStopError, match="run has ended"):
-            orch.stop_agent(target)
+            orch.control.stop_agent(target)
         return store, orch, target
 
     store, _, target = asyncio.run(scenario())

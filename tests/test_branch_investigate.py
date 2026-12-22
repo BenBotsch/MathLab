@@ -104,7 +104,7 @@ def test_ui_example_creates_a_new_auditable_attempt_and_keeps_the_history() -> N
         store = MemoryStore()
         prover = Prover()
         orch = orchestrator(store, prover)
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         running = start(orch)
         await asyncio.sleep(0.05)
         before = [e.model_copy() for e in store.events]
@@ -159,7 +159,7 @@ def test_the_task_ends_when_its_own_time_budget_is_spent() -> None:
         orch = orchestrator(store)
         running = start(orch)
         await asyncio.sleep(0.02)
-        orch.investigate(
+        orch.control.investigate(
             ORIGIN_BRANCH, strategy="s", max_runtime_seconds=0.05, model_profile="local_prover"
         )
         await asyncio.sleep(0.2)
@@ -182,13 +182,13 @@ def test_unknown_profile_and_ended_run_are_refused() -> None:
         running = start(orch)
         await asyncio.sleep(0.02)
         with pytest.raises(InvestigationError, match="'cloud' has no agent"):
-            orch.investigate(
+            orch.control.investigate(
                 ORIGIN_BRANCH, strategy="s", max_runtime_seconds=1, model_profile="cloud"
             )
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(InvestigationError, match="run has ended"):
-            orch.investigate(
+            orch.control.investigate(
                 ORIGIN_BRANCH, strategy="s", max_runtime_seconds=1, model_profile="local_prover"
             )
 

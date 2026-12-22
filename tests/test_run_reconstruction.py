@@ -232,11 +232,11 @@ def test_a_paused_run_gets_the_verdict_after_resume() -> None:
         orch = orchestrator(sink, {"a": Calculating(payload())}, reconstruct=reconstruct)
         running = asyncio.create_task(orch.execute([task("a", "t")]))
         await started.wait()
-        await orch.pause()
+        await orch.control.pause()
         release.set()
         await asyncio.sleep(0.02)
         assert RECONSTRUCTION not in sink.types() and not running.done()
-        await orch.resume()
+        await orch.control.resume()
         assert await asyncio.wait_for(running, 5) is RunStatus.COMPLETED
 
     asyncio.run(scenario())

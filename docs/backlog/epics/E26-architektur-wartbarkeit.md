@@ -29,10 +29,10 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.05 | Rückwärts-Importe auflösen | `done` | P1 | M2 |
 | F-26.06 | Fachpakete statt flacher Modulablage | `done` | P1 | M3 |
 | F-26.07 | RunLauncher in Application-Services zerlegen | `done` | P1 | M3 |
-| F-26.08 | Steuerfläche des Orchestrators abtrennen | `ready` | P1 | M3 |
+| F-26.08 | Steuerfläche des Orchestrators abtrennen | `done` | P1 | M3 |
 | F-26.09 | Event-Typen nach Domänen teilen | `ready` | P2 | M3 |
 | F-26.10 | Composition Root und typisierte Einstellungen | `ready` | P2 | M3 |
-| F-26.11 | Structured Concurrency im Orchestrator prüfen | `todo` | P2 | M3 |
+| F-26.11 | Structured Concurrency im Orchestrator prüfen | `ready` | P2 | M3 |
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `ready` | P2 | M3 |
@@ -149,17 +149,17 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.08 Steuerfläche des Orchestrators abtrennen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.02
 - Quelle: Analyse vom 2026-12-17
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise (2026-12-22): `RunControl` in `src/mathlab/run_control.py` enthält die Eingriffe mit ihren Prüfungen (`pause`, `resume`, `stop`, `stop_agent`, `change_budget`, `prioritize`, `investigate`, `add_hint`, `follow_up`, `recheck_lemma`, `change_experiment`, `resolve_escalation`) und den Zustand, den nur sie brauchen (Hinweise, Anweisungs- und Experimentversionen). Sie erreicht den Run nur über das Protokoll `ControlledRun`. Aufrufer verwenden `Orchestrator.control`, auch der `CommandService`. Pausenmechanik und das Schreiben von `run.paused`, `run.resumed` und `budget.updated` bleiben in `orchestrator.py`; das Anfragen einer Eskalation durch Agenten bleibt ebenfalls dort. `AgentTask` liegt in `src/mathlab/agent_task.py` und ist wie die Ausnahmen weiter über `mathlab.orchestrator` importierbar. `run_control.py` ist in `coverage_report` als kritischer Pfad ergänzt. In den Tests änderten sich nur die Aufrufwege (`orch.control`), keine Assertion. Geprüft: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (14 Verträge), `openapi --check`, `schema_compat` gegen `18ba23b` (0 inkompatible Änderungen), `pytest` mit PostgreSQL unter `coverage` (3197 bestanden, 109 übersprungen, 1 Warnung aus F-26.25; Abdeckung gesamt 93,6 %, `orchestrator.py` 96,9 %, `run_control.py` 97,3 %). Die Review fand keine Verhaltensfehler; ihre Hinweise zur Dokumentation sind eingearbeitet. Nicht geprüft: Tests mit Lean- und Engine-Images, GitHub Actions. Die Gleichheit der Eventfolgen ist durch die bestehenden Tests belegt, nicht durch einen zusätzlichen Vorher-Nachher-Vergleich.
 
-`Orchestrator` hat 1048 Zeilen und 44 Methoden. Scheduling, Agentenstart und Lebenszyklus sind mit den Eingriffen von Benutzern vermischt: `pause`, `resume`, `change_budget`, `prioritize`, `investigate`, `add_hint`, `follow_up`, `recheck_lemma`, `change_experiment` und Eskalationen. Das Feature trennt die Eingriffe in eine eigene Einheit (`RunControl` oder gleichwertig). Scheduling und Lebenszyklus bleiben im Orchestrator.
+`Orchestrator` hatte 1048 Zeilen und 44 Methoden. Scheduling, Agentenstart und Lebenszyklus sind mit den Eingriffen von Benutzern vermischt: `pause`, `resume`, `change_budget`, `prioritize`, `investigate`, `add_hint`, `follow_up`, `recheck_lemma`, `change_experiment` und Eskalationen. Das Feature trennt die Eingriffe in eine eigene Einheit (`RunControl` oder gleichwertig). Scheduling und Lebenszyklus bleiben im Orchestrator.
 
-- [ ] Die Eingriffe liegen in einer eigenen Einheit, der Orchestrator behält Scheduling, Agentenstart und Abschluss.
-- [ ] Die Schreibrechte der Events bleiben erhalten. `run.paused`, `run.resumed` und `budget.updated` schreibt weiter nur der Orchestrator (ADR-0009).
-- [ ] Die Replay- und Determinismus-Tests laufen unverändert und erzeugen dieselben Eventfolgen.
-- [ ] Die bestehenden Tests laufen ohne inhaltliche Änderung ihrer Assertions.
+- [x] Die Eingriffe liegen in einer eigenen Einheit, der Orchestrator behält Scheduling, Agentenstart und Abschluss.
+- [x] Die Schreibrechte der Events bleiben erhalten. `run.paused`, `run.resumed` und `budget.updated` schreibt weiter nur der Orchestrator (ADR-0009).
+- [x] Die Replay- und Determinismus-Tests laufen unverändert und erzeugen dieselben Eventfolgen.
+- [x] Die bestehenden Tests laufen ohne inhaltliche Änderung ihrer Assertions.
 
 ### F-26.09 Event-Typen nach Domänen teilen
 
@@ -189,7 +189,7 @@ Rund 100 Module liegen unmittelbar unter `src/mathlab/`. Das Feature gruppiert s
 
 ### F-26.11 Structured Concurrency im Orchestrator prüfen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.08
 - Quelle: ADR-0004, Analyse vom 2026-12-17
 - Bearbeiter: offen · Nachweise: offen

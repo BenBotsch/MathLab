@@ -91,7 +91,7 @@ def test_open_ambiguity_escalates_and_the_answer_selects_the_reading() -> None:
         assert request["proof_node_id"] == str(NODE)
         assert "nat:" in request["reason"] and "int:" in request["reason"]
         assert model.prompts == []  # nothing is formalized while the reading is open
-        orch.resolve_escalation(eid(request), "int")
+        orch.control.resolve_escalation(eid(request), "int")
         await asyncio.wait_for(running, 2)
         assert "Confirmed reading: n ranges over the integers" in model.prompts[0]
         assert agent.outcome.statement == "theorem t (n : ℤ) : n - 1 < n"
@@ -106,12 +106,12 @@ def test_answer_that_names_no_reading_is_asked_again() -> None:
         model = Model()
         orch, store, _, running = await start(model, task_input())
         [first] = escalations(store)
-        orch.resolve_escalation(eid(first), "maybe both?")
+        orch.control.resolve_escalation(eid(first), "maybe both?")
         await asyncio.sleep(0.05)
         assert model.prompts == []
         second = escalations(store)[1]
         assert eid(second) != eid(first)
-        orch.resolve_escalation(eid(second), " nat ")
+        orch.control.resolve_escalation(eid(second), " nat ")
         await asyncio.wait_for(running, 2)
         assert "natural numbers" in model.prompts[0]
 
@@ -142,7 +142,7 @@ def test_context_exposes_the_resolution_text() -> None:
     async def scenario() -> None:
         orch, store, _, running = await start(Model(), task_input())
         [request] = escalations(store)
-        orch.resolve_escalation(eid(request), "int")
+        orch.control.resolve_escalation(eid(request), "int")
         await asyncio.wait_for(running, 2)
         assert orch._answers[eid(request)] == "int"
 

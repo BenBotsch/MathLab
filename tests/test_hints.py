@@ -87,7 +87,9 @@ def test_hint_command_stores_a_versioned_artifact_with_author(tmp_path: Path) ->
         store = MemoryStore()
         prover = Recorder()
         orch = orchestrator(store, prover, Recorder())
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW, artifacts=artifacts)
+        service = CommandService(
+            store, {orch.run.id: orch.control}, clock=lambda: NOW, artifacts=artifacts
+        )
         running = start(orch)
         await asyncio.sleep(0.02)
         first = {"text": "use induction on n"}
@@ -113,7 +115,7 @@ def test_hint_command_stores_a_versioned_artifact_with_author(tmp_path: Path) ->
             TRACE,
             author,
         )
-        orch.follow_up(waiter_execution(store), model_profile="prover")
+        orch.control.follow_up(waiter_execution(store), model_profile="prover")
         await asyncio.sleep(0.05)
         orch.stop()
         await asyncio.wait_for(running, 2)
@@ -145,11 +147,15 @@ def test_agent_hints_reach_only_that_agent() -> None:
         orch = orchestrator(store, prover, other)
         running = start(orch)
         await asyncio.sleep(0.02)
-        orch.add_hint(text="node", artifact=REF, author=ALICE, command_id="c1", proof_node_id=NODE)
-        orch.add_hint(text="agent", artifact=REF, author=ALICE, command_id="c2", agent_id="prover")
+        orch.control.add_hint(
+            text="node", artifact=REF, author=ALICE, command_id="c1", proof_node_id=NODE
+        )
+        orch.control.add_hint(
+            text="agent", artifact=REF, author=ALICE, command_id="c2", agent_id="prover"
+        )
         origin = waiter_execution(store)
-        orch.follow_up(origin, model_profile="prover")
-        orch.follow_up(origin, model_profile="other")
+        orch.control.follow_up(origin, model_profile="prover")
+        orch.control.follow_up(origin, model_profile="other")
         await asyncio.sleep(0.05)
         orch.stop()
         await asyncio.wait_for(running, 2)
@@ -168,18 +174,18 @@ def test_unknown_agent_or_hint_changed_target_and_ended_run_are_refused() -> Non
         await asyncio.sleep(0.02)
         fields: dict[str, Any] = {"text": "t", "artifact": REF, "author": ALICE, "command_id": "c"}
         with pytest.raises(HintError, match="unknown agent 'nobody'"):
-            orch.add_hint(**fields, agent_id="nobody")
+            orch.control.add_hint(**fields, agent_id="nobody")
         with pytest.raises(HintError, match="unknown hint"):
-            orch.add_hint(**fields, proof_node_id=NODE, hint_id=uuid4())
-        added = orch.add_hint(**fields, proof_node_id=NODE)
+            orch.control.add_hint(**fields, proof_node_id=NODE, hint_id=uuid4())
+        added = orch.control.add_hint(**fields, proof_node_id=NODE)
         with pytest.raises(HintError, match="keeps its target"):
-            orch.add_hint(**fields, agent_id="prover", hint_id=added.hint_id)
+            orch.control.add_hint(**fields, agent_id="prover", hint_id=added.hint_id)
         with pytest.raises(HintError, match="exactly one"):
-            orch.add_hint(**fields)
+            orch.control.add_hint(**fields)
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(HintError, match="run has ended"):
-            orch.add_hint(**fields, proof_node_id=NODE)
+            orch.control.add_hint(**fields, proof_node_id=NODE)
 
     asyncio.run(scenario())
 

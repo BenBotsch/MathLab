@@ -59,7 +59,7 @@ def test_recheck_adds_a_new_verification_and_keeps_the_old_one() -> None:
         orch = Orchestrator(
             make_run(), store, {"verifier": verifier}, clock=lambda: NOW, control_timeout=1.0
         )
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(
             orch.execute([AgentTask(task_id="t1", agent_id="verifier", input={"kind": "LEMMA"})])
         )
@@ -113,11 +113,11 @@ def test_unknown_lemma_and_ended_run_are_refused() -> None:
         running = asyncio.create_task(orch.execute([AgentTask(task_id="t1", agent_id="verifier")]))
         await asyncio.sleep(0.03)
         with pytest.raises(LemmaRecheckError, match="has no verification"):
-            orch.recheck_lemma(uuid4())
+            orch.control.recheck_lemma(uuid4())
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(LemmaRecheckError, match="run has ended"):
-            orch.recheck_lemma(LEMMA)
+            orch.control.recheck_lemma(LEMMA)
 
     asyncio.run(scenario())
 
@@ -206,7 +206,7 @@ def test_recheck_with_the_verification_agent_archives_its_own_result(tmp_path: P
         )
         while not verified(events):
             await asyncio.sleep(0.01)
-        orch.recheck_lemma(lemma_id, "Mathlib update")
+        orch.control.recheck_lemma(lemma_id, "Mathlib update")
         while len(verified(events)) < 2:
             await asyncio.sleep(0.01)
         orch.stop()

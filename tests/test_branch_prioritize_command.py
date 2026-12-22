@@ -47,7 +47,7 @@ def test_accepted_command_writes_old_and_new_budget_and_refusals_give_reasons() 
             make_run(), store, {"a": Slow()}, clock=lambda: NOW, search_budget=search()
         )
         run_id = orch.run.id
-        service = CommandService(store, {run_id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {run_id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(orch.execute([AgentTask(task_id="t", agent_id="a")]))
         await asyncio.sleep(0.02)
         ack = await service.submit(
@@ -90,7 +90,7 @@ def test_run_without_proof_search_refuses() -> None:
         running = asyncio.create_task(orch.execute([AgentTask(task_id="t", agent_id="a")]))
         await asyncio.sleep(0.02)
         with pytest.raises(BranchPriorityError, match="run has no proof search"):
-            orch.prioritize(A, BranchPriority.LOW)
+            orch.control.prioritize(A, BranchPriority.LOW)
         orch.stop()
         await asyncio.wait_for(running, 2)
 

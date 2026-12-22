@@ -62,9 +62,9 @@ def test_a_repeated_task_shows_queue_time_and_a_child_span_per_attempt(
     async def scenario() -> RunStatus:
         running = asyncio.create_task(orch.execute([task("s", "t1")]))
         await asyncio.sleep(0.01)
-        await orch.pause()
+        await orch.control.pause()
         await asyncio.sleep(0.1)  # the requeued task waits while the run is paused
-        await orch.resume()
+        await orch.control.resume()
         return await running
 
     assert asyncio.run(scenario()) is RunStatus.COMPLETED

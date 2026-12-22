@@ -59,7 +59,7 @@ def test_escalation_is_an_event_with_reason_and_node_and_a_person_resolves_it() 
         orch = Orchestrator(
             make_run(), store, {"formalizer": agent}, clock=lambda: NOW, control_timeout=1.0
         )
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         running = asyncio.create_task(
             orch.execute([AgentTask(task_id="t1", agent_id="formalizer", input={})])
         )
@@ -75,11 +75,11 @@ def test_escalation_is_an_event_with_reason_and_node_and_a_person_resolves_it() 
         ack = await service.submit(orch.run.id, request, TRACE)
         await asyncio.sleep(0.05)
         with pytest.raises(EscalationError, match="not open"):
-            orch.resolve_escalation(escalation_id, "again")
+            orch.control.resolve_escalation(escalation_id, "again")
         orch.stop()
         await asyncio.wait_for(running, 2)
         with pytest.raises(EscalationError, match="run has ended"):
-            orch.resolve_escalation(escalation_id, "late")
+            orch.control.resolve_escalation(escalation_id, "late")
         return store, agent, ack
 
     store, agent, ack = asyncio.run(scenario())
@@ -220,7 +220,7 @@ def test_unknown_escalation_is_a_conflict() -> None:
     async def scenario() -> Any:
         store = MemoryStore()
         orch = Orchestrator(make_run(), store, {}, clock=lambda: NOW)
-        service = CommandService(store, {orch.run.id: orch}, clock=lambda: NOW)
+        service = CommandService(store, {orch.run.id: orch.control}, clock=lambda: NOW)
         request = CommandRequest.model_validate(resolve(orch.run.id))
         return await service.submit(orch.run.id, request, TRACE)
 

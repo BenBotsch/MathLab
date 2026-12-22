@@ -7,7 +7,7 @@ files grouped by package, and the paths whose failure would break an invariant o
 on their own, so that a high total cannot hide a poorly tested core:
 
 * ``engines/lean_check.py``: the formal check that alone may set ``VERIFIED``,
-* ``orchestrator.py``: the control of the runs,
+* ``orchestrator.py`` and ``run_control.py``: the control of the runs,
 * ``storage/events.py``: the append-only event store.
 
 The percentage is the one of ``coverage``: covered lines plus covered branches over statements plus
@@ -32,6 +32,7 @@ DEFAULT_REPORT = REPO_ROOT / ".tmp" / "coverage.json"
 CRITICAL_PATHS: tuple[str, ...] = (
     "src/mathlab/engines/lean_check.py",
     "src/mathlab/orchestrator.py",
+    "src/mathlab/run_control.py",
     "src/mathlab/storage/events.py",
 )
 
