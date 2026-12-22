@@ -157,7 +157,14 @@ describe("ExperimentExplorer", () => {
       target: { value: "att-1" },
     });
     expect(screen.queryByText("att-2")).toBeNull();
+    const runLink = () =>
+      screen
+        .getAllByRole("link", { name: "r1" })
+        .map((a) => a.getAttribute("href"));
+    expect(runLink()).toEqual(["#/active-runs?run=r1"]);
     fireEvent.click(screen.getByRole("button", { name: "att-1" }));
+    // The table row and the detail both lead to the run.
+    expect(runLink()).toHaveLength(2);
     const detail = screen.getByRole("article", { name: "Versuch att-1" });
     expect(detail.textContent).toContain("induction");
     expect(detail.textContent).toContain('"prompt_version":"p7"');

@@ -123,6 +123,7 @@ def test_each_problem_has_all_columns_of_ui_13_1() -> None:
     assert (row.cost.model_calls, row.cost.tokens, row.cost.cost) == (1, 30, None)
     assert row.benchmark is not None and row.benchmark.task_id == "g01"
     assert row.benchmark.list == "golden-m1"
+    assert row.latest_run_id == proved.run_id
     assert row.recommendation.kind == "RULE" and row.recommendation.code == "REVIEW_PROOF"
 
     assert rows[p2].status is ProblemStatus.OPEN
@@ -134,6 +135,7 @@ def test_each_problem_has_all_columns_of_ui_13_1() -> None:
     assert rows[p3].recommendation.code == "RESUME_OR_STOP"
     assert rows[p4].status is ProblemStatus.NOT_STARTED
     assert rows[p4].title == "Twin primes" and rows[p4].runs == 0
+    assert rows[p4].latest_run_id is None
     assert rows[p4].recommendation.code == "START_RUN"
     # Latest activity first.
     assert [r.problem_id for r in result.problems] == [p4, p3, p2, p1]
@@ -141,11 +143,13 @@ def test_each_problem_has_all_columns_of_ui_13_1() -> None:
 
 def test_runs_of_one_problem_are_aggregated() -> None:
     problem = uuid4()
+    later = budget_run(problem, 10)
     result = overview(
+        (later, RunStatus.COMPLETED),
         (budget_run(problem, 0), RunStatus.COMPLETED),
-        (budget_run(problem, 10), RunStatus.COMPLETED),
     )
     [row] = result.problems
+    assert row.latest_run_id == later.run_id
     assert row.runs == 2
     assert row.cost.model_calls == 2
     assert row.last_activity == T0 + timedelta(minutes=12)

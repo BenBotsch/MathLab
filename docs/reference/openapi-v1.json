@@ -3040,6 +3040,18 @@
               }
             ]
           },
+          "latest_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Run Id"
+          },
           "problem_id": {
             "format": "uuid",
             "title": "Problem Id",
@@ -3078,6 +3090,7 @@
           "agents_active",
           "last_insight",
           "cost",
+          "latest_run_id",
           "benchmark",
           "recommendation"
         ],

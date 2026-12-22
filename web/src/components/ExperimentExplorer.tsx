@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useAllRuns } from "../allRuns";
 import { type Attempt, foldAttempts, searchAttempts } from "../experiments";
+import { RunLink } from "./RunLink";
 
 const MISSING = "nicht erfasst";
 
@@ -37,7 +38,9 @@ function AttemptDetail({ attempt }: { attempt: Attempt }) {
   return (
     <article aria-label={`Versuch ${attempt.attemptId}`}>
       <h3>Versuch {attempt.attemptId}</h3>
-      <p>Run {attempt.runId}</p>
+      <p>
+        Run <RunLink runId={attempt.runId} />
+      </p>
       <Fields label="Start" data={start} />
       <Fields label="Setup" data={attempt.setup} />
       <section aria-label="Taktiken">
@@ -140,7 +143,9 @@ export function ExperimentExplorer({
                     {a.attemptId}
                   </button>
                 </td>
-                <td>{a.runId}</td>
+                <td>
+                  <RunLink runId={a.runId} />
+                </td>
                 <td>{show(a.agentId)}</td>
                 <td>{show(a.strategyId)}</td>
                 <td>

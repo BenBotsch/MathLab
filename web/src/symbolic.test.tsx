@@ -244,6 +244,9 @@ describe("SymbolicWorkspace", () => {
       articles.map((a) => /Run (r\d)/.exec(a.textContent ?? "")?.[1]),
     ).toEqual(["r2", "r1"]);
     expect(screen.getByRole("alert").textContent).toContain("r3");
+    expect(screen.getByRole("link", { name: "r2" }).getAttribute("href")).toBe(
+      "#/active-runs?run=r2",
+    );
   });
 
   it("opens from the Experiments page", async () => {

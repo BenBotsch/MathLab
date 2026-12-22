@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -10,7 +11,10 @@ import { App } from "./App";
 import type { OverviewResponse, ProblemRow } from "./api";
 import { COLUMNS, costText, filterRows, groupByProject } from "./overview";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const row = (overrides: Partial<ProblemRow> = {}): ProblemRow => ({
   problem_id: "p1",
@@ -28,6 +32,7 @@ const row = (overrides: Partial<ProblemRow> = {}): ProblemRow => ({
     at: "2026-12-03T12:04:00Z",
   },
   cost: { model_calls: 3, tokens: 30, cost: null },
+  latest_run_id: "r5",
   benchmark: { list: "golden-m1", task_id: "g01" },
   recommendation: {
     kind: "RULE",
@@ -44,6 +49,7 @@ const open = row({
   last_insight: null,
   benchmark: null,
   cost: { model_calls: 4, tokens: null, cost: null },
+  latest_run_id: null,
   recommendation: {
     kind: "RULE",
     code: "RAISE_BUDGET",
@@ -176,6 +182,17 @@ describe("research overview page", () => {
     expect(screen.getByText("Empfohlene Aktion (Regel)")).toBeTruthy();
     expect(screen.getByText("Budget aufgebraucht")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Goldbach" })).toBeTruthy();
+    expect(
+      within(table).getByRole("link", { name: "g01" }).getAttribute("href"),
+    ).toBe("#/active-runs?run=r5");
+    // The insight stems from an earlier run than the latest one.
+    expect(
+      within(table)
+        .getByRole("link", { name: "Beweis: Beweis" })
+        .getAttribute("href"),
+    ).toBe("#/active-runs?run=r1");
+    // A problem without a run has nothing to lead to.
+    expect(within(table).queryByRole("link", { name: "Collatz" })).toBeNull();
     expect(within(table).getAllByRole("row")).toHaveLength(4);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter Status" }), {
@@ -184,6 +201,31 @@ describe("research overview page", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     expect(within(table).getByText("Collatz")).toBeTruthy();
     expect(within(table).queryByText("g01")).toBeNull();
+  });
+
+  it("opens the run of a problem row through its link", async () => {
+    render(<App fetchFn={fetchFn} />);
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(await screen.findByRole("link", { name: "g01" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Research Overview" })).toBe(
+        null,
+      ),
+    );
+    expect(window.location.hash).toBe("#/active-runs?run=r5");
+  });
+
+  it("keeps node and tab in the link to the selected run", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "#/active-runs?run=r5&node=n2&tab=graph",
+    );
+    render(<App fetchFn={fetchFn} />);
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(
+      (await screen.findByRole("link", { name: "g01" })).getAttribute("href"),
+    ).toBe("#/active-runs?run=r5&node=n2&tab=graph");
   });
 
   it("groups the problems by project and keeps the headers while filtering", async () => {

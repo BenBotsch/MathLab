@@ -111,6 +111,8 @@ class ProblemRow(_Body):
     agents_active: int
     last_insight: Insight | None
     cost: OverviewCost
+    latest_run_id: UUID | None
+    """Run with the newest event; ``None`` without a run."""
     benchmark: BenchmarkRef | None
     recommendation: Recommendation
 
@@ -320,6 +322,7 @@ def _row(
         agents_active=sum(r.metrics.agents_active for r in runs),
         last_insight=max(insights, key=lambda i: i.at, default=None),
         cost=_cost(runs),
+        latest_run_id=latest.run_id if latest is not None else None,
         benchmark=BenchmarkRef(list=golden[task_ids[0]], task_id=task_ids[0]) if task_ids else None,
         recommendation=_recommend(status, latest),
     )

@@ -10,6 +10,7 @@ import { foldProblems, PROBLEM_STREAM_ID, type Problem } from "../problems";
 import { loadProjection } from "../state";
 import { errorText } from "../errorText";
 import { ProblemRunStart } from "./ProblemRunStart";
+import { RunLink } from "./RunLink";
 
 const MISSING = "nicht erfasst";
 
@@ -153,7 +154,7 @@ function ProblemDetail({
           <ul>
             {problem.runs.map((r) => (
               <li key={r.runId}>
-                <code>{r.runId}</code> · {r.mode ?? MISSING} · Ziel{" "}
+                <RunLink runId={r.runId} /> · {r.mode ?? MISSING} · Ziel{" "}
                 <code>{r.statementHash}</code>
               </li>
             ))}

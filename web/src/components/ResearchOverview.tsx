@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getOverview, type OverviewResponse } from "../api";
 import { COLUMNS, filterRows, groupByProject } from "../overview";
 import { errorText } from "../errorText";
+import { RunLink } from "./RunLink";
 
 type State =
   | { kind: "loading" }
@@ -149,7 +150,26 @@ export function ResearchOverview({
               {group.rows.map((row) => (
                 <tr key={row.problem_id}>
                   {COLUMNS.map((c) => (
-                    <td key={c.key}>{c.text(row)}</td>
+                    <td key={c.key}>
+                      {c.key === "title" && row.latest_run_id !== null ? (
+                        <RunLink
+                          runId={row.latest_run_id}
+                          title="Zum letzten Run"
+                        >
+                          {c.text(row)}
+                        </RunLink>
+                      ) : c.key === "insight" && row.last_insight !== null ? (
+                        // May be another run than the latest one.
+                        <RunLink
+                          runId={row.last_insight.run_id}
+                          title="Zum Run der Erkenntnis"
+                        >
+                          {c.text(row)}
+                        </RunLink>
+                      ) : (
+                        c.text(row)
+                      )}
+                    </td>
                   ))}
                 </tr>
               ))}

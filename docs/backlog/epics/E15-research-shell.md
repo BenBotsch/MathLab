@@ -47,7 +47,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.25 | Automatisch eingeklappte Panels nicht speichern | `done` | P1 | M2 |
 | F-15.26 | Adressierbare Ansichten | `done` | P1 | M2 |
 | F-15.27 | Run-Liste mit Titel und Datum | `done` | P1 | M2 |
-| F-15.28 | Verknüpfungen zwischen den Seiten | `ready` | P2 | M2 |
+| F-15.28 | Verknüpfungen zwischen den Seiten | `done` | P2 | M2 |
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `done` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
@@ -399,14 +399,14 @@ Die Run-Auswahl zeigt nur UUIDs.
 
 ### F-15.28 Verknüpfungen zwischen den Seiten
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.26
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Tests in `web/src/overview.test.tsx`, `problems.test.tsx`, `experiments.test.tsx`, `symbolic.test.tsx` und `tests/test_overview.py`; am 2026-12-22 `pytest` (3029 bestanden, 213 übersprungen), `ruff`, `mypy`, `pnpm typecheck`, `lint`, `format:check`, `test` (740 bestanden), `vite build`, `api:check`, `check-pins`; Review durch einen Agenten, zwei Befunde behoben. Nicht im Browser geprüft.
 
 Einträge in Problems, Experiments und Research Overview führen nicht zum zugehörigen Run oder Objekt.
 
-- [ ] Jeder Eintrag mit zugehörigem Run führt per Klick und Tastatur dorthin.
+- [x] Jeder Eintrag mit zugehörigem Run führt per Klick und Tastatur dorthin.
 
 ### F-15.29 Rückmeldungen bei Aktionen und Fehlern
 

@@ -1882,6 +1882,8 @@ export interface components {
             /** Last Activity */
             last_activity: string | null;
             last_insight: components["schemas"]["Insight"] | null;
+            /** Latest Run Id */
+            latest_run_id: string | null;
             /**
              * Problem Id
              * Format: uuid

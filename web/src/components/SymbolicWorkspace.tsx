@@ -7,6 +7,7 @@ import {
   type Trust,
 } from "../symbolic";
 import { Latex } from "./Latex";
+import { RunLink } from "./RunLink";
 
 const MISSING = "nicht erfasst";
 
@@ -59,7 +60,7 @@ function CalculationView({ calculation: c }: { calculation: Calculation }) {
       aria-label={`Rechnung ${c.expression.text}`}
     >
       <p className="inspector-source">
-        Run <code>{c.runId}</code> · Agent {c.agentId ?? MISSING} ·{" "}
+        Run <RunLink runId={c.runId} /> · Agent {c.agentId ?? MISSING} ·{" "}
         <time dateTime={c.timestamp}>{c.timestamp}</time>
       </p>
       <section aria-label="Ausgangsausdruck">

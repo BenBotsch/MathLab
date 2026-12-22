@@ -186,6 +186,9 @@ describe("ProblemExplorer", () => {
     expect(
       within(detail).getByRole("region", { name: "Runs" }).textContent,
     ).toContain("r1");
+    expect(
+      within(detail).getByRole("link", { name: "r1" }).getAttribute("href"),
+    ).toBe("#/active-runs?run=r1");
   });
 
   it("imports a problem and lists it afterwards", async () => {
