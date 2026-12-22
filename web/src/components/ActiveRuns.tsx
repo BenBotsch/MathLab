@@ -8,6 +8,7 @@ import { NodeInspector } from "./NodeInspector";
 import { ProofComparison } from "./ProofComparison";
 import { ProofGraph } from "./ProofGraph";
 import { RunHeader } from "./RunHeader";
+import { RunTable } from "./RunTable";
 import { EscalationTasks } from "./EscalationTasks";
 import { StatusCards } from "./StatusCards";
 import { Timeline } from "./Timeline";
@@ -279,49 +280,15 @@ function RunsPage({
       ) : runList.length === 0 ? (
         <p>Keine Runs vorhanden.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Run</th>
-              <th scope="col">Status</th>
-              <th scope="col">Letzte Sequenz</th>
-              <th scope="col">Vergleichen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {runList.map((run) => (
-              <tr key={run.run_id}>
-                <td>
-                  <button
-                    type="button"
-                    className="run-select"
-                    aria-pressed={run.run_id === selected}
-                    onClick={() =>
-                      dispatch({ kind: "view/select-run", runId: run.run_id })
-                    }
-                  >
-                    <code>{run.run_id}</code>
-                  </button>
-                </td>
-                <td>{run.status}</td>
-                <td>{run.last_sequence}</td>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`Run ${run.run_id} vergleichen`}
-                    checked={compared.includes(run.run_id)}
-                    onChange={() =>
-                      dispatch({
-                        kind: "view/toggle-compared",
-                        runId: run.run_id,
-                      })
-                    }
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <RunTable
+          runs={runList}
+          selected={selected}
+          compared={compared}
+          onSelect={(runId) => dispatch({ kind: "view/select-run", runId })}
+          onToggleCompared={(runId) =>
+            dispatch({ kind: "view/toggle-compared", runId })
+          }
+        />
       )}
     </>
   );

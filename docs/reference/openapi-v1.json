@@ -4658,6 +4658,18 @@
             "$ref": "#/components/schemas/RunMetrics",
             "description": "UI §12.1 run metrics (F-09.05)."
           },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
           "state_version": {
             "description": "Sequence of the last accepted command; ``expected_state_version`` of the next command (F-14.05).",
             "title": "State Version",
@@ -4665,6 +4677,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/RunStatus"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -4960,8 +4983,31 @@
             "title": "Run Id",
             "type": "string"
           },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
           "status": {
             "$ref": "#/components/schemas/RunStatus"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -4999,6 +5045,18 @@
               }
             ],
             "title": "Pause Reason"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
           },
           "state_version": {
             "default": 0,

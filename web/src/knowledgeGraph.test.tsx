@@ -144,7 +144,16 @@ const backendWith =
         : url.endsWith("/reuse")
           ? { object_id: "P", problems: [] }
           : url.endsWith("/runs")
-            ? { runs: [{ run_id: "a1", status: "FAILED", last_sequence: 2 }] }
+            ? {
+                runs: [
+                  {
+                    run_id: "a1",
+                    title: "a1",
+                    status: "FAILED",
+                    last_sequence: 2,
+                  },
+                ],
+              }
             : url.includes("/events")
               ? url.includes("after=0")
                 ? events

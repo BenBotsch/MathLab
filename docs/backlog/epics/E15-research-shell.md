@@ -46,7 +46,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.24 | Run aus der Oberfläche starten | `done` | P0 | M2 |
 | F-15.25 | Automatisch eingeklappte Panels nicht speichern | `done` | P1 | M2 |
 | F-15.26 | Adressierbare Ansichten | `done` | P1 | M2 |
-| F-15.27 | Run-Liste mit Titel und Datum | `ready` | P1 | M2 |
+| F-15.27 | Run-Liste mit Titel und Datum | `done` | P1 | M2 |
 | F-15.28 | Verknüpfungen zwischen den Seiten | `ready` | P2 | M2 |
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `done` | P1 | M2 |
 | F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
@@ -386,15 +386,15 @@ Nachweise (2026-12-22, `web/`): `pnpm typecheck`, `lint`, `format:check`, `test`
 
 ### F-15.27 Run-Liste mit Titel und Datum
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.04
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/runTable.test.tsx` (Titel, Startzeit, Status, neueste zuerst, UUID sichtbar und kopierbar), `tests/test_api_read.py::test_list_runs_names_title_and_start`; `ruff format`, `ruff check`, `mypy src`, `pytest` (3029 bestanden, 213 übersprungen); in `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (729 Tests), `vite build`, `pnpm run api:check` am 2026-12-22 ohne Befund; Review durch einen Agenten, Befunde behoben. Keine Prüfung im Browser
 
 Die Run-Auswahl zeigt nur UUIDs.
 
-- [ ] Die Liste zeigt je Run Titel, Startzeit und Status, die neuesten zuerst.
-- [ ] Die UUID bleibt einsehbar und kopierbar.
+- [x] Die Liste zeigt je Run Titel, Startzeit und Status, die neuesten zuerst.
+- [x] Die UUID bleibt einsehbar und kopierbar.
 
 ### F-15.28 Verknüpfungen zwischen den Seiten
 

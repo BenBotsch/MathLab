@@ -1,5 +1,6 @@
 """Read endpoints (F-14.02): one contract test per endpoint plus snapshot consistency."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -86,6 +87,38 @@ def test_list_runs_with_status_filter(setup: Setup) -> None:
     only = RunList.model_validate(client.get(f"{API_PREFIX}/runs?status=PAUSED").json())
     assert [(r.run_id, r.pause_reason) for r in only.runs] == [(paused.run_id, "review")]
     assert client.get(f"{API_PREFIX}/runs?status=BOGUS").status_code == 422
+
+
+def test_list_runs_names_title_and_start(tmp_path: Path) -> None:
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    logs = [Log(), Log(), Log()]
+    for log, day in zip(logs, (2, 3, 1), strict=True):
+        log.add("run.created", created(title=f"day {day}"))
+        log.add("run.completed", {"final_status": "COMPLETED"})
+        log.events = [
+            e.model_copy(update={"timestamp": start.replace(day=day, hour=i)})
+            for i, e in enumerate(log.events)
+        ]
+    untitled = Log()
+    untitled.add("problem.created", {"problem_id": str(uuid4()), "title": "Old"})
+    untitled.events = [
+        e.model_copy(update={"timestamp": start.replace(year=2025)}) for e in untitled.events
+    ]
+    backend = ReadBackend(
+        MemoryEventLog([*logs, untitled]),
+        InMemorySnapshotStore(),
+        FileSystemArtifactStore(tmp_path),
+    )
+    client = TestClient(create_app(backend))
+    body = RunList.model_validate(client.get(f"{API_PREFIX}/runs").json())
+    started = {r.title: r.started_at for r in body.runs}
+    # The start is the first event (hour 0), not the last one.
+    assert started == {
+        "day 1": start.replace(day=1, hour=0),
+        "day 2": start.replace(day=2, hour=0),
+        "day 3": start.replace(day=3, hour=0),
+        None: start.replace(year=2025),
+    }
 
 
 def test_get_run(setup: Setup) -> None:

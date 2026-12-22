@@ -2510,12 +2510,16 @@ export interface components {
             run_id: string;
             /** @description UI §12.1 run metrics (F-09.05). */
             run_metrics: components["schemas"]["RunMetrics"];
+            /** Started At */
+            started_at?: string | null;
             /**
              * State Version
              * @description Sequence of the last accepted command; ``expected_state_version`` of the next command (F-14.05).
              */
             state_version: number;
             status: components["schemas"]["RunStatus"];
+            /** Title */
+            title?: string | null;
         };
         /**
          * RunFork
@@ -2665,7 +2669,11 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+            /** Started At */
+            started_at?: string | null;
             status: components["schemas"]["RunStatus"];
+            /** Title */
+            title?: string | null;
         };
         /** RunView */
         RunView: {
@@ -2674,6 +2682,8 @@ export interface components {
             last_sequence: number;
             /** Pause Reason */
             pause_reason?: string | null;
+            /** Started At */
+            started_at?: string | null;
             /**
              * State Version
              * @default 0

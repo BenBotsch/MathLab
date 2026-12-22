@@ -61,7 +61,7 @@ from typing import Annotated, Protocol
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from mathlab.agent_graph import AgentEdge, AgentExecutionNode, build_agent_graph
 from mathlab.api.errors import ApiError, ErrorType
@@ -142,6 +142,9 @@ class RunSummary(_Body):
     status: RunStatus
     last_sequence: int
     pause_reason: str | None = None
+    title: str | None = None
+    """Problem title of ``run.created``; ``None`` for runs from before F-14.18."""
+    started_at: AwareDatetime | None = None
 
 
 class RunList(_Body):
@@ -293,7 +296,11 @@ def _replay(read: ReadBackend, run_id: UUID, until: int = LATEST) -> ReplayedSta
 
 def _summary(run_id: UUID, replayed: ReplayedState) -> RunSummary:
     view = replayed.state.runs[run_id]
-    return RunSummary(run_id=run_id, **view.model_dump(exclude={"created", "state_version"}))
+    return RunSummary(
+        run_id=run_id,
+        title=None if view.created is None else view.created.title,
+        **view.model_dump(exclude={"created", "state_version"}),
+    )
 
 
 router = APIRouter(tags=["read"])

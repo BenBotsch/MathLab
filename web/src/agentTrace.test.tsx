@@ -150,6 +150,7 @@ describe("App (F-18.05)", () => {
             runs: [
               {
                 run_id: "a1",
+                title: "a1",
                 status: "RUNNING",
                 last_sequence: 2,
                 pause_reason: null,

@@ -12,6 +12,7 @@ import type { EventEnvelope } from "./api";
 
 const run = (id: string, status: string, last: number) => ({
   run_id: id,
+  title: id,
   status,
   last_sequence: last,
   pause_reason: null,
@@ -95,7 +96,7 @@ describe("App", () => {
       runs: [run("a1", "RUNNING", 7), run("b2", "COMPLETED", 12)],
     });
     render(<App fetchFn={fetchFn} />);
-    expect(await screen.findByText("a1")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "a1" })).toBeTruthy();
     expect(screen.getByText("COMPLETED")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
   });

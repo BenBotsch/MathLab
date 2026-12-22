@@ -24,9 +24,10 @@ from mathlab.storage.migrations import migrate
 from mathlab.storage.projection import ProjectionRunner
 from mathlab.storage.projections import ResearchProjection, ResearchState
 
-SNAPSHOT_FORMAT_VERSION = 4
+SNAPSHOT_FORMAT_VERSION = 5
 """2 since F-14.07: agent views carry reason and last activity. 3 since F-14.18: run views carry
-the ``run.created`` payload. 4 since F-15.04: run views carry the state version."""
+the ``run.created`` payload. 4 since F-15.04: run views carry the state version.
+5 since F-15.27: run views carry the start time."""
 
 EventReader = Callable[[UUID, int], list[EventEnvelope]]
 """``(run_id, after_sequence)`` to the later events in order, like ``PostgresEventStore.read``."""

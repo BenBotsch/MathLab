@@ -26,7 +26,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
@@ -65,6 +65,8 @@ class RunView(_State):
     """Payload of ``run.created``; ``None`` for runs from before F-14.18."""
     state_version: int = 0
     """Sequence of the last ``command.accepted``, as the Control API counts it (F-15.04)."""
+    started_at: AwareDatetime | None = None
+    """Timestamp of the run's first event (F-15.27)."""
 
 
 class StepView(_State):
@@ -175,6 +177,7 @@ class RunStateProjection:
             pause_reason=reason,
             created=created,
             state_version=version,
+            started_at=event.timestamp if current is None else current.started_at,
         )
 
     def state(self) -> dict[UUID, RunView]:
