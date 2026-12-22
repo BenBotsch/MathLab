@@ -26,7 +26,10 @@ Stop criteria and final status:
 * ``stop()``: ``CANCELLED``;
 * an agent crash: the exception is logged with its traceback and the agent is ``FAILED``; the
   run continues, or ends ``FAILED`` when ``fail_run_on_agent_failure`` is set. Runs started over
-  the API set it (F-14.17). A crash of an ``auxiliary`` agent never ends the run (F-07.20).
+  the API set it (F-14.17). A crash of an ``auxiliary`` agent never ends the run (F-07.20). A
+  result that cannot be reported counts as a crash (F-07.26).
+
+Every execution gets a final status, also one stopped before its first step (F-07.26).
 
 A ``symbolic.calculation.completed`` of an agent triggers ``reconstruct`` without a further step
 (F-05.12). The orchestrator, not an agent, writes the resulting
@@ -865,6 +868,7 @@ class Orchestrator:
             task, task.agent_id, handle, self._begin_attempt(task, execution_id)
         )
         self._launched[execution_id] = task
+        handle.add_done_callback(lambda _: self._end_unstarted(execution_id))
 
     async def _execute_agent(self, agent: Agent, task: AgentTask, execution_id: UUID) -> None:
         role = getattr(agent, "role", AgentRole.GENERAL)
@@ -875,16 +879,12 @@ class Orchestrator:
         try:
             with activate(execution.attempt):  # tool and Lean spans become its children
                 message = await _within(task.max_runtime_seconds, agent.run(task, ctx))
-        except asyncio.CancelledError:
-            outcome = "requeued" if execution.requeue and self._final is None else "cancelled"
-            reason = (
-                "missed the pause deadline"
-                if execution.requeue
-                else (execution.stop_reason or "stopped")
+            # Inside the try: a result that cannot be reported fails the execution (F-07.26).
+            self._emit(
+                "agent.result.reported", adopt(message, self._results), agent_id=task.agent_id
             )
-            self._status(execution_id, AgentStatus.CANCELLED, reason)
-            if outcome == "requeued":
-                self._requeue(task)
+        except asyncio.CancelledError:
+            outcome = self._report_cancelled(execution_id, execution)
         except AgentQuotaExceededError as exc:
             outcome = "cancelled"
             self._status(execution_id, AgentStatus.CANCELLED, str(exc))
@@ -904,16 +904,43 @@ class Orchestrator:
             if self.fail_run_on_agent_failure and task.agent_id not in self._auxiliary:
                 self._finish(RunStatus.FAILED, StopReason.AGENT_FAILED)
         else:
-            self._emit(
-                "agent.result.reported", adopt(message, self._results), agent_id=task.agent_id
-            )
             self._status(execution_id, AgentStatus.FINISHED)
         finally:
-            self._end_attempt(execution, outcome, error)
-            self._active.pop(execution_id, None)
-            self._waiting.discard(execution_id)
-            self._changed.set()
-            self._wakeup.set()
+            self._release(execution_id, execution, outcome, error)
+
+    def _report_cancelled(self, execution_id: UUID, execution: _Execution) -> str:
+        """Write ``CANCELLED`` and queue a pause laggard again; returns the attempt's outcome."""
+        requeue = execution.requeue and self._final is None
+        reason = (
+            "missed the pause deadline"
+            if execution.requeue
+            else (execution.stop_reason or "stopped")
+        )
+        self._status(execution_id, AgentStatus.CANCELLED, reason)
+        if requeue:
+            self._requeue(execution.task)
+        return "requeued" if requeue else "cancelled"
+
+    def _end_unstarted(self, execution_id: UUID) -> None:
+        """End an execution cancelled before its first step, whose code never ran (F-07.26)."""
+        execution = self._active.get(execution_id)
+        if execution is None or not execution.handle.cancelled():
+            return
+        outcome = "cancelled"
+        try:
+            outcome = self._report_cancelled(execution_id, execution)
+        finally:
+            self._release(execution_id, execution, outcome)
+
+    def _release(
+        self, execution_id: UUID, execution: _Execution, outcome: str, error: str | None = None
+    ) -> None:
+        """Close the attempt and tell ``pause`` and the loop that the execution is gone."""
+        self._end_attempt(execution, outcome, error)
+        self._active.pop(execution_id, None)
+        self._waiting.discard(execution_id)
+        self._changed.set()
+        self._wakeup.set()
 
     def _start_reconstruction(
         self, calculation: SymbolicCalculationCompleted, proof_node_id: UUID | None

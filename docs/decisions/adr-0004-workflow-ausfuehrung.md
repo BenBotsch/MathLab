@@ -50,4 +50,4 @@ Gründe:
 
 Runs über die API schreiben über `DeferredSink`. Dort lehnt der Bus nach einem gescheiterten Schreibvorgang jedes spätere Ereignis des Runs ab, `execute` scheitert und `_record_crash` beendet den Run `FAILED`. Das ist am Code gelesen, nicht ausgeführt.
 
-Die erste und die letzte Zeile der Tabelle sind Lücken des heutigen Codes und als F-07.26 erfasst. Neu bewerten, wenn die Agenten nicht mehr im Prozess des Orchestrators laufen oder ein Fehler eines Agenten immer den Run beenden soll.
+Die erste und die letzte Zeile der Tabelle waren Lücken des damaligen Codes. F-07.26 hat sie behoben, die Spalte „Heute“ beschreibt den Stand davor. Neu bewerten, wenn die Agenten nicht mehr im Prozess des Orchestrators laufen oder ein Fehler eines Agenten immer den Run beenden soll.

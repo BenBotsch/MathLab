@@ -57,7 +57,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.23 | Conjecture Generator mit Modell in gestarteten Runs | `done` | P2 | M2 |
 | F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `done` | P2 | M2 |
 | F-07.25 | Studien beim Run-Start über MCP und CLI | `done` | P2 | M2 |
-| F-07.26 | Jede Agentenausführung endet mit einem Status | `todo` | P2 | M3 |
+| F-07.26 | Jede Agentenausführung endet mit einem Status | `done` | P2 | M3 |
 
 ## Features
 
@@ -426,10 +426,10 @@ Das Werkzeug `start_run` und der Befehl `runs start` reichen `studies` an `POST 
 
 ### F-07.26 Jede Agentenausführung endet mit einem Status
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-07.03
 - Quelle: ARCH §6.4. Angelegt am 2026-12-22 bei F-26.11: Scheitert in `Orchestrator._execute_agent` allein das Melden des Ergebnisses (ein ungültiger Inhalt, ein Rückgabewert, der keine Nachricht ist, oder ein synchroner Speicher, der nur diesen Schreibvorgang ablehnt), bekommt die Ausführung keinen Endstatus, die Ausnahme bleibt im Task liegen und der Run endet `COMPLETED`. Wird eine Ausführung vor ihrem ersten Schritt abgebrochen, läuft ihr Code nie, sie bekommt keinen Endstatus und der Run hängt bis zum Laufzeitbudget. Das Zweite ist bisher nur durch einen Aufruf innerhalb des Prozesses ausgelöst worden.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(orchestrator): end every agent execution with a status (F-07.26)` auf `develop`. In `src/mathlab/orchestrator.py` melden `adopt` und `agent.result.reported` jetzt innerhalb des `try` von `_execute_agent`, ein Fehler dabei läuft wie ein Absturz. Ein Done-Callback (`_end_unstarted`) beendet eine Ausführung, die vor ihrem ersten Schritt abgebrochen wurde. `tests/test_orchestrator.py`: fünf neue Testfälle (ungültiger Rückgabewert und abgelehnter Schreibvorgang enden `FAILED` mit Log; `fail_run_on_agent_failure` mit und ohne `auxiliary`; Stopp vor dem ersten Schritt endet `CANCELLED` und der Run ohne Warten auf das Laufzeitbudget), alle fünf scheitern mit dem alten Orchestrator. `ruff format --check`, `ruff check`, `mypy` (415 Dateien), `lint-imports` (14 eingehalten) und `python -m mathlab.api.openapi --check` ohne Befund. `pytest` 3123 passed, 214 skipped. Grenzen: Ein Serverstopp und eine Pause treffen eine ungestartete Ausführung über die öffentliche Schnittstelle nicht, sie laufen durch denselben Code und sind dafür nicht getestet. Lehnt der Speicher nach einem gescheiterten Schreibvorgang alle weiteren Ereignisse ab, endet der Run wie bisher über `_record_crash`. Nicht geprüft: PostgreSQL (Docker lief nicht), Lean- und Engine-Images, GitHub Actions.
 
-- [ ] Scheitert allein das Melden des Ergebnisses und der Speicher nimmt weitere Ereignisse an, endet die Ausführung `FAILED`, der Fehler steht im Log, und `fail_run_on_agent_failure` gilt wie bei einem Absturz.
-- [ ] Eine vor ihrem ersten Schritt abgebrochene Ausführung endet `CANCELLED`, und der Run endet, ohne auf das Laufzeitbudget zu warten.
+- [x] Scheitert allein das Melden des Ergebnisses und der Speicher nimmt weitere Ereignisse an, endet die Ausführung `FAILED`, der Fehler steht im Log, und `fail_run_on_agent_failure` gilt wie bei einem Absturz.
+- [x] Eine vor ihrem ersten Schritt abgebrochene Ausführung endet `CANCELLED`, und der Run endet, ohne auf das Laufzeitbudget zu warten.

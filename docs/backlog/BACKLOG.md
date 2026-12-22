@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-445 Features in 27 Epics. Erledigt sind 362 von 445.
+445 Features in 27 Epics. Erledigt sind 363 von 445.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 46 |
+| `todo` | 45 |
 | `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 362 |
+| `done` | 363 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -29,7 +29,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 1 | `in-progress` | 22/23 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
-| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 6 | `in-progress` | 24/26 |
+| E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 6 | `in-progress` | 25/26 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 6 | `in-progress` | 27/32 |

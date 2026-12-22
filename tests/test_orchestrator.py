@@ -1,6 +1,7 @@
 """Orchestrator core (F-07.03)."""
 
 import asyncio
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -367,3 +368,92 @@ def test_orchestrator_stops_while_the_sink_is_full() -> None:
         assert await asyncio.wait_for(execution, 5) is RunStatus.CANCELLED
 
     asyncio.run(scenario())
+
+
+class NoMessage:
+    """Agent that returns something that is not a message."""
+
+    version = "1.0"
+
+    async def run(self, task: AgentTask, ctx: AgentContext) -> Any:
+        return None
+
+
+class RejectsResultOf(MemorySink):
+    """A synchronous store that rejects only the result of one agent."""
+
+    def __init__(self, agent_id: str) -> None:
+        super().__init__()
+        self.rejected = agent_id
+
+    def append(self, draft: EventDraft) -> EventEnvelope:
+        if draft.type == "agent.result.reported" and draft.agent_id == self.rejected:
+            raise OSError("store down")
+        return super().append(draft)
+
+
+@pytest.mark.parametrize(
+    ("sink", "agent", "error"),
+    [
+        (MemorySink(), NoMessage(), "AttributeError"),
+        (RejectsResultOf("a"), Scripted(), "OSError"),
+    ],
+)
+def test_result_that_cannot_be_reported_fails_the_execution(
+    sink: MemorySink, agent: Any, error: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    orch = orchestrator(sink, {"a": agent, "b": Scripted(steps=3, delay=0.01)})
+
+    status = asyncio.run(orch.execute([task("a", "t1"), task("b", "t2")]))
+
+    assert status is RunStatus.COMPLETED
+    assert sorted(sink.statuses()) == [("a", "FAILED"), ("b", "FINISHED")]
+    assert [p["message"]["agent"] for p in sink.of("agent.result.reported")] == ["b"]
+    logged = [r.exc_info[1] for r in caplog.records if r.exc_info]
+    assert error in [type(e).__name__ for e in logged]
+
+
+@pytest.mark.parametrize(
+    ("auxiliary", "expected"), [((), RunStatus.FAILED), (("a",), RunStatus.COMPLETED)]
+)
+def test_unreportable_result_ends_the_run_like_a_crash(
+    auxiliary: tuple[str, ...], expected: RunStatus
+) -> None:
+    sink = MemorySink()
+    orch = orchestrator(
+        sink, {"a": NoMessage()}, fail_run_on_agent_failure=True, auxiliary=auxiliary
+    )
+
+    assert asyncio.run(orch.execute([task("a", "t1")])) is expected
+    assert sink.statuses() == [("a", "FAILED")]
+
+
+class BeforeFirstStep(MemorySink):
+    """Calls ``act`` once, after an agent was started and before its code runs."""
+
+    act: Callable[[UUID], object]
+    done = False
+
+    def append(self, draft: EventDraft) -> EventEnvelope:
+        if draft.type == "agent.started" and not self.done:
+            self.done = True
+            # Queued before the agent's task is, so the event loop calls it first.
+            asyncio.get_running_loop().call_soon(self.act, UUID(str(draft.payload["execution_id"])))
+        return super().append(draft)
+
+
+def test_agent_stopped_before_its_first_step_is_cancelled() -> None:
+    sink = BeforeFirstStep()
+    agent = Scripted()
+    orch = orchestrator(sink, {"a": agent}, budget={"max_runtime_seconds": 30})
+    sink.act = orch.control.stop_agent
+
+    async def scenario() -> RunStatus:
+        async with asyncio.timeout(5):  # well below the runtime budget
+            return await orch.execute([task("a", "t1")])
+
+    assert asyncio.run(scenario()) is RunStatus.COMPLETED
+    assert agent.runs == 0
+    assert sink.statuses() == [("a", "CANCELLED")]
+    assert sink.of("agent.status.changed")[0]["reason"] == "stopped by a person"
+    assert sink.of("run.completed")[0]["stop_reason"] == "ALL_TASKS_DONE"
