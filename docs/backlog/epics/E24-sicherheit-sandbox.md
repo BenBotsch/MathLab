@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -33,6 +33,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
 | F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
 | F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
+| F-24.14 | Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -218,3 +219,16 @@ Die API beantwortet Anfragen mit fremdem `Host`-Header und setzt keine Schutzhea
 
 - [x] Eine Anfrage mit nicht erlaubtem Host wird abgewiesen; erlaubte Hosts sind konfigurierbar.
 - [x] Antworten tragen `Content-Security-Policy` mit `frame-ancestors 'none'`, `X-Content-Type-Options` und `Referrer-Policy`.
+
+### F-24.14 Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-24.12
+- Quelle: `pnpm audit` am 2026-12-22 (GHSA-wp8c-jm64-5g84)
+- Bearbeiter: offen · Nachweise: offen
+
+`jsdom` bringt `parse5` in einer Version vor 8.1.1 mit (high, Denial of Service). Der CI-Schritt `Dependency audit (web, development)` scheitert ab `high`.
+
+- [ ] `pnpm audit --audit-level=high` in `web/` endet ohne Befund.
+- [ ] Die Web-Tests laufen mit dem neuen Stand.
+- [ ] Das Lizenzinventar nennt geänderte Versionen.

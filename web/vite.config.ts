@@ -21,6 +21,8 @@ export default defineConfig({
   // Tests that render the whole app exceed the default limit of 5 s on a loaded machine (F-00.11).
   test: {
     environment: "jsdom",
+    // e2e/ belongs to Playwright (F-26.24).
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/testSetup.ts"],
     testTimeout: 30_000,
   },

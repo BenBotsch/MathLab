@@ -95,6 +95,7 @@ Quelle: `web/package.json` und `pnpm licenses list`. Laufzeitpakete gehen in das
 | `react` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react) |
 | `react-dom` | 19.1.0 | MIT | Laufzeit | [npm](https://www.npmjs.com/package/react-dom) |
 | `@eslint/js` | 10.0.1 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@eslint/js) |
+| `@playwright/test` | 1.65.2 | Apache-2.0 | Entwicklung | [npm](https://www.npmjs.com/package/@playwright/test) |
 | `@testing-library/dom` | 10.4.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/dom) |
 | `@testing-library/react` | 16.3.0 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@testing-library/react) |
 | `@types/node` | 22.15.30 | MIT | Entwicklung | [npm](https://www.npmjs.com/package/@types/node) |
@@ -124,6 +125,8 @@ Vermerke zu den Werkzeugen von ESLint (F-26.13), alle nur zur Entwicklung und ni
 - `language-subtag-registry` steht unter CC0-1.0 (Verzicht auf Rechte), `minimatch` und `@isaacs/nonrecursive-glob-match` unter der permissiven BlueOak-1.0.0.
 
 Vermerk zum Typgenerator `openapi-typescript` (F-26.12), nur zur Entwicklung und nicht im Bundle: Er erzeugt aus `docs/reference/openapi-v1.json` die Datei `web/src/generated/api-schema.ts`. Seine 21 neuen transitiven Pakete sind permissiv (MIT, ISC, Apache-2.0); `argparse` steht unter der Python-2.0-Lizenz (PSF), `type-fest` wahlweise unter MIT oder CC0-1.0. Die erzeugte Datei enthält nur Typdeklarationen.
+
+Vermerk zu den Browsertests (F-26.24), nur zur Entwicklung: `@playwright/test` bringt `playwright` und `playwright-core` (Apache-2.0) mit. `playwright install chromium` lädt zusätzlich Chrome for Testing 159 (Chromium, BSD-3-Clause mit Bestandteilen unter weiteren Lizenzen) und FFmpeg (LGPL-2.1) in den Cache des Benutzers. Beides wird nicht weitergegeben.
 
 Vermerk zur Weitergabe: Alle Laufzeitpakete sind permissiv. Das Bundle braucht eine Datei mit den Copyright- und Lizenzhinweisen dieser Pakete. KaTeX liefert seine Schriften unter derselben MIT-Lizenz mit.
 

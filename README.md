@@ -76,7 +76,11 @@ pnpm run lint
 pnpm run typecheck
 pnpm test
 pnpm run build
+pnpm exec playwright install chromium
+pnpm run test:e2e
 ```
+
+`test:e2e` startet die Browsertests (F-26.24): Chromium gegen die gebaute Oberfläche und die API mit aufgezeichneten Runs aus `tests/e2e_server.py`, ohne Datenbank und Lean. Die Ports 8765 und 4183 müssen frei sein.
 
 `--frozen` und `--frozen-lockfile` installieren genau die Versionen aus `uv.lock` und `web/pnpm-lock.yaml`. Ohne Docker und ohne weitere Variablen laufen alle Tests, die keine externen Dienste brauchen. Die übrigen werden übersprungen und in der pytest-Ausgabe als `skipped` mit Grund aufgeführt.
 

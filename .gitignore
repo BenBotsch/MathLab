@@ -22,6 +22,7 @@ htmlcov/
 
 # Frontend (web/, ADR-0001)
 node_modules/
+web/test-results/
 
 # Lean build output (lean/, ADR-0002)
 .lake/

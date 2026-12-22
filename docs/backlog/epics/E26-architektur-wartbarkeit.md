@@ -45,7 +45,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.21 | Stylesheet aufteilen | `ready` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `ready` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
-| F-26.24 | Browsertests für die Oberfläche | `ready` | P1 | M3 |
+| F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 
 ## Features
 
@@ -353,13 +353,13 @@ Der Build erzeugt einen JavaScript-Chunk von rund 866 kB.
 
 ### F-26.24 Browsertests für die Oberfläche
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-26.13
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/e2e/activeRuns.spec.ts`, `web/playwright.config.ts`, `tests/e2e_server.py` (echte API mit Ereignissen im Speicher, ohne PostgreSQL und Lean), CI-Job `browser`. Am 2026-12-22 gelaufen: `pnpm run test:e2e` 6 bestanden; `ruff format --check`, `ruff check`, `mypy`, `lint-imports` ohne Befund; `pytest` ohne Testdatenbank 3076 bestanden, 214 übersprungen; Web `check-pins`, `api:check`, `format:check`, `lint`, `typecheck`, `build` ohne Befund, `test` 798 bestanden. Gegenprobe: Ohne das Schließen des Event-Streams und mit einer abgeschnittenen Forschungsansicht schlagen die betreffenden Tests fehl. Review durch einen Agenten: zwei Befunde (abgeschnittenes Layout unentdeckt, liegen gebliebene Temp-Verzeichnisse), behoben. Nicht geprüft: der Lauf des Jobs in GitHub Actions; nur Chromium.
 
 Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehler bleiben dadurch unentdeckt.
 
-- [ ] Browsertests prüfen gegen einen laufenden Server Run-Auswahl, Inspector und Timeline.
-- [ ] CI führt sie aus.
-- [ ] Die neue Abhängigkeit steht im Lizenzinventar.
+- [x] Browsertests prüfen gegen einen laufenden Server Run-Auswahl, Inspector und Timeline.
+- [x] CI führt sie aus.
+- [x] Die neue Abhängigkeit steht im Lizenzinventar.
