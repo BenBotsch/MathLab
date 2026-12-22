@@ -8,6 +8,8 @@ Configuration:
 * ``MATHLAB_DATABASE_URL`` (required): PostgreSQL for events and snapshots. The schema is
   migrated at start; the migration is idempotent.
 * ``MATHLAB_DATA_DIR``: data directory, artifacts live in ``<data dir>/artifacts`` (ADR-0006).
+* ``MATHLAB_ALLOWED_HOSTS``: host names or addresses, comma separated, that the API answers
+  besides the loopback ones (F-24.13). A specific ``--host`` address is added by itself.
 * ``MATHLAB_LEAN_IMAGE``: image of the Lean checker, default ``mathlab-lean:latest``.
 * ``MATHLAB_SYMPY_IMAGE`` with ``MATHLAB_SMT_IMAGE``, and ``MATHLAB_NUMERIC_IMAGE``: engine images
   of the Symbolic and the Experimental Agent (F-07.20). Without them runs start without the agent.
@@ -48,6 +50,7 @@ still starts and the entries stay due for the next start.
 
 import argparse
 import asyncio
+import ipaddress
 import logging
 import os
 from collections.abc import Callable, Mapping, Sequence
@@ -60,8 +63,10 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.access import Principal
+from mathlab.api import app as api_app
 from mathlab.api import create_app
 from mathlab.api.control import CommandService
+from mathlab.api.hosts import allowed_hosts_from_env, normalize_host
 from mathlab.api.read import ReadBackend
 from mathlab.api.run_recovery import (
     close_orphaned_runs,
@@ -175,6 +180,7 @@ class ServerConfig(BaseModel):
     embedding_model: str | None = None
     """Ollama model of the semantic retrieval stage (F-10.19); ``None`` runs without it."""
     ollama_url: str = DEFAULT_OLLAMA_URL
+    allowed_hosts: tuple[str, ...] = ()
     user_quota: UserQuota | None = None
     """What each person may reserve over all their runs (F-24.11); ``None`` is unlimited."""
 
@@ -206,6 +212,7 @@ class ServerConfig(BaseModel):
             premise_dir=premise_dir_from_env(env),
             embedding_model=env.get(EMBEDDING_MODEL_ENV) or None,
             ollama_url=env.get(OLLAMA_URL_ENV) or DEFAULT_OLLAMA_URL,
+            allowed_hosts=allowed_hosts_from_env(env),
         )
 
 
@@ -373,7 +380,14 @@ def build_app(
     if config.spans_path is not None:
         archive = SpanArchive(config.spans_path)
         add_span_exporter(archive)
-    return create_app(read, bus, commands, runs, span_archive=archive)
+    return create_app(
+        read,
+        bus,
+        commands,
+        runs,
+        span_archive=archive,
+        allowed_hosts=(*api_app.DEFAULT_ALLOWED_HOSTS, *config.allowed_hosts),
+    )
 
 
 def premise_source(config: ServerConfig) -> PremiseSource | None:
@@ -537,6 +551,19 @@ def configure_logging(env: Mapping[str, str]) -> logging.Handler:
     return handler
 
 
+def bound_host(host: str) -> tuple[str, ...]:
+    """The bind address as an allowed host; a wildcard or unusable address names none."""
+    try:
+        if ipaddress.ip_address(host).is_unspecified:
+            return ()
+    except ValueError:
+        pass  # a name
+    try:
+        return (normalize_host(host),)
+    except ValueError:
+        return ()
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="mathlab-server", description="Serve the MathLab API.")
     parser.add_argument("--host", default=DEFAULT_HOST, help="default: %(default)s")
@@ -552,6 +579,9 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     if exporter is not None:
         add_span_exporter(exporter)
     config = ServerConfig.from_env(source)
+    config = config.model_copy(
+        update={"allowed_hosts": (*config.allowed_hosts, *bound_host(args.host))}
+    )
     if args.host != DEFAULT_HOST:
         log.warning("binding to %s; the API has no authentication yet", args.host)
     uvicorn.run(build_app(config), host=args.host, port=args.port)

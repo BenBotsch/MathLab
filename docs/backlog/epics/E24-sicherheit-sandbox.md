@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -32,7 +32,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.10 | Quoten pro Benutzer und über die Control API | `done` | P1 | M2 |
 | F-24.11 | Benutzerquoten im Server konfigurieren | `done` | P1 | M2 |
 | F-24.12 | Web-Entwicklungswerkzeuge auf behobene Versionen aktualisieren | `done` | P2 | M2 |
-| F-24.13 | Host-Prüfung und Schutzheader | `ready` | P1 | M2 |
+| F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
 
 ## Features
 
@@ -209,12 +209,12 @@ Der Server liest Benutzerquoten aus der Konfiguration, zum Beispiel aus Umgebung
 
 ### F-24.13 Host-Prüfung und Schutzheader
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-14.01, F-14.14
 - Quelle: UI-Review vom 2026-12-22; UI §18.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/api/hosts.py`, `src/mathlab/api/app.py`, `src/mathlab/server.py`, `web/vite.config.ts`, `tests/test_api_hosts.py`, `tests/test_server.py`. Erlaubt sind `localhost`, `127.0.0.1`, `::1`, die Einträge aus `MATHLAB_ALLOWED_HOSTS` und eine konkrete `--host`-Adresse; andere Hosts erhalten 403. Am 2026-12-22 gelaufen: `ruff format --check`, `ruff check`, `mypy` ohne Befund; `pytest` mit Testdatenbank 3178 bestanden, 109 übersprungen (vor den zwei im Review ergänzten Tests); danach `tests/test_server.py`, `tests/test_api_hosts.py`, `tests/test_license_inventory.py` mit Testdatenbank 153 bestanden. Web: `typecheck`, `lint`, `format:check`, `build`, `check-pins`, `api:check` ohne Befund, `test` 798 bestanden; Vite-Dev- und Preview-Server lieferten alle drei Header. Review durch einen Agenten: kein Defekt, eine Testlücke (Konfiguration bis in die App), behoben. Nicht geprüft: Compose-Stack und Browser.
 
 Die API beantwortet Anfragen mit fremdem `Host`-Header und setzt keine Schutzheader (DNS-Rebinding, Einbetten in Frames).
 
-- [ ] Eine Anfrage mit nicht erlaubtem Host wird abgewiesen; erlaubte Hosts sind konfigurierbar.
-- [ ] Antworten tragen `Content-Security-Policy` mit `frame-ancestors 'none'`, `X-Content-Type-Options` und `Referrer-Policy`.
+- [x] Eine Anfrage mit nicht erlaubtem Host wird abgewiesen; erlaubte Hosts sind konfigurierbar.
+- [x] Antworten tragen `Content-Security-Policy` mit `frame-ancestors 'none'`, `X-Content-Type-Options` und `Referrer-Policy`.

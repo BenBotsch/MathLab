@@ -7,6 +7,8 @@
   header to correlate a call; otherwise the server creates one. Error bodies repeat it.
 * Every error is an ``ErrorResponse`` (``mathlab.api.errors``), including validation errors,
   unknown routes, engine errors and unexpected exceptions.
+* Only requests whose ``Host`` is allowed are answered, and every response carries the
+  protective headers of ``mathlab.api.hosts`` (F-24.13).
 
 ``GET /api/v1/health`` lives here; the read endpoints are in ``mathlab.api.read`` (F-14.02) and
 answer ``UNAVAILABLE`` until ``create_app`` receives a ``ReadBackend``. Catch-up and the SSE
@@ -17,7 +19,7 @@ runs and the golden suite is in ``mathlab.api.runs`` (F-14.12) and needs a ``Run
 
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -38,6 +40,7 @@ from mathlab.api.errors import (
     from_engine_error,
     from_http_status,
 )
+from mathlab.api.hosts import LOOPBACK_HOSTS, SECURITY_HEADERS, host_allowed, normalize_host
 from mathlab.api.read import ReadBackend
 from mathlab.api.read import router as read_router
 from mathlab.api.runs import RunLauncher
@@ -53,6 +56,8 @@ from mathlab.ops.span_archive import SpanArchive
 API_VERSION = "1"
 API_PREFIX = f"/api/v{API_VERSION}"
 TRACE_HEADER = "X-Trace-Id"
+# Read when an app is created; the test suite adds the host of its test client.
+DEFAULT_ALLOWED_HOSTS: tuple[str, ...] = LOOPBACK_HOSTS
 
 log = logging.getLogger(__name__)
 
@@ -117,7 +122,13 @@ def create_app(
     keepalive_seconds: float = DEFAULT_KEEPALIVE_SECONDS,
     principal: Principal = LOCAL_PROFILE,
     span_archive: SpanArchive | None = None,
+    allowed_hosts: Sequence[str] | None = None,
 ) -> FastAPI:
+    hosts = frozenset(
+        normalize_host(h)
+        for h in (DEFAULT_ALLOWED_HOSTS if allowed_hosts is None else allowed_hosts)
+    )
+
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
@@ -145,7 +156,12 @@ def create_app(
                 bound_trace(request.state.trace_id),
                 span("http.request", **{"http.request.method": request.method}) as current,
             ):
-                response = await call_next(request)
+                host = request.headers.get("host")
+                if host_allowed(host, hosts):
+                    response = await call_next(request)
+                else:
+                    log.warning("rejected request for host %r", (host or "")[:200])
+                    response = _error(request, ErrorType.FORBIDDEN, "host not allowed")
                 # The template, not the path: ids in paths would split one route into many.
                 # Included routers keep their own path; all of them sit under API_PREFIX.
                 route = getattr(request.scope.get("route"), "path", None)
@@ -157,6 +173,7 @@ def create_app(
             log.exception("unhandled error, trace_id=%s", request.state.trace_id)
             response = _error(request, ErrorType.INTERNAL_ERROR, "internal error")
         response.headers[TRACE_HEADER] = str(request.state.trace_id)
+        response.headers.update(SECURITY_HEADERS)
         return response
 
     @app.exception_handler(ApiError)

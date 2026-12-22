@@ -34,6 +34,8 @@ services:
       # engine containers for it (F-14.23, ADR-0016); the volume carries their working files.
       MATHLAB_SANDBOX_URL: http://runner:8001
       MATHLAB_SANDBOX_DIR: /sandbox
+      # Names the API answers besides localhost and 127.0.0.1 (F-24.13).
+      MATHLAB_ALLOWED_HOSTS: ${MATHLAB_ALLOWED_HOSTS:-}
       # A model needs MATHLAB_MODEL and a subscription login inside this container, see
       # docs/README.md. Images of the optional engines, empty runs without them.
       MATHLAB_CLAUDE_CLI_VERSION: ${MATHLAB_CLAUDE_CLI_VERSION:-2.1.341}

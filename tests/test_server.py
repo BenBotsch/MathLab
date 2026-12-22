@@ -173,6 +173,18 @@ def test_main_serves_the_configured_app(monkeypatch: pytest.MonkeyPatch) -> None
     main(["--port", "8123"], {"MATHLAB_DATABASE_URL": "postgresql://db"})
     assert served["host"] == "127.0.0.1" and served["port"] == 8123
     assert served["app"][1].database_url == "postgresql://db"
+    assert served["app"][1].allowed_hosts == ("127.0.0.1",)
+
+
+def test_main_allows_the_configured_hosts_and_the_bound_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served: dict[str, Any] = {}
+    monkeypatch.setattr(server, "build_app", lambda config: config)
+    monkeypatch.setattr("uvicorn.run", lambda app, host, port: served.update(config=app))
+    env = {"MATHLAB_DATABASE_URL": "postgresql://db", "MATHLAB_ALLOWED_HOSTS": "Lab.Example"}
+    main(["--host", "192.168.1.5"], env)
+    assert served["config"].allowed_hosts == ("lab.example", "192.168.1.5")
 
 
 def test_main_fails_without_a_database() -> None:
@@ -196,6 +208,16 @@ def replaying(tmp_path: Path) -> Any:
         checker=lambda targets: SorryRejecting(),
         model=replay,
     )
+
+
+@needs_db
+def test_the_built_app_answers_the_configured_hosts(tmp_path: Path) -> None:
+    configured = config(tmp_path).model_copy(update={"allowed_hosts": ("lab.example",)})
+    app = build_app(configured, checker=lambda targets: SorryRejecting(), model=replay)
+    with TestClient(app) as client:
+        allowed = client.get(f"{API_PREFIX}/unknown", headers={"host": "lab.example:8000"})
+        foreign = client.get(f"{API_PREFIX}/unknown", headers={"host": "evil.example"})
+    assert (allowed.status_code, foreign.status_code) == (404, 403)
 
 
 def wait_for_event(

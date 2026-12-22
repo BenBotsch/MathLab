@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-441 Features in 27 Epics. Erledigt sind 353 von 441.
+441 Features in 27 Epics. Erledigt sind 354 von 441.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 46 |
-| `ready` | 42 |
+| `ready` | 41 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 353 |
+| `done` | 354 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -46,7 +46,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 5 | 3 | `todo` | 0/8 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 5 | 1 | `in-progress` | 12/13 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 5 | 1 | `done` | 13/13 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
 | E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 14 | `in-progress` | 8/24 |
 
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-24.13](epics/E24-sicherheit-sandbox.md#f-2413-host-prüfung-und-schutzheader) | Host-Prüfung und Schutzheader | P1 | M2 |
 | [F-26.24](epics/E26-architektur-wartbarkeit.md#f-2624-browsertests-für-die-oberfläche) | Browsertests für die Oberfläche | P1 | M3 |
 | [F-14.30](epics/E14-backend-api.md#f-1430-oberfläche-vom-server-ausliefern) | Oberfläche vom Server ausliefern | P2 | M3 |
 | [F-26.19](epics/E26-architektur-wartbarkeit.md#f-2619-gemeinsamer-hook-zum-laden-von-daten) | Gemeinsamer Hook zum Laden von Daten | P2 | M3 |
