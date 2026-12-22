@@ -5,7 +5,6 @@ import {
   type CommandType,
   type OperatingMode,
   type RunDetail,
-  type RunStatus,
 } from "../api";
 import { useDetailLevel } from "../detailLevel";
 import { errorText } from "../errorText";
@@ -13,6 +12,7 @@ import { useClientStore } from "../state";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { RUN_STATUS_LABEL } from "../statusLabels";
 
 export const MODE_LABELS: Record<OperatingMode, string> = {
   BLIND_REDISCOVERY: "Blind Rediscovery",
@@ -20,14 +20,6 @@ export const MODE_LABELS: Record<OperatingMode, string> = {
   ALTERNATIVE_PROOF: "Alternative Proof",
   CONJECTURE_RESEARCH: "Conjecture Research",
   MATHEMATICAL_EXPLORATION: "Mathematical Exploration",
-};
-
-export const STATUS_LABELS: Record<RunStatus, string> = {
-  RUNNING: "Running",
-  PAUSED: "Paused",
-  COMPLETED: "Completed",
-  FAILED: "Failed",
-  CANCELLED: "Cancelled",
 };
 
 /** Seconds as "1 h 2 min 3 s", leaving out leading zero units. */
@@ -168,7 +160,7 @@ export function RunHeader({
         </div>
         <div>
           <dt>Status</dt>
-          <dd data-status={run.status}>{STATUS_LABELS[run.status]}</dd>
+          <dd data-status={run.status}>{RUN_STATUS_LABEL[run.status]}</dd>
         </div>
         <div>
           <dt>Budget</dt>

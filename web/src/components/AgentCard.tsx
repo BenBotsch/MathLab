@@ -50,7 +50,11 @@ export function AgentCard({
     last === null
       ? "keiner"
       : `${last.tool} um ${time(last.timestamp)} (${
-          last.ok === null ? "offen" : last.ok ? "fertig" : "fehlgeschlagen"
+          last.ok === null
+            ? "läuft"
+            : last.ok
+              ? "abgeschlossen"
+              : "fehlgeschlagen"
         })`;
   const phase =
     e.workflowStep === null

@@ -1,4 +1,5 @@
 import type { EventEnvelope } from "./api";
+import { RUN_STATUS_LABEL, labelOf } from "./statusLabels";
 
 /** Severity of a timeline entry; it selects the colour role and a text label. */
 export type Severity = "info" | "success" | "warning" | "error";
@@ -92,7 +93,7 @@ export const EVENT_DISPLAY: Readonly<
   }),
   "run.completed": (p) => ({
     severity: p.final_status === "COMPLETED" ? "success" : "error",
-    text: `Run beendet: ${str(p.final_status)}${paren(p.stop_reason)}`,
+    text: `Run beendet: ${labelOf(RUN_STATUS_LABEL, str(p.final_status))}${paren(p.stop_reason)}`,
   }),
   // Tool calls of the agent card (F-18.02), beyond the fifteen types of UI §8.1.
   "agent.tool.called": (p) => ({
@@ -101,7 +102,7 @@ export const EVENT_DISPLAY: Readonly<
   }),
   "agent.tool.finished": (p) => ({
     severity: p.ok === true ? "info" : "error",
-    text: `Tool ${str(p.tool)} ${p.ok === true ? "fertig" : "fehlgeschlagen"}`,
+    text: `Tool ${str(p.tool)} ${p.ok === true ? "abgeschlossen" : "fehlgeschlagen"}`,
   }),
 };
 

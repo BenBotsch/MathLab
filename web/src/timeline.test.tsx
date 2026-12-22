@@ -111,7 +111,7 @@ const CASES: readonly [string, Record<string, unknown>, string, string][] = [
     "run.completed",
     { final_status: "COMPLETED" },
     "Erfolg",
-    "Run beendet: COMPLETED",
+    "Run beendet: Abgeschlossen",
   ],
 ];
 

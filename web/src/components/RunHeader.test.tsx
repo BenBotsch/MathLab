@@ -56,7 +56,7 @@ describe("RunHeader", () => {
     for (const text of [
       "r1",
       "Blind Rediscovery",
-      "Running",
+      "Läuft",
       "40 Modellaufrufe, 1 h 0 min 0 s",
       "12 Modellaufrufe, 2 min 5 s",
       "There are infinitely many primes.",
@@ -103,13 +103,13 @@ describe("RunHeader", () => {
     render(<RunHeader runId="r1" fetchFn={fetchFn} />);
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
     expect(await screen.findByText("Warte auf Bestätigung …")).toBeTruthy();
-    expect(screen.getByText("Running")).toBeTruthy();
+    expect(screen.getByText("Läuft")).toBeTruthy();
     expect(JSON.parse(bodies[0] ?? "{}")).toMatchObject({
       type: "run.pause",
       expected_state_version: 3,
     });
     ack(ok({ run_status: "PAUSED", state_version: 4 }));
-    expect(await screen.findByText("Paused")).toBeTruthy();
+    expect(await screen.findByText("Pausiert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Resume" })).toHaveProperty(
       "disabled",
       false,
@@ -184,7 +184,7 @@ describe("RunHeader", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Konflikt: stale version",
     );
-    expect(screen.getByText("Running")).toBeTruthy();
+    expect(screen.getByText("Läuft")).toBeTruthy();
   });
 
   it("handles a run without header data", async () => {
@@ -197,7 +197,7 @@ describe("RunHeader", () => {
       />,
     );
     expect(await screen.findByText("Unbekanntes Problem")).toBeTruthy();
-    expect(screen.getByText("Completed")).toBeTruthy();
+    expect(screen.getByText("Abgeschlossen")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Stop" })).toHaveProperty(
       "disabled",
       true,

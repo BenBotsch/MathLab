@@ -7,6 +7,7 @@
 
 import type { Edge, Node } from "@xyflow/react";
 import type { KnowledgeEdge, KnowledgeGraphResponse } from "./api";
+import { VERIFICATION_STATUS_LABEL } from "./statusLabels";
 
 export const SIMILARITY = "SIMILAR_TO";
 
@@ -81,10 +82,7 @@ export function toKnowledgeFlow(
     const column = depth.get(o.object_id) ?? 0;
     const row = rows.get(column) ?? 0;
     rows.set(column, row + 1);
-    const status =
-      o.verification_status === "VERIFIED"
-        ? "verifiziert"
-        : "nicht verifiziert";
+    const status = VERIFICATION_STATUS_LABEL[o.verification_status];
     const chain = highlighted.has(o.object_id) ? " · in der Kette" : "";
     return {
       id: o.object_id,

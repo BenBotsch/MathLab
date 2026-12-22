@@ -1,5 +1,6 @@
 import type { RunList } from "../api";
 import { publishNotice } from "../notices";
+import { RUN_STATUS_LABEL } from "../statusLabels";
 
 type Run = RunList["runs"][number];
 
@@ -90,7 +91,7 @@ export function RunTable({
                   {startText(run.started_at)}
                 </time>
               </td>
-              <td>{run.status}</td>
+              <td>{RUN_STATUS_LABEL[run.status]}</td>
               <td>{run.last_sequence}</td>
               <td>
                 <input

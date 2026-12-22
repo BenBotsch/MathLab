@@ -196,7 +196,7 @@ describe("knowledge graph page", () => {
     );
     const detail = await screen.findByTestId("knowledge-detail");
     expect(detail.textContent).toContain("Lemma: odd_add_odd");
-    expect(detail.textContent).toContain("Formal verifiziert");
+    expect(detail.textContent).toContain("Verifiziert");
     expect(detail.textContent).toContain("Fachgebiet: nicht erfasst");
 
     // Knowledge graph → proof graph: another lemma opens its run and node.

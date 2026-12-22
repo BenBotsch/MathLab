@@ -76,7 +76,7 @@ export function AgentTraceSpans({
                 <span key={i} className="agent-indent" aria-hidden="true" />
               ))}
               <code>{span.name}</code> {spanDurationMs(span)} ms
-              {span.status === "ERROR" && " (Fehler)"}
+              {span.status === "ERROR" && " (fehlgeschlagen)"}
               {proofNodeId !== null && (
                 <>
                   {" "}

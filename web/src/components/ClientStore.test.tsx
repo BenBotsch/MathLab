@@ -54,8 +54,10 @@ describe("components on the client store (F-15.15)", () => {
     // Neither component waits for its own request: both read the shared detail.
     expect(screen.queryByText("Lade Run …")).toBeNull();
     expect(screen.queryByText("Lade Kennzahlen …")).toBeNull();
-    expect(screen.getAllByText("Paused")).toHaveLength(2);
-    expect(screen.getAllByText("11")).toHaveLength(2);
+    // Header: status and counters. Cards: token use. Nothing is shown twice (F-15.30).
+    expect(screen.getByText("Pausiert")).toBeTruthy();
+    expect(screen.getByText("11")).toBeTruthy();
+    expect(screen.getByText("Tokens").nextSibling?.textContent).toBe("10");
   });
 
   it("show the error of the server state", () => {

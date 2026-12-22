@@ -49,7 +49,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.27 | Run-Liste mit Titel und Datum | `done` | P1 | M2 |
 | F-15.28 | Verknüpfungen zwischen den Seiten | `done` | P2 | M2 |
 | F-15.29 | Rückmeldungen bei Aktionen und Fehlern | `done` | P1 | M2 |
-| F-15.30 | Einheitliche Statusanzeige | `ready` | P2 | M2 |
+| F-15.30 | Einheitliche Statusanzeige | `done` | P2 | M2 |
 | F-15.31 | Gestaltete Formulare und Bedienelemente | `ready` | P2 | M2 |
 | F-15.32 | Run-Ansicht in Reitern | `done` | P2 | M2 |
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `ready` | P2 | M2 |
@@ -425,15 +425,17 @@ Erfolg, Verbindungsverlust und Darstellungsfehler bleiben unsichtbar oder zeigen
 
 ### F-15.30 Einheitliche Statusanzeige
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.05
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `web/src/statusLabels.test.ts`, `web/src/components/StatusCards.test.tsx` und die angepassten Ansichtstests; 2026-12-22: `pnpm --dir web test` 743 bestanden, `typecheck`, `lint`, `format:check`, `build`, `check-pins` und `api:check` erfolgreich. Review durch einen Agenten, bestätigte Befunde behoben (Zähler „Aktive Agenten“ doppelt, abweichende Wörter bei Toolaufrufen und Prüfergebnissen). Nicht im Browser geprüft.
 
 Statuswörter sind teils englisch, teils deutsch, und dieselben Zähler erscheinen doppelt.
 
-- [ ] Jeder Status hat in allen Ansichten dieselbe Bezeichnung in einer Sprache.
-- [ ] Kein Zähler steht doppelt auf derselben Seite.
+- [x] Jeder Status hat in allen Ansichten dieselbe Bezeichnung in einer Sprache.
+- [x] Kein Zähler steht doppelt auf derselben Seite.
+
+Die Bezeichnungen für Run-, Verifikations-, Vertrauens- und Ergebnisstatus stehen in `web/src/statusLabels.ts`, die für Agenten in `web/src/agents.ts`. Status und Zähler nach UI §3.2 stehen in der Kopfzeile. Die Statuskarten aus F-15.05 zeigen deshalb nur noch Laufzeit, Modellaufrufe und Tokens, und die Metriken wiederholen die Kopfzeilenzähler und Tokens nicht mehr. Die Erkenntnisstufe ist kein Status in diesem Sinn und bleibt als Rohwert sichtbar. „Nicht verifiziert“ bezeichnet weiterhin alles, was nicht verifiziert ist, etwa im Filter des Wissensgraphen.
 
 ### F-15.31 Gestaltete Formulare und Bedienelemente
 

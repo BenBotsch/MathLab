@@ -10,9 +10,9 @@ export type AgentStatus =
   | "CANCELLED";
 
 export const AGENT_STATUS_LABEL: Readonly<Record<AgentStatus, string>> = {
-  RUNNING: "Aktiv",
-  FINISHED: "Beendet",
-  FAILED: "Fehler",
+  RUNNING: "Läuft",
+  FINISHED: "Abgeschlossen",
+  FAILED: "Fehlgeschlagen",
   PAUSED: "Pausiert",
   CANCELLED: "Abgebrochen",
 };

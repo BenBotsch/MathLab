@@ -1,5 +1,6 @@
 import type { EventEnvelope } from "./api";
 import { verificationOf } from "./timelineFilter";
+import { VERIFICATION_STATUS_LABEL } from "./statusLabels";
 
 /** Views of the timeline (UI §8.2; F-19.03). */
 export type TimelineViewKind =
@@ -17,12 +18,6 @@ export const TIMELINE_VIEWS: readonly (readonly [TimelineViewKind, string])[] =
     ["verification", "Nach Verifikation"],
     ["tool", "Nach Tool"],
   ];
-
-const VERIFICATION_LABEL = {
-  OPEN: "Offen",
-  VERIFIED: "Verifiziert",
-  REJECTED: "Abgelehnt",
-} as const;
 
 /** Tool families of UI §8.2, recognised in the tool name; other tools keep their name. */
 const TOOL_FAMILIES: readonly (readonly [RegExp, string])[] = [
@@ -62,7 +57,7 @@ export function laneOf(
     }
     case "verification": {
       const status = verificationOf(event);
-      return status === null ? null : VERIFICATION_LABEL[status];
+      return status === null ? null : VERIFICATION_STATUS_LABEL[status];
     }
     case "tool":
       return toolOf(event);

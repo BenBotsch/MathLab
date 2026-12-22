@@ -93,10 +93,10 @@ describe("lists of theorems, lemmas and methods (F-21.11)", () => {
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       const cells = within(row).getAllByRole("cell");
-      expect(["VERIFIED", "OPEN"]).toContain(cells[2]?.textContent);
+      expect(["Verifiziert", "Offen"]).toContain(cells[2]?.textContent);
       expect(cells[4]?.textContent).toBe("run-7");
     }
-    expect(table.textContent).toContain("PLAUSIBLE (in Quarantäne)");
+    expect(table.textContent).toContain("Plausibel (in Quarantäne)");
     fireEvent.change(
       screen.getByRole("searchbox", { name: "Theorems & Lemmas durchsuchen" }),
       { target: { value: "parity" } },

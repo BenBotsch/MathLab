@@ -97,7 +97,7 @@ describe("App", () => {
     });
     render(<App fetchFn={fetchFn} />);
     expect(await screen.findByRole("button", { name: "a1" })).toBeTruthy();
-    expect(screen.getByText("COMPLETED")).toBeTruthy();
+    expect(screen.getByText("Abgeschlossen")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
   });
 

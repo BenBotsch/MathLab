@@ -372,7 +372,7 @@ describe("StateDiffView", () => {
     const diff = screen.getByRole("region", { name: "Proof State Diff" });
     expect(within(diff).getAllByText("− geschlossen")).toHaveLength(1);
     expect(within(diff).getAllByText("+ hinzugefügt")).toHaveLength(2);
-    expect(within(diff).getByText(/vom Prüfer bestätigt/)).toBeTruthy();
+    expect(within(diff).getByText(/: verifiziert/)).toBeTruthy();
     expect(within(diff).getByText("fp-after")).toBeTruthy();
   });
 

@@ -108,8 +108,8 @@ describe("agentHistory", () => {
       ["SUBTASK", "t2 an prover", false],
       ["TOOL", "lemma_search (query=add_comm)", false],
       ["TOOL_RESULT", "lemma_search fehlgeschlagen", true],
-      ["STATUS", "FAILED: timeout", true],
-      ["STATUS", "RUNNING", false],
+      ["STATUS", "Fehlgeschlagen: timeout", true],
+      ["STATUS", "Läuft", false],
     ]);
     expect(h.resources).toEqual([{ kind: "LEMMA", reference: "Nat.add_comm" }]);
     expect(h.results).toHaveLength(1);

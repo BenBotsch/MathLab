@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail, RunMetrics } from "../api";
+import { MetricsDashboardView } from "./MetricsDashboard";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
 import {
@@ -102,20 +103,15 @@ const value = (label: string) =>
 afterEach(cleanup);
 
 describe("StatusCards", () => {
-  it("shows the F-09.05 run metrics, runtime and budget", async () => {
+  it("shows runtime and budget use", async () => {
     render(<StatusCards runId="r1" fetchFn={backend([detail()]).fetchFn} />);
-    await screen.findByText("Aktive Agenten");
-    expect(value("Aktive Agenten")).toBe("2");
-    expect(value("Suchversuche")).toBe("7");
-    expect(value("Formal verifizierte Lemmata")).toBe("4");
-    expect(value("Offene Teilziele")).toBe("5");
-    expect(value("Run-Zustand")).toBe("Running");
+    await screen.findByText("Laufzeit");
     expect(value("Laufzeit")).toBe("1 min 5 s von 1 h 0 min 0 s");
     expect(value("Modellaufrufe")).toBe("6 von 40");
     expect(value("Tokens")).toBe("900 von 5000");
   });
 
-  it("shows the same counts as the run header (F-14.19)", async () => {
+  it("repeats neither the status nor a counter of the run header (F-15.30)", async () => {
     const { fetchFn } = backend([detail()]);
     render(
       <>
@@ -123,50 +119,53 @@ describe("StatusCards", () => {
         <StatusCards runId="r1" fetchFn={fetchFn} />
       </>,
     );
-    await screen.findByText("Formal verifizierte Lemmata");
+    const cards = await screen.findByRole("region", { name: "Statuskarten" });
     await screen.findByText("Verifizierte Lemmata");
-    for (const [header, card] of [
-      ["Aktive Agenten", "Aktive Agenten"],
-      ["Suchversuche", "Suchversuche"],
-      ["Verifizierte Lemmata", "Formal verifizierte Lemmata"],
-      ["Offene Ziele", "Offene Teilziele"],
-    ] as const) {
-      const inHeader = within(
-        screen.getByRole("banner", { name: "Run-Header" }),
-      );
-      const inCards = within(
-        screen.getByRole("region", { name: "Statuskarten" }),
-      );
-      expect(inHeader.getByText(header).nextSibling?.textContent).toBe(
-        inCards.getByText(card).nextSibling?.textContent,
-      );
-    }
+    expect(
+      within(cards)
+        .getAllByRole("listitem")
+        .map((card) => card.firstChild?.textContent),
+    ).toEqual(["Laufzeit", "Modellaufrufe", "Tokens"]);
+  });
+
+  it("shows no counter twice beside the metrics dashboard (F-15.30)", async () => {
+    const run = detail();
+    const { container } = render(
+      <>
+        <RunHeader runId="r1" fetchFn={backend([run]).fetchFn} />
+        <MetricsDashboardView run={run} events={[]} />
+      </>,
+    );
+    await screen.findByText("Verifizierte Lemmata");
+    const terms = Array.from(container.querySelectorAll("dt"), (term) =>
+      String(term.textContent),
+    );
+    expect(terms).toContain("Aktive Agenten");
+    expect(terms).toContain("Abgeschlossene Agenten");
+    expect(terms.filter((term, i) => terms.indexOf(term) !== i)).toEqual([]);
   });
 
   it("shows no percentage for proof progress", async () => {
     const { container } = render(
       <StatusCards runId="r1" fetchFn={backend([detail()]).fetchFn} />,
     );
-    await screen.findByText("Aktive Agenten");
+    await screen.findByText("Laufzeit");
     expect(container.textContent).not.toContain("%");
   });
 
   it("updates live from the stream", async () => {
     const fake = backend([
       detail(),
-      detail({ run_metrics: runMetrics({ verified_lemmas: 5 }) }),
+      detail({ run_metrics: runMetrics({ tokens_used: 950 }) }),
     ]);
     render(<StatusCards runId="r1" fetchFn={fake.fetchFn} />);
-    await screen.findByText("Aktive Agenten");
-    expect(value("Formal verifizierte Lemmata")).toBe("4");
+    await screen.findByText("Laufzeit");
+    expect(value("Tokens")).toBe("900 von 5000");
     fake.send(10);
     // A single event after a quiet period reloads at once, not at the end of a batch interval.
-    await waitFor(
-      () => expect(value("Formal verifizierte Lemmata")).toBe("5"),
-      {
-        timeout: 200,
-      },
-    );
+    await waitFor(() => expect(value("Tokens")).toBe("950 von 5000"), {
+      timeout: 200,
+    });
   });
 
   it("stops reloading once it is gone, also for a batch still waiting", async () => {
@@ -174,7 +173,7 @@ describe("StatusCards", () => {
     const { unmount } = render(
       <StatusCards runId="r1" fetchFn={fake.fetchFn} />,
     );
-    await screen.findByText("Aktive Agenten");
+    await screen.findByText("Laufzeit");
     fake.send(10);
     await waitFor(() => expect(fake.gets()).toBe(2));
     // Event 11 arrives inside the batch interval and waits for its end.
@@ -193,7 +192,7 @@ describe("StatusCards", () => {
       }),
     ]);
     render(<StatusCards runId="r1" fetchFn={fake.fetchFn} />);
-    await screen.findByText("Aktive Agenten");
+    await screen.findByText("Laufzeit");
     expect(value("Modellaufrufe")).toBe("6");
     expect(value("Tokens")).toBe("900 (2 Versuche ohne Tokenzählung)");
   });
@@ -215,11 +214,11 @@ describe("StatusCards at a high event rate (F-15.23)", () => {
       }
       if (String(input).includes("/events")) return ok([]);
       gets += 1;
-      return ok(detail({ run_metrics: runMetrics({ proof_attempts: sent }) }));
+      return ok(detail({ run_metrics: runMetrics({ tokens_used: sent }) }));
     };
     const start = performance.now();
     render(<StatusCards runId="r1" fetchFn={fetchFn} retryMs={60_000} />);
-    await waitFor(() => expect(value("Suchversuche")).toBe("1000"), {
+    await waitFor(() => expect(value("Tokens")).toBe("1000 von 5000"), {
       timeout: 25_000,
     });
     const seconds = (performance.now() - start) / 1000;

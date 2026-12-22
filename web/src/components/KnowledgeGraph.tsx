@@ -15,6 +15,7 @@ import {
 import { toKnowledgeFlow } from "../knowledgeGraph";
 import { KnowledgeExplorer, KnowledgeFilterBar } from "./KnowledgeExplorer";
 import { errorText } from "../errorText";
+import { VERIFICATION_STATUS_LABEL } from "../statusLabels";
 
 type Load =
   | { kind: "loading" }
@@ -115,9 +116,7 @@ export function KnowledgeGraph({
             {selected.object_class}: {selected.name}
           </h3>
           <p>
-            {selected.verification_status === "VERIFIED"
-              ? "Formal verifiziert"
-              : "Nicht verifiziert"}
+            {VERIFICATION_STATUS_LABEL[selected.verification_status]}
             {" · Fachgebiet: "}
             {full.domains[selected.object_id] ?? "nicht erfasst"}
             {selected.proof_artifact_id && (

@@ -4,6 +4,7 @@ import {
   type ToolGrant,
 } from "../agentInspector";
 import type { EventEnvelope } from "../api";
+import { resultStatusLabel } from "../statusLabels";
 
 const KIND_LABEL: Record<HistoryKind, string> = {
   SUBTASK: "Subtask",
@@ -99,7 +100,8 @@ export function AgentInspector({
         <ul aria-label="Ergebnisse">
           {history.results.map((r) => (
             <li key={r.sequence}>
-              {r.status ?? "?"} mit Methode <code>{r.method ?? "?"}</code>
+              {r.status === null ? "?" : resultStatusLabel(r.status)} mit
+              Methode <code>{r.method ?? "?"}</code>
               {r.remainingGoals !== null &&
                 `, ${r.remainingGoals} offene Ziele`}
               {r.nextAction && `, nächster Schritt: ${r.nextAction}`}

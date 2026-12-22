@@ -40,7 +40,7 @@ const GOAL_CHANGE: Record<DiffGoal["change"], { sign: string; label: string }> =
   };
 
 const STEP_CHECK: Record<StepCheck, string> = {
-  VERIFIED: "vom Prüfer bestätigt",
+  VERIFIED: "verifiziert",
   REJECTED: "abgelehnt",
   UNCHECKED: "nicht geprüft",
 };

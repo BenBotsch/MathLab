@@ -1,4 +1,5 @@
 import type { KnowledgeGraphResponse, KnowledgeObject } from "./api";
+import { TRUST_LEVEL_LABEL, VERIFICATION_STATUS_LABEL } from "./statusLabels";
 
 /**
  * Rows of the lists "Theorems & Lemmas" and "Methods" (F-21.11), taken from the knowledge graph.
@@ -28,7 +29,7 @@ export function searchObjects(
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return objects.filter((o) => {
     const text =
-      `${o.name} ${o.object_class} ${o.verification_status} ${o.trust_level} ${o.source_id}`.toLowerCase();
+      `${o.name} ${o.object_class} ${VERIFICATION_STATUS_LABEL[o.verification_status]} ${TRUST_LEVEL_LABEL[o.trust_level]} ${o.verification_status} ${o.trust_level} ${o.source_id}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
 }

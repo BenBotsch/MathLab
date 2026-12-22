@@ -4,9 +4,9 @@ import type { EventEnvelope } from "../api";
 const NOT_RECORDED = "nicht erfasst";
 
 const STATUS_LABEL: Record<ToolCallRow["status"], string> = {
-  OPEN: "offen",
-  OK: "fertig",
-  FAILED: "fehlgeschlagen",
+  OPEN: "Läuft",
+  OK: "Abgeschlossen",
+  FAILED: "Fehlgeschlagen",
 };
 
 const opt = (v: number | null, unit = "") =>

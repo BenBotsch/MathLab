@@ -6,6 +6,8 @@
 // this as a live record of the model's internal reasoning (UI §7.3); there is none in the events.
 
 import type { EventEnvelope } from "./api";
+import { AGENT_STATUS_LABEL } from "./agents";
+import { labelOf } from "./statusLabels";
 
 export type HistoryKind = "SUBTASK" | "TOOL" | "TOOL_RESULT" | "STATUS";
 
@@ -125,7 +127,7 @@ export function agentHistory(
       const ok = payload["ok"] === true;
       add(
         "TOOL_RESULT",
-        `${text(payload, "tool") ?? "?"} ${ok ? "fertig" : "fehlgeschlagen"}`,
+        `${text(payload, "tool") ?? "?"} ${ok ? "abgeschlossen" : "fehlgeschlagen"}`,
         !ok,
       );
     } else if (type === "agent.status.changed" && own) {
@@ -133,7 +135,8 @@ export function agentHistory(
       const reason = text(payload, "reason");
       if (status === "RUNNING" && failed) retries += 1;
       failed = status === "FAILED";
-      add("STATUS", reason === null ? status : `${status}: ${reason}`, failed);
+      const label = labelOf(AGENT_STATUS_LABEL, status);
+      add("STATUS", reason === null ? label : `${label}: ${reason}`, failed);
     } else if (type === "resource.used" && own) {
       const kind = text(payload, "kind");
       const reference = text(payload, "reference");

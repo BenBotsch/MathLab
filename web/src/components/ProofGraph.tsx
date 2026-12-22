@@ -35,6 +35,7 @@ import type { DetailSection } from "../proofGraphMenu";
 import { type EventProjection } from "../state";
 import { RETRY_MS, subscribeRun } from "../runStream";
 import { ProofNode, ToggleCollapse } from "./ProofNode";
+import { VERIFICATION_STATUS_LABEL } from "../statusLabels";
 
 const NODE_TYPES = { proof: ProofNode };
 
@@ -82,9 +83,7 @@ export function EdgeLegend() {
 }
 
 const GRADE_LABEL: Record<VerificationGrade, string> = {
-  VERIFIED: "Formal geprüft",
-  OPEN: "Prüfung offen",
-  REJECTED: "Abgelehnt",
+  ...VERIFICATION_STATUS_LABEL,
   NONE: "Kein Schritt",
 };
 

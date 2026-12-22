@@ -77,24 +77,12 @@ export function MetricsDashboardView({
     a.localeCompare(b),
   );
   const rows: [string, string][] = [
-    ["Aktive Agenten", String(m.agents_active)],
     ["Abgeschlossene Agenten", String(m.agents_completed)],
-    ["Proof Attempts", String(m.proof_attempts)],
     ["Suchzweige", String(m.search_branches)],
-    ["Formal verifizierte Lemmata", String(m.verified_lemmas)],
     ["Formal verifizierte Beweise", String(m.verified_proofs)],
-    ["Offene Teilziele", String(m.open_obligations)],
     ["CPU-Zeit", num(m.cpu_seconds, seconds)],
     ["GPU-Zeit", num(m.gpu_seconds, seconds)],
     ["Speicherhöchststand", num(m.peak_memory_bytes, (v) => `${v} Byte`)],
-    [
-      "Tokens",
-      `${m.tokens_used}${
-        m.attempts_without_token_count > 0
-          ? ` (${m.attempts_without_token_count} Versuche ohne Tokenzählung)`
-          : ""
-      }`,
-    ],
     [
       "Time to First Valid Lemma",
       num(m.time_to_first_valid_lemma_seconds, seconds),
@@ -109,6 +97,10 @@ export function MetricsDashboardView({
       <h3>Metriken</h3>
       <section aria-label="Run-Kennzahlen">
         <h4>Run-Kennzahlen</h4>
+        <p className="placeholder">
+          Aktive Agenten, Suchversuche, verifizierte Lemmata und offene Ziele
+          stehen in der Kopfzeile, Tokens im Überblick.
+        </p>
         <dl className="run-facts">
           {rows.map(([label, value]) => (
             <div key={label}>

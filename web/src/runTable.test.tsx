@@ -63,7 +63,7 @@ describe("run list (F-15.27)", () => {
     const [, first, old] = screen.getAllByRole("row");
     expect(first?.textContent).toContain("Odd sums");
     expect(first?.textContent).toContain("2026");
-    expect(first?.textContent).toContain("RUNNING");
+    expect(first?.textContent).toContain("Läuft");
     expect(first?.querySelector("time")?.dateTime).toBe(run.started_at);
     expect(old?.textContent).toContain("Ohne Titel");
     expect(old?.textContent).toContain("unbekannt");

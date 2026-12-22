@@ -91,7 +91,7 @@ describe("agent hierarchy", () => {
       />,
     );
     const tactic = within(row("tactic"));
-    expect(tactic.getByText("Aktiv")).toBeDefined();
+    expect(tactic.getByText("Läuft")).toBeDefined();
     expect(tactic.getByText("T2")).toBeDefined();
     expect(row("tactic").querySelectorAll(".agent-indent")).toHaveLength(1);
     expect(row("planner").querySelectorAll(".agent-indent")).toHaveLength(0);
@@ -118,7 +118,7 @@ describe("agent hierarchy", () => {
     );
     const tactic = within(row("tactic"));
     expect(row("tactic").dataset.status).toBe("FAILED");
-    expect(tactic.getByText("Fehler")).toBeDefined();
+    expect(tactic.getByText("Fehlgeschlagen")).toBeDefined();
     expect(tactic.getByRole("alert").textContent).toContain(
       "model unreachable",
     );
@@ -235,12 +235,12 @@ describe("agent card", () => {
     expect(detail("Modell und Inferenz")).toBe(
       "claude-test · prompt_version p1, temperature 0.2",
     );
-    expect(detail("Status und Start")).toMatch(/^Aktiv · seit /);
+    expect(detail("Status und Start")).toMatch(/^Läuft · seit /);
     expect(detail("Tokens, Dauer, Ressourcen")).toBe(
       "420 Tokens · 60 s · 2 Toolaufrufe",
     );
     expect(detail("Letzter Toolaufruf")).toMatch(
-      /^lean\.verify um .* \(offen\)$/,
+      /^lean\.verify um .* \(läuft\)$/,
     );
     expect(detail("Arbeitsphase und offene Toolergebnisse")).toBe(
       "Strategien ausführen · offen: lean.verify",
@@ -310,7 +310,7 @@ describe("live agent list", () => {
       );
     };
     render(<AgentExplorer runId={RUN} fetchFn={fetchFn} retryMs={60_000} />);
-    expect(await screen.findByText("Aktiv")).toBeDefined();
+    expect(await screen.findByText("Läuft")).toBeDefined();
     expect(
       within(screen.getByRole("list", { name: "Agenten" })).getByText("tactic"),
     ).toBeDefined();

@@ -3,6 +3,7 @@ import { getKnowledgeGraph, type KnowledgeGraphResponse } from "../api";
 import { listObjects, searchObjects, type ListKind } from "../knowledgeLists";
 import { MethodStatistics } from "./MethodStatistics";
 import { errorText } from "../errorText";
+import { TRUST_LEVEL_LABEL, VERIFICATION_STATUS_LABEL } from "../statusLabels";
 
 type Load =
   | { kind: "loading" }
@@ -81,9 +82,9 @@ export function KnowledgeLists({
                   <tr key={o.object_id}>
                     <td>{o.name}</td>
                     <td>{o.object_class}</td>
-                    <td>{o.verification_status}</td>
+                    <td>{VERIFICATION_STATUS_LABEL[o.verification_status]}</td>
                     <td>
-                      {o.trust_level}
+                      {TRUST_LEVEL_LABEL[o.trust_level]}
                       {o.quarantined ? " (in Quarantäne)" : ""}
                     </td>
                     <td>{o.source_id}</td>

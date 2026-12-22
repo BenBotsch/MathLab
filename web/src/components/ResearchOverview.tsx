@@ -3,6 +3,16 @@ import { getOverview, type OverviewResponse } from "../api";
 import { COLUMNS, filterRows, groupByProject } from "../overview";
 import { errorText } from "../errorText";
 import { RunLink } from "./RunLink";
+import { RUN_STATUS_LABEL } from "../statusLabels";
+
+const WARNING_LABEL: Record<
+  OverviewResponse["warnings"][number]["code"],
+  string
+> = {
+  RUN_FAILED: RUN_STATUS_LABEL.FAILED,
+  RUN_PAUSED: RUN_STATUS_LABEL.PAUSED,
+  BUDGET_EXHAUSTED: "Budgetgrenze erreicht",
+};
 
 type State =
   | { kind: "loading" }
@@ -76,7 +86,7 @@ export function ResearchOverview({
           <ul>
             {warnings.map((w) => (
               <li key={`${w.code}-${w.run_id}`}>
-                <strong>{w.code}</strong> {w.message}{" "}
+                <strong>{WARNING_LABEL[w.code]}</strong> {w.message}{" "}
                 <button
                   type="button"
                   className="run-select"
@@ -105,7 +115,7 @@ export function ResearchOverview({
                 >
                   {r.title}
                 </button>{" "}
-                {r.status} · {r.agents_active} Agenten aktiv
+                {RUN_STATUS_LABEL[r.status]} · {r.agents_active} Agenten aktiv
               </li>
             ))}
           </ul>
