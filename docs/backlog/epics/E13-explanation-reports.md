@@ -22,16 +22,16 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | --- | --- | --- | --- | --- |
 | F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `done` | P1 | M2 |
 | F-13.02 | Explanation Agent mit Erklärungstiefen | `done` | P1 | M5 |
-| F-13.03 | Belegpflicht für Behauptungen | `ready` | P0 | M5 |
+| F-13.03 | Belegpflicht für Behauptungen | `done` | P0 | M5 |
 | F-13.04 | Beweisbericht | `done` | P1 | M2 |
 | F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `ready` | P1 | M5 |
 | F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
 | F-13.07 | Illustrationen, Diagramme und Animationen | `ready` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
 | F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
-| F-13.10 | Explanation Viewer | `todo` | P1 | M5 |
+| F-13.10 | Explanation Viewer | `ready` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `ready` | P2 | M5 |
-| F-13.12 | Lesbare Herleitung im Beweisbericht | `todo` | P1 | M5 |
+| F-13.12 | Lesbare Herleitung im Beweisbericht | `ready` | P1 | M5 |
 | F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
 
 ## Features
@@ -60,14 +60,14 @@ Formal akzeptierte Schritte mit ihren Abhängigkeiten sowie die relevanten Defin
 
 ### F-13.03 Belegpflicht für Behauptungen
 
-- Status: `ready` · Priorität: P0 · Meilenstein: M5
+- Status: `done` · Priorität: P0 · Meilenstein: M5
 - Abhängigkeiten: F-13.02
 - Quelle: ARCH §14.3 (Schritt 6), §19 (Phase 5, zitierbare Erklärungen)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-23): `src/mathlab/proofs/claims.py`, Entscheidung [ADR-0017](../../decisions/adr-0017-beleg-in-erklaerungen.md). `tests/test_claims.py` und `tests/test_explanation_agent.py` prüfen, dass jeder Absatz einen Bezug oder „Nicht bewiesen“ trägt, auch in den neu erzeugten Berichten der 24 Golden-Aufgaben (`claude-sonnet-5-6`: 225 Absätze mit Bezug, 28 nicht bewiesen). `ruff format`, `ruff check`, `mypy`, `lint-imports`, `pytest`, OpenAPI-Check, Schema-Kompatibilität, Proof-, Provenance- und Security-Gate ohne Befund. Grenzen: Ein Bezug prüft den Wortlaut nicht. Erklärungen der Agentenversion 0.1.0 (nur lokal) lassen sich nicht mehr laden
 
 Jede mathematische Aussage einer Erklärung verweist auf ein verifiziertes Artefakt oder ist sichtbar als nicht bewiesen markiert.
 
-- [ ] Ein Test findet keine Aussage ohne Beleg oder Markierung.
+- [x] Ein Test findet keine Aussage ohne Beleg oder Markierung.
 
 ### F-13.04 Beweisbericht
 
@@ -136,7 +136,7 @@ Verknüpfung des formalen Projekts mit informeller Beweisplanung über Lean Blue
 
 ### F-13.10 Explanation Viewer
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.03, F-15.01
 - Quelle: ARCH §14.1 (Explanation Viewer)
 - Bearbeiter: offen · Nachweise: offen
@@ -158,7 +158,7 @@ Ein dokumentiertes Bewertungsverfahren, zum Beispiel Rubrik mit menschlicher Sti
 
 ### F-13.12 Lesbare Herleitung im Beweisbericht
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.03, F-13.04
 - Quelle: ARCH §19 (Phase 5, Akzeptanz); UI §13.4
 - Bearbeiter: offen · Nachweise: offen

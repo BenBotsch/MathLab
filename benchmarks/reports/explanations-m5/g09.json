@@ -1,26 +1,163 @@
 {
   "task_id": "g09",
   "statement_hash": "sha256:fbc7fea17c8874f8bf8390dd395cfdeb67138c8c386ad3cd39495d2a4f5dab37",
-  "verification_result_id": "d49ace0c-14a0-4836-b8d7-2b528cb235ed",
-  "created_at": "2026-12-23T15:31:28.208124Z",
+  "verification_result_id": "ad867559-7c72-4db3-9dea-6df951eecc39",
+  "created_at": "2026-12-23T16:52:17.343069Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "5be73d00-b553-54ee-a378-fef2dc61f221",
-      "artifact": "sha256:ee1a7901f179b10ad4d9a374759c6c1e4563ad3c7d2747c4c153cea11ea2f139",
+      "explanation_id": "feb30712-b28e-5841-8700-8c4585eb7084",
+      "artifact": "sha256:8112f6e89faac629f3a3aac1426568705637470c7b07306365135f8c4bb28875",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "# Erklärung: $2\\cdot\\sum_{k=0}^{n} k = n(n+1)$ für jede natürliche Zahl $n$\n\n## Die Begriffe\n\n- **Natürliche Zahlen** sind hier die Zahlen $0, 1, 2, 3, \\dots$, die Null gehört also dazu.\n- Das **Summenzeichen** $\\sum_{k=0}^{n} k$ ist eine Abkürzung für $0 + 1 + 2 + \\dots + n$. Man lässt $k$ alle Werte von $0$ bis $n$ durchlaufen und addiert sie. In der geprüften Fassung heißt es „alle natürlichen Zahlen, die kleiner als $n+1$ sind“, und das sind genau die Zahlen von $0$ bis $n$.\n- Eine **Gleichung** $a = b$ besagt, dass beide Seiten denselben Wert haben. Man darf deshalb in einer Rechnung das eine durch das andere ersetzen.\n\nZum Beispiel gilt für $n = 3$: links $2\\cdot(0+1+2+3) = 12$ und rechts $3\\cdot 4 = 12$. Ein Beispiel zeigt die Aussage aber nur für eine Zahl. Wir wollen sie für alle zeigen.\n\n## Schritt 1: Vollständige Induktion\n\nDa es unendlich viele natürliche Zahlen gibt, können wir sie nicht einzeln prüfen. Dafür gibt es die **vollständige Induktion**. Sie besteht aus zwei Teilen:\n\n1. **Induktionsanfang:** Man zeigt die Aussage für $n = 0$.\n2. **Induktionsschritt:** Man nimmt an, die Aussage gilt für eine Zahl $n$ (das ist die **Induktionsvoraussetzung**), und zeigt, dass sie dann auch für $n+1$ gilt.\n\nDamit gilt sie für $0$, deshalb auch für $1$, deshalb auch für $2$ und so weiter.\n\n## Schritt 2: Induktionsanfang ($n = 0$)\n\nZu zeigen ist\n$$2\\cdot\\sum_{k=0}^{0} k = 0\\cdot(0+1).$$\n\nDie Summe besteht nur aus dem Summanden $0$, links steht also $2\\cdot 0 = 0$. Rechts steht $0 \\cdot 1 = 0$. Beide Seiten sind gleich. Dieser Schritt ist nötig, weil die Kette der Folgerungen einen Startpunkt braucht.\n\n## Schritt 3: Induktionsschritt, Umformen und Voraussetzung einsetzen\n\nWir setzen voraus:\n$$2\\cdot\\sum_{k=0}^{n} k = n(n+1).$$\n\nZu zeigen ist:\n$$2\\cdot\\sum_{k=0}^{n+1} k = (n+1)\\,(n+1+1).$$\n\nDamit wir die Voraussetzung benutzen können, muss die alte Summe (bis $n$) in der neuen sichtbar werden. Dazu gehen wir so vor:\n\n**a) Den letzten Summanden abspalten.** Eine Summe bis $n+1$ ist die Summe bis $n$ plus der Summand $n+1$:\n$$\\sum_{k=0}^{n+1} k = \\sum_{k=0}^{n} k + (n+1).$$\n\n**b) Ausmultiplizieren.** Nach dem **Distributivgesetz** $a\\cdot(b+c) = a\\cdot b + a\\cdot c$ gilt\n$$2\\cdot\\left(\\sum_{k=0}^{n} k + (n+1)\\right) = 2\\cdot\\sum_{k=0}^{n} k + 2\\,(n+1).$$\n\n**c) Die Induktionsvoraussetzung einsetzen.** Den ersten Teil dürfen wir durch $n(n+1)$ ersetzen. Übrig bleibt zu zeigen:\n$$n(n+1) + 2\\,(n+1) = (n+1)\\,(n+1+1).$$\n\nJetzt kommt kein Summenzeichen mehr vor.\n\n## Schritt 4: Die restliche Rechnung\n\nDie letzte Gleichung folgt aus den gewöhnlichen Rechenregeln für Addition und Multiplikation (Klammern auflösen, Reihenfolge ändern, gleichartige Terme zusammenfassen). Zur Kontrolle multiplizieren wir beide Seiten aus:\n\n- Links: $n(n+1) + 2(n+1) = n^2 + n + 2n + 2 = n^2 + 3n + 2$\n- Rechts: $(n+1)(n+2) = n^2 + 2n + n + 2 = n^2 + 3n + 2$\n\nBeide Seiten stimmen überein. Damit ist der Induktionsschritt gezeigt.\n\n## Fazit\n\nDie Aussage gilt für $n = 0$, und aus ihrer Gültigkeit für $n$ folgt die für $n+1$. Nach dem Prinzip der vollständigen Induktion gilt daher für jede natürliche Zahl $n$:\n$$2\\cdot\\sum_{k=0}^{n} k = n(n+1). \\qquad \\blacksquare$$"
+      "prompt_version": "explanation-v2",
+      "referenced": 9,
+      "unproven": 0,
+      "text": "Die Aussage lautet: Wenn man alle natürlichen Zahlen von $0$ bis $n$ addiert und das Ergebnis verdoppelt, erhält man $n(n+1)$. Natürliche Zahlen sind die Zahlen $0, 1, 2, \\dots$. Das Zeichen $\\sum_{k=0}^{n} k$ ist eine Kurzschreibweise für die Summe $0 + 1 + \\dots + n$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nBewiesen wird das durch **vollständige Induktion** über $n$. Man zeigt zuerst, dass die Aussage für $n = 0$ gilt (Induktionsanfang). Dann zeigt man: Gilt sie für eine Zahl $n$, so gilt sie auch für die nächste Zahl $n+1$ (Induktionsschritt). So erreicht man von $0$ aus nacheinander jede natürliche Zahl. Diese Methode passt hier, weil die Summe bis $n+1$ aus der Summe bis $n$ durch einen einzigen weiteren Summanden entsteht.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nBeim Induktionsanfang ist $n = 0$. Links steht $2$ mal die Summe, die nur aus der Zahl $0$ besteht, also $0$. Rechts steht $0 \\cdot (0+1) = 0$. Beide Seiten stimmen überein, und eine einfache Vereinfachung genügt, um das zu bestätigen.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt nehmen wir an, dass $2 \\cdot \\sum_{k=0}^{n} k = n(n+1)$ bereits gilt. Diese Annahme heißt **Induktionsvoraussetzung**. Zu zeigen ist die Aussage für $n+1$:\n$$2 \\cdot \\sum_{k=0}^{n+1} k = (n+1)(n+1+1).$$\n\n*[Bezug: Schritt 1, 3 · Wortlaut ungeprüft]*\n\nZuerst spalten wir den letzten Summanden $n+1$ von der Summe ab, damit die Summe bis $n$ sichtbar wird, über die wir etwas wissen:\n$$\\sum_{k=0}^{n+1} k = \\sum_{k=0}^{n} k + (n+1).$$\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nDann wenden wir das **Distributivgesetz** an. Es besagt $a(b+c) = ab + ac$, man darf also einen Faktor auf jeden Summanden einer Klammer verteilen. Damit wird die linke Seite zu\n$$2 \\cdot \\sum_{k=0}^{n} k + 2(n+1).$$\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nJetzt steht vorne genau der Ausdruck aus der Induktionsvoraussetzung. Wir ersetzen ihn durch $n(n+1)$. Zu zeigen bleibt\n$$n(n+1) + 2(n+1) = (n+1)(n+1+1).$$\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nDiese Gleichung enthält keine Summe mehr und lässt sich durch reines Umformen nachweisen. Links kann man den gemeinsamen Faktor $n+1$ ausklammern und erhält $(n+1)(n+2)$. Rechts ist $n+1+1 = n+2$, also steht dort dasselbe. Im geprüften Beweis erledigt das ein automatisches Verfahren, das beide Seiten mit den üblichen Rechenregeln vergleicht.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*\n\nDamit sind Induktionsanfang und Induktionsschritt gezeigt. Also gilt die Formel für jede natürliche Zahl $n$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage lautet: Wenn man alle natürlichen Zahlen von $0$ bis $n$ addiert und das Ergebnis verdoppelt, erhält man $n(n+1)$. Natürliche Zahlen sind die Zahlen $0, 1, 2, \\dots$. Das Zeichen $\\sum_{k=0}^{n} k$ ist eine Kurzschreibweise für die Summe $0 + 1 + \\dots + n$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Bewiesen wird das durch **vollständige Induktion** über $n$. Man zeigt zuerst, dass die Aussage für $n = 0$ gilt (Induktionsanfang). Dann zeigt man: Gilt sie für eine Zahl $n$, so gilt sie auch für die nächste Zahl $n+1$ (Induktionsschritt). So erreicht man von $0$ aus nacheinander jede natürliche Zahl. Diese Methode passt hier, weil die Summe bis $n+1$ aus der Summe bis $n$ durch einen einzigen weiteren Summanden entsteht.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Beim Induktionsanfang ist $n = 0$. Links steht $2$ mal die Summe, die nur aus der Zahl $0$ besteht, also $0$. Rechts steht $0 \\cdot (0+1) = 0$. Beide Seiten stimmen überein, und eine einfache Vereinfachung genügt, um das zu bestätigen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt nehmen wir an, dass $2 \\cdot \\sum_{k=0}^{n} k = n(n+1)$ bereits gilt. Diese Annahme heißt **Induktionsvoraussetzung**. Zu zeigen ist die Aussage für $n+1$:\n$$2 \\cdot \\sum_{k=0}^{n+1} k = (n+1)(n+1+1).$$",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Zuerst spalten wir den letzten Summanden $n+1$ von der Summe ab, damit die Summe bis $n$ sichtbar wird, über die wir etwas wissen:\n$$\\sum_{k=0}^{n+1} k = \\sum_{k=0}^{n} k + (n+1).$$",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Dann wenden wir das **Distributivgesetz** an. Es besagt $a(b+c) = ab + ac$, man darf also einen Faktor auf jeden Summanden einer Klammer verteilen. Damit wird die linke Seite zu\n$$2 \\cdot \\sum_{k=0}^{n} k + 2(n+1).$$",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Jetzt steht vorne genau der Ausdruck aus der Induktionsvoraussetzung. Wir ersetzen ihn durch $n(n+1)$. Zu zeigen bleibt\n$$n(n+1) + 2(n+1) = (n+1)(n+1+1).$$",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Diese Gleichung enthält keine Summe mehr und lässt sich durch reines Umformen nachweisen. Links kann man den gemeinsamen Faktor $n+1$ ausklammern und erhält $(n+1)(n+2)$. Rechts ist $n+1+1 = n+2$, also steht dort dasselbe. Im geprüften Beweis erledigt das ein automatisches Verfahren, das beide Seiten mit den üblichen Rechenregeln vergleicht.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "text": "Damit sind Induktionsanfang und Induktionsschritt gezeigt. Also gilt die Formel für jede natürliche Zahl $n$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "0929c571-e86d-5484-8e27-98db0cfb8212",
-      "artifact": "sha256:4978b952308e33d43af85beed9db6b99f36367390aa8a73f100296d5cec529c2",
+      "explanation_id": "68c69d42-9b20-5118-89b3-9d02d269c29a",
+      "artifact": "sha256:46ffe75a92198ac71470850a34102b8ae2ab62df5935d4d080e0635c667d8a31",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Beweis durch Induktion über $n$.**\n\n**Induktionsanfang ($n = 0$):** $2\\cdot\\sum_{k=0}^{0} k = 0\\cdot(0+1)$ erledigt `simp`.\n\n**Induktionsschritt ($n \\to n+1$):** Zu zeigen ist\n$$2\\cdot\\sum_{k=0}^{n+1} k = (n+1)(n+2).$$\n\n- Mit `Finset.sum_range_succ` wird der letzte Summand $n+1$ abgespalten.\n- `Nat.mul_add` verteilt den Faktor $2$.\n- Die Induktionsvoraussetzung ersetzt $2\\cdot\\sum_{k=0}^{n} k$ durch $n(n+1)$.\n\nEs bleibt die Identität\n$$n(n+1) + 2(n+1) = (n+1)(n+2),$$\ndie `ring` schließt. $\\qquad\\blacksquare$"
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": "Die Behauptung wird durch Induktion über $n$ bewiesen; das ist die Gesamtstruktur von Schritt 1.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDen Induktionsanfang $n=0$, also $2\\sum_{k=0}^{0}k = 0\\cdot(0+1)$, erledigt `simp`.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt spaltet `Finset.sum_range_succ` den Summanden $n+1$ ab. Mit `mul_add` wird die $2$ distributiert, und die Induktionsvoraussetzung ersetzt $2\\sum_{k=0}^{n}k$ durch $n(n+1)$. Es bleibt $n(n+1)+2(n+1) = (n+1)(n+2)$ zu zeigen.\n\n*[Bezug: Schritt 3, Lemma `Finset.sum_range_succ`, Lemma `mul_add` · Wortlaut ungeprüft]*\n\nDiese Polynomidentität schließt `ring`.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung wird durch Induktion über $n$ bewiesen; das ist die Gesamtstruktur von Schritt 1.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Den Induktionsanfang $n=0$, also $2\\sum_{k=0}^{0}k = 0\\cdot(0+1)$, erledigt `simp`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt spaltet `Finset.sum_range_succ` den Summanden $n+1$ ab. Mit `mul_add` wird die $2$ distributiert, und die Induktionsvoraussetzung ersetzt $2\\sum_{k=0}^{n}k$ durch $n(n+1)$. Es bleibt $n(n+1)+2(n+1) = (n+1)(n+2)$ zu zeigen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Finset.sum_range_succ"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "mul_add"
+            }
+          ]
+        },
+        {
+          "text": "Diese Polynomidentität schließt `ring`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -23,6 +23,7 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.permissions import ROLE_PERMISSIONS, AgentRole, PermissionDeniedError, check_emit
 from mathlab.problems.golden import GOLDEN_M1, load_golden
+from mathlab.proofs.claims import render
 from mathlab.proofs.proof_steps import ProofSteps
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from test_critic_agent import NOW, MemorySink
@@ -89,7 +90,8 @@ def test_both_depths_are_stored_as_unchecked_first_versions(
         ("EXPERT", 1, None),
     ]
     stored = [load_explanation(store, c) for c in created]
-    assert [s.text for s in stored] == ["for beginners", "for experts"]
+    assert [s.paragraphs[0].text for s in stored] == ["for beginners", "for experts"]
+    assert all(s.text.endswith("*[Nicht bewiesen]*") for s in stored)
     assert all(s.statement_hash == steps.statement_hash and not s.checked for s in stored)
     beginner, expert = model.requests
     assert beginner.config.system_prompt != expert.config.system_prompt
@@ -106,7 +108,7 @@ def test_changed_content_is_a_new_version_and_equal_content_is_not(
     assert (second.depth, second.version) == ("EXPERT", 2)
     assert second.previous_explanation_id == first[1].explanation_id
     assert second.explanation_id != first[1].explanation_id
-    assert load_explanation(store, first[1]).text == "e"
+    assert load_explanation(store, first[1]).paragraphs[0].text == "e"
 
 
 def test_an_empty_reply_stores_no_explanation(steps: ProofSteps, tmp_path: Path) -> None:
@@ -146,8 +148,10 @@ def test_a_golden_task_is_proved_and_explained(task_id: str, tmp_path: Path) -> 
     )
     assert found is not None
     assert [e.depth for e in found.explanations] == list(DEPTHS)
-    expected = [None, None] if task.holdout else ["for beginners", "for experts"]
-    assert [e.text for e in found.explanations] == expected
+    assert [(e.referenced, e.unproven) for e in found.explanations] == [(0, 1), (0, 1)]
+    for explanation, text in zip(found.explanations, ["for beginners", "for experts"], strict=True):
+        assert (explanation.text is None) == (explanation.paragraphs is None) == task.holdout
+        assert task.holdout or explanation.text == f"{text}\n\n*[Nicht bewiesen]*"
 
 
 def test_a_task_without_an_accepted_proof_is_not_explained(tmp_path: Path) -> None:
@@ -175,5 +179,9 @@ def test_the_committed_report_covers_every_golden_task_with_both_depths() -> Non
             assert explanation.text is None if task.holdout else explanation.text
             assert explanation.version >= 1
             assert explanation.artifact.startswith("sha256:")
+            assert explanation.referenced > 0
+            if explanation.paragraphs is not None:
+                assert explanation.text == render(explanation.paragraphs)
+                assert explanation.referenced + explanation.unproven == len(explanation.paragraphs)
             assert "haiku" not in explanation.model_version
     assert len(list(REPORT_DIR.glob("*.json"))) == len(tasks)

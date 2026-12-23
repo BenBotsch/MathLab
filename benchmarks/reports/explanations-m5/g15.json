@@ -1,26 +1,161 @@
 {
   "task_id": "g15",
   "statement_hash": "sha256:42ef7e3426c611b6a8f54d8c179bfdc15b739a85a6ba9e6b098869cf2b0148d2",
-  "verification_result_id": "1dc1fa2e-a921-4e44-96c6-28fb8c49d51e",
-  "created_at": "2026-12-23T15:36:39.084956Z",
+  "verification_result_id": "38744891-b833-4720-9b7c-c034a92d95ef",
+  "created_at": "2026-12-23T17:03:39.265025Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "8fce3273-aaf3-5305-aec3-269f8439bfe7",
-      "artifact": "sha256:26f9a5ee9731b3f5d57e04d86844c0f7a30da572983f6fb0f8970c17d6d2d270",
+      "explanation_id": "789c96fc-a6b6-5bb9-82e3-5847bfd3717b",
+      "artifact": "sha256:bd9072b0ecf97d71cdd2165641e7526e0685ca67299f6c6d20157c1c56fa665c",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Behauptung:** Für jede natürliche Zahl $n$ gilt $n + 1 \\le 2^n$.\n\nDie **natürlichen Zahlen** sind hier $0, 1, 2, 3, \\dots$. Der Ausdruck $2^n$ ist eine **Potenz**, also das Produkt aus $n$ Faktoren $2$, wobei $2^0 = 1$ ist. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“.\n\n### 1. Vollständige Induktion\n\nDie Behauptung betrifft unendlich viele Zahlen, die wir nicht alle einzeln prüfen können. Deshalb benutzen wir die **vollständige Induktion**. Sie besteht aus zwei Teilen:\n\n- **Induktionsanfang:** Man zeigt die Aussage für die erste Zahl $0$.\n- **Induktionsschritt:** Man nimmt an, die Aussage gelte für eine Zahl $k$, und zeigt, dass sie dann auch für die nächste Zahl $k+1$ gilt. Die Annahme heißt **Induktionsvoraussetzung**.\n\nGelingt beides, gilt die Aussage für $0$, damit auch für $1$, damit auch für $2$ und so weiter.\n\n### 2. Induktionsanfang ($n = 0$)\n\nZu zeigen ist:\n$$0 + 1 \\le 2^0$$\n\nWir vereinfachen beide Seiten. Links steht $1$, und rechts ist $2^0 = 1$. Die Aussage lautet also $1 \\le 1$, und das stimmt.\n\n### 3. Induktionsschritt: die Potenz umformen\n\nWir setzen als Induktionsvoraussetzung voraus:\n$$k + 1 \\le 2^k$$\n\nZu zeigen ist die Aussage für $k+1$:\n$$k + 1 + 1 \\le 2^{k+1}$$\n\nUm die Voraussetzung nutzen zu können, soll rechts $2^k$ vorkommen. Dafür verwenden wir die Potenzregel für den Nachfolger: Ein Faktor mehr im Exponenten bedeutet, einmal mehr mit der Basis zu multiplizieren.\n$$2^{k+1} = 2^k \\cdot 2$$\n\nDamit ist nun zu zeigen:\n$$k + 1 + 1 \\le 2^k \\cdot 2$$\n\n### 4. Induktionsschritt: abschließen\n\nDer letzte Schritt wird im geprüften Beweis von einem automatischen Rechenverfahren erledigt. Es löst Aufgaben mit Ungleichungen über ganzen und natürlichen Zahlen, in denen addiert und mit festen Zahlen multipliziert wird. Hier kann es $2^k$ wie eine unbekannte Größe behandeln und die Induktionsvoraussetzung als bekannte Tatsache verwenden.\n\nVon Hand lässt sich das so nachvollziehen: Wir verdoppeln beide Seiten der Induktionsvoraussetzung und erhalten\n$$2k + 2 \\le 2^k \\cdot 2.$$\n\nDa $k$ eine natürliche Zahl und somit mindestens $0$ ist, gilt außerdem\n$$k + 2 \\le 2k + 2.$$\n\nBeides zusammen ergibt\n$$k + 1 + 1 = k + 2 \\le 2k + 2 \\le 2^k \\cdot 2.$$\n\nDamit ist der Induktionsschritt gezeigt. Zusammen mit dem Induktionsanfang folgt, dass $n + 1 \\le 2^n$ für jede natürliche Zahl $n$ gilt. $\\qquad \\blacksquare$"
+      "prompt_version": "explanation-v2",
+      "referenced": 7,
+      "unproven": 2,
+      "text": "Wir wollen zeigen, dass für jede natürliche Zahl $n$ die Ungleichung $n + 1 \\le 2^n$ gilt. Die natürlichen Zahlen sind $0, 1, 2, 3, \\dots$. Der Ausdruck $2^n$ ist eine Potenz und bedeutet, dass man $n$ Faktoren $2$ miteinander multipliziert, wobei $2^0 = 1$ ist. Das Zeichen $\\le$ heißt „kleiner oder gleich“.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nZum Beispiel steht für $n = 0$ da $1 \\le 1$, für $n = 1$ steht da $2 \\le 2$, und für $n = 3$ steht da $4 \\le 8$. Solche Beispiele sind aber noch kein Beweis, denn es gibt unendlich viele natürliche Zahlen.\n\n*[Nicht bewiesen]*\n\nDeshalb verwenden wir die **vollständige Induktion**. Zuerst zeigt man die Aussage für die kleinste Zahl $0$ (den Induktionsanfang). Dann zeigt man: Wenn die Aussage für eine Zahl $k$ gilt, dann gilt sie auch für die nächste Zahl $k+1$ (den Induktionsschritt). So folgt sie nacheinander für $0, 1, 2, \\dots$, also für alle natürlichen Zahlen. Die Annahme, dass die Aussage für $k$ gilt, heißt Induktionsvoraussetzung und lautet hier $k + 1 \\le 2^k$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nIm Induktionsanfang ist $0 + 1 \\le 2^0$ zu zeigen. Beide Seiten lassen sich direkt ausrechnen: Links steht $1$, und rechts steht wegen $2^0 = 1$ ebenfalls $1$. Da $1 \\le 1$ gilt, ist dieser Fall erledigt. Im Beweis geschieht das durch eine automatische Vereinfachung.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nNun kommt der Induktionsschritt. Unser Ziel ist $k + 1 + 1 \\le 2^{k+1}$, also die ursprüngliche Aussage mit $k+1$ anstelle von $n$. Um die Induktionsvoraussetzung nutzen zu können, die von $2^k$ spricht, sollte auch im Ziel $2^k$ vorkommen.\n\n*[Bezug: Schritt 1, 3 · Wortlaut ungeprüft]*\n\nDafür benutzen wir eine bekannte Potenzregel, die in der Beweisbibliothek `pow_succ` heißt: $2^{k+1} = 2^k \\cdot 2$. Ein Faktor $2$ mehr im Exponenten bedeutet also, einmal zusätzlich mit $2$ zu multiplizieren. Wir ersetzen die linke Seite dieser Gleichung durch die rechte, und das Ziel wird zu $k + 1 + 1 \\le 2^k \\cdot 2$.\n\n*[Bezug: Schritt 3, Lemma `pow_succ` · Wortlaut ungeprüft]*\n\nDen Rest erledigt ein automatisches Verfahren namens `omega`. Es löst Aufgaben der linearen Arithmetik, also Gleichungen und Ungleichungen mit Addition und Multiplikation mit festen Zahlen. Die Potenz $2^k$ kann es dabei wie eine unbekannte Zahl behandeln, über die es durch die Induktionsvoraussetzung weiß, dass sie mindestens $k+1$ ist. Deshalb war das Umschreiben vorher nützlich.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*\n\nVon Hand kann man diesen letzten Schluss so nachvollziehen: Aus $k + 1 \\le 2^k$ folgt durch Verdoppeln $2k + 2 \\le 2^k \\cdot 2$. Außerdem ist $k + 2 \\le 2k + 2$, weil $k$ nicht negativ ist. Zusammen ergibt das $k + 2 \\le 2^k \\cdot 2$.\n\n*[Nicht bewiesen]*\n\nDamit sind Induktionsanfang und Induktionsschritt gezeigt. Also gilt $n + 1 \\le 2^n$ für jede natürliche Zahl $n$.\n\n*[Bezug: Aussage, Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Wir wollen zeigen, dass für jede natürliche Zahl $n$ die Ungleichung $n + 1 \\le 2^n$ gilt. Die natürlichen Zahlen sind $0, 1, 2, 3, \\dots$. Der Ausdruck $2^n$ ist eine Potenz und bedeutet, dass man $n$ Faktoren $2$ miteinander multipliziert, wobei $2^0 = 1$ ist. Das Zeichen $\\le$ heißt „kleiner oder gleich“.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Zum Beispiel steht für $n = 0$ da $1 \\le 1$, für $n = 1$ steht da $2 \\le 2$, und für $n = 3$ steht da $4 \\le 8$. Solche Beispiele sind aber noch kein Beweis, denn es gibt unendlich viele natürliche Zahlen.",
+          "references": []
+        },
+        {
+          "text": "Deshalb verwenden wir die **vollständige Induktion**. Zuerst zeigt man die Aussage für die kleinste Zahl $0$ (den Induktionsanfang). Dann zeigt man: Wenn die Aussage für eine Zahl $k$ gilt, dann gilt sie auch für die nächste Zahl $k+1$ (den Induktionsschritt). So folgt sie nacheinander für $0, 1, 2, \\dots$, also für alle natürlichen Zahlen. Die Annahme, dass die Aussage für $k$ gilt, heißt Induktionsvoraussetzung und lautet hier $k + 1 \\le 2^k$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsanfang ist $0 + 1 \\le 2^0$ zu zeigen. Beide Seiten lassen sich direkt ausrechnen: Links steht $1$, und rechts steht wegen $2^0 = 1$ ebenfalls $1$. Da $1 \\le 1$ gilt, ist dieser Fall erledigt. Im Beweis geschieht das durch eine automatische Vereinfachung.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Nun kommt der Induktionsschritt. Unser Ziel ist $k + 1 + 1 \\le 2^{k+1}$, also die ursprüngliche Aussage mit $k+1$ anstelle von $n$. Um die Induktionsvoraussetzung nutzen zu können, die von $2^k$ spricht, sollte auch im Ziel $2^k$ vorkommen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Dafür benutzen wir eine bekannte Potenzregel, die in der Beweisbibliothek `pow_succ` heißt: $2^{k+1} = 2^k \\cdot 2$. Ein Faktor $2$ mehr im Exponenten bedeutet also, einmal zusätzlich mit $2$ zu multiplizieren. Wir ersetzen die linke Seite dieser Gleichung durch die rechte, und das Ziel wird zu $k + 1 + 1 \\le 2^k \\cdot 2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "pow_succ"
+            }
+          ]
+        },
+        {
+          "text": "Den Rest erledigt ein automatisches Verfahren namens `omega`. Es löst Aufgaben der linearen Arithmetik, also Gleichungen und Ungleichungen mit Addition und Multiplikation mit festen Zahlen. Die Potenz $2^k$ kann es dabei wie eine unbekannte Zahl behandeln, über die es durch die Induktionsvoraussetzung weiß, dass sie mindestens $k+1$ ist. Deshalb war das Umschreiben vorher nützlich.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "text": "Von Hand kann man diesen letzten Schluss so nachvollziehen: Aus $k + 1 \\le 2^k$ folgt durch Verdoppeln $2k + 2 \\le 2^k \\cdot 2$. Außerdem ist $k + 2 \\le 2k + 2$, weil $k$ nicht negativ ist. Zusammen ergibt das $k + 2 \\le 2^k \\cdot 2$.",
+          "references": []
+        },
+        {
+          "text": "Damit sind Induktionsanfang und Induktionsschritt gezeigt. Also gilt $n + 1 \\le 2^n$ für jede natürliche Zahl $n$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "7fc6f13f-36fa-5da4-9034-ada35f3cc1ce",
-      "artifact": "sha256:b4c6dac3b60b3d86d20bdd38611b1ab29d7a73577c6a5e62466473976139781f",
+      "explanation_id": "615f810a-83f1-50ca-bce3-0a7982a9e40f",
+      "artifact": "sha256:c5d2df57fe8fdfb584b2ff558c2be8d2b006888752e17270db1499b1d4df61c6",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Beweis durch Induktion über $n$.**\n\n**Induktionsanfang ($n = 0$):** $0 + 1 \\le 2^0$ wird mit `simp` erledigt.\n\n**Induktionsschritt ($k \\to k+1$):** Die Induktionsvoraussetzung lautet $k + 1 \\le 2^k$, zu zeigen ist $(k+1) + 1 \\le 2^{k+1}$. Mit `pow_succ` wird die rechte Seite zu $2^k \\cdot 2$ umgeschrieben. Die verbleibende Ungleichung $k + 1 + 1 \\le 2^k \\cdot 2$ schließt `omega` als lineare Arithmetik mit $2^k$ als Atom, unter Verwendung der Induktionsvoraussetzung. $\\qquad\\blacksquare$"
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": "Die Behauptung $n + 1 \\le 2^n$ für alle $n \\in \\mathbb{N}$ wird durch Induktion über $n$ bewiesen.\n\n*[Bezug: Aussage, Schritt 1 · Wortlaut ungeprüft]*\n\nDen Induktionsanfang $0 + 1 \\le 2^0$ erledigt `simp`.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt ist $k + 1 + 1 \\le 2^{k+1}$ zu zeigen. Mit `pow_succ` wird die rechte Seite zu $2^k \\cdot 2$ umgeschrieben.\n\n*[Bezug: Schritt 3, Lemma `pow_succ` · Wortlaut ungeprüft]*\n\nDas verbleibende Ziel $k + 1 + 1 \\le 2^k \\cdot 2$ schließt `omega` mithilfe der Induktionsvoraussetzung $k + 1 \\le 2^k$. Das ist lineare Arithmetik, wenn man $2^k$ als atomaren Term behandelt.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung $n + 1 \\le 2^n$ für alle $n \\in \\mathbb{N}$ wird durch Induktion über $n$ bewiesen.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            },
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Den Induktionsanfang $0 + 1 \\le 2^0$ erledigt `simp`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt ist $k + 1 + 1 \\le 2^{k+1}$ zu zeigen. Mit `pow_succ` wird die rechte Seite zu $2^k \\cdot 2$ umgeschrieben.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "pow_succ"
+            }
+          ]
+        },
+        {
+          "text": "Das verbleibende Ziel $k + 1 + 1 \\le 2^k \\cdot 2$ schließt `omega` mithilfe der Induktionsvoraussetzung $k + 1 \\le 2^k$. Das ist lineare Arithmetik, wenn man $2^k$ als atomaren Term behandelt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

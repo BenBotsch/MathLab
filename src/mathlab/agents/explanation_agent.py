@@ -1,12 +1,13 @@
 """Explanation Agent: a checked proof in natural language (ARCH §6.2, §14.3; F-13.02).
 
 The agent gets the accepted steps and concepts of an archived proof (``proof_steps``, F-13.01)
-and asks the model for one text per :class:`Depth`. Every text is stored as an immutable
-:class:`Explanation` artifact and announced by ``explanation.created``. New content of one proof
-and depth is a new version naming its predecessor; equal content creates none.
+and asks the model for one text per :class:`Depth`. Every paragraph of a reply names the step or
+lemma it is about or is marked unproven (``proofs.claims``, F-13.03). Every text is stored as an
+immutable :class:`Explanation` artifact and announced by ``explanation.created``. New content of
+one proof and depth is a new version naming its predecessor; equal content creates none.
 
 A text is not checked and proves nothing: the role ``EXPLANATION`` may call the model and write
-``explanation.created``, nothing else. Linking each claim to a verified artifact is F-13.03.
+``explanation.created``, nothing else.
 
 The task input takes ``steps`` (a dumped ``ProofSteps``), ``natural_statement`` and ``previous``,
 the ``explanation.created`` payloads that exist for the run.
@@ -25,12 +26,13 @@ from mathlab.engines.verification_archive import JSON_MEDIA_TYPE
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest, prompt_sha256
 from mathlab.orchestrator import AgentContext, AgentTask
 from mathlab.permissions import AgentRole, Tool
+from mathlab.proofs.claims import Paragraph, render, split_claims
 from mathlab.proofs.proof_steps import ProofSteps
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.untrusted import ExternalKind, as_data, with_data_rule
 
-VERSION = "0.1.0"
-PROMPT_VERSION = "explanation-v1"
+VERSION = "0.2.0"
+PROMPT_VERSION = "explanation-v2"
 MAX_PROOF_CHARS = 24_000
 Depth = Literal["BEGINNER", "EXPERT"]
 DEPTHS: tuple[Depth, ...] = ("BEGINNER", "EXPERT")
@@ -39,7 +41,12 @@ _NAMESPACE = UUID("8a1f6c2e-3b47-4f0d-9c55-6e2d8b7a1c39")
 _COMMON = (
     "You explain a proof that the Lean checker has accepted. Write in the language of the "
     "informal statement. Follow the given steps in order and claim nothing they do not contain. "
-    "Write formulas in LaTeX between dollar signs. Reply with the explanation only."
+    "Write formulas in LaTeX between dollar signs. Reply with the explanation only. Write short "
+    "paragraphs without headings, separated by blank lines. End every paragraph with one tag "
+    "that names what it is about: [[step 2]] or [[step 2, 3]] with the step numbers, "
+    "[[lemma Name]] with a Lean name from the proof, [[statement]] for the statement itself, or "
+    "[[none]] for anything else, such as your own examples, intuition or additional facts. "
+    "Separate several of these inside one tag with a semicolon."
 )
 SYSTEM_PROMPTS: dict[Depth, str] = {
     "BEGINNER": with_data_rule(
@@ -64,12 +71,14 @@ class Explanation(BaseModel):
     depth: Depth
     version: int = Field(ge=1)
     previous_explanation_id: UUID | None
+    paragraphs: tuple[Paragraph, ...] = Field(min_length=1)
     text: str = Field(min_length=1)
+    """The paragraphs as shown, each with its reference or the mark that it is unproven."""
     model_version: str
     prompt_version: str
     prompt_sha256: str
     checked: Literal[False] = False
-    """The text is no proof and no claim in it was checked."""
+    """The text is no proof and no wording in it was checked."""
 
 
 class ExplanationInput(BaseModel):
@@ -175,11 +184,11 @@ class ExplanationAgent:
                     cost=call.cost,
                     gpu_seconds=call.gpu_seconds,
                 )
-            text = call.text.strip()
-            if not text:
+            paragraphs = split_claims(call.text, data.steps)
+            if not paragraphs:
                 raise ValueError(f"the model returned an empty {depth} explanation")
             created = self._store_version(
-                data, depth, text, call.model_version, prompt_sha256(request)
+                data, depth, paragraphs, call.model_version, prompt_sha256(request)
             )
             if created is not None:
                 ctx.emit("explanation.created", created)
@@ -197,9 +206,15 @@ class ExplanationAgent:
         )
 
     def _store_version(
-        self, data: ExplanationInput, depth: Depth, text: str, model_version: str, sha: str
+        self,
+        data: ExplanationInput,
+        depth: Depth,
+        paragraphs: tuple[Paragraph, ...],
+        model_version: str,
+        sha: str,
     ) -> ExplanationCreated | None:
-        """Store ``text`` as the next version; ``None`` if the latest version already says it."""
+        """Store ``paragraphs`` as the next version; ``None`` if the latest one says the same."""
+        text = render(paragraphs)
         result_id = data.steps.verification_result_id
         earlier = sorted(
             (p for p in data.previous if (p.verification_result_id, p.depth) == (result_id, depth)),
@@ -218,6 +233,7 @@ class ExplanationAgent:
             depth=depth,
             version=number,
             previous_explanation_id=None if latest is None else latest.explanation_id,
+            paragraphs=paragraphs,
             text=text,
             model_version=model_version,
             prompt_version=PROMPT_VERSION,

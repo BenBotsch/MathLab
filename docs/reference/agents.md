@@ -28,7 +28,7 @@ Jede Rolle hat eine feste Liste von Events, die sie schreiben darf, und von Werk
 
 Der Critic, der Knowledge Agent und der Research Agent ändern keinen Status. Ihre Ergebnisse sind Hinweise und Vorschläge. Der Critic sieht nur die Zielaussage und den Beweiscode, nie den Prompt oder die Antwort des Generators, damit sein Urteil unabhängig bleibt.
 
-Der Explanation Agent läuft nach einem geprüften Beweis. Er liest die Schritte aus `proof_steps.py` und schreibt je eine Erklärung für Einsteiger und Experten als versioniertes Artefakt. Die Texte sind ungeprüft und belegen nichts; die Zuordnung der Aussagen zu geprüften Artefakten folgt mit F-13.03. Ein gestarteter Run nutzt den Agenten noch nicht. Für die Golden-Aufgaben erzeugt ihn `python -m mathlab.benchmarks.golden_explanations`, die Berichte liegen unter `benchmarks/reports/explanations-m5/`.
+Der Explanation Agent läuft nach einem geprüften Beweis. Er liest die Schritte aus `proof_steps.py` und schreibt je eine Erklärung für Einsteiger und Experten als versioniertes Artefakt. Die Texte sind ungeprüft und belegen nichts. Jeder Absatz nennt die Aussage, Schritte oder Lemmata, auf die er sich bezieht, oder ist als „Nicht bewiesen“ markiert (`proofs/claims.py`, [ADR-0017](../decisions/adr-0017-beleg-in-erklaerungen.md)). Ein Bezug besagt nicht, dass der Wortlaut geprüft ist. Ein gestarteter Run nutzt den Agenten noch nicht. Für die Golden-Aufgaben erzeugt ihn `python -m mathlab.benchmarks.golden_explanations`, die Berichte liegen unter `benchmarks/reports/explanations-m5/`.
 
 ## Nur der Orchestrator schreibt
 

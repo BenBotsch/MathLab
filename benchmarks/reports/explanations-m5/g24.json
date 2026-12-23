@@ -1,26 +1,108 @@
 {
   "task_id": "g24",
   "statement_hash": "sha256:879dfde3ceab39b244cb2d618c9698738d8dea207fa680f5eb66a9b14f63cf2d",
-  "verification_result_id": "7871c407-540f-4411-95a3-e41f7bf121fe",
-  "created_at": "2026-12-23T15:44:11.513148Z",
+  "verification_result_id": "e64c269b-53f3-4c0f-a50c-0831065f2eed",
+  "created_at": "2026-12-23T17:11:30.129048Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "dc2b3b68-4886-56d5-94eb-b1690f50c5b6",
-      "artifact": "sha256:33e9361a6cb7af59b43cce468dc32f33c6df3ba2fe0b032ec1bd4ab9febd1a93",
+      "explanation_id": "1a039ddf-1ca0-5d95-be9f-af65e5287c0e",
+      "artifact": "sha256:cc32178a320c60637da8c5b740295fb41e7ae31f86cb91899abd434e6296d750",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "# Erklärung des Beweises\n\n## Was wird behauptet?\n\nFür jede natürliche Zahl $n$ gilt\n\n$$\\sum_{k=0}^{n} \\binom{n}{k} = 2^n.$$\n\nDie Begriffe darin:\n\n- **Natürliche Zahlen** sind die Zahlen $0, 1, 2, 3, \\dots$ (hier gehört die $0$ dazu). „Für jede natürliche Zahl $n$“ bedeutet, dass die Aussage ausnahmslos für alle diese Zahlen gelten soll.\n- **Das Summenzeichen** $\\sum_{k=0}^{n}$ bedeutet: Setze für $k$ nacheinander $0, 1, \\dots, n$ ein und addiere alle Ergebnisse. Das sind $n+1$ Summanden. Die formale Fassung beschreibt denselben Bereich als „alle natürlichen Zahlen, die kleiner als $n+1$ sind“.\n- **Der Binomialkoeffizient** $\\binom{n}{k}$ (gesprochen „$n$ über $k$“) ist die Anzahl der Möglichkeiten, aus einer Menge mit $n$ Elementen eine Teilmenge mit genau $k$ Elementen auszuwählen. Eine **Teilmenge** ist eine Auswahl von Elementen, bei der die Reihenfolge keine Rolle spielt.\n- **Die Potenz** $2^n$ ist das Produkt aus $n$ Faktoren $2$, wobei $2^0 = 1$ ist.\n- **Das Gleichheitszeichen** besagt, dass beide Seiten dieselbe Zahl sind.\n\nEin Beispiel zum Verständnis der Schreibweise, das nicht Teil des Beweises ist: Für $n = 2$ steht links $\\binom{2}{0} + \\binom{2}{1} + \\binom{2}{2} = 1 + 2 + 1 = 4$ und rechts $2^2 = 4$.\n\n## Der Beweis\n\nDer Beweis besteht aus einem einzigen Schritt.\n\n**Schritt 1: Anwendung eines bereits bewiesenen Satzes.**\n\nZu zeigen ist zu Beginn genau die obige Gleichung. Die verwendete mathematische Bibliothek enthält schon einen Satz, der besagt, dass die Summe der Binomialkoeffizienten $\\binom{n}{k}$ über alle $k$ von $0$ bis $n$ gleich $2^n$ ist. Ein **Satz** ist eine Aussage, die bereits bewiesen wurde und deshalb weiterverwendet werden darf.\n\nDiesen Satz wendet man auf unsere Zahl $n$ an. Er stimmt exakt mit dem überein, was zu zeigen ist, sodass keine Umformung und keine weitere Rechnung nötig ist. Damit ist der Beweis abgeschlossen. $\\blacksquare$\n\n**Warum dieser Schritt?** Wenn ein Ergebnis schon bewiesen vorliegt, muss man es nicht erneut herleiten. Der Lean-Prüfer hat diesen Schritt akzeptiert.\n\nBeachte: Der hier gezeigte Beweis erklärt nicht, *warum* die Summe $2^n$ ergibt. Diese Begründung steckt im Beweis des zitierten Satzes, der in den angegebenen Schritten nicht ausgeführt ist."
+      "prompt_version": "explanation-v2",
+      "referenced": 5,
+      "unproven": 2,
+      "text": "Die Aussage lautet: Für jede natürliche Zahl $n$ (also $0, 1, 2, \\dots$) gilt $\\sum_{k=0}^{n} \\binom{n}{k} = 2^n$. Das Gleichheitszeichen bedeutet, dass beide Seiten dieselbe Zahl ergeben.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Binomialkoeffizient $\\binom{n}{k}$, gelesen „$n$ über $k$“, gibt an, wie viele Möglichkeiten es gibt, aus einer Menge mit $n$ Elementen genau $k$ Elemente auszuwählen. Eine solche Auswahl heißt $k$-elementige Teilmenge, und die Reihenfolge der Elemente spielt dabei keine Rolle.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDas Zeichen $\\sum_{k=0}^{n}$ ist das Summenzeichen: Man setzt für $k$ nacheinander alle Zahlen von $0$ bis $n$ ein und addiert die Ergebnisse. In der formalen Fassung steht dafür „alle natürlichen Zahlen, die kleiner als $n+1$ sind“, was genau dieselben Zahlen liefert. Die Potenz $2^n$ ist das Produkt aus $n$ Faktoren $2$, wobei $2^0 = 1$ ist.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt. Die Mathematikbibliothek von Lean, genannt Mathlib, enthält bereits einen bewiesenen Satz, der genau diese Gleichung für jedes $n$ aussagt. Ein solcher Hilfssatz heißt Lemma.\n\n*[Bezug: Schritt 1, Lemma `Nat.sum_range_choose` · Wortlaut ungeprüft]*\n\nMan wendet dieses Lemma auf unser $n$ an. Seine Aussage stimmt genau mit dem überein, was zu zeigen ist, deshalb ist der Beweis damit fertig. Man nutzt es, weil man ein bereits bewiesenes Ergebnis nicht erneut herleiten muss. Wie das Lemma selbst bewiesen wird, ist in den hier gezeigten Schritten nicht enthalten.\n\n*[Bezug: Schritt 1, Lemma `Nat.sum_range_choose` · Wortlaut ungeprüft]*\n\nZur Anschauung, unabhängig vom geprüften Beweis: Die linke Seite zählt die Teilmengen einer $n$-elementigen Menge, sortiert nach ihrer Größe $k$. Die rechte Seite zählt dieselben Teilmengen anders: Für jedes der $n$ Elemente gibt es zwei Möglichkeiten, nämlich „gehört dazu“ oder „gehört nicht dazu“.\n\n*[Nicht bewiesen]*\n\nEin Beispiel mit $n = 3$: Es ist $\\binom{3}{0} + \\binom{3}{1} + \\binom{3}{2} + \\binom{3}{3} = 1 + 3 + 3 + 1 = 8 = 2^3$.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage lautet: Für jede natürliche Zahl $n$ (also $0, 1, 2, \\dots$) gilt $\\sum_{k=0}^{n} \\binom{n}{k} = 2^n$. Das Gleichheitszeichen bedeutet, dass beide Seiten dieselbe Zahl ergeben.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Binomialkoeffizient $\\binom{n}{k}$, gelesen „$n$ über $k$“, gibt an, wie viele Möglichkeiten es gibt, aus einer Menge mit $n$ Elementen genau $k$ Elemente auszuwählen. Eine solche Auswahl heißt $k$-elementige Teilmenge, und die Reihenfolge der Elemente spielt dabei keine Rolle.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Das Zeichen $\\sum_{k=0}^{n}$ ist das Summenzeichen: Man setzt für $k$ nacheinander alle Zahlen von $0$ bis $n$ ein und addiert die Ergebnisse. In der formalen Fassung steht dafür „alle natürlichen Zahlen, die kleiner als $n+1$ sind“, was genau dieselben Zahlen liefert. Die Potenz $2^n$ ist das Produkt aus $n$ Faktoren $2$, wobei $2^0 = 1$ ist.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt. Die Mathematikbibliothek von Lean, genannt Mathlib, enthält bereits einen bewiesenen Satz, der genau diese Gleichung für jedes $n$ aussagt. Ein solcher Hilfssatz heißt Lemma.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.sum_range_choose"
+            }
+          ]
+        },
+        {
+          "text": "Man wendet dieses Lemma auf unser $n$ an. Seine Aussage stimmt genau mit dem überein, was zu zeigen ist, deshalb ist der Beweis damit fertig. Man nutzt es, weil man ein bereits bewiesenes Ergebnis nicht erneut herleiten muss. Wie das Lemma selbst bewiesen wird, ist in den hier gezeigten Schritten nicht enthalten.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.sum_range_choose"
+            }
+          ]
+        },
+        {
+          "text": "Zur Anschauung, unabhängig vom geprüften Beweis: Die linke Seite zählt die Teilmengen einer $n$-elementigen Menge, sortiert nach ihrer Größe $k$. Die rechte Seite zählt dieselben Teilmengen anders: Für jedes der $n$ Elemente gibt es zwei Möglichkeiten, nämlich „gehört dazu“ oder „gehört nicht dazu“.",
+          "references": []
+        },
+        {
+          "text": "Ein Beispiel mit $n = 3$: Es ist $\\binom{3}{0} + \\binom{3}{1} + \\binom{3}{2} + \\binom{3}{3} = 1 + 3 + 3 + 1 = 8 = 2^3$.",
+          "references": []
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "7edb05df-7bef-547f-902c-b59f9fa47770",
-      "artifact": "sha256:04bac6ddbf940ef95685a3b881f4cdc823fc8070a6888d2c90eec8dcd67d3438",
+      "explanation_id": "b1f6246b-c8ec-5886-9393-58f7b9193e60",
+      "artifact": "sha256:0bae2d603d0dc75fa00fb19ad8a5fe511c1939b7d4d7c95420c72125c3d234c3",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "Die Aussage $\\sum_{k=0}^{n}\\binom{n}{k} = 2^n$ folgt unmittelbar aus dem Mathlib-Lemma `Nat.sum_range_choose`, angewendet auf $n$ (ein einziger Schritt: `exact Nat.sum_range_choose n`).\n\nDie Summe über $k=0,\\dots,n$ ist formal als Summe über `Finset.range (n + 1)` geschrieben. Das Lemma liefert genau dieses Ziel, sodass keine weitere Umformung nötig ist."
+      "prompt_version": "explanation-v2",
+      "referenced": 1,
+      "unproven": 0,
+      "text": "Die Aussage ist genau das Mathlib-Lemma `Nat.sum_range_choose`: Angewendet auf $n$, liefert es $\\sum_{k=0}^{n}\\binom{n}{k}=2^n$, wobei die Summe formal über `Finset.range (n + 1)` läuft, also über $k=0,\\dots,n$. Damit ist das Ziel in einem einzigen Schritt geschlossen.\n\n*[Bezug: Schritt 1, Lemma `Nat.sum_range_choose` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage ist genau das Mathlib-Lemma `Nat.sum_range_choose`: Angewendet auf $n$, liefert es $\\sum_{k=0}^{n}\\binom{n}{k}=2^n$, wobei die Summe formal über `Finset.range (n + 1)` läuft, also über $k=0,\\dots,n$. Damit ist das Ziel in einem einzigen Schritt geschlossen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.sum_range_choose"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

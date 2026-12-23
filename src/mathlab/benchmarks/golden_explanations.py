@@ -30,6 +30,7 @@ from mathlab.engines.verification_archive import archived_result
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.orchestrator import AgentTask, Orchestrator
 from mathlab.problems.golden import GOLDEN_M1, REPO_ROOT, GoldenTask, load_golden
+from mathlab.proofs.claims import Paragraph
 from mathlab.proofs.proof_steps import StepRunner, extract_steps, run_extraction
 from mathlab.storage.artifacts import ArtifactStore, FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
@@ -48,7 +49,12 @@ class StoredExplanation(BaseModel):
     """Content reference of the ``Explanation`` artifact."""
     model_version: str
     prompt_version: str
+    referenced: int
+    """Paragraphs that name a step, a lemma or the statement."""
+    unproven: int
     text: str | None
+    """``None`` for a holdout task."""
+    paragraphs: tuple[Paragraph, ...] | None
     """``None`` for a holdout task."""
 
 
@@ -114,7 +120,8 @@ def explain_task(
     for event in second.events:
         payload = validate_payload(event)
         if isinstance(payload, ExplanationCreated):
-            text = load_explanation(store, payload).text
+            found = load_explanation(store, payload)
+            referenced = sum(1 for p in found.paragraphs if p.references)
             stored.append(
                 StoredExplanation(
                     depth=payload.depth,
@@ -123,7 +130,10 @@ def explain_task(
                     artifact=str(event.payload["artifact"]),
                     model_version=payload.model_version,
                     prompt_version=payload.prompt_version,
-                    text=None if task.holdout else text,
+                    referenced=referenced,
+                    unproven=len(found.paragraphs) - referenced,
+                    text=None if task.holdout else found.text,
+                    paragraphs=None if task.holdout else found.paragraphs,
                 )
             )
     if len(stored) != 2:

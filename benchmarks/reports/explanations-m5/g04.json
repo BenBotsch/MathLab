@@ -1,26 +1,104 @@
 {
   "task_id": "g04",
   "statement_hash": "sha256:3acbaed32104ac7a8a1f0c130676005977cb13387fc9714c312a2a4087662f2d",
-  "verification_result_id": "fa525532-a029-4914-8063-b460cbbf829c",
-  "created_at": "2026-12-23T15:26:43.401664Z",
+  "verification_result_id": "0b047629-0c3f-42cc-835b-a91366cf1261",
+  "created_at": "2026-12-23T16:38:05.066122Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "295b61eb-49a4-5d25-a3e2-47993e50df2a",
-      "artifact": "sha256:7b3edb59a08ec8fa97a41a50106e00d06e5c13e2d16aa6df173cbad1a8d0bbed",
+      "explanation_id": "c309b530-b8c3-55a8-b153-3c1586aac0ab",
+      "artifact": "sha256:2df4c778c903571ed9b62d7f0eba5a7dea3ffbfe9734eb257f4dff9d4222d527",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "## Was wird behauptet?\n\nFür alle rationalen Zahlen $a$ und $b$ gilt\n\n$$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3.$$\n\nDie Begriffe darin:\n\n- **Rationale Zahlen** sind Brüche aus ganzen Zahlen, wobei der Nenner nicht null ist, zum Beispiel $\\frac{1}{2}$, $-\\frac{7}{3}$ oder $5 = \\frac{5}{1}$.\n- **$a$ und $b$** sind Platzhalter. „Für alle $a$ und $b$“ heißt, dass die Aussage stimmen muss, egal welche rationalen Zahlen man einsetzt. Einzelne Beispiele auszuprobieren reicht deshalb nicht.\n- **Summe und Produkt:** $a+b$ ist das Ergebnis der Addition. $ab$ ist das Ergebnis der Multiplikation von $a$ und $b$.\n- **Potenz:** $x^3$ bedeutet $x \\cdot x \\cdot x$, und $x^2$ bedeutet $x \\cdot x$. Die kleine hochgestellte Zahl ist eine natürliche Zahl und gibt an, wie oft $x$ als Faktor vorkommt.\n- **Gleichung:** Das Zeichen $=$ besagt, dass beide Seiten dieselbe Zahl darstellen.\n\n## Der Beweis\n\nEin **Beweis** ist eine lückenlose Begründung, dass eine Aussage immer gilt. Hier wurde er vom **Lean-Prüfer** akzeptiert, einem Computerprogramm, das mathematische Beweise kontrolliert.\n\nDer Beweis besteht aus einem einzigen Schritt.\n\n### Schritt 1: Beide Seiten mit den Ring-Rechenregeln vergleichen\n\n**Ausgangslage:** Zu zeigen ist genau die Gleichung von oben.\n\n**Was ist ein Ring?** So nennt man einen Zahlbereich, in dem man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Rechenregeln gelten. Ist auch die Reihenfolge beim Multiplizieren egal, heißt der Ring **kommutativ**. Die rationalen Zahlen sind ein solcher kommutativer Ring.\n\nZu den Regeln gehören:\n\n- Beim Addieren und Multiplizieren darf man die Reihenfolge vertauschen, etwa $ab = ba$.\n- Man darf beliebig klammern, etwa $(x+y)+z = x+(y+z)$.\n- Man darf ausmultiplizieren: $x(y+z) = xy + xz$. Diese Regel heißt **Distributivgesetz**.\n\n**Was passiert in diesem Schritt?** Lean wendet ein automatisches Verfahren namens „ring“ an. Es bringt beide Seiten der Gleichung mithilfe solcher Regeln in eine einheitliche Standardform, die man **Normalform** nennt. Vereinfacht gesagt werden Klammern ausmultipliziert, die Faktoren geordnet und gleichartige Ausdrücke zusammengefasst. Stimmen die beiden Normalformen überein, ist die Gleichung bewiesen.\n\n**Warum dieser Schritt?** Die Behauptung ist eine Gleichung, in der nur Addition, Multiplikation und Potenzen mit festen natürlichen Exponenten vorkommen. Für genau solche Gleichungen ist das Verfahren gemacht. Weil es mit den Platzhaltern $a$ und $b$ rechnet und nicht mit bestimmten Zahlen, gilt das Ergebnis für alle rationalen Zahlen.\n\n**Ergebnis:** Damit ist das Ziel vollständig erledigt, und es gilt\n\n$$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3.$$"
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 4,
+      "text": "Die Aussage lautet: Für alle Zahlen $a$ und $b$ gilt $(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$. Dabei sind $a$ und $b$ **rationale Zahlen**, also Brüche aus ganzen Zahlen wie $\\frac{1}{2}$, $-\\frac{7}{3}$ oder $5 = \\frac{5}{1}$. „Für alle“ heißt, dass es nicht genügt, ein paar Werte auszuprobieren. Die Gleichung muss für jede mögliche Wahl von $a$ und $b$ stimmen.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nZu den Zeichen: Das Gleichheitszeichen besagt, dass beide Seiten denselben Wert haben. Eine **Potenz** wie $x^3$ ist eine Abkürzung für $x \\cdot x \\cdot x$, die Zahl $x$ kommt also dreimal als Faktor vor. Ein Ausdruck wie $3a^2b$ bedeutet $3 \\cdot a \\cdot a \\cdot b$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt, dem Verfahren „ring“. Ein solches automatisches Beweisverfahren heißt in Lean **Taktik**. Die Taktik „ring“ ist für Gleichungen gedacht, die allein aus den üblichen Rechenregeln für Addition, Multiplikation und Potenzen mit natürlichen Zahlen als Exponenten folgen. Vereinfacht gesagt bringt sie beide Seiten in eine einheitliche Standardform und vergleicht diese.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDieser Schritt passt hier, weil links und rechts nur solche Rechenoperationen vorkommen. Vor dem Schritt war genau die behauptete Gleichung zu zeigen, und „ring“ erledigt sie vollständig. Weitere Hilfssätze werden dabei nicht angegeben.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZum Verständnis kannst du die Rechnung auch von Hand nachvollziehen. Das ist eine eigene Veranschaulichung und nicht Teil des geprüften Beweises. Sie benutzt vor allem das **Distributivgesetz**, also die Regel zum Ausmultiplizieren von Klammern: $x \\cdot (y+z) = xy + xz$.\n\n*[Nicht bewiesen]*\n\nZuerst berechnet man das Quadrat: $(a+b)^2 = (a+b)(a+b) = a^2 + 2ab + b^2$. Die beiden mittleren Produkte $ab$ und $ba$ darf man zusammenfassen, weil bei der Multiplikation die Reihenfolge keine Rolle spielt.\n\n*[Nicht bewiesen]*\n\nDann multipliziert man noch einmal mit $(a+b)$. Die Multiplikation mit $a$ ergibt $a^3 + 2a^2b + ab^2$, die Multiplikation mit $b$ ergibt $a^2b + 2ab^2 + b^3$.\n\n*[Nicht bewiesen]*\n\nAddiert man beides und fasst gleichartige Terme zusammen, erhält man $a^3 + 3a^2b + 3ab^2 + b^3$. Das ist genau die rechte Seite der Behauptung.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage lautet: Für alle Zahlen $a$ und $b$ gilt $(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$. Dabei sind $a$ und $b$ **rationale Zahlen**, also Brüche aus ganzen Zahlen wie $\\frac{1}{2}$, $-\\frac{7}{3}$ oder $5 = \\frac{5}{1}$. „Für alle“ heißt, dass es nicht genügt, ein paar Werte auszuprobieren. Die Gleichung muss für jede mögliche Wahl von $a$ und $b$ stimmen.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Zu den Zeichen: Das Gleichheitszeichen besagt, dass beide Seiten denselben Wert haben. Eine **Potenz** wie $x^3$ ist eine Abkürzung für $x \\cdot x \\cdot x$, die Zahl $x$ kommt also dreimal als Faktor vor. Ein Ausdruck wie $3a^2b$ bedeutet $3 \\cdot a \\cdot a \\cdot b$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der geprüfte Beweis besteht aus einem einzigen Schritt, dem Verfahren „ring“. Ein solches automatisches Beweisverfahren heißt in Lean **Taktik**. Die Taktik „ring“ ist für Gleichungen gedacht, die allein aus den üblichen Rechenregeln für Addition, Multiplikation und Potenzen mit natürlichen Zahlen als Exponenten folgen. Vereinfacht gesagt bringt sie beide Seiten in eine einheitliche Standardform und vergleicht diese.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Dieser Schritt passt hier, weil links und rechts nur solche Rechenoperationen vorkommen. Vor dem Schritt war genau die behauptete Gleichung zu zeigen, und „ring“ erledigt sie vollständig. Weitere Hilfssätze werden dabei nicht angegeben.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zum Verständnis kannst du die Rechnung auch von Hand nachvollziehen. Das ist eine eigene Veranschaulichung und nicht Teil des geprüften Beweises. Sie benutzt vor allem das **Distributivgesetz**, also die Regel zum Ausmultiplizieren von Klammern: $x \\cdot (y+z) = xy + xz$.",
+          "references": []
+        },
+        {
+          "text": "Zuerst berechnet man das Quadrat: $(a+b)^2 = (a+b)(a+b) = a^2 + 2ab + b^2$. Die beiden mittleren Produkte $ab$ und $ba$ darf man zusammenfassen, weil bei der Multiplikation die Reihenfolge keine Rolle spielt.",
+          "references": []
+        },
+        {
+          "text": "Dann multipliziert man noch einmal mit $(a+b)$. Die Multiplikation mit $a$ ergibt $a^3 + 2a^2b + ab^2$, die Multiplikation mit $b$ ergibt $a^2b + 2ab^2 + b^3$.",
+          "references": []
+        },
+        {
+          "text": "Addiert man beides und fasst gleichartige Terme zusammen, erhält man $a^3 + 3a^2b + 3ab^2 + b^3$. Das ist genau die rechte Seite der Behauptung.",
+          "references": []
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "e0efc7ba-105f-51ad-abcd-390c16a6249f",
-      "artifact": "sha256:874ae30a876fdd88e517c1a91704947bf1526cff128e6c5db9e8331c2fcb7282",
+      "explanation_id": "a6eb15c9-499b-5be9-9d0e-9ec23231ef30",
+      "artifact": "sha256:f25391bee553582bed8c46cec09e8456d09e621359f696550c4f03dcd3327f4a",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Methode:** Der Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie schließt das Ziel\n\n$$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3 \\qquad (a, b \\in \\mathbb{Q})$$\n\ndirekt, indem sie die Gleichheit als Identität in kommutativen Ringen durch Normalisierung beider Seiten entscheidet. Benannte Lemmas werden im Beweisschritt nicht angegeben."
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Die Identität ist die binomische Formel für den Exponenten $3$ über $\\mathbb{Q}$: $(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$ für alle $a, b \\in \\mathbb{Q}$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie bringt beide Seiten in die Normalform kommutativer (Halb-)Ringe und stellt fest, dass diese übereinstimmen. Zusätzliche Lemmas werden dabei nicht angegeben.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Identität ist die binomische Formel für den Exponenten $3$ über $\\mathbb{Q}$: $(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$ für alle $a, b \\in \\mathbb{Q}$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie bringt beide Seiten in die Normalform kommutativer (Halb-)Ringe und stellt fest, dass diese übereinstimmen. Zusätzliche Lemmas werden dabei nicht angegeben.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

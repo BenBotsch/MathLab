@@ -1,26 +1,83 @@
 {
   "task_id": "g02",
   "statement_hash": "sha256:e9ee6bd9d3487a51d07dd88d3d8aa4ad8eee4ce55b8a717602399afc072d0e60",
-  "verification_result_id": "2d641a13-950a-497d-b0a8-d86ea30c4d6f",
-  "created_at": "2026-12-23T15:24:23.201279Z",
+  "verification_result_id": "6da9309b-480d-46f6-9ced-482079796650",
+  "created_at": "2026-12-23T16:33:32.465582Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "60509283-f498-5e45-819e-f62141010eb3",
-      "artifact": "sha256:78306caef545443b435cb2af220e167e4e9ac354682d7e137e0d592d6a74eb39",
+      "explanation_id": "672fc17b-3462-59bc-abda-b54064489694",
+      "artifact": "sha256:c2c66fcee3ed7396a0a624081174cb184716663253fac572ea514fd0b461d7e0",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "## Was wird behauptet?\n\nFür alle ganzen Zahlen $a$ und $b$ gilt\n\n$$(a+b)(a-b) = a^2 - b^2.$$\n\nDie Begriffe darin:\n\n- **Ganze Zahlen** sind die Zahlen $\\dots, -2, -1, 0, 1, 2, \\dots$\n- **Für alle** $a$ und $b$ bedeutet: Die Aussage soll für jede beliebige Wahl der beiden Zahlen stimmen. Einzelne Beispiele auszurechnen genügt deshalb nicht.\n- $a+b$ ist die **Summe** und $a-b$ die **Differenz** der beiden Zahlen.\n- $(a+b)(a-b)$ ist das **Produkt** aus Summe und Differenz. Die Klammern zeigen, dass zuerst addiert und subtrahiert und danach multipliziert wird.\n- $a^2$ ist eine **Potenz** und bedeutet $a \\cdot a$. Die Hochzahl $2$ ist eine **natürliche Zahl** (eine der Zahlen $0, 1, 2, \\dots$) und gibt an, wie oft $a$ als Faktor vorkommt.\n- Das **Gleichheitszeichen** besagt, dass beide Seiten denselben Wert haben.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt: **Umformen nach den Rechenregeln eines Rings.**\n\nEin **Ring** ist ein Zahlenbereich, in dem man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Regeln gelten. Die ganzen Zahlen bilden einen solchen Ring, und bei ihnen darf man außerdem Faktoren vertauschen.\n\nDer Schritt ist ein automatisches Verfahren. Es bringt beide Seiten der Gleichung mithilfe dieser Regeln in eine einheitliche Form und vergleicht sie. Hier gelingt das, und damit ist die Gleichung für alle ganzen Zahlen $a$ und $b$ bewiesen.\n\n**Warum dieser Schritt?** Die Behauptung ist eine Gleichung, in der nur Addition, Subtraktion, Multiplikation und eine Potenz mit fester Hochzahl vorkommen. Für solche Gleichungen ist das Verfahren gemacht.\n\n## Zur Veranschaulichung\n\nDer geprüfte Beweis schreibt keine Zwischenrechnungen auf. Die folgende Handrechnung ist meine Ergänzung, damit du siehst, wie solche Umformungen aussehen können.\n\nZuerst multipliziert man jeden Summanden der ersten Klammer mit der zweiten Klammer und löst dann auf (**Distributivgesetz**):\n\n$$(a+b)(a-b) = a(a-b) + b(a-b) = a^2 - ab + ba - b^2$$\n\nWeil man Faktoren vertauschen darf, ist $ba = ab$. Die Terme $-ab$ und $+ab$ heben sich also auf, und es bleibt\n\n$$a^2 - b^2.$$"
+      "prompt_version": "explanation-v2",
+      "referenced": 3,
+      "unproven": 1,
+      "text": "Die Behauptung ist eine bekannte Rechenregel, die oft „dritte binomische Formel“ genannt wird: Für ganze Zahlen $a$ und $b$ gilt $(a+b)(a-b) = a^2 - b^2$. Ganze Zahlen sind $\\ldots, -2, -1, 0, 1, 2, \\ldots$. Die Schreibweise $a^2$ („a hoch zwei“) bedeutet $a \\cdot a$. Das Gleichheitszeichen sagt, dass beide Seiten dieselbe Zahl ergeben, und zwar für jede Wahl von $a$ und $b$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt. Er verwendet ein automatisches Verfahren namens „ring“, das Gleichungen mit Addition, Subtraktion, Multiplikation und Potenzen mit festen natürlichen Exponenten (wie dem Exponenten $2$) prüft. Der Name kommt vom „Ring“, einer Struktur, in der man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Rechengesetze gelten. Die ganzen Zahlen sind ein Beispiel dafür.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDie Idee des Verfahrens ist, beide Seiten auf eine einheitliche Standardform zu bringen und diese zu vergleichen. So muss man die einzelnen Umformungen nicht von Hand angeben. In diesem Schritt wird damit die gesamte Gleichung $(a+b)(a-b) = a^2 - b^2$ auf einmal bewiesen.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZum Verständnis kann man die Rechnung selbst nachvollziehen. Ausmultiplizieren heißt, jeden Summanden der ersten Klammer mit jedem der zweiten zu multiplizieren (Distributivgesetz): $(a+b)(a-b) = a \\cdot a - a \\cdot b + b \\cdot a - b \\cdot b$. Weil die Reihenfolge bei der Multiplikation egal ist, gilt $a \\cdot b = b \\cdot a$. Die beiden mittleren Terme heben sich also auf, und es bleibt $a^2 - b^2$. Diese Zwischenschritte dienen nur der Anschauung und stehen nicht einzeln im Beweis.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung ist eine bekannte Rechenregel, die oft „dritte binomische Formel“ genannt wird: Für ganze Zahlen $a$ und $b$ gilt $(a+b)(a-b) = a^2 - b^2$. Ganze Zahlen sind $\\ldots, -2, -1, 0, 1, 2, \\ldots$. Die Schreibweise $a^2$ („a hoch zwei“) bedeutet $a \\cdot a$. Das Gleichheitszeichen sagt, dass beide Seiten dieselbe Zahl ergeben, und zwar für jede Wahl von $a$ und $b$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der geprüfte Beweis besteht aus einem einzigen Schritt. Er verwendet ein automatisches Verfahren namens „ring“, das Gleichungen mit Addition, Subtraktion, Multiplikation und Potenzen mit festen natürlichen Exponenten (wie dem Exponenten $2$) prüft. Der Name kommt vom „Ring“, einer Struktur, in der man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Rechengesetze gelten. Die ganzen Zahlen sind ein Beispiel dafür.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Die Idee des Verfahrens ist, beide Seiten auf eine einheitliche Standardform zu bringen und diese zu vergleichen. So muss man die einzelnen Umformungen nicht von Hand angeben. In diesem Schritt wird damit die gesamte Gleichung $(a+b)(a-b) = a^2 - b^2$ auf einmal bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zum Verständnis kann man die Rechnung selbst nachvollziehen. Ausmultiplizieren heißt, jeden Summanden der ersten Klammer mit jedem der zweiten zu multiplizieren (Distributivgesetz): $(a+b)(a-b) = a \\cdot a - a \\cdot b + b \\cdot a - b \\cdot b$. Weil die Reihenfolge bei der Multiplikation egal ist, gilt $a \\cdot b = b \\cdot a$. Die beiden mittleren Terme heben sich also auf, und es bleibt $a^2 - b^2$. Diese Zwischenschritte dienen nur der Anschauung und stehen nicht einzeln im Beweis.",
+          "references": []
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "6ce7d48e-af03-57de-b9aa-6cf90af3c6e7",
-      "artifact": "sha256:16027feed04b87e4dbcfe168cb99d40c4fd584b0d93e468b4c2584a7e36c40c4",
+      "explanation_id": "5fb8af03-b12e-51a0-8624-f71fb588ac8c",
+      "artifact": "sha256:4080f4374bc86b7a4681564f367b9ea650f63cc07153bce91bcecab166bed442",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Aussage:** Für alle $a, b \\in \\mathbb{Z}$ gilt $(a+b)(a-b) = a^2 - b^2$.\n\n**Beweis:** Ein einziger Schritt mit der Taktik `ring`, die die Gleichung durch Normalisierung beider Seiten im kommutativen Ring $\\mathbb{Z}$ entscheidet. Zusätzliche Lemmata werden nicht angegeben. $\\qquad\\blacksquare$"
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Die Aussage ist die dritte binomische Formel im Ring $\\mathbb{Z}$: Für alle $a, b \\in \\mathbb{Z}$ gilt $(a+b)(a-b) = a^2 - b^2$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt mit der Taktik `ring`, die die Gleichheit als Identität in kommutativen Ringen entscheidet, indem sie beide Seiten normalisiert. Spezielle Lemmata werden dabei nicht angegeben.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage ist die dritte binomische Formel im Ring $\\mathbb{Z}$: Für alle $a, b \\in \\mathbb{Z}$ gilt $(a+b)(a-b) = a^2 - b^2$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt mit der Taktik `ring`, die die Gleichheit als Identität in kommutativen Ringen entscheidet, indem sie beide Seiten normalisiert. Spezielle Lemmata werden dabei nicht angegeben.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

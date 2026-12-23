@@ -1,26 +1,32 @@
 {
   "task_id": "g21",
   "statement_hash": "sha256:2d3e3b2f40af8245904e22541e2505002183c706a423079e57bea1302131057c",
-  "verification_result_id": "64d96b0e-5010-4b06-b01c-cfc607f6e6b9",
-  "created_at": "2026-12-23T15:41:42.645228Z",
+  "verification_result_id": "cac3439a-6021-4d2b-9e1c-1be8ac454a60",
+  "created_at": "2026-12-23T17:09:05.149170Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "8463d677-0e87-5d75-806e-2b5cb1c3f3c4",
-      "artifact": "sha256:50e2e9dbf97fdd5b087c600539a05ae2b4bf8f13a7df2466f4a498c3944389e0",
+      "explanation_id": "3b8905ab-678c-5cff-86b4-dafd48677ed9",
+      "artifact": "sha256:a0ed54b3a43a94c41ecb9a710edb325bfb2870acb95c672c8544ab33e97319f3",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": null
+      "prompt_version": "explanation-v2",
+      "referenced": 8,
+      "unproven": 1,
+      "text": null,
+      "paragraphs": null
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "fdc80865-adec-5ce3-8cf5-c70fab184b7a",
-      "artifact": "sha256:48d10a84dfc7a4df6d5bd317da8913a23e8e876842874396e363d2f957041dfd",
+      "explanation_id": "b40208bd-5c61-568a-ad77-cdafbebf00ec",
+      "artifact": "sha256:b81f5d7b98cc0dfb9b06895e57d18b621d8c6f7225ab65d1fdaae9632417508a",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": null
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": null,
+      "paragraphs": null
     }
   ]
 }

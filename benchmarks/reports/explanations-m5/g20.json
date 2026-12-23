@@ -1,26 +1,113 @@
 {
   "task_id": "g20",
   "statement_hash": "sha256:3e113d574154bb6fb45815e41bac22aa85348cd724c97175ac913149f458e5c7",
-  "verification_result_id": "b14e21e3-8fdb-4d4b-8de0-1943cd94fb9f",
-  "created_at": "2026-12-23T15:40:52.252400Z",
+  "verification_result_id": "52f9b16c-fa94-4004-bf87-3b97ecde9941",
+  "created_at": "2026-12-23T17:08:10.740457Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "fe5ab80f-4acb-5142-9514-f4e98f88354c",
-      "artifact": "sha256:4b8182c756093e3465be047d99a7aeaf323f414f8bb6358e5d986ef7b6b357c7",
+      "explanation_id": "3af06b9f-683c-5481-bb4a-c843aaf94277",
+      "artifact": "sha256:123341502303e1d64df6bda30f8edf70a3f25599bc6153d76afbdbf1e03be26b",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Was ist zu zeigen?**\n\nDie Behauptung lautet:\n\n$$\\forall n \\in \\mathbb{N}\\ \\ \\exists p:\\quad n \\le p \\ \\text{ und } \\ p \\text{ ist eine Primzahl.}$$\n\nDie Begriffe darin:\n\n- Die **natürlichen Zahlen** $\\mathbb{N}$ sind die Zahlen $0, 1, 2, 3, \\dots$\n- Eine **Primzahl** ist eine natürliche Zahl, die mindestens $2$ ist und nur durch $1$ und sich selbst teilbar ist. Beispiele sind $2, 3, 5, 7, 11$.\n- $\\forall n$ bedeutet „für jedes $n$“.\n- $\\exists p$ bedeutet „es gibt (mindestens) ein $p$“.\n- $n \\le p$ bedeutet „$n$ ist kleiner oder gleich $p$“, also dasselbe wie $p \\ge n$.\n- Das „und“ verlangt, dass **beide** Eigenschaften für dasselbe $p$ gelten.\n\nDie Aussage beschreibt, was mit „unendlich viele Primzahlen“ gemeint ist: Egal wie groß man $n$ wählt, man findet immer noch eine Primzahl, die mindestens so groß ist.\n\n**Schritt 1: Ein beliebiges $n$ wählen**\n\nWir nehmen uns eine natürliche Zahl $n$, über die wir nichts weiter voraussetzen.\n\n*Warum?* Um eine Aussage „für jedes $n$“ zu beweisen, genügt es, sie für ein beliebiges, nicht näher bestimmtes $n$ zu zeigen. Was für dieses $n$ gilt, gilt dann für alle.\n\nDanach bleibt zu zeigen:\n\n$$\\exists p:\\quad n \\le p \\ \\text{ und } \\ p \\text{ ist eine Primzahl.}$$\n\n**Schritt 2: Einen bekannten Satz anwenden**\n\nDie verwendete Mathematikbibliothek enthält bereits einen bewiesenen Satz über die Unendlichkeit der Primzahlen. Er besagt für jede natürliche Zahl $n$, dass es eine Primzahl $p$ mit $n \\le p$ gibt. Wir wenden ihn auf unser $n$ aus Schritt 1 an.\n\n*Warum?* Der Satz liefert genau das, was noch zu zeigen war. Ein bereits bewiesenes Ergebnis darf man benutzen, ohne es erneut zu beweisen. Damit ist der Beweis abgeschlossen. $\\blacksquare$\n\n**Was dieser Beweis nicht zeigt**\n\nDie eigentliche mathematische Arbeit steckt in dem zitierten Satz. Die hier geprüften Schritte führen die Behauptung nur auf ihn zurück. Sie erklären nicht, **wie** man zu einem gegebenen $n$ eine passende Primzahl findet oder warum es sie gibt. Wer das verstehen möchte, muss sich den Beweis des Bibliothekssatzes ansehen."
+      "prompt_version": "explanation-v2",
+      "referenced": 5,
+      "unproven": 0,
+      "text": "Die Aussage lautet: Zu jeder natürlichen Zahl $n$ (also $0, 1, 2, 3, \\dots$) gibt es eine Primzahl $p$ mit $p \\ge n$. Eine Primzahl ist eine natürliche Zahl, die mindestens $2$ ist und nur durch $1$ und sich selbst teilbar ist. In Formeln heißt das $\\forall n \\in \\mathbb{N}\\ \\exists p: n \\le p$ und $p$ ist prim. Dabei bedeutet $\\forall$ „für alle“ und $\\exists$ „es gibt“.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDas drückt aus, dass es unendlich viele Primzahlen gibt: Egal wie groß man $n$ wählt, man findet immer noch eine Primzahl, die mindestens so groß ist.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nZuerst wählen wir eine beliebige natürliche Zahl $n$ und halten sie fest. Der Grund: Um etwas „für alle $n$“ zu zeigen, genügt es, es für ein beliebiges $n$ zu zeigen, über das man nichts Besonderes voraussetzt. Danach bleibt zu zeigen, dass es eine Primzahl $p$ mit $n \\le p$ gibt.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDann verwenden wir einen Satz, der in Leans Mathematikbibliothek bereits bewiesen ist. Er trägt den Namen „exists_infinite_primes“. Ein solcher fertiger Satz darf wie ein Werkzeug benutzt werden, ohne ihn erneut zu beweisen. Auf unser $n$ angewendet liefert er genau das, was noch zu zeigen war: eine Primzahl $p$ mit $n \\le p$. Damit ist der Beweis abgeschlossen.\n\n*[Bezug: Schritt 2, Lemma `Nat.exists_infinite_primes` · Wortlaut ungeprüft]*\n\nDer eigentliche mathematische Gehalt steckt also in diesem Bibliothekssatz. Die hier gezeigten Schritte führen seine innere Begründung nicht aus, sondern berufen sich auf ihn.\n\n*[Bezug: Schritt 2, Lemma `Nat.exists_infinite_primes` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage lautet: Zu jeder natürlichen Zahl $n$ (also $0, 1, 2, 3, \\dots$) gibt es eine Primzahl $p$ mit $p \\ge n$. Eine Primzahl ist eine natürliche Zahl, die mindestens $2$ ist und nur durch $1$ und sich selbst teilbar ist. In Formeln heißt das $\\forall n \\in \\mathbb{N}\\ \\exists p: n \\le p$ und $p$ ist prim. Dabei bedeutet $\\forall$ „für alle“ und $\\exists$ „es gibt“.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Das drückt aus, dass es unendlich viele Primzahlen gibt: Egal wie groß man $n$ wählt, man findet immer noch eine Primzahl, die mindestens so groß ist.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Zuerst wählen wir eine beliebige natürliche Zahl $n$ und halten sie fest. Der Grund: Um etwas „für alle $n$“ zu zeigen, genügt es, es für ein beliebiges $n$ zu zeigen, über das man nichts Besonderes voraussetzt. Danach bleibt zu zeigen, dass es eine Primzahl $p$ mit $n \\le p$ gibt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Dann verwenden wir einen Satz, der in Leans Mathematikbibliothek bereits bewiesen ist. Er trägt den Namen „exists_infinite_primes“. Ein solcher fertiger Satz darf wie ein Werkzeug benutzt werden, ohne ihn erneut zu beweisen. Auf unser $n$ angewendet liefert er genau das, was noch zu zeigen war: eine Primzahl $p$ mit $n \\le p$. Damit ist der Beweis abgeschlossen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.exists_infinite_primes"
+            }
+          ]
+        },
+        {
+          "text": "Der eigentliche mathematische Gehalt steckt also in diesem Bibliothekssatz. Die hier gezeigten Schritte führen seine innere Begründung nicht aus, sondern berufen sich auf ihn.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.exists_infinite_primes"
+            }
+          ]
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "6daa1adc-d034-5f33-aef9-917f74c3cae1",
-      "artifact": "sha256:20a36cd611b88355a9d5c2590528126338e518e9ebcf0d48a64b5e049f703820",
+      "explanation_id": "4e370488-7eaa-5200-9a03-37c984314016",
+      "artifact": "sha256:6bc0bb42bf439ed0afc08af85d1179be43f1057da8469083cdf30ad4b992a8bf",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Behauptung:** Zu jedem $n \\in \\mathbb{N}$ gibt es eine Primzahl $p \\ge n$.\n\n**Beweis:** Sei $n \\in \\mathbb{N}$ beliebig. Zu zeigen ist $\\exists p,\\ n \\le p \\wedge p \\text{ prim}$. Genau das liefert das Lemma `Nat.exists_infinite_primes`, angewandt auf $n$. $\\qquad\\blacksquare$\n\nDer Beweis führt die Aussage also vollständig auf dieses vorhandene Bibliothekslemma zurück. Ein eigenes Argument für die Unendlichkeit der Primzahlen enthält er nicht."
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 1,
+      "text": "Der Beweis fixiert ein beliebiges $n \\in \\mathbb{N}$. Zu zeigen ist dann die Existenz eines $p$ mit $n \\le p$, das prim ist.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nGenau diese Aussage liefert das Lemma `Nat.exists_infinite_primes`, angewandt auf $n$. Damit ist das Ziel unmittelbar geschlossen. Die Methode ist also ein direkter Verweis auf das vorhandene Resultat, ohne eigenes Argument zur Konstruktion von $p$.\n\n*[Bezug: Schritt 2, Lemma `Nat.exists_infinite_primes` · Wortlaut ungeprüft]*\n\nZum Hintergrund, nicht Teil der angegebenen Schritte: Klassisch beweist man dies nach Euklid, indem man einen Primteiler von $n! + 1$ betrachtet. Ein solcher muss größer als $n$ sein.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Der Beweis fixiert ein beliebiges $n \\in \\mathbb{N}$. Zu zeigen ist dann die Existenz eines $p$ mit $n \\le p$, das prim ist.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Genau diese Aussage liefert das Lemma `Nat.exists_infinite_primes`, angewandt auf $n$. Damit ist das Ziel unmittelbar geschlossen. Die Methode ist also ein direkter Verweis auf das vorhandene Resultat, ohne eigenes Argument zur Konstruktion von $p$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Nat.exists_infinite_primes"
+            }
+          ]
+        },
+        {
+          "text": "Zum Hintergrund, nicht Teil der angegebenen Schritte: Klassisch beweist man dies nach Euklid, indem man einen Primteiler von $n! + 1$ betrachtet. Ein solcher muss größer als $n$ sein.",
+          "references": []
+        }
+      ]
     }
   ]
 }

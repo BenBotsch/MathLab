@@ -1,26 +1,161 @@
 {
   "task_id": "g17",
   "statement_hash": "sha256:a431c9351cdd11133635cd6f3bf36aca4bb473cf32fdbe41e739b36f9e55dd9a",
-  "verification_result_id": "1390f623-94ae-43c8-961d-6b767daecadb",
-  "created_at": "2026-12-23T15:38:23.446364Z",
+  "verification_result_id": "24e3655c-e27a-49ab-ad94-6ac0d5196087",
+  "created_at": "2026-12-23T17:05:35.304792Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "07d14983-d664-53ec-8be0-10efbcd18174",
-      "artifact": "sha256:0a3c0fe6079d6df3fabceb635f7e3817850f59c2915bd5e2a889e5480d7ddef2",
+      "explanation_id": "67a16d1d-20fc-5b66-9bd4-c6722f30385a",
+      "artifact": "sha256:8c492e300cd7448162dcb2a0a528f85436d28c13b1e4399c87c67a20f40d40f3",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "# Warum $\\sqrt{ab} \\le \\frac{a+b}{2}$ gilt\n\n## Worum geht es?\n\nGegeben sind zwei **nichtnegative reelle Zahlen** $a$ und $b$, also beliebige Zahlen auf der Zahlengeraden mit $a \\ge 0$ und $b \\ge 0$.\n\n- $\\frac{a+b}{2}$ ist der gewöhnliche Durchschnitt, das **arithmetische Mittel**.\n- $\\sqrt{ab}$ heißt **geometrisches Mittel**. Die **Quadratwurzel** $\\sqrt{x}$ einer Zahl $x \\ge 0$ ist die nichtnegative Zahl, deren Quadrat $x$ ergibt, zum Beispiel $\\sqrt{9} = 3$.\n\nBehauptet wird: Das geometrische Mittel ist nie größer als das arithmetische. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“. Eine solche Aussage heißt **Ungleichung**.\n\n## Schritt 1: Die Wurzel loswerden\n\n**Warum?** Mit Wurzeln lässt sich schlecht rechnen, mit Quadraten viel leichter.\n\nDafür nutzen wir folgende Regel: Ist $y \\ge 0$, dann gilt $\\sqrt{x} \\le y$ genau dann, wenn $x \\le y^2$. „Genau dann, wenn“ heißt, dass beide Aussagen immer zusammen wahr oder zusammen falsch sind. Man darf also die eine durch die andere ersetzen. Das **Quadrat** $y^2$ bedeutet $y \\cdot y$.\n\nMit $x = ab$ und $y = \\frac{a+b}{2}$ genügt es daher zu zeigen:\n\n$$ab \\le \\left(\\frac{a+b}{2}\\right)^2$$\n\nDie Regel hat aber eine **Voraussetzung**, nämlich $y \\ge 0$. Diese müssen wir noch prüfen.\n\n## Schritt 2: Die Voraussetzung prüfen\n\nZu zeigen ist:\n\n$$0 \\le \\frac{a+b}{2}$$\n\n**Warum stimmt das?** Nach Annahme sind $a \\ge 0$ und $b \\ge 0$. Die Summe zweier nichtnegativer Zahlen ist nichtnegativ, und das Teilen durch $2$ ändert daran nichts. Damit durften wir die Regel aus Schritt 1 anwenden.\n\n## Schritt 3: Die neue Ungleichung beweisen\n\nZu zeigen bleibt:\n\n$$ab \\le \\left(\\frac{a+b}{2}\\right)^2$$\n\n**Die entscheidende Idee:** Das Quadrat einer reellen Zahl ist nie negativ. Das gilt auch für negative Zahlen, denn „Minus mal Minus ergibt Plus“. Insbesondere ist\n\n$$(a-b)^2 \\ge 0.$$\n\n**Warum gerade dieser Ausdruck?** Multipliziert man ihn aus, erhält man\n\n$$a^2 - 2ab + b^2 \\ge 0.$$\n\nNun addieren wir auf beiden Seiten $4ab$. Dabei bleibt die Ungleichung erhalten:\n\n$$a^2 + 2ab + b^2 \\ge 4ab.$$\n\nLinks steht jetzt genau $(a+b)^2$, also\n\n$$(a+b)^2 \\ge 4ab.$$\n\nZum Schluss teilen wir durch die positive Zahl $4$, wobei die Richtung der Ungleichung gleich bleibt:\n\n$$\\left(\\frac{a+b}{2}\\right)^2 \\ge ab.$$\n\nDas ist die gesuchte Ungleichung.\n\n## Fazit\n\nNach Schritt 1 und der in Schritt 2 geprüften Voraussetzung folgt aus Schritt 3:\n\n$$\\sqrt{ab} \\le \\frac{a+b}{2} \\qquad \\text{für alle } a, b \\ge 0. \\qquad \\blacksquare$$\n\nIm Kern steckt hinter dieser Ungleichung also nur die einfache Tatsache, dass ein Quadrat niemals negativ ist."
+      "prompt_version": "explanation-v2",
+      "referenced": 6,
+      "unproven": 1,
+      "text": "Die Behauptung lautet: Sind $a$ und $b$ nichtnegativ, also $a \\ge 0$ und $b \\ge 0$, dann gilt $\\sqrt{ab} \\le \\frac{a+b}{2}$. Die Quadratwurzel $\\sqrt{x}$ einer Zahl $x \\ge 0$ ist die nichtnegative Zahl, deren Quadrat $x$ ergibt. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nLinks steht das sogenannte geometrische Mittel von $a$ und $b$, rechts das arithmetische Mittel, also der gewöhnliche Durchschnitt. Für $a=1$ und $b=9$ erhält man zum Beispiel links $3$ und rechts $5$.\n\n*[Nicht bewiesen]*\n\nDie Idee ist, zuerst eine Ungleichung ohne Wurzel zu zeigen, nämlich $ab \\le \\left(\\frac{a+b}{2}\\right)^2$. Dann zieht man auf beiden Seiten die Wurzel. Das ist erlaubt, weil die Wurzelfunktion monoton ist: Aus $x \\le y$ folgt $\\sqrt{x} \\le \\sqrt{y}$, die Reihenfolge bleibt also erhalten. So erhält man die Zwischenaussage $\\sqrt{ab} \\le \\sqrt{\\left(\\frac{a+b}{2}\\right)^2}$.\n\n*[Bezug: Schritt 1, Lemma `Real.sqrt_le_sqrt` · Wortlaut ungeprüft]*\n\nNun muss die verwendete Ungleichung $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ noch begründet werden. Der Ausgangspunkt ist, dass ein Quadrat einer reellen Zahl nie negativ ist, insbesondere $(a-b)^2 \\ge 0$.\n\n*[Bezug: Schritt 2, Lemma `sq_nonneg` · Wortlaut ungeprüft]*\n\nAusmultipliziert heißt das $a^2 - 2ab + b^2 \\ge 0$. Addiert man auf beiden Seiten $4ab$, so ergibt sich $a^2 + 2ab + b^2 \\ge 4ab$, also $(a+b)^2 \\ge 4ab$. Teilen durch $4$ liefert genau $ab \\le \\left(\\frac{a+b}{2}\\right)^2$. Im geprüften Beweis erledigt ein automatisches Rechenverfahren diese Umformungen, dem man $(a-b)^2 \\ge 0$ als Hinweis mitgibt.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nJetzt wird die rechte Seite der Zwischenaussage vereinfacht. Für eine Zahl $x \\ge 0$ gilt $\\sqrt{x^2} = x$, denn Wurzelziehen macht dann das Quadrieren rückgängig. Mit $x = \\frac{a+b}{2}$ wird aus der Zwischenaussage $\\sqrt{ab} \\le \\frac{a+b}{2}$, und das ist genau das Ziel.\n\n*[Bezug: Schritt 3, Lemma `Real.sqrt_sq` · Wortlaut ungeprüft]*\n\nDiese Vereinfachung ist nur erlaubt, wenn $\\frac{a+b}{2} \\ge 0$ ist. Bei einer negativen Zahl wäre sie falsch: Zum Beispiel ist $\\sqrt{(-3)^2} = 3$ und nicht $-3$. Deshalb muss die Bedingung geprüft werden. Sie folgt aus den Voraussetzungen $a \\ge 0$ und $b \\ge 0$: Die Summe ist dann nichtnegativ, und die Hälfte davon auch. Damit ist der Beweis vollständig.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung lautet: Sind $a$ und $b$ nichtnegativ, also $a \\ge 0$ und $b \\ge 0$, dann gilt $\\sqrt{ab} \\le \\frac{a+b}{2}$. Die Quadratwurzel $\\sqrt{x}$ einer Zahl $x \\ge 0$ ist die nichtnegative Zahl, deren Quadrat $x$ ergibt. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Links steht das sogenannte geometrische Mittel von $a$ und $b$, rechts das arithmetische Mittel, also der gewöhnliche Durchschnitt. Für $a=1$ und $b=9$ erhält man zum Beispiel links $3$ und rechts $5$.",
+          "references": []
+        },
+        {
+          "text": "Die Idee ist, zuerst eine Ungleichung ohne Wurzel zu zeigen, nämlich $ab \\le \\left(\\frac{a+b}{2}\\right)^2$. Dann zieht man auf beiden Seiten die Wurzel. Das ist erlaubt, weil die Wurzelfunktion monoton ist: Aus $x \\le y$ folgt $\\sqrt{x} \\le \\sqrt{y}$, die Reihenfolge bleibt also erhalten. So erhält man die Zwischenaussage $\\sqrt{ab} \\le \\sqrt{\\left(\\frac{a+b}{2}\\right)^2}$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Real.sqrt_le_sqrt"
+            }
+          ]
+        },
+        {
+          "text": "Nun muss die verwendete Ungleichung $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ noch begründet werden. Der Ausgangspunkt ist, dass ein Quadrat einer reellen Zahl nie negativ ist, insbesondere $(a-b)^2 \\ge 0$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        },
+        {
+          "text": "Ausmultipliziert heißt das $a^2 - 2ab + b^2 \\ge 0$. Addiert man auf beiden Seiten $4ab$, so ergibt sich $a^2 + 2ab + b^2 \\ge 4ab$, also $(a+b)^2 \\ge 4ab$. Teilen durch $4$ liefert genau $ab \\le \\left(\\frac{a+b}{2}\\right)^2$. Im geprüften Beweis erledigt ein automatisches Rechenverfahren diese Umformungen, dem man $(a-b)^2 \\ge 0$ als Hinweis mitgibt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Jetzt wird die rechte Seite der Zwischenaussage vereinfacht. Für eine Zahl $x \\ge 0$ gilt $\\sqrt{x^2} = x$, denn Wurzelziehen macht dann das Quadrieren rückgängig. Mit $x = \\frac{a+b}{2}$ wird aus der Zwischenaussage $\\sqrt{ab} \\le \\frac{a+b}{2}$, und das ist genau das Ziel.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Real.sqrt_sq"
+            }
+          ]
+        },
+        {
+          "text": "Diese Vereinfachung ist nur erlaubt, wenn $\\frac{a+b}{2} \\ge 0$ ist. Bei einer negativen Zahl wäre sie falsch: Zum Beispiel ist $\\sqrt{(-3)^2} = 3$ und nicht $-3$. Deshalb muss die Bedingung geprüft werden. Sie folgt aus den Voraussetzungen $a \\ge 0$ und $b \\ge 0$: Die Summe ist dann nichtnegativ, und die Hälfte davon auch. Damit ist der Beweis vollständig.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "cbfbb90e-12f0-59fd-953e-3ebaf08a0372",
-      "artifact": "sha256:296e1cc826099baff7d7ebb265a66df558b9919fad8f307e208aa89d75cdfcca",
+      "explanation_id": "aee5c989-cbf1-5b45-bde1-3407db14e920",
+      "artifact": "sha256:051a936f94c1aa7893672f1da43f43ee7865a8302fa6719f7f9d06f86e139ea4",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Methode:** Beide Seiten werden quadriert, danach folgt die Ungleichung aus der Nichtnegativität eines Quadrats.\n\n1. Mit `Real.sqrt_le_left` wird $\\sqrt{ab} \\le \\frac{a+b}{2}$ zu $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ umgeschrieben.\n2. Die dafür nötige Nebenbedingung $0 \\le \\frac{a+b}{2}$ folgt wegen $a, b \\ge 0$ mit `linarith`.\n3. Die verbleibende Ungleichung schließt `nlinarith` mit dem Hinweis `sq_nonneg (a - b)`, also $(a-b)^2 \\ge 0$. $\\qquad\\blacksquare$"
+      "prompt_version": "explanation-v2",
+      "referenced": 5,
+      "unproven": 0,
+      "text": "Die Behauptung ist die AM-GM-Ungleichung für zwei Zahlen: $\\sqrt{ab}\\le\\frac{a+b}{2}$ für $a,b\\ge 0$. Der Beweis vergleicht die Quadrate und zieht dann mittels Monotonie der Wurzel die Wurzel.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nMit `Real.sqrt_le_sqrt` genügt $ab\\le\\left(\\frac{a+b}{2}\\right)^2$ als Voraussetzung, und man erhält $\\sqrt{ab}\\le\\sqrt{\\left(\\frac{a+b}{2}\\right)^2}$.\n\n*[Bezug: Schritt 1, Lemma `Real.sqrt_le_sqrt` · Wortlaut ungeprüft]*\n\nDie quadratische Ungleichung schließt `nlinarith` mit dem Hinweis `sq_nonneg (a - b)`, also $(a-b)^2\\ge 0$.\n\n*[Bezug: Schritt 2, Lemma `sq_nonneg` · Wortlaut ungeprüft]*\n\nAnschließend vereinfacht `Real.sqrt_sq` die rechte Seite der Hilfsaussage zu $\\frac{a+b}{2}$, womit genau das Ziel vorliegt.\n\n*[Bezug: Schritt 3, Lemma `Real.sqrt_sq` · Wortlaut ungeprüft]*\n\nDie dafür nötige Nebenbedingung $0\\le\\frac{a+b}{2}$ folgt per `linarith`.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung ist die AM-GM-Ungleichung für zwei Zahlen: $\\sqrt{ab}\\le\\frac{a+b}{2}$ für $a,b\\ge 0$. Der Beweis vergleicht die Quadrate und zieht dann mittels Monotonie der Wurzel die Wurzel.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Mit `Real.sqrt_le_sqrt` genügt $ab\\le\\left(\\frac{a+b}{2}\\right)^2$ als Voraussetzung, und man erhält $\\sqrt{ab}\\le\\sqrt{\\left(\\frac{a+b}{2}\\right)^2}$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Real.sqrt_le_sqrt"
+            }
+          ]
+        },
+        {
+          "text": "Die quadratische Ungleichung schließt `nlinarith` mit dem Hinweis `sq_nonneg (a - b)`, also $(a-b)^2\\ge 0$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        },
+        {
+          "text": "Anschließend vereinfacht `Real.sqrt_sq` die rechte Seite der Hilfsaussage zu $\\frac{a+b}{2}$, womit genau das Ziel vorliegt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Real.sqrt_sq"
+            }
+          ]
+        },
+        {
+          "text": "Die dafür nötige Nebenbedingung $0\\le\\frac{a+b}{2}$ folgt per `linarith`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

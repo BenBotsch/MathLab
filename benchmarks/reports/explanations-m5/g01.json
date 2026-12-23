@@ -1,26 +1,83 @@
 {
   "task_id": "g01",
   "statement_hash": "sha256:07897d27a555f9e1242de74f05c0d5dd6ae3ffbe4c866f7be0c43c44d65507b6",
-  "verification_result_id": "cdb30caa-4f1f-4365-a8e2-76371b69f6e9",
-  "created_at": "2026-12-23T15:23:18.878634Z",
+  "verification_result_id": "db0c2db7-6837-4fbc-9bec-239811603050",
+  "created_at": "2026-12-23T16:31:14.361325Z",
   "explanations": [
     {
       "depth": "BEGINNER",
       "version": 1,
-      "explanation_id": "5714a53f-4f9b-5a27-8115-90d0819e3205",
-      "artifact": "sha256:1e9536f42823dc9d7c5de21f81a33adf9946fae2fd9bbc0212a902e2f5cf4d44",
+      "explanation_id": "4db0cafe-80b5-5fa7-8319-e780adfad469",
+      "artifact": "sha256:ab3286cb577c6e1c2b638f150b8e7fb16373be185016311f1e757c40ea751914",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "## Was wird behauptet?\n\nFür alle reellen Zahlen $a$ und $b$ gilt\n\n$$(a+b)^2 = a^2 + 2ab + b^2.$$\n\nDas ist die **erste binomische Formel**.\n\n## Die Begriffe\n\n- **Reelle Zahlen** ($\\mathbb{R}$) sind die Zahlen auf der Zahlengeraden, zum Beispiel $3$, $-1{,}5$ oder $\\sqrt{2}$.\n- $a$ und $b$ sind **Variablen**, also Platzhalter für beliebige reelle Zahlen. „Für alle“ bedeutet, dass die Aussage bei jeder Wahl dieser Zahlen stimmen muss. Einige Beispiele auszurechnen würde deshalb nicht genügen.\n- $a+b$ ist die **Summe** und $ab$ das **Produkt** der beiden Zahlen. $2ab$ bedeutet $2 \\cdot a \\cdot b$.\n- Eine **Potenz** wie $x^2$ („$x$ Quadrat“) bedeutet $x \\cdot x$. Also ist $(a+b)^2 = (a+b)\\cdot(a+b)$.\n- Das Zeichen $=$ drückt **Gleichheit** aus: Die linke und die rechte Seite haben denselben Wert.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt. Er wendet auf die gesamte Gleichung\n\n$$(a+b)^2 = a^2 + 2ab + b^2$$\n\nein automatisches Rechenverfahren für sogenannte **Ringe** an.\n\nEin **Ring** ist, vereinfacht gesagt, ein Zahlenbereich, in dem man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Rechenregeln gelten. Die reellen Zahlen sind ein solcher Bereich. Beispiele für diese Regeln sind:\n\n- Beim Addieren und Multiplizieren darf man die Reihenfolge vertauschen, etwa $ab = ba$.\n- Man darf Klammern beim reinen Addieren oder reinen Multiplizieren umsetzen.\n- Man darf ausmultiplizieren: $x\\cdot(y+z) = xy + xz$. Das heißt **Distributivgesetz**.\n\nDas Verfahren bringt beide Seiten der Gleichung mithilfe solcher Regeln in eine einheitliche Standardform, die **Normalform**, und vergleicht sie. Stimmen die Normalformen überein, ist die Gleichung bewiesen.\n\n**Warum dieser Schritt?** Die Behauptung ist eine Gleichung, in der nur Addition, Multiplikation und eine Potenz mit natürlicher Zahl als Exponent vorkommen. (**Natürliche Zahlen** sind $0, 1, 2, \\dots$) Ob eine solche Gleichung allein aus den Rechenregeln folgt, kann dieses Verfahren prüfen. Hier gelingt das, und damit ist die Formel für alle reellen $a$ und $b$ bewiesen."
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 1,
+      "text": "Die Aussage ist die erste binomische Formel. Sie besagt: Egal, welche reellen Zahlen (also Zahlen auf der Zahlengeraden, wie $2$, $-0{,}5$ oder $\\sqrt{2}$) man für $a$ und $b$ einsetzt, die linke und die rechte Seite haben denselben Wert. Dabei bedeutet $x^2$ („x hoch zwei“) das Produkt $x \\cdot x$, und $2ab$ steht für $2 \\cdot a \\cdot b$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt. Zu zeigen ist zu Beginn genau die Gleichung $(a+b)^2 = a^2 + 2ab + b^2$. Dafür wird ein automatisches Rechenverfahren namens „ring“ verwendet. Ein solches Verfahren, in Lean „Taktik“ genannt, ist ein Befehl, der einen Teil der Beweisarbeit selbst erledigt.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDer Name kommt vom Begriff „Ring“. So nennt man eine Struktur, in der man addieren und multiplizieren kann und die gewohnten Rechenregeln gelten. Die reellen Zahlen sind ein Beispiel, und dort darf man auch die Reihenfolge beim Multiplizieren vertauschen. Die Taktik „ring“ prüft Gleichungen, die allein aus solchen Rechenregeln folgen: Sie bringt beide Seiten in eine einheitliche Standardform und vergleicht diese. Hier wird die Gleichung so vollständig bewiesen.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDieser Schritt bietet sich an, weil in der Gleichung nur Addition, Multiplikation und eine Potenz mit natürlicher Zahl als Exponent vorkommen. Besondere Eigenschaften von $a$ und $b$ braucht man nicht.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZur Veranschaulichung kann man die Rechnung von Hand nachvollziehen. Das Distributivgesetz (jeder Summand der einen Klammer wird mit jedem der anderen multipliziert) ergibt $(a+b)(a+b) = a\\cdot a + a\\cdot b + b\\cdot a + b\\cdot b$. Wegen $a\\cdot b = b\\cdot a$ lassen sich die beiden mittleren Terme zu $2ab$ zusammenfassen. Diese Zwischenschritte stehen nicht ausdrücklich im geprüften Beweis.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage ist die erste binomische Formel. Sie besagt: Egal, welche reellen Zahlen (also Zahlen auf der Zahlengeraden, wie $2$, $-0{,}5$ oder $\\sqrt{2}$) man für $a$ und $b$ einsetzt, die linke und die rechte Seite haben denselben Wert. Dabei bedeutet $x^2$ („x hoch zwei“) das Produkt $x \\cdot x$, und $2ab$ steht für $2 \\cdot a \\cdot b$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt. Zu zeigen ist zu Beginn genau die Gleichung $(a+b)^2 = a^2 + 2ab + b^2$. Dafür wird ein automatisches Rechenverfahren namens „ring“ verwendet. Ein solches Verfahren, in Lean „Taktik“ genannt, ist ein Befehl, der einen Teil der Beweisarbeit selbst erledigt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Der Name kommt vom Begriff „Ring“. So nennt man eine Struktur, in der man addieren und multiplizieren kann und die gewohnten Rechenregeln gelten. Die reellen Zahlen sind ein Beispiel, und dort darf man auch die Reihenfolge beim Multiplizieren vertauschen. Die Taktik „ring“ prüft Gleichungen, die allein aus solchen Rechenregeln folgen: Sie bringt beide Seiten in eine einheitliche Standardform und vergleicht diese. Hier wird die Gleichung so vollständig bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Dieser Schritt bietet sich an, weil in der Gleichung nur Addition, Multiplikation und eine Potenz mit natürlicher Zahl als Exponent vorkommen. Besondere Eigenschaften von $a$ und $b$ braucht man nicht.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zur Veranschaulichung kann man die Rechnung von Hand nachvollziehen. Das Distributivgesetz (jeder Summand der einen Klammer wird mit jedem der anderen multipliziert) ergibt $(a+b)(a+b) = a\\cdot a + a\\cdot b + b\\cdot a + b\\cdot b$. Wegen $a\\cdot b = b\\cdot a$ lassen sich die beiden mittleren Terme zu $2ab$ zusammenfassen. Diese Zwischenschritte stehen nicht ausdrücklich im geprüften Beweis.",
+          "references": []
+        }
+      ]
     },
     {
       "depth": "EXPERT",
       "version": 1,
-      "explanation_id": "72dc3eb6-7a1b-5eab-9176-e816a0683887",
-      "artifact": "sha256:ac54434b6193590bb3b5bf4bc53598b96735c398c68bfc8352910e3424e0c482",
+      "explanation_id": "2c6dbda2-c4c6-51e1-bd43-ed2fa265c629",
+      "artifact": "sha256:aa479cc1faa80f52afd9ef322e2490d917f4d772efdd9a3dcdd5d21384a5de87",
       "model_version": "claude-sonnet-5-6",
-      "prompt_version": "explanation-v1",
-      "text": "**Methode:** Der Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie wurde ohne zusätzliche Lemmata aufgerufen.\n\nFür beliebige $a, b \\in \\mathbb{R}$ ist das Ziel\n$$(a+b)^2 = a^2 + 2ab + b^2.$$\n\nDas ist eine Identität, die in jedem kommutativen (Halb-)Ring gilt. `ring` entscheidet sie, indem es beide Seiten auf eine polynomiale Normalform bringt und diese vergleicht. Damit ist das Ziel geschlossen."
+      "prompt_version": "explanation-v2",
+      "referenced": 1,
+      "unproven": 0,
+      "text": "Der Beweis besteht aus einem einzigen Aufruf der Taktik `ring`, die das Ziel $(a+b)^2 = a^2 + 2ab + b^2$ für $a, b \\in \\mathbb{R}$ direkt schließt. Die Methode ist der Vergleich beider Seiten als Polynomausdrücke in $a$ und $b$ nach Normalisierung. Benannte Lemmata werden dabei nicht angegeben.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Der Beweis besteht aus einem einzigen Aufruf der Taktik `ring`, die das Ziel $(a+b)^2 = a^2 + 2ab + b^2$ für $a, b \\in \\mathbb{R}$ direkt schließt. Die Methode ist der Vergleich beider Seiten als Polynomausdrücke in $a$ und $b$ nach Normalisierung. Benannte Lemmata werden dabei nicht angegeben.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
