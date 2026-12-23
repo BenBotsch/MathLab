@@ -38,6 +38,11 @@ first goal of the returned ranking. Like the expander and the heuristic, the pol
 again after a resume; a deterministic policy therefore keeps pause and resume deterministic.
 ``StrategyPolicy`` wraps the built-in strategies and ranks the same goal first as ``take``.
 
+With a ``selector`` (``mathlab.search.tree_search.TreeSearch``; F-08.09) ``take`` leaves the
+choice to Monte-Carlo tree search or HyperTree Proof Search over the written tree; the strategy
+is not used then. ``take`` returns ``None`` once the root is solved or out of reach. The
+statistics are part of the checkpoint, the selector is passed again on resume.
+
 Solvability estimates (UI §4.2; F-08.17): with a ``SolvabilityEstimator`` the session writes
 ``proof.node.assessed`` the first time it expands a goal, naming the estimator and its basis,
 and passes the same value to the budget controller (``assess``). The estimate is never
@@ -76,6 +81,7 @@ from mathlab.core.event_types import (
 from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.search.proof_state import ActionKind
 from mathlab.search.search_strategies import Heuristic, Strategy, goal_size, pick
+from mathlab.search.tree_search import Alternative, TreeSearch, TreeSearchState
 from mathlab.search_budget import BudgetState, SearchBudgetController, SearchLimits, Usage
 
 CHECKPOINT_FORMAT_VERSION = 1
@@ -191,6 +197,8 @@ class SearchCheckpoint(_Frozen):
     budget: BudgetState
     tree: SearchTree = Field(default_factory=SearchTree)
     """Goals, expansions and failures written so far (F-08.06)."""
+    tree_search: TreeSearchState | None = None
+    """Statistics of the tree search, if the session has a selector (F-08.09)."""
 
 
 class CheckpointVersionError(ValueError):
@@ -215,6 +223,7 @@ class SearchSession:
         heuristic: Heuristic,
         tree: SearchTree | None = None,
         estimator: SolvabilityEstimator | None = None,
+        selector: TreeSearch | None = None,
     ) -> None:
         tree = tree or SearchTree()
         self._alternatives = {g: list(e) for g, e in tree.alternatives.items()}
@@ -232,6 +241,7 @@ class SearchSession:
         self._expander = expander
         self._emit = emit
         self._estimator = estimator
+        self.selector = selector
 
     @classmethod
     def start(
@@ -247,13 +257,15 @@ class SearchSession:
         budget: SearchBudgetController | None = None,
         root_id: UUID | None = None,
         estimator: SolvabilityEstimator | None = None,
+        selector: TreeSearch | None = None,
     ) -> Self:
         """A new search for ``goal``; writes the root ``proof.goal.created``.
 
         ``budget`` is a controller shared with others, e.g. the orchestrator of a run, which then
         writes the budget events itself (F-20.14); its limits replace ``limits``. ``root_id``
         names the root node, e.g. after a new branch was requested for it. ``estimator`` assesses
-        each goal when it is first expanded (F-08.17).
+        each goal when it is first expanded (F-08.17). ``selector`` chooses the goals by tree
+        search (F-08.09) and must be new.
         """
         rng = random.Random(seed)
         root = OpenGoal(node_id=_uuid(rng) if root_id is None else root_id, goal=goal)
@@ -269,7 +281,10 @@ class SearchSession:
             next_order=1,
             heuristic=heuristic,
             estimator=estimator,
+            selector=selector,
         )
+        if selector is not None:
+            selector.add_goal(root.node_id, goal)
         emit("proof.goal.created", ProofGoalCreated(proof_node_id=root.node_id, goal=goal))
         return session
 
@@ -282,6 +297,7 @@ class SearchSession:
         emit: Emit,
         heuristic: Heuristic = goal_size,
         estimator: SolvabilityEstimator | None = None,
+        selector: TreeSearch | None = None,
     ) -> Self:
         """Continue the search of ``checkpoint``; writes ``run.resumed``."""
         if checkpoint.format_version != CHECKPOINT_FORMAT_VERSION:
@@ -289,6 +305,8 @@ class SearchSession:
                 f"checkpoint format {checkpoint.format_version}, "
                 f"expected {CHECKPOINT_FORMAT_VERSION}"
             )
+        if (selector is None) != (checkpoint.tree_search is None):
+            raise ValueError("a selector is needed exactly for a checkpoint of a tree search")
         rng = random.Random()
         rng.setstate(checkpoint.rng_state)
         session = cls(
@@ -304,7 +322,10 @@ class SearchSession:
             heuristic=heuristic,
             tree=checkpoint.tree,
             estimator=estimator,
+            selector=selector,
         )
+        if selector is not None and checkpoint.tree_search is not None:
+            selector.load(checkpoint.tree_search, session.failed)
         emit("run.resumed", RunResumed())
         return session
 
@@ -340,6 +361,12 @@ class SearchSession:
         free = [i for i, g in enumerate(self.frontier) if not g.within(blocked)]
         if not free:
             return None
+        if self.selector is not None:
+            ids = {self.frontier[i].node_id: i for i in free}
+            selected = self.selector.select(
+                self.root_id, ids.keys(), self.failed, {g.node_id for g in self.frontier}
+            )
+            return None if selected is None else self.frontier.pop(ids[selected])
         chosen = pick(self.strategy, [self.frontier[i] for i in free], self._heuristic, self._rng)
         return self.frontier.pop(free[chosen])
 
@@ -366,8 +393,11 @@ class SearchSession:
         """Like ``take``, but ``policy`` chooses the goal by ranking the free frontier.
 
         Raises:
-            ValueError: If the ranking is empty or names a goal outside the frontier.
+            ValueError: If the ranking is empty or names a goal outside the frontier, or if the
+                session has a selector, which already chooses the goals.
         """
+        if self.selector is not None:
+            raise ValueError("a session with a selector takes no search policy")
         free = [i for i, g in enumerate(self.frontier) if not g.within(blocked)]
         if not free:
             return None
@@ -400,9 +430,10 @@ class SearchSession:
         that charges each candidate itself (F-08.16).
         """
         self._assess(current)
-        for outcome in outcomes:
-            self._expand(current, outcome)
+        alternatives = [self._expand(current, outcome) for outcome in outcomes]
         self._backtrack(current.node_id)
+        if self.selector is not None:
+            self.selector.record(current.node_id, current.goal, alternatives, self.failed)
         self.steps += 1
         if charge:
             self.budget.charge(current.node_id, Usage(iterations=1))
@@ -424,7 +455,7 @@ class SearchSession:
         )
         self.budget.assess(goal.node_id, value)
 
-    def _expand(self, goal: OpenGoal, outcome: Outcome) -> None:
+    def _expand(self, goal: OpenGoal, outcome: Outcome) -> Alternative:
         expansion_id = _uuid(self._rng)
         step_id = None if outcome.subgoals else _uuid(self._rng)
         self._alternatives.setdefault(goal.node_id, []).append(expansion_id)
@@ -439,6 +470,7 @@ class SearchSession:
                 step_id=step_id,
             ),
         )
+        children: list[tuple[UUID, str]] = []
         for text in outcome.subgoals:
             child = OpenGoal(
                 node_id=_uuid(self._rng),
@@ -457,8 +489,15 @@ class SearchSession:
                 ),
             )
             self.frontier.append(child)
+            children.append((child.node_id, text))
+        alternative = Alternative(
+            expansion_id=expansion_id,
+            action=outcome.action,
+            subgoals=tuple(children),
+            verified=step_id is not None and outcome.verification_result_id is not None,
+        )
         if step_id is None:
-            return
+            return alternative
         if outcome.verification_result_id is not None:
             self._emit(
                 "proof.step.verified",
@@ -479,6 +518,7 @@ class SearchSession:
                 ),
             )
             self.failed.add(expansion_id)
+        return alternative
 
     def _backtrack(self, goal_id: UUID) -> None:
         """Propagate failures upwards from ``goal_id`` and abandon pointless open goals."""
@@ -519,6 +559,7 @@ class SearchSession:
                 goal_parent=dict(self._goal_parent),
                 failed=frozenset(self.failed),
             ),
+            tree_search=None if self.selector is None else self.selector.state(),
         )
 
     def pause(self, reason: str | None = None) -> SearchCheckpoint:

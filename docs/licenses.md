@@ -207,6 +207,7 @@ Vermerke:
 | Golden List M1 | v1 | own-work | Laufzeit | `benchmarks/golden/m1/`, [ADR-0007](decisions/adr-0007-golden-problemliste-m1.md) |
 | Formalization Tasks | v1 | own-work | Laufzeit | `benchmarks/formalization/tasks-v1.json`, F-03.04 |
 | Special Tests | v1 | own-work | Test | `benchmarks/special/v1/tasks.json`, F-11.05 |
+| Tree Search Problems | v1 | own-work | Test | Aus Seeds erzeugt durch `src/mathlab/benchmarks/tree_search_comparison.py`, F-08.09 |
 | miniF2F, Lean-4-Port | v1, Commit `f0a20e14` | Apache-2.0 | Test | `benchmarks/minif2f/v1/`, https://github.com/google-deepmind/miniF2F |
 | ProofNet-Verified | v1, Commit `57c4e005` | Apache-2.0 | Test | `benchmarks/proofnet/v1/`, https://github.com/marcusm117/ProofNet-Verified |
 | PutnamBench, Lean-Teil | v1, Commit `5fb50bbc` | Apache-2.0 | Test | `benchmarks/putnambench/v1/`, https://github.com/trishullab/PutnamBench |

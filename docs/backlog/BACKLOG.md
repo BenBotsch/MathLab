@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-455 Features in 27 Epics. Erledigt sind 382 von 455.
+456 Features in 27 Epics. Erledigt sind 383 von 456.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 24 |
-| `ready` | 48 |
+| `todo` | 25 |
+| `ready` | 47 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 382 |
+| `done` | 383 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -30,7 +30,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 6 | `in-progress` | 25/26 |
-| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
+| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 2 | `in-progress` | 16/18 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
@@ -70,7 +70,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
 | [F-06.07](epics/E06-strategy-engine.md#f-0607-gelernte-strategy-policy-gegen-regelvariante) | Gelernte Strategy Policy gegen Regelvariante | P1 | M4 |
-| [F-08.09](epics/E08-proof-search.md#f-0809-mcts-und-hypertree-proof-search) | MCTS und HyperTree Proof Search | P1 | M4 |
 | [F-12.16](epics/E12-metriken-lernen.md#f-1216-reinforcement-learning-mit-taktik-feedback) | Reinforcement Learning mit Taktik-Feedback | P1 | M4 |
 | [F-12.11](epics/E12-metriken-lernen.md#f-1211-continual-learning-und-forgetting-tests) | Continual Learning und Forgetting-Tests | P1 | M4 |
 | [F-12.14](epics/E12-metriken-lernen.md#f-1214-anbindung-von-mlflow-und-dvc) | Anbindung von MLflow und DVC | P1 | M4 |
@@ -122,4 +121,4 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 2 | 0 | 0 | 2 |
 | [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
-| [M6](ROADMAP.md#m6) | 11 | 0 | 5 | 6 |
+| [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

@@ -28,7 +28,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.06 | Zerlegung und Backtracking | `done` | P1 | M2 |
 | F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
-| F-08.09 | MCTS und HyperTree Proof Search | `ready` | P1 | M4 |
+| F-08.09 | MCTS und HyperTree Proof Search | `done` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `done` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `ready` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
@@ -37,6 +37,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.15 | Resume eines Runs gibt die Rückmeldung des abgelehnten Beweises weiter | `done` | P1 | M2 |
 | F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
 | F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `done` | P1 | M2 |
+| F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
 
 ## Features
 
@@ -145,14 +146,14 @@ Mehrere Kandidaten pro Zustand werden parallel erzeugt und geprüft. Beam Search
 
 ### F-08.09 MCTS und HyperTree Proof Search
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-08.08, F-12.03
 - Quelle: ARCH §8.1; HTPS in ARCH §2.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `TreeSearch` in `src/mathlab/search/tree_search.py` wählt per PUCT das nächste Ziel einer `SearchSession` (Parameter `selector`), MCTS folgt an AND-Knoten dem schwächsten Teilziel, HTPS allen Teilzielen. Die Statistik gehört zum Checkpoint. `src/mathlab/learned_search.py` bindet Value Model (F-12.03) und Taktik-Ranker (F-12.09) ein und lehnt `BLIND_REDISCOVERY` ab. Vergleich mit Best-First auf 200 erzeugten AND-OR-Aufgaben bei gleicher Zahl von Expansionen: `benchmarks/reports/tree-search-m4/`, Datensatz und Experiment in `docs/provenance.json`. Referenz: `docs/reference/tree-search.md`. `tests/test_tree_search.py` (25 Tests). Am 2026-12-24 liefen `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, Proof-, Provenance- und Security-Gate, `openapi --check` und `schema_compat --base HEAD` ohne Befund, `pytest` mit 3358 passed und 216 skipped (Images nicht konfiguriert). Ein Review-Agent fand keinen schweren Fehler; Empfindlichkeit gegen die Explorationskonstante, Budget unter unlösbaren AND-Alternativen und fehlende Backup-Tests sind behoben. Grenzen: Der Vergleich läuft ohne Modell und ohne Lean und enthält die gelernten Modelle nicht. Agentenläufe erzeugen keine Teilziele und nutzen die Baumsuche noch nicht (F-08.18).
 
 Monte-Carlo-Baumsuche und HyperTree Proof Search mit gelernter Policy und Value-Schätzung.
 
-- [ ] Vergleich mit Best-First bei gleichem Budget ist dokumentiert (F-11.10).
+- [x] Vergleich mit Best-First bei gleichem Budget ist dokumentiert (F-11.10).
 
 ### F-08.10 Alternative Beweise und Methodendiversität
 
@@ -250,3 +251,15 @@ F-16.10 hat das Event `proof.node.assessed` (Knoten, Schätzwert 0..1, Schätzer
 
 - [x] Ein Run der Beweissuche schreibt für ein expandiertes Ziel `proof.node.assessed` mit Schätzer und Grundlage.
 - [x] Die Schätzung ändert weder Verifikationsstatus noch Erkenntnisstufe des Knotens.
+
+### F-08.18 Taktikweise Suche mit Teilzielen aus Lean
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-08.09, F-12.06
+- Quelle: ARCH §8.1; HTPS in ARCH §2.1. Angelegt am 2026-12-24 bei F-08.09.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein Expander führt einzelne Taktiken in der Lean-REPL aus und liefert die entstehenden Ziele als Teilziele. Erst damit wirkt die Baumsuche in Beweisläufen und lässt sich an echten Aufgaben mit den gelernten Modellen messen.
+
+- [ ] Ein Expander erzeugt aus einem Lean-Ziel Alternativen mit Teilzielen, und eine Baumsuche beweist damit eine Golden-Aufgabe.
+- [ ] Der Vergleich mit Best-First bei gleichem Budget ist an Golden-Aufgaben dokumentiert.

@@ -294,6 +294,33 @@
       "inputs": [
         "golden-m1"
       ]
+    },
+    {
+      "id": "tree-search-problems",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Aus Seeds erzeugte AND-OR-Aufgaben, Generator in mathlab.benchmarks.tree_search_comparison",
+      "license": "own-work",
+      "origin": "F-08.09",
+      "paths": [
+        "src/mathlab/benchmarks/tree_search_comparison.py"
+      ],
+      "sha256": "9561fcac300ba38a8979ddae8de14b93514675ac42b5851133b5ae11d00b0403"
+    },
+    {
+      "id": "tree-search-m4",
+      "kind": "experiment",
+      "version": "2026-12-23",
+      "source": "mathlab.benchmarks.tree_search_comparison, ohne Modell und ohne Lean",
+      "license": "own-work",
+      "origin": "F-08.09",
+      "paths": [
+        "benchmarks/reports/tree-search-m4"
+      ],
+      "sha256": "815e763903364cb054e2f803cf50fba53b24b93b7dc66df94078445c098c64d0",
+      "inputs": [
+        "tree-search-problems"
+      ]
     }
   ]
 }

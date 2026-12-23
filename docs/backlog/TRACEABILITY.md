@@ -15,7 +15,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §1.1 | Die zentralen Fähigkeiten | F-10.09, F-25.07 | Übersicht der Fähigkeiten, im Einzelnen in §3.1 und den Fach-Epics |
 | §1.2 | Zentrale Unterscheidung: Erkenntnisstufen | F-01.01 | Zusätzlich Glossar und Invariante in AGENTS.md |
 | §2 | Wissenschaftliche Grundlagen und Forschungslage | F-25.01 | Forschungslage, Grundlage der Neuheitsprüfung |
-| §2.1 | Formale Proof-Modelle und Suchverfahren | F-04.02, F-08.02, F-08.07, F-08.08, F-08.09, F-12.03 |  |
+| §2.1 | Formale Proof-Modelle und Suchverfahren | F-04.02, F-08.02, F-08.07, F-08.08, F-08.09, F-08.18, F-12.03 |  |
 | §2.2 | Agentische mathematische Forschung | F-11.07 |  |
 | §2.3 | Mathematische Wissensgraphen und Premise Retrieval | F-03.05, F-10.10, F-10.11 |  |
 | §2.4 | Forschung zu Lernsignalen und Beweisqualität | F-11.05, F-11.13, F-11.14, F-12.06 |  |
@@ -41,7 +41,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-10.28, F-10.29, F-11.14, F-12.08, F-13.04, F-13.13 |  |
 | §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13, F-07.22 |  |
 | §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02 |  |
-| §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12 |  |
+| §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12, F-08.18 |  |
 | §8.2 | Search Budget Controller | F-08.04, F-08.05, F-08.08, F-22.06 |  |
 | §9 | Trial-and-Error, Experimentdaten und Feedback | keine | Oberabschnitt, siehe Unterabschnitte |
 | §9.1 | ProofAttempt-Datenmodell | F-09.01, F-09.07 |  |

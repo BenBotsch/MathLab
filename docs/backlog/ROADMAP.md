@@ -216,7 +216,7 @@ Exit-Kriterien aus UI §20, Stufe 3:
 | --- | --- | --- | --- |
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | keine | F-05.09 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | keine | F-07.12 |
-| [E08](epics/E08-proof-search.md) | keine | keine | F-08.11 |
+| [E08](epics/E08-proof-search.md) | keine | keine | F-08.11, F-08.18 |
 | [E10](epics/E10-wissensgraph.md) | keine | keine | F-10.12 |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.13 |
 | [E12](epics/E12-metriken-lernen.md) | keine | keine | F-12.12 |
