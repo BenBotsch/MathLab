@@ -55,6 +55,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `done` | P2 | M2 |
 | F-15.34 | Übrige Reiter per Tastatur und URL | `done` | P2 | M2 |
 | F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `done` | P2 | M2 |
+| F-15.36 | Stabiler Test für das Nachladen der Statuskarten | `todo` | P2 | M2 |
 
 ## Features
 
@@ -314,7 +315,7 @@ Die Tokens erhalten `surface-raised`, `surface-sunken`, `border-subtle`, Schatte
 - Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.19
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Statusbadges nur farbigen Text mit Rand zeigen und Zahlen nicht tabellarisch gesetzt sind.
-- Bearbeiter: Claude · Nachweise: Je Rolle und Modus steht eine feste Tönung als Token `tints` in `web/src/theme/tokens.ts`, damit der Kontrasttest den gezeichneten Wert prüft (mindestens 4,6:1). `tabular-nums` gilt für die ganze Anwendung. `xl` und `2xl` skalieren mit `clamp()`, `xs` nutzt „(geplant)“ in der Navigation; `2xl` ist noch unbenutzt. Keine eingebettete Schrift. Tests in `web/src/theme/tokens.test.ts`; Label und Icon belegt `NodeStatusBadge.test.tsx`. Die Abzeichen der Agentenzustände hatten nur ein Label und behalten das. Am 2026-12-23 liefen lokal `format:check`, `typecheck`, `lint`, `check-pins`, `test` (917 passed) und die Browsertests (17 passed). Review durch einen Agenten: kein Befund, Hinweis auf schwache helle Tönungen bei `success` und `discovery`. Nicht geprüft: Sichtprüfung der Farben
+- Bearbeiter: Claude · Nachweise: Je Rolle und Modus steht eine feste Tönung als Token `tints` in `web/src/theme/tokens.ts`, damit der Kontrasttest den gezeichneten Wert prüft (mindestens 4,6:1). `tabular-nums` gilt für die ganze Anwendung. `xl` und `2xl` skalieren mit `clamp()`, `xs` nutzt „(geplant)“ in der Navigation; `2xl` ist noch unbenutzt. Keine eingebettete Schrift. Tests in `web/src/theme/tokens.test.ts`; Label und Icon belegt `NodeStatusBadge.test.tsx`. Die Abzeichen der Agentenzustände hatten nur ein Label und behalten das. Am 2026-12-23 liefen lokal `format:check`, `typecheck`, `lint`, `check-pins`, `test` (917 passed) und die Browsertests (17 passed). Review durch einen Agenten: kein Befund, Hinweis auf schwache helle Tönungen bei `success` und `discovery`. Auf Wunsch des Benutzers danach verstärkt: dunklere helle Farben für `success` und `discovery` bei 14 % Tönung. Nicht geprüft: Sichtprüfung der Farben
 
 Statusbadges erhalten eine getönte Hintergrundfläche je Rolle. Zahlen, Budgets und Zeitstempel nutzen `tabular-nums`. Die Schriftskala erhält `xs` und `2xl`, große Stufen skalieren mit `clamp()`. Eine eingebettete Schrift ist optional und braucht einen Eintrag im Lizenzinventar.
 
@@ -510,3 +511,14 @@ Die Reiter im Experimentlabor und in der unteren Zone (Timeline, Console) reagie
 Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber englisch vom Server, etwa „String should have at most 500 characters“.
 
 - [x] Die häufigen Begründungen der Feldprüfung erscheinen auf Deutsch.
+
+### F-15.36 Stabiler Test für das Nachladen der Statuskarten
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-15.24
+- Quelle: Prüflauf am 2026-12-23
+- Bearbeiter: offen · Nachweise: offen
+
+Der Test `stops reloading once it is gone, also for a batch still waiting` in `web/src/components/StatusCards.test.tsx` wartet mit echten Timern. Im vollen Testlauf unter Last läuft das gebündelte Nachladen schon vor dem Unmount, und der Test zählt drei statt zwei Abrufe. Allein ausgeführt besteht er.
+
+- [ ] Der Test hängt nicht von der Laufzeit des Rechners ab, etwa durch gesteuerte Timer.
