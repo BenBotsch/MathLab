@@ -47,7 +47,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
-| F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `ready` | P2 | M3 |
+| F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
 
 ## Features
 
@@ -396,10 +396,10 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 
 ### F-26.26 Zeitabhängigen Test der Statuskarten stabilisieren
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `dropped` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: keine
 - Quelle: `vitest`-Lauf am 2026-12-22 (F-26.21)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Verworfen am 2026-12-23 als Duplikat von F-15.36, das denselben Test auf eine gesteuerte Zeit umgestellt hat (`done`).
 
 `web/src/components/StatusCards.test.tsx`, Test „stops reloading once it is gone, also for a batch still waiting“, wartet mit festen Zeiten. Im Gesamtlauf schlug er in zwei von drei Läufen fehl (`expected 3 to be 2`), im letzten Lauf bestand er.
 

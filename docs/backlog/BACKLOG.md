@@ -9,12 +9,12 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 34 |
-| `ready` | 44 |
+| `ready` | 43 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 373 |
 | `blocked` | 0 |
-| `dropped` | 0 |
+| `dropped` | 1 |
 
 ## Epics
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 16 | `in-progress` | 18/26 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 16 | `in-progress` | 18/25 |
 
 ## Now
 
@@ -67,7 +67,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.16](epics/E26-architektur-wartbarkeit.md#f-2616-modulverweise-in-schema-beschreibungen-nachziehen) | Modulverweise in Schema-Beschreibungen nachziehen | P2 | M3 |
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
-| [F-26.26](epics/E26-architektur-wartbarkeit.md#f-2626-zeitabhängigen-test-der-statuskarten-stabilisieren) | Zeitabhängigen Test der Statuskarten stabilisieren | P2 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-11.11](epics/E11-benchmarks-evaluation.md#f-1111-ablationsstudien) | Ablationsstudien | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
