@@ -1,15 +1,17 @@
 import {
+  act,
   cleanup,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunDetail, RunMetrics } from "../api";
 import { MetricsDashboardView } from "./MetricsDashboard";
 import { RunHeader } from "./RunHeader";
 import { StatusCards } from "./StatusCards";
+import { UPDATE_INTERVAL_MS } from "../updateBatch";
 import {
   eventEnvelope,
   metricsView,
@@ -100,7 +102,13 @@ function backend(details: RunDetail[]) {
 const value = (label: string) =>
   screen.getByText(label).nextSibling?.textContent;
 
-afterEach(cleanup);
+/** Advances the fake clock and lets the requests that are due finish. */
+const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("StatusCards", () => {
   it("shows runtime and budget use", async () => {
@@ -169,18 +177,23 @@ describe("StatusCards", () => {
   });
 
   it("stops reloading once it is gone, also for a batch still waiting", async () => {
+    // A fake clock: on a loaded machine a real pause can outlast the batch interval (F-15.36).
+    vi.useFakeTimers();
     const fake = backend([detail()]);
     const { unmount } = render(
       <StatusCards runId="r1" fetchFn={fake.fetchFn} />,
     );
-    await screen.findByText("Laufzeit");
+    await tick(0);
+    expect(screen.getByText("Laufzeit")).toBeTruthy();
     fake.send(10);
-    await waitFor(() => expect(fake.gets()).toBe(2));
+    await tick(0);
+    expect(fake.gets()).toBe(2);
     // Event 11 arrives inside the batch interval and waits for its end.
     fake.send(11);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await tick(UPDATE_INTERVAL_MS / 5);
+    expect(fake.gets()).toBe(2);
     unmount();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await tick(2 * UPDATE_INTERVAL_MS);
     expect(fake.gets()).toBe(2);
   });
 

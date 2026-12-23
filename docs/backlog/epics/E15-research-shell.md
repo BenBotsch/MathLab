@@ -55,7 +55,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.33 | Abgelehnte Eingaben nennen das Feld | `done` | P2 | M2 |
 | F-15.34 | Übrige Reiter per Tastatur und URL | `done` | P2 | M2 |
 | F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `done` | P2 | M2 |
-| F-15.36 | Stabiler Test für das Nachladen der Statuskarten | `todo` | P2 | M2 |
+| F-15.36 | Stabiler Test für das Nachladen der Statuskarten | `done` | P2 | M2 |
 
 ## Features
 
@@ -514,11 +514,11 @@ Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber
 
 ### F-15.36 Stabiler Test für das Nachladen der Statuskarten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.24
 - Quelle: Prüflauf am 2026-12-23
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Der Test steuert die Uhr mit `vi.useFakeTimers` und prüft vor dem Unmount, dass Ereignis 11 noch wartet. Gegenprobe ohne `unmount`: Der Test scheitert mit 3 statt 2 Abrufen. Am 2026-12-23 lief die volle Suite dreimal mit 917 bestandenen Tests, dazu `typecheck`, `lint` und `format:check`. Review durch einen Agenten: kein Befund
 
 Der Test `stops reloading once it is gone, also for a batch still waiting` in `web/src/components/StatusCards.test.tsx` wartet mit echten Timern. Im vollen Testlauf unter Last läuft das gebündelte Nachladen schon vor dem Unmount, und der Test zählt drei statt zwei Abrufe. Allein ausgeführt besteht er.
 
-- [ ] Der Test hängt nicht von der Laufzeit des Rechners ab, etwa durch gesteuerte Timer.
+- [x] Der Test hängt nicht von der Laufzeit des Rechners ab, etwa durch gesteuerte Timer.
