@@ -244,6 +244,16 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "model_version": "m1",
         "prompt_version": "explanation-v1",
     },
+    "proof.tactic.checked": {
+        "step_id": U + "06",
+        "attempt_id": U + "05",
+        "index": 0,
+        "tactic": "simp",
+        "goals_before": ["n : Nat\n⊢ n + 0 = n"],
+        "goals_after": [],
+        "checker": "lean-repl",
+        "checker_version": "v4.36.0",
+    },
     "replay.data.marked": {
         "attempt_id": U + "03",
         "marker": "replay-marker/1",
@@ -525,6 +535,7 @@ EXTENSIONS = [
     "run.knowledge.ingested",  # F-10.20, repeated knowledge ingestion
     "report.created",  # F-13.04, versions of the proof report
     "explanation.created",  # F-13.02, versions of the explanation of a proof
+    "proof.tactic.checked",  # F-12.06, Lean feedback per tactic
     "replay.data.marked",  # F-12.08, replay marker per attempt
     "proof.attempt.finished",  # F-09.01, rebuilds an ARCH §9.1 attempt
     "agent.result.reported",  # F-07.02, logs an ARCH §6.3 agent message

@@ -22,6 +22,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/retrieval-benchmark.md](reference/retrieval-benchmark.md) | Speicher, Laufzeit und Premise Recall@k der Embedding-Modelle |
 | [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
+| [reference/tactic-signals.md](reference/tactic-signals.md) | Lean-Feedback je Taktik: Befehl, Ablauf, Grenzen |
 | [reference/training.md](reference/training.md) | Training der Stufen 1 und 2: Befehle, Ergebnis, Grenzen |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
 | [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |

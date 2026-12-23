@@ -25,6 +25,7 @@ mathlab-local-bench = "mathlab.local_models:main"
 mathlab-retrieval-bench = "mathlab.retrieval_benchmark:main"
 mathlab-replay = "mathlab.datasets:main"
 mathlab-train = "mathlab.training:main"
+mathlab-tactics = "mathlab.tactic_signals:main"
 
 [dependency-groups]
 dev = [

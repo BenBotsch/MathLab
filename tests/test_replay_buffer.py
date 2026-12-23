@@ -273,8 +273,8 @@ def test_output_of_the_builder_version_is_pinned(store: FileSystemArtifactStore)
     """If this fails, the build rules changed: raise ``BUILDER`` and update the hashes."""
     manifest = build(streams(run("1", "p", ADD), run("2", "q", MUL, proved=False)), store).manifest
     assert (manifest.builder, manifest.content, manifest.split.split_hash) == (
-        "replay-buffer/2",
-        "sha256:e340b2ba50def1b23016ba5ddf8e3c66b2ece9aa0f55b449f90bc525691297cf",
+        "replay-buffer/3",
+        "sha256:a788e103c79a5396792d56895136d3c471684f2ff69b1cd36d100c232b406c0d",
         "sha256:c05cc37e3212916ac755b803591e7e077a6addfb95ce7d146a5a3431f65f5440",
     )
 

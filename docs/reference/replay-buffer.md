@@ -39,7 +39,7 @@ Jede Zeile der JSONL-Dokumente ist ein Versuch (`ReplayExample`).
 | `verification_status`, `verification_result_id` | Urteil des Prüfers am Ende der gelesenen Ereignisse |
 | `sft_eligible` | Ob der Versuch als Ziel für überwachtes Training taugt |
 | `budget`, `resources` | Grenzen und Verbrauch des Versuchs; Stufe 2 des Trainings vergleicht damit ([training.md](training.md)) |
-| `steps` | Schritte mit Taktik, Fingerabdruck des Zustands davor und danach, Status, Fehlercode und Meldung |
+| `steps` | Schritte mit Taktik, Fingerabdruck des Zustands davor und danach, Status, Fehlercode und Meldung, dazu die [Taktiksignale](tactic-signals.md) in `tactics` |
 
 `sft_eligible` gilt nur, wenn der Versuch beim Markieren und beim Bau `VERIFIED` war. Gescheiterte Versuche bleiben als negative Beispiele oder Vergleichsbeispiele enthalten. Wer überwacht trainiert, muss nach diesem Feld filtern.
 
@@ -62,7 +62,7 @@ Das Manifest (`DatasetManifest`) liegt in der Tabelle `dataset_versions`, die Be
 
 Das Manifest enthält alles für einen Neubau: Name und Version der Bauregeln (`builder`), Rezept, letzte gelesene Sequenz je Ereignisstrom und die Aufteilung. Die Vorversion ist immer die Version davor. Spätere Ereignisse ändern eine Version nicht.
 
-Wer die Bauregeln so ändert, dass andere Daten entstehen, erhöht `BUILDER`. Ein Test mit festen Hashes erinnert daran. `verify` lehnt Versionen ab, die mit anderen Bauregeln entstanden sind. Seit `replay-buffer/2` (F-12.09) gilt das für alle Versionen aus `replay-buffer/1`. Sie bleiben lesbar, ihnen fehlen aber Budget und Verbrauch.
+Wer die Bauregeln so ändert, dass andere Daten entstehen, erhöht `BUILDER`. Ein Test mit festen Hashes erinnert daran. `verify` lehnt Versionen ab, die mit anderen Bauregeln entstanden sind. Aktuell ist `replay-buffer/3`. Ältere Versionen bleiben lesbar; `replay-buffer/1` fehlen Budget und Verbrauch (F-12.09), `replay-buffer/2` die Taktiksignale (F-12.06).
 
 ## Grenzen
 

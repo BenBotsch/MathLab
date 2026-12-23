@@ -44,6 +44,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.step.accepted` | 1 | `ProofStepAccepted` | `step_id` | Search accepted a proposed step into the attempt; no formal check implied (ARCH §9.4). |
 | `proof.step.verified` | 1 | `ProofStepVerified` | `step_id`, `verification_result_id`, `state_after_fingerprint`, `artifact`?, `state_after`? | The trusted checker confirmed a step; needs a verification result (UI §8.1). |
 | `proof.step.rejected` | 1 | `ProofStepRejected` | `step_id`, `failure_code`, `message`, `state_after_fingerprint`, `state_after`? | A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified. |
+| `proof.tactic.checked` | 1 | `ProofTacticChecked` | `step_id`, `attempt_id`, `index`, `tactic`, `goals_before`, `goals_after`, `failure_code`?, `message`?, `checker`, `checker_version` | Lean feedback on one tactic of a checked step, replayed afterwards (F-12.06). |
 | `lemma.discovered` | 1 | `LemmaDiscovered` | `lemma_id`, `name` | A candidate lemma was found. |
 | `lemma.verified` | 1 | `LemmaVerified` | `lemma_id`, `verification_result_id`, `artifact`? | The checker confirmed a lemma. |
 | `hypothesis.created` | 1 | `HypothesisCreated` | `hypothesis_id`, `statement`, `epistemic_level`?, `simulation_run_ids`?, `findings`? | A hypothesis was formulated. |

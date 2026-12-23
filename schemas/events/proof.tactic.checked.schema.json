@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "FailureCode": {
+      "description": "The failure catalogue of ARCH §9.3.",
+      "enum": [
+        "SYNTAX_ERROR",
+        "TYPE_ERROR",
+        "MISSING_LEMMA",
+        "INVALID_INFERENCE",
+        "COUNTEREXAMPLE_FOUND",
+        "SEARCH_EXHAUSTED",
+        "CIRCULAR_DEPENDENCY",
+        "SEMANTIC_MISMATCH",
+        "RESOURCE_EXHAUSTION"
+      ],
+      "title": "FailureCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Lean feedback on one tactic of a checked step, replayed afterwards (F-12.06).\n\nBound to the step by ``step_id``; the envelope names the verdict event as parent. It is a\nlearning signal and no verification. ``goals_after`` is ``None`` exactly if the tactic\nfailed, and then ``message`` says why.",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "checker": {
+      "minLength": 1,
+      "title": "Checker",
+      "type": "string"
+    },
+    "checker_version": {
+      "minLength": 1,
+      "title": "Checker Version",
+      "type": "string"
+    },
+    "failure_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "goals_after": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Goals After"
+    },
+    "goals_before": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Goals Before",
+      "type": "array"
+    },
+    "index": {
+      "minimum": 0,
+      "title": "Index",
+      "type": "integer"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    },
+    "tactic": {
+      "minLength": 1,
+      "title": "Tactic",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "attempt_id",
+    "index",
+    "tactic",
+    "goals_before",
+    "goals_after",
+    "checker",
+    "checker_version"
+  ],
+  "title": "ProofTacticChecked",
+  "type": "object",
+  "x-schema-version": 1
+}

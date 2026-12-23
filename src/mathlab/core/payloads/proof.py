@@ -407,6 +407,34 @@ class ProofStepRejected(Payload):
         return self
 
 
+class ProofTacticChecked(Payload):
+    """Lean feedback on one tactic of a checked step, replayed afterwards (F-12.06).
+
+    Bound to the step by ``step_id``; the envelope names the verdict event as parent. It is a
+    learning signal and no verification. ``goals_after`` is ``None`` exactly if the tactic
+    failed, and then ``message`` says why.
+    """
+
+    step_id: UUID
+    attempt_id: UUID
+    index: int = Field(ge=0)
+    """Position among the outermost tactics of the script."""
+    tactic: str = Field(min_length=1)
+    goals_before: tuple[str, ...]
+    goals_after: tuple[str, ...] | None
+    failure_code: FailureCode | None = None
+    message: str | None = Field(default=None, min_length=1)
+    checker: str = Field(min_length=1)
+    checker_version: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _failure_has_a_message(self) -> Self:
+        failed = self.goals_after is None
+        if failed != (self.message is not None) or (not failed and self.failure_code):
+            raise ValueError("a failed tactic has a message, a successful one neither")
+        return self
+
+
 class LemmaDiscovered(Payload):
     """A candidate lemma was found."""
 

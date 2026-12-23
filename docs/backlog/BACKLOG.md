@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-455 Features in 27 Epics. Erledigt sind 380 von 455.
+455 Features in 27 Epics. Erledigt sind 381 von 455.
 
 | Status | Anzahl |
 | --- | --- |
@@ -34,7 +34,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
-| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 13 | 1 | `in-progress` | 7/16 |
+| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 13 | 1 | `in-progress` | 8/16 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 7/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 14 | `in-progress` | 34/36 |
@@ -70,7 +70,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
 | [F-12.03](epics/E12-metriken-lernen.md#f-1203-value-model-vsb) | Value Model V(s,b) | P1 | M4 |
-| [F-12.06](epics/E12-metriken-lernen.md#f-1206-taktikbasierte-lernsignale) | Taktikbasierte Lernsignale | P1 | M4 |
+| [F-12.16](epics/E12-metriken-lernen.md#f-1216-reinforcement-learning-mit-taktik-feedback) | Reinforcement Learning mit Taktik-Feedback | P1 | M4 |
 | [F-12.11](epics/E12-metriken-lernen.md#f-1211-continual-learning-und-forgetting-tests) | Continual Learning und Forgetting-Tests | P1 | M4 |
 | [F-12.14](epics/E12-metriken-lernen.md#f-1214-anbindung-von-mlflow-und-dvc) | Anbindung von MLflow und DVC | P1 | M4 |
 | [F-12.05](epics/E12-metriken-lernen.md#f-1205-reward-ablationen) | Reward-Ablationen | P1 | M4 |
@@ -118,6 +118,6 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
-| [M4](ROADMAP.md#m4) | 5 | 0 | 3 | 2 |
+| [M4](ROADMAP.md#m4) | 4 | 0 | 2 | 2 |
 | [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

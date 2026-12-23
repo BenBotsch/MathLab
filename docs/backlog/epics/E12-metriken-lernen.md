@@ -25,7 +25,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.03 | Value Model V(s,b) | `ready` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `done` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `ready` | P1 | M4 |
-| F-12.06 | Taktikbasierte Lernsignale | `ready` | P1 | M4 |
+| F-12.06 | Taktikbasierte Lernsignale | `done` | P1 | M4 |
 | F-12.07 | Replay Buffer | `done` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
 | F-12.09 | Lernstufen SFT und Preference Learning | `done` | P1 | M4 |
@@ -35,7 +35,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `ready` | P1 | M4 |
-| F-12.16 | Reinforcement Learning mit Taktik-Feedback | `todo` | P1 | M4 |
+| F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 
 ## Features
 
@@ -109,14 +109,14 @@ Systematischer Vergleich von Reward-Varianten, um Reward Hacking und Fehlanreize
 
 ### F-12.06 Taktikbasierte Lernsignale
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-04.04
 - Quelle: ARCH §10.4 (Stufe 3), §19 (Phase 4); Process-Verified RL in ARCH §2.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `tests/test_tactic_signals.py` (Bindung an Schritt und Prüfergebnis, Lemma-Schritte, Forks, Abbrüche, Befehl mit ersetztem Event Store), mit echtem Lean über `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest` 21 bestanden; ruff format/check, mypy und lint-imports fehlerfrei, pytest vollständig, Proof-, Provenance- und Security-Gate sowie Schema-Kompatibilität ohne Befund. Nicht geprüft gegen PostgreSQL und aufgezeichnete echte Runs. Review-Befunde (falsche Aussage bei Lemma-Schritten, Ereignis-ID bei Forks, unbehandelte Engine- und Artefaktfehler, Blockkommentare, fehlende Befehlstests) behoben
 
-Lean-Feedback pro Taktik als dichteres Signal statt nur Endergebnis.
+Lean-Feedback pro Taktik als dichteres Signal statt nur Endergebnis. Die Signale entstehen nachträglich, indem `mathlab-tactics replay` geprüfte Skripte in der Lean REPL abspielt (Entscheidung des Benutzers vom 2026-12-23), siehe [tactic-signals.md](../../reference/tactic-signals.md).
 
-- [ ] Jedes Signal ist an einen geprüften Lean-Schritt gebunden.
+- [x] Jedes Signal ist an einen geprüften Lean-Schritt gebunden.
 
 ### F-12.07 Replay Buffer
 
@@ -229,7 +229,7 @@ Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Bench
 
 ### F-12.16 Reinforcement Learning mit Taktik-Feedback
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.09, F-12.06
 - Quelle: ARCH §10.4 (Stufe 3), §19 (Phase 4, SFT/RL-Pipeline)
 - Bearbeiter: offen · Nachweise: offen

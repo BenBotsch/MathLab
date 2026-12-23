@@ -45,6 +45,7 @@ from mathlab.core.event_types import (
     ProofStepProposed,
     ProofStepRejected,
     ProofStepVerified,
+    ProofTacticChecked,
     ReplayDataMarked,
     RunCreated,
     validate_payload,
@@ -63,12 +64,22 @@ from mathlab.problems.problem_variants import VARIANT_CREATED, ProblemVariantPro
 from mathlab.replay_marks import MARKED
 from mathlab.storage.artifacts import REF_PATTERN, ArtifactStore, artifact_ref
 
-BUILDER = "replay-buffer/2"
+BUILDER = "replay-buffer/3"
 """Name and version of the build rules. Any change that alters the output needs a new version."""
 
 
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ReplayTactic(_Frozen):
+    """Lean feedback on one tactic of a step (``proof.tactic.checked``, F-12.06)."""
+
+    index: int = Field(ge=0)
+    tactic: str
+    goals_before: tuple[str, ...]
+    goals_after: tuple[str, ...] | None
+    failure_code: str | None = None
 
 
 class ReplayStep(_Frozen):
@@ -81,6 +92,8 @@ class ReplayStep(_Frozen):
     status: VerificationStatus = VerificationStatus.OPEN
     failure_code: str | None = None
     message: str | None = None
+    tactics: tuple[ReplayTactic, ...] = ()
+    """Empty unless ``mathlab-tactics replay`` ran before the dataset was built."""
 
 
 class ReplayExample(_Frozen):
@@ -290,6 +303,17 @@ def _examples(
                     "message": text(payload.message),
                 }
             )
+        elif isinstance(payload, ProofTacticChecked) and payload.step_id in steps:
+            code = payload.failure_code
+            signal = ReplayTactic(
+                index=payload.index,
+                tactic=payload.tactic,
+                goals_before=payload.goals_before,
+                goals_after=payload.goals_after,
+                failure_code=None if code is None else code.value,
+            )
+            step = steps[payload.step_id]
+            steps[payload.step_id] = step.model_copy(update={"tactics": (*step.tactics, signal)})
     found: list[ReplayExample] = []
     excluded: set[UUID] = set()
     for attempt_id, mark in marks.items():
