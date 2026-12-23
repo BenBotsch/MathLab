@@ -178,6 +178,22 @@ def test_prompt_goes_to_stdin_and_tools_are_disabled() -> None:
     assert cwd.name.startswith("mathlab-model-")
 
 
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [
+        ("claude-sonnet-5-6", "claude-sonnet-5-6"),
+        ("sonnet", "claude-sonnet-5-6"),
+    ],
+)
+def test_side_calls_of_the_cli_do_not_name_the_model(requested: str, expected: str) -> None:
+    usage = {"input_tokens": 2, "output_tokens": 4}
+    models = {"claude-haiku-5-5": {"outputTokens": 19}, "claude-sonnet-5-6": {"outputTokens": 4}}
+    cli, _ = adapter(ScriptedRunner(success(usage=usage, modelUsage=models)))
+    config = InferenceConfig(model=requested, prompt_version="test-v1")
+    call = complete(cli, ModelRequest(prompt="ok?", config=config))
+    assert call.model_version == expected
+
+
 def test_missing_token_counts_are_not_reported_as_zero() -> None:
     cli, _ = adapter(ScriptedRunner(success(usage={}, modelUsage={})))
     call = complete(cli)

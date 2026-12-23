@@ -399,8 +399,7 @@ class ClaudeCliAdapter:
         raw_usage, raw_models = data.get("usage"), data.get("modelUsage")
         usage: dict[str, Any] = raw_usage if isinstance(raw_usage, dict) else {}
         models: dict[str, Any] = raw_models if isinstance(raw_models, dict) else {}
-        # The model that answered; ``modelUsage`` lists it with its canonical ID.
-        model_version = next(iter(models), None) or request.config.model
+        model_version = _answering_model(models, request.config.model, usage)
         return ModelCall(
             provider=CLAUDE_PROVIDER,
             adapter_version=self._cli_version,
@@ -417,6 +416,23 @@ class ClaudeCliAdapter:
             latency_seconds=max(latency, 0.0),
             attempts=attempts,
         )
+
+
+def _answering_model(models: dict[str, Any], requested: str, usage: dict[str, Any]) -> str:
+    """Canonical ID of the model that wrote the reply.
+
+    ``modelUsage`` also lists the CLI's own side calls to a small model, often first. ``usage``
+    counts only the conversation, so its output tokens identify the answer behind an alias.
+    """
+    if not models or requested in models:
+        return requested
+    written = {
+        name: entry.get("outputTokens", 0) if isinstance(entry, dict) else 0
+        for name, entry in models.items()
+    }
+    reply = usage.get("output_tokens")
+    matching = [name for name, tokens in written.items() if tokens == reply]
+    return matching[0] if len(matching) == 1 else max(written, key=lambda name: written[name])
 
 
 def _limit(text: str) -> bool:
