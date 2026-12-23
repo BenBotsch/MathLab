@@ -60,6 +60,8 @@ export interface Palette {
   "text-muted": string;
   /** Foreground of each role: text, icon and border of status elements. */
   roles: Record<Role, string>;
+  /** Tinted background of a status badge of each role (F-15.20). */
+  tints: Record<Role, string>;
 }
 
 export const PALETTES: Record<"light" | "dark", Palette> = {
@@ -82,6 +84,15 @@ export const PALETTES: Record<"light" | "dark", Palette> = {
       discovery: "#8250df",
       neutral: "#57606a",
     },
+    tints: {
+      primary: "#dde8f4",
+      success: "#eff6f1",
+      warning: "#efe8db",
+      danger: "#fbebec",
+      "danger-strong": "#eedce0",
+      discovery: "#f6f3fd",
+      neutral: "#e7e9ea",
+    },
   },
   dark: {
     background: "#0d1117",
@@ -102,6 +113,15 @@ export const PALETTES: Record<"light" | "dark", Palette> = {
       discovery: "#bc8cff",
       neutral: "#8b949e",
     },
+    tints: {
+      primary: "#1f2e41",
+      success: "#1c3128",
+      warning: "#302d22",
+      danger: "#37282d",
+      "danger-strong": "#302329",
+      discovery: "#2d2b41",
+      neutral: "#252b32",
+    },
   },
 };
 
@@ -111,11 +131,14 @@ export const FONTS = {
   mono: 'ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace',
 } as const;
 
+/** The large steps grow with the window between a smallest and a largest size (F-15.20). */
 export const FONT_SIZES = {
+  xs: "0.75rem",
   sm: "0.8125rem",
   md: "0.9375rem",
   lg: "1.125rem",
-  xl: "1.375rem",
+  xl: "clamp(1.25rem, 1.1rem + 0.5vw, 1.375rem)",
+  "2xl": "clamp(1.5rem, 1.2rem + 1vw, 1.875rem)",
 } as const;
 
 export const SPACE = {
@@ -173,6 +196,7 @@ function paletteVars(palette: Palette): string {
     `--color-text: ${palette.text};`,
     `--color-text-muted: ${palette["text-muted"]};`,
     ...ROLES.map((role) => `--color-${role}: ${palette.roles[role]};`),
+    ...ROLES.map((role) => `--color-${role}-tint: ${palette.tints[role]};`),
   ];
   return lines.map((line) => `  ${line}`).join("\n");
 }

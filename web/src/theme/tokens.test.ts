@@ -53,6 +53,14 @@ describe.each(Object.entries(PALETTES))(
       }
     });
 
+    it.each(ROLES)("status role %s as text on its tinted area", (role) => {
+      const tint = palette.tints[role];
+      expect(contrastRatio(palette.roles[role], tint)).toBeGreaterThanOrEqual(
+        AA_TEXT,
+      );
+      expect(tint).not.toBe(palette.surface);
+    });
+
     it("borders of controls are visible graphics", () => {
       for (const bg of Object.values(backgrounds)) {
         expect(contrastRatio(palette.border, bg)).toBeGreaterThanOrEqual(
@@ -88,6 +96,7 @@ describe("tokensToCss", () => {
       "--shadow-1",
       "--shadow-2",
       ...ROLES.map((r) => `--color-${r}`),
+      ...ROLES.map((r) => `--color-${r}-tint`),
     ];
     for (const name of names) expect(css).toContain(`${name}:`);
   });
@@ -244,5 +253,28 @@ describe("controls and dividers (F-15.31)", () => {
     const label = body(/\.form-grid label$/);
     expect(label).toContain("display: grid");
     expect(label).toContain("gap: var(--space-1)");
+  });
+});
+
+describe("status areas and numbers (F-15.20)", () => {
+  const css = readStylesheet();
+
+  it.each(ROLES)("tints the badge of role %s with its own colour", (role) => {
+    expect(css).toMatch(
+      new RegExp(
+        `\\.status-badge\\[data-role="${role}"\\]\\s*\\{[^}]*` +
+          `background: var\\(--color-${role}-tint\\)`,
+      ),
+    );
+  });
+
+  it("sets digits to equal widths everywhere", () => {
+    expect(css).toMatch(/body\s*\{[^}]*font-variant-numeric: tabular-nums;/);
+  });
+
+  it("has the steps xs and 2xl and scales the large ones", () => {
+    expect(Object.keys(FONT_SIZES)).toContain("xs");
+    for (const size of [FONT_SIZES.xl, FONT_SIZES["2xl"]])
+      expect(size).toMatch(/^clamp\(/);
   });
 });

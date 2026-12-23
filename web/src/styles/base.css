@@ -16,6 +16,8 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-md);
+  /* Numbers, budgets and timestamps line up in columns (F-15.20). */
+  font-variant-numeric: tabular-nums;
 }
 
 code {

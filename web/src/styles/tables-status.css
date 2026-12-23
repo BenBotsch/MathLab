@@ -37,24 +37,31 @@ th {
 
 .status-badge[data-role="primary"] {
   color: var(--color-primary);
+  background: var(--color-primary-tint);
 }
 .status-badge[data-role="success"] {
   color: var(--color-success);
+  background: var(--color-success-tint);
 }
 .status-badge[data-role="warning"] {
   color: var(--color-warning);
+  background: var(--color-warning-tint);
 }
 .status-badge[data-role="danger"] {
   color: var(--color-danger);
+  background: var(--color-danger-tint);
 }
 .status-badge[data-role="danger-strong"] {
   color: var(--color-danger-strong);
+  background: var(--color-danger-strong-tint);
 }
 .status-badge[data-role="discovery"] {
   color: var(--color-discovery);
+  background: var(--color-discovery-tint);
 }
 .status-badge[data-role="neutral"] {
   color: var(--color-neutral);
+  background: var(--color-neutral-tint);
 }
 
 /* Little decorative motion (UI §14.1): the spinner turns slowly and stops on request. */

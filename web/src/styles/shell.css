@@ -236,6 +236,10 @@
   color: var(--color-text-muted);
 }
 
+.nav-pending {
+  font-size: var(--font-size-xs);
+}
+
 .workspace {
   overflow: auto;
   padding: var(--space-6);
