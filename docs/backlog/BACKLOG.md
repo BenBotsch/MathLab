@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-448 Features in 27 Epics. Erledigt sind 369 von 448.
+449 Features in 27 Epics. Erledigt sind 370 von 449.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 32 |
-| `ready` | 47 |
+| `todo` | 33 |
+| `ready` | 46 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 369 |
+| `done` | 370 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -32,7 +32,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 6 | `in-progress` | 25/26 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 11 | 1 | `in-progress` | 15/17 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 6 | `in-progress` | 27/32 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-10.20](epics/E10-wissensgraph.md#f-1020-fehlgeschlagene-aufnahme-wiederholen) | Fehlgeschlagene Aufnahme wiederholen | P1 | M2 |
 | [F-15.17](epics/E15-research-shell.md#f-1517-navigation-und-panels-auf-schmalen-bildschirmen) | Navigation und Panels auf schmalen Bildschirmen | P1 | M2 |
 | [F-15.20](epics/E15-research-shell.md#f-1520-getönte-statusflächen-und-typografie) | Getönte Statusflächen und Typografie | P2 | M2 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
@@ -118,7 +117,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
-| [M3](ROADMAP.md#m3) | 5 | 0 | 4 | 1 |
+| [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

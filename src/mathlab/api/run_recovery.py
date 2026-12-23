@@ -22,6 +22,9 @@ post-processed, such as a run whose server stopped right after ``run.completed``
 
 ``ingest_missed_late_proofs`` does the same for a proposal that proved the target after its run
 had ended, when the server stopped before it was ingested (F-10.29).
+
+``retry_failed_ingestions`` repeats the knowledge ingestion of runs whose post-processing
+recorded it as failed, once per start (F-10.20).
 """
 
 import logging
@@ -42,7 +45,7 @@ from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
 from mathlab.core.tracing import bound_trace
 from mathlab.orchestrator import EventSink
-from mathlab.post_run import POSTPROCESSED
+from mathlab.post_run import POSTPROCESSED, failed_ingestion
 from mathlab.storage.events import EventDraft
 from mathlab.storage.knowledge import ObjectClass
 
@@ -135,6 +138,25 @@ def postprocess_missed_runs(read: ReadBackend, hook: Callable[[UUID], None]) -> 
     if missed:
         log.info("post-processed %d run(s) the last shutdown interrupted", len(missed))
     return missed
+
+
+def retry_failed_ingestions(read: ReadBackend, hook: Callable[[UUID], None]) -> list[UUID]:
+    """Repeat every knowledge ingestion that failed and has not succeeded since (F-10.20).
+
+    Call it before ``postprocess_missed_runs``, so an ingestion that fails at this start is not
+    tried a second time at the same start. ``hook`` is ``retry_ingestion_on_start``.
+
+    Returns:
+        The ids of the runs the hook was called for, in the order of ``read.events.run_ids()``.
+    """
+    failed: list[UUID] = []
+    for summary in list_runs(read).runs:
+        if failed_ingestion(read.events.read(summary.run_id)) is not None:
+            failed.append(summary.run_id)
+            hook(summary.run_id)
+    if failed:
+        log.info("retried the knowledge ingestion of %d run(s)", len(failed))
+    return failed
 
 
 def ingest_missed_late_proofs(read: ReadBackend, hook: Callable[[UUID], None]) -> list[UUID]:

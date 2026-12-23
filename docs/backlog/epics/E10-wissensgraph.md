@@ -39,7 +39,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `done` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `done` | P1 | M3 |
-| F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `ready` | P1 | M2 |
+| F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `done` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
@@ -52,6 +52,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.30 | Gleiche Aussagen nur einmal als Prämisse anbieten | `done` | P2 | M3 |
 | F-10.31 | Gleichnamige Lemmata beim Einbauen nicht verdecken | `done` | P2 | M3 |
 | F-10.32 | Zu tief verschachtelte Aussagen als unlesbar behandeln | `done` | P2 | M3 |
+| F-10.33 | Nachgeholte Aufnahme mit den Versionen des Runs vermerken | `todo` | P2 | M3 |
 
 ## Features
 
@@ -290,10 +291,10 @@ Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, 
 
 ### F-10.20 Fehlgeschlagene Aufnahme wiederholen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.14
 - Quelle: ARCH §7.4. Angelegt am 2026-12-11 bei F-10.14.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(knowledge): retry a failed knowledge ingestion at the next start (F-10.20)` auf `develop`. `retry_ingestion` in `post_run.py` wiederholt nur `ingest_run` und schreibt bei Erfolg `run.knowledge.ingested` (Version 1). `retry_failed_ingestions` in `api/run_recovery.py` läuft beim Serverstart vor `postprocess_missed_runs`, damit es je Start bei einem Versuch bleibt. Tests in `tests/test_run_recovery.py`, je Kriterium einer. Am 2026-12-23 gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (14 eingehalten), `openapi --check`, `schema_compat` (0 inkompatibel) ohne Befund; `pytest` 3147 bestanden, 215 übersprungen (kein PostgreSQL, keine Container-Images). Nach der letzten Änderung am neuen Test liefen `ruff`, `mypy` und `tests/test_run_recovery.py` erneut. Grenze: Die Verdrahtung in `build_app` ist nur durch Import und Typprüfung abgedeckt, nicht durch einen Serverstart. Der Randfall nach einem Versionswechsel ist F-10.33.
 
 `post_process` schreibt `run.postprocessed` auch dann, wenn die Aufnahme in den Wissensgraphen fehlschlägt, und vermerkt dort `knowledge_failed`. Die Ereignis-ID ist vom Run abgeleitet, deshalb gilt der Run danach als nachbearbeitet, und F-10.14 versucht ihn beim Neustart nicht erneut. Ein Run mit fehlgeschlagener Aufnahme soll beim nächsten Start nur die Aufnahme wiederholen, ohne die übrigen Schritte doppelt auszuführen. Das Ergebnis der Wiederholung ist ein neues Ereignis, denn `run.postprocessed` bleibt unverändert (append-only). Festgelegt am 2026-12-23 mit dem Benutzer:
 
@@ -302,11 +303,11 @@ Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, 
 - Ein Fehlschlag schreibt nur einen Logeintrag, kein Ereignis.
 - Die Zahl der Versuche ist nicht begrenzt, je Serverstart gibt es einen. So verliert ein länger nicht erreichbarer Wissensspeicher keine Lemmata.
 
-- [ ] Ein Run mit `knowledge_failed` steht nach einem Neustart bei erreichbarem Wissensspeicher im Wissensgraphen (Test).
-- [ ] Die Wiederholung schreibt ein neues Ereignis und ändert `run.postprocessed` nicht (Test).
-- [ ] Ein Run, dessen Aufnahme gelang, erzeugt beim Neustart keine Ereignisse (Test).
-- [ ] Ein erneuter Fehlschlag schreibt kein Ereignis, und der nächste Start versucht es wieder (Test).
-- [ ] Bricht die Aufnahme nach einem Teil der Einträge ab, erzeugt die Wiederholung keine doppelten Einträge oder Kanten (Test).
+- [x] Ein Run mit `knowledge_failed` steht nach einem Neustart bei erreichbarem Wissensspeicher im Wissensgraphen (Test).
+- [x] Die Wiederholung schreibt ein neues Ereignis und ändert `run.postprocessed` nicht (Test).
+- [x] Ein Run, dessen Aufnahme gelang, erzeugt beim Neustart keine Ereignisse (Test).
+- [x] Ein erneuter Fehlschlag schreibt kein Ereignis, und der nächste Start versucht es wieder (Test).
+- [x] Bricht die Aufnahme nach einem Teil der Einträge ab, erzeugt die Wiederholung keine doppelten Einträge oder Kanten (Test).
 
 ### F-10.21 Verifizierte Lemmata im Tactic Generator anbieten und zitieren
 
@@ -454,3 +455,15 @@ Jeder Lauf speichert seine bewiesenen Aussagen unter eigenen IDs. Das Retrieval 
 
 - [x] Eine zu tief verschachtelte Aussage führt bei der Indexierung zu `ValueError` (Test).
 - [x] Abruf und Aufnahme brechen an einer solchen Aussage nicht ab (Test).
+
+### F-10.33 Nachgeholte Aufnahme mit den Versionen des Runs vermerken
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-10.20
+- Quelle: ARCH §11.3. Befund aus dem Review von F-10.20 am 2026-12-23.
+- Bearbeiter: offen · Nachweise: offen
+
+`ingest_run` vermerkt an jeder Kante die Lean- und Mathlib-Version, die ihm übergeben wird. Alle nachholenden Pfade beim Serverstart übergeben die Versionen des laufenden Servers. Nach einem Versionswechsel kann eine Wiederholung deshalb an einer schon gespeicherten Kante mit `KnowledgeEdgeConflictError` dauerhaft scheitern, oder sie vermerkt Versionen, mit denen nicht geprüft wurde. Offen ist, woher die Versionen eines Runs kommen: Das Archiv-Manifest hält die Toolchain fest, die Mathlib-Revision nicht.
+
+- [ ] Eine nach einem Versionswechsel nachgeholte Aufnahme vermerkt die Versionen, mit denen der Run geprüft wurde (Test).
+- [ ] Eine teilweise aufgenommene Kante führt nach einem Versionswechsel nicht zum Abbruch (Test).

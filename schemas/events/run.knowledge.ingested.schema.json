@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "description": "A later start repeated the knowledge ingestion of a run successfully (F-10.20).\n\nFollows a ``run.postprocessed`` with ``knowledge_failed``, which stays as it is.",
+  "properties": {
+    "knowledge_entry_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Knowledge Entry Ids",
+      "type": "array"
+    },
+    "knowledge_skipped": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Knowledge Skipped",
+      "type": "array"
+    }
+  },
+  "required": [
+    "knowledge_entry_ids",
+    "knowledge_skipped"
+  ],
+  "title": "RunKnowledgeIngested",
+  "type": "object",
+  "x-schema-version": 1
+}

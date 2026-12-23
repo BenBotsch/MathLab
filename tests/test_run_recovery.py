@@ -11,6 +11,7 @@ from mathlab.api.run_recovery import (
     close_orphaned_runs,
     ingest_missed_late_proofs,
     postprocess_missed_runs,
+    retry_failed_ingestions,
 )
 from mathlab.api.runs import ProposalRequest, StartRunRequest
 from mathlab.core.event_types import AgentStatusChanged, RunCompleted, validate_payload
@@ -18,10 +19,10 @@ from mathlab.core.run import RunStatus, StopReason
 from mathlab.core.status import AgentStatus
 from mathlab.knowledge.knowledge_ingest import ingest_on_end
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.post_run import post_process_on_end
+from mathlab.post_run import post_process_on_end, retry_ingestion_on_start
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
-from mathlab.storage.knowledge import ObjectClass
+from mathlab.storage.knowledge import KnowledgeEdge, ObjectClass
 from mathlab.storage.snapshots import InMemorySnapshotStore
 from test_api_runs import (
     ODD_SUM,
@@ -287,3 +288,110 @@ def test_a_proof_before_the_end_is_left_to_post_processing(tmp_path: Path) -> No
     called: list[UUID] = []
     assert ingest_missed_late_proofs(backend(store, tmp_path), called.append) == []
     assert called == []
+
+
+def run_with_failed_ingestion(store: StoreWithRunIds, tmp_path: Path) -> tuple[UUID, UUID]:
+    run_id, lemma_id = ended_run_with_lemma(store)
+    hook = post_process_on_end(store, MemoryKnowledge(fail=True), VERSIONS)
+    postprocess_missed_runs(backend(store, tmp_path), hook)
+    return run_id, lemma_id
+
+
+def retry(store: StoreWithRunIds, knowledge: MemoryKnowledge, tmp_path: Path) -> list[UUID]:
+    hook = retry_ingestion_on_start(store, knowledge, VERSIONS)
+    return retry_failed_ingestions(backend(store, tmp_path), hook)
+
+
+def test_a_failed_ingestion_is_repeated_at_the_next_start(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    run_id, lemma_id = run_with_failed_ingestion(store, tmp_path)
+    before = store.read(run_id)
+
+    assert retry(store, knowledge, tmp_path) == [run_id]
+
+    assert [o.object_id for o in knowledge.objects()] == [lemma_id]
+    events = store.read(run_id)
+    assert events[: len(before)] == before  # run.postprocessed stays as it is
+    assert [e.type for e in events[len(before) :]] == [
+        "knowledge.updated",
+        "run.knowledge.ingested",
+    ]
+    assert events[-1].payload == {
+        "knowledge_entry_ids": [str(lemma_id)],
+        "knowledge_skipped": [],
+    }
+    assert events[-1].parent_event_id == before[-1].event_id
+    assert retry(store, knowledge, tmp_path) == []
+    assert store.read(run_id) == events
+
+
+def test_a_successful_ingestion_is_not_repeated(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), MemoryKnowledge()
+    run_id, _ = ended_run_with_lemma(store)
+    postprocess_missed_runs(
+        backend(store, tmp_path), post_process_on_end(store, knowledge, VERSIONS)
+    )
+    before = store.read(run_id)
+
+    assert retry(store, knowledge, tmp_path) == []
+    assert store.read(run_id) == before
+
+
+def test_a_repeated_failure_writes_no_event_and_is_tried_again(tmp_path: Path) -> None:
+    store = StoreWithRunIds()
+    run_id, lemma_id = run_with_failed_ingestion(store, tmp_path)
+    before = store.read(run_id)
+
+    assert retry(store, MemoryKnowledge(fail=True), tmp_path) == [run_id]
+    assert store.read(run_id) == before
+
+    knowledge = MemoryKnowledge()
+    assert retry(store, knowledge, tmp_path) == [run_id]
+    assert [o.object_id for o in knowledge.objects()] == [lemma_id]
+
+
+class FailingEdges(MemoryKnowledge):
+    """Stores objects, but fails at the first edge until ``down`` is cleared."""
+
+    down = True
+
+    def add_edge(self, edge: KnowledgeEdge) -> KnowledgeEdge:
+        if self.down:
+            raise RuntimeError("knowledge store down")
+        return super().add_edge(edge)
+
+
+def test_a_repeat_after_a_partial_ingestion_duplicates_nothing(tmp_path: Path) -> None:
+    store, knowledge = StoreWithRunIds(), FailingEdges()
+    run_id, first = ended_run_with_lemma(store)
+    second = uuid4()
+    write(
+        store,
+        run_id,
+        "lemma.verified",
+        {
+            "lemma_id": str(second),
+            "verification_result_id": str(uuid4()),
+            "artifact": "sha256:" + "b" * 64,
+        },
+    )
+    write(
+        store,
+        run_id,
+        "proof.relation.added",
+        {"source_id": str(first), "target_node_id": str(second), "relation": "DEPENDS_ON"},
+    )
+    postprocess_missed_runs(
+        backend(store, tmp_path), post_process_on_end(store, knowledge, VERSIONS)
+    )
+    assert len(knowledge.objects()) == 2 and not knowledge.edges()  # aborted half way
+
+    knowledge.down = False
+    assert retry(store, knowledge, tmp_path) == [run_id]
+
+    assert sorted(o.object_id for o in knowledge.objects()) == sorted([first, second])
+    [edge] = knowledge.edges()
+    announced = [
+        str(e.payload["entity_id"]) for e in store.read(run_id) if e.type == "knowledge.updated"
+    ]
+    assert sorted(announced) == sorted(map(str, [first, second, edge.edge_id]))

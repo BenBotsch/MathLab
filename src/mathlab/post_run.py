@@ -16,11 +16,13 @@ Steps 3 and 5 append their own events (``knowledge.updated``, ``replay.data.mark
 event ID is derived from the run ID: a second call for the same run does nothing.
 
 A failing knowledge ingestion is logged and recorded as ``knowledge_failed``; the other steps
-still run, and the final status of the run stays as it is.
+still run, and the final status of the run stays as it is. ``retry_ingestion`` repeats only that
+step later and records a success as ``run.knowledge.ingested`` (F-10.20).
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from uuid import UUID, uuid5
 
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
@@ -29,6 +31,7 @@ from mathlab.core.event_types import (
     AttemptAlternative,
     Payload,
     RunCompleted,
+    RunKnowledgeIngested,
     RunPostprocessed,
     validate_payload,
 )
@@ -50,6 +53,7 @@ from mathlab.storage.events import EventDraft
 log = logging.getLogger(__name__)
 
 POSTPROCESSED = "run.postprocessed"
+KNOWLEDGE_INGESTED = "run.knowledge.ingested"
 _NAMESPACE = UUID("0b5d8f3e-2c47-4a8e-9f61-7d2e4c9a1b30")
 """Namespace for the deterministic IDs of the events of Workflow D."""
 
@@ -107,14 +111,7 @@ def post_process(
     report = IngestReport()
     knowledge_failed = False
     try:
-        report = ingest_run(
-            events, knowledge, run_id, version_context, artifacts=artifacts, statements=statements
-        )
-        if report.unindexed:
-            log.warning(
-                "statements not indexed",
-                extra={"run_id": str(run_id), "unindexed": len(report.unindexed)},
-            )
+        report = _ingest(events, knowledge, run_id, version_context, artifacts, statements)
     except Exception:
         log.exception("knowledge ingestion failed", extra={"run_id": str(run_id)})
         knowledge_failed = True
@@ -129,11 +126,7 @@ def post_process(
         final_status=final_status,
         metrics=metrics.model_dump(mode="json"),
         alternatives=alternatives,
-        knowledge_entry_ids=[
-            *report.lemma_ids,
-            *([report.theorem_id] if report.theorem_id else []),
-            *report.edge_ids,
-        ],
+        knowledge_entry_ids=_entry_ids(report),
         knowledge_skipped=list(report.skipped),
         knowledge_failed=knowledge_failed,
         negative_evidence=[e.attempt_id for e in evidence],
@@ -141,6 +134,84 @@ def post_process(
     )
     _append(events, last, POSTPROCESSED, f"{POSTPROCESSED}:{run_id}", result)
     return result
+
+
+def failed_ingestion(history: Sequence[EventEnvelope]) -> EventEnvelope | None:
+    """The ``run.postprocessed`` whose ingestion failed and has not succeeded since, else None."""
+    if any(e.type == KNOWLEDGE_INGESTED for e in history):
+        return None
+    for event in history:
+        if event.type == POSTPROCESSED:
+            payload = validate_payload(event)
+            failed = isinstance(payload, RunPostprocessed) and payload.knowledge_failed
+            return event if failed else None
+    return None
+
+
+def retry_ingestion(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    run_id: UUID,
+    version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> RunKnowledgeIngested | None:
+    """Repeat a failed knowledge ingestion of ``run_id`` (F-10.20); None if none is open.
+
+    Only ``ingest_run`` runs again. It is idempotent, so entries written before the failure stay
+    as they are. A success is recorded as ``run.knowledge.ingested``.
+
+    Raises:
+        Exception: Whatever ``ingest_run`` raises; no ``run.knowledge.ingested`` is written then.
+    """
+    cause = failed_ingestion(events.read(run_id))
+    if cause is None:
+        return None
+    report = _ingest(events, knowledge, run_id, version_context, artifacts, statements)
+    result = RunKnowledgeIngested(
+        knowledge_entry_ids=_entry_ids(report), knowledge_skipped=list(report.skipped)
+    )
+    key = f"{KNOWLEDGE_INGESTED}:{run_id}"
+    _append(events, cause, KNOWLEDGE_INGESTED, key, result, timestamp=clock())
+    return result
+
+
+def retry_ingestion_on_start(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
+) -> Callable[[UUID], None]:
+    """``retry_ingestion`` as hook for the server start that logs instead of raising."""
+
+    def hook(run_id: UUID) -> None:
+        try:
+            result = retry_ingestion(
+                events,
+                knowledge,
+                run_id,
+                version_context,
+                artifacts=artifacts,
+                statements=statements,
+            )
+        except Exception:
+            log.exception("knowledge ingestion failed again", extra={"run_id": str(run_id)})
+            return
+        if result is not None:
+            log.info(
+                "knowledge ingestion repeated",
+                extra={
+                    "run_id": str(run_id),
+                    "knowledge_entries": len(result.knowledge_entry_ids),
+                    "skipped": len(result.knowledge_skipped),
+                },
+            )
+
+    return hook
 
 
 def post_process_on_end(
@@ -181,17 +252,43 @@ def post_process_on_end(
     return hook
 
 
+def _ingest(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    run_id: UUID,
+    version_context: VersionContext,
+    artifacts: ArtifactStore | None,
+    statements: StatementSink | None,
+) -> IngestReport:
+    report = ingest_run(
+        events, knowledge, run_id, version_context, artifacts=artifacts, statements=statements
+    )
+    if report.unindexed:
+        log.warning(
+            "statements not indexed",
+            extra={"run_id": str(run_id), "unindexed": len(report.unindexed)},
+        )
+    return report
+
+
+def _entry_ids(report: IngestReport) -> list[UUID]:
+    theorem = [report.theorem_id] if report.theorem_id else []
+    return [*report.lemma_ids, *theorem, *report.edge_ids]
+
+
 def _append(
     events: RunEvents,
     cause: EventEnvelope,
     event_type: str,
     key: str,
     payload: Payload,
+    *,
+    timestamp: datetime | None = None,
 ) -> None:
     events.append(
         EventDraft(
             event_id=uuid5(_NAMESPACE, key),
-            timestamp=cause.timestamp,
+            timestamp=timestamp or cause.timestamp,
             type=event_type,
             schema_version=current_version(event_type),
             run_id=cause.run_id,
@@ -203,4 +300,13 @@ def _append(
     )
 
 
-__all__ = ["POSTPROCESSED", "alternative", "post_process", "post_process_on_end"]
+__all__ = [
+    "KNOWLEDGE_INGESTED",
+    "POSTPROCESSED",
+    "alternative",
+    "failed_ingestion",
+    "post_process",
+    "post_process_on_end",
+    "retry_ingestion",
+    "retry_ingestion_on_start",
+]

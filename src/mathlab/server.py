@@ -71,6 +71,7 @@ from mathlab.api.run_recovery import (
     close_orphaned_runs,
     ingest_missed_late_proofs,
     postprocess_missed_runs,
+    retry_failed_ingestions,
 )
 from mathlab.api.runs import RunLauncher
 from mathlab.api.ui import mount_ui
@@ -118,7 +119,7 @@ from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient
 from mathlab.ops.span_archive import SpanArchive
 from mathlab.ops.user_quota import UserQuota
-from mathlab.post_run import post_process_on_end
+from mathlab.post_run import post_process_on_end, retry_ingestion_on_start
 from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
@@ -264,6 +265,14 @@ def build_app(
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge, premises, semantic)
     close_orphaned_runs(read, bus)  # no run executes yet, so every active run is orphaned
+    retry_ingestion = retry_ingestion_on_start(
+        run_events,
+        knowledge,
+        checker_versions(),
+        artifacts=artifacts,
+        statements=knowledge,
+    )
+    retry_failed_ingestions(read, retry_ingestion)  # first: one attempt per start (F-10.20)
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
     ingest_missed_late_proofs(read, ingest_proof)  # proofs accepted after post-processing
     if semantic is not None:

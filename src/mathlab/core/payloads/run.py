@@ -184,6 +184,16 @@ class RunPostprocessed(Payload):
     """The proof report (F-13.04) is requested; it is produced outside this workflow."""
 
 
+class RunKnowledgeIngested(Payload):
+    """A later start repeated the knowledge ingestion of a run successfully (F-10.20).
+
+    Follows a ``run.postprocessed`` with ``knowledge_failed``, which stays as it is.
+    """
+
+    knowledge_entry_ids: list[UUID]
+    knowledge_skipped: list[UUID]
+
+
 class ReportCreated(Payload):
     """A new version of the proof report was stored (UI §13.4; F-13.04).
 
