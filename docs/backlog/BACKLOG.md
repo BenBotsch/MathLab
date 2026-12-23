@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-454 Features in 27 Epics. Erledigt sind 378 von 454.
+454 Features in 27 Epics. Erledigt sind 379 von 454.
 
 | Status | Anzahl |
 | --- | --- |
@@ -34,7 +34,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
-| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
+| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 6/15 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 7/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 14 | `in-progress` | 34/36 |
@@ -72,7 +72,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.03](epics/E12-metriken-lernen.md#f-1203-value-model-vsb) | Value Model V(s,b) | P1 | M4 |
 | [F-12.06](epics/E12-metriken-lernen.md#f-1206-taktikbasierte-lernsignale) | Taktikbasierte Lernsignale | P1 | M4 |
 | [F-12.09](epics/E12-metriken-lernen.md#f-1209-lernstufen-sft-preference-learning-und-rl) | Lernstufen SFT, Preference Learning und RL | P1 | M4 |
-| [F-12.04](epics/E12-metriken-lernen.md#f-1204-reward-funktion-und-potential-based-shaping) | Reward-Funktion und Potential-Based Shaping | P1 | M4 |
+| [F-12.05](epics/E12-metriken-lernen.md#f-1205-reward-ablationen) | Reward-Ablationen | P1 | M4 |
 | [F-12.15](epics/E12-metriken-lernen.md#f-1215-übernahmegate-mit-seeds-und-konfidenzintervall) | Übernahmegate mit Seeds und Konfidenzintervall | P1 | M4 |
 | [F-21.06](epics/E21-labs-ui.md#f-2106-model-and-benchmark-laboratory) | Model and Benchmark Laboratory | P1 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
@@ -117,6 +117,6 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
-| [M4](ROADMAP.md#m4) | 7 | 0 | 5 | 2 |
+| [M4](ROADMAP.md#m4) | 6 | 0 | 4 | 2 |
 | [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |
