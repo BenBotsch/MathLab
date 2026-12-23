@@ -1,0 +1,26 @@
+{
+  "task_id": "g03",
+  "statement_hash": "sha256:e76074f4785225ad98a1a02ed2ebaa820fc18d5194fb67633deacfa85c0f8ddc",
+  "verification_result_id": "4ac08229-dc43-4964-9c5a-45f8af3aa405",
+  "created_at": "2026-12-23T15:25:26.806307Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "3d9cb901-d646-5f9c-9742-6427b415be80",
+      "artifact": "sha256:ff49e043e8daaca7bc9d9cc7365c0c18afc2e54ab3b29b87d04887ec878fd76e",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Warum gilt $2ab \\le a^2 + b^2$?\n\n**Was wird behauptet?** $a$ und $b$ sind **reelle Zahlen**, also beliebige Zahlen auf der Zahlengeraden, zum Beispiel $3$, $-1{,}5$ oder $\\sqrt{2}$. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“. $a^2$ (das **Quadrat** von $a$) steht für $a \\cdot a$. Die Behauptung ist eine **Ungleichung**, die für jede Wahl von $a$ und $b$ gelten soll. Einzelne Beispiele auszuprobieren reicht deshalb nicht.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt. Er bekommt einen Hinweis als Starthilfe und leitet daraus die Behauptung ab.\n\n### Der Hinweis: Ein Quadrat ist nie negativ\n\nFür jede reelle Zahl $x$ gilt $x^2 \\ge 0$:\n\n- Ist $x$ positiv, so ist $x \\cdot x$ positiv.\n- Ist $x$ negativ, so ist $x \\cdot x$ auch positiv („minus mal minus ergibt plus“).\n- Ist $x = 0$, so ist $x \\cdot x = 0$.\n\nWir wenden das auf die Zahl $x = a - b$ an:\n\n$$0 \\le (a-b)^2$$\n\n**Warum gerade $a - b$?** Beim Ausmultiplizieren dieses Quadrats entstehen genau die Ausdrücke $a^2$, $b^2$ und $2ab$, die in der Behauptung vorkommen.\n\n### Die Folgerung\n\n**Ausmultiplizieren** heißt, die Klammern aufzulösen, indem man jeden Teil der einen Klammer mit jedem Teil der anderen malnimmt:\n\n$$(a-b)^2 = (a-b)\\cdot(a-b) = a^2 - 2ab + b^2$$\n\nDamit wissen wir:\n\n$$0 \\le a^2 - 2ab + b^2$$\n\nNun addieren wir auf beiden Seiten $2ab$. Eine Ungleichung bleibt gültig, wenn man auf beiden Seiten dasselbe addiert. So erhalten wir\n\n$$2ab \\le a^2 + b^2$$\n\nund genau das war zu zeigen. $\\blacksquare$\n\n## Was hat der Computer dabei getan?\n\nDer Beweis wurde mit **Lean** geprüft, einem Programm, das mathematische Beweise kontrolliert. Der eine Schritt ruft ein automatisches Verfahren auf, das Ungleichungen durch geschicktes Kombinieren bekannter Tatsachen beweist. Als Tatsache wurde ihm mitgegeben, dass $(a-b)^2$ nicht negativ ist. Die Rechnung oben zeigt von Hand, warum diese Tatsache ausreicht.\n\n**Die Grundidee zum Merken:** Will man eine Ungleichung mit Quadraten zeigen, lohnt es sich oft, nach einem passenden Quadrat zu suchen, denn von ihm weiß man sofort, dass es mindestens $0$ ist."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "66b5f075-6a80-59c9-957f-2e7476ab1d75",
+      "artifact": "sha256:d920eee41f42a6ecf5588a8b3365f61cc58978f1e57e092936f138a35c25435f",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "Die Behauptung folgt in einem Schritt mit der Taktik `nlinarith`, der als einziger Hinweis das Lemma `sq_nonneg` für $a-b$ übergeben wird, also\n\n$$0 \\le (a-b)^2 .$$\n\nAusmultipliziert lautet dies $0 \\le a^2 - 2ab + b^2$. Daraus ergibt sich durch lineare Arithmetik unmittelbar\n\n$$2ab \\le a^2 + b^2 .$$"
+    }
+  ]
+}

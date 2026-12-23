@@ -235,6 +235,15 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "verification_result_ids": [U + "17"],
         "complete": True,
     },
+    "explanation.created": {
+        "explanation_id": U + "19",
+        "verification_result_id": U + "17",
+        "depth": "BEGINNER",
+        "version": 1,
+        "artifact": "sha256:" + "a" * 64,
+        "model_version": "m1",
+        "prompt_version": "explanation-v1",
+    },
     "replay.data.marked": {
         "attempt_id": U + "03",
         "marker": "replay-marker/1",
@@ -515,6 +524,7 @@ EXTENSIONS = [
     "run.postprocessed",  # F-09.06, Workflow D after every run
     "run.knowledge.ingested",  # F-10.20, repeated knowledge ingestion
     "report.created",  # F-13.04, versions of the proof report
+    "explanation.created",  # F-13.02, versions of the explanation of a proof
     "replay.data.marked",  # F-12.08, replay marker per attempt
     "proof.attempt.finished",  # F-09.01, rebuilds an ARCH §9.1 attempt
     "agent.result.reported",  # F-07.02, logs an ARCH §6.3 agent message

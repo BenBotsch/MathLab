@@ -1,0 +1,26 @@
+{
+  "task_id": "g12",
+  "statement_hash": "sha256:0e006eee9ad9ee1b8d3b9a2be6fd0ff3ce415bd229dd0e01605ce72a8a2f0aa6",
+  "verification_result_id": "a0a981b0-2ade-49e3-8bb1-7405f05d3c83",
+  "created_at": "2026-12-23T15:34:07.112890Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "0558b6bb-4cdc-5d90-800d-fbe774433549",
+      "artifact": "sha256:ac4ee0e1d538b6dc3de7f9aab7637c2b984cc9fb2c453f276ed4a6c1685eb198",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Erklärung des Beweises\n\n## Was wird behauptet?\n\nFür jede natürliche Zahl $n$ gilt\n\n$$\\sum_{k=0}^{n-1} 2^k = 2^n - 1.$$\n\n- **Natürliche Zahlen** sind die Zahlen $0, 1, 2, 3, \\dots$\n- **$2^k$** (eine Potenz) bedeutet, dass man $k$ Faktoren $2$ miteinander multipliziert. Dabei ist $2^0 = 1$.\n- Das **Summenzeichen** $\\sum_{k=0}^{n-1} 2^k$ steht für $2^0 + 2^1 + \\dots + 2^{n-1}$. Es werden also die $n$ Zahlen $k$ durchlaufen, die kleiner als $n$ sind.\n\nFür $n = 3$ ergibt sich zum Beispiel $1 + 2 + 4 = 7 = 2^3 - 1$. Ein Beispiel zeigt aber nur *einen* Fall. Wir wollen die Aussage für *alle* $n$ beweisen.\n\n## Schritt 1: Vollständige Induktion\n\nDie **vollständige Induktion** ist eine Beweismethode für Aussagen über alle natürlichen Zahlen. Sie besteht aus zwei Teilen:\n\n1. Der **Induktionsanfang** zeigt, dass die Aussage für $n = 0$ gilt.\n2. Der **Induktionsschritt** zeigt: *Wenn* die Aussage für ein $n$ gilt, dann gilt sie auch für $n+1$.\n\nDamit gilt sie für $0$, deshalb auch für $1$, deshalb auch für $2$ und so weiter. Wir wählen diese Methode, weil die Summe bis $n+1$ aus der Summe bis $n$ entsteht, indem man nur einen Summanden hinzufügt.\n\n## Schritt 2: Induktionsanfang ($n = 0$)\n\nZu zeigen ist\n\n$$\\sum_{k=0}^{-1} 2^k = 2^0 - 1.$$\n\nLinks steht eine **leere Summe**: Es gibt keine natürliche Zahl, die kleiner als $0$ ist. Eine leere Summe hat den Wert $0$. Rechts steht $2^0 - 1 = 1 - 1 = 0$. Beide Seiten stimmen also überein. Lean erledigt das durch automatisches Vereinfachen.\n\n## Schritt 3: Induktionsschritt, Umformen\n\nWir nehmen an, dass die Aussage für ein bestimmtes $n$ gilt. Diese Annahme heißt **Induktionsvoraussetzung**:\n\n$$\\sum_{k=0}^{n-1} 2^k = 2^n - 1.$$\n\nZu zeigen ist die Aussage für $n+1$:\n\n$$\\sum_{k=0}^{n} 2^k = 2^{n+1} - 1.$$\n\nDafür formen wir dreimal um:\n\n- **Letzten Summanden abspalten:** $\\sum_{k=0}^{n} 2^k = \\sum_{k=0}^{n-1} 2^k + 2^n$. So taucht die Summe auf, über die wir schon etwas wissen.\n- **Induktionsvoraussetzung einsetzen:** Die linke Seite wird zu $(2^n - 1) + 2^n$.\n- **Potenz zerlegen:** Rechts gilt $2^{n+1} = 2^n \\cdot 2$. So kommt auf beiden Seiten derselbe Ausdruck $2^n$ vor.\n\nNun bleibt zu zeigen:\n\n$$2^n - 1 + 2^n = 2^n \\cdot 2 - 1.$$\n\n## Schritt 4: Eine Hilfsaussage\n\nWir halten fest, dass\n\n$$1 \\le 2^n$$\n\ngilt. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“. Dafür gibt es in Leans Bibliothek bereits einen bewiesenen Satz.\n\nWozu braucht man das? In den natürlichen Zahlen gibt es keine negativen Zahlen. Deshalb ist die Subtraktion in Lean dort „abgeschnitten“: Würde das Ergebnis unter $0$ fallen, ist es einfach $0$. Zum Beispiel ist $0 - 1 = 0$. Die gewohnten Rechenregeln für Minus gelten daher nur, wenn man nicht unter $0$ gerät. Wegen $1 \\le 2^n$ ist $2^n - 1$ eine gewöhnliche Subtraktion.\n\n## Schritt 5: Abschluss durch Rechnen\n\nLean schließt den Beweis mit einem automatischen Verfahren für einfache Rechnungen mit natürlichen Zahlen (Gleichungen und Ungleichungen mit Plus, Minus und Vielfachen).\n\nVon Hand kann man es so nachvollziehen: Wir kürzen $2^n$ mit $a$ ab, wobei $a \\ge 1$ ist. Dann steht links\n\n$$(a - 1) + a = 2a - 1,$$\n\nund rechts\n\n$$a \\cdot 2 - 1 = 2a - 1.$$\n\nBeide Seiten sind gleich. Damit ist der Induktionsschritt gezeigt.\n\n## Fazit\n\nDie Aussage gilt für $n = 0$, und aus ihrer Gültigkeit für $n$ folgt die für $n+1$. Also gilt für **jede** natürliche Zahl $n$:\n\n$$\\sum_{k=0}^{n-1} 2^k = 2^n - 1. \\qquad \\blacksquare$$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "a12c242c-9805-5216-ae0b-15afa8832cfa",
+      "artifact": "sha256:f1900126c10b9742f9c12ef265b583e390581c5469eddf47b435b7803ba98644",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Beweis durch Induktion über $n$.**\n\n**Induktionsanfang ($n=0$):** $\\sum_{k=0}^{-1} 2^k = 2^0-1$ wird mit `simp` erledigt.\n\n**Induktionsschritt:** Die Induktionsvoraussetzung sei $\\sum_{k<n} 2^k = 2^n-1$.\n\n1. `Finset.sum_range_succ` spaltet den letzten Summanden $2^n$ ab. Danach werden die Induktionsvoraussetzung und `pow_succ` angewendet. Zu zeigen bleibt\n$$2^n - 1 + 2^n = 2^n\\cdot 2 - 1.$$\n2. `Nat.one_le_two_pow` liefert $1 \\le 2^n$. Das ist relevant, weil die Subtraktion in $\\mathbb{N}$ bei $0$ abgeschnitten wird.\n3. Mit dieser Schranke schließt `omega` das Ziel. $\\qquad\\blacksquare$"
+    }
+  ]
+}

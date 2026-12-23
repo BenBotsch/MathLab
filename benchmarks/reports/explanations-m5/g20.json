@@ -1,0 +1,26 @@
+{
+  "task_id": "g20",
+  "statement_hash": "sha256:3e113d574154bb6fb45815e41bac22aa85348cd724c97175ac913149f458e5c7",
+  "verification_result_id": "b14e21e3-8fdb-4d4b-8de0-1943cd94fb9f",
+  "created_at": "2026-12-23T15:40:52.252400Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "fe5ab80f-4acb-5142-9514-f4e98f88354c",
+      "artifact": "sha256:4b8182c756093e3465be047d99a7aeaf323f414f8bb6358e5d986ef7b6b357c7",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Was ist zu zeigen?**\n\nDie Behauptung lautet:\n\n$$\\forall n \\in \\mathbb{N}\\ \\ \\exists p:\\quad n \\le p \\ \\text{ und } \\ p \\text{ ist eine Primzahl.}$$\n\nDie Begriffe darin:\n\n- Die **natürlichen Zahlen** $\\mathbb{N}$ sind die Zahlen $0, 1, 2, 3, \\dots$\n- Eine **Primzahl** ist eine natürliche Zahl, die mindestens $2$ ist und nur durch $1$ und sich selbst teilbar ist. Beispiele sind $2, 3, 5, 7, 11$.\n- $\\forall n$ bedeutet „für jedes $n$“.\n- $\\exists p$ bedeutet „es gibt (mindestens) ein $p$“.\n- $n \\le p$ bedeutet „$n$ ist kleiner oder gleich $p$“, also dasselbe wie $p \\ge n$.\n- Das „und“ verlangt, dass **beide** Eigenschaften für dasselbe $p$ gelten.\n\nDie Aussage beschreibt, was mit „unendlich viele Primzahlen“ gemeint ist: Egal wie groß man $n$ wählt, man findet immer noch eine Primzahl, die mindestens so groß ist.\n\n**Schritt 1: Ein beliebiges $n$ wählen**\n\nWir nehmen uns eine natürliche Zahl $n$, über die wir nichts weiter voraussetzen.\n\n*Warum?* Um eine Aussage „für jedes $n$“ zu beweisen, genügt es, sie für ein beliebiges, nicht näher bestimmtes $n$ zu zeigen. Was für dieses $n$ gilt, gilt dann für alle.\n\nDanach bleibt zu zeigen:\n\n$$\\exists p:\\quad n \\le p \\ \\text{ und } \\ p \\text{ ist eine Primzahl.}$$\n\n**Schritt 2: Einen bekannten Satz anwenden**\n\nDie verwendete Mathematikbibliothek enthält bereits einen bewiesenen Satz über die Unendlichkeit der Primzahlen. Er besagt für jede natürliche Zahl $n$, dass es eine Primzahl $p$ mit $n \\le p$ gibt. Wir wenden ihn auf unser $n$ aus Schritt 1 an.\n\n*Warum?* Der Satz liefert genau das, was noch zu zeigen war. Ein bereits bewiesenes Ergebnis darf man benutzen, ohne es erneut zu beweisen. Damit ist der Beweis abgeschlossen. $\\blacksquare$\n\n**Was dieser Beweis nicht zeigt**\n\nDie eigentliche mathematische Arbeit steckt in dem zitierten Satz. Die hier geprüften Schritte führen die Behauptung nur auf ihn zurück. Sie erklären nicht, **wie** man zu einem gegebenen $n$ eine passende Primzahl findet oder warum es sie gibt. Wer das verstehen möchte, muss sich den Beweis des Bibliothekssatzes ansehen."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "6daa1adc-d034-5f33-aef9-917f74c3cae1",
+      "artifact": "sha256:20a36cd611b88355a9d5c2590528126338e518e9ebcf0d48a64b5e049f703820",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Behauptung:** Zu jedem $n \\in \\mathbb{N}$ gibt es eine Primzahl $p \\ge n$.\n\n**Beweis:** Sei $n \\in \\mathbb{N}$ beliebig. Zu zeigen ist $\\exists p,\\ n \\le p \\wedge p \\text{ prim}$. Genau das liefert das Lemma `Nat.exists_infinite_primes`, angewandt auf $n$. $\\qquad\\blacksquare$\n\nDer Beweis führt die Aussage also vollständig auf dieses vorhandene Bibliothekslemma zurück. Ein eigenes Argument für die Unendlichkeit der Primzahlen enthält er nicht."
+    }
+  ]
+}

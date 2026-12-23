@@ -1,0 +1,26 @@
+{
+  "task_id": "g11",
+  "statement_hash": "sha256:65126749b9ed13ee4d9fb338e2444da608bc223bad4d97ac45a95180a072c88e",
+  "verification_result_id": "f08348d8-a672-49ae-bcd5-8450bf700215",
+  "created_at": "2026-12-23T15:33:14.129974Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "5e51f83f-eb3a-5209-afe3-5b4a8bc0c95b",
+      "artifact": "sha256:263a5abb05c91fcc6ac706945b292bc58b112f2e51f5b132e058c02dec755ef0",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Erklärung des Beweises: $4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2$\n\n## Worum geht es?\n\nEine **natürliche Zahl** ist eine der Zahlen $0, 1, 2, 3, \\dots$\n\nDas Zeichen $\\sum_{k=0}^{n}k^3$ ist ein **Summenzeichen**. Es bedeutet: Setze für $k$ nacheinander $0,1,\\dots,n$ ein und addiere alle Ergebnisse:\n$$\\sum_{k=0}^{n}k^3 = 0^3+1^3+2^3+\\dots+n^3.$$\nDabei ist $k^3=k\\cdot k\\cdot k$.\n\nEin Beispiel für $n=2$: Links steht $4\\cdot(0+1+8)=36$, rechts $(2\\cdot 3)^2=36$. Ein Beispiel ist aber noch kein Beweis, denn die Behauptung soll für **jede** natürliche Zahl gelten.\n\n## Schritt 1: Eine Hilfsaussage aufstellen\n\nWir formulieren zunächst als Zwischenziel:\n$$\\text{Für jedes } m \\text{ gilt: } 4\\cdot\\sum_{k=0}^{m}k^3=(m(m+1))^2.$$\n\nDas ist inhaltlich unsere Behauptung, nur mit dem Buchstaben $m$. Haben wir sie bewiesen, können wir sie am Ende auf unser $n$ anwenden. Am eigentlichen Ziel ändert sich durch dieses Zwischenziel noch nichts.\n\n## Schritt 2: Ein beliebiges $m$ wählen\n\nUm eine Aussage „für jedes $m$“ zu beweisen, nimmt man sich ein beliebiges $m$ und zeigt die Gleichung dafür. Weil wir nichts Besonderes über $m$ voraussetzen, gilt das Ergebnis dann für alle.\n\n## Schritt 3: Vollständige Induktion\n\n**Vollständige Induktion** ist eine Beweismethode für Aussagen über natürliche Zahlen. Sie besteht aus zwei Teilen:\n\n- **Induktionsanfang:** Die Aussage gilt für $0$.\n- **Induktionsschritt:** Wenn sie für eine Zahl $d$ gilt, dann gilt sie auch für $d+1$.\n\nDamit gilt sie für $0$, also auch für $1$, also auch für $2$ und so weiter. Die Methode passt hier gut, weil die Summe bis $d+1$ aus der Summe bis $d$ durch einen einzigen weiteren Summanden entsteht.\n\n## Schritt 4: Induktionsanfang ($m=0$)\n\nZu zeigen ist:\n$$4\\cdot\\sum_{k=0}^{0}k^3=(0\\cdot(0+1))^2.$$\n\nHier genügt Vereinfachen. Die Summe besteht nur aus $0^3=0$, also ist die linke Seite $0$. Rechts steht ein Produkt mit dem Faktor $0$, also ebenfalls $0$.\n\n## Schritt 5: Induktionsschritt, Umformen\n\nWir nehmen an, die Aussage gilt für $d$. Diese Annahme heißt **Induktionsvoraussetzung**:\n$$4\\cdot\\sum_{k=0}^{d}k^3=(d(d+1))^2.$$\n\nZu zeigen ist die Aussage für $d+1$:\n$$4\\cdot\\sum_{k=0}^{d+1}k^3=\\big((d+1)(d+1+1)\\big)^2.$$\n\nWir formen die linke Seite in drei Schritten um. Das Ziel ist, die Induktionsvoraussetzung benutzen zu können.\n\n1. **Letzten Summanden abspalten**, damit die Summe bis $d$ sichtbar wird:\n$$4\\cdot\\left(\\sum_{k=0}^{d}k^3+(d+1)^3\\right).$$\n2. **Ausmultiplizieren** mit dem Distributivgesetz $a(b+c)=ab+ac$:\n$$4\\cdot\\sum_{k=0}^{d}k^3+4(d+1)^3.$$\n3. **Induktionsvoraussetzung einsetzen**, also den ersten Teil ersetzen:\n$$(d(d+1))^2+4(d+1)^3.$$\n\nNun ist zu zeigen:\n$$(d(d+1))^2+4(d+1)^3=\\big((d+1)(d+1+1)\\big)^2.$$\n\n## Schritt 6: Induktionsschritt, Nachrechnen\n\nIn dieser Gleichung kommt kein Summenzeichen mehr vor. Sie folgt allein aus den üblichen Rechenregeln für Addition, Multiplikation und Potenzen. Der Prüfer erledigt das automatisch. Von Hand kann man es so nachrechnen, indem man $(d+1)^2$ ausklammert:\n\n$$(d(d+1))^2+4(d+1)^3=(d+1)^2\\,\\big(d^2+4(d+1)\\big).$$\n\nDie Klammer ist $d^2+4d+4=(d+2)^2$. Also erhalten wir\n$$(d+1)^2(d+2)^2=\\big((d+1)(d+2)\\big)^2.$$\n\nDas ist die rechte Seite, denn $d+2=d+1+1$. Damit ist der Induktionsschritt gezeigt, und die Hilfsaussage gilt für jedes $m$.\n\n## Schritt 7: Abschluss\n\nDie Hilfsaussage gilt für jede natürliche Zahl, also insbesondere für $m=n$:\n$$4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2.$$\n\nGenau das war zu beweisen. $\\qquad\\blacksquare$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "b82ad93b-1108-51f1-b4f5-7b388fb2912a",
+      "artifact": "sha256:5dc355c3fdb64f0989417bd2131973bc96af86abc1f05668d213c750faf477e0",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Methode:** vollständige Induktion.\n\nZunächst wird die Hilfsaussage $h$ gezeigt: Für alle $m \\in \\mathbb{N}$ gilt $4\\sum_{k=0}^{m} k^3 = (m(m+1))^2$. Der Beweis erfolgt durch Induktion nach $m$.\n\n- **Induktionsanfang** ($m=0$): Er wird mit `simp` erledigt.\n- **Induktionsschritt** ($d \\to d+1$): `Finset.sum_range_succ` spaltet den letzten Summanden $(d+1)^3$ ab. Nach Ausmultiplizieren mit `Nat.mul_add` und Einsetzen der Induktionsvoraussetzung bleibt zu zeigen:\n$$(d(d+1))^2 + 4(d+1)^3 = ((d+1)(d+2))^2.$$\nDiese Polynomidentität beweist `ring`.\n\nDie Behauptung für $n$ ist dann die Instanz $h\\,n$. $\\qquad\\blacksquare$"
+    }
+  ]
+}

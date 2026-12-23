@@ -1,0 +1,26 @@
+{
+  "task_id": "g16",
+  "statement_hash": "sha256:ff974b34bcc32fcb377395fc305bb4892c3315c1ea52792ffe62f47e8ffff3fa",
+  "verification_result_id": "9d0adbe6-ec3d-44cb-9973-29c763f8a241",
+  "created_at": "2026-12-23T15:37:31.997472Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "e1ef9580-5073-5ff8-b584-958f224a1b52",
+      "artifact": "sha256:6b43454beb157e50a261f4afb9cec15961053e0f4d9ae1cfbfdb910090c4a063",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Behauptung:** Für jede natürliche Zahl $n$ (also $n = 0, 1, 2, \\dots$) ist $n(n+1)(n+2)$ durch $6$ teilbar.\n\n## Grundbegriffe\n\n- **Teilbarkeit:** $6 \\mid a$ (gelesen „6 teilt $a$“) bedeutet, dass es eine natürliche Zahl $c$ mit $a = 6 \\cdot c$ gibt.\n- **Rest:** $a \\bmod 6$ ist der Rest, der beim Teilen von $a$ durch $6$ übrig bleibt. Zum Beispiel ist $20 \\bmod 6 = 2$, denn $20 = 3 \\cdot 6 + 2$.\n\n## Schritt 1: Das Ziel als Rest formulieren\n\nWir zeigen zunächst die Zwischenbehauptung\n\n$$\\big(n(n+1)(n+2)\\big) \\bmod 6 = 0.$$\n\nDas tun wir, weil man mit Resten gut rechnen kann. Die Schritte 2 bis 6 beweisen diese Zwischenbehauptung.\n\n## Schritt 2: Der Rest ist kleiner als 6\n\nWir halten fest:\n\n$$n \\bmod 6 < 6.$$\n\nEin Rest beim Teilen durch $6$ ist immer kleiner als $6$. Es gibt für $n \\bmod 6$ also nur die Werte $0, 1, 2, 3, 4, 5$. Obwohl es unendlich viele Zahlen $n$ gibt, müssen wir deshalb später nur sechs Fälle prüfen.\n\n## Schritt 3: Die Voraussetzung dafür\n\nDie Regel aus Schritt 2 gilt nur, wenn der Teiler größer als null ist. Wir prüfen also $0 < 6$, was offensichtlich stimmt.\n\n## Schritt 4: Den Rest ins Innere ziehen\n\nFür Reste gelten zwei Rechenregeln:\n\n- **Produkt:** $(a \\cdot b) \\bmod 6 = \\big((a \\bmod 6) \\cdot (b \\bmod 6)\\big) \\bmod 6$\n- **Summe:** $(a + b) \\bmod 6 = \\big((a \\bmod 6) + (b \\bmod 6)\\big) \\bmod 6$\n\nMan darf also erst die einzelnen Teile durch ihre Reste ersetzen, dann rechnen und am Ende erneut den Rest bilden. Wenden wir das an, so wird die Zwischenbehauptung zu\n\n$$\\Big(\\big((n \\bmod 6) \\cdot (((n \\bmod 6) + (1 \\bmod 6)) \\bmod 6)\\big) \\bmod 6 \\cdot \\big(((n \\bmod 6) + (2 \\bmod 6)) \\bmod 6\\big)\\Big) \\bmod 6 = 0.$$\n\nDer Ausdruck sieht länger aus, hat aber einen Vorteil: $n$ kommt nur noch in der Form $n \\bmod 6$ vor.\n\n## Schritt 5: Fallunterscheidung\n\nEine **Fallunterscheidung** bedeutet, dass man alle Möglichkeiten einzeln prüft. Stimmt die Behauptung in jeder davon, dann stimmt sie immer. Nach Schritt 2 gibt es für $r = n \\bmod 6$ genau die sechs Möglichkeiten $0$ bis $5$. Wir setzen jede in den Ausdruck aus Schritt 4 ein.\n\n## Schritt 6: Die sechs Fälle ausrechnen\n\nJetzt stehen nur noch konkrete Zahlen da. Man multipliziert die ersten beiden Faktoren, bildet den Rest, multipliziert mit dem dritten und bildet wieder den Rest.\n\n| $r$ | die drei Faktoren (als Reste) | Rest der ersten zwei | Endergebnis |\n|---|---|---|---|\n| $0$ | $0,\\ 1,\\ 2$ | $0$ | $(0 \\cdot 2) \\bmod 6 = 0$ |\n| $1$ | $1,\\ 2,\\ 3$ | $2$ | $(2 \\cdot 3) \\bmod 6 = 0$ |\n| $2$ | $2,\\ 3,\\ 4$ | $0$ | $(0 \\cdot 4) \\bmod 6 = 0$ |\n| $3$ | $3,\\ 4,\\ 5$ | $0$ | $(0 \\cdot 5) \\bmod 6 = 0$ |\n| $4$ | $4,\\ 5,\\ 0$ | $2$ | $(2 \\cdot 0) \\bmod 6 = 0$ |\n| $5$ | $5,\\ 0,\\ 1$ | $0$ | $(0 \\cdot 1) \\bmod 6 = 0$ |\n\nIn allen Fällen kommt $0$ heraus. Damit ist die Zwischenbehauptung aus Schritt 1 bewiesen.\n\n## Schritt 7: Abschluss\n\nIst der Rest beim Teilen durch $6$ gleich $0$, dann geht die Division ohne Rest auf, die Zahl ist also durch $6$ teilbar. Daher gilt für jede natürliche Zahl $n$:\n\n$$6 \\mid n(n+1)(n+2).$$\n\n$\\blacksquare$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "f4550084-3e30-579d-8a6e-7428f2060fb7",
+      "artifact": "sha256:58e460610b85fc1d158b0c5932b626b44d49da7b9e97011d2129c093ede428f1",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Methode:** Man zeigt $n(n+1)(n+2) \\bmod 6 = 0$ durch Fallunterscheidung über den Rest $n \\bmod 6$ und folgert daraus die Teilbarkeit.\n\n1. Als Zwischenbehauptung dient $n(n+1)(n+2) \\bmod 6 = 0$.\n2. Nach `Nat.mod_lt` gilt $n \\bmod 6 < 6$, wobei die Nebenbedingung $0 < 6$ mit `norm_num` erledigt wird.\n3. Mit `Nat.mul_mod` und `Nat.add_mod` wird der Modulo auf die einzelnen Faktoren gezogen, sodass $n$ nur noch über $n \\bmod 6$ vorkommt.\n4. `interval_cases` durchläuft die Fälle $n \\bmod 6 \\in \\{0,\\dots,5\\}$. Jeder Fall ist eine konkrete Rechnung und wird durch `rfl` geschlossen.\n5. `Nat.dvd_of_mod_eq_zero` liefert schließlich $6 \\mid n(n+1)(n+2)$. $\\qquad\\blacksquare$"
+    }
+  ]
+}

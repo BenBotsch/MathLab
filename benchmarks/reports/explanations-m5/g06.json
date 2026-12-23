@@ -1,0 +1,26 @@
+{
+  "task_id": "g06",
+  "statement_hash": "sha256:b024de54376bade6a412a708a1f31500a0fe8d588d991f06e410450a099b0545",
+  "verification_result_id": "7733a135-061a-475d-b9ba-f2ec3cc668b8",
+  "created_at": "2026-12-23T15:28:46.837548Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "e5d8b0a0-15f4-54e5-899f-d832047df7c6",
+      "artifact": "sha256:7b7a9acd094633a3c95683c104732e5c2e593de9378de58d084d5e7bedb7b162",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Erklärung: $a^3 - b^3 = (a-b)(a^2+ab+b^2)$\n\n## Was wird behauptet?\n\nDie Aussage gilt für **alle ganzen Zahlen** $a$ und $b$. Ganze Zahlen sind $\\dots, -2, -1, 0, 1, 2, \\dots$, also auch die negativen Zahlen und die Null.\n\nDie verwendeten Zeichen bedeuten:\n\n- **Potenz:** $a^3$ steht für $a \\cdot a \\cdot a$, und $a^2$ für $a \\cdot a$.\n- **Produkt:** $ab$ ist die Kurzschreibweise für $a \\cdot b$.\n- **Gleichheit:** Das Zeichen $=$ sagt, dass beide Seiten denselben Wert haben.\n\nEine solche Gleichung, die für jede Wahl der Zahlen stimmt, nennt man eine **Identität**. Ein paar Zahlenbeispiele würden sie nicht beweisen, weil es unendlich viele ganze Zahlen gibt. Man muss deshalb allgemein mit den Buchstaben $a$ und $b$ rechnen.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus **einem einzigen Schritt**: Die Gleichung wird mit den Rechengesetzen eines Rings entschieden.\n\nEin **Ring** ist ein Zahlbereich, in dem man addieren, subtrahieren und multiplizieren kann und in dem die gewohnten Rechengesetze gelten. Die ganzen Zahlen sind ein Ring, in dem man beim Multiplizieren außerdem die Reihenfolge vertauschen darf ($ab = ba$).\n\n**Warum dieser Schritt?** Die Behauptung enthält nur Addition, Subtraktion, Multiplikation und Potenzen mit festen natürlichen Zahlen als Exponenten (hier $2$ und $3$). Für solche Gleichungen genügt es, beide Seiten mit den Rechengesetzen in eine einheitliche Form zu bringen und zu vergleichen. Lean erledigt das automatisch.\n\n## Zur Veranschaulichung: die Rechnung von Hand\n\nDie folgende Rechnung steht nicht ausgeschrieben im geprüften Beweis. Sie zeigt, warum die beiden Seiten übereinstimmen.\n\nWir beginnen rechts, weil man Klammern leicht ausmultiplizieren kann. Nach dem **Distributivgesetz** wird jeder Summand der ersten Klammer mit jedem Summanden der zweiten multipliziert:\n\n$$(a-b)(a^2+ab+b^2) = a\\,(a^2+ab+b^2) - b\\,(a^2+ab+b^2)$$\n\n$$= a^3 + a^2b + ab^2 - a^2b - ab^2 - b^3$$\n\nNun heben sich Paare gegenseitig auf:\n\n- $+a^2b$ und $-a^2b$ ergeben zusammen $0$.\n- $+ab^2$ und $-ab^2$ ergeben zusammen $0$.\n\nÜbrig bleibt\n\n$$a^3 - b^3.$$\n\nDas ist genau die linke Seite. Die Gleichung gilt also für alle ganzen Zahlen $a$ und $b$. $\\qquad\\blacksquare$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "0730b2e6-46bf-525a-bb6b-a5646f1ebcca",
+      "artifact": "sha256:4d7eb855f9133b8e7d211c13c78d6d79eb9bd03625759d0418c3337744797b60",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "Die Gleichung ist die übliche Faktorisierung der Differenz dritter Potenzen:\n\n$$a^3 - b^3 = (a-b)(a^2+ab+b^2), \\qquad a, b \\in \\mathbb{Z}.$$\n\nDer Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie entscheidet die Gleichheit durch Normalisierung beider Seiten im kommutativen Ring $\\mathbb{Z}$. Weitere Lemmata werden nicht verwendet."
+    }
+  ]
+}

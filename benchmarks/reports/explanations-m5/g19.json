@@ -1,0 +1,26 @@
+{
+  "task_id": "g19",
+  "statement_hash": "sha256:1e3cdbc0e5af38daf7f87d13db66a8f256557d8f3712f35ce8703205e4cef5ce",
+  "verification_result_id": "58760c85-83e5-49d7-8e84-a9de978d6f99",
+  "created_at": "2026-12-23T15:40:04.970561Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "894a101f-da40-59c7-bd46-82caf9b0071a",
+      "artifact": "sha256:4b2b17df1b95ac61fedb61b11b2bfe7831fd2aca747457e43bd0707cd7e81f0d",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Warum $\\sqrt{2}$ irrational ist\n\n## Die Behauptung\n\nZu zeigen ist: $\\sqrt{2}$ ist irrational. Dazu zuerst die Begriffe.\n\n- **Ganze Zahlen** sind $\\dots, -2, -1, 0, 1, 2, \\dots$\n- **Rationale Zahlen** sind die Zahlen, die man als Bruch $\\frac{p}{q}$ schreiben kann, wobei $p$ und $q$ ganze Zahlen sind und $q \\neq 0$ ist. Beispiele sind $\\frac{1}{2}$ oder $-\\frac{7}{3}$.\n- **Reelle Zahlen** kann man sich als alle Punkte auf der Zahlengeraden vorstellen. Sie umfassen die rationalen Zahlen und noch weitere. Im geprüften Beweis sind sie so aufgebaut, dass Folgen rationaler Zahlen, deren Glieder einander beliebig nahe kommen (sogenannte Cauchy-Folgen), reelle Zahlen beschreiben. Folgen, die sich demselben Wert nähern, stehen dabei für dieselbe Zahl.\n- Die **Quadratwurzel** $\\sqrt{2}$ ist die nichtnegative reelle Zahl, die mit sich selbst multipliziert $2$ ergibt.\n- **Irrational** heißt eine reelle Zahl, die mit keiner rationalen Zahl übereinstimmt.\n\nDie Behauptung besagt also: Es gibt keinen Bruch $\\frac{p}{q}$ mit $\\sqrt{2} = \\frac{p}{q}$.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt.\n\n**Schritt 1: Einen bereits bewiesenen Satz anwenden.**\nZum Beweisprüfer Lean gehört eine Bibliothek mathematischer Sätze, die schon bewiesen sind. Ein **Satz** ist eine Aussage, für die es einen Beweis gibt. Einer dieser Sätze besagt genau, dass $\\sqrt{2}$ irrational ist.\n\nUnser Ziel stimmt exakt mit der Aussage dieses Satzes überein. Deshalb genügt es, ihn anzuführen, und damit ist die Behauptung bewiesen:\n\n$$\\sqrt{2} \\text{ ist irrational.} \\qquad \\blacksquare$$\n\nMan geht so vor, weil man ein bereits gesichertes Ergebnis nicht noch einmal herleiten muss.\n\n## Was diese Erklärung nicht zeigt\n\nDer Lean-Prüfer hat den Beweis akzeptiert. Der angezeigte Schritt verweist aber nur auf den Bibliothekssatz. Die mathematische Begründung, **warum** kein Bruch gleich $\\sqrt{2}$ sein kann, steckt im Beweis dieses Satzes und ist in den vorliegenden Schritten nicht enthalten."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "0caafb17-6c5c-51a4-b285-420fdcf95d31",
+      "artifact": "sha256:1326d404814a723eed33b9e8fb18778d7752d2714a12d14bbf9b2697a89742bf",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Aussage:** $\\sqrt{2}$ ist irrational, d. h. die reelle Zahl $\\sqrt{2}$ ist keiner rationalen Zahl gleich.\n\n**Beweis:** Die Aussage wird in einem Schritt direkt durch das Lemma `irrational_sqrt_two` abgeschlossen, das genau $\\mathrm{Irrational}\\,\\sqrt{2}$ liefert. Der akzeptierte Beweis enthält kein eigenes Argument, etwa keinen Paritätswiderspruch, sondern verweist vollständig auf dieses Bibliotheksresultat."
+    }
+  ]
+}

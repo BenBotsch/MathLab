@@ -1,0 +1,26 @@
+{
+  "task_id": "g02",
+  "statement_hash": "sha256:e9ee6bd9d3487a51d07dd88d3d8aa4ad8eee4ce55b8a717602399afc072d0e60",
+  "verification_result_id": "2d641a13-950a-497d-b0a8-d86ea30c4d6f",
+  "created_at": "2026-12-23T15:24:23.201279Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "60509283-f498-5e45-819e-f62141010eb3",
+      "artifact": "sha256:78306caef545443b435cb2af220e167e4e9ac354682d7e137e0d592d6a74eb39",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "## Was wird behauptet?\n\nFür alle ganzen Zahlen $a$ und $b$ gilt\n\n$$(a+b)(a-b) = a^2 - b^2.$$\n\nDie Begriffe darin:\n\n- **Ganze Zahlen** sind die Zahlen $\\dots, -2, -1, 0, 1, 2, \\dots$\n- **Für alle** $a$ und $b$ bedeutet: Die Aussage soll für jede beliebige Wahl der beiden Zahlen stimmen. Einzelne Beispiele auszurechnen genügt deshalb nicht.\n- $a+b$ ist die **Summe** und $a-b$ die **Differenz** der beiden Zahlen.\n- $(a+b)(a-b)$ ist das **Produkt** aus Summe und Differenz. Die Klammern zeigen, dass zuerst addiert und subtrahiert und danach multipliziert wird.\n- $a^2$ ist eine **Potenz** und bedeutet $a \\cdot a$. Die Hochzahl $2$ ist eine **natürliche Zahl** (eine der Zahlen $0, 1, 2, \\dots$) und gibt an, wie oft $a$ als Faktor vorkommt.\n- Das **Gleichheitszeichen** besagt, dass beide Seiten denselben Wert haben.\n\n## Der Beweis\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt: **Umformen nach den Rechenregeln eines Rings.**\n\nEin **Ring** ist ein Zahlenbereich, in dem man addieren, subtrahieren und multiplizieren kann und dabei die gewohnten Regeln gelten. Die ganzen Zahlen bilden einen solchen Ring, und bei ihnen darf man außerdem Faktoren vertauschen.\n\nDer Schritt ist ein automatisches Verfahren. Es bringt beide Seiten der Gleichung mithilfe dieser Regeln in eine einheitliche Form und vergleicht sie. Hier gelingt das, und damit ist die Gleichung für alle ganzen Zahlen $a$ und $b$ bewiesen.\n\n**Warum dieser Schritt?** Die Behauptung ist eine Gleichung, in der nur Addition, Subtraktion, Multiplikation und eine Potenz mit fester Hochzahl vorkommen. Für solche Gleichungen ist das Verfahren gemacht.\n\n## Zur Veranschaulichung\n\nDer geprüfte Beweis schreibt keine Zwischenrechnungen auf. Die folgende Handrechnung ist meine Ergänzung, damit du siehst, wie solche Umformungen aussehen können.\n\nZuerst multipliziert man jeden Summanden der ersten Klammer mit der zweiten Klammer und löst dann auf (**Distributivgesetz**):\n\n$$(a+b)(a-b) = a(a-b) + b(a-b) = a^2 - ab + ba - b^2$$\n\nWeil man Faktoren vertauschen darf, ist $ba = ab$. Die Terme $-ab$ und $+ab$ heben sich also auf, und es bleibt\n\n$$a^2 - b^2.$$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "6ce7d48e-af03-57de-b9aa-6cf90af3c6e7",
+      "artifact": "sha256:16027feed04b87e4dbcfe168cb99d40c4fd584b0d93e468b4c2584a7e36c40c4",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Aussage:** Für alle $a, b \\in \\mathbb{Z}$ gilt $(a+b)(a-b) = a^2 - b^2$.\n\n**Beweis:** Ein einziger Schritt mit der Taktik `ring`, die die Gleichung durch Normalisierung beider Seiten im kommutativen Ring $\\mathbb{Z}$ entscheidet. Zusätzliche Lemmata werden nicht angegeben. $\\qquad\\blacksquare$"
+    }
+  ]
+}

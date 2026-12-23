@@ -1,0 +1,26 @@
+{
+  "task_id": "g07",
+  "statement_hash": "sha256:c92575d2ff6d690a4565f24ee9bab1a5741b6dce956a53fe92edac805d62aaaa",
+  "verification_result_id": "54d7f4f5-b35b-4730-8448-27b56a6bf4cc",
+  "created_at": "2026-12-23T15:29:41.488283Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "32892437-81ca-50f2-8f3d-ba7444ee25f2",
+      "artifact": "sha256:4536a18af151e0c2ea9701206f99840219b0d08735c69535e4e144a0a92d093e",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Warum ist $x^2 - 2x + 1 \\ge 0$?\n\n## Was wird behauptet?\n\nEine **reelle Zahl** ist, anschaulich gesagt, jede Zahl auf der Zahlengeraden, zum Beispiel $3$, $-5$, $0{,}5$ oder $\\sqrt{2}$.\n\n**„Für jede reelle Zahl $x$“** bedeutet: Die Aussage soll gelten, egal welche dieser Zahlen man für $x$ einsetzt. Ein paar Beispiele auszuprobieren reicht deshalb nicht, denn es gibt unendlich viele Möglichkeiten. Wir brauchen ein Argument, das für alle gleichzeitig funktioniert.\n\nDas Zeichen $\\ge$ heißt **„größer oder gleich“**. Zu zeigen ist also, dass der Ausdruck $x^2 - 2x + 1$ nie negativ wird. Gleichbedeutend kann man $0 \\le x^2 - 2x + 1$ schreiben, und in dieser Form steht die Aussage im geprüften Beweis.\n\nDabei ist $x^2$ (gesprochen „$x$ Quadrat“) das Produkt $x \\cdot x$, und $2x$ steht für $2 \\cdot x$.\n\n## Die Beweisidee: ein Quadrat ist nie negativ\n\nEin **Quadrat** ist eine Zahl, die mit sich selbst multipliziert wird. Für jede reelle Zahl $a$ gilt $a^2 \\ge 0$:\n\n- Ist $a$ positiv, so ist „plus mal plus“ positiv.\n- Ist $a$ negativ, so ist „minus mal minus“ ebenfalls positiv.\n- Ist $a = 0$, so ist $a^2 = 0$.\n\nDer Beweis benutzt diese Tatsache für die Zahl $a = x - 1$:\n\n$$(x-1)^2 \\ge 0$$\n\n**Warum gerade $x - 1$?** Weil das Quadrat davon genau unseren Ausdruck ergibt.\n\n## Der Zusammenhang mit unserem Ausdruck\n\nWir multiplizieren aus, das heißt, wir lösen die Klammern auf, indem wir jeden Teil der ersten Klammer mit jedem Teil der zweiten malnehmen:\n\n$$(x-1)^2 = (x-1)\\cdot(x-1) = x^2 - x - x + 1 = x^2 - 2x + 1$$\n\nDie linke und die rechte Seite sind also für jedes $x$ dieselbe Zahl.\n\n## Der Schluss\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt: Er bekommt den Hinweis, dass $(x-1)^2 \\ge 0$ ist, und leitet daraus mit einem automatischen Rechenverfahren für Ungleichungen die Behauptung ab. Von Hand gelesen sieht das so aus:\n\n$$x^2 - 2x + 1 = (x-1)^2 \\ge 0$$\n\nDamit gilt $x^2 - 2x + 1 \\ge 0$ für jede reelle Zahl $x$. $\\qquad \\blacksquare$\n\n**Zum Merken:** Wenn man zeigen will, dass ein Ausdruck nie negativ ist, lohnt sich die Frage, ob man ihn als Quadrat schreiben kann."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "384ea211-3ff4-5b3f-8b23-51f04be98a8d",
+      "artifact": "sha256:db8a42c54298a64a6dd1a2891c61a7eae57ae10441879ffbfe41aa3d6d75512c",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Methode:** Der Beweis ist direkt und nutzt `nlinarith` mit dem Hinweisterm `sq_nonneg (x - 1)`.\n\nDas Lemma `sq_nonneg` liefert $0 \\le (x-1)^2$. Wegen $(x-1)^2 = x^2 - 2x + 1$ folgt daraus unmittelbar die Behauptung $0 \\le x^2 - 2x + 1$ für alle $x \\in \\mathbb{R}$. $\\qquad\\blacksquare$"
+    }
+  ]
+}

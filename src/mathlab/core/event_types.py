@@ -95,6 +95,7 @@ from mathlab.core.payloads.problem import (
 )
 from mathlab.core.payloads.proof import (
     CritiqueFinding,
+    ExplanationCreated,
     LemmaDiscovered,
     LemmaVerified,
     PlanBudget,
@@ -230,6 +231,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "run.postprocessed": RunPostprocessed,
     "run.knowledge.ingested": RunKnowledgeIngested,
     "report.created": ReportCreated,
+    "explanation.created": ExplanationCreated,
     "command.accepted": CommandAccepted,
     "command.rejected": CommandRejected,
 }
@@ -352,6 +354,7 @@ __all__ = [
     "EscalationReason",
     "ExperimentCompleted",
     "ExperimentVersionRequested",
+    "ExplanationCreated",
     "HintAdded",
     "HumanEscalationRequested",
     "HumanEscalationResolved",

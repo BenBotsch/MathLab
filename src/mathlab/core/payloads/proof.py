@@ -197,6 +197,24 @@ class ProofCritiqueReported(Payload):
     model_version: str | None = None
 
 
+class ExplanationCreated(Payload):
+    """A natural language explanation of a checked proof (ARCH §14.3 steps 3, 4; F-13.02).
+
+    ``artifact`` holds the text. It is not checked and proves nothing, so the event changes no
+    verification status and no epistemic level. New content of one proof and depth is a new
+    ``version``; earlier versions stay.
+    """
+
+    explanation_id: UUID
+    verification_result_id: UUID
+    depth: Literal["BEGINNER", "EXPERT"]
+    version: int = Field(ge=1)
+    previous_explanation_id: UUID | None = None
+    artifact: ArtifactRef
+    model_version: str = Field(min_length=1)
+    prompt_version: str = Field(min_length=1)
+
+
 class PlanHypothesis(BaseModel):
     """One hypothesis of a research plan, at the level ``CONJECTURED`` (F-07.12)."""
 

@@ -21,16 +21,16 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-13.01 | Extraktion akzeptierter Schritte und Konzepte | `done` | P1 | M2 |
-| F-13.02 | Explanation Agent mit Erklärungstiefen | `ready` | P1 | M5 |
-| F-13.03 | Belegpflicht für Behauptungen | `todo` | P0 | M5 |
+| F-13.02 | Explanation Agent mit Erklärungstiefen | `done` | P1 | M5 |
+| F-13.03 | Belegpflicht für Behauptungen | `ready` | P0 | M5 |
 | F-13.04 | Beweisbericht | `done` | P1 | M2 |
 | F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `ready` | P1 | M5 |
 | F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
-| F-13.07 | Illustrationen, Diagramme und Animationen | `todo` | P2 | M5 |
+| F-13.07 | Illustrationen, Diagramme und Animationen | `ready` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
 | F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
 | F-13.10 | Explanation Viewer | `todo` | P1 | M5 |
-| F-13.11 | Bewertung der Erklärungsqualität | `todo` | P2 | M5 |
+| F-13.11 | Bewertung der Erklärungsqualität | `ready` | P2 | M5 |
 | F-13.12 | Lesbare Herleitung im Beweisbericht | `todo` | P1 | M5 |
 | F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
 
@@ -49,18 +49,18 @@ Formal akzeptierte Schritte mit ihren Abhängigkeiten sowie die relevanten Defin
 
 ### F-13.02 Explanation Agent mit Erklärungstiefen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.01, F-07.03
 - Quelle: ARCH §14.3 (Schritte 3 und 4), §6.1 (Explanation Model), §6.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-23): `src/mathlab/agents/explanation_agent.py` (Rolle `EXPLANATION`, Event `explanation.created`), Tests in `tests/test_explanation_agent.py`. `python -m mathlab.benchmarks.golden_explanations` hat alle 24 Golden-Aufgaben in `BLIND_REDISCOVERY` bewiesen und je beide Tiefen mit `claude-sonnet-5-6` geschrieben (48 Texte, `mathlab-lean:latest`); die Berichte liegen unter `benchmarks/reports/explanations-m5/`. `ruff format`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-Check, Schema-Kompatibilität gegen `1ca692e`, Proof-, Provenance- und Security-Gate ohne Befund, `pytest` 3163 bestanden und 215 übersprungen (ohne PostgreSQL und Werkzeug-Images). Grenzen: Die Texte sind ungeprüft, die Belegpflicht folgt mit F-13.03. Ein gestarteter Run nutzt den Agenten noch nicht, API und Anzeige folgen mit F-13.10 und F-13.12. Das Skript für die Golden-Aufgaben übergibt keine Vorgänger: Ein erneut erzeugter Bericht beginnt wieder bei Version 1 und ersetzt die Datei; die Versionierung des Agenten selbst ist getestet. Die Texte der sechs Holdout-Aufgaben liegen nicht im Repository, sondern nur im Artefaktspeicher des Laufs (`data/explanation-artifacts/`, lokal, nicht versioniert).
 
 Überträgt den Beweis in natürliche Sprache, mit getrennten Tiefen für Einsteiger und Experten.
 
-- [ ] Beide Tiefen werden für die Golden-Aufgaben erzeugt und versioniert gespeichert.
+- [x] Beide Tiefen werden für die Golden-Aufgaben erzeugt und versioniert gespeichert.
 
 ### F-13.03 Belegpflicht für Behauptungen
 
-- Status: `todo` · Priorität: P0 · Meilenstein: M5
+- Status: `ready` · Priorität: P0 · Meilenstein: M5
 - Abhängigkeiten: F-13.02
 - Quelle: ARCH §14.3 (Schritt 6), §19 (Phase 5, zitierbare Erklärungen)
 - Bearbeiter: offen · Nachweise: offen
@@ -103,7 +103,7 @@ API, die zu einem Beweisschritt die notwendigen Voraussetzungen und verwendeten 
 
 ### F-13.07 Illustrationen, Diagramme und Animationen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-13.02, F-05.04
 - Quelle: ARCH §14.3 (Schritt 5), §14.2 (Plotly, Manim), §15.4
 - Bearbeiter: offen · Nachweise: offen
@@ -147,7 +147,7 @@ Ansicht für Schritt-für-Schritt-Erklärungen mit aufklappbaren Belegen und KaT
 
 ### F-13.11 Bewertung der Erklärungsqualität
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-13.02
 - Quelle: ARCH §16.3 (Explanation Quality), §10.1 (Verständlichkeit)
 - Bearbeiter: offen · Nachweise: offen

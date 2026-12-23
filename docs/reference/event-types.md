@@ -86,5 +86,6 @@ Payload-Schemas nur mit höherer Version zu.
 | `run.postprocessed` | 1 | `RunPostprocessed` | `final_status`, `metrics`, `alternatives`, `knowledge_entry_ids`, `knowledge_skipped`, `knowledge_failed`?, `negative_evidence`, `replay_marked`, `report`? | Workflow D ran after the end of the run (ARCH §7.4; F-09.06). |
 | `run.knowledge.ingested` | 1 | `RunKnowledgeIngested` | `knowledge_entry_ids`, `knowledge_skipped` | A later start repeated the knowledge ingestion of a run successfully (F-10.20). |
 | `report.created` | 1 | `ReportCreated` | `report_id`, `version`, `artifact`, `previous_report_id`?, `covered_sequence`, `verification_result_ids`, `complete` | A new version of the proof report was stored (UI §13.4; F-13.04). |
+| `explanation.created` | 1 | `ExplanationCreated` | `explanation_id`, `verification_result_id`, `depth`, `version`, `previous_explanation_id`?, `artifact`, `model_version`, `prompt_version` | A natural language explanation of a checked proof (ARCH §14.3 steps 3, 4; F-13.02). |
 | `command.accepted` | 1 | `CommandAccepted` | `command`, `run_status`, `sender`?, `sender_role`? | The server executed a command; audit event of the Control API (F-14.04). |
 | `command.rejected` | 1 | `CommandRejected` | `command`, `error`, `reason`, `sender`?, `sender_role`? | The server refused a command and did not execute it (F-14.04). |

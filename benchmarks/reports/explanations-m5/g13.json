@@ -1,0 +1,26 @@
+{
+  "task_id": "g13",
+  "statement_hash": "sha256:6ab6c8ba401cc061787bd834fa71db4bdb24e63d857cb06faca5aa5e7a554f68",
+  "verification_result_id": "54f9874e-9571-4794-8052-5a1982468b49",
+  "created_at": "2026-12-23T15:35:00.061465Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "1943c787-646a-58ac-8afd-ec8700eea733",
+      "artifact": "sha256:9f3f38661f82f236858b81f2de46c2d798a74f3613d3b1eb0f0ff798e7cc895f",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Warum $n^3 - n$ immer durch 3 teilbar ist\n\n## Worum geht es?\n\nEine **ganze Zahl** ist eine der Zahlen $\\dots, -2, -1, 0, 1, 2, \\dots$. Mit $n^3$ ist $n \\cdot n \\cdot n$ gemeint.\n\nEine ganze Zahl $a$ ist **durch 3 teilbar**, geschrieben $3 \\mid a$, wenn es eine ganze Zahl $c$ mit $a = 3 \\cdot c$ gibt. Zum Beispiel ist $6 = 3 \\cdot 2$, also gilt $3 \\mid 6$.\n\nZu zeigen ist: $3 \\mid n^3 - n$ für jede ganze Zahl $n$.\n\nEs gibt unendlich viele ganze Zahlen, deshalb können wir sie nicht einzeln durchprobieren. Der Trick ist, nur auf den **Rest beim Teilen durch 3** zu schauen.\n\n## Rechnen mit Resten\n\nBeim Teilen durch 3 gibt es nur drei mögliche Reste: $0$, $1$ und $2$. Wir fassen alle Zahlen mit demselben Rest zu einer **Restklasse** zusammen. Die Menge dieser drei Klassen heißt $\\mathbb{Z}/3\\mathbb{Z}$.\n\nMit Restklassen kann man addieren, subtrahieren und multiplizieren: Man rechnet wie gewohnt und behält am Ende nur den Rest. So ist in $\\mathbb{Z}/3\\mathbb{Z}$ etwa $2 + 2 = 1$, denn $4$ lässt beim Teilen durch 3 den Rest $1$.\n\nDie Restklasse einer ganzen Zahl $a$ schreiben wir $\\overline{a}$.\n\n## Der Beweis\n\n### Schritt 1 und 2: Die Behauptung für alle Restklassen\n\nZuerst zeigen wir: Für jede Restklasse $x$ in $\\mathbb{Z}/3\\mathbb{Z}$ gilt\n$$x^3 - x = 0.$$\n\n**Warum?** Statt unendlich vieler Zahlen müssen wir hier nur drei Fälle prüfen. Das lässt sich vollständig durchrechnen:\n\n| $x$ | $x^3 - x$ als gewöhnliche Zahl | Rest modulo 3 |\n|---|---|---|\n| $0$ | $0 - 0 = 0$ | $0$ |\n| $1$ | $1 - 1 = 0$ | $0$ |\n| $2$ | $8 - 2 = 6$ | $0$ |\n\nIn jedem Fall kommt $0$ heraus.\n\n### Schritt 3: Übertragung auf unsere Zahl $n$\n\nNun wollen wir zeigen, dass die Restklasse von $n^3 - n$ gleich null ist:\n$$\\overline{n^3 - n} = 0.$$\n\n**Warum?** Das bedeutet gerade, dass $n^3 - n$ beim Teilen durch 3 den Rest $0$ lässt. Die nächsten beiden Schritte begründen diese Gleichung.\n\n### Schritt 4: Die Restklasse „nach innen ziehen“\n\nEs gilt\n$$\\overline{n^3 - n} = \\overline{n}^{\\,3} - \\overline{n}.$$\n\nEs ist also egal, ob man zuerst rechnet und dann den Rest bildet, oder zuerst den Rest bildet und dann mit den Restklassen rechnet. Das liegt daran, dass sich die Restbildung mit Subtraktion und Multiplikation (und damit auch mit Potenzen) verträgt.\n\n**Warum?** So steht dort ein Ausdruck der Form $x^3 - x$ mit $x = \\overline{n}$.\n\n### Schritt 5: Schritt 1 anwenden\n\n$\\overline{n}$ ist eine der drei Restklassen. Die Aussage aus Schritt 1 gilt für jede von ihnen, also auch für diese:\n$$\\overline{n}^{\\,3} - \\overline{n} = 0.$$\n\nDamit ist die Gleichung aus Schritt 3 bewiesen.\n\n### Schritt 6: Zurück zur Teilbarkeit\n\nZum Schluss benutzen wir einen bekannten Satz: Für eine ganze Zahl $a$ gilt $\\overline{a} = 0$ in $\\mathbb{Z}/3\\mathbb{Z}$ **genau dann, wenn** $3 \\mid a$. „Genau dann, wenn“ heißt, dass jede der beiden Aussagen aus der anderen folgt.\n\n**Warum?** Wir haben eine Aussage über Restklassen und wollen eine über Teilbarkeit. Wir setzen $a = n^3 - n$. Aus $\\overline{n^3 - n} = 0$ folgt dann\n$$3 \\mid n^3 - n.$$\n\nDas gilt für jede ganze Zahl $n$, was zu zeigen war. $\\qquad \\blacksquare$"
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "041e6730-f431-52bd-8b9d-2be47804ac93",
+      "artifact": "sha256:13c0c9ae2d6238fe660cd2e9b1c7d12dd29f877e8f5f256aa809433f5a524625",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Methode:** Reduktion modulo $3$ und endliche Fallprüfung in $\\mathbb{Z}/3\\mathbb{Z}$ (`ZMod 3`).\n\n1. Für alle $x \\in \\mathbb{Z}/3\\mathbb{Z}$ gilt $x^3 - x = 0$. Da der Ring endlich ist, erledigt `decide` das.\n2. Daraus folgt, dass das Bild von $n^3 - n$ in $\\mathbb{Z}/3\\mathbb{Z}$ verschwindet: `push_cast` zieht die Einbettung nach innen zu $\\bar n^3 - \\bar n$, und Schritt 1 wird auf $x = \\bar n$ angewandt.\n3. Mit `ZMod.intCast_zmod_eq_zero_iff_dvd` ist dieses Verschwinden gleichbedeutend mit $3 \\mid n^3 - n$. `exact_mod_cast` gleicht dabei die Casts der Zahl $3$ an. $\\qquad\\blacksquare$"
+    }
+  ]
+}

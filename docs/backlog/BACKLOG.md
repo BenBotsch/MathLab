@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-451 Features in 27 Epics. Erledigt sind 373 von 451.
+451 Features in 27 Epics. Erledigt sind 374 von 451.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 34 |
-| `ready` | 43 |
+| `todo` | 31 |
+| `ready` | 45 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 373 |
+| `done` | 374 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -35,7 +35,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
-| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 3/13 |
+| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 5 | `in-progress` | 4/13 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 14 | `in-progress` | 34/36 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
@@ -79,7 +79,9 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-21.10](epics/E21-labs-ui.md#f-2110-parameterstudien-und-gegenbeispiele) | Parameterstudien und Gegenbeispiele | P1 | M5 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
-| [F-13.02](epics/E13-explanation-reports.md#f-1302-explanation-agent-mit-erklärungstiefen) | Explanation Agent mit Erklärungstiefen | P1 | M5 |
+| [F-13.03](epics/E13-explanation-reports.md#f-1303-belegpflicht-für-behauptungen) | Belegpflicht für Behauptungen | P0 | M5 |
+| [F-13.07](epics/E13-explanation-reports.md#f-1307-illustrationen-diagramme-und-animationen) | Illustrationen, Diagramme und Animationen | P2 | M5 |
+| [F-13.11](epics/E13-explanation-reports.md#f-1311-bewertung-der-erklärungsqualität) | Bewertung der Erklärungsqualität | P2 | M5 |
 | [F-13.05](epics/E13-explanation-reports.md#f-1305-exporte-markdown-latex-pdf-und-lean) | Exporte Markdown, LaTeX, PDF und Lean | P1 | M5 |
 | [F-13.06](epics/E13-explanation-reports.md#f-1306-abfrage-warum-ist-dieser-schritt-gültig) | Abfrage „Warum ist dieser Schritt gültig?“ | P1 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
@@ -116,5 +118,5 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
-| [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
+| [M5](ROADMAP.md#m5) | 6 | 0 | 4 | 2 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

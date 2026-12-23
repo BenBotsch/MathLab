@@ -23,9 +23,12 @@ Jede Rolle hat eine feste Liste von Events, die sie schreiben darf, und von Werk
 | `CONJECTURE_GENERATOR` | Conjecture Generator, `conjecture_generator.py` | F-07.13 | `hypothesis.created` | `model.complete` |
 | `COUNTEREXAMPLE_GENERATOR` | Counterexample Generator, `counterexample_generator.py` | F-07.13 | `counterexample.found`, `simulation.run.completed`, `simulation.sample.received` | `smt.solve`, `simulation.run` |
 | `RESEARCH` | Research Agent, `research_agent.py` | F-07.12 | `research.plan.created` | `model.complete` |
+| `EXPLANATION` | Explanation Agent, `explanation_agent.py` | F-13.02 | `explanation.created` | `model.complete` |
 | `GENERAL` | Search Agent (F-20.14), Strategy Agents (F-07.07), Proof Planner (F-07.06) | | die gemeinsame Liste für Beweisgraph, Lemmas, Hypothesen, Gegenbeispiele, Berechnungen, Simulationen und Strategiewahl | `model.complete`, `lean.verify`, `symbolic.compute` |
 
 Der Critic, der Knowledge Agent und der Research Agent ändern keinen Status. Ihre Ergebnisse sind Hinweise und Vorschläge. Der Critic sieht nur die Zielaussage und den Beweiscode, nie den Prompt oder die Antwort des Generators, damit sein Urteil unabhängig bleibt.
+
+Der Explanation Agent läuft nach einem geprüften Beweis. Er liest die Schritte aus `proof_steps.py` und schreibt je eine Erklärung für Einsteiger und Experten als versioniertes Artefakt. Die Texte sind ungeprüft und belegen nichts; die Zuordnung der Aussagen zu geprüften Artefakten folgt mit F-13.03. Ein gestarteter Run nutzt den Agenten noch nicht. Für die Golden-Aufgaben erzeugt ihn `python -m mathlab.benchmarks.golden_explanations`, die Berichte liegen unter `benchmarks/reports/explanations-m5/`.
 
 ## Nur der Orchestrator schreibt
 

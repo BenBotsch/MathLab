@@ -1,0 +1,26 @@
+{
+  "task_id": "g24",
+  "statement_hash": "sha256:879dfde3ceab39b244cb2d618c9698738d8dea207fa680f5eb66a9b14f63cf2d",
+  "verification_result_id": "7871c407-540f-4411-95a3-e41f7bf121fe",
+  "created_at": "2026-12-23T15:44:11.513148Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "dc2b3b68-4886-56d5-94eb-b1690f50c5b6",
+      "artifact": "sha256:33e9361a6cb7af59b43cce468dc32f33c6df3ba2fe0b032ec1bd4ab9febd1a93",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Erklärung des Beweises\n\n## Was wird behauptet?\n\nFür jede natürliche Zahl $n$ gilt\n\n$$\\sum_{k=0}^{n} \\binom{n}{k} = 2^n.$$\n\nDie Begriffe darin:\n\n- **Natürliche Zahlen** sind die Zahlen $0, 1, 2, 3, \\dots$ (hier gehört die $0$ dazu). „Für jede natürliche Zahl $n$“ bedeutet, dass die Aussage ausnahmslos für alle diese Zahlen gelten soll.\n- **Das Summenzeichen** $\\sum_{k=0}^{n}$ bedeutet: Setze für $k$ nacheinander $0, 1, \\dots, n$ ein und addiere alle Ergebnisse. Das sind $n+1$ Summanden. Die formale Fassung beschreibt denselben Bereich als „alle natürlichen Zahlen, die kleiner als $n+1$ sind“.\n- **Der Binomialkoeffizient** $\\binom{n}{k}$ (gesprochen „$n$ über $k$“) ist die Anzahl der Möglichkeiten, aus einer Menge mit $n$ Elementen eine Teilmenge mit genau $k$ Elementen auszuwählen. Eine **Teilmenge** ist eine Auswahl von Elementen, bei der die Reihenfolge keine Rolle spielt.\n- **Die Potenz** $2^n$ ist das Produkt aus $n$ Faktoren $2$, wobei $2^0 = 1$ ist.\n- **Das Gleichheitszeichen** besagt, dass beide Seiten dieselbe Zahl sind.\n\nEin Beispiel zum Verständnis der Schreibweise, das nicht Teil des Beweises ist: Für $n = 2$ steht links $\\binom{2}{0} + \\binom{2}{1} + \\binom{2}{2} = 1 + 2 + 1 = 4$ und rechts $2^2 = 4$.\n\n## Der Beweis\n\nDer Beweis besteht aus einem einzigen Schritt.\n\n**Schritt 1: Anwendung eines bereits bewiesenen Satzes.**\n\nZu zeigen ist zu Beginn genau die obige Gleichung. Die verwendete mathematische Bibliothek enthält schon einen Satz, der besagt, dass die Summe der Binomialkoeffizienten $\\binom{n}{k}$ über alle $k$ von $0$ bis $n$ gleich $2^n$ ist. Ein **Satz** ist eine Aussage, die bereits bewiesen wurde und deshalb weiterverwendet werden darf.\n\nDiesen Satz wendet man auf unsere Zahl $n$ an. Er stimmt exakt mit dem überein, was zu zeigen ist, sodass keine Umformung und keine weitere Rechnung nötig ist. Damit ist der Beweis abgeschlossen. $\\blacksquare$\n\n**Warum dieser Schritt?** Wenn ein Ergebnis schon bewiesen vorliegt, muss man es nicht erneut herleiten. Der Lean-Prüfer hat diesen Schritt akzeptiert.\n\nBeachte: Der hier gezeigte Beweis erklärt nicht, *warum* die Summe $2^n$ ergibt. Diese Begründung steckt im Beweis des zitierten Satzes, der in den angegebenen Schritten nicht ausgeführt ist."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "7edb05df-7bef-547f-902c-b59f9fa47770",
+      "artifact": "sha256:04bac6ddbf940ef95685a3b881f4cdc823fc8070a6888d2c90eec8dcd67d3438",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "Die Aussage $\\sum_{k=0}^{n}\\binom{n}{k} = 2^n$ folgt unmittelbar aus dem Mathlib-Lemma `Nat.sum_range_choose`, angewendet auf $n$ (ein einziger Schritt: `exact Nat.sum_range_choose n`).\n\nDie Summe über $k=0,\\dots,n$ ist formal als Summe über `Finset.range (n + 1)` geschrieben. Das Lemma liefert genau dieses Ziel, sodass keine weitere Umformung nötig ist."
+    }
+  ]
+}

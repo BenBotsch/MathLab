@@ -1,0 +1,26 @@
+{
+  "task_id": "g22",
+  "statement_hash": "sha256:e7829e5cf40a13e02e6787fac28236edfc064dbc6593d9b8fbfcbd6b346b1538",
+  "verification_result_id": "80e34ac7-36fd-4259-969e-2f0328ed1c6f",
+  "created_at": "2026-12-23T15:42:32.735818Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "32b6f91a-379f-5558-a54d-fe238fad8e8f",
+      "artifact": "sha256:022a07e9913e60250ec4fa86935ac900165100bd76cb6b6d79902bf70f86f9eb",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Cauchy-Schwarz in zwei Dimensionen\n\n## Was ist zu zeigen?\n\nFür beliebige **reelle Zahlen** $a, b, c, d$ (also alle Zahlen auf der Zahlengeraden, auch negative, Brüche oder Wurzeln) gilt:\n\n$$(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$$\n\nEine solche Aussage mit $\\le$ („kleiner oder gleich“) heißt **Ungleichung**. Das **Quadrat** $x^2$ bedeutet $x \\cdot x$.\n\n## Die Grundidee\n\nDer Beweis beruht auf einer einfachen Tatsache: **Ein Quadrat einer reellen Zahl ist nie negativ.** Es gilt also immer $x^2 \\ge 0$, denn „plus mal plus“ und „minus mal minus“ ergeben beide etwas Positives, und $0^2 = 0$.\n\nDiese Tatsache wenden wir auf eine geschickt gewählte Zahl an, nämlich $x = ad - bc$:\n\n$$(ad-bc)^2 \\ge 0$$\n\n## Warum gerade diese Zahl?\n\nUm $\\text{links} \\le \\text{rechts}$ zu zeigen, genügt es zu zeigen, dass die Differenz $\\text{rechts} - \\text{links}$ nicht negativ ist. Wir berechnen diese Differenz.\n\n**1. Die rechte Seite ausmultiplizieren** (jeder Summand der ersten Klammer mal jeder Summand der zweiten):\n\n$$(a^2+b^2)(c^2+d^2) = a^2c^2 + a^2d^2 + b^2c^2 + b^2d^2$$\n\n**2. Die linke Seite ausmultiplizieren** (mit der binomischen Formel $(x+y)^2 = x^2 + 2xy + y^2$):\n\n$$(ac+bd)^2 = a^2c^2 + 2abcd + b^2d^2$$\n\n**3. Voneinander abziehen.** Die Terme $a^2c^2$ und $b^2d^2$ kommen auf beiden Seiten vor und fallen weg:\n\n$$\\text{rechts} - \\text{links} = a^2d^2 - 2abcd + b^2c^2$$\n\n**4. Das Ergebnis erkennen.** Nach der binomischen Formel $(x-y)^2 = x^2 - 2xy + y^2$, mit $x = ad$ und $y = bc$, ist das genau\n\n$$\\text{rechts} - \\text{links} = (ad-bc)^2$$\n\n## Der Schluss\n\nDie Differenz ist ein Quadrat und damit nicht negativ:\n\n$$(a^2+b^2)(c^2+d^2) - (ac+bd)^2 = (ad-bc)^2 \\ge 0$$\n\nAddiert man auf beiden Seiten $(ac+bd)^2$, erhält man die Behauptung:\n\n$$(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2) \\qquad \\blacksquare$$\n\n## Wie der geprüfte Beweis vorgeht\n\nDer von Lean akzeptierte Beweis besteht aus **einem einzigen Schritt**. Er gibt einem automatischen Rechenverfahren für Ungleichungen den Hinweis, dass $(ad-bc)^2 \\ge 0$ ist. Das Verfahren erledigt damit den Rest selbst. Die Rechnung in den Schritten 1 bis 4 macht für uns sichtbar, warum dieser Hinweis ausreicht."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "e3f4ead0-1fcc-5e71-9b5d-beb8c76da400",
+      "artifact": "sha256:f6a99c8c73ed119660a8156b49918ccfa72a4a4a9973f1f777f9e2d77e319db8",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "Der Beweis besteht aus einem einzigen Schritt: `nlinarith` mit dem Hinweis `sq_nonneg (a * d - b * c)`, also $(ad - bc)^2 \\ge 0$.\n\nDieser Term genügt wegen der Lagrange-Identität\n\n$$(a^2+b^2)(c^2+d^2) - (ac+bd)^2 = (ad-bc)^2,$$\n\naus der die behauptete Ungleichung $(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$ für alle reellen $a, b, c, d$ unmittelbar folgt."
+    }
+  ]
+}

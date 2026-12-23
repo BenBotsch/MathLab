@@ -264,6 +264,21 @@
       "inputs": [
         "golden-m1"
       ]
+    },
+    {
+      "id": "explanations-m5",
+      "kind": "experiment",
+      "version": "2026-12-23",
+      "source": "mathlab.benchmarks.golden_explanations mit claude-sonnet-5-6 über die Claude CLI, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-13.02",
+      "paths": [
+        "benchmarks/reports/explanations-m5"
+      ],
+      "sha256": "d562e98ccb4028b378919b6696ac5486362e4c192810394a056ddc8e6ab19ab6",
+      "inputs": [
+        "golden-m1"
+      ]
     }
   ]
 }

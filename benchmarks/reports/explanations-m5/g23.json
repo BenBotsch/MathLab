@@ -1,0 +1,26 @@
+{
+  "task_id": "g23",
+  "statement_hash": "sha256:c4b8debbb98fdf784b70316fb73de21ff8a89baf92181a83e049ac920ecbe2fa",
+  "verification_result_id": "dc6f03fe-b0fc-40b4-93a3-cf7b67e2200c",
+  "created_at": "2026-12-23T15:43:22.743319Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "aec469e3-d8ad-5325-a4f4-1546f4d5e0dc",
+      "artifact": "sha256:f44be81c15739e4bb7e72c078b26f35f186b3ad94605ccf78d2698f9b1ae7755",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": null
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "760ef5b3-63bc-54d3-a3dc-e25e5a358ba3",
+      "artifact": "sha256:8cee115a4d845b3f6006322322ea84d35581cf2ece8957e531c5ea58e08794f3",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": null
+    }
+  ]
+}

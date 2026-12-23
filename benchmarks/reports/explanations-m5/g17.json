@@ -1,0 +1,26 @@
+{
+  "task_id": "g17",
+  "statement_hash": "sha256:a431c9351cdd11133635cd6f3bf36aca4bb473cf32fdbe41e739b36f9e55dd9a",
+  "verification_result_id": "1390f623-94ae-43c8-961d-6b767daecadb",
+  "created_at": "2026-12-23T15:38:23.446364Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "07d14983-d664-53ec-8be0-10efbcd18174",
+      "artifact": "sha256:0a3c0fe6079d6df3fabceb635f7e3817850f59c2915bd5e2a889e5480d7ddef2",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "# Warum $\\sqrt{ab} \\le \\frac{a+b}{2}$ gilt\n\n## Worum geht es?\n\nGegeben sind zwei **nichtnegative reelle Zahlen** $a$ und $b$, also beliebige Zahlen auf der Zahlengeraden mit $a \\ge 0$ und $b \\ge 0$.\n\n- $\\frac{a+b}{2}$ ist der gewöhnliche Durchschnitt, das **arithmetische Mittel**.\n- $\\sqrt{ab}$ heißt **geometrisches Mittel**. Die **Quadratwurzel** $\\sqrt{x}$ einer Zahl $x \\ge 0$ ist die nichtnegative Zahl, deren Quadrat $x$ ergibt, zum Beispiel $\\sqrt{9} = 3$.\n\nBehauptet wird: Das geometrische Mittel ist nie größer als das arithmetische. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“. Eine solche Aussage heißt **Ungleichung**.\n\n## Schritt 1: Die Wurzel loswerden\n\n**Warum?** Mit Wurzeln lässt sich schlecht rechnen, mit Quadraten viel leichter.\n\nDafür nutzen wir folgende Regel: Ist $y \\ge 0$, dann gilt $\\sqrt{x} \\le y$ genau dann, wenn $x \\le y^2$. „Genau dann, wenn“ heißt, dass beide Aussagen immer zusammen wahr oder zusammen falsch sind. Man darf also die eine durch die andere ersetzen. Das **Quadrat** $y^2$ bedeutet $y \\cdot y$.\n\nMit $x = ab$ und $y = \\frac{a+b}{2}$ genügt es daher zu zeigen:\n\n$$ab \\le \\left(\\frac{a+b}{2}\\right)^2$$\n\nDie Regel hat aber eine **Voraussetzung**, nämlich $y \\ge 0$. Diese müssen wir noch prüfen.\n\n## Schritt 2: Die Voraussetzung prüfen\n\nZu zeigen ist:\n\n$$0 \\le \\frac{a+b}{2}$$\n\n**Warum stimmt das?** Nach Annahme sind $a \\ge 0$ und $b \\ge 0$. Die Summe zweier nichtnegativer Zahlen ist nichtnegativ, und das Teilen durch $2$ ändert daran nichts. Damit durften wir die Regel aus Schritt 1 anwenden.\n\n## Schritt 3: Die neue Ungleichung beweisen\n\nZu zeigen bleibt:\n\n$$ab \\le \\left(\\frac{a+b}{2}\\right)^2$$\n\n**Die entscheidende Idee:** Das Quadrat einer reellen Zahl ist nie negativ. Das gilt auch für negative Zahlen, denn „Minus mal Minus ergibt Plus“. Insbesondere ist\n\n$$(a-b)^2 \\ge 0.$$\n\n**Warum gerade dieser Ausdruck?** Multipliziert man ihn aus, erhält man\n\n$$a^2 - 2ab + b^2 \\ge 0.$$\n\nNun addieren wir auf beiden Seiten $4ab$. Dabei bleibt die Ungleichung erhalten:\n\n$$a^2 + 2ab + b^2 \\ge 4ab.$$\n\nLinks steht jetzt genau $(a+b)^2$, also\n\n$$(a+b)^2 \\ge 4ab.$$\n\nZum Schluss teilen wir durch die positive Zahl $4$, wobei die Richtung der Ungleichung gleich bleibt:\n\n$$\\left(\\frac{a+b}{2}\\right)^2 \\ge ab.$$\n\nDas ist die gesuchte Ungleichung.\n\n## Fazit\n\nNach Schritt 1 und der in Schritt 2 geprüften Voraussetzung folgt aus Schritt 3:\n\n$$\\sqrt{ab} \\le \\frac{a+b}{2} \\qquad \\text{für alle } a, b \\ge 0. \\qquad \\blacksquare$$\n\nIm Kern steckt hinter dieser Ungleichung also nur die einfache Tatsache, dass ein Quadrat niemals negativ ist."
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "cbfbb90e-12f0-59fd-953e-3ebaf08a0372",
+      "artifact": "sha256:296e1cc826099baff7d7ebb265a66df558b9919fad8f307e208aa89d75cdfcca",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v1",
+      "text": "**Methode:** Beide Seiten werden quadriert, danach folgt die Ungleichung aus der Nichtnegativität eines Quadrats.\n\n1. Mit `Real.sqrt_le_left` wird $\\sqrt{ab} \\le \\frac{a+b}{2}$ zu $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ umgeschrieben.\n2. Die dafür nötige Nebenbedingung $0 \\le \\frac{a+b}{2}$ folgt wegen $a, b \\ge 0$ mit `linarith`.\n3. Die verbleibende Ungleichung schließt `nlinarith` mit dem Hinweis `sq_nonneg (a - b)`, also $(a-b)^2 \\ge 0$. $\\qquad\\blacksquare$"
+    }
+  ]
+}
