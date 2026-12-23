@@ -162,18 +162,19 @@ describe("StatusCards", () => {
   });
 
   it("updates live from the stream", async () => {
+    // A fake clock that stands still: the reload cannot be waiting for a batch interval.
+    vi.useFakeTimers();
     const fake = backend([
       detail(),
       detail({ run_metrics: runMetrics({ tokens_used: 950 }) }),
     ]);
     render(<StatusCards runId="r1" fetchFn={fake.fetchFn} />);
-    await screen.findByText("Laufzeit");
+    await tick(0);
     expect(value("Tokens")).toBe("900 von 5000");
     fake.send(10);
     // A single event after a quiet period reloads at once, not at the end of a batch interval.
-    await waitFor(() => expect(value("Tokens")).toBe("950 von 5000"), {
-      timeout: 200,
-    });
+    await tick(0);
+    expect(value("Tokens")).toBe("950 von 5000");
   });
 
   it("stops reloading once it is gone, also for a batch still waiting", async () => {

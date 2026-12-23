@@ -517,7 +517,7 @@ Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber
 - Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.24
 - Quelle: Prüflauf am 2026-12-23
-- Bearbeiter: Claude · Nachweise: Der Test steuert die Uhr mit `vi.useFakeTimers` und prüft vor dem Unmount, dass Ereignis 11 noch wartet. Gegenprobe ohne `unmount`: Der Test scheitert mit 3 statt 2 Abrufen. Am 2026-12-23 lief die volle Suite dreimal mit 917 bestandenen Tests, dazu `typecheck`, `lint` und `format:check`. Review durch einen Agenten: kein Befund
+- Bearbeiter: Claude · Nachweise: Der Test steuert die Uhr mit `vi.useFakeTimers` und prüft vor dem Unmount, dass Ereignis 11 noch wartet. Gegenprobe ohne `unmount`: Der Test scheitert mit 3 statt 2 Abrufen. Am 2026-12-23 lief die volle Suite dreimal mit 917 bestandenen Tests, dazu `typecheck`, `lint` und `format:check`. Review durch einen Agenten: kein Befund. Danach auf Wunsch des Benutzers auch `updates live from the stream` auf die gesteuerte Uhr umgestellt; Gegenprobe mit verzögertem ersten Ereignis schlägt fehl, volle Suite 917 bestanden
 
 Der Test `stops reloading once it is gone, also for a batch still waiting` in `web/src/components/StatusCards.test.tsx` wartet mit echten Timern. Im vollen Testlauf unter Last läuft das gebündelte Nachladen schon vor dem Unmount, und der Test zählt drei statt zwei Abrufe. Allein ausgeführt besteht er.
 
