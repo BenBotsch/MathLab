@@ -119,11 +119,17 @@ from mathlab.knowledge.premise_index import (
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient
 from mathlab.ops.span_archive import SpanArchive
-from mathlab.ops.user_quota import UserQuota
+from mathlab.ops.user_quota import UserQuota, owner_usage, quota_used_up
 from mathlab.post_run import post_process_on_end, retry_ingestion_on_start
 from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
-from mathlab.proof_report import ReportWriter, create_report, runs_to_report
+from mathlab.proof_report import (
+    EventReader,
+    Explainer,
+    ReportWriter,
+    create_report,
+    runs_to_report,
+)
 from mathlab.proofs.proof_steps import run_extraction
 from mathlab.report_explainer import model_explainer
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
@@ -221,6 +227,7 @@ def build_app(
         explainer = model_explainer(
             lambda: (model or claude)(None), artifacts, model_name=config.model or "unconfigured"
         )
+
     reports = ReportWriter(
         lambda run_id: create_report(
             run_events,
@@ -228,7 +235,7 @@ def build_app(
             run_id,
             problem_stream=PROBLEM_STREAM_ID,
             runner=step_runner,
-            explainer=explainer,
+            explainer=within_quota(explainer, config.user_quota, run_id, events),
         )
     )
 
@@ -305,6 +312,28 @@ def build_app(
     )
     mount_ui(app, web_dist)
     return app
+
+
+def quota_used_up_for_owner_of(run_id: UUID, events: EventReader, quota: UserQuota) -> bool:
+    """Whether the user who started ``run_id`` has nothing left of ``quota``."""
+    started = next((e for e in events.read(run_id) if e.type == "run.created"), None)
+    owner = None if started is None else started.payload.get("started_by")
+    if not isinstance(owner, str):
+        return False
+    runs, used = owner_usage(owner, map(events.read, events.run_ids()))
+    return quota_used_up(quota, runs.values(), used)
+
+
+def within_quota(
+    explainer: Explainer | None, quota: UserQuota | None, run_id: UUID, events: EventReader
+) -> Explainer | None:
+    """``None`` if the user who started the run has no quota left (F-13.14)."""
+    if explainer is None or quota is None:
+        return explainer
+    if quota_used_up_for_owner_of(run_id, events, quota):
+        log.warning("no explanations, user quota used up", extra={"run_id": str(run_id)})
+        return None
+    return explainer
 
 
 def premise_source(config: ServerConfig) -> PremiseSource | None:

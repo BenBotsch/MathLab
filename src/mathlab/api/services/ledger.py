@@ -14,7 +14,13 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     RunCreated,
 )
-from mathlab.ops.user_quota import UserQuota, check_user_quota, record_rejection
+from mathlab.ops.user_quota import (
+    Resource,
+    UserQuota,
+    check_user_quota,
+    owner_usage,
+    record_rejection,
+)
 
 
 class RunLedger:
@@ -36,17 +42,14 @@ class RunLedger:
         self.created: dict[UUID, RunCreated] = {}
         """``run.created`` of every run started here, also while it is being stored."""
 
-    def _runs_of(self, name: str) -> list[RunCreated]:
-        """``run.created`` of every run ``name`` started, stored or started here."""
-        found = dict(self.created)
+    def _owned(self, name: str) -> tuple[list[RunCreated], dict[Resource, float]]:
+        """``run.created`` of every run ``name`` started, and what their reports consumed."""
+        stored: dict[UUID, RunCreated] = {}
+        used: dict[Resource, float] = {}
         if self._run_ids is not None and self._history is not None:
-            for run_id in self._run_ids():
-                if run_id in found:
-                    continue
-                created = next((e for e in self._history(run_id) if e.type == "run.created"), None)
-                if created is not None:
-                    found[run_id] = RunCreated.model_validate_json(json.dumps(created.payload))
-        return [c for c in found.values() if c.started_by == name]
+            stored, used = owner_usage(name, map(self._history, self._run_ids()))
+        started = {i: c for i, c in self.created.items() if c.started_by == name}
+        return list((stored | started).values()), used
 
     def run_created(self, run_id: UUID) -> RunCreated | None:
         """``run.created`` of ``run_id``; ``None`` if unknown."""
@@ -67,7 +70,8 @@ class RunLedger:
         quota = self._user_quota(principal)
         if quota is None:
             return
-        violation = check_user_quota(quota, self._runs_of(principal.name), created)
+        runs, used = self._owned(principal.name)
+        violation = check_user_quota(quota, runs, created, used)
         if violation is None:
             return
         record_rejection(self._bus, principal, created.title, violation, self._clock())

@@ -6,12 +6,16 @@ checked against the sum of the limits that person's earlier runs reserved in ``r
 plus the limits of the new run. Reserved limits bound the actual consumption from above, so the
 quota holds even while runs are still executing and their consumption is unknown.
 
+The explanations of a proof report are written after their run and are in no reservation. Their
+actual consumption counts on top (F-13.14), and a user whose quota is used up gets none.
+
 A resource the quota covers must be limited in the new run as well; a run without a cost limit
 could spend an unbounded amount, so it is refused if the user has a cost quota. A refused start
 appends ``run.start.rejected`` to the stream ``QUOTA_STREAM_ID`` and creates no run.
 """
 
-from collections.abc import Iterable
+import json
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -19,7 +23,15 @@ from uuid import UUID, uuid4
 
 from mathlab.access import Principal
 from mathlab.bus import ResearchEventBus
-from mathlab.core.event_types import RunCreated, RunStartRejected
+from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import (
+    AgentStarted,
+    AgentStatusChanged,
+    RunCreated,
+    RunStartRejected,
+    UsageRecorded,
+    validate_payload,
+)
 from mathlab.core.event_versions import current_version
 from mathlab.core.settings import UserQuota
 from mathlab.storage.events import EventDraft
@@ -47,7 +59,7 @@ class QuotaViolation:
     resource: Resource
     limit: float
     reserved: float
-    """Sum the user's earlier runs reserved."""
+    """Sum the user's earlier runs reserved, plus what their reports consumed."""
     requested: float | None
     """Limit of the new run; ``None`` if it sets none for a resource the quota covers."""
 
@@ -61,8 +73,67 @@ class QuotaViolation:
         )
 
 
+REPORT_AGENT = "explanation"
+"""Agent ID of the model calls a proof report makes."""
+
+
+def report_usage(history: Iterable[EventEnvelope]) -> dict[Resource, float]:
+    """What the explanations of the reports of one run consumed."""
+    used: dict[Resource, float] = {"cost": 0.0, "tokens": 0.0, "runtime_seconds": 0.0}
+    started: dict[UUID, datetime] = {}
+    for event in history:
+        if event.type not in {"agent.started", "agent.status.changed", "usage.recorded"}:
+            continue
+        payload = validate_payload(event)
+        if getattr(payload, "agent_id", None) != REPORT_AGENT:
+            continue
+        if isinstance(payload, UsageRecorded):
+            used["cost"] += payload.cost or 0.0
+            used["tokens"] += (payload.input_tokens or 0) + (payload.output_tokens or 0)
+        elif isinstance(payload, AgentStarted):
+            started[payload.execution_id] = event.timestamp
+        elif isinstance(payload, AgentStatusChanged) and payload.execution_id in started:
+            begin = started.pop(payload.execution_id)
+            used["runtime_seconds"] += (event.timestamp - begin).total_seconds()
+    return used
+
+
+def owner_usage(
+    name: str, histories: Iterable[Sequence[EventEnvelope]]
+) -> tuple[dict[UUID, RunCreated], dict[Resource, float]]:
+    """The stored runs ``name`` started, and what the reports of those runs consumed."""
+    runs: dict[UUID, RunCreated] = {}
+    total: dict[Resource, float] = {}
+    for history in histories:
+        event = next((e for e in history if e.type == "run.created"), None)
+        if event is None or event.payload.get("started_by") != name:
+            continue
+        runs[event.run_id] = RunCreated.model_validate_json(json.dumps(event.payload))
+        for resource, value in report_usage(history).items():
+            total[resource] = total.get(resource, 0.0) + value
+    return runs, total
+
+
+def quota_used_up(
+    quota: UserQuota, runs: Iterable[RunCreated], used: Mapping[Resource, float]
+) -> bool:
+    """Whether reservations and report usage leave nothing of one limited resource."""
+    found = list(runs)
+    for resource, field in RESOURCES:
+        limit: float | None = getattr(quota, field)
+        if limit is None:
+            continue
+        reserved = float(sum(getattr(r, field) or 0 for r in found))
+        if reserved + used.get(resource, 0.0) >= limit:
+            return True
+    return False
+
+
 def check_user_quota(
-    quota: UserQuota, earlier: Iterable[RunCreated], new: RunCreated
+    quota: UserQuota,
+    earlier: Iterable[RunCreated],
+    new: RunCreated,
+    used: Mapping[Resource, float] | None = None,
 ) -> QuotaViolation | None:
     """The first resource ``new`` would exceed, or ``None`` if the start fits the quota."""
     runs = list(earlier)
@@ -71,6 +142,7 @@ def check_user_quota(
         if limit is None:
             continue
         reserved = float(sum(getattr(r, field) or 0 for r in runs))
+        reserved += (used or {}).get(resource, 0.0)
         requested: float | None = getattr(new, field)
         if requested is None or reserved + requested > limit:
             return QuotaViolation(resource, limit, reserved, requested)
@@ -115,5 +187,8 @@ __all__ = [
     "QuotaViolation",
     "UserQuota",
     "check_user_quota",
+    "owner_usage",
+    "quota_used_up",
     "record_rejection",
+    "report_usage",
 ]

@@ -21,6 +21,7 @@ from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import RecheckReport
 from mathlab.engines.verification_archive import archive_check, archived_result
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.ops.user_quota import UserQuota, quota_used_up, report_usage
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import (
     CREATED,
@@ -34,6 +35,7 @@ from mathlab.proof_report import (
 )
 from mathlab.proofs.proof_steps import run_extraction
 from mathlab.report_explainer import model_explainer
+from mathlab.run_metrics import rebuild_run_metrics
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore
@@ -313,13 +315,10 @@ def explainer(scene: Scene, *replies: str) -> Explainer:
 
 def test_report_holds_a_readable_derivation_with_its_marks(tmp_path: Path) -> None:
     scene = Scene(tmp_path)
-    without = scene.created()
-    assert without.content.pending == ("EXPLANATIONS", "DIAGRAMS")
-
     report = scene.report(explainer=explainer(scene, "Simplify. [[step 1]]", "An idea."))
     assert report is not None
 
-    assert (report.version, report.content.pending) == (2, ("DIAGRAMS",))
+    assert (report.version, report.content.pending) == (1, ("DIAGRAMS",))
     [proof] = report.content.proofs
     assert [(e.depth, e.text) for e in proof.explanations] == [
         ("BEGINNER", "Simplify.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*"),
@@ -332,6 +331,50 @@ def test_report_holds_a_readable_derivation_with_its_marks(tmp_path: Path) -> No
     assert runs_to_report(scene.events) == []
 
 
+def test_model_calls_of_the_explanations_count_in_the_run(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+
+    report = scene.report(explainer=explainer(scene, "Simplify. [[step 1]]", ""))
+
+    assert report is not None
+    usage = scene.events.of_type("usage.recorded")
+    assert [e.run_id for e in usage] == [scene.run_id] * len(usage) and usage
+    assert {e.payload["agent_id"] for e in usage} == {"explanation"}
+    assert scene.events.of_type("agent.started")
+    # The empty second reply failed, and the run says so.
+    statuses = [e.payload["status"] for e in scene.events.of_type("agent.status.changed")]
+    assert "FAILED" in statuses
+    # The helper run has a budget of its own; reaching it is no quota of the explained run.
+    assert scene.events.of_type("quota.exceeded") == []
+    assert len(scene.events.of_type("run.completed")) == 1
+    assert report.content.metrics == rebuild_run_metrics(scene.events.read(scene.run_id)).get(
+        scene.run_id
+    )
+    # The report covers its own events, so replaying up to there gives its metrics.
+    assert report.sequence == usage[-1].sequence + sum(
+        e.sequence > usage[-1].sequence and e.type != CREATED
+        for e in scene.events.read(scene.run_id)
+    )
+    used = report_usage(scene.events.read(scene.run_id))
+    assert quota_used_up(UserQuota(max_tokens=int(used["tokens"])), [], used)
+    assert scene.report() is None
+
+
+def test_usage_is_recorded_while_the_explanations_are_written(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+
+    def stops_after_the_first_call(_: str) -> str:
+        if scene.events.of_type("usage.recorded"):
+            raise KeyboardInterrupt
+        return "Simplify. [[step 1]]"
+
+    model = FakeModelAdapter(stops_after_the_first_call)
+    with pytest.raises(KeyboardInterrupt):
+        scene.report(explainer=model_explainer(lambda: model, scene.store, model_name="fake"))
+
+    assert len(scene.events.of_type("usage.recorded")) == 1
+
+
 def test_a_failed_explanation_is_not_retried_at_start_but_by_the_next_report(
     tmp_path: Path,
 ) -> None:
@@ -342,9 +385,30 @@ def test_a_failed_explanation_is_not_retried_at_start_but_by_the_next_report(
     assert first.content.pending == ("EXPLANATIONS", "DIAGRAMS")
     assert runs_to_report(scene.events) == []
 
+    events = len(scene.events.events)
+    # Nothing new to say: no model call, so a start does not pay for the failure again.
+    assert scene.report(explainer=explainer(scene, "Never asked.")) is None
+    assert len(scene.events.events) == events
+
+    another_proof(scene)
     second = scene.report(explainer=explainer(scene, "Only the first depth.", "The second."))
     assert second is not None and second.content.pending == ("DIAGRAMS",)
     assert [e.version for e in second.content.proofs[0].explanations] == [1, 1]
+
+
+def another_proof(scene: Scene) -> VerificationResult:
+    """A second proof accepted after the run ended."""
+    later = archive_check(scene.store, outcome(), id=uuid4(), created_at=NOW)
+    log = Log(scene.run_id)
+    log.add(
+        "proof.step.verified",
+        step_verified(uuid4(), later.id, artifact=later.archive_artifact),
+    )
+    done = {"attempt_id": str(scene.proved), "verification_result_id": str(later.id)}
+    log.add("proof.completed", done)
+    for event in log.events:
+        scene.events.append(EventDraft(**event.model_dump(exclude={"sequence"})))
+    return later
 
 
 def test_events_arriving_while_the_model_writes_are_not_covered(tmp_path: Path) -> None:
@@ -359,7 +423,9 @@ def test_events_arriving_while_the_model_writes_are_not_covered(tmp_path: Path) 
         return inner(*args)
 
     report = scene.report(explainer=slow)
-    assert report is not None and report.sequence == before
+    assert report is not None
+    # The foreign event is not covered, nor is anything after it.
+    assert report.sequence == before
 
 
 def test_without_a_model_the_report_is_created_and_says_what_is_pending(tmp_path: Path) -> None:

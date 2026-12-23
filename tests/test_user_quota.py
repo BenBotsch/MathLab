@@ -1,9 +1,10 @@
 """Quotas per user across all their runs and run quotas at the start (F-24.10)."""
 
 import json
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
@@ -12,7 +13,9 @@ from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.api.read import list_runs
 from mathlab.core.event_types import RunCreated
-from mathlab.ops.user_quota import QUOTA_STREAM_ID, UserQuota, check_user_quota
+from mathlab.ops.user_quota import QUOTA_STREAM_ID, UserQuota, check_user_quota, report_usage
+from mathlab.storage.events import EventDraft
+from mathlab.testing.events import Log
 from test_api_runs import ODD_SUM, StoreWithRunIds, system
 
 RESEARCHER = Principal(name="r1", role=HumanRole.RESEARCHER)
@@ -186,6 +189,69 @@ def test_quota_from_the_server_configuration_refuses_a_start_over_it(tmp_path: P
     assert [e.type for e in store.events if e.run_id == QUOTA_STREAM_ID] == [
         "run.start.rejected"
     ] * 2
+
+
+def report_call(store: Any, run_id: UUID, cost: float) -> None:
+    """The usage a proof report records in its run."""
+    log = Log(run_id)
+    log.add(
+        "usage.recorded",
+        {
+            "agent_id": "explanation",
+            "execution_id": str(uuid4()),
+            "operation": "model.generate",
+            "model": "m",
+            "input_tokens": 70,
+            "output_tokens": 30,
+            "cost": cost,
+        },
+    )
+    store.append(EventDraft(**log.events[0].model_dump(exclude={"sequence"})))
+
+
+def test_usage_of_report_explanations_counts_against_the_quota(tmp_path: Path) -> None:
+    quota = UserQuota(max_cost=1.0)
+    client, store, runs, _ = http(tmp_path, quota)
+    with client:
+        run_id = UUID(start(client, max_cost=0.4).json()["run_id"])
+        finish(client, runs, run_id)
+        assert not server.quota_used_up_for_owner_of(run_id, store, quota)
+        report_call(store, run_id, 0.3)
+        refused = start(client, max_cost=0.4)
+        report_call(store, run_id, 0.3)
+    assert refused.status_code == 403
+    assert server.quota_used_up_for_owner_of(run_id, store, quota)
+    assert not server.quota_used_up_for_owner_of(run_id, store, UserQuota(max_cost=2.0))
+    used = report_usage([e for e in store.events if e.run_id == run_id])
+    assert used == {"cost": 0.6, "tokens": 200, "runtime_seconds": 0.0}
+
+
+def test_runtime_of_report_explanations_is_counted_and_stops_them(tmp_path: Path) -> None:
+    client, store, runs, _ = http(tmp_path, UserQuota(max_runtime_seconds=1000))
+    with client:
+        run_id = UUID(start(client, runtime_seconds=300).json()["run_id"])
+        finish(client, runs, run_id)
+    execution = str(uuid4())
+    log = Log(run_id)
+    agent = {"agent_id": "explanation", "execution_id": execution}
+    log.add(
+        "agent.started",
+        {**agent, "agent_version": "1", "task_id": "report-explanation", "role": "EXPLANATION"},
+    )
+    log.add("agent.status.changed", {**agent, "status": "FINISHED"})
+    begin, end = (EventDraft(**e.model_dump(exclude={"sequence"})) for e in log.events)
+    store.append(begin)
+    store.append(end.model_copy(update={"timestamp": begin.timestamp + timedelta(seconds=800)}))
+
+    def explain(*_: Any) -> None:
+        raise AssertionError("never called here")
+
+    used = report_usage([e for e in store.events if e.run_id == run_id])
+    assert used["runtime_seconds"] == 800
+    enough, spent = UserQuota(max_runtime_seconds=2000), UserQuota(max_runtime_seconds=1000)
+    assert server.within_quota(explain, enough, run_id, store) is explain
+    assert server.within_quota(explain, spent, run_id, store) is None
+    assert server.within_quota(explain, None, run_id, store) is explain
 
 
 def test_without_a_configured_quota_nothing_is_limited() -> None:

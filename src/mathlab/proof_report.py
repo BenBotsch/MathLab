@@ -28,6 +28,7 @@ import queue
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, Literal, Protocol
 from uuid import UUID, uuid5
 
@@ -136,9 +137,10 @@ class VerificationSection(_Part):
 
 
 type Explainer = Callable[
-    [UUID, str, ProofSteps, Sequence[ExplanationCreated]], Sequence[ExplanationCreated]
+    [UUID, str, ProofSteps, Sequence[ExplanationCreated], Callable[[EventEnvelope], None]], None
 ]
-"""Takes problem, natural statement, derivation and earlier explanations of the proof."""
+"""Takes problem, natural statement, derivation and earlier explanations of the proof, and a
+function that records each event of writing the explanations in the run as it happens."""
 
 
 class ProofSection(_Part):
@@ -461,14 +463,40 @@ def _explained(history: Iterable[EventEnvelope], result_id: UUID) -> list[Explan
     return found
 
 
+def _record(
+    events: RunEvents,
+    cause: EventEnvelope,
+    appended: list[EventEnvelope],
+    event: EventEnvelope,
+) -> None:
+    """Append ``event`` of the helper run to the run of ``cause``."""
+    draft = EventDraft(**event.model_dump(exclude={"sequence"}))
+    moved = {
+        "run_id": cause.run_id,
+        "trace_id": cause.trace_id,
+        "problem_id": cause.problem_id,
+        "parent_event_id": cause.event_id,
+    }
+    appended.append(events.append(draft.model_copy(update=moved)))
+
+
+def _without_metrics(content: ReportContent) -> ReportContent:
+    return content.model_copy(update={"metrics": RunMetrics()})
+
+
 def _explain(
     events: RunEvents,
     artifacts: ArtifactStore,
     run_id: UUID,
     content: ReportContent,
     explainer: Explainer,
-) -> None:
-    """Record the explanations the derivations of ``content`` still lack."""
+) -> list[EventEnvelope]:
+    """Write the explanations the derivations of ``content`` still lack.
+
+    Returns:
+        The events appended to the run, usage of the model calls included.
+    """
+    appended: list[EventEnvelope] = []
     statement = content.problem.informal_statement or (
         None if content.target is None else content.target.lean_code
     )
@@ -481,26 +509,12 @@ def _explain(
         if {p.depth for p in earlier} >= set(DEPTHS):
             continue
         cause = history[-1]
+        record = partial(_record, events, cause, appended)
         try:
-            written = explainer(problem_id, statement, proof.derivation, tuple(earlier))
+            explainer(problem_id, statement, proof.derivation, tuple(earlier), record)
         except Exception:  # no model, limits exceeded: the rest is still worth keeping
             log.warning("report without explanation", exc_info=True)
-            continue
-        for payload in written:
-            name = f"{EXPLAINED}:{run_id}:{payload.explanation_id}"
-            events.append(
-                EventDraft(
-                    event_id=uuid5(_NAMESPACE, name),
-                    timestamp=datetime.now(UTC),
-                    type=EXPLAINED,
-                    schema_version=current_version(EXPLAINED),
-                    run_id=run_id,
-                    trace_id=cause.trace_id,
-                    problem_id=cause.problem_id,
-                    parent_event_id=cause.event_id,
-                    payload=payload.model_dump(mode="json"),
-                )
-            )
+    return appended
 
 
 def _with_explanations(
@@ -573,17 +587,34 @@ def create_report(
     if content is None:
         return None
     covered = history[-1].sequence  # what arrives while the model writes is not covered
-    if explainer is not None:
-        _explain(events, artifacts, run_id, content, explainer)
-        history = events.read(run_id)
-    content = _with_explanations(content, history, artifacts)
     previous = [created for _, created in created_reports(history)]
+    latest: ReportContent | None = None
     if previous:
         try:
-            if load_report(artifacts, previous[-1]).content == content:
-                return None
+            latest = load_report(artifacts, previous[-1]).content
         except (ArtifactError, ValueError):
             log.warning("latest report of run %s unreadable, creating a new version", run_id)
+    current = _with_explanations(content, history, artifacts)
+    # A report that would say nothing new asks no model: otherwise every start would pay again
+    # for the failed explanations of a run that stays due.
+    if explainer is not None and (
+        latest is None or _without_metrics(current) != _without_metrics(latest)
+    ):
+        appended = _explain(events, artifacts, run_id, content, explainer)
+        own = {e.event_id for e in appended}
+        history = events.read(run_id)
+        for event in (e for e in history if e.sequence > covered):
+            if event.event_id not in own:
+                break
+            covered = event.sequence
+        history = [e for e in history if e.sequence <= covered or e.event_id in own]
+        metrics = rebuild_run_metrics(history).get(run_id) or RunMetrics()
+        current = _with_explanations(
+            content.model_copy(update={"metrics": metrics}), history, artifacts
+        )
+    content = current
+    if latest == content:
+        return None
     version = len(previous) + 1
     cause = history[-1]
     report = ProofReport(

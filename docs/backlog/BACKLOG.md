@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-452 Features in 27 Epics. Erledigt sind 376 von 452.
+452 Features in 27 Epics. Erledigt sind 377 von 452.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 30 |
+| `todo` | 29 |
 | `ready` | 45 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 376 |
+| `done` | 377 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -35,7 +35,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 2 | `in-progress` | 13/16 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 12 | 1 | `in-progress` | 5/15 |
-| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 6/14 |
+| E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 7/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 14 | `in-progress` | 34/36 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
@@ -118,5 +118,5 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
-| [M5](ROADMAP.md#m5) | 5 | 0 | 2 | 3 |
+| [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

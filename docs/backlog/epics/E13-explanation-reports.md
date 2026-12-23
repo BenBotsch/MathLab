@@ -33,7 +33,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.11 | Bewertung der Erklärungsqualität | `ready` | P2 | M5 |
 | F-13.12 | Lesbare Herleitung im Beweisbericht | `done` | P1 | M5 |
 | F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
-| F-13.14 | Nutzung der Berichtserklärungen erfassen | `todo` | P2 | M5 |
+| F-13.14 | Nutzung der Berichtserklärungen erfassen | `done` | P2 | M5 |
 
 ## Features
 
@@ -187,11 +187,11 @@ Grenzen: Jeder nach Laufende akzeptierte Vorschlag erzeugt eine neue Berichtsver
 
 ### F-13.14 Nutzung der Berichtserklärungen erfassen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-13.12
 - Quelle: Review von F-13.12; F-23.05
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-23): `report_explainer.py` gibt die Agenten-, Tool- und Verbrauchsereignisse zurück, `proof_report.py` zeichnet sie im erklärten Run auf; `ops/user_quota.py`, `api/services/ledger.py` und `server.py` zählen den Verbrauch zum Kontingent. `tests/test_proof_report.py::test_model_calls_of_the_explanations_count_in_the_run` belegt Verbrauch, Fehlerstatus und Run-Metriken, `tests/test_user_quota.py::test_usage_of_report_explanations_counts_against_the_quota` die Ablehnung eines Starts und die erschöpfte Quote. Jedes Ereignis wird beim Entstehen gespeichert. Ein Bericht, der nichts Neues sagen würde, fragt kein Modell, damit ein unvollständiger Bericht nicht bei jedem Start erneut kostet. Befunde des Reviews (diese Wiederholung, verlorener Verbrauch bei Abbruch, `covered_sequence` ohne die eigenen Ereignisse, Testlücken) sind behoben. Grenzen: Die Verdrahtung in `build_app` ist nur typgeprüft, `within_quota` selbst ist getestet. Ein Modellaufruf, während dessen der Prozess endet, wird nicht erfasst. Die Quote wird vor den Aufrufen eines Berichts geprüft, ein Bericht kann sie also um seinen eigenen Verbrauch überschreiten.
 
 Die Modellaufrufe für die Erklärungen im Beweisbericht laufen nach dem Run in einem eigenen Orchestrator. Verbrauch, Kosten und Fehler stehen weder in den Run-Metriken noch zählen sie zum Kontingent.
 
-- [ ] Die Aufrufe sind mit Verbrauch und Fehlern nachvollziehbar und zählen zum Kontingent.
+- [x] Die Aufrufe sind mit Verbrauch und Fehlern nachvollziehbar und zählen zum Kontingent.
