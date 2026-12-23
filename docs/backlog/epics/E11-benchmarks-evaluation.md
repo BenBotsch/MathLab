@@ -265,7 +265,7 @@ M5-Ausbau des Referenzbeispiels F-11.04: der geometrische Weg und der Workflow a
 ### F-11.17 Ablationen ohne Critic, Memory und RL
 
 - Status: `todo` · Priorität: P2 · Meilenstein: M4
-- Abhängigkeiten: F-11.11, F-12.09
+- Abhängigkeiten: F-11.11, F-12.09, F-12.16
 - Quelle: ARCH §16.4
 - Bearbeiter: offen · Nachweise: offen
 

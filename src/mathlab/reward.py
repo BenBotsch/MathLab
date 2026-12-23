@@ -4,7 +4,7 @@
 
 The formula and the default weights are a **design hypothesis**, not a validated reward
 (ARCH §10.3); F-12.05 compares variants. ``RewardConfig`` names the weights with a version and
-stores their values, and every ``TrainingRun`` carries one.
+stores their values, and every ``mathlab.training.TrainingRun`` carries one.
 
 Unwanted axioms are not a term of the sum. A trajectory with such an axiom in any step is
 excluded: it gets no reward at all, so no choice of weights can trade it against other signals.
@@ -163,15 +163,3 @@ def score(
             for t, reward in enumerate(rewards)
         ]
     return TrajectoryReward(config_hash=config.content_hash, rewards=tuple(rewards))
-
-
-class TrainingRun(_Frozen):
-    """What a training run was made from; the training pipelines (F-12.09) record one each."""
-
-    dataset_name: str = Field(min_length=1)
-    dataset_version: int = Field(ge=1)
-    split_hash: str = Field(min_length=1)
-    code_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
-    seed: int
-    reward: RewardConfig
-    """Weights and shaping of this run; no default, also for stages that do not use it."""

@@ -9,7 +9,6 @@ from mathlab.reward import (
     RewardConfig,
     RewardWeights,
     StepSignals,
-    TrainingRun,
     score,
     step_reward,
 )
@@ -105,22 +104,6 @@ def test_weights_are_non_negative_and_finite() -> None:
     for bad in (-1.0, float("nan"), float("inf")):
         with pytest.raises(ValidationError):
             config(errors=bad)
-
-
-def test_a_training_run_stores_its_reward_and_needs_one() -> None:
-    fields = {
-        "dataset_name": "golden",
-        "dataset_version": 1,
-        "split_hash": "sha256:abc",
-        "code_commit": "0" * 40,
-        "seed": 1,
-    }
-    run = TrainingRun.model_validate(fields | {"reward": DEFAULT_REWARD})
-
-    assert TrainingRun.model_validate_json(run.model_dump_json()) == run
-    assert run.model_dump()["reward"]["version"] == "reward-1"
-    with pytest.raises(ValidationError):
-        TrainingRun.model_validate(fields)
 
 
 def test_a_changed_weight_under_an_old_version_is_refused() -> None:

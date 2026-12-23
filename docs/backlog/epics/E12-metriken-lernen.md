@@ -28,13 +28,14 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.06 | Taktikbasierte Lernsignale | `ready` | P1 | M4 |
 | F-12.07 | Replay Buffer | `done` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
-| F-12.09 | Lernstufen SFT, Preference Learning und RL | `ready` | P1 | M4 |
+| F-12.09 | Lernstufen SFT und Preference Learning | `done` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
-| F-12.11 | Continual Learning und Forgetting-Tests | `todo` | P1 | M4 |
+| F-12.11 | Continual Learning und Forgetting-Tests | `ready` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
-| F-12.14 | Anbindung von MLflow und DVC | `todo` | P1 | M4 |
+| F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `ready` | P1 | M4 |
+| F-12.16 | Reinforcement Learning mit Taktik-Feedback | `todo` | P1 | M4 |
 
 ## Features
 
@@ -88,7 +89,7 @@ V(s,b) schätzt die Wahrscheinlichkeit eines vollständigen Beweises im verbleib
 - Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.01
 - Quelle: ARCH §10.3
-- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/reward.py`: `RewardConfig` (Version, sechs nichtnegative Gewichte, optional `gamma`, Inhaltshash), `score` mit optionalem Potential-Based Shaping und `TrainingRun`, dessen Feld `reward` Pflicht ist. Unerlaubte Axiome sind kein Summand: Die ganze Trajektorie erhält keinen Reward. Eine Trainingspipeline gibt es noch nicht, `TrainingRun` wird erst mit F-12.09 erzeugt und gespeichert. Die Standardgewichte `reward-1` sind eine ungeprüfte Designhypothese (F-12.05). `tests/test_reward.py`: 77 bestanden, darunter der Ausschluss für alle Kombinationen aus Gewicht 0 und 10^12. `ruff format`, `ruff check`, `mypy` und `lint-imports` ohne Befund; `pytest` 3286 bestanden, 215 übersprungen (ohne Lean-Image und PostgreSQL); Provenance-, Proof- und Security-Gate ohne Befund. Ein Review-Agent hat die Änderung geprüft; nicht endliche Werte und der fehlende Hash der Standardgewichte sind behoben. Ein gespeicherter Stand ohne Hashfeld wird weiterhin angenommen.
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/reward.py`: `RewardConfig` (Version, sechs nichtnegative Gewichte, optional `gamma`, Inhaltshash), `score` mit optionalem Potential-Based Shaping und `TrainingRun` (seit F-12.09 in `mathlab.training`), dessen Feld `reward` Pflicht ist. Unerlaubte Axiome sind kein Summand: Die ganze Trajektorie erhält keinen Reward. Beim Abschluss gab es noch keine Trainingspipeline, sie folgte mit F-12.09. Die Standardgewichte `reward-1` sind eine ungeprüfte Designhypothese (F-12.05). `tests/test_reward.py`: 77 bestanden, darunter der Ausschluss für alle Kombinationen aus Gewicht 0 und 10^12. `ruff format`, `ruff check`, `mypy` und `lint-imports` ohne Befund; `pytest` 3286 bestanden, 215 übersprungen (ohne Lean-Image und PostgreSQL); Provenance-, Proof- und Security-Gate ohne Befund. Ein Review-Agent hat die Änderung geprüft; nicht endliche Werte und der fehlende Hash der Standardgewichte sind behoben. Ein gespeicherter Stand ohne Hashfeld wird weiterhin angenommen.
 
 R = w_s·R_success + w_v·R_verified + w_p·R_progress + w_n·R_novelty − w_c·C_compute − w_e·C_errors als konfigurierbare Designhypothese. Optional Potential-Based Shaping r'_t = r_t + γΦ(s_{t+1}) − Φ(s_t).
 
@@ -142,16 +143,17 @@ Workflow D markiert geeignete Versuche für spätere Trainingsläufe. Es findet 
 - [x] Markierungen enthalten Version, Kontext und Verifikationsstatus.
 - [x] Unverifizierte Ergebnisse werden als solche markiert und sind von SFT-Daten ausgeschlossen.
 
-### F-12.09 Lernstufen SFT, Preference Learning und RL
+### F-12.09 Lernstufen SFT und Preference Learning
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-12.13
-- Quelle: ARCH §10.4 (Stufen 1 bis 3), §19 (Phase 4, SFT/RL-Pipeline)
-- Bearbeiter: offen · Nachweise: offen
+- Entscheidung: [ADR-0018](../../decisions/adr-0018-training-mit-numpy.md) (OD-16): NumPy statt PyTorch und Optuna, Stufe 3 in F-12.16.
+- Quelle: ARCH §10.4 (Stufen 1 und 2), §19 (Phase 4, SFT/RL-Pipeline)
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/training.py` mit `mathlab-train run` und `verify`; `ReplayExample` trägt jetzt Budget und Verbrauch (`replay-buffer/2`). `tests/test_training.py`: 16 bestanden, darunter gleiche Bytes bei gleichem Stand und Seed für beide Stufen, ein Testteil ohne Einfluss auf das Modell und die Ablehnung eines divergierten Laufs. Geprüft nur mit synthetischen Ereignissen, nicht mit echten Versuchen. `ruff format --check`, `ruff check`, `mypy` und `lint-imports` ohne Befund; `pytest` 3301 bestanden, 215 übersprungen (ohne Lean-Image und PostgreSQL); Schema-Kompatibilität gegen `bce0b1c` ohne unverträgliche Änderung; Provenance-, Proof- und Security-Gate ohne Befund. Ein Review-Agent hat die Änderung geprüft; seine Befunde (divergiertes Modell, Satzname als Merkmal, fehlende Tests) sind behoben.
 
-Stufe 1 trainiert supervised auf formal bewiesenen Aufgaben. Stufe 2 bevorzugt unter gleichen Budgets effizientere Strategien (Imitation oder Preference Learning). Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik-Feedback (F-12.06). Training läuft mit PyTorch, Hyperparameter mit Optuna, verteilte Läufe mit Ray erst bei Bedarf (ARCH §17.2). Jeder Lauf wird als `TrainingRun` aus `mathlab.reward` mit seiner Reward-Konfiguration festgehalten (F-12.04).
+Stufe 1 trainiert supervised auf formal bewiesenen Aufgaben. Stufe 2 bevorzugt unter gleichen Budgets effizientere Strategien (Preference Learning). Beide trainieren kleine lineare Modelle aus einem exportierten Datenstand, siehe [training.md](../../reference/training.md). Jeder Lauf wird als `TrainingRun` aus `mathlab.training` mit seiner Reward-Konfiguration festgehalten (F-12.04).
 
-- [ ] Jede Stufe ist als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.
+- [x] Stufe 1 und Stufe 2 sind als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.
 
 ### F-12.10 Benchmark für lokale Modelle, Quantisierung und Kontext
 
@@ -167,7 +169,7 @@ Die sechs Hardwarepunkte aus ARCH §17.3 werden gemessen, also welche Modellgrö
 
 ### F-12.11 Continual Learning und Forgetting-Tests
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.09
 - Quelle: ARCH §10.4 (Stufe 4), §19 (Phase 4, Catastrophic-Forgetting-Tests), §20 (Beitrag E)
 - Bearbeiter: offen · Nachweise: offen
@@ -202,7 +204,7 @@ Modelle, Datensätze und Trainingsläufe werden versioniert, zunächst in Postgr
 
 ### F-12.14 Anbindung von MLflow und DVC
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.13, F-12.09
 - Quelle: ARCH §17.1 (MLflow, DVC); ADR-0011
 - Bearbeiter: offen · Nachweise: offen
@@ -224,3 +226,14 @@ Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Bench
 
 - [ ] Ein Kandidat, dessen Differenzintervall null einschließt, wird abgelehnt.
 - [ ] Die Gate-Entscheidung speichert Seed-Anzahl und Intervall.
+
+### F-12.16 Reinforcement Learning mit Taktik-Feedback
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.09, F-12.06
+- Quelle: ARCH §10.4 (Stufe 3), §19 (Phase 4, SFT/RL-Pipeline)
+- Bearbeiter: offen · Nachweise: offen
+
+Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik-Feedback (F-12.06). Ob dafür andere Werkzeuge als NumPy nötig sind, wird bei der Umsetzung neu entschieden ([ADR-0018](../../decisions/adr-0018-training-mit-numpy.md)).
+
+- [ ] Stufe 3 ist als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.

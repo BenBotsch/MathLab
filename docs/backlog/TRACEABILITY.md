@@ -52,7 +52,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §10.1 | Harte und weiche Metriken getrennt halten | F-09.05, F-09.07, F-09.08, F-11.09, F-11.14, F-12.01, F-13.11 |  |
 | §10.2 | Value-Modell | F-12.03 |  |
 | §10.3 | Reward-Vorschlag | F-12.04, F-12.05 |  |
-| §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15 |  |
+| §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15, F-12.16 |  |
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |
 | §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 |  |
@@ -90,11 +90,11 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §18.2 | Schnittstellenbeispiele | F-01.04, F-14.01, F-23.01 |  |
 | §18.3 | Projektstruktur | F-00.01, F-00.02, F-14.09, F-14.14, F-14.21, F-14.25, F-15.01, F-26.02, F-26.06 |  |
 | §18.4 | Persistenz, Idempotenz und Konsistenz | F-01.03, F-02.04, F-04.04, F-04.09, F-04.15, F-04.16, F-10.02, F-10.03 |  |
-| §19 | Entwicklungsroadmap und Akzeptanzkriterien | F-06.03, F-07.04, F-07.12, F-08.05, F-10.06, F-10.08, F-10.09, F-10.12, F-11.01, F-11.04, F-11.10, F-11.13, F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-13.03, F-13.04, F-13.05, F-13.12, F-14.09, F-21.10, F-25.07, F-25.08, F-25.09, F-25.10 | Phasen, siehe Unterzeilen und ROADMAP.md |
+| §19 | Entwicklungsroadmap und Akzeptanzkriterien | F-06.03, F-07.04, F-07.12, F-08.05, F-10.06, F-10.08, F-10.09, F-10.12, F-11.01, F-11.04, F-11.10, F-11.13, F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.16, F-13.03, F-13.04, F-13.05, F-13.12, F-14.09, F-21.10, F-25.07, F-25.08, F-25.09, F-25.10 | Phasen, siehe Unterzeilen und ROADMAP.md |
 | §19 Phase 1 | Proof Engine MVP (grob 4–6 Wochen) | F-07.04, F-11.01, F-11.04, F-14.09 |  |
 | §19 Phase 2 | Mehrere Agenten und Beweismethoden (weitere 4–8 Wochen) | F-06.03, F-08.05, F-11.10 |  |
 | §19 Phase 3 | Wissensgraph und Langzeitgedächtnis (weitere 6–10 Wochen) | F-10.06, F-10.08, F-10.09 |  |
-| §19 Phase 4 | ML/RL | F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13 |  |
+| §19 Phase 4 | ML/RL | F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.16 |  |
 | §19 Phase 5 | Dashboard, Simulation, Erklärungen | F-13.03, F-13.04, F-13.05, F-13.12, F-21.10 |  |
 | §19 Phase 6 | Eigenständige Forschungsaufgaben | F-07.12, F-10.12, F-11.13, F-25.07, F-25.08, F-25.09, F-25.10 |  |
 | §20 | Mögliche eigenständige Forschungsbeiträge | F-10.12, F-12.11, F-12.12, F-25.01, F-25.02, F-25.03, F-25.04, F-25.05, F-25.06 |  |

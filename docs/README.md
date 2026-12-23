@@ -22,6 +22,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/retrieval-benchmark.md](reference/retrieval-benchmark.md) | Speicher, Laufzeit und Premise Recall@k der Embedding-Modelle |
 | [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
+| [reference/training.md](reference/training.md) | Training der Stufen 1 und 2: Befehle, Ergebnis, Grenzen |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
 | [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |
 | [../benchmarks/](../benchmarks/) | Golden List, miniF2F, ProofNet, PutnamBench und Retrieval-Datensatz, siehe [Benchmarks](#benchmarks) |
@@ -170,7 +171,7 @@ Schritt 3 legt die Tabelle `dataset_versions` für den Replay Buffer an (F-12.07
 
 #### Replay Buffer
 
-`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md).
+`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md). Aus einem exportierten Datenstand trainiert `mathlab-train` kleine Modelle, siehe [training.md](reference/training.md).
 
 #### Reservierte Ports unter Windows
 

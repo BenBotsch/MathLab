@@ -38,7 +38,8 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
+from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord, Resources
+from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     ProofStepProposed,
@@ -62,7 +63,7 @@ from mathlab.problems.problem_variants import VARIANT_CREATED, ProblemVariantPro
 from mathlab.replay_marks import MARKED
 from mathlab.storage.artifacts import REF_PATTERN, ArtifactStore, artifact_ref
 
-BUILDER = "replay-buffer/1"
+BUILDER = "replay-buffer/2"
 """Name and version of the build rules. Any change that alters the output needs a new version."""
 
 
@@ -103,6 +104,10 @@ class ReplayExample(_Frozen):
     verification_result_id: UUID | None
     sft_eligible: bool
     steps: tuple[ReplayStep, ...]
+    budget: AttemptBudget | None = None
+    """Limits of the attempt; attempts are only compared under equal ones (F-12.09)."""
+    resources: Resources = Resources()
+    """What the attempt used."""
 
     @model_validator(mode="after")
     def _only_verified_for_sft(self) -> Self:
@@ -323,6 +328,8 @@ def _example(
         verification_result_id=verification.verification_result_id,
         sft_eligible=mark.sft_eligible and attempt.terminal_success,
         steps=tuple(steps[step_id] for step_id in attempt.step_ids),
+        budget=attempt.setup.budget,
+        resources=attempt.resources,
     )
 
 

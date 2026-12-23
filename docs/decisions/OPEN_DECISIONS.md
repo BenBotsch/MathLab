@@ -19,6 +19,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-13 | Projektmodell für die Research Overview | `decided` ([ADR-0014](adr-0014-projekt-als-namensfeld.md)) | F-15.16 |
 | OD-14 | Herkunft des Geltungsbereichs aufgenommener Lemmata | `decided` ([ADR-0015](adr-0015-geltungsbereich-zielaussage.md)) | F-10.27 |
 | OD-15 | Beleg für eine Aussage in einer Erklärung | `decided` ([ADR-0017](adr-0017-beleg-in-erklaerungen.md)) | F-13.03 |
+| OD-16 | Werkzeuge und Umfang der ersten Lernstufen | `decided` ([ADR-0018](adr-0018-training-mit-numpy.md)) | F-12.09 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -182,3 +183,7 @@ Die Entscheidung legt fest, was ein Geltungsbereich über ein verifiziertes Erge
 ## OD-15 Beleg für eine Aussage in einer Erklärung
 
 Entschieden: [ADR-0017](adr-0017-beleg-in-erklaerungen.md) (`accepted`, 2026-12-23), Option A.
+
+## OD-16 Werkzeuge und Umfang der ersten Lernstufen
+
+Entschieden: [ADR-0018](adr-0018-training-mit-numpy.md) (`accepted`, 2026-12-23), Option A, Stufen 1 und 2.

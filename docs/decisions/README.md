@@ -29,3 +29,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0015](adr-0015-geltungsbereich-zielaussage.md) | Geltungsbereich nur für das Lemma der Zielaussage | `accepted` |
 | [ADR-0016](adr-0016-pruefdienst-im-compose.md) | Prüfdienst für den Compose-Betrieb | `accepted` |
 | [ADR-0017](adr-0017-beleg-in-erklaerungen.md) | Beleg für eine Aussage in einer Erklärung | `accepted` |
+| [ADR-0018](adr-0018-training-mit-numpy.md) | Training der ersten Lernstufen mit NumPy | `accepted` |
