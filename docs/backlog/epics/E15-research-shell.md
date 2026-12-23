@@ -39,7 +39,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
-| F-15.20 | Getönte Statusflächen und Typografie | `todo` | P2 | M2 |
+| F-15.20 | Getönte Statusflächen und Typografie | `ready` | P2 | M2 |
 | F-15.21 | Befehlspalette und Breadcrumbs | `done` | P2 | M2 |
 | F-15.22 | Konfiguration beim Serverstart nicht zurücksetzen | `done` | P1 | M2 |
 | F-15.23 | Gebündelte Reloads der Statuskarten | `done` | P2 | M2 |
@@ -299,7 +299,7 @@ Die Tokens erhalten `surface-raised`, `surface-sunken`, `border-subtle`, Schatte
 
 ### F-15.20 Getönte Statusflächen und Typografie
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-15.19
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil Statusbadges nur farbigen Text mit Rand zeigen und Zahlen nicht tabellarisch gesetzt sind.
 - Bearbeiter: offen · Nachweise: offen

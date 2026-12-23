@@ -40,9 +40,9 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.18 | Statische FigureKit-Abbildungen für Visualisierungen | `done` | P1 | M3 |
 | F-21.19 | Agenten veröffentlichen Visualisierungs-Events | `done` | P1 | M3 |
 | F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `done` | P1 | M3 |
-| F-21.21 | Kantenführung im Wissensgraphen | `todo` | P2 | M3 |
+| F-21.21 | Kantenführung im Wissensgraphen | `ready` | P2 | M3 |
 | F-21.22 | Beweismethoden als Wissensobjekte anlegen | `todo` | P2 | M3 |
-| F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `todo` | P2 | M3 |
+| F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `ready` | P2 | M3 |
 
 ## Features
 
@@ -274,7 +274,7 @@ F-21.19 deckt die symbolische und die numerische Pipeline ab. Der Herleitungsage
 
 ### F-21.21 Kantenführung im Wissensgraphen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-21.01
 - Quelle: UI §6; Befund aus der Sichtprüfung von F-21.02 am 2026-12-21
 - Bearbeiter: offen · Nachweise: offen
@@ -296,7 +296,7 @@ Die obere Tabelle der Methods-Seite zeigt Wissensobjekte der Klasse `ProofMethod
 
 ### F-21.23 Statische Abbildung eines Plots in der UI ansehen und herunterladen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-21.18
 - Quelle: UI §11; Befund aus F-21.18
 - Bearbeiter: offen · Nachweise: offen

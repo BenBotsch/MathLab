@@ -48,10 +48,10 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
 | F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
-| F-14.29 | Größenlimit für Request-Bodys | `todo` | P2 | M5 |
+| F-14.29 | Größenlimit für Request-Bodys | `ready` | P2 | M5 |
 | F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
-| F-14.31 | Oberfläche im Backend-Image ausliefern | `todo` | P2 | M5 |
-| F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `todo` | P2 | M5 |
+| F-14.31 | Oberfläche im Backend-Image ausliefern | `ready` | P2 | M5 |
+| F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `ready` | P2 | M5 |
 
 ## Features
 
@@ -431,7 +431,7 @@ Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt
 
 ### F-14.29 Größenlimit für Request-Bodys
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.28
 - Quelle: ARCH §18.3. Angelegt am 2026-12-16 bei der Arbeit an F-14.28.
 - Bearbeiter: offen · Nachweise: offen
@@ -455,7 +455,7 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 ### F-14.31 Oberfläche im Backend-Image ausliefern
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.30
 - Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
 - Bearbeiter: offen · Nachweise: offen
@@ -466,7 +466,7 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 ### F-14.32 Route der Health-Spans ohne doppeltes Präfix
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.01
 - Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
 - Bearbeiter: offen · Nachweise: offen

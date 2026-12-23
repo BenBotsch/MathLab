@@ -36,18 +36,18 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.12 | API-Client und Typen aus OpenAPI erzeugen | `done` | P1 | M2 |
 | F-26.13 | ESLint mit Regeln für Hooks, Importe und Barrierefreiheit | `done` | P1 | M2 |
 | F-26.14 | Feature-Ordner statt flachem `web/src` | `ready` | P2 | M3 |
-| F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `todo` | P2 | M3 |
-| F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `todo` | P2 | M3 |
+| F-26.15 | Abdeckung der Engine-Pfade mit Images messen | `ready` | P2 | M3 |
+| F-26.16 | Modulverweise in Schema-Beschreibungen nachziehen | `ready` | P2 | M3 |
 | F-26.17 | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | `ready` | P2 | M3 |
-| F-26.18 | Verbleibende flache Module prüfen | `todo` | P2 | M3 |
+| F-26.18 | Verbleibende flache Module prüfen | `ready` | P2 | M3 |
 | F-26.19 | Gemeinsamer Hook zum Laden von Daten | `done` | P2 | M3 |
 | F-26.20 | Gemeinsame UI-Bausteine | `done` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `done` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `done` | P2 | M3 |
 | F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
-| F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `todo` | P2 | M3 |
-| F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `todo` | P2 | M3 |
+| F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
+| F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `ready` | P2 | M3 |
 
 ## Features
 
@@ -241,7 +241,7 @@ Das Frontend prüft Format, Typen und Tests, aber keine Regeln für React-Hooks,
 
 ### F-26.15 Abdeckung der Engine-Pfade mit Images messen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.03
 - Quelle: F-26.03 (Nachweise)
 - Bearbeiter: offen · Nachweise: offen
@@ -255,7 +255,7 @@ Der Job `checks` überspringt 98 Tests, die ein Lean-, Numerik-, SymPy-, SMT- od
 
 ### F-26.16 Modulverweise in Schema-Beschreibungen nachziehen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.05
 - Quelle: F-26.05 (Nachweise)
 - Bearbeiter: offen · Nachweise: offen
@@ -282,7 +282,7 @@ F-26.13 aktiviert von `eslint-plugin-react-hooks` nur `rules-of-hooks` und `exha
 
 ### F-26.18 Verbleibende flache Module prüfen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.06
 - Quelle: F-26.06 (Nachweise)
 - Bearbeiter: offen · Nachweise: offen
@@ -385,7 +385,7 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 
 ### F-26.25 `parametrize` mit Iterator in den Tests ersetzen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-15.35
 - Quelle: `pytest`-Lauf am 2026-12-22 (F-26.07)
 - Bearbeiter: offen · Nachweise: offen
@@ -396,7 +396,7 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 
 ### F-26.26 Zeitabhängigen Test der Statuskarten stabilisieren
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: keine
 - Quelle: `vitest`-Lauf am 2026-12-22 (F-26.21)
 - Bearbeiter: offen · Nachweise: offen

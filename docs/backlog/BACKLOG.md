@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 48 |
-| `ready` | 32 |
+| `todo` | 34 |
+| `ready` | 46 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 368 |
@@ -56,9 +56,20 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-04.23](epics/E04-formal-verification.md#f-0423-docker-daemon-meldung-neuerer-versionen-als-ausfall-erkennen) | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | P1 | M2 |
+| [F-15.20](epics/E15-research-shell.md#f-1520-getönte-statusflächen-und-typografie) | Getönte Statusflächen und Typografie | P2 | M2 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
 | [F-26.17](epics/E26-architektur-wartbarkeit.md#f-2617-react-compiler-regeln-von-eslint-plugin-react-hooks-aktivieren) | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | P2 | M3 |
+| [F-10.25](epics/E10-wissensgraph.md#f-1025-aussagen-mit-kontext-in-wissensgraph-lemma-wiederverwendung-und-widerlegung) | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | P2 | M3 |
+| [F-16.13](epics/E16-proof-graph-ui.md#f-1613-layout-großer-graphen-im-web-worker) | Layout großer Graphen im Web Worker | P2 | M3 |
+| [F-21.21](epics/E21-labs-ui.md#f-2121-kantenführung-im-wissensgraphen) | Kantenführung im Wissensgraphen | P2 | M3 |
+| [F-21.23](epics/E21-labs-ui.md#f-2123-statische-abbildung-eines-plots-in-der-ui-ansehen-und-herunterladen) | Statische Abbildung eines Plots in der UI ansehen und herunterladen | P2 | M3 |
+| [F-26.15](epics/E26-architektur-wartbarkeit.md#f-2615-abdeckung-der-engine-pfade-mit-images-messen) | Abdeckung der Engine-Pfade mit Images messen | P2 | M3 |
+| [F-26.16](epics/E26-architektur-wartbarkeit.md#f-2616-modulverweise-in-schema-beschreibungen-nachziehen) | Modulverweise in Schema-Beschreibungen nachziehen | P2 | M3 |
+| [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
+| [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
+| [F-26.26](epics/E26-architektur-wartbarkeit.md#f-2626-zeitabhängigen-test-der-statuskarten-stabilisieren) | Zeitabhängigen Test der Statuskarten stabilisieren | P2 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-11.11](epics/E11-benchmarks-evaluation.md#f-1111-ablationsstudien) | Ablationsstudien | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
@@ -77,6 +88,9 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
+| [F-14.29](epics/E14-backend-api.md#f-1429-größenlimit-für-request-bodys) | Größenlimit für Request-Bodys | P2 | M5 |
+| [F-14.31](epics/E14-backend-api.md#f-1431-oberfläche-im-backend-image-ausliefern) | Oberfläche im Backend-Image ausliefern | P2 | M5 |
+| [F-14.32](epics/E14-backend-api.md#f-1432-route-der-health-spans-ohne-doppeltes-präfix) | Route der Health-Spans ohne doppeltes Präfix | P2 | M5 |
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
@@ -102,8 +116,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 5 | 0 | 2 | 3 |
-| [M3](ROADMAP.md#m3) | 13 | 0 | 4 | 9 |
+| [M2](ROADMAP.md#m2) | 2 | 0 | 2 | 0 |
+| [M3](ROADMAP.md#m3) | 5 | 0 | 4 | 1 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
-| [M5](ROADMAP.md#m5) | 10 | 1 | 4 | 5 |
+| [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |
 | [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |

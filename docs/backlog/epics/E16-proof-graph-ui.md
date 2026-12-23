@@ -32,7 +32,7 @@ Kein Mensch kann einen Knoten per Klick ohne formalen Prüfnachweis auf `VERIFIE
 | F-16.10 | Priorität und Lösbarkeitsschätzung der Proof-Knoten | `done` | P1 | M2 |
 | F-16.11 | Layouts nach Methode, Zeit und Abhängigkeit | `done` | P1 | M2 |
 | F-16.12 | Aggregierte Updates und Layout im Hintergrund | `done` | P1 | M2 |
-| F-16.13 | Layout großer Graphen im Web Worker | `todo` | P2 | M3 |
+| F-16.13 | Layout großer Graphen im Web Worker | `ready` | P2 | M3 |
 
 ## Features
 
@@ -194,7 +194,7 @@ Aus F-16.09 offen: Bei hoher Eventrate werden Graph-Deltas gebündelt in die Ans
 
 ### F-16.13 Layout großer Graphen im Web Worker
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-16.12
 - Quelle: Befund aus F-16.12, UI §18.1, §19.2
 - Bearbeiter: offen · Nachweise: offen

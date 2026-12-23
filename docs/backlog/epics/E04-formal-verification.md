@@ -42,7 +42,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
-| F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `todo` | P1 | M2 |
+| F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `ready` | P1 | M2 |
 
 ## Features
 
@@ -317,7 +317,7 @@ Startet `uv run mathlab-server` auf dem Host und fehlt das Lean-Image, endet `do
 
 ### F-04.23 Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.22
 - Quelle: Zusatzfund bei F-26.06 am 2026-12-22
 - Bearbeiter: offen · Nachweise: offen

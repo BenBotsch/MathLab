@@ -44,7 +44,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
-| F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `todo` | P2 | M3 |
+| F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `ready` | P2 | M3 |
 | F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
 | F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
 | F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
@@ -352,7 +352,7 @@ F-10.10 baut den Premise-Index der gepinnten Mathlib, aber weder die Retrieval-P
 
 ### F-10.25 Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-04.20, F-10.17, F-10.22
 - Quelle: Zusatzfund bei F-04.20 am 2026-12-15; ARCH §11, §16.1
 - Bearbeiter: offen · Nachweise: offen
