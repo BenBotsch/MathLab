@@ -5,15 +5,28 @@ import { Button } from "./ui/Button";
 export function GlobalNav({
   current,
   onSelect,
+  id,
+  rail = false,
 }: {
   current: string;
   onSelect: (id: string) => void;
+  id?: string;
+  /** Icons only; the labels stay readable for assistive technology (F-15.17). */
+  rail?: boolean;
 }) {
   return (
-    <nav className="global-nav" aria-label="Hauptnavigation">
+    <nav
+      id={id}
+      className="global-nav"
+      aria-label="Hauptnavigation"
+      data-rail={rail || undefined}
+    >
       {NAVIGATION.map((group) => (
         <section key={group.label} aria-labelledby={`nav-${group.label}`}>
-          <h2 id={`nav-${group.label}`} className="nav-group">
+          <h2
+            id={`nav-${group.label}`}
+            className={rail ? "nav-group visually-hidden" : "nav-group"}
+          >
             {group.label}
           </h2>
           <ul>
@@ -25,13 +38,16 @@ export function GlobalNav({
                   aria-current={entry.id === current ? "page" : undefined}
                   onClick={() => onSelect(entry.id)}
                 >
-                  {entry.label}
-                  {!entry.implemented && (
-                    <>
-                      {/* Outside the span, so the accessible name keeps the space. */}{" "}
-                      <span className="nav-pending">(geplant)</span>
-                    </>
-                  )}
+                  {rail && <span aria-hidden="true">{entry.icon}</span>}
+                  <span className={rail ? "visually-hidden" : undefined}>
+                    {entry.label}
+                    {!entry.implemented && (
+                      <>
+                        {/* Outside the span, so the accessible name keeps the space. */}{" "}
+                        <span className="nav-pending">(geplant)</span>
+                      </>
+                    )}
+                  </span>
                 </Button>
               </li>
             ))}

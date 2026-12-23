@@ -130,10 +130,26 @@ export const SPACE = {
 export const SIZES = {
   header: "3rem",
   nav: "14rem",
+  /** Navigation reduced to icons, and the drawer's trigger on narrow windows (F-15.17). */
+  rail: "3.5rem",
+  /** Smallest hit area of a control that is drawn thinner than that (F-15.17). */
+  touch: "2.75rem",
   handle: "0.375rem",
   icon: "1rem",
   border: "1px",
   radius: "0.25rem",
+} as const;
+
+/**
+ * Window widths in pixels from which the shell changes (F-15.17): below `full` the navigation is
+ * an icon rail, below `columns` the side panels of a run are overlays, below `rail` the
+ * navigation is a drawer. Media queries cannot read custom properties, so `viewport.ts` applies
+ * them.
+ */
+export const BREAKPOINTS = {
+  full: 1280,
+  columns: 1024,
+  rail: 768,
 } as const;
 
 /** Radius scale: controls, cards and overlays (dialogs, menus). `SIZES.radius` equals `sm`. */
@@ -151,6 +167,7 @@ function paletteVars(palette: Palette): string {
     `--color-surface-sunken: ${palette["surface-sunken"]};`,
     `--color-border: ${palette.border};`,
     `--color-border-subtle: ${palette["border-subtle"]};`,
+    `--color-shadow: ${palette.shadow};`,
     `--shadow-1: 0 1px 2px ${palette.shadow};`,
     `--shadow-2: 0 4px 12px ${palette.shadow};`,
     `--color-text: ${palette.text};`,

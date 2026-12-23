@@ -6,6 +6,8 @@
 export interface NavEntry {
   id: string;
   label: string;
+  /** Stands for the entry in the icon rail (F-15.17); the label stays its accessible name. */
+  icon: string;
   implemented: boolean;
 }
 
@@ -18,34 +20,64 @@ export const NAVIGATION: readonly NavGroup[] = [
   {
     label: "Research",
     entries: [
-      { id: "overview", label: "Overview", implemented: true },
-      { id: "active-runs", label: "Active Runs", implemented: true },
-      { id: "problems", label: "Problems", implemented: true },
-      { id: "proof-explorer", label: "Proof Explorer", implemented: true },
+      { id: "overview", icon: "⌂", label: "Overview", implemented: true },
+      {
+        id: "active-runs",
+        icon: "▶",
+        label: "Active Runs",
+        implemented: true,
+      },
+      { id: "problems", icon: "?", label: "Problems", implemented: true },
+      {
+        id: "proof-explorer",
+        icon: "⊢",
+        label: "Proof Explorer",
+        implemented: true,
+      },
     ],
   },
   {
     label: "Knowledge",
     entries: [
-      { id: "theorems", label: "Theorems & Lemmas", implemented: true },
-      { id: "knowledge-graph", label: "Knowledge Graph", implemented: true },
-      { id: "methods", label: "Methods", implemented: true },
+      {
+        id: "theorems",
+        icon: "∴",
+        label: "Theorems & Lemmas",
+        implemented: true,
+      },
+      {
+        id: "knowledge-graph",
+        icon: "⋈",
+        label: "Knowledge Graph",
+        implemented: true,
+      },
+      { id: "methods", icon: "ƒ", label: "Methods", implemented: true },
     ],
   },
   {
     label: "Laboratory",
     entries: [
-      { id: "experiments", label: "Experiments", implemented: true },
-      { id: "simulation", label: "Simulation", implemented: true },
-      { id: "benchmarks", label: "Models & Benchmarks", implemented: false },
+      {
+        id: "experiments",
+        icon: "⚗",
+        label: "Experiments",
+        implemented: true,
+      },
+      { id: "simulation", icon: "∿", label: "Simulation", implemented: true },
+      {
+        id: "benchmarks",
+        icon: "≡",
+        label: "Models & Benchmarks",
+        implemented: false,
+      },
     ],
   },
   {
     label: "System",
     entries: [
-      { id: "agents", label: "Agents", implemented: true },
-      { id: "workflows", label: "Workflows", implemented: false },
-      { id: "settings", label: "Settings", implemented: true },
+      { id: "agents", icon: "◉", label: "Agents", implemented: true },
+      { id: "workflows", icon: "⇄", label: "Workflows", implemented: false },
+      { id: "settings", icon: "⚙", label: "Settings", implemented: true },
     ],
   },
 ];

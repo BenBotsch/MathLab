@@ -3,6 +3,7 @@ import { Breadcrumbs } from "./components/Breadcrumbs";
 import { CommandPalette } from "./components/CommandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GlobalNav } from "./components/GlobalNav";
+import { NavDrawer } from "./components/NavDrawer";
 import { Notices } from "./components/Notices";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { DEFAULT_PAGE, findEntry } from "./navigation";
@@ -11,6 +12,7 @@ import { parseRoute } from "./route";
 import { ClientStateProvider, initialState, useClientStore } from "./state";
 import { useUrlSync } from "./useUrlSync";
 import { EmptyState } from "./components/ui/EmptyState";
+import { useViewport } from "./viewport";
 
 /**
  * Research shell: a thin header, the global navigation and the workspace (F-15.01, F-15.02,
@@ -62,9 +64,18 @@ function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [baseFetch, reloads],
   );
+  const viewport = useViewport();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   return (
-    <div className="shell">
+    <div className="shell" data-viewport={viewport}>
       <header className="shell-header">
+        {viewport === "phone" && (
+          <NavDrawer
+            current={page}
+            onSelect={setPage}
+            onOpenChange={setDrawerOpen}
+          />
+        )}
         <h1>MathLab</h1>
         <Breadcrumbs page={page} runId={runId} nodeId={nodeId} />
         <ThemeSelect />
@@ -83,8 +94,14 @@ function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
         }}
       />
       <div className="shell-body">
-        <GlobalNav current={page} onSelect={setPage} />
-        <main className="workspace">
+        {viewport !== "phone" && (
+          <GlobalNav
+            current={page}
+            onSelect={setPage}
+            rail={viewport !== "full"}
+          />
+        )}
+        <main className="workspace" inert={drawerOpen}>
           <ErrorBoundary resetKey={page} label="Diese Ansicht">
             {render === undefined ? (
               <>

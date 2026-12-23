@@ -11,13 +11,33 @@ import {
   DEFAULT_LAYOUT,
   fitLayout,
   MIN_CANVAS_PX,
-  NAV_PX,
   gridTemplate,
   LIMITS,
   loadLayout,
   saveLayout,
 } from "../layout";
+import { navWidth } from "../viewport";
 import { Workspace } from "./Workspace";
+
+const NAV_PX = navWidth("full");
+
+/**
+ * Gives the workspace the width it has in a window of `width` pixels with the full navigation.
+ * The window itself stays wide, so the panels are columns (F-15.07), not overlays (F-15.17).
+ */
+function resizeWorkspace(width: number) {
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => width - NAV_PX,
+  });
+  act(() => {
+    globalThis.dispatchEvent(new Event("resize"));
+  });
+}
+
+function restoreWorkspaceWidth() {
+  Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
+}
 
 // jsdom has no PointerEvent; a MouseEvent carries the coordinates the handle reads.
 if (typeof globalThis.PointerEvent === "undefined") {
@@ -199,16 +219,9 @@ describe("Workspace", () => {
 });
 
 describe("Workspace in a narrow window (F-15.25)", () => {
-  const resizeTo = (width: number) =>
-    act(() => {
-      globalThis.innerWidth = width;
-      globalThis.dispatchEvent(new Event("resize"));
-    });
+  const resizeTo = resizeWorkspace;
   const stored = () => loadLayout();
-  const wide = globalThis.innerWidth;
-  afterEach(() => {
-    globalThis.innerWidth = wide;
-  });
+  afterEach(restoreWorkspaceWidth);
 
   it("collapses without storing it and restores when wide again", () => {
     resizeTo(1600);
@@ -311,14 +324,8 @@ describe("Workspace in replay", () => {
 });
 
 describe("responsive layout", () => {
-  const setWidth = (px: number) => {
-    Object.defineProperty(window, "innerWidth", {
-      configurable: true,
-      value: px,
-    });
-    fireEvent(window, new Event("resize"));
-  };
-  afterEach(() => setWidth(1280));
+  const setWidth = resizeWorkspace;
+  afterEach(restoreWorkspaceWidth);
 
   it("keeps every panel at 1280 pixels with the canvas above its minimum", () => {
     expect(fitLayout(DEFAULT_LAYOUT, 1280 - NAV_PX)).toBe(DEFAULT_LAYOUT);

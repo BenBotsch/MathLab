@@ -1,6 +1,7 @@
 /* Standard layout: a thin header, the workspace takes the rest of the window (UI §14.1). */
 .shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--size-header) 1fr;
   height: 100%;
 }
@@ -85,6 +86,98 @@
   display: grid;
   grid-template-columns: var(--size-nav) 1fr;
   min-height: 0;
+}
+
+/* Narrower windows (F-15.17); the breakpoints are applied by src/viewport.ts. */
+.shell[data-viewport="rail"] .shell-body,
+.shell[data-viewport="compact"] .shell-body {
+  grid-template-columns: var(--size-rail) 1fr;
+}
+
+.shell[data-viewport="phone"] .shell-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell[data-viewport="phone"] .shell-header {
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.shell[data-viewport="phone"] .workspace {
+  padding: var(--space-3);
+}
+
+.shell[data-viewport="phone"] .workspace:has(> .run-workspace) {
+  padding: 0;
+}
+
+/* A table that is wider than its panel scrolls by itself, the shell does not. */
+.shell:not([data-viewport="full"]) .workspace table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.global-nav[data-rail] {
+  /* Contains the hidden labels, so a short window scrolls the rail and not the page. */
+  position: relative;
+  padding: var(--space-3) var(--space-1);
+}
+
+.global-nav[data-rail] .nav-entry {
+  min-height: var(--size-touch);
+  padding: var(--space-1);
+  text-align: center;
+}
+
+/* The name of a rail entry shows beside it on hover and keyboard focus. */
+.global-nav[data-rail] .nav-entry:hover > .visually-hidden,
+.global-nav[data-rail] .nav-entry:focus-visible > .visually-hidden {
+  position: fixed;
+  left: var(--size-rail);
+  z-index: 9;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.nav-toggle {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  background: none;
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-drawer {
+  position: fixed;
+  inset: var(--size-header) 0 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: min(var(--size-nav), 80vw) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.nav-backdrop {
+  background: var(--color-shadow);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: var(--size-border);
+  height: var(--size-border);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Grid children may shrink below their content so no window width scrolls sideways (F-15.07). */

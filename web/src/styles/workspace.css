@@ -99,7 +99,51 @@ h3 {
 }
 
 .resize-handle {
+  position: relative;
+  z-index: 1;
   touch-action: none;
+}
+
+/*
+ * On touch devices a hit area of 44 px around the thin line, without changing its look
+ * (F-15.17). Not for a mouse alone: the area would cover the scrollbars beside the handle.
+ */
+@media (any-pointer: coarse) {
+  .resize-handle::after {
+    content: "";
+    position: absolute;
+  }
+
+  .resize-handle[aria-orientation="vertical"]::after {
+    inset: 0 auto;
+    left: 50%;
+    width: var(--size-touch);
+    transform: translateX(-50%);
+  }
+
+  .resize-handle[aria-orientation="horizontal"]::after {
+    inset: auto 0;
+    top: 50%;
+    height: var(--size-touch);
+    transform: translateY(-50%);
+  }
+}
+
+/* Side panels of a narrow window lie over the canvas, in its row of the grid (F-15.17). */
+.zone[data-overlay] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  z-index: 2;
+  width: min(22rem, 90%);
+  box-shadow: var(--shadow-2);
+}
+
+.zone-agents[data-overlay] {
+  justify-self: start;
+}
+
+.zone-inspector[data-overlay] {
+  justify-self: end;
 }
 
 .resize-handle[aria-orientation="vertical"] {

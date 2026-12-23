@@ -13,16 +13,17 @@ import {
   gridTemplate,
   LIMITS,
   loadLayout,
-  NAV_PX,
   NONE_COLLAPSED,
   saveLayout,
   shownLayout,
   type Layout,
 } from "../layout";
+import { navWidth, usesOverlays, useViewport, viewportFor } from "../viewport";
 import { Button } from "./ui/Button";
 
 type SizeKey = "agentWidth" | "inspectorWidth" | "timelineHeight";
 type OpenKey = "agentOpen" | "inspectorOpen" | "timelineOpen";
+type OverlayKey = Exclude<OpenKey, "timelineOpen">;
 
 /** Keyboard step of a resize handle, in percent. */
 const STEP = 2;
@@ -33,6 +34,9 @@ const STEP = 2;
  * the shell's fifth zone. Side panels collapse and resize, the timeline collapses and changes its
  * height. What the user changes is kept through `saveLayout`; panels collapsed for lack of width
  * are not (F-15.25).
+ *
+ * Below the column breakpoint the side panels open one at a time over the canvas, and on a phone
+ * the timeline starts collapsed (F-15.17). Neither changes the stored layout.
  */
 export function Workspace({
   agents,
@@ -59,11 +63,28 @@ export function Workspace({
     );
   const [layout, setLayout] = useState<Layout>(() => loadLayout());
   const [collapsed, setCollapsed] = useState(NONE_COLLAPSED);
-  const shown = shownLayout(layout, collapsed);
+  const viewport = useViewport();
+  const overlays = usesOverlays(viewport);
+  const phone = viewport === "phone";
+  const [overlay, setOverlay] = useState<OverlayKey | null>(null);
+  const [phoneTimeline, setPhoneTimeline] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const columnLayout = shownLayout(layout, collapsed);
+  const shown = {
+    ...columnLayout,
+    ...(overlays && {
+      agentOpen: overlay === "agentOpen",
+      inspectorOpen: overlay === "inspectorOpen",
+    }),
+    ...(phone && { timelineOpen: phoneTimeline }),
+  };
   const ref = useRef<HTMLDivElement>(null);
   const chosen = useRef(layout);
   const lastWidth = useRef(Number.POSITIVE_INFINITY);
-  const { columns, rows } = gridTemplate(shown);
+  // An overlay takes no track of the grid.
+  const { columns, rows } = gridTemplate(
+    overlays ? { ...shown, agentOpen: false, inspectorOpen: false } : shown,
+  );
 
   useEffect(() => {
     ref.current?.style.setProperty("--workspace-columns", columns);
@@ -77,8 +98,19 @@ export function Workspace({
 
   useEffect(() => {
     // Collapse side panels when the window gets too narrow for the canvas (F-15.07).
+    // At the resize event the navigation may still be as wide as before, so the workspace
+    // itself is observed as well (F-15.17).
     const fit = () => {
-      const width = ref.current?.clientWidth || globalThis.innerWidth - NAV_PX;
+      const current = viewportFor(globalThis.innerWidth);
+      if (usesOverlays(current)) {
+        // Nothing to collapse; columns that come back are fitted again from scratch.
+        lastWidth.current = Number.POSITIVE_INFINITY;
+        setCollapsed(NONE_COLLAPSED);
+        return;
+      }
+      setOverlay(null);
+      const width =
+        ref.current?.clientWidth || globalThis.innerWidth - navWidth(current);
       const shrunk = width < lastWidth.current;
       lastWidth.current = width;
       setCollapsed((current) =>
@@ -87,8 +119,33 @@ export function Workspace({
     };
     fit();
     globalThis.addEventListener("resize", fit);
-    return () => globalThis.removeEventListener("resize", fit);
+    // jsdom has no ResizeObserver; its tests change the width with a resize event.
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    if (ref.current) observer?.observe(ref.current);
+    return () => {
+      globalThis.removeEventListener("resize", fit);
+      observer?.disconnect();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!overlays || overlay === null) return;
+    ref.current?.querySelector<HTMLElement>("[data-overlay]")?.focus();
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      // A dialog inside the panel closes first.
+      const inDialog =
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]');
+      // Under the open navigation drawer the workspace is inert; Escape is the drawer's.
+      const covered = ref.current?.closest("[inert]");
+      if (event.key !== "Escape" || inDialog || covered) return;
+      setOverlay(null);
+      opener.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [overlays, overlay]);
 
   const resize = (key: SizeKey, delta: number) =>
     setLayout((current) => ({
@@ -101,6 +158,15 @@ export function Workspace({
 
   // The button acts on what is on screen; either way it is now the user's choice.
   const toggle = (key: OpenKey) => {
+    if (overlays && key !== "timelineOpen") {
+      opener.current = document.activeElement as HTMLElement | null;
+      setOverlay(overlay === key ? null : key);
+      return;
+    }
+    if (phone) {
+      setPhoneTimeline(!phoneTimeline);
+      return;
+    }
     setLayout((current) => ({ ...current, [key]: !shown[key] }));
     setCollapsed((current) => ({ ...current, [key]: false }));
   };
@@ -127,10 +193,18 @@ export function Workspace({
       </div>
       {shown.agentOpen && (
         <>
-          <section className="zone zone-agents" aria-label="Agent Explorer">
+          <section
+            className="zone zone-agents"
+            aria-label="Agent Explorer"
+            {...(overlays && { "data-overlay": true, tabIndex: -1 })}
+          >
             {mark}
             {agents}
           </section>
+        </>
+      )}
+      {shown.agentOpen && !overlays && (
+        <>
           <ResizeHandle
             className="handle-agents"
             label="Breite Agent Explorer"
@@ -146,7 +220,7 @@ export function Workspace({
         {mark}
         {canvas}
       </section>
-      {shown.inspectorOpen && (
+      {shown.inspectorOpen && !overlays && (
         <>
           <ResizeHandle
             className="handle-inspector"
@@ -158,9 +232,14 @@ export function Workspace({
             invert
             onResize={(delta) => resize("inspectorWidth", delta)}
           />
+        </>
+      )}
+      {shown.inspectorOpen && (
+        <>
           <section
             className="zone zone-inspector"
             aria-label="Detail Inspector"
+            {...(overlays && { "data-overlay": true, tabIndex: -1 })}
           >
             {mark}
             {inspector}

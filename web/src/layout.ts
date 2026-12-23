@@ -120,9 +120,6 @@ export function gridTemplate(layout: Layout): {
 /** Narrowest research canvas in pixels before side panels collapse on their own (F-15.07). */
 export const MIN_CANVAS_PX = 480;
 
-/** Width of the global navigation in pixels (token `--size-nav`, 14rem at 16 px). */
-export const NAV_PX = 224;
-
 /**
  * Collapse side panels until the canvas gets at least `MIN_CANVAS_PX` of `workspacePx`. The
  * inspector goes first, then the agent explorer. At 1280 px the defaults keep every panel.

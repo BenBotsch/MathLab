@@ -91,8 +91,8 @@ for (const viewport of [
     await expect(timeline(page)).toContainText("7 von 7 Ereignissen");
     // The workspace clips what is too wide instead of scrolling, so every zone is measured.
     const zones = page.locator(".run-workspace > .zone");
-    // The narrow window collapses the inspector (F-15.07).
-    await expect(zones).toHaveCount(viewport.width > 1200 ? 4 : 3);
+    // With the icon rail every panel also fits at 1024 px (F-15.17).
+    await expect(zones).toHaveCount(4);
     for (const zone of await zones.all()) {
       const { x, y, width, height } = await box(zone);
       expect(x + width).toBeLessThanOrEqual(viewport.width + 1);
