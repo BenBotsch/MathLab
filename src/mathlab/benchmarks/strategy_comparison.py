@@ -23,12 +23,12 @@ image.
 import argparse
 import asyncio
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from mathlab.agents.strategy_agents import (
     StrategyAgent,
@@ -87,7 +87,7 @@ def outcome(events: Sequence[EventEnvelope], base: Sample) -> Sample:
     return base
 
 
-def _applicable(agent: StrategyAgent, target: ConfirmedStatement) -> bool:
+def applicable(agent: StrategyAgent, target: ConfirmedStatement) -> bool:
     try:
         agent.obligations(
             StrategyInput(
@@ -151,7 +151,7 @@ def compare_strategies(
                     method_id
                 ]
                 attempts.append(uuid4())
-                if not _applicable(agent, target):
+                if not applicable(agent, target):
                     sample = Sample(
                         problem_id=target.problem_id,
                         budget=budget,
@@ -229,7 +229,7 @@ def _sample(
 
 
 def execute(
-    agent: StrategyAgent,
+    agent: Agent,
     target: ConfirmedStatement,
     verifier: Agent,
     budget: AttemptBudget,
@@ -238,8 +238,12 @@ def execute(
     clock: Callable[[], datetime],
     monotonic: Callable[[], float],
     mode: OperatingMode = OperatingMode.BLIND_REDISCOVERY,
+    inputs: Mapping[str, JsonValue] | None = None,
 ) -> tuple[Sample, list[EventEnvelope]]:
-    """One orchestrator run of ``agent`` with ``verifier`` in ``mode``: its sample and events."""
+    """One orchestrator run of ``agent`` with ``verifier`` in ``mode``: its sample and events.
+
+    ``inputs`` are further keys of the start task, e.g. ``candidates``.
+    """
     # Two parts of an induction each get the proposal limit, so the run limit allows both.
     run = Run(
         id=uuid4(),
@@ -262,6 +266,7 @@ def execute(
             "statement_hash": target.statement_hash,
             "lean_statement": target.lean_code,
             "attempt_id": str(attempt_id),
+            **(inputs or {}),
         },
     )
     sink = _Sink()

@@ -25,7 +25,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
-| F-21.06 | Model and Benchmark Laboratory | `todo` | P1 | M4 |
+| F-21.06 | Model and Benchmark Laboratory | `ready` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
@@ -105,7 +105,7 @@ Fertige und partielle Beweise mit Varianten und Prüfstatus. Vergleich formal ge
 
 ### F-21.06 Model and Benchmark Laboratory
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-11.03, F-11.11, F-12.13
 - Quelle: UI §2.1, §13.3; ARCH §14.1 (Model Lab)
 - Bearbeiter: offen · Nachweise: offen

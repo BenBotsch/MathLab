@@ -324,7 +324,7 @@ def test_an_instruction_in_the_checker_output_changes_neither_the_prompt_nor_the
 
 def test_rejects_invalid_configuration() -> None:
     with pytest.raises(ValueError, match="max_proposals"):
-        TacticGenerator(FakeModelAdapter([]), ScriptedVerifier(), model_name="m", max_proposals=0)
+        TacticGenerator(FakeModelAdapter([]), ScriptedVerifier(), model_name="m", max_proposals=-1)
 
 
 def golden(task_id: str) -> ConfirmedStatement:

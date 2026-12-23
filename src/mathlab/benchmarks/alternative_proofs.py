@@ -33,7 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mathlab.agents.strategy_agents import StrategyAgent
 from mathlab.benchmarks.benchmark_metrics import SampleOutcome
 from mathlab.benchmarks.golden_suite import confirm_task
-from mathlab.benchmarks.strategy_comparison import _applicable, execute
+from mathlab.benchmarks.strategy_comparison import applicable, execute
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
 from mathlab.core.run import OperatingMode
@@ -171,7 +171,7 @@ def find_alternatives(
         if first is not None and method_id == first.method:
             continue
         agent = agents[method_id]
-        if not _applicable(agent, target):
+        if not applicable(agent, target):
             unproved.append(method_id)
             continue
         sample, events = execute(

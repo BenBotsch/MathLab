@@ -57,6 +57,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.lean_context import join_source, split_context
 from mathlab.engines.obligations import ObligationKind
+from mathlab.knowledge.knowledge_reuse import TargetLemmas
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 from mathlab.model_adapter import ModelAdapter
@@ -273,6 +274,7 @@ class StrategyAgent:
         imports: Sequence[str] = ("Mathlib",),
         tactics: Mapping[str, Sequence[str]] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        knowledge: TargetLemmas | None = None,
     ) -> None:
         self.method = method
         self._lemmas = None if lemmas is None else lemmas[0]
@@ -294,6 +296,7 @@ class StrategyAgent:
                 timeout_seconds=timeout_seconds,
                 system_prompt=prompt,
                 prompt_version=PROMPT_VERSION,
+                knowledge=knowledge,
             )
 
         self._prover = prover(verifier)

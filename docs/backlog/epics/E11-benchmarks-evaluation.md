@@ -30,12 +30,14 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.08 | Kontaminations- und Leakage-Kontrollen | `done` | P0 | M2 |
 | F-11.09 | Benchmarkmetriken | `done` | P0 | M1 |
 | F-11.10 | Strategievergleich bei festem Budget | `done` | P0 | M2 |
-| F-11.11 | Ablationsstudien | `ready` | P1 | M4 |
+| F-11.11 | Ablationsstudien | `done` | P1 | M4 |
 | F-11.12 | Seeds, Streuung und Konfidenzintervalle | `done` | P1 | M2 |
 | F-11.13 | Forschungsnahe Benchmarks | `ready` | P2 | M6 |
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `done` | P1 | M2 |
 | F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `done` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
+| F-11.17 | Ablationen ohne Critic, Memory und RL | `todo` | P2 | M4 |
+| F-11.18 | Ablationsstudien auf unterscheidungsfähigen Aufgaben | `todo` | P2 | M4 |
 
 ## Features
 
@@ -194,14 +196,14 @@ Unterschiedliche Strategien und Suchverfahren werden auf derselben Aufgabenmenge
 
 ### F-11.11 Ablationsstudien
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-11.10, F-10.06
 - Quelle: ARCH §16.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/benchmarks/ablations.py` beschreibt die Varianten als `AblationConfig` in `VARIANTS` (`full`, `without_graph`, `llm_only`, `symbolic_only`, `strategy_allocation`), auslösbar über `--variant`. Ausgewertet am 2026-12-23 mit `claude-sonnet-5-6` (CLI 2.1.355) und `mathlab-lean:latest` auf 12 Aufgaben mit 2 Seeds: 120 Stichproben, 84 Modellaufrufe, Bericht unter `benchmarks/reports/ablations-m4/`. `full`, `without_graph`, `llm_only` und `strategy_allocation` 24/24, `symbolic_only` 4/24. Grenzen: Die Aufgaben unterscheiden die Modellvarianten nicht; in `strategy_allocation` lief nur die erste Strategie, die Zuteilung selbst ist damit nicht geprüft (F-11.18); das Portfolio enthält einen von Hand geschriebenen Beweis für g08. `tests/test_ablations.py`: 13 bestanden. `ruff format`, `ruff check`, `mypy` und `lint-imports` ohne Befund; `pytest` 3209 bestanden, 215 übersprungen (ohne Lean-Image und PostgreSQL); Provenance-, Proof- und Security-Gate ohne Befund. Ein Review-Agent hat die Änderung geprüft, seine Befunde sind behoben.
 
-Ablationen ohne Graph, ohne Memory, ohne Critic, ohne RL, nur symbolisch, nur LLM und mit unterschiedlicher Strategiezuteilung.
+Ablationen ohne Graph, nur symbolisch, nur LLM und mit unterschiedlicher Strategiezuteilung. Die Ablationen ohne Memory, ohne Critic und ohne RL aus ARCH §16.4 folgen in F-11.17, weil diese Teile noch nicht in Beweisläufe eingreifen (Entscheidung des Benutzers vom 2026-12-23).
 
-- [ ] Jede der sieben Ablationen ist über Konfiguration auslösbar und wurde einmal ausgewertet.
+- [x] Jede der vier Ablationen ist über Konfiguration auslösbar und wurde einmal ausgewertet.
 
 ### F-11.12 Seeds, Streuung und Konfidenzintervalle
 
@@ -259,3 +261,26 @@ M2-Ausbau des Referenzbeispiels F-11.04: der algebraische und der induktive Bewe
 M5-Ausbau des Referenzbeispiels F-11.04: der geometrische Weg und der Workflow aus ARCH §15.5 vollständig.
 
 - [ ] Alle acht Schritte aus ARCH §15.5 sind im Ereignisverlauf eines Runs nachvollziehbar.
+
+### F-11.17 Ablationen ohne Critic, Memory und RL
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-11.11, F-12.09
+- Quelle: ARCH §16.4
+- Bearbeiter: offen · Nachweise: offen
+
+Der Critic läuft bisher nur in Tests, die Memory-Module steuern keine Beweisläufe und es gibt keine gelernte Policy. Erst wenn diese Teile in Beweisläufen wirken, lässt sich ihr Abschalten messen.
+
+- [ ] Critic, Memory und gelernte Policy wirken in einem Lauf der Ablationsstudie und sind je über Konfiguration abschaltbar.
+- [ ] Jede der drei Ablationen wurde einmal ausgewertet.
+
+### F-11.18 Ablationsstudien auf unterscheidungsfähigen Aufgaben
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-11.11, F-11.13
+- Quelle: ARCH §16.4
+- Bearbeiter: offen · Nachweise: offen
+
+In der Auswertung von F-11.11 löst `full` alle 24 Stichproben, meist mit dem ersten Modellvorschlag. Ohne Graph, nur LLM und die andere Strategiezuteilung sind damit nicht zu unterscheiden. Die Strategien nach der ersten liefen nie, die Zuteilung ist also noch ungeprüft.
+
+- [ ] Die Ablationen sind auf Aufgaben ausgewertet, die `full` nur zum Teil löst.

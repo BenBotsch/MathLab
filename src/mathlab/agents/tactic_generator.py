@@ -21,6 +21,8 @@ to the Verification Agent as a ``LEMMA`` obligation with the node as its id (F-0
 ``system_prompt`` and ``prompt_version`` let a Strategy Agent steer the generator towards its
 method (F-07.07).
 
+With ``max_proposals`` 0 only the candidates are tried and the model is never asked (F-11.11).
+
 Without ``proof_node_id`` the generator opens a root node with ``proof.goal.created`` for
 the goal. Every proposal and rejection carries that node in the envelope, so the proof graph
 of the run shows the node and the Verification Agent's ``proof.step.verified`` marks it
@@ -151,8 +153,8 @@ class TacticGenerator:
         prompt_version: str = PROMPT_VERSION,
         knowledge: TargetLemmas | None = None,
     ) -> None:
-        if max_proposals < 1:
-            raise ValueError("max_proposals must be at least 1")
+        if max_proposals < 0:
+            raise ValueError("max_proposals must not be negative")
         self._model = model
         self._verifier = verifier
         self._attempts = (
