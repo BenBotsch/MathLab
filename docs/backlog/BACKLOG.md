@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 34 |
-| `ready` | 45 |
+| `todo` | 32 |
+| `ready` | 47 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 369 |
@@ -56,6 +56,8 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-10.20](epics/E10-wissensgraph.md#f-1020-fehlgeschlagene-aufnahme-wiederholen) | Fehlgeschlagene Aufnahme wiederholen | P1 | M2 |
+| [F-15.17](epics/E15-research-shell.md#f-1517-navigation-und-panels-auf-schmalen-bildschirmen) | Navigation und Panels auf schmalen Bildschirmen | P1 | M2 |
 | [F-15.20](epics/E15-research-shell.md#f-1520-getönte-statusflächen-und-typografie) | Getönte Statusflächen und Typografie | P2 | M2 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
@@ -115,7 +117,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 2 | 0 | 2 | 0 |
+| [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 5 | 0 | 4 | 1 |
 | [M4](ROADMAP.md#m4) | 6 | 0 | 6 | 0 |
 | [M5](ROADMAP.md#m5) | 9 | 1 | 4 | 4 |

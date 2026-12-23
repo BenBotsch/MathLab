@@ -39,7 +39,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `done` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `done` | P1 | M3 |
-| F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `todo` | P1 | M2 |
+| F-10.20 | Fehlgeschlagene Aufnahme wiederholen | `ready` | P1 | M2 |
 | F-10.21 | Verifizierte Lemmata im Tactic Generator anbieten und zitieren | `done` | P0 | M3 |
 | F-10.22 | Verifizierte Lemmata im Search Agent und in `POST /runs` | `done` | P0 | M3 |
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
@@ -290,16 +290,23 @@ Die zweite Stufe der Pipeline aus F-10.06: Embeddings für natürliche Sprache, 
 
 ### F-10.20 Fehlgeschlagene Aufnahme wiederholen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-10.14
 - Quelle: ARCH §7.4. Angelegt am 2026-12-11 bei F-10.14.
 - Bearbeiter: offen · Nachweise: offen
 
-`post_process` schreibt `run.postprocessed` auch dann, wenn die Aufnahme in den Wissensgraphen fehlschlägt, und vermerkt dort `knowledge_failed`. Die Ereignis-ID ist vom Run abgeleitet, deshalb gilt der Run danach als nachbearbeitet, und F-10.14 versucht ihn beim Neustart nicht erneut. Ein Run mit fehlgeschlagener Aufnahme soll beim nächsten Start nur die Aufnahme wiederholen, ohne die übrigen Schritte doppelt auszuführen. Das Ergebnis der Wiederholung ist ein neues Ereignis, denn `run.postprocessed` bleibt unverändert (append-only). Offen ist, welches Ereignis den Erfolg festhält und ob die Zahl der Versuche begrenzt wird; das wird vor `ready` geklärt.
+`post_process` schreibt `run.postprocessed` auch dann, wenn die Aufnahme in den Wissensgraphen fehlschlägt, und vermerkt dort `knowledge_failed`. Die Ereignis-ID ist vom Run abgeleitet, deshalb gilt der Run danach als nachbearbeitet, und F-10.14 versucht ihn beim Neustart nicht erneut. Ein Run mit fehlgeschlagener Aufnahme soll beim nächsten Start nur die Aufnahme wiederholen, ohne die übrigen Schritte doppelt auszuführen. Das Ergebnis der Wiederholung ist ein neues Ereignis, denn `run.postprocessed` bleibt unverändert (append-only). Festgelegt am 2026-12-23 mit dem Benutzer:
+
+- Wiederholt wird beim Serverstart jeder Run, dessen `run.postprocessed` `knowledge_failed` trägt und der noch kein `run.knowledge.ingested` hat. Wiederholt wird nur `ingest_run`.
+- Gelingt die Aufnahme, hält das neue Ereignis `run.knowledge.ingested` die aufgenommenen und die übersprungenen Einträge fest.
+- Ein Fehlschlag schreibt nur einen Logeintrag, kein Ereignis.
+- Die Zahl der Versuche ist nicht begrenzt, je Serverstart gibt es einen. So verliert ein länger nicht erreichbarer Wissensspeicher keine Lemmata.
 
 - [ ] Ein Run mit `knowledge_failed` steht nach einem Neustart bei erreichbarem Wissensspeicher im Wissensgraphen (Test).
 - [ ] Die Wiederholung schreibt ein neues Ereignis und ändert `run.postprocessed` nicht (Test).
 - [ ] Ein Run, dessen Aufnahme gelang, erzeugt beim Neustart keine Ereignisse (Test).
+- [ ] Ein erneuter Fehlschlag schreibt kein Ereignis, und der nächste Start versucht es wieder (Test).
+- [ ] Bricht die Aufnahme nach einem Teil der Einträge ab, erzeugt die Wiederholung keine doppelten Einträge oder Kanten (Test).
 
 ### F-10.21 Verifizierte Lemmata im Tactic Generator anbieten und zitieren
 

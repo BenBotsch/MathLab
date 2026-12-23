@@ -36,7 +36,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.14 | Exportierbare Ansichten | `ready` | P2 | M5 |
 | F-15.15 | Komponenten auf die Zustandsschicht umstellen | `done` | P1 | M2 |
 | F-15.16 | Projekte in der Research Overview | `done` | P1 | M2 |
-| F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `todo` | P1 | M2 |
+| F-15.17 | Navigation und Panels auf schmalen Bildschirmen | `ready` | P1 | M2 |
 | F-15.18 | Komponenten nach Panelbreite | `done` | P1 | M2 |
 | F-15.19 | Flächenebenen, Schatten und Radien | `done` | P2 | M2 |
 | F-15.20 | Getönte Statusflächen und Typografie | `ready` | P2 | M2 |
@@ -263,16 +263,28 @@ Die Research Overview gruppiert Probleme nach Forschungsprojekt. Nach [ADR-0014]
 
 ### F-15.17 Navigation und Panels auf schmalen Bildschirmen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-15.07
 - Quelle: UI §14, §21 (Epic UI-02). Angelegt am 2026-12-07 nach einer UI-Durchsicht, weil `styles.css` außer `prefers-reduced-motion` keine Media Query enthält und die globale Navigation fest `14rem` breit ist. F-15.07 deckt nur 1280 Pixel ab.
 - Bearbeiter: offen · Nachweise: offen
 
 Unter festgelegten Breakpoints klappt die globale Navigation zu einer Icon-Leiste und danach zu einem Drawer ein. Agent Explorer und Detail Inspector öffnen dort als Overlay statt als Spalte. Resize-Handles erhalten eine Trefferfläche von mindestens 44 Pixel.
 
-- [ ] Bei 1024, 768 und 375 Pixel Breite ist die Shell ohne horizontales Scrollen bedienbar; ein Test belegt es.
+Festgelegt am 2026-12-23 mit dem Benutzer. Die Grenzen 1280, 1024 und 768 Pixel stehen als Tokens in `web/src/theme/tokens.ts`.
+
+| Fensterbreite | Navigation | Agent Explorer und Inspector |
+| --- | --- | --- |
+| ab 1280 px | voll (224 px) | Spalten |
+| 1024 bis 1279 px | Icon-Leiste (56 px) | Spalten, automatisches Einklappen wie in F-15.07 |
+| 768 bis 1023 px | Icon-Leiste | Overlay |
+| unter 768 px | Drawer | Overlay, Timeline anfangs eingeklappt |
+
+Die Trefferfläche der Resize-Handles wächst unsichtbar um den Griff, das Aussehen bleibt gleich. Die Breiten prüft Playwright in einem echten Browser, weil jsdom kein Layout berechnet. Playwright kommt als Entwicklungsabhängigkeit mit CI-Schritt und Eintrag im [Lizenzinventar](../../licenses.md) hinzu.
+
+- [ ] Bei 1024, 768 und 375 Pixel Breite ist die Shell ohne horizontales Scrollen bedienbar; ein Playwright-Test belegt es, auch in der CI.
 - [ ] Der Drawer ist per Tastatur erreichbar und schließt mit Escape; ein Test belegt es.
-- [ ] Vor `ready` sind die Breakpoints als Tokens festgelegt.
+- [ ] Die Breakpoints stehen als Tokens in `theme/tokens.ts`, und Navigation und Panels wechseln an ihnen wie in der Tabelle (Test).
+- [ ] Die Resize-Handles haben eine Trefferfläche von mindestens 44 Pixel (Test).
 
 ### F-15.18 Komponenten nach Panelbreite
 
