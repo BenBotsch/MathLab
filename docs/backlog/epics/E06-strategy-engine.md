@@ -26,7 +26,7 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.04 | Vollständiger Methodenkatalog | `done` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
-| F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `todo` | P1 | M4 |
+| F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `ready` | P1 | M4 |
 | F-06.08 | Klassifikationshinweis für algebraische Umformung zuordnen | `done` | P2 | M3 |
 
 ## Features
@@ -146,7 +146,7 @@ In M2 regelbasiert nach Klassifikation, Voraussetzungen und Statistik. Die geler
 
 ### F-06.07 Gelernte Strategy Policy gegen Regelvariante
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-06.06, F-12.03
 - Quelle: ARCH §6.1 (Strategy Policy als Contextual Bandit oder RL)
 - Bearbeiter: offen · Nachweise: offen

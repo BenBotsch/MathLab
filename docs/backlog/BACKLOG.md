@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-455 Features in 27 Epics. Erledigt sind 381 von 455.
+455 Features in 27 Epics. Erledigt sind 382 von 455.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 29 |
-| `ready` | 45 |
+| `todo` | 24 |
+| `ready` | 48 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 377 |
+| `done` | 382 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -34,7 +34,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
-| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 13 | 1 | `in-progress` | 8/16 |
+| E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 13 | 1 | `in-progress` | 9/16 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 7/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 14 | `in-progress` | 34/36 |
@@ -69,7 +69,8 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-12.02](epics/E12-metriken-lernen.md#f-1202-policy-baseline) | Policy-Baseline | P1 | M4 |
-| [F-12.03](epics/E12-metriken-lernen.md#f-1203-value-model-vsb) | Value Model V(s,b) | P1 | M4 |
+| [F-06.07](epics/E06-strategy-engine.md#f-0607-gelernte-strategy-policy-gegen-regelvariante) | Gelernte Strategy Policy gegen Regelvariante | P1 | M4 |
+| [F-08.09](epics/E08-proof-search.md#f-0809-mcts-und-hypertree-proof-search) | MCTS und HyperTree Proof Search | P1 | M4 |
 | [F-12.16](epics/E12-metriken-lernen.md#f-1216-reinforcement-learning-mit-taktik-feedback) | Reinforcement Learning mit Taktik-Feedback | P1 | M4 |
 | [F-12.11](epics/E12-metriken-lernen.md#f-1211-continual-learning-und-forgetting-tests) | Continual Learning und Forgetting-Tests | P1 | M4 |
 | [F-12.14](epics/E12-metriken-lernen.md#f-1214-anbindung-von-mlflow-und-dvc) | Anbindung von MLflow und DVC | P1 | M4 |
@@ -91,6 +92,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-14.29](epics/E14-backend-api.md#f-1429-größenlimit-für-request-bodys) | Größenlimit für Request-Bodys | P2 | M5 |
 | [F-14.31](epics/E14-backend-api.md#f-1431-oberfläche-im-backend-image-ausliefern) | Oberfläche im Backend-Image ausliefern | P2 | M5 |
 | [F-14.32](epics/E14-backend-api.md#f-1432-route-der-health-spans-ohne-doppeltes-präfix) | Route der Health-Spans ohne doppeltes Präfix | P2 | M5 |
+| [F-12.12](epics/E12-metriken-lernen.md#f-1212-lernender-meta-controller) | Lernender Meta Controller | P2 | M6 |
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.01](epics/E22-workflow-builder.md#f-2201-workflow-modell-und-versionierung) | Workflow-Modell und Versionierung | P1 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
@@ -118,6 +120,6 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
-| [M4](ROADMAP.md#m4) | 4 | 0 | 2 | 2 |
+| [M4](ROADMAP.md#m4) | 2 | 0 | 0 | 2 |
 | [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
-| [M6](ROADMAP.md#m6) | 12 | 0 | 5 | 7 |
+| [M6](ROADMAP.md#m6) | 11 | 0 | 5 | 6 |

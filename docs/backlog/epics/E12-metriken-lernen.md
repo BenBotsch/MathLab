@@ -22,7 +22,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | --- | --- | --- | --- | --- |
 | F-12.01 | Metrikebenen | `done` | P0 | M2 |
 | F-12.02 | Policy-Baseline | `ready` | P1 | M4 |
-| F-12.03 | Value Model V(s,b) | `ready` | P1 | M4 |
+| F-12.03 | Value Model V(s,b) | `done` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `done` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `ready` | P1 | M4 |
 | F-12.06 | Taktikbasierte Lernsignale | `done` | P1 | M4 |
@@ -31,7 +31,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.09 | Lernstufen SFT und Preference Learning | `done` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
 | F-12.11 | Continual Learning und Forgetting-Tests | `ready` | P1 | M4 |
-| F-12.12 | Lernender Meta Controller | `todo` | P2 | M6 |
+| F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `ready` | P1 | M4 |
@@ -74,15 +74,15 @@ Eine erste gelernte Policy, die Aktionen oder Strategien für einen Proof State 
 
 ### F-12.03 Value Model V(s,b)
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.01, F-12.07
 - Quelle: ARCH §10.2, §6.1; HTPS in ARCH §2.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `tests/test_value_model.py` (Kaplan-Meier mit Zensierung, Bericht je Version mit Byte-Vergleich, Schätzung je Strategie, Befehle); ruff format/check, mypy, lint-imports, pytest vollständig, Proof-, Provenance- und Security-Gate und Schema-Kompatibilität ohne Befund. Nicht an echten aufgezeichneten Läufen gemessen, das Modell ist noch an keinen Beweislauf angebunden. Review-Befunde (steigende Schätzung an Aufrufen ohne Erfolg, fehlender Hinweis bei leerem Testteil, Testlücken, Doku) behoben
 
-V(s,b) schätzt die Wahrscheinlichkeit eines vollständigen Beweises im verbleibenden Budget b ausgehend vom Zustand s. Kalibrierung gegen historische Suchverläufe, bekannte Abschlusszustände und zensierte Zeitlimits. Getrennte Schätzungen pro Domäne und Strategie sind möglich. Der Wert wird in UI und Metriken immer als Schätzung gekennzeichnet.
+V(s,b) schätzt die Wahrscheinlichkeit eines vollständigen Beweises im verbleibenden Budget b ausgehend vom Zustand s. Kalibrierung gegen historische Suchverläufe, bekannte Abschlusszustände und zensierte Zeitlimits. Getrennte Schätzungen pro Domäne und Strategie sind möglich. Der Wert wird in UI und Metriken immer als Schätzung gekennzeichnet. Befehle, Modell und Grenzen stehen in [value-model.md](../../reference/value-model.md).
 
-- [ ] Ein Kalibrierungsbericht (zum Beispiel Reliability-Diagramm) liegt pro Version vor.
-- [ ] Zensierte Läufe werden in der Kalibrierung als zensiert behandelt.
+- [x] Ein Kalibrierungsbericht (zum Beispiel Reliability-Diagramm) liegt pro Version vor.
+- [x] Zensierte Läufe werden in der Kalibrierung als zensiert behandelt.
 
 ### F-12.04 Reward-Funktion und Potential-Based Shaping
 
@@ -180,7 +180,7 @@ Neue Erfahrungen fließen in kontrollierten Trainingszyklen ein, mit Regressions
 
 ### F-12.12 Lernender Meta Controller
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-08.04, F-12.03
 - Quelle: ARCH §6.1 (Meta Controller), §20 (Beitrag C)
 - Bearbeiter: offen · Nachweise: offen

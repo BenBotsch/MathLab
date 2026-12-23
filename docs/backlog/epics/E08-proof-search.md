@@ -28,7 +28,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.06 | Zerlegung und Backtracking | `done` | P1 | M2 |
 | F-08.07 | Reparatur und Strategiewechsel | `done` | P1 | M2 |
 | F-08.08 | Parallele Kandidaten und Beam Search | `done` | P1 | M2 |
-| F-08.09 | MCTS und HyperTree Proof Search | `todo` | P1 | M4 |
+| F-08.09 | MCTS und HyperTree Proof Search | `ready` | P1 | M4 |
 | F-08.10 | Alternative Beweise und Methodendiversität | `done` | P1 | M2 |
 | F-08.11 | Evolutionäre Suche und Counterexample-Guided Search | `ready` | P2 | M6 |
 | F-08.12 | Frontier-Strategien über den SearchPolicy-Contract | `done` | P1 | M2 |
@@ -145,7 +145,7 @@ Mehrere Kandidaten pro Zustand werden parallel erzeugt und geprüft. Beam Search
 
 ### F-08.09 MCTS und HyperTree Proof Search
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-08.08, F-12.03
 - Quelle: ARCH §8.1; HTPS in ARCH §2.1
 - Bearbeiter: offen · Nachweise: offen
