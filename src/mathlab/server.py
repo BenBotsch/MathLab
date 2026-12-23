@@ -38,7 +38,8 @@ Ollama or the model is unavailable, lemmas are retrieved without the semantic st
 Runs that were active when the previous server stopped are closed at start (F-14.13).
 
 Proof reports (F-13.04): after a run with a checked proof the server creates its report in the
-background (``proof_report.ReportWriter``). Reports that are missing or lack the derivation are
+background (``proof_report.ReportWriter``). With a model configured the report also explains each
+proof (F-13.12), two model calls per proof. Reports that are missing or incomplete are
 caught up at start.
 
 Verification cache (F-04.17, F-04.18): checks of proposals, of the proof search and its lemmas and
@@ -124,6 +125,7 @@ from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ReportWriter, create_report, runs_to_report
 from mathlab.proofs.proof_steps import run_extraction
+from mathlab.report_explainer import model_explainer
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import (
@@ -214,9 +216,19 @@ def build_app(
         statements=knowledge,
     )
     step_runner = run_extraction
+    explainer = None
+    if model is not None or (config.cli_version is not None and config.model is not None):
+        explainer = model_explainer(
+            lambda: (model or claude)(None), artifacts, model_name=config.model or "unconfigured"
+        )
     reports = ReportWriter(
         lambda run_id: create_report(
-            run_events, artifacts, run_id, problem_stream=PROBLEM_STREAM_ID, runner=step_runner
+            run_events,
+            artifacts,
+            run_id,
+            problem_stream=PROBLEM_STREAM_ID,
+            runner=step_runner,
+            explainer=explainer,
         )
     )
 

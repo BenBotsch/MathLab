@@ -3,14 +3,17 @@
 ``build_content`` collects what the event log, the problem register and the verification archive
 say about a run with a checked proof: the problem as submitted, the formal target, definitions and
 methods, the verification with its axiom report, the derivation, lemmas, simulations and symbolic
-results, sources, and every attempt with its result and run time. Explanations in natural language
-and diagrams do not exist yet; ``pending`` names them, so a reader sees the gap.
+results, sources, and every attempt with its result and run time. With an ``explainer`` each
+derivation is also explained in natural language (F-13.12): the Explanation Agent writes the
+missing texts, ``explanation.created`` records them, and the report shows the latest one per depth
+with the reference or "not proven" mark of every paragraph (ADR-0017). ``pending`` names what a
+version lacks, diagrams included, so a reader sees the gap.
 
 ``create_report`` stores the report as a JSON artifact and appends ``report.created``, which names
 version, artifact and predecessor. Neither is ever changed: new content is a new version, equal
 content creates none.
 
-The report describes and proves nothing. Its ``VERIFIED`` is the ``proof.completed`` the
+The report proves nothing. Its ``VERIFIED`` is the ``proof.completed`` the
 verification backend wrote. The archive is read next to it, and ``archive_confirms`` says whether
 the archived check still shows an accepted proof of the run's own target. If an artifact is missing
 or Lean cannot repeat the elaboration, the report is created anyway and says so in ``notes``.
@@ -30,11 +33,13 @@ from uuid import UUID, uuid5
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from mathlab.agents.explanation_agent import DEPTHS, Explanation, load_explanation
 from mathlab.attempts import ProofAttemptRecord, rebuild_attempts
 from mathlab.core.epistemic import is_complete
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     AttemptAlternative,
+    ExplanationCreated,
     LemmaDiscovered,
     LemmaVerified,
     ProblemCreated,
@@ -72,6 +77,7 @@ from mathlab.storage.events import EventDraft
 log = logging.getLogger(__name__)
 
 CREATED = "report.created"
+EXPLAINED = "explanation.created"
 PROOF_COMPLETED = "proof.completed"
 REPORT_SCHEME_VERSION = 1
 _NAMESPACE = UUID("5d0f3c9a-7e1b-4c62-8a35-1f9b6e2d4c70")
@@ -129,6 +135,12 @@ class VerificationSection(_Part):
     independent_check: IndependentCheckReport | None = None
 
 
+type Explainer = Callable[
+    [UUID, str, ProofSteps, Sequence[ExplanationCreated]], Sequence[ExplanationCreated]
+]
+"""Takes problem, natural statement, derivation and earlier explanations of the proof."""
+
+
 class ProofSection(_Part):
     """One checked proof of the target."""
 
@@ -138,6 +150,8 @@ class ProofSection(_Part):
     proof_code: str | None = None
     derivation: ProofSteps | None = None
     """Formal steps with goals, hypotheses and premises, plus the definitions used (F-13.01)."""
+    explanations: tuple[Explanation, ...] = ()
+    """The readable derivation, latest version per depth. No wording in it was checked."""
 
 
 class LemmaSection(_Part):
@@ -436,6 +450,88 @@ def build_content(
     )
 
 
+def _explained(history: Iterable[EventEnvelope], result_id: UUID) -> list[ExplanationCreated]:
+    found = []
+    for event in history:
+        if event.type == EXPLAINED:
+            payload = validate_payload(event)
+            assert isinstance(payload, ExplanationCreated)
+            if payload.verification_result_id == result_id:
+                found.append(payload)
+    return found
+
+
+def _explain(
+    events: RunEvents,
+    artifacts: ArtifactStore,
+    run_id: UUID,
+    content: ReportContent,
+    explainer: Explainer,
+) -> None:
+    """Record the explanations the derivations of ``content`` still lack."""
+    statement = content.problem.informal_statement or (
+        None if content.target is None else content.target.lean_code
+    )
+    for proof in content.proofs:
+        problem_id = content.problem.problem_id
+        if proof.derivation is None or statement is None or problem_id is None:
+            continue
+        history = events.read(run_id)
+        earlier = _explained(history, proof.verification_result_id)
+        if {p.depth for p in earlier} >= set(DEPTHS):
+            continue
+        cause = history[-1]
+        try:
+            written = explainer(problem_id, statement, proof.derivation, tuple(earlier))
+        except Exception:  # no model, limits exceeded: the rest is still worth keeping
+            log.warning("report without explanation", exc_info=True)
+            continue
+        for payload in written:
+            name = f"{EXPLAINED}:{run_id}:{payload.explanation_id}"
+            events.append(
+                EventDraft(
+                    event_id=uuid5(_NAMESPACE, name),
+                    timestamp=datetime.now(UTC),
+                    type=EXPLAINED,
+                    schema_version=current_version(EXPLAINED),
+                    run_id=run_id,
+                    trace_id=cause.trace_id,
+                    problem_id=cause.problem_id,
+                    parent_event_id=cause.event_id,
+                    payload=payload.model_dump(mode="json"),
+                )
+            )
+
+
+def _with_explanations(
+    content: ReportContent, history: Sequence[EventEnvelope], artifacts: ArtifactStore
+) -> ReportContent:
+    proofs, notes = [], list(content.notes)
+    for proof in content.proofs:
+        latest: dict[str, ExplanationCreated] = {}
+        for payload in _explained(history, proof.verification_result_id):
+            if payload.depth not in latest or payload.version > latest[payload.depth].version:
+                latest[payload.depth] = payload
+        found = []
+        for depth in DEPTHS:
+            if depth not in latest:
+                continue
+            try:
+                found.append(load_explanation(artifacts, latest[depth]))
+            except (ArtifactError, ValueError) as error:
+                notes.append(
+                    f"proof {proof.verification_result_id}: explanation unreadable "
+                    f"({type(error).__name__})"
+                )
+        proofs.append(proof.model_copy(update={"explanations": tuple(found)}))
+    pending = content.pending
+    if all(len(p.explanations) == len(DEPTHS) for p in proofs):
+        pending = tuple(p for p in pending if p != "EXPLANATIONS")
+    return content.model_copy(
+        update={"proofs": tuple(proofs), "pending": pending, "notes": tuple(notes)}
+    )
+
+
 def created_reports(history: Iterable[EventEnvelope]) -> list[tuple[EventEnvelope, ReportCreated]]:
     """The reports of a run with their events, oldest first."""
     found = []
@@ -463,6 +559,7 @@ def create_report(
     *,
     problem_stream: UUID,
     runner: StepRunner = run_extraction,
+    explainer: Explainer | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> ProofReport | None:
     """Create the next report version of ``run_id``.
@@ -475,6 +572,11 @@ def create_report(
     content = build_content(history, events.read(problem_stream), artifacts, runner=runner)
     if content is None:
         return None
+    covered = history[-1].sequence  # what arrives while the model writes is not covered
+    if explainer is not None:
+        _explain(events, artifacts, run_id, content, explainer)
+        history = events.read(run_id)
+    content = _with_explanations(content, history, artifacts)
     previous = [created for _, created in created_reports(history)]
     if previous:
         try:
@@ -489,7 +591,7 @@ def create_report(
         run_id=run_id,
         version=version,
         previous_report_id=previous[-1].report_id if previous else None,
-        sequence=cause.sequence,
+        sequence=covered,
         created_at=clock(),
         content=content,
     )
@@ -523,6 +625,9 @@ def runs_to_report(events: EventReader) -> list[UUID]:
 
     A report lacks something without its derivation, or when the run got another accepted proof
     after it, as a proposal to an ended run does (F-13.13).
+
+    Missing explanations alone do not make a run due: every start would pay for the same
+    failing model call again.
     """
     due = []
     for run_id in events.run_ids():

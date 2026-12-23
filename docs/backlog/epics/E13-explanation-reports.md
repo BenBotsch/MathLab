@@ -31,8 +31,9 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
 | F-13.10 | Explanation Viewer | `ready` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `ready` | P2 | M5 |
-| F-13.12 | Lesbare Herleitung im Beweisbericht | `ready` | P1 | M5 |
+| F-13.12 | Lesbare Herleitung im Beweisbericht | `done` | P1 | M5 |
 | F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
+| F-13.14 | Nutzung der Berichtserklärungen erfassen | `todo` | P2 | M5 |
 
 ## Features
 
@@ -158,14 +159,14 @@ Ein dokumentiertes Bewertungsverfahren, zum Beispiel Rubrik mit menschlicher Sti
 
 ### F-13.12 Lesbare Herleitung im Beweisbericht
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.03, F-13.04
 - Quelle: ARCH §19 (Phase 5, Akzeptanz); UI §13.4
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-23): `src/mathlab/report_explainer.py` und `src/mathlab/proof_report.py`; der Server übergibt den Explainer, wenn ein Modell konfiguriert ist. `tests/test_proof_report.py` belegt, dass die neue Berichtsversion je Beweis beide Erklärungen mit Markierungen enthält, `EXPLANATIONS` nicht mehr unter `pending` steht und vorhandene Texte wiederverwendet werden (Modell im Test ersetzt, Lean-Antwort aufgezeichnet; Herkunft, Hilfssätze, Alternativen und Laufzeiten belegen die Tests aus F-13.04). `ruff`, `mypy`, `lint-imports`, `pytest`, OpenAPI-Check, Schema-Kompatibilität, Proof-, Provenance- und Security-Gate, Web-`typecheck` ohne Befund. Grenzen: Die Server-Tests mit PostgreSQL und ein Lauf mit echtem Modell im Server sind nicht gelaufen. Fehlgeschlagene Erklärungen werden nicht automatisch wiederholt, ältere Berichte nicht nachgeholt. Die Aufrufe fehlen in Nutzung und Kontingent (F-13.14).
 
 Aus F-13.04 herausgelöst. Der Bericht übernimmt die belegten Erklärungen aus F-13.02 und F-13.03 als neue Berichtsversion und führt sie nicht mehr unter `pending`. Diagramme folgen mit F-13.07.
 
-- [ ] Abnahme M5: Neben Herkunft, Hilfssätzen, Alternativen und Laufzeiten ist eine menschlich lesbare Herleitung aus dem Bericht abrufbar.
+- [x] Abnahme M5: Neben Herkunft, Hilfssätzen, Alternativen und Laufzeiten ist eine menschlich lesbare Herleitung aus dem Bericht abrufbar.
 
 ### F-13.13 Beweisbericht für nach Laufende bewiesene Läufe
 
@@ -183,3 +184,14 @@ Umsetzung: Der Server reicht den Lauf in `on_late_proof` beim `ReportWriter` ein
 Nachweise (2026-12-21): `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, OpenAPI-Check, Schema-Kompatibilität gegen `8036bcc`, Proof-, Provenance- und Security-Gate ohne Befund. `pytest` mit PostgreSQL: 3036 bestanden, 108 übersprungen. `test_proof_report.py`, `test_server.py` und `test_api_runs.py` zusätzlich mit `mathlab-lean:latest`: 84 bestanden.
 
 Grenzen: Jeder nach Laufende akzeptierte Vorschlag erzeugt eine neue Berichtsversion. Dabei berechnet Lean die Herleitung aller Beweise des Laufs erneut, etwa 40 s je Beweis, im Hintergrund. Beim ersten Start nach der Änderung erhalten auch ältere Läufe mit dieser Lücke eine neue Version.
+
+### F-13.14 Nutzung der Berichtserklärungen erfassen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-13.12
+- Quelle: Review von F-13.12; F-23.05
+- Bearbeiter: offen · Nachweise: offen
+
+Die Modellaufrufe für die Erklärungen im Beweisbericht laufen nach dem Run in einem eigenen Orchestrator. Verbrauch, Kosten und Fehler stehen weder in den Run-Metriken noch zählen sie zum Kontingent.
+
+- [ ] Die Aufrufe sind mit Verbrauch und Fehlern nachvollziehbar und zählen zum Kontingent.

@@ -20,9 +20,11 @@ from mathlab.core.entities import VerificationResult
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import RecheckReport
 from mathlab.engines.verification_archive import archive_check, archived_result
+from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import (
     CREATED,
+    Explainer,
     ProofReport,
     ReportWriter,
     create_report,
@@ -31,6 +33,7 @@ from mathlab.proof_report import (
     runs_to_report,
 )
 from mathlab.proofs.proof_steps import run_extraction
+from mathlab.report_explainer import model_explainer
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.snapshots import InMemorySnapshotStore
@@ -115,13 +118,16 @@ class Scene:
         log.add("run.completed", {"final_status": "COMPLETED"})
         self.events = MemoryEvents([*register.events, *log.events])
 
-    def report(self, runner: Callable[..., str] | None = None) -> ProofReport | None:
+    def report(
+        self, runner: Callable[..., str] | None = None, explainer: Explainer | None = None
+    ) -> ProofReport | None:
         return create_report(
             self.events,
             self.store,
             self.run_id,
             problem_stream=PROBLEM_STREAM_ID,
             runner=runner or lean,
+            explainer=explainer,
             clock=lambda: NOW,
         )
 
@@ -298,3 +304,70 @@ def test_report_contains_the_derivation_lean_gives(tmp_path: Path) -> None:
     assert report is not None and report.content.notes == ()
     derivation = report.content.proofs[0].derivation
     assert derivation is not None and [s.text for s in derivation.steps] == ["simp"]
+
+
+def explainer(scene: Scene, *replies: str) -> Explainer:
+    model = FakeModelAdapter(list(replies))
+    return model_explainer(lambda: model, scene.store, model_name="fake")
+
+
+def test_report_holds_a_readable_derivation_with_its_marks(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+    without = scene.created()
+    assert without.content.pending == ("EXPLANATIONS", "DIAGRAMS")
+
+    report = scene.report(explainer=explainer(scene, "Simplify. [[step 1]]", "An idea."))
+    assert report is not None
+
+    assert (report.version, report.content.pending) == (2, ("DIAGRAMS",))
+    [proof] = report.content.proofs
+    assert [(e.depth, e.text) for e in proof.explanations] == [
+        ("BEGINNER", "Simplify.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*"),
+        ("EXPERT", "An idea.\n\n*[Nicht bewiesen]*"),
+    ]
+    assert len(scene.events.of_type("explanation.created")) == 2
+    # The recorded explanations are reused: no further call, no further version.
+    assert scene.report(explainer=explainer(scene)) is None
+    assert scene.report() is None
+    assert runs_to_report(scene.events) == []
+
+
+def test_a_failed_explanation_is_not_retried_at_start_but_by_the_next_report(
+    tmp_path: Path,
+) -> None:
+    scene = Scene(tmp_path)
+    first = scene.report(explainer=explainer(scene, "Only the first depth.", ""))
+    assert first is not None
+    assert [e.depth for e in first.content.proofs[0].explanations] == ["BEGINNER"]
+    assert first.content.pending == ("EXPLANATIONS", "DIAGRAMS")
+    assert runs_to_report(scene.events) == []
+
+    second = scene.report(explainer=explainer(scene, "Only the first depth.", "The second."))
+    assert second is not None and second.content.pending == ("DIAGRAMS",)
+    assert [e.version for e in second.content.proofs[0].explanations] == [1, 1]
+
+
+def test_events_arriving_while_the_model_writes_are_not_covered(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+    before = scene.events.read(scene.run_id)[-1].sequence
+    inner = explainer(scene, "Simplify. [[step 1]]")
+
+    def slow(*args: Any) -> Any:
+        log = Log(scene.run_id)
+        log.add("run.completed", {"final_status": "COMPLETED"})
+        scene.events.append(EventDraft(**log.events[0].model_dump(exclude={"sequence"})))
+        return inner(*args)
+
+    report = scene.report(explainer=slow)
+    assert report is not None and report.sequence == before
+
+
+def test_without_a_model_the_report_is_created_and_says_what_is_pending(tmp_path: Path) -> None:
+    def unavailable() -> FakeModelAdapter:
+        raise EngineUnavailableError("no model")
+
+    scene = Scene(tmp_path)
+    report = scene.report(explainer=model_explainer(unavailable, scene.store, model_name="fake"))
+    assert report is not None
+    assert report.content.proofs[0].derivation is not None
+    assert "EXPLANATIONS" in report.content.pending

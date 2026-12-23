@@ -1155,6 +1155,49 @@ export interface components {
             verification_artifact_id?: string | null;
         };
         /**
+         * Explanation
+         * @description One immutable version of the explanation of one proof at one depth.
+         */
+        Explanation: {
+            /**
+             * Checked
+             * @default false
+             * @constant
+             */
+            checked: false;
+            /**
+             * Depth
+             * @enum {string}
+             */
+            depth: "BEGINNER" | "EXPERT";
+            /**
+             * Explanation Id
+             * Format: uuid
+             */
+            explanation_id: string;
+            /** Model Version */
+            model_version: string;
+            /** Paragraphs */
+            paragraphs: components["schemas"]["Paragraph"][];
+            /** Previous Explanation Id */
+            previous_explanation_id: string | null;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Statement Hash */
+            statement_hash: string;
+            /** Text */
+            text: string;
+            /**
+             * Verification Result Id
+             * Format: uuid
+             */
+            verification_result_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * FailureClass
          * @description ARCH §9.3 classes plus ``UNCLASSIFIED`` (backlog addition).
          * @enum {string}
@@ -1821,6 +1864,19 @@ export interface components {
             run_id: string;
         };
         /**
+         * Paragraph
+         * @description One paragraph of an explanation; without ``references`` it is not proven.
+         */
+        Paragraph: {
+            /**
+             * References
+             * @default []
+             */
+            references: components["schemas"]["Reference"][];
+            /** Text */
+            text: string;
+        };
+        /**
          * PossiblePremises
          * @description Premises that could serve the object's statement; none of them counts as used.
          */
@@ -2071,6 +2127,11 @@ export interface components {
              */
             attempt_id: string;
             derivation?: components["schemas"]["ProofSteps"] | null;
+            /**
+             * Explanations
+             * @default []
+             */
+            explanations: components["schemas"]["Explanation"][];
             /** Proof Code */
             proof_code?: string | null;
             verification: components["schemas"]["VerificationSection"];
@@ -2215,6 +2276,19 @@ export interface components {
             kind: "RULE";
             /** Reason */
             reason: string;
+        };
+        /**
+         * Reference
+         * @description One part of the checked proof that a paragraph names.
+         */
+        Reference: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "STATEMENT" | "STEP" | "LEMMA";
+            /** Value */
+            value?: string | null;
         };
         /**
          * Relation

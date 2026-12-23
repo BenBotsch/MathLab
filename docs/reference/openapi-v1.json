@@ -1442,6 +1442,97 @@
         "title": "EventEnvelope",
         "type": "object"
       },
+      "Explanation": {
+        "additionalProperties": false,
+        "description": "One immutable version of the explanation of one proof at one depth.",
+        "properties": {
+          "checked": {
+            "const": false,
+            "default": false,
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "depth": {
+            "enum": [
+              "BEGINNER",
+              "EXPERT"
+            ],
+            "title": "Depth",
+            "type": "string"
+          },
+          "explanation_id": {
+            "format": "uuid",
+            "title": "Explanation Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "paragraphs": {
+            "items": {
+              "$ref": "#/components/schemas/Paragraph"
+            },
+            "minItems": 1,
+            "title": "Paragraphs",
+            "type": "array"
+          },
+          "previous_explanation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Explanation Id"
+          },
+          "prompt_sha256": {
+            "title": "Prompt Sha256",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "statement_hash": {
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "verification_result_id": {
+            "format": "uuid",
+            "title": "Verification Result Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "explanation_id",
+          "verification_result_id",
+          "statement_hash",
+          "depth",
+          "version",
+          "previous_explanation_id",
+          "paragraphs",
+          "text",
+          "model_version",
+          "prompt_version",
+          "prompt_sha256"
+        ],
+        "title": "Explanation",
+        "type": "object"
+      },
       "FailureClass": {
         "description": "ARCH §9.3 classes plus ``UNCLASSIFIED`` (backlog addition).",
         "enum": [
@@ -2888,6 +2979,30 @@
         "title": "OverviewWarning",
         "type": "object"
       },
+      "Paragraph": {
+        "additionalProperties": false,
+        "description": "One paragraph of an explanation; without ``references`` it is not proven.",
+        "properties": {
+          "references": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Paragraph",
+        "type": "object"
+      },
       "PossiblePremises": {
         "additionalProperties": false,
         "description": "Premises that could serve the object's statement; none of them counts as used.",
@@ -3476,6 +3591,14 @@
               }
             ]
           },
+          "explanations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Explanation"
+            },
+            "title": "Explanations",
+            "type": "array"
+          },
           "proof_code": {
             "anyOf": [
               {
@@ -3845,6 +3968,37 @@
           "reason"
         ],
         "title": "Recommendation",
+        "type": "object"
+      },
+      "Reference": {
+        "additionalProperties": false,
+        "description": "One part of the checked proof that a paragraph names.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "STATEMENT",
+              "STEP",
+              "LEMMA"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Reference",
         "type": "object"
       },
       "Relation": {
