@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -35,6 +35,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
 | F-24.14 | Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen | `done` | P1 | M2 |
 | F-24.15 | `katex` auf eine behobene Version aktualisieren | `done` | P2 | M2 |
+| F-24.16 | Audit-Ausnahme für `pillow` wieder entfernen | `todo` | P1 | M2 |
 
 ## Features
 
@@ -246,3 +247,15 @@ Das Laufzeitpaket `katex` 0.16.47 hat eine Schwachstelle der Stufe `low` (vorhan
 - [x] `pnpm audit --prod` in `web/` meldet die Schwachstelle nicht mehr.
 - [x] Formeln werden weiterhin dargestellt, die Web-Tests laufen.
 - [x] Das Lizenzinventar nennt die neue Version.
+
+### F-24.16 Audit-Ausnahme für `pillow` wieder entfernen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-24.08. Wartet auf eine `pillow`-Version, die die Schwachstelle behebt.
+- Quelle: CI-Lauf 51350412010 am 2026-12-23 (CVE-2026-137940)
+- Bearbeiter: offen · Nachweise: offen
+
+`pillow` 13.0.0, am 2026-12-23 die neueste Version, hat in `ImageMath` eine Schwachstelle (Absturz bei der Division `INT32_MIN / -1`). Das Paket kommt über `figurekit` und `matplotlib`; `ImageMath` kommt weder in `src` und `tests` noch in diesen beiden Paketen vor. Der Benutzer hat am 2026-12-23 entschieden, den Befund befristet mit `--ignore-vuln` auszunehmen.
+
+- [ ] `uv.lock` enthält eine `pillow`-Version ohne diese Schwachstelle, das Lizenzinventar nennt sie.
+- [ ] Der CI-Schritt `Dependency audit (Python)` läuft ohne `--ignore-vuln`, und `tests/test_ci_gates.py` verlangt das.

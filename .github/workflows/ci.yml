@@ -83,10 +83,12 @@ jobs:
         run: uv run python -m mathlab.security_gate
       # Known vulnerabilities of the locked Python packages; the advisory database needs the
       # network. The tool is pinned, it is not a dependency of the project.
+      # CVE-2026-137940 (pillow, ImageMath) has no fixed release and the project does not use
+      # ImageMath. The exception goes away with F-24.16.
       - name: Dependency audit (Python)
         run: |
           uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
-          uvx --from pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+          uvx --from pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       # Packages that end up in the web bundle fail the job from "moderate" on. The development
       # tools are reported without failing it, see F-24.12.
       - name: Dependency audit (web, runtime)
