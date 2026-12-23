@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-448 Features in 27 Epics. Erledigt sind 368 von 448.
+448 Features in 27 Epics. Erledigt sind 369 von 448.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 34 |
-| `ready` | 46 |
+| `ready` | 45 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 368 |
+| `done` | 369 |
 | `blocked` | 0 |
 | `dropped` | 0 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 12 | 2 | `in-progress` | 14/17 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 1 | `in-progress` | 22/23 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 1 | `done` | 23/23 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 14 | 6 | `in-progress` | 25/26 |
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-04.23](epics/E04-formal-verification.md#f-0423-docker-daemon-meldung-neuerer-versionen-als-ausfall-erkennen) | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | P1 | M2 |
 | [F-15.20](epics/E15-research-shell.md#f-1520-getönte-statusflächen-und-typografie) | Getönte Statusflächen und Typografie | P2 | M2 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |

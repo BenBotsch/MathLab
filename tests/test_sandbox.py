@@ -158,6 +158,13 @@ def test_workdir_is_opened_for_the_container_user(
     assert modes == [0o777]
 
 
+DOCKER_29_DAEMON_DOWN = (
+    "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; "
+    "check if the path is correct and if the daemon is running: open //./pipe/"
+    "dockerDesktopLinuxEngine: The system cannot find the file specified."
+)
+
+
 def fake_docker(monkeypatch: pytest.MonkeyPatch, code: int, stderr: str) -> None:
     monkeypatch.delenv("MATHLAB_SANDBOX_URL", raising=False)
 
@@ -174,6 +181,7 @@ def fake_docker(monkeypatch: pytest.MonkeyPatch, code: int, stderr: str) -> None
         (125, ""),
         (1, "error during connect: Get http://127.0.0.1:1/_ping: connection refused"),
         (1, "  Cannot connect to the Docker daemon at unix:///var/run/docker.sock."),
+        (1, DOCKER_29_DAEMON_DOWN),
     ],
 )
 def test_docker_failing_to_start_is_unavailable_not_a_result(
@@ -189,6 +197,7 @@ def test_docker_failing_to_start_is_unavailable_not_a_result(
     [
         (1, "error: unknown identifier 'foo'"),
         (1, "lean: error during connect"),
+        (1, "lean: failed to connect to the docker API"),
         (2, "error during connect: only the exit code 1 counts as a docker client"),
         (3, ""),
         (137, ""),

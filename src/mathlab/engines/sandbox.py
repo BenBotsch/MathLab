@@ -53,7 +53,11 @@ _CPU_WRAPPER = (
 _OOM_EXIT = 137
 _DOCKER_FAILED_EXIT = 125
 """``docker run`` itself failed: no such image, no pull allowed, container not creatable."""
-_DAEMON_DOWN_MARKERS = ("error during connect", "cannot connect to the docker daemon")
+_DAEMON_DOWN_MARKERS = (
+    "error during connect",
+    "cannot connect to the docker daemon",
+    "failed to connect to the docker api",
+)
 """Start of the message of a ``docker`` client that reaches no daemon; its exit code is 1."""
 _MAX_DOCKER_ERROR = 500
 RUNNER_URL_ENV = SANDBOX_URL_ENV

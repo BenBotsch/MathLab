@@ -351,6 +351,7 @@ def test_lean_check_without_runner_stays_open(
         (125, "docker: Error response from daemon: pull access denied for mathlab-lean"),
         (1, "error during connect: Get http://127.0.0.1:1/_ping: connection refused"),
         (1, "Cannot connect to the Docker daemon at unix:///var/run/docker.sock."),
+        (1, "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine"),
     ],
 )
 def test_lean_check_without_image_or_daemon_stays_open(

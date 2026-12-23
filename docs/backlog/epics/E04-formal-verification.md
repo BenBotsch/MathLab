@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -42,7 +42,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.20 | Kontext vor der Zielaussage | `done` | P1 | M2 |
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
-| F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `ready` | P1 | M2 |
+| F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
 
 ## Features
 
@@ -317,13 +317,13 @@ Startet `uv run mathlab-server` auf dem Host und fehlt das Lean-Image, endet `do
 
 ### F-04.23 Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.22
 - Quelle: Zusatzfund bei F-26.06 am 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix: recognise the daemon message of newer docker clients as an outage (F-04.23)` auf `develop`. `_DAEMON_DOWN_MARKERS` in `src/mathlab/engines/sandbox.py` enthält `failed to connect to the docker api`. Belege: `tests/test_sandbox.py::test_docker_failing_to_start_is_unavailable_not_a_result` (Meldung von Docker 29.8) und `::test_failing_command_stays_a_result`; `tests/test_sandbox_runner.py::test_lean_check_without_image_or_daemon_stays_open`. Die beiden neuen Fälle schlagen ohne die Korrektur fehl. Am 2026-12-23 mit beendetem Docker Desktop und Docker-Client 29.8.0: `LeanChecker` meldet `EngineUnavailableError` mit der Daemon-Meldung. Gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` und `git diff --check` ohne Befund; `pytest` 3140 passed, 215 skipped. Review durch einen Agenten mit frischem Kontext ohne Befund am Code.
 
 F-04.22 erkennt einen nicht erreichbaren Docker-Daemon an zwei Anfängen der Fehlerausgabe, `error during connect` und `cannot connect to the docker daemon`. Docker 29.8 unter Windows meldet denselben Ausfall mit `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running`, Exit-Code 1. Diese Meldung steht nicht in der Liste, `run_sandboxed` gibt dann ein Ergebnis mit Exit-Code 1 zurück statt `SandboxUnavailableError`. Nachgestellt am 2026-12-22 mit beendetem Docker Desktop: `export_premises` meldet „premise export failed (1): failed to connect to the docker API“, und ein Lean-Prüfer würde den Beweis als ungültig statt als nicht geprüft melden.
 
-- [ ] Die Meldung `failed to connect to the docker API` mit Exit-Code 1 gilt als Ausfall der Sandbox und löst `SandboxUnavailableError` aus.
-- [ ] Ein Test belegt das mit der Meldung von Docker 29.8 und stellt sicher, dass ein fehlschlagender Befehl im Container weiter ein Ergebnis bleibt.
-- [ ] Mit beendetem Docker Desktop meldet der Lean-Prüfer `EngineUnavailableError`.
+- [x] Die Meldung `failed to connect to the docker API` mit Exit-Code 1 gilt als Ausfall der Sandbox und löst `SandboxUnavailableError` aus.
+- [x] Ein Test belegt das mit der Meldung von Docker 29.8 und stellt sicher, dass ein fehlschlagender Befehl im Container weiter ein Ergebnis bleibt.
+- [x] Mit beendetem Docker Desktop meldet der Lean-Prüfer `EngineUnavailableError`.
