@@ -2,7 +2,7 @@
 
 A model is adopted only if it is measurably better on untouched test sets and violates no
 regression rule (ARCH §10.4). Following ADR-0011 the registry lives in PostgreSQL; MLflow and DVC
-can follow later as export or tracking targets.
+only hold copies to look at (``mathlab.tracking``).
 
 Every registered model (``RegisteredModel``) is traceable to
 

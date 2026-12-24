@@ -25,7 +25,7 @@ Eingabe ist die Zielaussage ohne Kommentare und ohne Namen von Sätzen und Lemma
 
 ## Ergebnis
 
-`report.json` enthält den `TrainingRun` (Stufe, Datensatzversion, Inhalts- und Split-Hash, Code-Commit, Seed, Hyperparameter, NumPy-Version, Reward-Konfiguration), den Hash des Modells sowie Fallzahlen und Messwerte je Teil. `model.json` enthält die Gewichte.
+`report.json` enthält den `TrainingRun` (Stufe, Datensatzversion, Inhalts- und Split-Hash, Code-Commit, Seed, Hyperparameter, NumPy-Version, Reward-Konfiguration), den Hash des Modells sowie Fallzahlen und Messwerte je Teil. `model.json` enthält die Gewichte. `mathlab-track` trägt den Ordner in MLflow ein, siehe [Experimentverfolgung](tracking.md).
 
 ## Grenzen
 

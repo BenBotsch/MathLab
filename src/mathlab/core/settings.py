@@ -61,6 +61,11 @@ def process_environment() -> Mapping[str, str]:
     return os.environ
 
 
+def set_process_environment(values: Mapping[str, str]) -> None:
+    """Set variables of this process, for libraries that take a switch only from there."""
+    os.environ.update(values)
+
+
 def data_dir(env: Mapping[str, str] | None = None) -> Path:
     """Data directory from ``MATHLAB_DATA_DIR``, else ``D:/MathLabData`` (ADR-0006).
 

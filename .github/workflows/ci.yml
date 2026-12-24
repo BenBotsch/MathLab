@@ -53,7 +53,8 @@ jobs:
           ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854
           git /repo --redact --no-banner
       - name: Install
-        run: uv sync --frozen
+        # The group `tracking` (MLflow, DVC) is optional for development, its tests are not.
+        run: uv sync --frozen --group tracking
       - name: Format
         run: uv run ruff format --check .
       - name: Lint
@@ -87,7 +88,7 @@ jobs:
       # ImageMath. The exception goes away with F-24.16.
       - name: Dependency audit (Python)
         run: |
-          uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
           uvx --from pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       # Packages that end up in the web bundle fail the job from "moderate" on. The development
       # tools are reported without failing it, see F-24.12.

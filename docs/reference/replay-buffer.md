@@ -70,4 +70,4 @@ Wer die Bauregeln so ändert, dass andere Daten entstehen, erhöht `BUILDER`. Ei
 - Bei wenigen Familien kann der Testteil leer bleiben. Dann hilft ebenfalls `--test-problem`.
 - Der Datensatz enthält Lösungen. Agenten im Modus `BLIND_REDISCOVERY` dürfen ihn nicht lesen.
 - Er enthält Ereignisse aller Datenschutzstufen und darf nicht an externe Dienste gehen (F-24.04). Exportierte Ordner werden nicht eingecheckt, denn das Repository ist öffentlich.
-- Es gibt noch keine Anbindung an DVC oder MLflow (F-12.14, [ADR-0011](../decisions/adr-0011-modellregistry.md)).
+- DVC hält auf Wunsch eine Kopie der Exporte, siehe [Experimentverfolgung](tracking.md). Maßgeblich bleibt die Version in PostgreSQL.

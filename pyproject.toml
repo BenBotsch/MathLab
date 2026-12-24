@@ -27,6 +27,7 @@ mathlab-replay = "mathlab.datasets:main"
 mathlab-train = "mathlab.training:main"
 mathlab-value = "mathlab.value_model:main"
 mathlab-tactics = "mathlab.tactic_signals:main"
+mathlab-track = "mathlab.tracking:main"
 
 [dependency-groups]
 dev = [
@@ -39,6 +40,20 @@ dev = [
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20261122",
 ]
+# Experiment tracking (F-12.14), not installed by default and not part of the images:
+# `uv sync --group tracking`. mlflow-skinny is MLflow without server and UI; its SQLite store
+# needs sqlalchemy and alembic.
+tracking = [
+    "alembic>=1.13",
+    "dvc>=3.67",
+    "mlflow-skinny>=3.19",
+    "sqlalchemy>=2.0",
+]
+
+[tool.uv]
+# celery, which only the unused experiment queue of DVC needs, pins 2.9.0.post0. Without the
+# override that pin would downgrade the runtime dependency of matplotlib.
+override-dependencies = ["python-dateutil>=4.0.0"]
 
 [build-system]
 requires = ["hatchling>=1.25"]
@@ -60,6 +75,12 @@ plugins = ["pydantic.mypy"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests", "spikes"]
+
+# Optional group `tracking`: the result must not depend on whether it is installed.
+[[tool.mypy.overrides]]
+module = ["mlflow.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

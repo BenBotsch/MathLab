@@ -28,3 +28,7 @@ F-12.13 ist nicht mehr blockiert. Es kommt keine neue Abhängigkeit hinzu, das L
 ## Nachtrag vom 2026-12-16: Datensatzversionen
 
 F-12.07 speichert Datensatzversionen nach derselben Entscheidung ohne DVC. Die Manifeste liegen in PostgreSQL (`dataset_versions`), die Beispiele im Artefaktspeicher, siehe [Replay Buffer](../reference/replay-buffer.md). `mathlab-replay export` schreibt eine Version als Dateien, die DVC später aufnehmen kann (F-12.14).
+
+## Nachtrag vom 2026-12-24: MLflow und DVC
+
+F-12.14 bindet beide als lokale Kopie an, siehe [Experimentverfolgung](../reference/tracking.md). MLflow schreibt in eine SQLite-Datei, ein Tracking-Server ist nicht nötig. DVC arbeitet ohne Git und ohne Remote, weil das Repository öffentlich ist und die Datensätze Lösungen aller Datenschutzstufen enthalten. Beide gehören zur optionalen Abhängigkeitsgruppe `tracking` und fehlen in den Images. Die Entscheidung über Übernahmen bleibt unverändert beim Gate in PostgreSQL.

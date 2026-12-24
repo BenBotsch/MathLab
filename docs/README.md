@@ -27,6 +27,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/tree-search.md](reference/tree-search.md) | MCTS und HyperTree Proof Search: Einbindung, Policy und Value, Grenzen |
 | [reference/policy-baseline.md](reference/policy-baseline.md) | Gelernte Taktik-Policy gegen Häufigkeit und Zufall: Befehle, Verwendung, Grenzen |
 | [reference/training.md](reference/training.md) | Training der Stufen 1 und 2: Befehle, Ergebnis, Grenzen |
+| [reference/tracking.md](reference/tracking.md) | Trainingsläufe in MLflow und Datensatzstände in DVC: Einrichtung, Befehle, Ablage, Grenzen |
 | [reference/training-cycles.md](reference/training-cycles.md) | Trainingszyklen mit Replay, Messung des Vergessens und Regel im Gate |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
 | [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |
@@ -176,7 +177,7 @@ Schritt 3 legt die Tabelle `dataset_versions` für den Replay Buffer an (F-12.07
 
 #### Replay Buffer
 
-`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md). Aus einem exportierten Datenstand trainiert `mathlab-train` kleine Modelle, siehe [training.md](reference/training.md).
+`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md). Aus einem exportierten Datenstand trainiert `mathlab-train` kleine Modelle, siehe [training.md](reference/training.md). `mathlab-track` hält Läufe und Datenstände in MLflow und DVC fest, siehe [tracking.md](reference/tracking.md).
 
 #### Reservierte Ports unter Windows
 

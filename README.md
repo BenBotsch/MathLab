@@ -52,13 +52,15 @@ flowchart LR
 
 Die Befehle gelten unter Windows (PowerShell oder Git Bash) und Linux gleichermaßen. Pfade stehen mit `/`, PowerShell akzeptiert sie ebenfalls.
 
+Die Gruppe `tracking` (MLflow und DVC) ist optional. Ohne sie überspringt `pytest` die Tests in `tests/test_tracking.py`, die MLflow oder DVC brauchen, und die Coverage kann unter die Schwelle fallen.
+
 ## Setup und Tests
 
 ```text
 git clone <repository-url> MathLab
 cd MathLab
 
-uv sync --frozen
+uv sync --frozen --group tracking
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
