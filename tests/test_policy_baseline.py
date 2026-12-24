@@ -16,6 +16,7 @@ from mathlab.benchmarks.policy_baseline import (
     ACTIONS,
     CHECKS,
     REPORT_DIR,
+    SCREEN_LIMITS,
     BrokenRunError,
     Measurement,
     bind_work,
@@ -203,9 +204,7 @@ def test_an_interrupted_screening_resumes_and_retries_tasks_without_a_result(
     assert list(tmp_path.iterdir()) == [log]
 
 
-def test_a_work_folder_serves_one_image_and_one_setup(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_work_folder_serves_one_image_and_one_setup(tmp_path: Path) -> None:
     work = tmp_path / "work"
     bind_work(work, "sha256:1")
     bind_work(work, "sha256:1")
@@ -213,9 +212,8 @@ def test_a_work_folder_serves_one_image_and_one_setup(
         bind_work(work, "sha256:2")
     with pytest.raises(ValueError, match="does not exist"):
         bind_work(work, None)
-    monkeypatch.setattr(policy_baseline, "ACTIONS", SMALL)
     with pytest.raises(ValueError, match="other settings"):
-        bind_work(work, "sha256:1")
+        bind_work(work, "sha256:1", SMALL)
 
 
 def test_screening_runs_the_file_in_the_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -224,12 +222,16 @@ def test_screening_runs_the_file_in_the_sandbox(monkeypatch: pytest.MonkeyPatch)
 
     def run(image: str, command: list[str], folder: Path, limits: object) -> SandboxResult:
         seen.source = (folder / command[-1]).read_text(encoding="utf-8")
+        seen.limits = limits
         return sandbox(0)
 
     monkeypatch.setattr(policy_baseline, "run_sandboxed", run)
 
     assert screen(task, "image") == ACTIONS
-    assert seen.source == screen_source(task)[0]
+    assert (seen.source, seen.limits) == (screen_source(task)[0], SCREEN_LIMITS)
+    longer = SCREEN_LIMITS.model_copy(update={"timeout_seconds": 999.0})
+    assert screen(task, "image", SMALL, longer) == SMALL
+    assert (seen.source, seen.limits) == (screen_source(task, SMALL)[0], longer)
 
 
 def test_tasks_with_the_structure_of_a_golden_task_are_left_out() -> None:

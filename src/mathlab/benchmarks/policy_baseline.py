@@ -53,7 +53,7 @@ from mathlab.core.status import AgentStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.datasets import MEDIA_TYPE, export_version
 from mathlab.engines.lean_check import DEFAULT_LIMITS, LEAN_CHECK, SOURCE_NAME, TOOLCHAIN
-from mathlab.engines.sandbox import SandboxResult, run_sandboxed
+from mathlab.engines.sandbox import SandboxLimits, SandboxResult, run_sandboxed
 from mathlab.engines.verification_archive import docker_image_id
 from mathlab.knowledge.knowledge_ingest import structure_of
 from mathlab.learned_search import LearnedPolicy
@@ -161,13 +161,18 @@ def screened(
     return tuple(action for index, action in enumerate(actions) if index not in failed)
 
 
-def screen(task: ExternalTask, image: str) -> tuple[str, ...] | None:
+def screen(
+    task: ExternalTask,
+    image: str,
+    actions: Sequence[str] = ACTIONS,
+    limits: SandboxLimits = SCREEN_LIMITS,
+) -> tuple[str, ...] | None:
     """Actions that may close ``task``. An unchecked hint, never a verification result."""
-    source, starts = screen_source(task)
+    source, starts = screen_source(task, actions)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         (Path(folder) / SOURCE_NAME).write_text(source, encoding="utf-8", newline="\n")
         command = [LEAN_CHECK, "-j1", "--json", SOURCE_NAME]
-        return screened(run_sandboxed(image, command, Path(folder), SCREEN_LIMITS), starts)
+        return screened(run_sandboxed(image, command, Path(folder), limits), starts, actions)
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -177,7 +182,7 @@ def _write_json(path: Path, value: object) -> None:
     os.replace(partial, path)
 
 
-def bind_work(work: Path, image_id: str | None) -> None:
+def bind_work(work: Path, image_id: str | None, actions: Sequence[str] = ACTIONS) -> None:
     """Tie the work folder to the image and the settings its cached results depend on.
 
     Raises:
@@ -187,7 +192,7 @@ def bind_work(work: Path, image_id: str | None) -> None:
         raise ValueError("the Lean image does not exist")
     setup = {
         "image_id": image_id,
-        "actions": list(ACTIONS),
+        "actions": list(actions),
         "screen_heartbeats": SCREEN_HEARTBEATS,
     }
     path = work / "setup.json"

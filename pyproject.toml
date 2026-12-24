@@ -275,6 +275,7 @@ ignore_imports = [
     "mathlab.benchmarks.** -> mathlab.problems.**",
     "mathlab.benchmarks.** -> mathlab.proofs.**",
     "mathlab.benchmarks.** -> mathlab.refutation",
+    "mathlab.benchmarks.** -> mathlab.reinforcement",
     "mathlab.benchmarks.** -> mathlab.replay_buffer",
     "mathlab.benchmarks.** -> mathlab.reward",
     "mathlab.benchmarks.** -> mathlab.replay_marks",
@@ -283,6 +284,7 @@ ignore_imports = [
     "mathlab.benchmarks.** -> mathlab.search_budget",
     "mathlab.benchmarks.** -> mathlab.simulation",
     "mathlab.benchmarks.** -> mathlab.storage.**",
+    "mathlab.benchmarks.** -> mathlab.tactic_signals",
     "mathlab.benchmarks.** -> mathlab.training",
 ]
 

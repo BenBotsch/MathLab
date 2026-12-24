@@ -40,7 +40,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
 | F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `done` | P1 | M4 |
 | F-12.20 | Trainingszyklus per Befehl in die Modellregistry eintragen | `ready` | P1 | M4 |
-| F-12.21 | Stufe 3 mit aufgezeichnetem Taktik-Feedback messen | `ready` | P1 | M4 |
+| F-12.21 | Stufe 3 mit aufgezeichnetem Taktik-Feedback messen | `in-progress` | P1 | M4 |
 
 ## Features
 
@@ -297,10 +297,10 @@ Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet.
 
 ### F-12.21 Stufe 3 mit aufgezeichnetem Taktik-Feedback messen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.16
 - Quelle: ARCH §10.4 (Stufe 3). Angelegt am 2026-12-25 bei F-12.16.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Stufe 3 ist lauffähig, ihr Nutzen ist aber nicht gemessen. Die versionierten Datenstände unter `benchmarks/reports/` enthalten nur geprüfte Schritte und kein Taktik-Feedback. Ohne gescheiterte Versuche hat Stufe 3 nichts, was sie von Stufe 1 unterscheidet.
 
