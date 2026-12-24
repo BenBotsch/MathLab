@@ -36,7 +36,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
-| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `ready` | P1 | M4 |
+| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `in-progress` | P1 | M4 |
 
 ## Features
 
@@ -241,10 +241,10 @@ Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik
 
 ### F-12.17 Unsicherheit über Testaufgaben im Übernahmegate
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.15
 - Quelle: ARCH §16.4 (letzter Punkt), §10.4 (letzter Absatz). Angelegt am 2026-12-24 bei F-12.15.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Das Intervall aus F-12.15 erfasst nur die Streuung zwischen Seeds. Der Taktik-Ranker liefert für fast alle Seeds dieselbe Quote, das Intervall schrumpft auf einen Punkt, und eine einzige zusätzlich gelöste Testaufgabe genügt zur Übernahme (`benchmarks/reports/forgetting-m4/`). Ein gepaarter Vergleich der Ergebnisse je Aufgabe (`outcomes`), etwa mit Bootstrap oder McNemar-Test, soll auch die Auswahl der Testaufgaben berücksichtigen.
 

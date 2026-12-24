@@ -19,14 +19,20 @@ Rules:
 * If every seed gives the same value the interval collapses to the mean; this is reported, not
   hidden, since it usually means too few or too coarse problems.
 
+Seeds do not cover the choice of the problems. ``compare_tasks`` (F-12.17) does: it takes two
+configurations measured on the same tasks and applies the exact McNemar test. Only tasks solved by
+one side alone count. If neither side were better, each of them would fall to either side with
+probability 1/2, so the p-value is a binomial tail and holds for any number of tasks. The test
+treats the tasks as independent draws; near variants among them make it too confident.
+
 The t quantile is computed in pure Python from the regularized incomplete beta function, so no
 statistics library is needed.
 """
 
-from collections.abc import Callable, Sequence
-from math import exp, lgamma, log, sqrt
+from collections.abc import Callable, Mapping, Sequence
+from math import comb, exp, lgamma, log, sqrt
 from statistics import fmean, stdev
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -75,6 +81,31 @@ class ComparisonReport(_Frozen):
     def significant(self) -> bool:
         """The difference interval excludes zero."""
         return self.difference_ci_low > 0 or self.difference_ci_high < 0
+
+
+class TaskComparison(_Frozen):
+    """Configuration ``a`` against ``b`` task by task, with the exact McNemar test."""
+
+    method: Literal["exact_mcnemar"] = "exact_mcnemar"
+    confidence: float = Field(gt=0, lt=1)
+    tasks: int = Field(ge=0)
+    only_a: int = Field(ge=0)
+    """Tasks solved by ``a`` alone."""
+    only_b: int = Field(ge=0)
+    """Tasks solved by ``b`` alone."""
+    p_value: float = Field(ge=0, le=1)
+    """Two-sided: chance of a split at least this uneven if neither side were better."""
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.only_a + self.only_b > self.tasks:
+            raise ValueError("more differing tasks than tasks")
+        return self
+
+    @property
+    def a_is_better(self) -> bool:
+        """``a`` solves more tasks, and by more than chance explains."""
+        return self.only_a > self.only_b and self.p_value < 1 - self.confidence
 
 
 def _betacf(a: float, b: float, x: float) -> float:
@@ -214,11 +245,41 @@ def compare(
     )
 
 
+def compare_tasks(
+    a: Mapping[str, bool], b: Mapping[str, bool], *, confidence: float = 0.95
+) -> TaskComparison:
+    """Compares two configurations on the same tasks; see the module docstring.
+
+    Args:
+        a: Solved or not per task, first configuration.
+        b: The same for the second configuration.
+        confidence: One minus the significance level.
+
+    Raises:
+        ValueError: The tasks differ.
+    """
+    if set(a) != set(b):
+        raise ValueError("both sides must be measured on the same tasks")
+    only_a = sum(solved and not b[task] for task, solved in a.items())
+    only_b = sum(solved and not a[task] for task, solved in b.items())
+    differing = only_a + only_b
+    tail = sum(comb(differing, k) for k in range(min(only_a, only_b) + 1))
+    return TaskComparison(
+        confidence=confidence,
+        tasks=len(a),
+        only_a=only_a,
+        only_b=only_b,
+        p_value=min(1.0, 2 * tail / 2**differing),
+    )
+
+
 __all__ = [
     "ComparisonReport",
     "MetricSummary",
     "SeededReport",
+    "TaskComparison",
     "compare",
+    "compare_tasks",
     "metric_pass_at",
     "metric_success_rate",
     "summarize",

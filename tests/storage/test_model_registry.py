@@ -31,17 +31,28 @@ needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not
 
 NOW = datetime(2026, 12, 5, tzinfo=UTC)
 BUDGET = AttemptBudget(model_calls=2, tokens=None, runtime_seconds=60)
-SPLIT = DatasetSplit.create(name="m4", strategy=SplitStrategy.FAMILY, train=["a"], test=["b", "c"])
+GROUP = 6
+"""Tasks per letter; the fewest a candidate must win without a loss to be better beyond chance."""
+
+
+def _tasks(*letters: str) -> list[str]:
+    """The test tasks of the groups, e.g. b1 to b6."""
+    return [f"{letter}{number}" for letter in letters for number in range(1, GROUP + 1)]
+
+
+SPLIT = DatasetSplit.create(
+    name="m4", strategy=SplitStrategy.FAMILY, train=["a"], test=_tasks("b", "c")
+)
 BASELINE = Baseline(
     benchmark_version="m1",
-    tasks=("b", "c"),
+    tasks=tuple(_tasks("b", "c")),
     samples=1,
     budget=BUDGET,
     success_rate=0.5,
     pass_at_k={1: 0.5},
 )
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-LEAK = Leak(test_id="b", train_id="a", reason="same structure fingerprint")
+LEAK = Leak(test_id="b1", train_id="a", reason="same structure fingerprint")
 
 
 def _again(
@@ -80,7 +91,7 @@ def _model(
     split: DatasetSplit = SPLIT,
     outcomes: dict[str, bool] | None = None,
 ) -> RegisteredModel:
-    """``solved`` of the tasks b and c, or ``outcomes`` on the test tasks of ``split``."""
+    """``solved`` of the groups b and c, or ``outcomes`` per group of ``split``."""
     return RegisteredModel.create(
         registry=registry,
         provider="ollama",
@@ -101,7 +112,8 @@ def _evaluation(
     budget: AttemptBudget = BUDGET,
     split: DatasetSplit = SPLIT,
 ) -> ModelEvaluation:
-    """Measured with two seeds that gave the same result."""
+    """Measured with two seeds that gave the same result; ``outcomes`` holds for whole groups."""
+    outcomes = {task: solved for letter, solved in outcomes.items() for task in _tasks(letter)}
     report = _report(sum(outcomes.values()), budget, len(outcomes))
     return ModelEvaluation(
         evaluation_run_id=uuid4(),
@@ -113,10 +125,10 @@ def _evaluation(
 
 
 def _seeded(model: RegisteredModel, *solved: int) -> RegisteredModel:
-    """``model`` with one repetition per number of solved tasks; its own result comes first."""
+    """``model`` with one repetition per number of solved groups; its own result comes first."""
     problems = model.evaluation.report.problems
     repeats = tuple(
-        SeededReport(seed=seed, report=_report(count, problems=problems))
+        SeededReport(seed=seed, report=_report(count * GROUP, problems=problems))
         for seed, count in enumerate(solved)
     )
     evaluation = ModelEvaluation(**(dict(model.evaluation) | {"repeats": repeats}))
@@ -205,7 +217,60 @@ def test_a_poor_run_of_a_good_recipe_is_not_adopted() -> None:
     active = _seeded(_model(1), *[1] * 6)
     decision = adoption_gate(_seeded(_model(1), 1, *[2] * 9), active, BASELINE, (), NOW)
     assert decision.comparison is not None and decision.comparison.difference_ci_low > 0
-    assert decision.reasons == ("success rate 0.500 not better than active model 0.500 (+0.000)",)
+    assert decision.reasons == (
+        "success rate 0.500 not better than active model 0.500 (+0.000)",
+        "the lead may be chance: 0 tasks solved only by the candidate, 0 only by the active model"
+        " (exact McNemar test, p = 1.000)",
+    )
+
+
+def _single(solved: int, tasks: int) -> RegisteredModel:
+    """All five seeds solve the first ``solved`` of ``tasks`` single tasks."""
+    names = [f"t{number:02}" for number in range(tasks)]
+    outcomes = {name: place < solved for place, name in enumerate(names)}
+    split = DatasetSplit.create(
+        name="m4", strategy=SplitStrategy.FAMILY, train=["a"], test=names, version=1
+    )
+    report = _report(solved, problems=tasks)
+    model = _model(1)
+    evaluation = ModelEvaluation(
+        evaluation_run_id=uuid4(),
+        test_split_hash=split.split_hash,
+        report=report,
+        outcomes=outcomes,
+        repeats=tuple(SeededReport(seed=seed, report=report) for seed in range(5)),
+    )
+    return model.model_copy(update={"split_hash": split.split_hash, "evaluation": evaluation})
+
+
+FLOOR = BASELINE.model_copy(update={"success_rate": 0.0, "pass_at_k": {}})
+
+
+@pytest.mark.parametrize(("gained", "p_value"), [(1, 1.0), (5, 0.0625)])
+def test_gate_rejects_a_lead_within_chance_although_all_seeds_agree(
+    gained: int, p_value: float
+) -> None:
+    """The acceptance criterion: the seeds see a certain gain, the tasks do not."""
+    decision = adoption_gate(_single(13 + gained, 20), _single(13, 20), FLOOR, (), NOW)
+    assert decision.comparison is not None and decision.task_comparison is not None
+    assert decision.comparison.difference_ci_low > 0  # the seeds alone would adopt it
+    assert decision.task_comparison.p_value == pytest.approx(p_value)
+    (reason,) = decision.reasons
+    assert reason.startswith(f"the lead may be chance: {gained} tasks solved only by the candidate")
+
+
+def test_gate_accepts_a_lead_beyond_chance() -> None:
+    decision = adoption_gate(_single(19, 20), _single(13, 20), FLOOR, (), NOW)
+    assert decision.passed and decision.task_comparison is not None
+    assert (decision.task_comparison.only_a, decision.task_comparison.only_b) == (6, 0)
+
+
+def test_gate_rejects_a_second_measurement_on_other_tasks() -> None:
+    active = _model(1)
+    again = _again(active, {"b": True, "x": False}, split=SPLIT)
+    decision = adoption_gate(_model(2), active, BASELINE, (), NOW, active_evaluation=again)
+    assert decision.reasons == ("candidate and active model were measured on different tasks",)
+    assert decision.task_comparison is None
 
 
 def test_repeats_must_belong_to_the_report() -> None:
@@ -224,8 +289,9 @@ def test_repeats_must_belong_to_the_report() -> None:
             )
 
 
-GROWN = SPLIT.revise(train=["a"], test=["b", "c", "d", "e"])
-"""The next dataset version: b and c are old tasks, d and e are new."""
+GROWN = SPLIT.revise(train=["a"], test=_tasks("b", "c", "d", "e"))
+"""The next dataset version: b and c are old groups, d and e are new."""
+LOST_B = f"6 old tasks are no longer solved: {', '.join(_tasks('b'))}"
 
 
 def test_gate_rejects_a_better_average_that_loses_an_old_task() -> None:
@@ -235,7 +301,7 @@ def test_gate_rejects_a_better_average_that_loses_an_old_task() -> None:
     kept = _model(0, split=GROWN, outcomes={"b": True, "c": False, "d": True, "e": False})
 
     decision = adoption_gate(forgetful, active, BASELINE, (), NOW, active_evaluation=again)
-    assert decision.reasons == ("1 old tasks are no longer solved: b",)
+    assert decision.reasons == (LOST_B,)
     assert decision.active_evaluation == again
     assert adoption_gate(kept, active, BASELINE, (), NOW, active_evaluation=again).passed
     assert not adoption_gate(kept, active, BASELINE, (), NOW).passed  # measured on other splits
@@ -244,26 +310,38 @@ def test_gate_rejects_a_better_average_that_loses_an_old_task() -> None:
 def test_a_poor_second_measurement_of_the_active_model_hides_no_loss() -> None:
     active = _model(1)
     again = _again(active, {"b": False, "c": False, "d": False, "e": False}, split=GROWN)
-    forgetful = _model(0, split=GROWN, outcomes={"b": False, "c": True, "d": True, "e": False})
+    forgetful = _model(0, split=GROWN, outcomes={"b": False, "c": True, "d": True, "e": True})
     decision = adoption_gate(forgetful, active, BASELINE, (), NOW, active_evaluation=again)
-    assert decision.reasons == ("1 old tasks are no longer solved: b",)
+    assert decision.reasons == (LOST_B,)
+
+
+def test_a_poor_second_measurement_of_the_active_model_feigns_no_lead() -> None:
+    active = _model(1)  # solves b
+    again = _again(active, {"b": False, "c": False, "d": False, "e": False}, split=GROWN)
+    same = _model(0, split=GROWN, outcomes={"b": True, "c": False, "d": False, "e": False})
+    floor = BASELINE.model_copy(update={"success_rate": 0.0, "pass_at_k": {}})
+    decision = adoption_gate(same, active, floor, (), NOW, active_evaluation=again)
+    (reason,) = decision.reasons
+    assert reason.startswith("the lead may be chance: 0 tasks solved only by the candidate, 0 only")
 
 
 def test_an_old_task_solved_only_in_the_second_measurement_counts_as_well() -> None:
     active = _model(1)
-    again = _again(active, {"b": True, "c": True, "d": False, "e": False}, split=GROWN)
-    forgetful = _model(0, split=GROWN, outcomes={"b": True, "c": False, "d": True, "e": True})
+    grown = SPLIT.revise(train=["a"], test=_tasks("b", "c", "d", "e", "f"))
+    new = {"d": True, "e": True, "f": True}
+    again = _again(active, {"b": True, "c": True, "d": False, "e": False, "f": False}, split=grown)
+    forgetful = _model(0, split=grown, outcomes={"b": True, "c": False, **new})
     decision = adoption_gate(forgetful, active, BASELINE, (), NOW, active_evaluation=again)
-    assert decision.reasons == ("1 old tasks are no longer solved: c",)
+    assert decision.reasons == (f"6 old tasks are no longer solved: {', '.join(_tasks('c'))}",)
 
 
 def test_gate_rejects_unmeasured_old_tasks_and_missing_outcomes() -> None:
     active = _model(1)
-    other = SPLIT.revise(train=["a"], test=["b", "d"])
+    other = SPLIT.revise(train=["a"], test=_tasks("b", "d"))
     again = _again(active, {"b": True, "d": False}, split=other)
     dropped = _model(0, split=other, outcomes={"b": True, "d": True})
     decision = adoption_gate(dropped, active, BASELINE, (), NOW, active_evaluation=again)
-    assert decision.reasons == ("1 old tasks were not measured: c",)
+    assert decision.reasons == (f"6 old tasks were not measured: {', '.join(_tasks('c'))}",)
 
     candidate = _model(2)
     bare = candidate.evaluation.model_copy(update={"outcomes": None})
@@ -388,7 +466,7 @@ def test_a_forgetful_cycle_leaves_the_active_model_in_place(
     )
 
     rejected = registry.adopt(forgetful.model_id, BASELINE, (), NOW, active_evaluation=again)
-    assert rejected.reasons == ("1 old tasks are no longer solved: b",)
+    assert rejected.reasons == (LOST_B,)
     assert registry.active(name) == active
     assert registry.adopt(kept.model_id, BASELINE, (), NOW, active_evaluation=again).passed
     assert registry.active(name) == kept
@@ -413,3 +491,7 @@ def test_a_decision_is_stored_with_seed_counts_and_interval(
     comparison = stored[noisy.model_id].comparison
     assert comparison is not None and (comparison.a.seeds, comparison.b.seeds) == (3, 3)
     assert comparison.difference_ci_low < 0 < comparison.difference_ci_high
+    tasks = stored[noisy.model_id].task_comparison
+    assert tasks is not None and stored[active.model_id].task_comparison is None
+    assert (tasks.method, tasks.tasks, tasks.only_a, tasks.only_b) == ("exact_mcnemar", 12, 6, 0)
+    assert tasks.p_value == 2 / 2**6

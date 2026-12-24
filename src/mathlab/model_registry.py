@@ -24,6 +24,10 @@ Every registered model (``RegisteredModel``) is traceable to
 5. If a model is active, nothing is forgotten (F-12.11): the candidate was measured on every task
    the active model was adopted with and solves each of them the active model solved. A better
    average does not make up for a lost task, and missing outcomes per task are a rejection.
+6. If a model is active, the lead is no accident of the test tasks (F-12.17): of the tasks only one
+   of the two models solves, the candidate must win more than chance explains (``compare_tasks``,
+   exact McNemar test at the 5% level). Without a loss that takes six tasks. A task the active model
+   solved at its adoption counts as solved, so a poor second measurement feigns no lead.
 
 A new dataset version changes the split, so the active model has to be measured again on the
 candidate's test split. ``adopt`` takes that as ``active_evaluation``, rejects it if it is not of
@@ -32,8 +36,10 @@ adopted still counts, so the budget must be that of its adoption too: a larger o
 loss. A registry therefore keeps its budget; another budget needs another registry.
 
 What a seed varies is up to the caller: the sampling of one model or the training that made it. The
-interval covers only that spread, not the choice of the test tasks. If every seed gives the same
-rate, it collapses to a point; the decision stores the comparison, so this stays visible.
+interval covers only that spread and collapses to a point if every seed gives the same rate. Rule 6
+covers the choice of the test tasks instead. It asks whether there is a lead at all, not whether the
+lead exceeds ``min_improvement``, and it looks at the candidate itself, not at the other seeds. The
+decision stores both comparisons.
 
 A model switch is technically impossible without a passed gate. ``PostgresModelRegistry.adopt``
 runs the gate itself and has no bypass; the database enforces it as well. Every decision, passed
@@ -53,7 +59,13 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.benchmarks.benchmark_metrics import BenchmarkReport
-from mathlab.benchmarks.comparison import ComparisonReport, SeededReport, compare
+from mathlab.benchmarks.comparison import (
+    ComparisonReport,
+    SeededReport,
+    TaskComparison,
+    compare,
+    compare_tasks,
+)
 from mathlab.benchmarks.golden_suite import Baseline, regressions
 from mathlab.core.primitives import JsonObject
 from mathlab.problems.leakage import DatasetSplit, Leak
@@ -181,6 +193,8 @@ class GateDecision(_Frozen):
     comparison: ComparisonReport | None = None
     """Candidate against active model with seed counts and intervals; ``None`` without an active
     model or if the two measurements are not comparable."""
+    task_comparison: TaskComparison | None = None
+    """Candidate against active model task by task; ``None`` as above or without outcomes."""
 
     @property
     def passed(self) -> bool:
@@ -216,6 +230,7 @@ def adoption_gate(
         raise ValueError("active_evaluation without an active model")
     reasons: list[str] = []
     comparison: ComparisonReport | None = None
+    task_comparison: TaskComparison | None = None
     report = candidate.evaluation.report
     if candidate.evaluation.test_split_hash != candidate.split_hash:
         reasons.append("evaluation was not measured on the test set of the training split")
@@ -246,6 +261,22 @@ def adoption_gate(
                         f"[{comparison.difference_ci_low:.3f}, {comparison.difference_ci_high:.3f}]"
                         f" of the difference does not lie above {min_improvement:.3f}"
                     )
+            ours, theirs = candidate.evaluation.outcomes, previous.outcomes
+            if ours is not None and theirs is not None:  # else ``_forgetting`` rejects
+                if set(ours) != set(theirs):
+                    reasons.append("candidate and active model were measured on different tasks")
+                else:
+                    # what the active model solved at its adoption counts as in ``_forgetting``
+                    adopted = active.evaluation.outcomes or {}
+                    task_comparison = compare_tasks(
+                        ours, {t: ok or adopted.get(t, False) for t, ok in theirs.items()}
+                    )
+                    if not task_comparison.a_is_better:
+                        reasons.append(
+                            f"the lead may be chance: {task_comparison.only_a} tasks solved only by"
+                            f" the candidate, {task_comparison.only_b} only by the active model"
+                            f" (exact McNemar test, p = {task_comparison.p_value:.3f})"
+                        )
         reasons.extend(_forgetting(candidate.evaluation, active.evaluation, previous))
     return GateDecision(
         decision_id=uuid4(),
@@ -257,6 +288,7 @@ def adoption_gate(
         decided_at=decided_at,
         active_evaluation=active_evaluation,
         comparison=comparison,
+        task_comparison=task_comparison,
     )
 
 
@@ -391,8 +423,8 @@ class PostgresModelRegistry:
             )
             conn.execute(
                 "INSERT INTO model_gate_decisions (decision_id, registry, candidate_id,"
-                " active_id, passed, reasons, leaks, decided_at, active_evaluation, comparison)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                " active_id, passed, reasons, leaks, decided_at, active_evaluation, comparison,"
+                " task_comparison) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     decision.decision_id,
                     decision.registry,
@@ -408,6 +440,9 @@ class PostgresModelRegistry:
                     None
                     if decision.comparison is None
                     else Jsonb(decision.comparison.model_dump(mode="json")),
+                    None
+                    if decision.task_comparison is None
+                    else Jsonb(decision.task_comparison.model_dump(mode="json")),
                 ),
             )
             if decision.passed:
@@ -423,8 +458,8 @@ class PostgresModelRegistry:
         with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT decision_id, registry, candidate_id, active_id, reasons, leaks,"
-                " decided_at, active_evaluation, comparison FROM model_gate_decisions"
-                " WHERE registry = %s ORDER BY decided_at, decision_id",
+                " decided_at, active_evaluation, comparison, task_comparison"
+                " FROM model_gate_decisions WHERE registry = %s ORDER BY decided_at, decision_id",
                 (registry,),
             ).fetchall()
         return [
@@ -438,6 +473,7 @@ class PostgresModelRegistry:
                 decided_at=r[6],
                 active_evaluation=r[7],
                 comparison=r[8],
+                task_comparison=r[9],
             )
             for r in rows
         ]

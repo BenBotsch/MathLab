@@ -7,7 +7,9 @@ from mathlab.benchmarks.benchmark_metrics import BenchmarkReport, BudgetMismatch
 from mathlab.benchmarks.comparison import (
     ComparisonReport,
     SeededReport,
+    TaskComparison,
     compare,
+    compare_tasks,
     metric_pass_at,
     summarize,
     t_quantile,
@@ -100,3 +102,44 @@ def test_no_comparison_report_without_seed_count_and_interval() -> None:
     one_seed = {**data, "a": {**data["a"], "seeds": 1}}
     with pytest.raises(ValidationError):
         ComparisonReport.model_validate(one_seed)
+
+
+def _split(only_a: int, only_b: int, both: int = 0) -> tuple[dict[str, bool], dict[str, bool]]:
+    a = [True] * only_a + [False] * only_b + [True] * both
+    b = [False] * only_a + [True] * only_b + [True] * both
+    return {str(n): s for n, s in enumerate(a)}, {str(n): s for n, s in enumerate(b)}
+
+
+@pytest.mark.parametrize(
+    ("only_a", "only_b", "p_value", "better"),
+    [
+        (0, 0, 1.0, False),
+        (1, 0, 1.0, False),
+        (5, 0, 0.0625, False),
+        (6, 0, 0.03125, True),
+        (8, 1, 0.0390625, True),
+        (7, 1, 0.0703125, False),
+        (0, 6, 0.03125, False),
+        (3, 3, 1.0, False),
+    ],
+)
+def test_exact_mcnemar_counts_only_differing_tasks(
+    only_a: int, only_b: int, p_value: float, better: bool
+) -> None:
+    for both in (0, 50):
+        result = compare_tasks(*_split(only_a, only_b, both))
+        assert (result.tasks, result.only_a, result.only_b) == (
+            only_a + only_b + both,
+            only_a,
+            only_b,
+        )
+        assert result.p_value == pytest.approx(p_value)
+        assert result.a_is_better is better
+
+
+def test_task_comparison_needs_the_same_tasks_and_consistent_counts() -> None:
+    with pytest.raises(ValueError, match="same tasks"):
+        compare_tasks({"a": True}, {"b": True})
+    with pytest.raises(ValidationError, match="more differing tasks"):
+        TaskComparison(confidence=0.95, tasks=1, only_a=1, only_b=1, p_value=1)
+    assert not compare_tasks(*_split(6, 0), confidence=0.99).a_is_better

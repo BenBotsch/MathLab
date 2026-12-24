@@ -88,8 +88,13 @@ NEW = {
         f"new train {i}": (f"theorem c (n k : Nat) : n + k + {i} = k + n + {i}", "by omega")
         for i in range(1, 7)
     },
-    "new test 1": ("theorem d (n k m : Nat) : n + k + m = m + k + n", "by omega"),
-    "new test 2": ("theorem e (n k m : Nat) : n + (k + m) = m + n + k", "by omega"),
+    **{
+        f"new test {i}": (
+            f"theorem d (n k m : Nat) : n + k + m + {i} = m + k + n + {i}",
+            "by omega",
+        )
+        for i in range(1, 10)
+    },
 }
 
 
@@ -152,7 +157,7 @@ def test_the_gate_rejects_a_cycle_that_worsens_old_tasks(
     assert result.active_evaluation is not None and result.transfer is not None
     gained = result.candidate.evaluation.report.success_rate
     assert gained > result.active_evaluation.report.success_rate
-    assert (result.transfer.old_tasks, result.transfer.new_tasks) == (1, 2)
+    assert (result.transfer.old_tasks, result.transfer.new_tasks) == (1, 9)
     assert (result.transfer.retention, result.transfer.backward) == (0.0, -1.0)
     assert result.transfer.forgotten == (old_task,)
     assert judge(result, active).reasons == (f"1 old tasks are no longer solved: {old_task}",)
@@ -182,9 +187,25 @@ def test_a_cycle_that_keeps_old_tasks_and_gains_new_ones_passes(tmp_path: Path) 
         result.candidate.evaluation.evaluation_run_id,
         result.active_evaluation.evaluation_run_id,
     )
+    tasks = judge(result, active).task_comparison
+    assert tasks is not None and (tasks.tasks, tasks.only_a, tasks.only_b) == (10, 9, 0)
     comparison = judge(result, active).comparison
     assert comparison is not None and (comparison.a.seeds, comparison.b.seeds) == (3, 3)
     assert comparison.b.std == 0  # the active model is one fixed document
+
+
+def test_a_gain_on_three_tasks_is_not_enough(tmp_path: Path) -> None:
+    few = {name: task for name, task in NEW.items() if name[:8] != "new test" or name[-1] in "12"}
+    old = {
+        "old train": OLD["old train"],
+        "old test": ("theorem b (n k : Nat) : n + k = k + n", "by omega"),
+    }
+    data = version(tmp_path, old)
+    start = cycle(data)
+    active = ActiveModel(start.candidate, start.trained.model)
+    result = cycle(version(tmp_path, old | few, data), active)
+    (reason,) = judge(result, active).reasons
+    assert reason.startswith("the lead may be chance: 3 tasks solved only by the candidate, 0 only")
 
 
 def test_every_seed_is_trained_and_the_first_makes_the_candidate(

@@ -23,7 +23,8 @@ counts as not solving, and the result says nothing about tasks without a verifie
 
 The gate wants a confidence interval over seeds (F-12.15). A cycle trains once per seed; the model
 of the first seed is the candidate, the others show how much the training varies. The active model
-is one fixed document that ranks deterministically, so its rate is the same for every seed.
+is one fixed document that ranks deterministically, so its rate is the same for every seed. The gate
+also compares both task by task (F-12.17), so a small test split adopts only a large lead.
 
 ``python -m mathlab.training_cycle`` splits one exported dataset into blocks of tasks, feeds them
 to a chain of cycles and does the same without replay, where a cycle only sees its own block.
@@ -51,7 +52,7 @@ from mathlab.benchmarks.benchmark_metrics import (
     pass_at_k,
     report,
 )
-from mathlab.benchmarks.comparison import ComparisonReport, SeededReport
+from mathlab.benchmarks.comparison import ComparisonReport, SeededReport, TaskComparison
 from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.entities import EvaluationRun
@@ -356,6 +357,8 @@ class CycleRecord(_Frozen):
     transfer: Transfer | None
     comparison: ComparisonReport | None
     """The candidate against the active model over the seeds."""
+    task_comparison: TaskComparison | None
+    """The candidate against the active model task by task."""
     adopted: bool
     reasons: tuple[str, ...]
 
@@ -478,6 +481,7 @@ def run_sequence(
                     },
                     transfer=cycle.transfer,
                     comparison=decision.comparison,
+                    task_comparison=decision.task_comparison,
                     adopted=decision.passed,
                     reasons=decision.reasons,
                 )

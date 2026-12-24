@@ -47,7 +47,27 @@ Das Gate vertraut den gemeldeten Wiederholungen. Es prüft, dass die Seeds versc
 
 Einem aktiven Modell, das ohne Seeds übernommen wurde, hilft eine Neumessung mit Seeds als `active_evaluation`.
 
-**Das Intervall erfasst nur die Streuung zwischen den Seeds, nicht die Auswahl der Testaufgaben.** Liefern alle Seeds denselben Wert, schrumpft es auf einen Punkt, und eine einzige zusätzlich gelöste Aufgabe genügt. Beim Taktik-Ranker ist das der Regelfall (F-12.17). `min_improvement` setzt bis dahin eine Untergrenze.
+Das Intervall erfasst nur die Streuung zwischen den Seeds. Liefern alle Seeds denselben Wert, schrumpft es auf einen Punkt. Beim Taktik-Ranker ist das der Regelfall. Die Auswahl der Testaufgaben berücksichtigt der folgende Test.
+
+## Vorsprung und Auswahl der Testaufgaben
+
+Das Gate vergleicht Kandidat und aktives Modell zusätzlich Aufgabe für Aufgabe (`outcomes`) mit `mathlab.benchmarks.comparison.compare_tasks`, einem exakten McNemar-Test (F-12.17). Es zählen nur Aufgaben, die genau eines der beiden Modelle löst. Wären beide gleich gut, fiele jede davon mit Wahrscheinlichkeit 1/2 auf eine der Seiten. Der Kandidat wird abgelehnt, wenn er davon nicht mehr gewinnt als das aktive Modell oder der zweiseitige p-Wert nicht unter 0,05 liegt. Für das aktive Modell gilt eine Aufgabe als gelöst, wenn es sie bei der Übernahme oder in der Neumessung gelöst hat. Eine schlechte Neumessung täuscht so keinen Vorsprung vor.
+
+| Nur vom aktiven Modell gelöst | Mindestens nur vom Kandidaten gelöst |
+| --- | --- |
+| 0 | 6 |
+| 1 | 8 |
+| 2 | 10 |
+
+`GateDecision.task_comparison` speichert Verfahren, Niveau, Zahl der Aufgaben, beide Zählungen und den p-Wert. Das Feld ist `None`, wenn kein Modell aktiv ist, Ergebnisse je Aufgabe fehlen oder die Messungen nicht vergleichbar sind.
+
+**Ein kleiner Testteil lässt damit keine Übernahme mehr zu.** Löst das aktive Modell alle Testaufgaben bis auf fünf oder weniger, kann kein Kandidat genug gewinnen. Dann braucht es mehr oder schwerere Testaufgaben. Eine kleine echte Verbesserung lehnt das Gate auf wenigen Aufgaben ebenfalls ab.
+
+Der Test hat drei Grenzen:
+
+- Er behandelt die Aufgaben als unabhängig. Ähnliche Aufgaben im Testteil machen ihn zu zuversichtlich.
+- Er fragt, ob es überhaupt einen Vorsprung gibt, nicht, ob dieser über `min_improvement` liegt.
+- Jeder weitere Kandidat auf demselben Testteil ist ein neuer Versuch. Das Niveau gilt je Entscheidung, nicht für eine ganze Reihe.
 
 ## Regel gegen Vergessen
 
@@ -76,7 +96,7 @@ Zwei Fälle brauchen einen neuen Registernamen (`registry`), weil das Gate sonst
 
 - Gemessen wird mit aufgezeichneten Urteilen des Prüfers, Lean läuft nicht. Eine nie versuchte Taktik zählt als nicht lösend.
 - Nur die Taktikrangfolge der Stufe 1 durchläuft Zyklen. Methodenrangfolge, Stufe 2 und das [Wertmodell](value-model.md) haben keinen Vergessenstest.
-- Die Vergessensregel prüft nur das Modell des ersten Seeds, die übrigen Seeds liefern Quoten.
+- Vergessensregel und Aufgabenvergleich prüfen nur das Modell des ersten Seeds, die übrigen Seeds liefern Quoten.
 - Der Registereintrag verweist nur auf den Evaluationslauf des ersten Seeds. Die Läufe der übrigen Seeds stehen in `cycle.evaluation_runs`, der Aufrufer muss sie selbst speichern.
 - Kein Dienst startet Zyklen von selbst.
 - Die Modelle stammen aus Lösungen und sind in `BLIND_REDISCOVERY` gesperrt.

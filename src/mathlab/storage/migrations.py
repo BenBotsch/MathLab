@@ -258,6 +258,11 @@ ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS comparison jsonb;
 """
 """Seed counts and confidence intervals a gate decision rests on (F-12.15)."""
 
+_GATE_TASK_COMPARISONS = """
+ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS task_comparison jsonb;
+"""
+"""Candidate against active model task by task (F-12.17)."""
+
 MIGRATIONS: tuple[str, ...] = (
     _BASELINE,
     _EMBEDDINGS,
@@ -265,6 +270,7 @@ MIGRATIONS: tuple[str, ...] = (
     _STATEMENT_DOMAINS,
     _ACTIVE_EVALUATIONS,
     _GATE_COMPARISONS,
+    _GATE_TASK_COMPARISONS,
 )
 
 _LOCK_KEY = 0x6D6C_0211
