@@ -3,8 +3,11 @@
 ``R = w_s·success + w_v·verified + w_p·progress + w_n·novelty - w_c·compute - w_e·errors``
 
 The formula and the default weights are a **design hypothesis**, not a validated reward
-(ARCH §10.3). F-12.05 compared variants: under the default weights a trivial verified lemma earns
-more than it costs, so a trained policy pads its proofs (F-12.19 looks for a better default).
+(ARCH §10.3). F-12.05 compared variants: under the first weights, ``REWARD_1``, a trivial verified
+lemma earns more than it costs, so a trained policy pads its proofs. ``DEFAULT_REWARD`` therefore
+pays for nothing but the whole target (F-12.19): a step that does not finish the proof never earns
+anything, and using budget or being rejected costs. Denser feedback belongs into shaping, which
+does not change the best policy.
 ``RewardConfig`` names the weights with a version and stores their values, and every
 ``mathlab.training.TrainingRun`` carries one.
 
@@ -70,12 +73,22 @@ class RewardConfig(_Frozen):
         return rest
 
 
-DEFAULT_REWARD = RewardConfig(
+REWARD_1 = RewardConfig(
     version="reward-1",
     weights=RewardWeights(
         success=1.0, verified=0.1, progress=0.1, novelty=0.05, compute=0.1, errors=0.02
     ),
 )
+"""The first default (F-12.04), kept for comparison. It pays for padding, do not train with it."""
+
+DEFAULT_REWARD = RewardConfig(
+    version="reward-2",
+    weights=RewardWeights(
+        success=1.0, verified=0.0, progress=0.0, novelty=0.0, compute=0.1, errors=0.02
+    ),
+)
+"""``REWARD_1`` without its three bonuses. ``progress`` has no measure yet (F-09.07); a weight for
+it needs a new version and a check that padding does not raise it."""
 
 
 class StepSignals(_Frozen):

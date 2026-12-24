@@ -38,7 +38,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
-| F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `ready` | P1 | M4 |
+| F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `in-progress` | P1 | M4 |
 
 ## Features
 
@@ -270,10 +270,10 @@ Auf dem Testteil mit 14 Aufgaben kann das Gate keinen Nachfolger übernehmen: Es
 
 ### F-12.19 Reward-Vorgabe ohne bezahlte Füllschritte
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.05
 - Quelle: ARCH §10.3. Angelegt am 2026-12-24 bei F-12.05.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet. Eine lange genug trainierte Policy füllt ihre Versuche damit auf und löst weniger Aufgaben ([Bericht](../../../benchmarks/reports/reward-ablations-m4/README.md)). Gesucht ist eine neue Vorgabe unter neuer Version, etwa ohne die Zuschläge für geprüfte Schritte und Neuheit oder mit Signalen, die nur im fertigen Beweis verwendete Schritte zählen. Stufe 3 (F-12.16) rechnet als erste Trainingsstufe mit dem Reward und sollte die neue Vorgabe verwenden.
 

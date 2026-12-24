@@ -1,6 +1,7 @@
 """Reward variants compared over seeds (F-12.05)."""
 
 import json
+from itertools import product
 from math import sqrt
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from mathlab.benchmarks.reward_ablations import (
     REPORT_DIR,
     SEEDS,
     STEPS,
+    SUITES,
     VARIANTS,
     AblationReport,
     FillerCheck,
@@ -36,7 +38,7 @@ from mathlab.benchmarks.reward_ablations import (
 from mathlab.engines.sandbox import SandboxResult
 from mathlab.problems.golden import REPO_ROOT
 from mathlab.replay_buffer import Dataset
-from mathlab.reward import RewardConfig
+from mathlab.reward import DEFAULT_REWARD, RewardConfig
 from mathlab.training import FEATURE_DIM, load_export
 
 DATA = REPO_ROOT / "benchmarks" / "reports" / "gate-testset-m4" / "dataset"
@@ -71,6 +73,23 @@ def test_the_default_reward_pays_for_fillers_before_a_proof() -> None:
 
     assert direct == pytest.approx(1 + 0.1 - 0.1 / 3)
     assert padded == pytest.approx(direct + 2 * 0.1 + 0.05 - 2 * 0.1 / 3)
+
+
+def test_no_proof_is_worth_more_with_fillers_under_the_default_reward() -> None:
+    padded = [
+        kinds
+        for kinds in product(range(OVER), repeat=STEPS)
+        if SOLVED in kinds and {FIRST_FILLER, FILLER_AGAIN} & set(kinds) and STOPPED not in kinds
+    ]
+    assert len(padded) > 10
+
+    for kinds in padded:
+        until = kinds[: kinds.index(SOLVED) + 1]
+        plain = tuple(kind for kind in until if kind not in (FIRST_FILLER, FILLER_AGAIN))
+        if plain == until:
+            continue
+        rewards = [sum(episode_rewards(DEFAULT_REWARD, episode)) for episode in (until, plain)]
+        assert rewards[0] < rewards[1], until
 
 
 @pytest.mark.parametrize(
@@ -295,6 +314,25 @@ def test_the_command_writes_a_report_once(
     assert capsys.readouterr().out == render_table(written)
     assert main(argv) == 1
     assert "error:" in capsys.readouterr().err
+
+
+def test_the_command_measures_the_chosen_suite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[dict[str, object]] = []
+
+    def record(*_: object, **options: object) -> AblationReport:
+        seen.append(options)
+        return _stub(options)
+
+    monkeypatch.setattr(reward_ablations, "run_ablations", record)
+    argv = ["run", str(DATA), str(tmp_path / "r.json"), "--code-commit", "0" * 40]
+
+    assert main([*argv, "--suite", "default"]) == 0
+    variants, seeds = SUITES["default"]
+    assert variants["reward-2"] == DEFAULT_REWARD
+    assert (seen[0]["variants"], seen[0]["seeds"]) == (variants, seeds)
+    assert not set(seeds) & set(SEEDS)
 
 
 def _stub(options: dict[str, object]) -> AblationReport:

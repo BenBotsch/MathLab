@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from mathlab.engines.lean_check import AxiomReport
 from mathlab.reward import (
     DEFAULT_REWARD,
+    REWARD_1,
     RewardConfig,
     RewardWeights,
     StepSignals,
@@ -92,12 +93,42 @@ def test_non_finite_potentials_and_rewards_are_refused(bad: float) -> None:
         score(config(verified=1e308), [step(verified=10)])
 
 
-def test_the_default_values_belong_to_their_version() -> None:
+@pytest.mark.parametrize(
+    ("reward", "version", "content_hash"),
+    [
+        (
+            REWARD_1,
+            "reward-1",
+            "sha256:c9fefdfc62f51f56276cf56d9cf8baeede68253d671ddf85d81c67c5ae4e37cc",
+        ),
+        (
+            DEFAULT_REWARD,
+            "reward-2",
+            "sha256:9af772458be7a2a8459e81c24b258a6b1e4d9456b2ba34047e0ffe6deb6378fd",
+        ),
+    ],
+)
+def test_the_named_values_belong_to_their_version(
+    reward: RewardConfig, version: str, content_hash: str
+) -> None:
     # A changed default needs a new version and a new hash here.
-    assert (DEFAULT_REWARD.version, DEFAULT_REWARD.content_hash) == (
-        "reward-1",
-        "sha256:c9fefdfc62f51f56276cf56d9cf8baeede68253d671ddf85d81c67c5ae4e37cc",
-    )
+    assert (reward.version, reward.content_hash) == (version, content_hash)
+
+
+@pytest.mark.parametrize(
+    "signals",
+    list(itertools.product((0.0, 1.0, 1e6), (0.0, 1.0, 1e6), (0.0, 1.0, 1e6), (0.0, 1.0))),
+)
+def test_the_default_never_pays_for_a_step_that_does_not_finish_the_proof(
+    signals: tuple[float, ...],
+) -> None:
+    verified, progress, novelty, errors = signals
+    values = {"verified": verified, "progress": progress, "novelty": novelty, "errors": errors}
+
+    assert step_reward(DEFAULT_REWARD.weights, step(**values)) <= 0
+    assert step_reward(DEFAULT_REWARD.weights, step(**values, compute=0.01)) < 0
+    # The finishing step earns no more by accepting more on the way.
+    assert step_reward(DEFAULT_REWARD.weights, step(success=True, **values)) <= 1
 
 
 def test_weights_are_non_negative_and_finite() -> None:

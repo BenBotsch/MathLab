@@ -132,7 +132,7 @@ def test_a_stage_is_reproducible_from_data_and_seed(data: Dataset, stage: Stage)
         data.manifest.split.split_hash,
         1,
     )
-    assert run_record.reward.version == "reward-1"
+    assert run_record.reward.version == "reward-2"
     assert TrainingRun.model_validate_json(run_record.model_dump_json()) == run_record
     with pytest.raises(ValueError, match="reward"):
         TrainingRun.model_validate(run_record.model_dump(exclude={"reward"}))

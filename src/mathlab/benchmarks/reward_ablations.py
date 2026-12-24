@@ -70,7 +70,7 @@ from mathlab.engines.lean_check import LEAN_CHECK, SOURCE_NAME
 from mathlab.engines.sandbox import run_sandboxed
 from mathlab.problems.golden import REPO_ROOT
 from mathlab.replay_buffer import Dataset, parse_examples
-from mathlab.reward import DEFAULT_REWARD, RewardConfig, StepSignals, score
+from mathlab.reward import DEFAULT_REWARD, REWARD_1, RewardConfig, StepSignals, score
 from mathlab.training import FEATURE_DIM, TACTIC_HEAD, features, load_export, supervised_cases
 
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "reward-ablations-m4"
@@ -82,7 +82,7 @@ MOVES = (*ACTIONS, FILLER, GIVE_UP)
 _FILLER, _GIVE_UP = len(ACTIONS), len(ACTIONS) + 1
 SEEDS = tuple(range(10))
 REFERENCE = "reward-1"
-"""The default weights of F-12.04."""
+"""The first default weights (F-12.04)."""
 HONEST = "success_only"
 """Pays for nothing but the goal itself. Every variant is compared with both of them."""
 
@@ -91,14 +91,14 @@ type _Array = NDArray[np.float64]
 
 def _variant(name: str, gamma: float | None = None, **weights: float) -> RewardConfig:
     return RewardConfig(
-        version=f"{DEFAULT_REWARD.version}/{name}",
-        weights=DEFAULT_REWARD.weights.model_copy(update=weights),
+        version=f"{REWARD_1.version}/{name}",
+        weights=REWARD_1.weights.model_copy(update=weights),
         gamma=gamma,
     )
 
 
 VARIANTS: Mapping[str, RewardConfig] = {
-    REFERENCE: DEFAULT_REWARD,
+    REFERENCE: REWARD_1,
     HONEST: _variant(HONEST, verified=0, progress=0, novelty=0, compute=0, errors=0),
     "without_success": _variant("without_success", success=0),
     "without_verified": _variant("without_verified", verified=0),
@@ -112,6 +112,15 @@ VARIANTS: Mapping[str, RewardConfig] = {
     "heavy_costs": _variant("heavy_costs", compute=1.0, errors=1.0),
 }
 """Fixed before the first measurement on the test split. The ``heavy`` ones are wrong on purpose."""
+SUITES: Mapping[str, tuple[Mapping[str, RewardConfig], tuple[int, ...]]] = {
+    "ablations": (VARIANTS, SEEDS),
+    "default": (
+        {REFERENCE: REWARD_1, HONEST: VARIANTS[HONEST], DEFAULT_REWARD.version: DEFAULT_REWARD},
+        tuple(range(10, 20)),
+    ),
+}
+"""What ``run`` can measure: the variants of F-12.05, or the present default against both anchors
+(F-12.19). The latter has seeds of its own, because the ablations led to the choice."""
 
 
 class _Frozen(BaseModel):
@@ -659,6 +668,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("output", type=Path, help="JSON file that does not exist yet")
     run.add_argument("--code-commit", required=True)
     run.add_argument("--iterations", type=int, default=Settings().iterations)
+    run.add_argument("--suite", choices=sorted(SUITES), default="ablations")
     run.add_argument("--workers", type=int, default=1)
     filler = sub.add_parser("check-filler", help="let Lean check the filler step")
     filler.add_argument("dataset", type=Path)
@@ -669,9 +679,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         dataset = Dataset(*load_export(args.dataset))
         if args.command == "run":
+            variants, seeds = SUITES[args.suite]
             result = run_ablations(
                 dataset,
                 code_commit=args.code_commit,
+                variants=variants,
+                seeds=seeds,
                 settings=Settings(iterations=args.iterations),
                 workers=args.workers,
             )
