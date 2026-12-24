@@ -21,6 +21,7 @@ from mathlab.benchmarks.policy_baseline import (
     bind_work,
     disjoint_from,
     frequency_order,
+    held_out_recipe,
     learned_order,
     markdown,
     measure,
@@ -241,6 +242,40 @@ def test_tasks_with_the_structure_of_a_golden_task_are_left_out() -> None:
 
     assert [t.id for t in kept] == [task.id, "unreadable"]
     assert dropped == ["twin"]
+
+
+def test_the_upstream_test_subset_is_held_out_with_its_relatives(tmp_path: Path) -> None:
+    def task(name: str, subset: str, statement: str) -> ExternalTask:
+        code = f"theorem {name} {statement}"
+        return MINIF2F.tasks[0].model_copy(
+            update={"id": name, "subset": subset, "lean_statement": code, "context": "open Nat"}
+        )
+
+    tasks = [
+        task("t1", "test", "(a b : Nat) : a + b = b + a"),
+        task("v1", "valid", "(x y : Nat) : x + y = y + x"),  # the same up to names
+        task("v2", "valid", "(a : Nat) : a * 1 = a"),
+        task("t2", "test", "(a : Nat) : a = a"),  # no target, as nothing solved it
+    ]
+    targets = {t.id: confirm_source(t.source, "test", NOW) for t in tasks if t.id != "t2"}
+    store = FileSystemArtifactStore(tmp_path)
+    streams = {}
+    for name, target in targets.items():
+        events = training_stream(
+            name, target, "by a", ScriptedVerifier("by a"), Completing(store, targets)
+        )
+        assert events[0].run_id is not None
+        streams[events[0].run_id] = events
+
+    recipe = held_out_recipe(tasks, targets)
+    split = build_dataset("held-out", streams, recipe, store, NOW).manifest.split
+
+    ids = {name: f"{t.problem_id}/{t.statement_hash}" for name, t in targets.items()}
+    related = tuple(sorted(targets[name].problem_id for name in ("t1", "v1")))
+    assert recipe == Recipe(test_share=0, test_problems=related)
+    assert (set(split.test), set(split.train)) == ({ids["t1"], ids["v1"]}, {ids["v2"]})
+    with pytest.raises(ValueError, match="held out"):
+        held_out_recipe(tasks[1:], targets)
 
 
 def run_measure(tmp_path: Path, checker: ScriptedVerifier, checks: int = 2) -> Measurement:

@@ -19,6 +19,8 @@ uv run python -m mathlab.benchmarks.policy_baseline measure .tmp/policy/dataset 
 
 `collect` probiert alle Taktiken an den Validierungsaufgaben von miniF2F. Ein Vorlauf mit kleinem Heartbeat-Limit liefert nur Hinweise. Jeder Treffer läuft danach durch Tactic Generator und Verification Agent, ein Trainingslabel entsteht also nur aus `proof.step.verified`. Aufgaben mit der Aussagenstruktur einer Golden-Aufgabe bleiben außen vor, soweit der Strukturvergleich die Aussage lesen kann.
 
+Mit `--held-out` nimmt `collect` zusätzlich den miniF2F-Teil `test` auf und hält ihn vollständig zurück (F-12.18). Trainiert wird dann nur auf `valid`. Eine Aufgabe aus `valid`, die sich nur in Namen von einer Testaufgabe unterscheidet, wandert mit in den Testteil. Aussagen, die der Strukturvergleich nicht lesen kann, werden nur wörtlich verglichen. Aufgaben ohne bestätigte Taktik fehlen, weil keine Policy sie lösen kann. Dieser Datensatz dient den [Trainingszyklen](training-cycles.md), nicht dem Bericht zur Golden Suite.
+
 `measure` trainiert das Modell, prüft jede Taktik an jeder Golden-Aufgabe und führt danach die Runs der Policies aus. Es schreibt `model.json`, `training.json`, `report.json` und `table.md` nach `benchmarks/reports/policy-baseline-m4`. Dorthin gehört auch der Datensatz als `dataset/`, ein Test rechnet den Bericht daraus nach.
 
 ## Policy verwenden

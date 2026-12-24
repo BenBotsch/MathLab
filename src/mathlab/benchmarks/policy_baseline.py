@@ -11,6 +11,7 @@ number of Lean checks: a policy solves a task if one of its first ``checks`` tac
 heartbeat limit finds which tactics may close a task; it is no proof. Every hit is then run through
 the Tactic Generator and the Verification Agent, so a training label only comes from
 ``proof.step.verified``. Tasks with the statement structure of a golden task are left out.
+``collect --held-out`` adds the test subset of miniF2F and keeps it out of training (F-12.18).
 
 ``measure`` trains the model and runs every policy on the golden suite. The outcome of every tactic
 on every task is checked first, in parallel; the runs of the policies then read the cache.
@@ -67,6 +68,8 @@ from mathlab.training import TACTIC_HEAD, Model, Stage, load_export, supervised_
 
 BENCHMARK_ID = "golden-m1-policy"
 DATASET_NAME = "policy-minif2f"
+HELD_OUT_NAME = "policy-minif2f-heldout"
+"""Dataset whose test split is the upstream test subset (F-12.18)."""
 REPORT_DIR = REPO_ROOT / "benchmarks" / "reports" / "policy-baseline-m4"
 MODE = OperatingMode.ASSISTED_REDISCOVERY
 ACTIONS = tuple(
@@ -236,6 +239,32 @@ def disjoint_from(
         else:
             kept.append(task)
     return kept, dropped
+
+
+def held_out_recipe(
+    tasks: Iterable[ExternalTask], targets: Mapping[str, ConfirmedStatement]
+) -> Recipe:
+    """Every target of the upstream test subset goes to test, and nothing else is drawn.
+
+    A validation task with the structure of a test task is named as well. The dataset would not
+    connect them, as it compares whole sources and cannot read one with ``open`` lines. A statement
+    the fingerprint parser cannot read is only recognised by its text.
+
+    Raises:
+        ValueError: If no task of the test subset has a target.
+    """
+    solved = [task for task in tasks if task.id in targets]
+    held_out = {_likeness(task) for task in solved if task.subset == "test"}
+    if not held_out:
+        raise ValueError("no task of the test subset can be held out")
+    named = sorted(targets[task.id].problem_id for task in solved if _likeness(task) in held_out)
+    return Recipe(test_share=0, test_problems=tuple(named))
+
+
+def _likeness(task: ExternalTask) -> str:
+    """Equal for statements that differ only in names; see ``held_out_recipe`` for the limits."""
+    text = " ".join(task.lean_statement.replace(task.id, "", 1).split())
+    return _structure(task.lean_statement) or text
 
 
 def _check_alive(events: Sequence[EventEnvelope]) -> None:
@@ -521,7 +550,8 @@ def _checker(  # pragma: no cover - needs the Lean image
 
 def _collect(args: argparse.Namespace) -> None:  # pragma: no cover - needs the Lean image
     benchmark = load_external("minif2f")
-    pool = [task for task in benchmark.compatible() if task.subset == "valid"]
+    subsets = {"valid", "test"} if args.held_out else {"valid"}
+    pool = [task for task in benchmark.compatible() if task.subset in subsets]
     tasks, dropped = disjoint_from(pool, load_golden(GOLDEN_M1).tasks)
     bind_work(args.work, docker_image_id(args.image))
     hits = screen_all(
@@ -534,12 +564,17 @@ def _collect(args: argparse.Namespace) -> None:  # pragma: no cover - needs the 
     )
     pairs = [(task, action) for task in targets for action in hits[task] or ()]
     confirmed = outcomes(targets, checker, pairs, args.workers)
+    if args.held_out:  # no policy can solve a task without a verified action
+        targets = {name: target for name, target in targets.items() if confirmed[name]}
+        pairs = [pair for pair in pairs if pair[0] in targets]
     streams = {}
     for name, action in pairs:
         events = training_stream(name, targets[name], action, checker, verification())
         assert events[0].run_id is not None
         streams[events[0].run_id] = events
-    dataset = build_dataset(DATASET_NAME, streams, Recipe(test_share=0.2), store, now)
+    recipe = held_out_recipe(tasks, targets) if args.held_out else Recipe(test_share=0.2)
+    title = HELD_OUT_NAME if args.held_out else DATASET_NAME
+    dataset = build_dataset(title, streams, recipe, store, now)
     store.put(dataset.content, MEDIA_TYPE)
     export_version(dataset.manifest, store, args.output)
     print(
@@ -590,6 +625,9 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - needs 
     collect = sub.add_parser("collect", help="verified tactics of miniF2F as a dataset folder")
     collect.add_argument("output", type=Path, help="folder that does not exist yet")
     collect.add_argument("--screen-workers", type=int, default=6)
+    collect.add_argument(
+        "--held-out", action="store_true", help="test on the miniF2F test subset, train on valid"
+    )
     run = sub.add_parser("measure", help="train, run the golden suite and write the report")
     run.add_argument("dataset", type=Path, help="folder written by collect")
     run.add_argument("--output", type=Path, default=REPORT_DIR)
@@ -613,6 +651,7 @@ __all__ = [
     "bind_work",
     "disjoint_from",
     "frequency_order",
+    "held_out_recipe",
     "learned_order",
     "main",
     "markdown",
