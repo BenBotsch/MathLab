@@ -1,6 +1,6 @@
 {
  "dataset": "sha256:963853f32917bd8d31f3d3b2f762b4121755a41b2f501330b91d7d4d302c8ada",
- "code_commit": "efe655c67f90380c8ef2da17cbe7db133be35481",
+ "code_commit": "28d6306e3cd99038df470223d9803a64fe49fee4",
  "checks": 3,
  "seeds": [
   0,
@@ -22,6 +22,7 @@
    "solved": {
     "mathd_numbertheory": 35
    },
+   "fixed_choice": 25,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -36,6 +37,7 @@
     "mathd_numbertheory": 31,
     "mathd_algebra": 43
    },
+   "fixed_choice": 67,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 43,
@@ -95,6 +97,7 @@
     "mathd_algebra": 43,
     "": 13
    },
+   "fixed_choice": 78,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 56,
@@ -154,6 +157,7 @@
    "solved": {
     "mathd_numbertheory": 35
    },
+   "fixed_choice": 25,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -168,6 +172,7 @@
     "mathd_numbertheory": 25,
     "mathd_algebra": 43
    },
+   "fixed_choice": 67,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 43,
@@ -234,6 +239,7 @@
     "mathd_algebra": 43,
     "": 13
    },
+   "fixed_choice": 78,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 56,

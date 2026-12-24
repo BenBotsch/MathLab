@@ -1,6 +1,6 @@
 {
  "dataset": "sha256:963853f32917bd8d31f3d3b2f762b4121755a41b2f501330b91d7d4d302c8ada",
- "code_commit": "efe655c67f90380c8ef2da17cbe7db133be35481",
+ "code_commit": "28d6306e3cd99038df470223d9803a64fe49fee4",
  "checks": 1,
  "seeds": [
   0,
@@ -22,6 +22,7 @@
    "solved": {
     "mathd_numbertheory": 30
    },
+   "fixed_choice": 25,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -36,6 +37,7 @@
     "mathd_numbertheory": 26,
     "mathd_algebra": 42
    },
+   "fixed_choice": 67,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 43,
@@ -93,6 +95,7 @@
     "mathd_algebra": 42,
     "": 11
    },
+   "fixed_choice": 78,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 56,
@@ -150,6 +153,7 @@
    "solved": {
     "mathd_numbertheory": 30
    },
+   "fixed_choice": 25,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -164,6 +168,7 @@
     "mathd_numbertheory": 20,
     "mathd_algebra": 42
    },
+   "fixed_choice": 67,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 43,
@@ -214,6 +219,7 @@
    },
    "adopted": false,
    "reasons": [
+    "success rate 0.785 below baseline 0.848",
     "success rate 0.785 not better than active model 0.848 (+0.000)",
     "not measurably better: the 95% interval [-0.063, -0.063] of the difference does not lie above 0.000",
     "the lead may be chance: 5 tasks solved only by the candidate, 10 only by the active model (exact McNemar test, p = 0.302)",
@@ -229,6 +235,7 @@
     "mathd_algebra": 42,
     "": 11
    },
+   "fixed_choice": 78,
    "transfer": {
     "old_tasks": 36,
     "new_tasks": 56,
@@ -276,6 +283,7 @@
    },
    "adopted": false,
    "reasons": [
+    "success rate 0.848 only equals the baseline",
     "the lead may be chance: 13 tasks solved only by the candidate, 8 only by the active model (exact McNemar test, p = 0.383)",
     "7 old tasks are no longer solved: 1f4ee7e0-4a8d-4c6b-a907-4d6e315136e3/sha256:cde9c840a89d8dff612c8e4e30afedc9381ce90ce2cfc5a635d58627054de28d, 23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8, 3e32c53a-bd25-4d3f-b3bb-16d196d3727a/sha256:262ca794fc742d8052c7588112fc0d2739957c70de348d23f47d41a92b698cd7, 43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a, 61617940-e328-45cc-b386-787b87d8f3c0/sha256:c6783734ae7feafcf3ea61b02ba0799b8a9038dd3dd80faec82e3e32ed277f6f, 77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763, 9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
    ]

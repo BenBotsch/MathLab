@@ -1,6 +1,6 @@
 {
  "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
- "code_commit": "f04fc3f4d18ff7698f43748f4f0f5149165368a2",
+ "code_commit": "28d6306e3cd99038df470223d9803a64fe49fee4",
  "checks": 3,
  "seeds": [
   0,
@@ -22,6 +22,7 @@
    "solved": {
     "mathd_numbertheory": 4
    },
+   "fixed_choice": 3,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -36,6 +37,7 @@
     "mathd_numbertheory": 4,
     "mathd_algebra": 7
    },
+   "fixed_choice": 10,
    "transfer": {
     "old_tasks": 4,
     "new_tasks": 7,
@@ -89,6 +91,7 @@
     "mathd_algebra": 7,
     "": 3
    },
+   "fixed_choice": 12,
    "transfer": {
     "old_tasks": 4,
     "new_tasks": 10,
@@ -140,6 +143,7 @@
    "solved": {
     "mathd_numbertheory": 4
    },
+   "fixed_choice": 3,
    "transfer": null,
    "comparison": null,
    "task_comparison": null,
@@ -154,6 +158,7 @@
     "mathd_numbertheory": 3,
     "mathd_algebra": 7
    },
+   "fixed_choice": 10,
    "transfer": {
     "old_tasks": 4,
     "new_tasks": 7,
@@ -195,6 +200,7 @@
    },
    "adopted": false,
    "reasons": [
+    "success rate 0.909 only equals the baseline",
     "success rate 0.909 not better than active model 1.000 (+0.000)",
     "not measurably better: the 95% interval [-0.091, -0.091] of the difference does not lie above 0.000",
     "the lead may be chance: 0 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
@@ -210,6 +216,7 @@
     "mathd_algebra": 7,
     "": 2
    },
+   "fixed_choice": 12,
    "transfer": {
     "old_tasks": 4,
     "new_tasks": 10,
@@ -251,6 +258,7 @@
    },
    "adopted": false,
    "reasons": [
+    "success rate 0.857 only equals the baseline",
     "success rate 0.857 not better than active model 0.929 (+0.000)",
     "not measurably better: the 95% interval [-0.097, -0.017] of the difference does not lie above 0.000",
     "the lead may be chance: 0 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",

@@ -361,7 +361,7 @@
       "paths": [
         "benchmarks/reports/forgetting-m4"
       ],
-      "sha256": "c59d569101a8536134c9d6faf1665a2952afdd9c259f1946d0c005da463a28fc",
+      "sha256": "e0b762b85b7301ac27c4f70b4faa440248db074fbf5cd4dd7a2ff70339a17b55",
       "inputs": [
         "policy-training-data"
       ]
@@ -388,7 +388,7 @@
       "paths": [
         "benchmarks/reports/gate-testset-m4"
       ],
-      "sha256": "06304e7959541aa660dfa4a1471c02ad89390bf82c8b6b8d5425c5c3669e4670",
+      "sha256": "cddf03f126a7a368795db83da3e230806d96d0c72d968343b0e14cfabbbb635f",
       "inputs": [
         "minif2f-v1",
         "policy-heldout-data"
