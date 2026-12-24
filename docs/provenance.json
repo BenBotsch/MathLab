@@ -361,9 +361,37 @@
       "paths": [
         "benchmarks/reports/forgetting-m4"
       ],
-      "sha256": "14d9710a07416be2b430f2ec017d53017dc57e27e1f790ae2bb0792175125c3d",
+      "sha256": "c59d569101a8536134c9d6faf1665a2952afdd9c259f1946d0c005da463a28fc",
       "inputs": [
         "policy-training-data"
+      ]
+    },
+    {
+      "id": "policy-heldout-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung und Test), Taktiken aus Läufen von mathlab.benchmarks.policy_baseline collect --held-out, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.18",
+      "paths": [
+        "benchmarks/reports/gate-testset-m4/dataset"
+      ],
+      "sha256": "4397d89ea8640cbd0d4e4bf5c22b9ff83934791df954c6dd6be96b7d085b43fb"
+    },
+    {
+      "id": "gate-testset-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.training_cycle, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.18",
+      "paths": [
+        "benchmarks/reports/gate-testset-m4"
+      ],
+      "sha256": "06304e7959541aa660dfa4a1471c02ad89390bf82c8b6b8d5425c5c3669e4670",
+      "inputs": [
+        "minif2f-v1",
+        "policy-heldout-data"
       ]
     }
   ]

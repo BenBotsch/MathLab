@@ -1,17 +1,22 @@
 """Training cycles, transfer measures and forgetting (F-12.11)."""
 
+import re
 from collections.abc import Mapping
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid5
 
 import pytest
 
+from mathlab.benchmarks.external_benchmarks import load_external
 from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.benchmarks.policy_baseline import REPORT_DIR as POLICY_DIR
+from mathlab.core.status import VerificationStatus
+from mathlab.knowledge.knowledge_ingest import structure_of
 from mathlab.model_registry import GateDecision, adoption_gate
 from mathlab.problems.golden import REPO_ROOT
-from mathlab.replay_buffer import Dataset, Recipe, build_dataset
+from mathlab.replay_buffer import Dataset, Recipe, build_dataset, parse_examples
 from mathlab.replay_marks import MARKED, replay_marks
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.testing.events import (
@@ -26,6 +31,7 @@ from mathlab.training_cycle import (
     ActiveModel,
     Cycle,
     SequenceReport,
+    blocks_of,
     evaluate,
     main,
     run_cycle,
@@ -38,7 +44,9 @@ NOW = datetime(2026, 12, 24, tzinfo=UTC)
 COMMIT = "0" * 40
 POLICY_DATA = POLICY_DIR / "dataset"
 REPORTS = REPO_ROOT / "benchmarks" / "reports" / "forgetting-m4"
+HELD_OUT = REPO_ROOT / "benchmarks" / "reports" / "gate-testset-m4"
 BLOCKS = ("mathd_numbertheory", "mathd_algebra", "")
+_NAME = re.compile(r"\btheorem\s+(\S+)")
 
 
 def uid(text: str) -> UUID:
@@ -287,11 +295,16 @@ def test_a_part_of_a_dataset_keeps_the_sides_of_its_split(
 
 
 @pytest.mark.parametrize("checks", [1, 3])
-def test_the_committed_report_follows_from_its_dataset(checks: int) -> None:
-    written = (REPORTS / f"checks-{checks}.json").read_bytes()
+@pytest.mark.parametrize(
+    ("reports", "data"), [(REPORTS, POLICY_DATA), (HELD_OUT, HELD_OUT / "dataset")]
+)
+def test_the_committed_report_follows_from_its_dataset(
+    reports: Path, data: Path, checks: int
+) -> None:
+    written = (reports / f"checks-{checks}.json").read_bytes()
     stored = SequenceReport.model_validate_json(written)
     again = run_sequence(
-        Dataset(*load_export(POLICY_DATA)),
+        Dataset(*load_export(data)),
         BLOCKS,
         code_commit=stored.code_commit,
         seeds=stored.seeds,
@@ -299,6 +312,54 @@ def test_the_committed_report_follows_from_its_dataset(checks: int) -> None:
         now=NOW,
     )
     assert again == stored
+
+
+def test_the_held_out_dataset_tests_on_the_upstream_test_subset() -> None:
+    manifest, content = load_export(HELD_OUT / "dataset")
+    tasks = {task.id: task for task in load_external("minif2f").tasks}
+    code = {e.task_id: e.lean_code for e in parse_examples(content)}
+
+    def names(ids: tuple[str, ...]) -> list[str]:
+        return [match.group(1) for t in ids if (match := _NAME.search(code[t]))]
+
+    def bare(ids: tuple[str, ...]) -> set[str]:
+        """The statements without the theorem name, the only thing that may hide a twin."""
+        return {" ".join(_NAME.sub("theorem", code[task]).split()) for task in ids}
+
+    def structures(names: list[str]) -> set[str]:
+        """Without the ``open`` lines, which the fingerprint parser cannot read."""
+        found = set()
+        for name in names:
+            with suppress(ValueError):
+                found.add(structure_of(tasks[name].lean_statement))
+        return found
+
+    trained, tested = names(manifest.split.train), names(manifest.split.test)
+    assert {tasks[name].subset for name in trained} == {"valid"}
+    assert {tasks[name].subset for name in tested} == {"test"}
+    assert len(tested) >= 56
+    assert structures(trained) and structures(tested)
+    assert not structures(trained) & structures(tested)
+    assert not bare(manifest.split.train) & bare(manifest.split.test)
+    assert all(
+        e.verification_status is VerificationStatus.VERIFIED for e in parse_examples(content)
+    )
+
+
+@pytest.mark.parametrize(("checks", "unsolved"), [(1, 19), (3, 3)])
+def test_the_gate_can_only_adopt_a_successor_with_one_check(checks: int, unsolved: int) -> None:
+    """It wants at least six tasks that the active model leaves unsolved (F-12.17, OD-17)."""
+    dataset = Dataset(*load_export(HELD_OUT / "dataset"))
+    block = blocks_of(dataset, BLOCKS)
+    split = dataset.manifest.split
+    first = [task for task in split.train if block[task] == BLOCKS[0]]
+    part = version_of(dataset, 1, first, split.test)
+    model = train(Stage.SUPERVISED, part.manifest, part.content, code_commit=COMMIT, seed=0).model
+
+    outcomes = evaluate(model, dataset, checks=checks, now=NOW).evaluation.outcomes
+
+    assert outcomes is not None
+    assert sum(not solved for solved in outcomes.values()) == unsolved
 
 
 def test_cli_writes_a_report_once_and_names_errors(

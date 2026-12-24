@@ -40,7 +40,7 @@ Eine Taktik je Aufgabe (`checks-1.json`): Hier verliert auch der Ranker mit Repl
 ## Grenzen
 
 - Vier alte Aufgaben: Eine Aufgabe sind 25 Prozentpunkte.
-- Das Modell aus Zyklus 1 löst mit drei Taktiken schon 13 von 14 Aufgaben. Eine Übernahme verlangt mindestens sechs Aufgaben Vorsprung, auf diesem Testteil ist sie also nicht möglich.
+- Das Modell aus Zyklus 1 löst mit drei Taktiken schon 13 von 14 Aufgaben. Eine Übernahme verlangt mindestens sechs Aufgaben Vorsprung, auf diesem Testteil ist sie also nicht möglich. Die [Wiederholung mit 92 Testaufgaben](../gate-testset-m4/README.md) (F-12.18) ist auch für das Vergessen aussagekräftiger.
 - Alle Aufgaben sind mit mindestens einer der zwölf Taktiken lösbar, andere enthält der Datensatz nicht. Die Quoten liegen deshalb weit über denen der Golden Suite (5 von 24).
 - Eine Taktik, die im Vorlauf der Datensammlung am kleinen Heartbeat-Limit scheiterte, gilt als nicht lösend.
 - Ohne Replay heißt hier neu trainiert, nicht nachtrainiert. Ein Modell, das auf dem alten weiterlernt, würde vermutlich weniger vergessen und ist nicht gemessen.

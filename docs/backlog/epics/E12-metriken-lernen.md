@@ -37,6 +37,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
+| F-12.18 | Größerer Testteil für das Übernahmegate | `blocked` | P1 | M4 |
 
 ## Features
 
@@ -250,3 +251,17 @@ Das Intervall aus F-12.15 erfasst nur die Streuung zwischen Seeds. Der Taktik-Ra
 
 - [x] Ein Kandidat, dessen Vorsprung auf den Testaufgaben im Rahmen des Zufalls liegt, wird abgelehnt, auch wenn alle Seeds dieselbe Quote liefern.
 - [x] Die Gate-Entscheidung speichert Verfahren und Ergebnis des Vergleichs.
+
+### F-12.18 Größerer Testteil für das Übernahmegate
+
+- Status: `blocked` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.02, F-12.11, F-12.17
+- Quelle: ARCH §16.4 (letzter Punkt), §10.4 (letzter Absatz). Angelegt am 2026-12-24 bei F-12.17.
+- Bearbeiter: Claude · Nachweise: `src/mathlab/benchmarks/policy_baseline.py` (`held_out_recipe`, `collect --held-out`), Commit `efe655c`, [Bericht](../../../benchmarks/reports/gate-testset-m4/README.md) mit Datensatz, `checks-1.json` und `checks-3.json`. Kriterium 1: 92 Aufgaben aus `test`, Training mit 97 Aufgaben aus `valid`, `test_the_held_out_dataset_tests_on_the_upstream_test_subset`. Kriterium 3: beide Berichte rechnet `tests/test_training_cycle.py` aus dem Datensatz nach. Alle Tests am 2026-12-24: 3504 bestanden, 135 ohne Images übersprungen, dazu `ruff`, `mypy`, `lint-imports` und die Gates ohne Befund. Ein Review-Agent fand drei Mängel (Verwandtschaft bei Aussagen mit `open`-Zeilen, eine unbelegte Aussage zur Aufgabenzahl, zu schwache Tests), alle behoben.
+- Grund für `blocked`: Kriterium 2 ist nicht erfüllt. Das erste Modell löst bei drei Prüfungen 89 der 92 Aufgaben und lässt drei statt sechs offen. Das Gate lehnt alle Nachfolger ab. Wie ein besserer Ranker künftig erkannt wird, entscheidet [OD-17](../../decisions/OPEN_DECISIONS.md)
+
+Auf dem Testteil mit 14 Aufgaben kann das Gate keinen Nachfolger übernehmen: Es verlangt mindestens sechs gewonnene Aufgaben, das aktive Modell löst aber schon 13. Der Teil `test` von miniF2F ist bisher ungenutzt. Seine Aufgaben sollen vollständig zurückgehalten werden, das Training bleibt beim Teil `valid`. Blöcke, Seeds, Taktiken und Prüfungen je Aufgabe bleiben wie in F-12.11 und stehen damit vor der Messung fest.
+
+- [x] Der Testteil enthält alle Aufgaben aus dem miniF2F-Teil `test`, für die der Lean-Prüfer eine Taktik bestätigt hat, mindestens 56 (viermal so viele wie bisher). Keine davon und keine verwandte Aufgabe steht im Trainingsteil.
+- [ ] Das zuerst übernommene Modell lässt bei drei Prüfungen mindestens sechs Aufgaben des Testteils offen, die eine der zwölf Taktiken löst.
+- [x] Ein Bericht nennt für jeden Zyklus Aufgabenvergleich und Gate-Entscheidung, auch wenn das Gate keinen Nachfolger übernimmt. Ein Test rechnet ihn aus dem Datensatz nach.

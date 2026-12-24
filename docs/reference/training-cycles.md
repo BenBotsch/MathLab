@@ -61,7 +61,7 @@ Das Gate vergleicht Kandidat und aktives Modell zusätzlich Aufgabe für Aufgabe
 
 `GateDecision.task_comparison` speichert Verfahren, Niveau, Zahl der Aufgaben, beide Zählungen und den p-Wert. Das Feld ist `None`, wenn kein Modell aktiv ist, Ergebnisse je Aufgabe fehlen oder die Messungen nicht vergleichbar sind.
 
-**Ein kleiner Testteil lässt damit keine Übernahme mehr zu.** Löst das aktive Modell alle Testaufgaben bis auf fünf oder weniger, kann kein Kandidat genug gewinnen. Dann braucht es mehr oder schwerere Testaufgaben. Eine kleine echte Verbesserung lehnt das Gate auf wenigen Aufgaben ebenfalls ab.
+**Ein kleiner Testteil lässt damit keine Übernahme mehr zu.** Löst das aktive Modell alle Testaufgaben bis auf fünf oder weniger, kann kein Kandidat genug gewinnen. Dann braucht es schwerere Testaufgaben oder ein kleineres `checks`. Mehr Aufgaben derselben Art helfen nur langsam: Auf den 92 Aufgaben des miniF2F-Testteils löst das erste Modell mit drei Taktiken 89, mit einer 73 ([Bericht](../../benchmarks/reports/gate-testset-m4/README.md), [OD-17](../decisions/OPEN_DECISIONS.md)). Eine kleine echte Verbesserung lehnt das Gate auf wenigen Aufgaben ebenfalls ab.
 
 Der Test hat drei Grenzen:
 
@@ -90,7 +90,7 @@ Zwei Fälle brauchen einen neuen Registernamen (`registry`), weil das Gate sonst
 
 ## Messung mit und ohne Replay
 
-`python -m mathlab.training_cycle` teilt einen exportierten Datensatz nach Satznamen in Blöcke und rechnet eine Folge von Zyklen mit und ohne Replay. Befehl und Ergebnis stehen im [Bericht](../../benchmarks/reports/forgetting-m4/README.md).
+`python -m mathlab.training_cycle` teilt einen exportierten Datensatz nach Satznamen in Blöcke und rechnet eine Folge von Zyklen mit und ohne Replay. Befehl und Ergebnis stehen im [Bericht](../../benchmarks/reports/forgetting-m4/README.md), die Wiederholung auf dem größeren Testteil in [`gate-testset-m4`](../../benchmarks/reports/gate-testset-m4/README.md).
 
 ## Grenzen
 
