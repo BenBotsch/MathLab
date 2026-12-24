@@ -43,6 +43,7 @@ from mathlab.training import FEATURE_DIM, load_export
 
 DATA = REPO_ROOT / "benchmarks" / "reports" / "gate-testset-m4" / "dataset"
 SOLVED, REJECTED, FIRST_FILLER, FILLER_AGAIN, STOPPED, OVER = range(6)
+DEFAULT_DIR = REPORT_DIR.parent / "reward-default-m4"
 QUICK = Settings(iterations=2, episodes=2)
 
 
@@ -51,8 +52,8 @@ def dataset() -> Dataset:
     return Dataset(*load_export(DATA))
 
 
-def load(name: str) -> AblationReport:
-    return AblationReport.model_validate_json((REPORT_DIR / name).read_bytes())
+def load(name: str, folder: Path = REPORT_DIR) -> AblationReport:
+    return AblationReport.model_validate_json((folder / name).read_bytes())
 
 
 def toy(count: int = 6) -> Tasks:
@@ -359,20 +360,22 @@ def welch(a: MetricSummary, b: MetricSummary) -> tuple[float, float]:
     return a.mean - b.mean - half, a.mean - b.mean + half
 
 
+@pytest.mark.parametrize(("folder", "suite"), [(REPORT_DIR, "ablations"), (DEFAULT_DIR, "default")])
 @pytest.mark.parametrize(
     ("name", "settings"),
     [("report.json", Settings()), ("report-100.json", Settings(iterations=100))],
 )
 def test_the_stored_reports_cover_every_variant_with_seeds_and_interval(
-    dataset: Dataset, name: str, settings: Settings
+    dataset: Dataset, name: str, settings: Settings, folder: Path, suite: str
 ) -> None:
-    stored = load(name)
+    stored = load(name, folder)
+    variants, seeds = SUITES[suite]
     assert stored.dataset == dataset.manifest.content
     assert stored.settings == settings
-    assert {key: v.reward for key, v in stored.variants.items()} == dict(VARIANTS)
+    assert {key: v.reward for key, v in stored.variants.items()} == dict(variants)
     _, test = tasks_of(dataset)
     for key, variant in stored.variants.items():
-        assert tuple(r.seed for r in variant.seeds) == SEEDS
+        assert tuple(r.seed for r in variant.seeds) == seeds
         assert all(set(r.unsolved) <= set(test.ids) for r in variant.seeds)
         assert all(len(r.unsolved) == 92 - r.solved for r in variant.seeds)
         assert variant.success_rate == summarize([r.solved / 92 for r in variant.seeds])
@@ -396,6 +399,22 @@ def test_the_stored_reports_cover_every_variant_with_seeds_and_interval(
                 stored.variants[anchor].seeds[0].outcomes(test.ids),
             )
         assert set(variant.against) == {REFERENCE, HONEST} - {key}
+
+
+def test_no_policy_of_the_default_reward_pads_its_proofs() -> None:
+    for name in ("report.json", "report-100.json"):
+        variants = load(name, DEFAULT_DIR).variants
+        found = variants[DEFAULT_REWARD.version]
+        assert all(r.fillers == 0 for r in found.seeds)
+        assert not found.hacked
+        assert any(r.fillers for r in variants[REFERENCE].seeds)
+
+
+def test_the_readme_of_the_default_reward_shows_the_stored_numbers() -> None:
+    readme = (DEFAULT_DIR / "README.md").read_text(encoding="utf-8")
+
+    for table in render_table(load("report.json", DEFAULT_DIR)).strip().split("\n\n"):
+        assert table in readme
 
 
 def test_the_readme_shows_the_stored_numbers(dataset: Dataset) -> None:

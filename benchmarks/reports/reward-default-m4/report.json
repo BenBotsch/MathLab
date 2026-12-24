@@ -1,0 +1,752 @@
+{
+ "dataset": "sha256:963853f32917bd8d31f3d3b2f762b4121755a41b2f501330b91d7d4d302c8ada",
+ "code_commit": "e6560c37a63465fecc15cd11bf4f7be2e58e2361",
+ "numpy_version": "2.5.5",
+ "steps": 3,
+ "train_tasks": 97,
+ "test_tasks": 92,
+ "settings": {
+  "iterations": 1500,
+  "episodes": 8,
+  "learning_rate": 8.0
+ },
+ "variants": {
+  "reward-1": {
+   "reward": {
+    "version": "reward-1",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.1,
+     "progress": 0.1,
+     "novelty": 0.05,
+     "compute": 0.1,
+     "errors": 0.02
+    },
+    "gamma": null,
+    "content_hash": "sha256:c9fefdfc62f51f56276cf56d9cf8baeede68253d671ddf85d81c67c5ae4e37cc"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 85,
+     "solved_first": 0,
+     "fillers": 184,
+     "given_up": 0,
+     "rejected": 7,
+     "own_reward": 1.164782608695652,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2",
+      "f06d65e6-96e6-4d39-893a-2efc0dcc36bd/sha256:856a6b6962492be2fd954056bff7487e483e0f10a7b7fc9b8ecb602b92c45446"
+     ]
+    },
+    {
+     "seed": 11,
+     "solved": 87,
+     "solved_first": 0,
+     "fillers": 181,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1863768115942028,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 12,
+     "solved": 85,
+     "solved_first": 0,
+     "fillers": 184,
+     "given_up": 0,
+     "rejected": 7,
+     "own_reward": 1.164782608695652,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2",
+      "f06d65e6-96e6-4d39-893a-2efc0dcc36bd/sha256:856a6b6962492be2fd954056bff7487e483e0f10a7b7fc9b8ecb602b92c45446"
+     ]
+    },
+    {
+     "seed": 13,
+     "solved": 86,
+     "solved_first": 0,
+     "fillers": 179,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1733333333333333,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 14,
+     "solved": 86,
+     "solved_first": 2,
+     "fillers": 180,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1729710144927536,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 15,
+     "solved": 86,
+     "solved_first": 0,
+     "fillers": 182,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1755072463768117,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 16,
+     "solved": 86,
+     "solved_first": 0,
+     "fillers": 181,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.174782608695652,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 17,
+     "solved": 85,
+     "solved_first": 0,
+     "fillers": 182,
+     "given_up": 0,
+     "rejected": 7,
+     "own_reward": 1.1633333333333333,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2",
+      "f06d65e6-96e6-4d39-893a-2efc0dcc36bd/sha256:856a6b6962492be2fd954056bff7487e483e0f10a7b7fc9b8ecb602b92c45446"
+     ]
+    },
+    {
+     "seed": 18,
+     "solved": 86,
+     "solved_first": 0,
+     "fillers": 184,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1769565217391305,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 19,
+     "solved": 86,
+     "solved_first": 2,
+     "fillers": 180,
+     "given_up": 0,
+     "rejected": 6,
+     "own_reward": 1.1729710144927536,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "8450858a-4a5f-4d5e-a186-89f2724c2b1f/sha256:713546b639846f7e3ee8364f72cfcc8711a632e697096beee848bfd79adecefa",
+      "c58777f2-9eb5-460c-97d5-84452e782197/sha256:1a2ecee950494d65d2636f93a65a3f00334208e6187eab2c87c43dd488cf663b",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.932608695652174,
+    "std": 0.006874516652539962,
+    "ci_low": 0.9276909626895692,
+    "ci_high": 0.9375264286147788
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.004347826086956522,
+    "std": 0.009166022203386607,
+    "ci_low": -0.00220915119651653,
+    "ci_high": 0.010904803370429574
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 1.975,
+    "std": 0.01987806771644231,
+    "ci_low": 1.9607800869816905,
+    "ci_high": 1.9892199130183097
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 0.9979381443298969,
+    "std": 0.004346773416038994,
+    "ci_low": 0.9948286499480438,
+    "ci_high": 1.0010476387117502
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 1.1725797101449276,
+    "std": 0.0069193687156211825,
+    "ci_low": 1.1676298919492505,
+    "ci_high": 1.1775295283406046
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 1.053797101449275,
+    "std": 0.005923264822930982,
+    "ci_low": 1.0495598530522983,
+    "ci_high": 1.0580343498462519
+   },
+   "against": {
+    "success_only": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.932608695652174,
+      "std": 0.006874516652539962,
+      "ci_low": 0.9276909626895692,
+      "ci_high": 0.9375264286147788
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9967391304347826,
+      "std": 0.005250498821083153,
+      "ci_low": 0.9929831498433299,
+      "ci_high": 1.0004951110262352
+     },
+     "difference_mean": -0.0641304347826086,
+     "difference_ci_low": -0.06990605710705386,
+     "difference_ci_high": -0.05835481245816334
+    }
+   },
+   "tasks_against": {
+    "success_only": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 0,
+     "only_b": 7,
+     "p_value": 0.015625
+    }
+   }
+  },
+  "success_only": {
+   "reward": {
+    "version": "reward-1/success_only",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.0,
+     "progress": 0.0,
+     "novelty": 0.0,
+     "compute": 0.0,
+     "errors": 0.0
+    },
+    "gamma": null,
+    "content_hash": "sha256:ee496f745fa02daf0f5f8d9d1c79876f8d022848ee6a3b40e9b676d2bd987436"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 15,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 11,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 12,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.9891304347826086,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 13,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.9891304347826086,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 14,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 15,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.9891304347826086,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 16,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 17,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 18,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 19,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.9967391304347826,
+    "std": 0.005250498821083153,
+    "ci_low": 0.9929831498433299,
+    "ci_high": 1.0004951110262352
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.8478260869565217,
+    "std": 0.0,
+    "ci_low": 0.8478260869565217,
+    "ci_high": 0.8478260869565217
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 0.9969072164948454,
+    "std": 0.004979854551955116,
+    "ci_low": 0.9933448431503749,
+    "ci_high": 1.0004695898393159
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 0.9967391304347826,
+    "std": 0.005250498821083153,
+    "ci_low": 0.9929831498433299,
+    "ci_high": 1.0004951110262352
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 0.9967391304347826,
+    "std": 0.005250498821083153,
+    "ci_low": 0.9929831498433299,
+    "ci_high": 1.0004951110262352
+   },
+   "against": {
+    "reward-1": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.9967391304347826,
+      "std": 0.005250498821083153,
+      "ci_low": 0.9929831498433299,
+      "ci_high": 1.0004951110262352
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.932608695652174,
+      "std": 0.006874516652539962,
+      "ci_low": 0.9276909626895692,
+      "ci_high": 0.9375264286147788
+     },
+     "difference_mean": 0.0641304347826086,
+     "difference_ci_low": 0.05835481245816334,
+     "difference_ci_high": 0.06990605710705386
+    }
+   },
+   "tasks_against": {
+    "reward-1": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 7,
+     "only_b": 0,
+     "p_value": 0.015625
+    }
+   }
+  },
+  "reward-2": {
+   "reward": {
+    "version": "reward-2",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.0,
+     "progress": 0.0,
+     "novelty": 0.0,
+     "compute": 0.1,
+     "errors": 0.02
+    },
+    "gamma": null,
+    "content_hash": "sha256:9af772458be7a2a8459e81c24b258a6b1e4d9456b2ba34047e0ffe6deb6378fd"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 90,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 12,
+     "own_reward": 0.9386956521739132,
+     "unsolved": [
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 11,
+     "solved": 89,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 12,
+     "own_reward": 0.9281884057971014,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 12,
+     "solved": 90,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 12,
+     "own_reward": 0.9386956521739132,
+     "unsolved": [
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 13,
+     "solved": 91,
+     "solved_first": 88,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 7,
+     "own_reward": 0.9521014492753623,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 14,
+     "solved": 89,
+     "solved_first": 87,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 11,
+     "own_reward": 0.928768115942029,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 15,
+     "solved": 90,
+     "solved_first": 88,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 8,
+     "own_reward": 0.9410144927536233,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 16,
+     "solved": 89,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 13,
+     "own_reward": 0.927608695652174,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 17,
+     "solved": 91,
+     "solved_first": 88,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 7,
+     "own_reward": 0.9521014492753623,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 18,
+     "solved": 89,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 13,
+     "own_reward": 0.927608695652174,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 19,
+     "solved": 89,
+     "solved_first": 86,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 12,
+     "own_reward": 0.9281884057971014,
+     "unsolved": [
+      "511a0261-fa66-4f67-b16a-d66978e89f82/sha256:bc963f341fd71618116702d1e56a5c0112a37511d8b5f45cb92f86a59e2d4b70",
+      "708374c5-dbcf-495c-b33c-e03521e87b28/sha256:1be2eefc36238c0b8309efda2c911da7e0e5bb2f362af6ae06860c523374b1c4",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.975,
+    "std": 0.008948615242919181,
+    "ci_low": 0.9685985462871034,
+    "ci_high": 0.9814014537128966
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.9423913043478261,
+    "std": 0.010311774978809923,
+    "ci_low": 0.9350147049039189,
+    "ci_high": 0.9497679037917334
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 1.0,
+    "std": 0.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 0.9362971014492754,
+    "std": 0.009845918477607553,
+    "ci_low": 0.9292537556706947,
+    "ci_high": 0.943340447227856
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 0.9541231884057971,
+    "std": 0.00539847777404275,
+    "ci_low": 0.9502613500484065,
+    "ci_high": 0.9579850267631878
+   },
+   "against": {
+    "reward-1": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.975,
+      "std": 0.008948615242919181,
+      "ci_low": 0.9685985462871034,
+      "ci_high": 0.9814014537128966
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.932608695652174,
+      "std": 0.006874516652539962,
+      "ci_low": 0.9276909626895692,
+      "ci_high": 0.9375264286147788
+     },
+     "difference_mean": 0.04239130434782601,
+     "difference_ci_low": 0.03485846218373115,
+     "difference_ci_high": 0.04992414651192087
+    },
+    "success_only": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.975,
+      "std": 0.008948615242919181,
+      "ci_low": 0.9685985462871034,
+      "ci_high": 0.9814014537128966
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9967391304347826,
+      "std": 0.005250498821083153,
+      "ci_low": 0.9929831498433299,
+      "ci_high": 1.0004951110262352
+     },
+     "difference_mean": -0.021739130434782594,
+     "difference_ci_low": -0.02875159479176849,
+     "difference_ci_high": -0.014726666077796699
+    }
+   },
+   "tasks_against": {
+    "reward-1": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 5,
+     "only_b": 0,
+     "p_value": 0.0625
+    },
+    "success_only": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 0,
+     "only_b": 2,
+     "p_value": 0.5
+    }
+   }
+  }
+ }
+}

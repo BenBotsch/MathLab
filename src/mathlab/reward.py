@@ -6,8 +6,7 @@ The formula and the default weights are a **design hypothesis**, not a validated
 (ARCH §10.3). F-12.05 compared variants: under the first weights, ``REWARD_1``, a trivial verified
 lemma earns more than it costs, so a trained policy pads its proofs. ``DEFAULT_REWARD`` therefore
 pays for nothing but the whole target (F-12.19): a step that does not finish the proof never earns
-anything, and using budget or being rejected costs. Denser feedback belongs into shaping, which
-does not change the best policy.
+anything, and using budget or being rejected costs. Denser feedback belongs into shaping.
 ``RewardConfig`` names the weights with a version and stores their values, and every
 ``mathlab.training.TrainingRun`` carries one.
 
@@ -16,7 +15,8 @@ excluded: it gets no reward at all, so no choice of weights can trade it against
 The reward only steers training; it never sets a verification status.
 
 Shaping (optional, ``gamma`` set) adds ``gamma·Φ(s_{t+1}) - Φ(s_t)`` to each step. The potential
-of the final state must be 0, otherwise shaping could change which policy is best.
+of the final state must be 0, otherwise shaping could change which policy is best. The learner must
+also discount the rewards with the same ``gamma``: a plain sum is only safe with ``gamma = 1``.
 """
 
 import hashlib

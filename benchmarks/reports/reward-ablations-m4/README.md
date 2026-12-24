@@ -60,7 +60,7 @@ Der Fehlanreiz folgt schon aus den Gewichten: Ein Füllschritt bringt 0,1 und be
 
 **Kurzes Training verdeckt das.** Nach 100 statt 1500 Durchgängen (`report-100.json`) löst `reward-1` 91,3 Aufgaben mit 0,2 Füllschritten je Aufgabe und ist von `success_only` nicht zu unterscheiden. Die meisten Seeds haben die Abkürzung dann noch nicht gefunden. Bei `heavy_verified` ist sie schon da (78,0 gelöst, 2,00 Füllschritte), und ohne Rechenkosten kommt sie früher: `without_compute` löst 89,7 mit 0,90 Füllschritten. Die Kosten bremsen den Fehlanreiz also, heben ihn aber nicht auf.
 
-`without_bonuses` löst im ersten Schritt 86,4 Aufgaben, `success_only` 78,0. Innerhalb von drei Schritten sind es dafür zwei weniger. Kosten fördern also den schnellen Treffer. Welche Vorgabe besser ist, entscheidet F-12.19.
+`without_bonuses` löst im ersten Schritt 86,4 Aufgaben, `success_only` 78,0. Innerhalb von drei Schritten sind es dafür zwei weniger. Kosten fördern also den schnellen Treffer. Daraus entstand die neue Vorgabe `reward-2` ([Bericht zu F-12.19](../reward-default-m4/README.md)).
 
 ## Grenzen
 

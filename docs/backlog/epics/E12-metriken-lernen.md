@@ -38,7 +38,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
-| F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `in-progress` | P1 | M4 |
+| F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `done` | P1 | M4 |
 
 ## Features
 
@@ -270,12 +270,12 @@ Auf dem Testteil mit 14 Aufgaben kann das Gate keinen Nachfolger übernehmen: Es
 
 ### F-12.19 Reward-Vorgabe ohne bezahlte Füllschritte
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.05
 - Quelle: ARCH §10.3. Angelegt am 2026-12-24 bei F-12.05.
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `DEFAULT_REWARD` ist `reward-2` (`src/mathlab/reward.py`), die alte Vorgabe bleibt als `REWARD_1`. [Bericht](../../../benchmarks/reports/reward-default-m4/README.md) mit den Seeds 10 bis 19 und 95-%-Intervallen: `reward-2` löst 89,7 von 92 Aufgaben ohne Füllschritte, `reward-1` 85,8, `success_only` 91,7. `tests/test_reward.py` prüft, dass kein Schritt ohne Abschluss etwas einbringt, `tests/test_reward_ablations.py` alle Episoden und die gespeicherten Zahlen. Am 2026-12-24: volle Suite 3419 bestanden und 135 übersprungen (ein Test in `test_local_models.py` überschritt unter Last sein Zeitlimit von 5 s, die Wiederholung des betroffenen Drittels war grün), `tests/storage` 173 bestanden, `ruff`, `mypy`, `lint-imports`, Schema-, Beweis-, Herkunfts- und Sicherheitsgate ohne Befund. Review durch einen Agenten mit frischem Kontext: drei falsche oder zu starke Aussagen im Text, korrigiert
 
 Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet. Eine lange genug trainierte Policy füllt ihre Versuche damit auf und löst weniger Aufgaben ([Bericht](../../../benchmarks/reports/reward-ablations-m4/README.md)). Gesucht ist eine neue Vorgabe unter neuer Version, etwa ohne die Zuschläge für geprüfte Schritte und Neuheit oder mit Signalen, die nur im fertigen Beweis verwendete Schritte zählen. Stufe 3 (F-12.16) rechnet als erste Trainingsstufe mit dem Reward und sollte die neue Vorgabe verwenden.
 
-- [ ] Unter der neuen Vorgabe ist kein Beweis mit Füllschritten mehr wert als derselbe Beweis ohne.
-- [ ] Die neue Vorgabe ist mit Seeds und Konfidenzintervall gegen `reward-1` und `success_only` ausgewertet, und keine Policy verwendet Füllschritte.
+- [x] Unter der neuen Vorgabe ist kein Beweis mit Füllschritten mehr wert als derselbe Beweis ohne.
+- [x] Die neue Vorgabe ist mit Seeds und Konfidenzintervall gegen `reward-1` und `success_only` ausgewertet, und keine Policy verwendet Füllschritte.

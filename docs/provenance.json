@@ -404,7 +404,22 @@
       "paths": [
         "benchmarks/reports/reward-ablations-m4"
       ],
-      "sha256": "d204c8c7ee2ecae11bf3d7972ae2b28a39fa7f1f22a27b29c35f9710eae2d670",
+      "sha256": "18d8b16740d746b971b9eb749dfedfeae9da9744d98e8f2c0e7c145a045bf9ee",
+      "inputs": [
+        "policy-heldout-data"
+      ]
+    },
+    {
+      "id": "reward-default-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.benchmarks.reward_ablations, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.19",
+      "paths": [
+        "benchmarks/reports/reward-default-m4"
+      ],
+      "sha256": "73cbfc9642380379da9f1f284d8a50dff660f7ac4f1d95a03175eae277d0c48f",
       "inputs": [
         "policy-heldout-data"
       ]
