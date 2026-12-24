@@ -33,12 +33,13 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.11 | Continual Learning und Forgetting-Tests | `done` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
-| F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
+| F-12.14 | Anbindung von MLflow und DVC | `done` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
 | F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `done` | P1 | M4 |
+| F-12.20 | Trainingszyklus per Befehl in die Modellregistry eintragen | `ready` | P1 | M4 |
 
 ## Features
 
@@ -207,16 +208,16 @@ Modelle, Datensätze und Trainingsläufe werden versioniert, zunächst in Postgr
 
 ### F-12.14 Anbindung von MLflow und DVC
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.13, F-12.09
 - Quelle: ARCH §17.1 (MLflow, DVC); ADR-0011
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `4bbd9b4`, `src/mathlab/tracking.py`, [Referenz](../../reference/tracking.md). Kriterium 1: `test_a_run_is_in_mlflow_with_parameters_metrics_and_registry_entry` und gegen PostgreSQL `test_the_command_links_the_entry_of_the_registry`. Kriterium 2: `test_a_dataset_version_is_restored_from_dvc_with_its_split_hash`, dazu Tests für verlorene und beschädigte Daten (`tests/test_tracking.py`). Kriterium 3: `docs/licenses.md`, `tests/test_license_inventory.py`. Am 2026-12-24: volle Suite 3532 bestanden und 136 übersprungen, `tests/storage` und `tests/test_tracking.py` mit PostgreSQL 193 bestanden, `tracking.py` zu 100 % abgedeckt, `ruff`, `mypy`, `lint-imports`, `pip-audit`, OpenAPI-, Schema-, Beweis-, Herkunfts- und Sicherheitsgate ohne neuen Befund. Ein Review-Agent mit frischem Kontext fand sieben Punkte, darunter ungeprüfte Seiten des Splits und einen nicht reparierten DVC-Cache, alle behoben oder dokumentiert. Grenze: Den Registry-Eintrag legt bisher kein Befehl an (F-12.20)
 
 Sobald das Training läuft, werden Trainingsläufe und Metriken in MLflow erfasst und Datensatzstände mit DVC versioniert. Die Registry aus F-12.13 bleibt die Instanz, die Übernahmen entscheidet.
 
-- [ ] Ein Trainingslauf ist in MLflow mit Parametern, Metriken und dem Registry-Eintrag verknüpft.
-- [ ] Ein Datensatzstand ist über DVC reproduzierbar und mit dem Split-Hash aus F-11.08 verknüpft.
-- [ ] MLflow und DVC stehen im Lizenzinventar.
+- [x] Ein Trainingslauf ist in MLflow mit Parametern, Metriken und dem Registry-Eintrag verknüpft.
+- [x] Ein Datensatzstand ist über DVC reproduzierbar und mit dem Split-Hash aus F-11.08 verknüpft.
+- [x] MLflow und DVC stehen im Lizenzinventar.
 
 ### F-12.15 Übernahmegate mit Seeds und Konfidenzintervall
 
@@ -279,3 +280,16 @@ Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet.
 
 - [x] Unter der neuen Vorgabe ist kein Beweis mit Füllschritten mehr wert als derselbe Beweis ohne.
 - [x] Die neue Vorgabe ist mit Seeds und Konfidenzintervall gegen `reward-1` und `success_only` ausgewertet, und keine Policy verwendet Füllschritte.
+
+### F-12.20 Trainingszyklus per Befehl in die Modellregistry eintragen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.11, F-12.14
+- Quelle: ARCH §10.4 und §17.1. Angelegt am 2026-12-24 bei F-12.14.
+- Bearbeiter: offen · Nachweise: offen
+
+`run_cycle` liefert einen Kandidaten für die Modellregistry, aber kein Befehl trägt ihn dort ein. `python -m mathlab.training_cycle` rechnet nur eine Folge von Zyklen für einen Bericht. Damit lässt sich `mathlab-track run --model-id` bisher nur nutzen, wenn der Eintrag aus Python angelegt wurde.
+
+- [ ] Ein Befehl rechnet aus einem exportierten Datensatz einen Zyklus, legt Bericht und Modell ab und trägt den Kandidaten in die Registry ein. Er gibt dessen `model_id` aus.
+- [ ] Der Eintrag lässt sich ohne weiteren Code mit `mathlab-track run --model-id` verknüpfen.
+- [ ] Der Befehl übernimmt kein Modell. Darüber entscheidet weiter das Gate.
