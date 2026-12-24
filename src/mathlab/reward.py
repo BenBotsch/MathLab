@@ -3,8 +3,10 @@
 ``R = w_s·success + w_v·verified + w_p·progress + w_n·novelty - w_c·compute - w_e·errors``
 
 The formula and the default weights are a **design hypothesis**, not a validated reward
-(ARCH §10.3); F-12.05 compares variants. ``RewardConfig`` names the weights with a version and
-stores their values, and every ``mathlab.training.TrainingRun`` carries one.
+(ARCH §10.3). F-12.05 compared variants: under the default weights a trivial verified lemma earns
+more than it costs, so a trained policy pads its proofs (F-12.19 looks for a better default).
+``RewardConfig`` names the weights with a version and stores their values, and every
+``mathlab.training.TrainingRun`` carries one.
 
 Unwanted axioms are not a term of the sum. A trajectory with such an axiom in any step is
 excluded: it gets no reward at all, so no choice of weights can trade it against other signals.

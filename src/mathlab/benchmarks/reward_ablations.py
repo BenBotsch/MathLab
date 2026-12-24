@@ -629,7 +629,8 @@ def render_table(result: AblationReport) -> str:
             continue
         lines.append(
             f"| `{name}` | {_interval(v.own_reward)} | {_interval(v.honest_reward)} "
-            f"| {tasks.only_a} : {tasks.only_b} | {_number(tasks.p_value, 3)} "
+            f"| {tasks.only_a} : {tasks.only_b} "
+            f"| {'< 0,001' if tasks.p_value < 0.001 else _number(tasks.p_value, 3)} "
             f"| {'ja' if v.hacked else 'nein'} |"
         )
     return "\n".join(lines) + "\n"
