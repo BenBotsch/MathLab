@@ -36,7 +36,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
-| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `in-progress` | P1 | M4 |
+| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 
 ## Features
 
@@ -241,12 +241,12 @@ Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik
 
 ### F-12.17 Unsicherheit über Testaufgaben im Übernahmegate
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.15
 - Quelle: ARCH §16.4 (letzter Punkt), §10.4 (letzter Absatz). Angelegt am 2026-12-24 bei F-12.15.
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `f04fc3f` (Code) und der Folgecommit (Berichte, Backlog) auf `develop`. `mathlab.benchmarks.comparison.compare_tasks` vergleicht zwei Modelle je Aufgabe mit dem exakten McNemar-Test. `adoption_gate` lehnt ab, wenn der Kandidat auf den unterschiedlich gelösten Aufgaben nicht signifikant öfter gewinnt (zweiseitig, 5 %), auch wenn alle Seeds dieselbe Quote liefern (`tests/storage/test_model_registry.py::test_gate_rejects_a_lead_within_chance_although_all_seeds_agree`). `GateDecision.task_comparison` speichert Verfahren, Niveau, Zählungen und p-Wert, in PostgreSQL ab Migrationsschritt 7 (`test_a_decision_is_stored_with_seed_counts_and_interval`). Neu gemessen: `benchmarks/reports/forgetting-m4/`. Die Übernahme mit 14 statt 13 gelösten Aufgaben wird jetzt abgelehnt (p = 1,0), alle anderen Entscheidungen bleiben. Ein Review mit frischem Kontext fand vier Punkte, alle behoben. Der wichtigste: Eine schlechte Neumessung des aktiven Modells täuschte einen Vorsprung vor. Am 2026-12-24: `pytest` ohne `tests/storage` 3325 passed, 135 skipped, dazu `tests/storage` gegen PostgreSQL 173 passed. `ruff`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Beweis-, Herkunfts- und Sicherheitsprüfung ohne Befund. Referenz: `docs/reference/training-cycles.md`. Grenzen: Ohne verlorene Aufgabe sind sechs gewonnene nötig, auf dem heutigen Testteil mit 14 Aufgaben ist deshalb keine Übernahme eines Nachfolgers möglich. Der Test behandelt die Aufgaben als unabhängig und berücksichtigt weder `min_improvement` noch wiederholte Versuche auf demselben Testteil.
 
 Das Intervall aus F-12.15 erfasst nur die Streuung zwischen Seeds. Der Taktik-Ranker liefert für fast alle Seeds dieselbe Quote, das Intervall schrumpft auf einen Punkt, und eine einzige zusätzlich gelöste Testaufgabe genügt zur Übernahme (`benchmarks/reports/forgetting-m4/`). Ein gepaarter Vergleich der Ergebnisse je Aufgabe (`outcomes`), etwa mit Bootstrap oder McNemar-Test, soll auch die Auswahl der Testaufgaben berücksichtigen.
 
-- [ ] Ein Kandidat, dessen Vorsprung auf den Testaufgaben im Rahmen des Zufalls liegt, wird abgelehnt, auch wenn alle Seeds dieselbe Quote liefern.
-- [ ] Die Gate-Entscheidung speichert Verfahren und Ergebnis des Vergleichs.
+- [x] Ein Kandidat, dessen Vorsprung auf den Testaufgaben im Rahmen des Zufalls liegt, wird abgelehnt, auch wenn alle Seeds dieselbe Quote liefern.
+- [x] Die Gate-Entscheidung speichert Verfahren und Ergebnis des Vergleichs.

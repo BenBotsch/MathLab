@@ -1,6 +1,6 @@
 {
  "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
- "code_commit": "98b0c6811e5873f3327b33038bfbc150562e825b",
+ "code_commit": "f04fc3f4d18ff7698f43748f4f0f5149165368a2",
  "checks": 3,
  "seeds": [
   0,
@@ -24,6 +24,7 @@
    },
    "transfer": null,
    "comparison": null,
+   "task_comparison": null,
    "adopted": true,
    "reasons": []
   },
@@ -64,10 +65,19 @@
     "difference_ci_low": 0.0,
     "difference_ci_high": 0.0
    },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 11,
+    "only_a": 0,
+    "only_b": 0,
+    "p_value": 1.0
+   },
    "adopted": false,
    "reasons": [
     "success rate 1.000 not better than active model 1.000 (+0.000)",
-    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000"
+    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000",
+    "the lead may be chance: 0 tasks solved only by the candidate, 0 only by the active model (exact McNemar test, p = 1.000)"
    ]
   },
   {
@@ -108,8 +118,18 @@
     "difference_ci_low": 0.0714285714285714,
     "difference_ci_high": 0.0714285714285714
    },
-   "adopted": true,
-   "reasons": []
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 14,
+    "only_a": 1,
+    "only_b": 0,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "the lead may be chance: 1 tasks solved only by the candidate, 0 only by the active model (exact McNemar test, p = 1.000)"
+   ]
   }
  ],
  "without_replay": [
@@ -122,6 +142,7 @@
    },
    "transfer": null,
    "comparison": null,
+   "task_comparison": null,
    "adopted": true,
    "reasons": []
   },
@@ -164,10 +185,19 @@
     "difference_ci_low": -0.09090909090909105,
     "difference_ci_high": -0.09090909090909105
    },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 11,
+    "only_a": 0,
+    "only_b": 1,
+    "p_value": 1.0
+   },
    "adopted": false,
    "reasons": [
     "success rate 0.909 not better than active model 1.000 (+0.000)",
     "not measurably better: the 95% interval [-0.091, -0.091] of the difference does not lie above 0.000",
+    "the lead may be chance: 0 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
     "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
    ]
   },
@@ -211,10 +241,19 @@
     "difference_ci_low": -0.0968063586456829,
     "difference_ci_high": -0.017479355640031648
    },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 14,
+    "only_a": 0,
+    "only_b": 1,
+    "p_value": 1.0
+   },
    "adopted": false,
    "reasons": [
     "success rate 0.857 not better than active model 0.929 (+0.000)",
     "not measurably better: the 95% interval [-0.097, -0.017] of the difference does not lie above 0.000",
+    "the lead may be chance: 0 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
     "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
    ]
   }
