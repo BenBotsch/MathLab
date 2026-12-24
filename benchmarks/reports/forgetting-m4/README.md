@@ -7,7 +7,7 @@ Drei Trainingszyklen des Taktik-Rankers auf 14 zurückgehaltenen miniF2F-Aufgabe
 - **Daten:** der Datensatz der [Policy-Baseline](../policy-baseline-m4/README.md) (302 geprüfte Beispiele, 82 Trainings- und 14 Testaufgaben), nach Satznamen in drei Blöcke geteilt: `mathd_numbertheory`, `mathd_algebra` und der Rest (Wettbewerbsaufgaben).
 - **Mit Replay:** Jeder Zyklus trainiert auf allen bisherigen Blöcken. **Ohne Replay:** Er trainiert nur auf seinem eigenen Block, ebenfalls von Grund auf.
 - **Messung:** Beide Varianten werden auf den Testaufgaben aller bisherigen Blöcke gemessen. Eine Aufgabe gilt als gelöst, wenn eine der ersten `checks` Taktiken im Datensatz als verifiziert steht. Lean lief dafür nicht erneut.
-- **Gate:** `adoption_gate` gegen das zuletzt übernommene Modell, ohne absolute Untergrenze. Lehnt es ab, bleibt das alte Modell aktiv. Alt sind deshalb in beiden Folgezyklen die vier Aufgaben aus Zyklus 1, solange Zyklus 2 abgelehnt ist.
+- **Gate:** `adoption_gate` gegen das zuletzt übernommene Modell, ohne absolute Untergrenze. Es vergleicht über fünf Trainingsseeds (0 bis 4), das aktive Modell ist fest und liefert für jeden Seed dieselbe Quote. Die Tabellen zeigen den Kandidaten, also Seed 0. Lehnt es ab, bleibt das alte Modell aktiv. Alt sind deshalb in beiden Folgezyklen die vier Aufgaben aus Zyklus 1, solange Zyklus 2 abgelehnt ist.
 
 ## Ergebnis
 
@@ -34,11 +34,12 @@ Eine Taktik je Aufgabe (`checks-1.json`): Hier verliert auch der Ranker mit Repl
 | ohne Replay | Rest | 12/14 | 0,75 | −0,25 | +0,63 | abgelehnt, eine alte Aufgabe verloren |
 
 - In jedem abgelehnten Fall war der Kandidat auch insgesamt nicht besser als das aktive Modell. Dass die Vergessensregel allein genügt, wenn der Durchschnitt steigt, belegt `tests/test_training_cycle.py` mit konstruierten Aufgaben.
+- Die Seeds ändern fast nichts: Nur im letzten Zyklus ohne Replay mit drei Taktiken streut die Quote (Standardabweichung 0,03). In allen anderen Zyklen ist das Intervall der Differenz ein Punkt. Die Übernahme mit Replay beruht auf 14 statt 13 gelösten Aufgaben. Das Intervall sagt dort nichts darüber, ob der Vorsprung auf anderen Aufgaben hält.
 - Der Forward Transfer misst das aktive Modell, nicht den Kandidaten, gegen eine zufällige Reihenfolge der Taktiken, die es kennt. In beiden Folgezyklen ist das in jeder Variante das Modell aus Zyklus 1, deshalb sagt der Wert nichts über den Nutzen von Replay.
 
 ## Grenzen
 
-- Vier alte Aufgaben und ein Seed: Eine Aufgabe sind 25 Prozentpunkte.
+- Vier alte Aufgaben: Eine Aufgabe sind 25 Prozentpunkte.
 - Alle Aufgaben sind mit mindestens einer der zwölf Taktiken lösbar, andere enthält der Datensatz nicht. Die Quoten liegen deshalb weit über denen der Golden Suite (5 von 24).
 - Eine Taktik, die im Vorlauf der Datensammlung am kleinen Heartbeat-Limit scheiterte, gilt als nicht lösend.
 - Ohne Replay heißt hier neu trainiert, nicht nachtrainiert. Ein Modell, das auf dem alten weiterlernt, würde vermutlich weniger vergessen und ist nicht gemessen.

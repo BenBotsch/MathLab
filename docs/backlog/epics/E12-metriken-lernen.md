@@ -34,9 +34,9 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
-| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `in-progress` | P1 | M4 |
+| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
-| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `todo` | P1 | M4 |
+| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `ready` | P1 | M4 |
 
 ## Features
 
@@ -218,15 +218,15 @@ Sobald das Training läuft, werden Trainingsläufe und Metriken in MLflow erfass
 
 ### F-12.15 Übernahmegate mit Seeds und Konfidenzintervall
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.13, F-11.12
 - Quelle: ARCH §10.4 (letzter Absatz), §16.4 (letzter Punkt)
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `98b0c68` (Code) und der Folgecommit (Berichte, Backlog) auf `develop`. `ModelEvaluation.repeats` trägt einen Bericht je Seed. `adoption_gate` lehnt ab, wenn eine Evaluation weniger als zwei Seeds hat oder das 95-%-Intervall der Differenz nicht oberhalb der geforderten Verbesserung liegt (`tests/storage/test_model_registry.py::test_gate_rejects_a_candidate_whose_difference_interval_includes_zero`). `GateDecision.comparison` speichert Seeds und Intervall, in PostgreSQL ab Migrationsschritt 6 (`test_a_decision_is_stored_with_seed_counts_and_interval`). Die Trainingszyklen trainieren je Seed einmal, voreingestellt sind fünf. Neu gemessen: `benchmarks/reports/forgetting-m4/`, gelöste Aufgaben und Übernahmen sind gegenüber F-12.11 unverändert. Ein Review mit frischem Kontext fand keinen blockierenden Punkt und vier kleine, einer ist behoben, drei sind dokumentiert. Am 2026-12-24: `pytest` 3400 passed, 218 skipped, dazu `tests/storage` gegen PostgreSQL 168 passed. `ruff`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Beweis-, Herkunfts- und Sicherheitsprüfung ohne Befund. Referenz: `docs/reference/training-cycles.md`. Grenzen: Die Seeds ändern den Ranker kaum, das Intervall ist meist ein Punkt und erfasst die Auswahl der Testaufgaben nicht (F-12.17). Das Gate vertraut den übergebenen Wiederholungen.
 
-Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Benchmarkbericht. „Messbar besser“ soll künftig heißen, dass das Konfidenzintervall der Differenz aus `mathlab.comparison.compare` über mehrere Seeds oberhalb der geforderten Verbesserung liegt.
+Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Benchmarkbericht. „Messbar besser“ soll künftig heißen, dass das Konfidenzintervall der Differenz aus `mathlab.benchmarks.comparison.compare` über mehrere Seeds oberhalb der geforderten Verbesserung liegt.
 
-- [ ] Ein Kandidat, dessen Differenzintervall null einschließt, wird abgelehnt.
-- [ ] Die Gate-Entscheidung speichert Seed-Anzahl und Intervall.
+- [x] Ein Kandidat, dessen Differenzintervall null einschließt, wird abgelehnt.
+- [x] Die Gate-Entscheidung speichert Seed-Anzahl und Intervall.
 
 ### F-12.16 Reinforcement Learning mit Taktik-Feedback
 
@@ -241,7 +241,7 @@ Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik
 
 ### F-12.17 Unsicherheit über Testaufgaben im Übernahmegate
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.15
 - Quelle: ARCH §16.4 (letzter Punkt), §10.4 (letzter Absatz). Angelegt am 2026-12-24 bei F-12.15.
 - Bearbeiter: offen · Nachweise: offen
