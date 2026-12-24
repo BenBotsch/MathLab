@@ -4,7 +4,11 @@
 
 ```python
 session = SearchSession.start(
-    goal, seed=1, limits=limits, expander=expander, emit=emit,
+    goal,
+    seed=1,
+    limits=limits,
+    expander=expander,
+    emit=emit,
     selector=TreeSearch(TreeMethod.HTPS, value=value, policy=policy),
 )
 ```
