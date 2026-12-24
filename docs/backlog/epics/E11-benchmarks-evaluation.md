@@ -36,7 +36,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.14 | Evaluation Engine für Beweisvergleiche | `done` | P1 | M2 |
 | F-11.15 | Referenzbeispiel: getrennte Beweiswege und Beobachtung | `done` | P1 | M2 |
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
-| F-11.17 | Ablationen ohne Critic, Memory und RL | `todo` | P2 | M4 |
+| F-11.17 | Ablationen ohne Critic, Memory und RL | `ready` | P2 | M4 |
 | F-11.18 | Ablationsstudien auf unterscheidungsfähigen Aufgaben | `todo` | P2 | M4 |
 
 ## Features
@@ -264,7 +264,7 @@ M5-Ausbau des Referenzbeispiels F-11.04: der geometrische Weg und der Workflow a
 
 ### F-11.17 Ablationen ohne Critic, Memory und RL
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Status: `ready` · Priorität: P2 · Meilenstein: M4
 - Abhängigkeiten: F-11.11, F-12.09, F-12.16
 - Quelle: ARCH §16.4
 - Bearbeiter: offen · Nachweise: offen

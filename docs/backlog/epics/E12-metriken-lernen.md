@@ -35,11 +35,12 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `done` | P1 | M4 |
 | F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `done` | P1 | M4 |
-| F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
+| F-12.16 | Reinforcement Learning mit Taktik-Feedback | `done` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
 | F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `done` | P1 | M4 |
 | F-12.20 | Trainingszyklus per Befehl in die Modellregistry eintragen | `ready` | P1 | M4 |
+| F-12.21 | Stufe 3 mit aufgezeichnetem Taktik-Feedback messen | `ready` | P1 | M4 |
 
 ## Features
 
@@ -233,14 +234,14 @@ Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Bench
 
 ### F-12.16 Reinforcement Learning mit Taktik-Feedback
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.09, F-12.06
 - Quelle: ARCH §10.4 (Stufe 3), §19 (Phase 4, SFT/RL-Pipeline)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `bd94813`, `src/mathlab/reinforcement.py`, `src/mathlab/training.py`, [Referenz](../../reference/training.md#stufe-3). `mathlab-train run --stage REINFORCEMENT` trainiert Policy und Value offline aus geprüften Schritten mit Taktik-Feedback. NumPy genügt (Nachtrag in ADR-0018). Kriterium: `test_cli_trains_from_an_export_and_verifies[REINFORCEMENT]` trainiert aus einem Export mit Inhalts-Hash und Seed und rechnet den Lauf mit `verify` gleich nach, `test_real_lean_interactions_train_a_reproducible_model` mit Interaktionen aus echtem Lean. Ein Review mit frischem Kontext fand drei Fehler in der Datenauswahl (widerrufene Urteile, Hilfssätze, abgebrochenes Feedback), alle behoben und mit Tests belegt. Am 2026-12-25: `pytest` 3643 passed, 220 skipped (ohne PostgreSQL und Lean-Image), `tests/test_training.py` und `tests/test_reinforcement.py` mit Lean-Image 38 passed. `ruff`, `mypy`, `lint-imports`, OpenAPI-, Beweis-, Herkunfts- und Sicherheitsprüfung ohne Befund. Grenze: Der Nutzen ist nicht gemessen, das folgt in F-12.21.
 
 Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik-Feedback (F-12.06). Ob dafür andere Werkzeuge als NumPy nötig sind, wird bei der Umsetzung neu entschieden ([ADR-0018](../../decisions/adr-0018-training-mit-numpy.md)).
 
-- [ ] Stufe 3 ist als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.
+- [x] Stufe 3 ist als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.
 
 ### F-12.17 Unsicherheit über Testaufgaben im Übernahmegate
 
@@ -293,3 +294,15 @@ Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet.
 - [ ] Ein Befehl rechnet aus einem exportierten Datensatz einen Zyklus, legt Bericht und Modell ab und trägt den Kandidaten in die Registry ein. Er gibt dessen `model_id` aus.
 - [ ] Der Eintrag lässt sich ohne weiteren Code mit `mathlab-track run --model-id` verknüpfen.
 - [ ] Der Befehl übernimmt kein Modell. Darüber entscheidet weiter das Gate.
+
+### F-12.21 Stufe 3 mit aufgezeichnetem Taktik-Feedback messen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.16
+- Quelle: ARCH §10.4 (Stufe 3). Angelegt am 2026-12-25 bei F-12.16.
+- Bearbeiter: offen · Nachweise: offen
+
+Stufe 3 ist lauffähig, ihr Nutzen ist aber nicht gemessen. Die versionierten Datenstände unter `benchmarks/reports/` enthalten nur geprüfte Schritte und kein Taktik-Feedback. Ohne gescheiterte Versuche hat Stufe 3 nichts, was sie von Stufe 1 unterscheidet.
+
+- [ ] Ein versionierter Datenstand enthält geprüfte und abgelehnte Schritte mit Taktik-Feedback aus Lean, mit festem Trainings- und Testteil.
+- [ ] Stufe 3 ist auf dem Testteil mit mehreren Seeds gegen Stufe 1 und gegen die Häufigkeit der Taktiken gemessen. Ein Bericht nennt das Ergebnis, auch wenn Stufe 3 nicht besser ist.
