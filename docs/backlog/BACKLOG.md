@@ -9,8 +9,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 25 |
-| `ready` | 46 |
-| `in-progress` | 0 |
+| `ready` | 45 |
+| `in-progress` | 1 |
 | `review` | 0 |
 | `done` | 384 |
 | `blocked` | 0 |
@@ -70,7 +70,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-06.07](epics/E06-strategy-engine.md#f-0607-gelernte-strategy-policy-gegen-regelvariante) | Gelernte Strategy Policy gegen Regelvariante | P1 | M4 |
 | [F-12.16](epics/E12-metriken-lernen.md#f-1216-reinforcement-learning-mit-taktik-feedback) | Reinforcement Learning mit Taktik-Feedback | P1 | M4 |
-| [F-12.11](epics/E12-metriken-lernen.md#f-1211-continual-learning-und-forgetting-tests) | Continual Learning und Forgetting-Tests | P1 | M4 |
 | [F-12.14](epics/E12-metriken-lernen.md#f-1214-anbindung-von-mlflow-und-dvc) | Anbindung von MLflow und DVC | P1 | M4 |
 | [F-12.05](epics/E12-metriken-lernen.md#f-1205-reward-ablationen) | Reward-Ablationen | P1 | M4 |
 | [F-12.15](epics/E12-metriken-lernen.md#f-1215-übernahmegate-mit-seeds-und-konfidenzintervall) | Übernahmegate mit Seeds und Konfidenzintervall | P1 | M4 |

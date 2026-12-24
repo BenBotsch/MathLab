@@ -19,6 +19,15 @@ Every registered model (``RegisteredModel``) is traceable to
 3. ``regressions`` (F-11.03) against the accepted baseline is empty.
 4. If a model is active, the candidate was measured with the same test split and budget and its
    success rate exceeds the active one by more than ``min_improvement``.
+5. If a model is active, nothing is forgotten (F-12.11): the candidate was measured on every task
+   the active model was adopted with and solves each of them the active model solved. A better
+   average does not make up for a lost task, and missing outcomes per task are a rejection.
+
+A new dataset version changes the split, so the active model has to be measured again on the
+candidate's test split. ``adopt`` takes that as ``active_evaluation``, rejects it if it is not of
+the model active by then, and stores it with the decision. What the active model solved when it was
+adopted still counts, so the budget must be that of its adoption too: a larger one would hide a
+loss. A registry therefore keeps its budget; another budget needs another registry.
 
 A model switch is technically impossible without a passed gate. ``PostgresModelRegistry.adopt``
 runs the gate itself and has no bypass; the database enforces it as well. Every decision, passed
@@ -31,10 +40,11 @@ adoption. All three tables are append-only: triggers reject ``UPDATE``, ``DELETE
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Self
 from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.benchmarks.benchmark_metrics import BenchmarkReport
 from mathlab.benchmarks.golden_suite import Baseline, regressions
@@ -56,6 +66,23 @@ class ModelEvaluation(_Frozen):
     evaluation_run_id: UUID
     test_split_hash: str = Field(min_length=1)
     report: BenchmarkReport
+    outcomes: dict[str, bool] | None = None
+    """Solved or not per task of the test split; without it no active model can be replaced."""
+
+    @model_validator(mode="after")
+    def _outcomes_match_report(self) -> Self:
+        if self.outcomes is not None and (len(self.outcomes), sum(self.outcomes.values())) != (
+            self.report.problems,
+            self.report.solved_problems,
+        ):
+            raise ValueError("outcomes do not add up to the report")
+        return self
+
+
+class ActiveEvaluation(ModelEvaluation):
+    """The active model measured again."""
+
+    model_id: UUID
 
 
 class RegisteredModel(_Frozen):
@@ -89,7 +116,17 @@ class RegisteredModel(_Frozen):
         registered_at: datetime,
         parameters: JsonObject | None = None,
     ) -> "RegisteredModel":
-        """A new entry whose training data is ``split``."""
+        """A new entry whose training data is ``split``.
+
+        Raises:
+            ValueError: The outcomes claim to be measured on ``split`` but name other tasks.
+        """
+        if (
+            evaluation.outcomes is not None
+            and evaluation.test_split_hash == split.split_hash
+            and set(evaluation.outcomes) != set(split.test)
+        ):
+            raise ValueError("outcomes must name exactly the test tasks of the split")
         return cls(
             model_id=uuid4(),
             registry=registry,
@@ -116,6 +153,8 @@ class GateDecision(_Frozen):
     reasons: tuple[str, ...]
     leaks: int = Field(ge=0)
     decided_at: AwareDatetime
+    active_evaluation: ActiveEvaluation | None = None
+    """The active model measured again, if the decision used that instead of its entry."""
 
     @property
     def passed(self) -> bool:
@@ -130,6 +169,7 @@ def adoption_gate(
     decided_at: datetime,
     *,
     min_improvement: float = 0.0,
+    active_evaluation: ActiveEvaluation | None = None,
 ) -> GateDecision:
     """Decides whether ``candidate`` may replace ``active``; see the module docstring.
 
@@ -140,11 +180,14 @@ def adoption_gate(
         leaks: ``find_leaks`` for the candidate's split; any leak means a touched test set.
         decided_at: Time of the decision.
         min_improvement: Required success-rate gain over ``active``.
+        active_evaluation: ``active`` measured again, needed if the test split has changed.
     """
     if min_improvement < 0:
         raise ValueError(f"min_improvement must be >= 0, got {min_improvement}")
     if active is not None and active.registry != candidate.registry:
         raise ValueError(f"registries differ: {active.registry!r} != {candidate.registry!r}")
+    if active is None and active_evaluation is not None:
+        raise ValueError("active_evaluation without an active model")
     reasons: list[str] = []
     report = candidate.evaluation.report
     if candidate.evaluation.test_split_hash != candidate.split_hash:
@@ -153,16 +196,19 @@ def adoption_gate(
         reasons.append(f"test set is not untouched: {len(leaks)} near variants in training")
     reasons.extend(regressions(report, baseline))
     if active is not None:
-        previous = active.evaluation
+        previous = active_evaluation or active.evaluation
+        if active_evaluation is not None and active_evaluation.model_id != active.model_id:
+            reasons.append("the second measurement is not of the active model")
         if previous.test_split_hash != candidate.evaluation.test_split_hash:
             reasons.append("candidate and active model were measured on different test splits")
-        elif previous.report.budget != report.budget:
+        elif {previous.report.budget, active.evaluation.report.budget} != {report.budget}:
             reasons.append("candidate and active model were measured with different budgets")
         elif report.success_rate <= previous.report.success_rate + min_improvement + _EPS:
             reasons.append(
                 f"success rate {report.success_rate:.3f} not better than active model "
                 f"{previous.report.success_rate:.3f} (+{min_improvement:.3f})"
             )
+        reasons.extend(_forgetting(candidate.evaluation, active.evaluation, previous))
     return GateDecision(
         decision_id=uuid4(),
         registry=candidate.registry,
@@ -171,7 +217,32 @@ def adoption_gate(
         reasons=tuple(reasons),
         leaks=len(leaks),
         decided_at=decided_at,
+        active_evaluation=active_evaluation,
     )
+
+
+def _forgetting(
+    candidate: ModelEvaluation, adopted: ModelEvaluation, current: ModelEvaluation
+) -> list[str]:
+    """Why ``candidate`` may have forgotten a task the active model was ``adopted`` with.
+
+    A task counts as solved before if the active model solved it at its adoption or in its
+    ``current`` evaluation, so a poor second measurement hides nothing.
+    """
+    if candidate.outcomes is None or adopted.outcomes is None or current.outcomes is None:
+        return ["forgetting cannot be ruled out: an evaluation has no outcomes per task"]
+    found: list[str] = []
+    missing = sorted(set(adopted.outcomes) - set(candidate.outcomes))
+    if missing:
+        found.append(f"{len(missing)} old tasks were not measured: {', '.join(missing)}")
+    lost = sorted(
+        task
+        for task, solved in adopted.outcomes.items()
+        if (solved or current.outcomes.get(task, False)) and candidate.outcomes.get(task) is False
+    )
+    if lost:
+        found.append(f"{len(lost)} old tasks are no longer solved: {', '.join(lost)}")
+    return found
 
 
 class ModelRegistryConflictError(Exception):
@@ -250,6 +321,7 @@ class PostgresModelRegistry:
         decided_at: datetime,
         *,
         min_improvement: float = 0.0,
+        active_evaluation: ActiveEvaluation | None = None,
     ) -> GateDecision:
         """Runs ``adoption_gate`` against the active model and adopts on success.
 
@@ -258,6 +330,7 @@ class PostgresModelRegistry:
 
         Raises:
             UnknownModelError: If ``model_id`` is not registered.
+            ValueError: If ``active_evaluation`` is given without an active model.
         """
         candidate = self.get(model_id)
         with connect(self._conninfo) as conn:
@@ -269,12 +342,18 @@ class PostgresModelRegistry:
             ).fetchone()
             active = None if row is None else self.get(row[0])
             decision = adoption_gate(
-                candidate, active, baseline, leaks, decided_at, min_improvement=min_improvement
+                candidate,
+                active,
+                baseline,
+                leaks,
+                decided_at,
+                min_improvement=min_improvement,
+                active_evaluation=active_evaluation,
             )
             conn.execute(
                 "INSERT INTO model_gate_decisions (decision_id, registry, candidate_id,"
-                " active_id, passed, reasons, leaks, decided_at)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                " active_id, passed, reasons, leaks, decided_at, active_evaluation)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     decision.decision_id,
                     decision.registry,
@@ -284,6 +363,9 @@ class PostgresModelRegistry:
                     list(decision.reasons),
                     decision.leaks,
                     decision.decided_at,
+                    None
+                    if active_evaluation is None
+                    else Jsonb(active_evaluation.model_dump(mode="json")),
                 ),
             )
             if decision.passed:
@@ -299,7 +381,7 @@ class PostgresModelRegistry:
         with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT decision_id, registry, candidate_id, active_id, reasons, leaks,"
-                " decided_at FROM model_gate_decisions WHERE registry = %s"
+                " decided_at, active_evaluation FROM model_gate_decisions WHERE registry = %s"
                 " ORDER BY decided_at, decision_id",
                 (registry,),
             ).fetchall()
@@ -312,6 +394,7 @@ class PostgresModelRegistry:
                 reasons=tuple(r[4]),
                 leaks=r[5],
                 decided_at=r[6],
+                active_evaluation=r[7],
             )
             for r in rows
         ]

@@ -248,7 +248,18 @@ ALTER TABLE knowledge_statements
 """
 """Scope restrictions and exceptions of indexed statements (F-10.18)."""
 
-MIGRATIONS: tuple[str, ...] = (_BASELINE, _EMBEDDINGS, _DATASETS, _STATEMENT_DOMAINS)
+_ACTIVE_EVALUATIONS = """
+ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS active_evaluation jsonb;
+"""
+"""The active model measured again on the split of the candidate (F-12.11)."""
+
+MIGRATIONS: tuple[str, ...] = (
+    _BASELINE,
+    _EMBEDDINGS,
+    _DATASETS,
+    _STATEMENT_DOMAINS,
+    _ACTIVE_EVALUATIONS,
+)
 
 _LOCK_KEY = 0x6D6C_0211
 """Advisory lock that serialises migrating processes; any constant no other lock uses."""

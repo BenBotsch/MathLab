@@ -30,7 +30,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
 | F-12.09 | Lernstufen SFT und Preference Learning | `done` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
-| F-12.11 | Continual Learning und Forgetting-Tests | `ready` | P1 | M4 |
+| F-12.11 | Continual Learning und Forgetting-Tests | `in-progress` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
@@ -169,10 +169,10 @@ Die sechs Hardwarepunkte aus ARCH §17.3 werden gemessen, also welche Modellgrö
 
 ### F-12.11 Continual Learning und Forgetting-Tests
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.09
 - Quelle: ARCH §10.4 (Stufe 4), §19 (Phase 4, Catastrophic-Forgetting-Tests), §20 (Beitrag E)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Neue Erfahrungen fließen in kontrollierten Trainingszyklen ein, mit Regressionstests und Replay. Retention, Forward und Backward Transfer werden gemessen.
 

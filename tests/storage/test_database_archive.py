@@ -235,6 +235,7 @@ def source(new_database: Callable[[], str]) -> str:
 def to_baseline(url: str) -> None:
     """Turn the database into one of schema version 1, the first that had a version."""
     with psycopg.connect(url) as conn:
+        conn.execute("ALTER TABLE model_gate_decisions DROP COLUMN active_evaluation")
         conn.execute("ALTER TABLE knowledge_statements DROP COLUMN scope, DROP COLUMN exceptions")
         conn.execute("DROP TABLE dataset_versions")
         conn.execute("DROP FUNCTION dataset_versions_reject_mutation")

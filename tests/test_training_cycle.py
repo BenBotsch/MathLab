@@ -1,0 +1,259 @@
+"""Training cycles, transfer measures and forgetting (F-12.11)."""
+
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID, uuid5
+
+import pytest
+
+from mathlab.benchmarks.golden_suite import Baseline
+from mathlab.benchmarks.policy_baseline import REPORT_DIR as POLICY_DIR
+from mathlab.model_registry import GateDecision, adoption_gate
+from mathlab.replay_buffer import Dataset, Recipe, build_dataset
+from mathlab.replay_marks import MARKED, replay_marks
+from mathlab.storage.artifacts import FileSystemArtifactStore
+from mathlab.testing.events import (
+    Log,
+    attempt_finished,
+    attempt_started,
+    step_proposed,
+    step_verified,
+)
+from mathlab.training import NoTrainingDataError, Stage, train
+from mathlab.training_cycle import (
+    ActiveModel,
+    Cycle,
+    SequenceReport,
+    evaluate,
+    main,
+    run_cycle,
+    transfer,
+    version_of,
+)
+
+NOW = datetime(2026, 12, 24, tzinfo=UTC)
+COMMIT = "0" * 40
+POLICY_DATA = POLICY_DIR / "dataset"
+BLOCKS = ("mathd_numbertheory", "mathd_algebra", "")
+
+
+def uid(text: str) -> UUID:
+    return uuid5(UUID(int=0), text)
+
+
+def solved_run(problem: str, statement: str, tactic: str) -> Log:
+    """A run that proves ``statement`` with ``tactic``, marked for the replay buffer."""
+    log = Log(uid(f"run {problem}"))
+    attempt, step, result = (uid(f"{kind} {problem}") for kind in ("attempt", "step", "result"))
+    log.add(
+        "run.created",
+        {
+            "problem_id": str(uid(problem)),
+            "title": problem,
+            "mode": "ASSISTED_REDISCOVERY",
+            "max_model_calls": 9,
+            "max_runtime_seconds": 9,
+            "statement_id": str(uid(f"statement {problem}")),
+            "statement_hash": f"hash of {problem}",
+            "lean_code": statement,
+        },
+    )
+    log.add(
+        "proof.attempt.started",
+        attempt_started(
+            attempt,
+            problem_id=str(uid(problem)),
+            formal_statement_id=str(uid(f"statement {problem}")),
+        ),
+    )
+    log.add("proof.step.proposed", step_proposed(step, attempt, tactic=tactic))
+    log.add("proof.step.verified", step_verified(step, result))
+    log.add("proof.completed", {"attempt_id": str(attempt), "verification_result_id": str(result)})
+    log.add("proof.attempt.finished", attempt_finished(attempt))
+    for item in replay_marks(log.events):
+        log.add(MARKED, item.model_dump(mode="json"))
+    return log
+
+
+OLD = {
+    "old train": ("theorem a (n : Nat) : n + 0 = n", "by simp"),
+    "old test": ("theorem b (n k : Nat) : n + k + 0 = n + k", "by simp"),
+}
+NEW = {
+    **{
+        f"new train {i}": (f"theorem c (n k : Nat) : n + k + {i} = k + n + {i}", "by omega")
+        for i in range(1, 7)
+    },
+    "new test 1": ("theorem d (n k m : Nat) : n + k + m = m + k + n", "by omega"),
+    "new test 2": ("theorem e (n k m : Nat) : n + (k + m) = m + n + k", "by omega"),
+}
+
+
+def version(
+    tmp_path: Path, problems: Mapping[str, tuple[str, str]], parent: Dataset | None = None
+) -> Dataset:
+    """A dataset version built from events; problems named ``test`` are held out."""
+    logs = [solved_run(name, *task) for name, task in problems.items()]
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    store.put(b"", "text/plain")
+    return build_dataset(
+        "replay",
+        {log.events[0].run_id: log.events for log in logs},
+        Recipe(test_share=0, test_problems=tuple(sorted(uid(n) for n in problems if "test" in n))),
+        store,
+        NOW,
+        None if parent is None else parent.manifest,
+    )
+
+
+def cycle(dataset: Dataset, active: ActiveModel | None = None, checks: int = 1) -> Cycle:
+    return run_cycle(dataset, active, code_commit=COMMIT, seed=1, now=NOW, checks=checks)
+
+
+def judge(result: Cycle, active: ActiveModel | None) -> GateDecision:
+    floor = Baseline(
+        benchmark_version="v1",
+        tasks=(),
+        samples=1,
+        budget=result.candidate.evaluation.report.budget,
+        success_rate=0,
+        pass_at_k={},
+    )
+    return adoption_gate(
+        result.candidate,
+        active.entry if active else None,
+        floor,
+        (),
+        NOW,
+        active_evaluation=result.active_evaluation,
+    )
+
+
+@pytest.fixture
+def first(tmp_path: Path) -> tuple[Dataset, ActiveModel]:
+    data = version(tmp_path, OLD)
+    result = cycle(data)
+    assert result.transfer is None and judge(result, None).passed
+    return data, ActiveModel(result.candidate, result.trained.model)
+
+
+def test_the_gate_rejects_a_cycle_that_worsens_old_tasks(
+    tmp_path: Path, first: tuple[Dataset, ActiveModel]
+) -> None:
+    """The acceptance criterion: the average rises, one old task is lost, the gate says no."""
+    data, active = first
+    result = cycle(version(tmp_path, OLD | NEW, data), active)
+    old_task = data.manifest.split.test[0]
+
+    assert result.active_evaluation is not None and result.transfer is not None
+    gained = result.candidate.evaluation.report.success_rate
+    assert gained > result.active_evaluation.report.success_rate
+    assert (result.transfer.old_tasks, result.transfer.new_tasks) == (1, 2)
+    assert (result.transfer.retention, result.transfer.backward) == (0.0, -1.0)
+    assert result.transfer.forgotten == (old_task,)
+    assert judge(result, active).reasons == (f"1 old tasks are no longer solved: {old_task}",)
+
+
+def test_a_cycle_that_keeps_old_tasks_and_gains_new_ones_passes(tmp_path: Path) -> None:
+    old = {
+        "old train": OLD["old train"],
+        "old test": ("theorem b (n : Nat) : n * 1 + 0 = n", "by simp"),
+    }
+    data = version(tmp_path, old)
+    start = cycle(data)
+    active = ActiveModel(start.candidate, start.trained.model)
+    more = {
+        f"more train {i}": (f"theorem f (n : Nat) : n * 1 + 0 * {i} = n", "by simp")
+        for i in range(1, 5)
+    }
+    result = cycle(version(tmp_path, old | more | NEW, data), active)
+
+    assert result.transfer is not None and result.active_evaluation is not None
+    assert (result.transfer.retention, result.transfer.backward) == (1.0, 0.0)
+    assert result.transfer.forward == 0.0  # the active model knows no tactic of the new tasks
+    assert judge(result, active).passed
+    assert [run.id for run in result.evaluation_runs] == [
+        result.candidate.evaluation.evaluation_run_id,
+        result.active_evaluation.evaluation_run_id,
+    ]
+
+
+def test_more_checks_do_not_hide_a_lost_task(
+    tmp_path: Path, first: tuple[Dataset, ActiveModel]
+) -> None:
+    data, active = first
+    result = cycle(version(tmp_path, OLD | NEW, data), active, checks=2)
+    assert result.transfer is not None and result.transfer.forgotten == ()
+    assert judge(result, active).reasons == (
+        "candidate and active model were measured with different budgets",
+    )
+
+
+def test_transfer_measures_follow_their_definitions() -> None:
+    before = {"a": True, "b": True, "c": False, "x": True, "y": False}
+    after = {"a": True, "b": False, "c": True, "x": True, "y": True}
+    result = transfer(before, after, ["a", "b", "c"], {"x": 0.25, "y": 0.25})
+
+    assert (result.retention, result.backward, result.forward) == (0.5, 0.0, 0.25)
+    assert result.forgotten == ("b",)
+    alone = transfer({"a": False}, {"a": True}, ["a"], {})
+    assert (alone.retention, alone.backward, alone.forward) == (None, 1.0, None)
+    with pytest.raises(ValueError, match="same tasks"):
+        transfer(before, {"a": True}, ["a"], {})
+    with pytest.raises(ValueError, match="same tasks"):
+        transfer({"a": True}, {"a": True}, ["a", "gone"], {})
+
+
+def test_the_active_model_is_only_measured_with_its_own_document(
+    first: tuple[Dataset, ActiveModel],
+) -> None:
+    data, active = first
+    other = train(Stage.SUPERVISED, data.manifest, data.content, code_commit=COMMIT, seed=9)
+    with pytest.raises(ValueError, match="not that of the active entry"):
+        cycle(data, ActiveModel(active.entry, other.model))
+    bare = active.entry.evaluation.model_copy(update={"outcomes": None})
+    entry = active.entry.model_copy(update={"evaluation": bare})
+    with pytest.raises(ValueError, match="no outcomes per task"):
+        cycle(data, ActiveModel(entry, active.model))
+
+
+def test_nothing_to_test_or_to_learn_is_refused(
+    tmp_path: Path, first: tuple[Dataset, ActiveModel]
+) -> None:
+    data, active = first
+    with pytest.raises(ValueError, match="checks"):
+        evaluate(active.model, data, checks=0, now=NOW)
+    with pytest.raises(ValueError, match="ranks no tactics"):
+        evaluate(b'{"heads":{}}', data, checks=1, now=NOW)
+    with pytest.raises(ValueError, match="no test task"):
+        cycle(version(tmp_path, {"old train": OLD["old train"]}))
+    with pytest.raises(NoTrainingDataError):
+        cycle(version(tmp_path, {"old test": OLD["old test"]}))
+
+
+def test_a_part_of_a_dataset_keeps_the_sides_of_its_split(
+    first: tuple[Dataset, ActiveModel],
+) -> None:
+    data, _ = first
+    split = data.manifest.split
+    part = version_of(data, 7, [], split.test)
+    assert (part.manifest.version, part.manifest.examples) == (7, 1)
+    with pytest.raises(ValueError, match="change its side"):
+        version_of(data, 7, split.test, [])
+
+
+def test_cli_writes_a_report_once_and_names_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "report.json"
+    command = [str(POLICY_DATA), str(out), "--code-commit", COMMIT]
+    assert main([*command, "--block", "mathd_algebra"]) == 1
+    assert "belongs to no block" in capsys.readouterr().err
+    assert not out.exists()
+
+    blocks = [part for prefix in BLOCKS for part in ("--block", prefix)]
+    assert main([*command, *blocks]) == 0
+    assert "without replay, mathd_algebra: rejected" in capsys.readouterr().out
+    assert SequenceReport.model_validate_json(out.read_bytes()).checks == 3
+    assert main([*command, *blocks]) == 1  # never overwrites
