@@ -26,7 +26,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/value-model.md](reference/value-model.md) | Schätzung V(s,b): Befehle, Zensierung, Kalibrierung, Grenzen |
 | [reference/tree-search.md](reference/tree-search.md) | MCTS und HyperTree Proof Search: Einbindung, Policy und Value, Grenzen |
 | [reference/policy-baseline.md](reference/policy-baseline.md) | Gelernte Taktik-Policy gegen Häufigkeit und Zufall: Befehle, Verwendung, Grenzen |
-| [reference/training.md](reference/training.md) | Training der Stufen 1 und 2: Befehle, Ergebnis, Grenzen |
+| [reference/training.md](reference/training.md) | Training der Stufen 1 bis 3: Befehle, Ergebnis, Grenzen |
 | [reference/tracking.md](reference/tracking.md) | Trainingsläufe in MLflow und Datensatzstände in DVC: Einrichtung, Befehle, Ablage, Grenzen |
 | [reference/training-cycles.md](reference/training-cycles.md) | Trainingszyklen mit Replay, Messung des Vergessens und Regel im Gate |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |

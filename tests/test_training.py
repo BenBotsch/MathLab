@@ -1,4 +1,4 @@
-"""Training pipelines of stage 1 and 2 (F-12.09)."""
+"""Training pipelines of all stages (F-12.09); test_reinforcement.py covers stage 3."""
 
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from mathlab.attempts import Resources
+from mathlab.core.state_snapshot import content_fingerprint
 from mathlab.datasets import export_version
 from mathlab.replay_buffer import Dataset, Recipe, build_dataset, parse_examples
 from mathlab.replay_marks import MARKED, replay_marks
@@ -20,6 +21,7 @@ from mathlab.testing.events import (
     attempt_started,
     step_proposed,
     step_verified,
+    tactic_checked,
 )
 from mathlab.training import (
     METHOD_HEAD,
@@ -77,8 +79,19 @@ def run(problem: str, statement: str, *attempts: tuple[str, bool, int]) -> Log:
         )
         if proved:
             step = uid(f"step {problem} {method}")
-            log.add("proof.step.proposed", step_proposed(step, attempt, tactic=f"by {method}"))
+            log.add(
+                "proof.step.proposed",
+                step_proposed(
+                    step,
+                    attempt,
+                    tactic=f"by {method}",
+                    state_before_fingerprint=content_fingerprint([statement]),
+                ),
+            )
             log.add("proof.step.verified", step_verified(step, uid(f"result {step}")))
+            log.add(
+                "proof.tactic.checked", tactic_checked(step, attempt, 0, method, [statement], [])
+            )
             log.add(
                 "proof.completed",
                 {"attempt_id": str(attempt), "verification_result_id": str(uid(f"result {step}"))},
@@ -228,14 +241,15 @@ def test_nothing_to_learn_and_changed_content_are_refused(tmp_path: Path, data: 
         fit(replace(data, content=data.content + b"\n"), Stage.SUPERVISED)
 
 
+@pytest.mark.parametrize("stage", ["PREFERENCE", "REINFORCEMENT"])
 def test_cli_trains_from_an_export_and_verifies(
-    tmp_path: Path, data: Dataset, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, data: Dataset, capsys: pytest.CaptureFixture[str], stage: str
 ) -> None:
     exported, output = tmp_path / "export", tmp_path / "out"
     export_version(data.manifest, FileSystemArtifactStore(tmp_path / "artifacts"), exported)
 
     assert load_export(exported) == (data.manifest, data.content)
-    command = ["run", str(exported), str(output), "--stage", "PREFERENCE", "--code-commit", COMMIT]
+    command = ["run", str(exported), str(output), "--stage", stage, "--code-commit", COMMIT]
     assert main([*command, "--epochs", "50"]) == 0
     assert main(["verify", str(output), str(exported)]) == 0
     assert "reproduced" in capsys.readouterr().out

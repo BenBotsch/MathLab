@@ -1,5 +1,6 @@
 """Builders for valid event sequences and attempt payloads, used by tests."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -117,6 +118,29 @@ def step_rejected(step_id: UUID, **fields: Any) -> dict[str, Any]:
         "message": "type mismatch",
         "state_after_fingerprint": None,
         **fields,
+    }
+
+
+def tactic_checked(
+    step_id: UUID,
+    attempt_id: UUID,
+    index: int,
+    tactic: str,
+    before: Sequence[str],
+    after: Sequence[str] | None,
+) -> dict[str, Any]:
+    """Payload of ``proof.tactic.checked``; ``after`` is ``None`` for a failed tactic."""
+    return {
+        "step_id": str(step_id),
+        "attempt_id": str(attempt_id),
+        "index": index,
+        "tactic": tactic,
+        "goals_before": list(before),
+        "goals_after": None if after is None else list(after),
+        "failure_code": None,
+        "message": "tactic failed" if after is None else None,
+        "checker": "lean-repl",
+        "checker_version": "1",
     }
 
 

@@ -1,7 +1,7 @@
-"""Training pipelines for supervised and preference learning (ARCH §10.4; F-12.09, ADR-0018).
+"""Training pipelines of the three learning stages (ARCH §10.4; F-12.09, F-12.16, ADR-0018).
 
-Both stages train small linear models with NumPy that rank proof methods and tactics for a target
-statement. The statement is a hashed bag of its tokens without the theorem name.
+All stages train small linear models with NumPy that rank proof methods and tactics for a target
+statement or a proof state. The text is a hashed bag of its tokens without the theorem name.
 
 ``SUPERVISED`` (stage 1) learns from the verified attempts of the training split which method
 closed a target and which tactics the checker accepted.
@@ -10,7 +10,12 @@ closed a target and which tactics the checker accepted.
 same budget: a verified attempt is preferred over an unverified one, and of two verified attempts
 the one that used fewer model calls, then fewer tokens, then less time.
 
-Reinforcement learning (stage 3) is F-12.16.
+``REINFORCEMENT`` (stage 3) learns a policy and a value from checked Lean interactions with tactic
+feedback (``mathlab.reinforcement``). It is an offline actor-critic: ridge regression fits the
+value of a state to the discounted rewards that followed, and advantage-weighted regression (Peng
+et al. 2019) fits the policy. An action weighs ``exp(advantage / TEMPERATURE)`` with the advantage
+``r + gamma * V(s') - V(s)``, so a tactic that reaches a better state counts although its script
+failed. New interactions enter only through a new dataset version.
 
 A run is pinned by the dataset content hash, the split, the code commit, the seed, the
 hyperparameters and the NumPy version (``TrainingRun``). ``verify`` trains again and compares the
@@ -22,6 +27,7 @@ trained on. The models come from recorded solutions, so no agent may use one in
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
@@ -37,6 +43,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.core.status import VerificationStatus
 from mathlab.problems.leakage import FINGERPRINT_PATTERN
+from mathlab.reinforcement import (
+    Transition,
+    discount_of,
+    goal_transitions,
+    statement_transitions,
+)
 from mathlab.replay_buffer import DatasetManifest, ReplayExample, parse_examples
 from mathlab.reward import DEFAULT_REWARD, RewardConfig
 from mathlab.storage.artifacts import REF_PATTERN, artifact_ref
@@ -44,6 +56,12 @@ from mathlab.storage.artifacts import REF_PATTERN, artifact_ref
 FEATURE_DIM = 256
 METHOD_HEAD = "method"
 TACTIC_HEAD = "tactic"
+GOAL_TACTIC_HEAD = "goal_tactic"
+"""Ranks single tactics for the open goals; ``TACTIC_HEAD`` ranks whole scripts for a statement."""
+TEMPERATURE = 0.25
+"""How sharply the policy of ``REINFORCEMENT`` prefers actions with a high advantage."""
+MAX_ACTION_WEIGHT = 20.0
+"""Limit of the weight of one action, so a single case cannot dominate the fit."""
 _TOKEN = re.compile(r"\w+|[^\s\w]")
 _COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
 _NAME = re.compile(r"\b(theorem|lemma)\s+[^\s(:{\[]+")
@@ -58,6 +76,7 @@ class _Frozen(BaseModel):
 class Stage(StrEnum):
     SUPERVISED = "SUPERVISED"
     PREFERENCE = "PREFERENCE"
+    REINFORCEMENT = "REINFORCEMENT"
 
 
 class Hyperparameters(_Frozen):
@@ -79,7 +98,8 @@ class TrainingRun(_Frozen):
     hyperparameters: Hyperparameters
     numpy_version: str
     reward: RewardConfig
-    """No default: every run names its reward (F-12.04), also in stages that do not use it."""
+    """No default: every run names its reward (F-12.04), also in stages that do not use it.
+    Only ``REINFORCEMENT`` computes with it."""
 
 
 class Head(_Frozen):
@@ -99,7 +119,10 @@ class Head(_Frozen):
 
 
 class Model(_Frozen):
-    """The trained heads; ``PREFERENCE`` has no tactic head."""
+    """The trained heads; ``PREFERENCE`` has no tactic head.
+
+    ``REINFORCEMENT`` has a value head next to each policy head, see ``value_head``.
+    """
 
     heads: dict[str, Head]
 
@@ -113,6 +136,17 @@ class Model(_Frozen):
         scores = np.array(chosen.weights) @ features(lean_code)
         return [chosen.labels[i] for i in np.argsort(-scores, kind="stable")]
 
+    def value(self, head: str, state: str) -> float:
+        """The expected reward from ``state`` under the recorded behaviour. An estimate, no proof.
+
+        ``state`` is a statement for ``TACTIC_HEAD`` and the open goals, joined by blank lines,
+        for ``GOAL_TACTIC_HEAD``.
+
+        Raises:
+            KeyError: The model has no value for this policy head.
+        """
+        return float(np.array(self.heads[value_head(head)].weights[0]) @ features(state))
+
 
 class TrainingReport(_Frozen):
     """The result of one run; ``model`` is the artifact reference of the model document."""
@@ -123,7 +157,11 @@ class TrainingReport(_Frozen):
     test_cases: dict[str, int]
     train_score: dict[str, float]
     test_score: dict[str, float | None]
-    """Share of correct first choices, or of correctly ordered pairs; ``None`` without cases."""
+    """Share of correct first choices, or of correctly ordered pairs; ``None`` without cases.
+
+    ``REINFORCEMENT`` counts states: for a policy those with an accepted script, for a value the
+    pairs of states with a different mean outcome.
+    """
 
 
 @dataclass(frozen=True)
@@ -135,6 +173,11 @@ class Trained:
 
 class NoTrainingDataError(ValueError):
     """The training split holds nothing this stage can learn from."""
+
+
+def value_head(head: str) -> str:
+    """The name of the value head that belongs to a policy head."""
+    return f"{head}_value"
 
 
 def features(lean_code: str) -> NDArray[np.float64]:
@@ -222,7 +265,8 @@ def train(
 
     Raises:
         ValueError: ``content`` is not that of ``manifest``.
-        NoTrainingDataError: The training split gives no case or pair.
+        NoTrainingDataError: The training split gives no case or pair, or for ``REINFORCEMENT``
+            no tactic feedback.
         pydantic.ValidationError: The fit diverged.
     """
     if artifact_ref(content) != manifest.content:
@@ -261,7 +305,7 @@ def train(
                 scores[test][name] = _share(
                     model.rank(name, code)[0] == label for code, label in chosen
                 )
-    else:
+    elif stage is Stage.PREFERENCE:
         pairs = preference_pairs(sides[False])
         if pairs:
             heads[METHOD_HEAD] = _fit_pairs(pairs, settings, rng)
@@ -272,6 +316,24 @@ def train(
                 scores[test][METHOD_HEAD] = _share(
                     _ordered(model, code, better, worse) for code, better, worse in chosen_pairs
                 )
+    else:
+        if not goal_transitions(sides[False], reward):
+            raise NoTrainingDataError(
+                "the training split has no tactic feedback; run mathlab-tactics replay before the "
+                "dataset is built"
+            )
+        for name, read in (
+            (TACTIC_HEAD, statement_transitions),
+            (GOAL_TACTIC_HEAD, goal_transitions),
+        ):
+            moves = read(sides[False], reward)
+            heads |= _fit_actor_critic(name, moves, discount_of(reward), settings, rng)
+            model = Model(heads=heads)
+            for test, examples in sides.items():
+                seen = read(examples, reward)
+                counts[test][name] = counts[test][value_head(name)] = len(seen)
+                scores[test][name] = _first_choices(model, name, seen)
+                scores[test][value_head(name)] = _ordered_values(model, name, seen)
     if not heads:
         raise NoTrainingDataError(f"the training split gives {stage.value} nothing to learn")
     document = _canonical(Model(heads=heads))
@@ -298,6 +360,31 @@ def _ordered(model: Model, lean_code: str, better: str, worse: str) -> bool:
     return better in ranked and worse in ranked and ranked.index(better) < ranked.index(worse)
 
 
+def _first_choices(model: Model, head: str, moves: Iterable[Transition]) -> float | None:
+    """Share of the solved states whose first choice belongs to an accepted script."""
+    good: dict[str, set[str]] = {}
+    for move in moves:
+        if move.solved:
+            good.setdefault(move.state, set()).add(move.action)
+    return _share(model.rank(head, state)[0] in actions for state, actions in good.items())
+
+
+def _ordered_values(model: Model, head: str, moves: Iterable[Transition]) -> float | None:
+    """Share of the pairs of states whose values are in the order of their mean outcomes."""
+    outcomes: dict[str, list[float]] = {}
+    for move in moves:
+        outcomes.setdefault(move.state, []).append(move.outcome)
+    means = np.array([sum(found) / len(found) for found in outcomes.values()])
+    values = np.array([model.value(head, state) for state in outcomes])
+    right = total = 0
+    for i in range(len(means)):
+        gap = means[i + 1 :] - means[i]
+        differs = np.abs(gap) > 1e-9  # equal outcomes may differ by rounding
+        total += int(differs.sum())
+        right += int((((values[i + 1 :] - values[i]) * gap > 0) & differs).sum())
+    return right / total if total else None
+
+
 def _initial(labels: int, rng: np.random.Generator) -> _Matrix:
     return rng.normal(scale=0.01, size=(labels, FEATURE_DIM))
 
@@ -310,9 +397,12 @@ def _head(labels: Sequence[str], weights: _Matrix) -> Head:
 
 
 def _fit_labels(
-    cases: Sequence[tuple[str, str]], settings: Hyperparameters, rng: np.random.Generator
+    cases: Sequence[tuple[str, str]],
+    settings: Hyperparameters,
+    rng: np.random.Generator,
+    case_weights: _Matrix | None = None,
 ) -> Head:
-    """Softmax regression by full-batch gradient descent."""
+    """Softmax regression by full-batch gradient descent; ``case_weights`` have the mean 1."""
     labels = sorted({label for _, label in cases})
     inputs = np.stack([features(code) for code, _ in cases])
     targets = np.zeros((len(cases), len(labels)))
@@ -322,7 +412,10 @@ def _fit_labels(
         logits = inputs @ weights.T
         exp = np.exp(logits - logits.max(axis=1, keepdims=True))
         probabilities = exp / exp.sum(axis=1, keepdims=True)
-        gradient = (probabilities - targets).T @ inputs / len(cases)
+        residual = probabilities - targets
+        if case_weights is not None:
+            residual *= case_weights[:, None]
+        gradient = residual.T @ inputs / len(cases)
         weights -= settings.learning_rate * (gradient + settings.l2 * weights)
     return _head(labels, weights)
 
@@ -349,6 +442,41 @@ def _fit_pairs(
         gradient = direction.T @ inputs / len(pairs)
         weights -= settings.learning_rate * (gradient + settings.l2 * weights)
     return _head(labels, weights)
+
+
+def _fit_actor_critic(
+    head: str,
+    moves: Sequence[Transition],
+    discount: float,
+    settings: Hyperparameters,
+    rng: np.random.Generator,
+) -> dict[str, Head]:
+    """The value head and the policy head fitted against it."""
+    critic = _fit_value(moves, settings)
+    model = Model(heads={value_head(head): critic})
+    advantages = np.array(
+        [
+            move.reward
+            + (0.0 if move.next_state is None else discount * model.value(head, move.next_state))
+            - model.value(head, move.state)
+            for move in moves
+        ]
+    )
+    weights = np.exp(np.minimum(advantages / TEMPERATURE, math.log(MAX_ACTION_WEIGHT)))
+    cases = [(move.state, move.action) for move in moves]
+    actor = _fit_labels(cases, settings, rng, weights / weights.mean())
+    return {head: actor, value_head(head): critic}
+
+
+def _fit_value(moves: Sequence[Transition], settings: Hyperparameters) -> Head:
+    """Ridge regression in closed form; ``epochs`` and ``learning_rate`` do not matter here."""
+    inputs = np.stack([features(move.state) for move in moves])
+    penalty = math.sqrt(settings.l2 * len(moves)) * np.eye(FEATURE_DIM)
+    outcomes = np.array([move.outcome for move in moves])
+    weights = np.linalg.lstsq(
+        np.vstack([inputs, penalty]), np.concatenate([outcomes, np.zeros(FEATURE_DIM)]), rcond=None
+    )[0]
+    return _head(["value"], weights[None, :])
 
 
 def _canonical(model: BaseModel) -> bytes:

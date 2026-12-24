@@ -24,3 +24,9 @@ Option A und Stufen 1 und 2, am 2026-12-23 vom Benutzer gewählt. Stufe 3 (RL) i
 ## Folgen
 
 `training.py` enthält beide Pipelines. PyTorch, Optuna und Ray werden erst mit einer neuen Entscheidung aufgenommen, wenn Datenmenge oder Modellart sie begründen. Hyperparameter werden von Hand gesetzt und im Lauf festgehalten. Das Lizenzinventar ändert sich nicht.
+
+## Nachtrag: Stufe 3 (F-12.16, 2026-12-25)
+
+Auch Stufe 3 läuft mit NumPy. Sie lernt offline aus einem festen Datenstand, eine Policy und ein Value mit je einer linearen Schicht. Der Value ist eine Ridge-Regression, die Policy eine gewichtete Softmax-Regression (advantage-weighted regression). Beides braucht keine automatische Ableitung und keine verteilte Ausführung. Der Grund aus der Entscheidung gilt weiter: Die versionierten Datenstände enthalten noch kein Taktik-Feedback, das ein größeres Modell auslasten könnte.
+
+Verworfen wurde Lernen im laufenden Betrieb, bei dem die Policy selbst Lean aufruft. Laufzeitgrenzen von Lean hängen von der Last des Rechners ab, ein solcher Lauf wäre nicht wiederholbar. Neue Interaktionen kommen über eine neue Datensatzversion hinzu.
