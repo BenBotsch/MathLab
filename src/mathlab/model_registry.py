@@ -16,7 +16,8 @@ Every registered model (``RegisteredModel``) is traceable to
 1. The evaluation was measured on the candidate's own split, so the test set is the one held out
    from its training data.
 2. The test set is untouched: ``find_leaks`` (F-11.08) reported no near variant in training.
-3. ``regressions`` (F-11.03) against the accepted baseline is empty.
+3. ``regressions`` (F-11.03) against the accepted baseline is empty. With ``Baseline.exceed`` the
+   candidate must do better than the baseline, for example than a fixed rule (ADR-0019).
 4. If a model is active, the candidate was measured with the same test split and budget and is
    measurably better (F-12.15): its success rate exceeds the active one by more than
    ``min_improvement``, and so does the whole confidence interval of the difference over repeated

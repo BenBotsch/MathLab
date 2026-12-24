@@ -14,12 +14,16 @@ earlier version tested stay in the test split, which makes them the forgetting t
 
 *Old* are the tasks the active model was adopted with. The cycle adopts nothing. Hand ``candidate``
 and ``active_evaluation`` to ``PostgresModelRegistry.adopt``, whose gate rejects a candidate that
-lost an old task.
+lost an old task. Its baseline is ``floor``: a candidate must solve more tasks than the rule that
+always tries ``FIXED_CHOICE`` (ADR-0019), so a model that learned less than one tactic is not
+adopted, not even as the first one. By how much is not tested for chance.
 
 A task counts as solved if one of the first ``checks`` tactics of the model is recorded as verified
 for it in the dataset. This replays verdicts of the checker and runs no Lean: a tactic nobody tried
 counts as not solving, and the result says nothing about tasks without a verified attempt.
-``checks`` is the budget of the evaluation, so the gate rejects a cycle that changes it.
+``checks`` is the budget of the evaluation, so the gate rejects a cycle that changes it. The default
+is the first proposal alone: with three, the first model leaves too few tasks open for the gate to
+ever adopt a better one (ADR-0019).
 
 The gate wants a confidence interval over seeds (F-12.15). A cycle trains once per seed; the model
 of the first seed is the candidate, the others show how much the training varies. The active model
@@ -77,12 +81,18 @@ from mathlab.training import (
     train,
 )
 
-REGISTRY = "tactic-ranker"
-CHECKS = 3
-"""Tactics a model may try per task, as in the policy baseline (F-12.02)."""
+CHECKS = 1
+"""Tactics a model may try per task (ADR-0019)."""
+FIXED_CHOICE = "by grind"
+"""The tactic of the rule every candidate must beat (ADR-0019)."""
 SEEDS = (0, 1, 2, 3, 4)
 """Training seeds of a cycle; the first one makes the candidate."""
 _THEOREM = re.compile(r"\b(?:theorem|lemma)\s+([^\s(:{\[]+)")
+
+
+def registry_of(checks: int) -> str:
+    """The registry of rankers measured with ``checks``; a registry keeps its budget."""
+    return f"tactic-ranker-top{checks}"
 
 
 def budget_of(checks: int) -> AttemptBudget:
@@ -241,6 +251,8 @@ class Cycle:
     """The active model on the test split of this cycle."""
     transfer: Transfer | None
     """``None`` in the first cycle."""
+    floor: Baseline
+    """What ``FIXED_CHOICE`` solves on the test split of this cycle; the baseline of the gate."""
 
 
 def run_cycle(
@@ -250,11 +262,13 @@ def run_cycle(
     code_commit: str,
     seeds: Sequence[int] = SEEDS,
     now: datetime,
-    registry: str = REGISTRY,
+    registry: str | None = None,
     checks: int = CHECKS,
     hyperparameters: Hyperparameters | None = None,
 ) -> Cycle:
     """Train on ``dataset`` with every seed and compare the result with the active model.
+
+    The candidate enters ``registry``, by default ``registry_of(checks)``.
 
     Raises:
         ValueError: There are fewer than two seeds or one comes twice, the document is not that of
@@ -276,6 +290,7 @@ def run_cycle(
         )
         for seed in seeds
     ]
+    registry = registry or registry_of(checks)
     trained = models[0]
     if TACTIC_HEAD not in trained.report.train_cases:
         raise NoTrainingDataError("the training split holds no verified tactic")
@@ -299,7 +314,7 @@ def run_cycle(
         },
     )
     if active is None:
-        return Cycle(trained, candidate, runs, None, None)
+        return Cycle(trained, candidate, runs, None, None, floor_of(dataset, checks))
     if active.entry.parameters.get("model") != artifact_ref(active.model):
         raise ValueError("the model document is not that of the active entry")
     adopted = active.entry.evaluation.outcomes
@@ -315,6 +330,24 @@ def run_cycle(
         transfer=transfer(
             _outcomes(again), _outcomes(after), adopted, _chance(dataset, active.model, checks)
         ),
+        floor=floor_of(dataset, checks),
+    )
+
+
+def floor_of(dataset: Dataset, checks: int) -> Baseline:
+    """The success rate of always trying ``FIXED_CHOICE``, which a candidate must exceed.
+
+    It is 0 if no test task has a recorded success of that tactic, also if nobody tried it.
+    """
+    solving = _solving(dataset)
+    return Baseline(
+        benchmark_version=f"v{dataset.manifest.version}",
+        tasks=dataset.manifest.split.test,
+        samples=1,
+        budget=budget_of(checks),
+        success_rate=sum(FIXED_CHOICE in tactics for tactics in solving.values()) / len(solving),
+        pass_at_k={},
+        exceed=True,
     )
 
 
@@ -354,6 +387,8 @@ class CycleRecord(_Frozen):
     test_tasks: int
     solved: dict[str, int]
     """Solved test tasks of the candidate per block seen so far."""
+    fixed_choice: int
+    """Test tasks ``FIXED_CHOICE`` solves; a candidate must solve more."""
     transfer: Transfer | None
     comparison: ComparisonReport | None
     """The candidate against the active model over the seeds."""
@@ -442,7 +477,7 @@ def run_sequence(
     """Feed the blocks in the order of ``prefixes`` to two chains of cycles.
 
     Both chains test on every block seen so far. A rejected candidate leaves the active model in
-    place, as in the registry. No floor is set: the gate only compares with the active model.
+    place, as in the registry.
     """
     when = now or datetime.now(UTC)
     block = blocks_of(dataset, prefixes)
@@ -465,7 +500,7 @@ def run_sequence(
             decision = adoption_gate(
                 cycle.candidate,
                 active.entry if active else None,
-                _no_floor(part, checks),
+                cycle.floor,
                 (),
                 when,
                 active_evaluation=cycle.active_evaluation,
@@ -479,6 +514,7 @@ def run_sequence(
                     solved={
                         p: sum(ok for t, ok in outcomes.items() if block[t] == p) for p in seen
                     },
+                    fixed_choice=round(cycle.floor.success_rate * len(outcomes)),
                     transfer=cycle.transfer,
                     comparison=decision.comparison,
                     task_comparison=decision.task_comparison,
@@ -498,17 +534,6 @@ def run_sequence(
         test_tasks={p: sum(block[t] == p for t in split.test) for p in prefixes},
         with_replay=chain(True),
         without_replay=chain(False),
-    )
-
-
-def _no_floor(dataset: Dataset, checks: int) -> Baseline:
-    return Baseline(
-        benchmark_version=f"v{dataset.manifest.version}",
-        tasks=dataset.manifest.split.test,
-        samples=1,
-        budget=budget_of(checks),
-        success_rate=0,
-        pass_at_k={},
     )
 
 

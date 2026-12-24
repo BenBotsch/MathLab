@@ -20,7 +20,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-14 | Herkunft des Geltungsbereichs aufgenommener Lemmata | `decided` ([ADR-0015](adr-0015-geltungsbereich-zielaussage.md)) | F-10.27 |
 | OD-15 | Beleg für eine Aussage in einer Erklärung | `decided` ([ADR-0017](adr-0017-beleg-in-erklaerungen.md)) | F-13.03 |
 | OD-16 | Werkzeuge und Umfang der ersten Lernstufen | `decided` ([ADR-0018](adr-0018-training-mit-numpy.md)) | F-12.09 |
-| OD-17 | Messung für die Übernahme eines Taktik-Rankers | `open` | F-12.18 |
+| OD-17 | Messung für die Übernahme eines Taktik-Rankers | `decided` ([ADR-0019](adr-0019-messung-taktik-ranker.md)) | F-12.18 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -191,7 +191,7 @@ Entschieden: [ADR-0018](adr-0018-training-mit-numpy.md) (`accepted`, 2026-12-23)
 
 ## OD-17 Messung für die Übernahme eines Taktik-Rankers
 
-Erfasst 2026-12-24 bei F-12.18.
+Erfasst 2026-12-24 bei F-12.18. Entschieden: [ADR-0019](adr-0019-messung-taktik-ranker.md) (`accepted`, 2026-12-24), Option A mit `grind` als Untergrenze.
 
 Das Übernahmegate verlangt mindestens sechs Testaufgaben, die nur der Kandidat löst (F-12.17). Mit drei Taktiken je Aufgabe löst schon das erste Modell 89 von 92 Aufgaben des miniF2F-Testteils ([Bericht](../../benchmarks/reports/gate-testset-m4/README.md)). Der Datensatz enthält nur Aufgaben, die eine der zwölf festen Taktiken löst, und fast alle davon löst auch eine der drei vorn eingeordneten.
 

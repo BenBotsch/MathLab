@@ -10,13 +10,21 @@ Replay heißt: Eine Datensatzversion enthält alle markierten Versuche bis zu ih
 cycle = run_cycle(dataset, active, code_commit=commit, seeds=(0, 1, 2, 3, 4), now=now)
 registry.register(cycle.candidate)
 decision = registry.adopt(
-    cycle.candidate.model_id, baseline, leaks, now, active_evaluation=cycle.active_evaluation
+    cycle.candidate.model_id, cycle.floor, leaks, now, active_evaluation=cycle.active_evaluation
 )
 ```
 
 Ein Zyklus trainiert je Seed einmal. Kandidat ist das Modell des ersten Seeds, die übrigen zeigen, wie stark das Training streut. Nötig sind mindestens zwei verschiedene Seeds.
 
 `active` ist `None` oder ein `ActiveModel` aus Registereintrag und Modelldokument. Passt der Hash des Dokuments nicht zum Eintrag, bricht der Zyklus ab. Das Modelldokument (`cycle.trained.model`) und die `EvaluationRun`-Einträge speichert der Aufrufer.
+
+Gemessen wird nur der erste Vorschlag je Aufgabe (`CHECKS = 1`, [ADR-0019](../decisions/adr-0019-messung-taktik-ranker.md)).
+
+## Untergrenze
+
+`cycle.floor` ist die Erfolgsquote der festen Regel, immer `grind` zu wählen, auf demselben Testteil. Der Kandidat muss mehr Aufgaben lösen, Gleichstand genügt nicht (`Baseline.exceed`). Das gilt auch für das erste Modell eines Registers. Wer an `adopt` eine andere `Baseline` übergibt, umgeht diese Regel.
+
+Eine Aufgabe Vorsprung reicht hier aus, ein Test gegen Zufall findet nicht statt. Hat niemand `grind` an einer Testaufgabe versucht, ist die Untergrenze 0. Dann genügt eine gelöste Aufgabe.
 
 ## Messwerte
 
@@ -61,7 +69,7 @@ Das Gate vergleicht Kandidat und aktives Modell zusätzlich Aufgabe für Aufgabe
 
 `GateDecision.task_comparison` speichert Verfahren, Niveau, Zahl der Aufgaben, beide Zählungen und den p-Wert. Das Feld ist `None`, wenn kein Modell aktiv ist, Ergebnisse je Aufgabe fehlen oder die Messungen nicht vergleichbar sind.
 
-**Ein kleiner Testteil lässt damit keine Übernahme mehr zu.** Löst das aktive Modell alle Testaufgaben bis auf fünf oder weniger, kann kein Kandidat genug gewinnen. Dann braucht es schwerere Testaufgaben oder ein kleineres `checks`. Mehr Aufgaben derselben Art helfen nur langsam: Auf den 92 Aufgaben des miniF2F-Testteils löst das erste Modell mit drei Taktiken 89, mit einer 73 ([Bericht](../../benchmarks/reports/gate-testset-m4/README.md), [OD-17](../decisions/OPEN_DECISIONS.md)). Eine kleine echte Verbesserung lehnt das Gate auf wenigen Aufgaben ebenfalls ab.
+**Ein kleiner Testteil lässt damit keine Übernahme mehr zu.** Löst das aktive Modell alle Testaufgaben bis auf fünf oder weniger, kann kein Kandidat genug gewinnen. Deshalb misst ein Zyklus nur eine Taktik je Aufgabe: Auf den 92 Aufgaben des miniF2F-Testteils löst das erste Modell mit drei Taktiken 89, mit einer 73 ([Bericht](../../benchmarks/reports/gate-testset-m4/README.md)). Eine kleine echte Verbesserung lehnt das Gate auf wenigen Aufgaben ebenfalls ab.
 
 Der Test hat drei Grenzen:
 
@@ -83,7 +91,7 @@ Ein besserer Durchschnitt gleicht eine verlorene Aufgabe nicht aus. Das ist stre
 
 Eine neue Datensatzversion ändert den Testteil. Deshalb nimmt `adopt` die Neumessung des aktiven Modells als `active_evaluation` entgegen und speichert sie mit der Entscheidung. Sie nennt die `model_id` des gemessenen Modells. Hat ein anderer Prozess inzwischen ein anderes Modell übernommen, lehnt das Gate ab. Ob die gemeldeten Ergebnisse wirklich gemessen wurden, kann es nicht prüfen. Das gilt ebenso für die Evaluation des Kandidaten.
 
-Zwei Fälle brauchen einen neuen Registernamen (`registry`), weil das Gate sonst jeden Nachfolger ablehnt:
+`run_cycle` benennt das Register nach dem Budget, etwa `tactic-ranker-top1`. Zwei Fälle brauchen einen neuen Registernamen (`registry`), weil das Gate sonst jeden Nachfolger ablehnt:
 
 - **Anderes `checks`:** Es ist das Budget der Evaluation. Mehr Versuche je Aufgabe würden eine verlorene Aufgabe verdecken, deshalb bleibt der Wert innerhalb eines Registers fest.
 - **Aktives Modell ohne `outcomes`:** Solche Einträge konnten vor F-12.11 entstehen und lassen sich nicht nachträglich ergänzen.

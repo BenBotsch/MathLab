@@ -85,6 +85,8 @@ class Baseline(_Frozen):
     cost_per_proof_model_calls: float | None = Field(default=None, ge=0)
     tolerance: float = Field(default=0.0, ge=0)
     """Allowed relative cost increase, e.g. ``0.1`` for 10 %."""
+    exceed: bool = False
+    """The success rate must be above ``success_rate``; reaching it is not enough."""
 
 
 class SuiteResult(_Frozen):
@@ -349,6 +351,8 @@ def regressions(current: BenchmarkReport, baseline: Baseline) -> list[str]:
         found.append(
             f"success rate {current.success_rate:.3f} below baseline {baseline.success_rate:.3f}"
         )
+    elif baseline.exceed and current.success_rate <= baseline.success_rate + eps:
+        found.append(f"success rate {current.success_rate:.3f} only equals the baseline")
     for k, expected in sorted(baseline.pass_at_k.items()):
         actual = current.pass_at_k.get(k)
         if actual is None or actual + eps < expected:

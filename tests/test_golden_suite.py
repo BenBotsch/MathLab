@@ -147,6 +147,16 @@ def test_gate_reports_regressions(
     assert expected in found
 
 
+def test_a_baseline_to_exceed_rejects_an_equal_rate(tmp_path: Path) -> None:
+    report = suite({"g01": ["by ring"], "g02": ["by sorry", "by sorry"]}, tmp_path).report
+    equal = baseline(success_rate=report.success_rate)
+    assert regressions(report, equal) == []
+    (found,) = regressions(report, equal.model_copy(update={"exceed": True}))
+    assert "only equals the baseline" in found
+    less = {"exceed": True, "success_rate": report.success_rate - 0.1}
+    assert regressions(report, equal.model_copy(update=less)) == []
+
+
 def test_cost_tolerance() -> None:
     base = baseline(cost_per_proof_model_calls=2.8, tolerance=0.1)
     assert base.tolerance == 0.1

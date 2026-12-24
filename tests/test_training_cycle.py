@@ -10,7 +10,6 @@ from uuid import UUID, uuid5
 import pytest
 
 from mathlab.benchmarks.external_benchmarks import load_external
-from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.benchmarks.policy_baseline import REPORT_DIR as POLICY_DIR
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge.knowledge_ingest import structure_of
@@ -128,18 +127,10 @@ def cycle(dataset: Dataset, active: ActiveModel | None = None, checks: int = 1) 
 
 
 def judge(result: Cycle, active: ActiveModel | None) -> GateDecision:
-    floor = Baseline(
-        benchmark_version="v1",
-        tasks=(),
-        samples=1,
-        budget=result.candidate.evaluation.report.budget,
-        success_rate=0,
-        pass_at_k={},
-    )
     return adoption_gate(
         result.candidate,
         active.entry if active else None,
-        floor,
+        result.floor,
         (),
         NOW,
         active_evaluation=result.active_evaluation,
@@ -216,6 +207,28 @@ def test_a_gain_on_three_tasks_is_not_enough(tmp_path: Path) -> None:
     assert reason.startswith("the lead may be chance: 3 tasks solved only by the candidate, 0 only")
 
 
+@pytest.mark.parametrize(
+    ("tactics", "floor", "reasons"),
+    [
+        (("by simp", "by simp", "by simp"), 0.0, ()),
+        (("by simp", "by simp", "by grind"), 0.5, ("success rate 0.500 only equals the baseline",)),
+        (("by simp", "by grind", "by grind"), 1.0, ("success rate 0.000 below baseline 1.000",)),
+    ],
+)
+def test_even_the_first_model_must_beat_the_fixed_choice(
+    tmp_path: Path, tactics: tuple[str, str, str], floor: float, reasons: tuple[str, ...]
+) -> None:
+    statements = {
+        "old train": "theorem a (n : Nat) : n + 0 = n",
+        "old test 1": "theorem b (n k : Nat) : n + k + 0 = n + k",
+        "old test 2": "theorem c (n k m : Nat) : n + k + m + 0 = n + k + m",
+    }
+    tasks = zip(statements.items(), tactics, strict=True)
+    result = cycle(version(tmp_path, {name: (code, tactic) for (name, code), tactic in tasks}))
+    assert result.floor.success_rate == floor
+    assert judge(result, None).reasons == reasons
+
+
 def test_every_seed_is_trained_and_the_first_makes_the_candidate(
     first: tuple[Dataset, ActiveModel],
 ) -> None:
@@ -224,6 +237,8 @@ def test_every_seed_is_trained_and_the_first_makes_the_candidate(
     assert result.trained.report.run.seed == 1
     assert [repeat.seed for repeat in result.candidate.evaluation.repeats] == [1, 2, 3]
     assert result.candidate.parameters["seeds"] == [1, 2, 3]
+    assert result.candidate.registry == "tactic-ranker-top1"
+    assert cycle(data, checks=3).candidate.registry == "tactic-ranker-top3"
     assert len({str(run.configuration["model"]) for run in result.evaluation_runs}) == 3
     for seeds in ((1,), (1, 1)):
         with pytest.raises(ValueError, match="two different seeds"):
@@ -234,7 +249,18 @@ def test_more_checks_do_not_hide_a_lost_task(
     tmp_path: Path, first: tuple[Dataset, ActiveModel]
 ) -> None:
     data, active = first
-    result = cycle(version(tmp_path, OLD | NEW, data), active, checks=2)
+    more = version(tmp_path, OLD | NEW, data)
+    with pytest.raises(ValueError, match="registries differ"):
+        judge(cycle(more, active, checks=2), active)
+    result = run_cycle(
+        more,
+        active,
+        code_commit=COMMIT,
+        seeds=(1, 2, 3),
+        now=NOW,
+        checks=2,
+        registry=active.entry.registry,
+    )
     assert result.transfer is not None and result.transfer.forgotten == ()
     assert judge(result, active).reasons == (
         "candidate and active model were measured with different budgets",
@@ -348,7 +374,7 @@ def test_the_held_out_dataset_tests_on_the_upstream_test_subset() -> None:
 
 @pytest.mark.parametrize(("checks", "unsolved"), [(1, 19), (3, 3)])
 def test_the_gate_can_only_adopt_a_successor_with_one_check(checks: int, unsolved: int) -> None:
-    """It wants at least six tasks that the active model leaves unsolved (F-12.17, OD-17)."""
+    """It wants at least six tasks that the active model leaves unsolved (F-12.17, ADR-0019)."""
     dataset = Dataset(*load_export(HELD_OUT / "dataset"))
     block = blocks_of(dataset, BLOCKS)
     split = dataset.manifest.split
@@ -375,5 +401,5 @@ def test_cli_writes_a_report_once_and_names_errors(
     assert main([*command, *blocks]) == 0
     assert "without replay, mathd_algebra: rejected" in capsys.readouterr().out
     written = SequenceReport.model_validate_json(out.read_bytes())
-    assert (written.checks, written.seeds) == (3, (3, 4))
+    assert (written.checks, written.seeds) == (1, (3, 4))
     assert main([*command, *blocks]) == 1  # never overwrites

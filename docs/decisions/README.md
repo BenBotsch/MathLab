@@ -30,3 +30,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0016](adr-0016-pruefdienst-im-compose.md) | Prüfdienst für den Compose-Betrieb | `accepted` |
 | [ADR-0017](adr-0017-beleg-in-erklaerungen.md) | Beleg für eine Aussage in einer Erklärung | `accepted` |
 | [ADR-0018](adr-0018-training-mit-numpy.md) | Training der ersten Lernstufen mit NumPy | `accepted` |
+| [ADR-0019](adr-0019-messung-taktik-ranker.md) | Messung für die Übernahme eines Taktik-Rankers | `accepted` |
