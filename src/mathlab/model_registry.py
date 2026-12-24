@@ -17,8 +17,10 @@ Every registered model (``RegisteredModel``) is traceable to
    from its training data.
 2. The test set is untouched: ``find_leaks`` (F-11.08) reported no near variant in training.
 3. ``regressions`` (F-11.03) against the accepted baseline is empty.
-4. If a model is active, the candidate was measured with the same test split and budget and its
-   success rate exceeds the active one by more than ``min_improvement``.
+4. If a model is active, the candidate was measured with the same test split and budget and is
+   measurably better (F-12.15): its success rate exceeds the active one by more than
+   ``min_improvement``, and so does the whole confidence interval of the difference over repeated
+   seeds (``compare``, F-11.12). Fewer than two seeds on either side are a rejection.
 5. If a model is active, nothing is forgotten (F-12.11): the candidate was measured on every task
    the active model was adopted with and solves each of them the active model solved. A better
    average does not make up for a lost task, and missing outcomes per task are a rejection.
@@ -28,6 +30,10 @@ candidate's test split. ``adopt`` takes that as ``active_evaluation``, rejects i
 the model active by then, and stores it with the decision. What the active model solved when it was
 adopted still counts, so the budget must be that of its adoption too: a larger one would hide a
 loss. A registry therefore keeps its budget; another budget needs another registry.
+
+What a seed varies is up to the caller: the sampling of one model or the training that made it. The
+interval covers only that spread, not the choice of the test tasks. If every seed gives the same
+rate, it collapses to a point; the decision stores the comparison, so this stays visible.
 
 A model switch is technically impossible without a passed gate. ``PostgresModelRegistry.adopt``
 runs the gate itself and has no bypass; the database enforces it as well. Every decision, passed
@@ -47,6 +53,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mathlab.benchmarks.benchmark_metrics import BenchmarkReport
+from mathlab.benchmarks.comparison import ComparisonReport, SeededReport, compare
 from mathlab.benchmarks.golden_suite import Baseline, regressions
 from mathlab.core.primitives import JsonObject
 from mathlab.problems.leakage import DatasetSplit, Leak
@@ -68,6 +75,8 @@ class ModelEvaluation(_Frozen):
     report: BenchmarkReport
     outcomes: dict[str, bool] | None = None
     """Solved or not per task of the test split; without it no active model can be replaced."""
+    repeats: tuple[SeededReport, ...] = ()
+    """The same measurement per seed, ``report`` included; the gate needs at least two."""
 
     @model_validator(mode="after")
     def _outcomes_match_report(self) -> Self:
@@ -76,6 +85,20 @@ class ModelEvaluation(_Frozen):
             self.report.solved_problems,
         ):
             raise ValueError("outcomes do not add up to the report")
+        return self
+
+    @model_validator(mode="after")
+    def _repeats_match_report(self) -> Self:
+        if not self.repeats:
+            return self
+        if len({r.seed for r in self.repeats}) != len(self.repeats):
+            raise ValueError("a seed is repeated")
+        if self.report not in [r.report for r in self.repeats]:
+            raise ValueError("the report is not among its repeats")
+        if {(r.report.budget, r.report.problems) for r in self.repeats} != {
+            (self.report.budget, self.report.problems)
+        }:
+            raise ValueError("the repeats differ in budget or number of problems")
         return self
 
 
@@ -155,6 +178,9 @@ class GateDecision(_Frozen):
     decided_at: AwareDatetime
     active_evaluation: ActiveEvaluation | None = None
     """The active model measured again, if the decision used that instead of its entry."""
+    comparison: ComparisonReport | None = None
+    """Candidate against active model with seed counts and intervals; ``None`` without an active
+    model or if the two measurements are not comparable."""
 
     @property
     def passed(self) -> bool:
@@ -189,6 +215,7 @@ def adoption_gate(
     if active is None and active_evaluation is not None:
         raise ValueError("active_evaluation without an active model")
     reasons: list[str] = []
+    comparison: ComparisonReport | None = None
     report = candidate.evaluation.report
     if candidate.evaluation.test_split_hash != candidate.split_hash:
         reasons.append("evaluation was not measured on the test set of the training split")
@@ -203,11 +230,22 @@ def adoption_gate(
             reasons.append("candidate and active model were measured on different test splits")
         elif {previous.report.budget, active.evaluation.report.budget} != {report.budget}:
             reasons.append("candidate and active model were measured with different budgets")
-        elif report.success_rate <= previous.report.success_rate + min_improvement + _EPS:
-            reasons.append(
-                f"success rate {report.success_rate:.3f} not better than active model "
-                f"{previous.report.success_rate:.3f} (+{min_improvement:.3f})"
-            )
+        else:
+            if report.success_rate <= previous.report.success_rate + min_improvement + _EPS:
+                reasons.append(
+                    f"success rate {report.success_rate:.3f} not better than active model "
+                    f"{previous.report.success_rate:.3f} (+{min_improvement:.3f})"
+                )
+            if min(len(candidate.evaluation.repeats), len(previous.repeats)) < 2:
+                reasons.append("not measurably better: an evaluation has fewer than two seeds")
+            else:
+                comparison = compare(candidate.evaluation.repeats, previous.repeats)
+                if comparison.difference_ci_low <= min_improvement + _EPS:
+                    reasons.append(
+                        f"not measurably better: the {comparison.confidence:.0%} interval "
+                        f"[{comparison.difference_ci_low:.3f}, {comparison.difference_ci_high:.3f}]"
+                        f" of the difference does not lie above {min_improvement:.3f}"
+                    )
         reasons.extend(_forgetting(candidate.evaluation, active.evaluation, previous))
     return GateDecision(
         decision_id=uuid4(),
@@ -218,6 +256,7 @@ def adoption_gate(
         leaks=len(leaks),
         decided_at=decided_at,
         active_evaluation=active_evaluation,
+        comparison=comparison,
     )
 
 
@@ -352,8 +391,8 @@ class PostgresModelRegistry:
             )
             conn.execute(
                 "INSERT INTO model_gate_decisions (decision_id, registry, candidate_id,"
-                " active_id, passed, reasons, leaks, decided_at, active_evaluation)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                " active_id, passed, reasons, leaks, decided_at, active_evaluation, comparison)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     decision.decision_id,
                     decision.registry,
@@ -366,6 +405,9 @@ class PostgresModelRegistry:
                     None
                     if active_evaluation is None
                     else Jsonb(active_evaluation.model_dump(mode="json")),
+                    None
+                    if decision.comparison is None
+                    else Jsonb(decision.comparison.model_dump(mode="json")),
                 ),
             )
             if decision.passed:
@@ -381,8 +423,8 @@ class PostgresModelRegistry:
         with connect(self._conninfo) as conn:
             rows = conn.execute(
                 "SELECT decision_id, registry, candidate_id, active_id, reasons, leaks,"
-                " decided_at, active_evaluation FROM model_gate_decisions WHERE registry = %s"
-                " ORDER BY decided_at, decision_id",
+                " decided_at, active_evaluation, comparison FROM model_gate_decisions"
+                " WHERE registry = %s ORDER BY decided_at, decision_id",
                 (registry,),
             ).fetchall()
         return [
@@ -395,6 +437,7 @@ class PostgresModelRegistry:
                 leaks=r[5],
                 decided_at=r[6],
                 active_evaluation=r[7],
+                comparison=r[8],
             )
             for r in rows
         ]

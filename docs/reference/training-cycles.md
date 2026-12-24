@@ -7,12 +7,14 @@ Replay heißt: Eine Datensatzversion enthält alle markierten Versuche bis zu ih
 ## Ablauf
 
 ```python
-cycle = run_cycle(dataset, active, code_commit=commit, seed=0, now=now)
+cycle = run_cycle(dataset, active, code_commit=commit, seeds=(0, 1, 2, 3, 4), now=now)
 registry.register(cycle.candidate)
 decision = registry.adopt(
     cycle.candidate.model_id, baseline, leaks, now, active_evaluation=cycle.active_evaluation
 )
 ```
+
+Ein Zyklus trainiert je Seed einmal. Kandidat ist das Modell des ersten Seeds, die übrigen zeigen, wie stark das Training streut. Nötig sind mindestens zwei verschiedene Seeds.
 
 `active` ist `None` oder ein `ActiveModel` aus Registereintrag und Modelldokument. Passt der Hash des Dokuments nicht zum Eintrag, bricht der Zyklus ab. Das Modelldokument (`cycle.trained.model`) und die `EvaluationRun`-Einträge speichert der Aufrufer.
 
@@ -29,7 +31,25 @@ Alt sind die Aufgaben, mit denen das aktive Modell übernommen wurde, alle ander
 
 Ohne passende Aufgabe ist ein Wert `None`.
 
-## Regel im Gate
+## Messbar besser
+
+Ist ein Modell aktiv, vergleicht `adoption_gate` beide Seiten über ihre Seeds (`ModelEvaluation.repeats`) mit `mathlab.benchmarks.comparison.compare` (F-12.15). Der Kandidat wird abgelehnt, wenn
+
+- das 95-%-Intervall der Differenz nicht vollständig über `min_improvement` liegt, bei der Vorgabe 0 also null einschließt,
+- eine Seite weniger als zwei Seeds hat,
+- sein eigener Lauf nicht um mehr als `min_improvement` besser ist. Ein guter Mittelwert macht ein einzelnes schwaches Modell nicht besser.
+
+`GateDecision.comparison` speichert Seed-Anzahl, Mittelwert, Streuung und Intervall beider Seiten sowie das Intervall der Differenz. Das Feld ist `None`, wenn kein Modell aktiv ist oder die Messungen nicht vergleichbar sind.
+
+`run_cycle` misst das aktive Modell nur einmal, weil es ein festes Dokument ist und deterministisch antwortet. Es trägt diesen Bericht unter jedem Seed ein. In der Entscheidung stehen für das aktive Modell deshalb die Seed-Anzahl des Kandidaten und die Streuung 0, nicht mehrere unabhängige Messungen.
+
+Das Gate vertraut den gemeldeten Wiederholungen. Es prüft, dass die Seeds verschieden sind und `report` darunter ist. Kopierte Berichte und einen nachträglich ausgesuchten besten Lauf erkennt es nicht.
+
+Einem aktiven Modell, das ohne Seeds übernommen wurde, hilft eine Neumessung mit Seeds als `active_evaluation`.
+
+**Das Intervall erfasst nur die Streuung zwischen den Seeds, nicht die Auswahl der Testaufgaben.** Liefern alle Seeds denselben Wert, schrumpft es auf einen Punkt, und eine einzige zusätzlich gelöste Aufgabe genügt. Beim Taktik-Ranker ist das der Regelfall (F-12.17). `min_improvement` setzt bis dahin eine Untergrenze.
+
+## Regel gegen Vergessen
 
 Ist ein Modell aktiv, lehnt `adoption_gate` den Kandidaten zusätzlich ab, wenn
 
@@ -56,5 +76,7 @@ Zwei Fälle brauchen einen neuen Registernamen (`registry`), weil das Gate sonst
 
 - Gemessen wird mit aufgezeichneten Urteilen des Prüfers, Lean läuft nicht. Eine nie versuchte Taktik zählt als nicht lösend.
 - Nur die Taktikrangfolge der Stufe 1 durchläuft Zyklen. Methodenrangfolge, Stufe 2 und das [Wertmodell](value-model.md) haben keinen Vergessenstest.
+- Die Vergessensregel prüft nur das Modell des ersten Seeds, die übrigen Seeds liefern Quoten.
+- Der Registereintrag verweist nur auf den Evaluationslauf des ersten Seeds. Die Läufe der übrigen Seeds stehen in `cycle.evaluation_runs`, der Aufrufer muss sie selbst speichern.
 - Kein Dienst startet Zyklen von selbst.
 - Die Modelle stammen aus Lösungen und sind in `BLIND_REDISCOVERY` gesperrt.

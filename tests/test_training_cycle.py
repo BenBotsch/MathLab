@@ -111,7 +111,7 @@ def version(
 
 
 def cycle(dataset: Dataset, active: ActiveModel | None = None, checks: int = 1) -> Cycle:
-    return run_cycle(dataset, active, code_commit=COMMIT, seed=1, now=NOW, checks=checks)
+    return run_cycle(dataset, active, code_commit=COMMIT, seeds=(1, 2, 3), now=NOW, checks=checks)
 
 
 def judge(result: Cycle, active: ActiveModel | None) -> GateDecision:
@@ -176,10 +176,29 @@ def test_a_cycle_that_keeps_old_tasks_and_gains_new_ones_passes(tmp_path: Path) 
     assert (result.transfer.retention, result.transfer.backward) == (1.0, 0.0)
     assert result.transfer.forward == 0.0  # the active model knows no tactic of the new tasks
     assert judge(result, active).passed
-    assert [run.id for run in result.evaluation_runs] == [
+    runs = [run.id for run in result.evaluation_runs]
+    assert len(set(runs)) == 4  # three seeds and the active model
+    assert (runs[0], runs[-1]) == (
         result.candidate.evaluation.evaluation_run_id,
         result.active_evaluation.evaluation_run_id,
-    ]
+    )
+    comparison = judge(result, active).comparison
+    assert comparison is not None and (comparison.a.seeds, comparison.b.seeds) == (3, 3)
+    assert comparison.b.std == 0  # the active model is one fixed document
+
+
+def test_every_seed_is_trained_and_the_first_makes_the_candidate(
+    first: tuple[Dataset, ActiveModel],
+) -> None:
+    data, _ = first
+    result = cycle(data)
+    assert result.trained.report.run.seed == 1
+    assert [repeat.seed for repeat in result.candidate.evaluation.repeats] == [1, 2, 3]
+    assert result.candidate.parameters["seeds"] == [1, 2, 3]
+    assert len({str(run.configuration["model"]) for run in result.evaluation_runs}) == 3
+    for seeds in ((1,), (1, 1)):
+        with pytest.raises(ValueError, match="two different seeds"):
+            run_cycle(data, None, code_commit=COMMIT, seeds=seeds, now=NOW)
 
 
 def test_more_checks_do_not_hide_a_lost_task(
@@ -254,7 +273,7 @@ def test_the_committed_report_follows_from_its_dataset(checks: int) -> None:
         Dataset(*load_export(POLICY_DATA)),
         BLOCKS,
         code_commit=stored.code_commit,
-        seed=stored.seed,
+        seeds=stored.seeds,
         checks=checks,
         now=NOW,
     )
@@ -265,7 +284,7 @@ def test_cli_writes_a_report_once_and_names_errors(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "report.json"
-    command = [str(POLICY_DATA), str(out), "--code-commit", COMMIT]
+    command = [str(POLICY_DATA), str(out), "--code-commit", COMMIT, "--seed", "3", "--seed", "4"]
     assert main([*command, "--block", "mathd_algebra"]) == 1
     assert "belongs to no block" in capsys.readouterr().err
     assert not out.exists()
@@ -273,5 +292,6 @@ def test_cli_writes_a_report_once_and_names_errors(
     blocks = [part for prefix in BLOCKS for part in ("--block", prefix)]
     assert main([*command, *blocks]) == 0
     assert "without replay, mathd_algebra: rejected" in capsys.readouterr().out
-    assert SequenceReport.model_validate_json(out.read_bytes()).checks == 3
+    written = SequenceReport.model_validate_json(out.read_bytes())
+    assert (written.checks, written.seeds) == (3, (3, 4))
     assert main([*command, *blocks]) == 1  # never overwrites

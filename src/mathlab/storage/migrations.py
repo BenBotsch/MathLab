@@ -253,12 +253,18 @@ ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS active_evaluation json
 """
 """The active model measured again on the split of the candidate (F-12.11)."""
 
+_GATE_COMPARISONS = """
+ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS comparison jsonb;
+"""
+"""Seed counts and confidence intervals a gate decision rests on (F-12.15)."""
+
 MIGRATIONS: tuple[str, ...] = (
     _BASELINE,
     _EMBEDDINGS,
     _DATASETS,
     _STATEMENT_DOMAINS,
     _ACTIVE_EVALUATIONS,
+    _GATE_COMPARISONS,
 )
 
 _LOCK_KEY = 0x6D6C_0211

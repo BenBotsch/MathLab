@@ -21,6 +21,10 @@ for it in the dataset. This replays verdicts of the checker and runs no Lean: a 
 counts as not solving, and the result says nothing about tasks without a verified attempt.
 ``checks`` is the budget of the evaluation, so the gate rejects a cycle that changes it.
 
+The gate wants a confidence interval over seeds (F-12.15). A cycle trains once per seed; the model
+of the first seed is the candidate, the others show how much the training varies. The active model
+is one fixed document that ranks deterministically, so its rate is the same for every seed.
+
 ``python -m mathlab.training_cycle`` splits one exported dataset into blocks of tasks, feeds them
 to a chain of cycles and does the same without replay, where a cycle only sees its own block.
 
@@ -39,7 +43,15 @@ from uuid import UUID, uuid4, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mathlab.benchmarks.benchmark_metrics import Cost, Sample, SampleOutcome, pass_at_k, report
+from mathlab.benchmarks.benchmark_metrics import (
+    BenchmarkReport,
+    Cost,
+    Sample,
+    SampleOutcome,
+    pass_at_k,
+    report,
+)
+from mathlab.benchmarks.comparison import ComparisonReport, SeededReport
 from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.entities import EvaluationRun
@@ -67,6 +79,8 @@ from mathlab.training import (
 REGISTRY = "tactic-ranker"
 CHECKS = 3
 """Tactics a model may try per task, as in the policy baseline (F-12.02)."""
+SEEDS = (0, 1, 2, 3, 4)
+"""Training seeds of a cycle; the first one makes the candidate."""
 _THEOREM = re.compile(r"\b(?:theorem|lemma)\s+([^\s(:{\[]+)")
 
 
@@ -221,6 +235,7 @@ class Cycle:
     trained: Trained
     candidate: RegisteredModel
     evaluation_runs: tuple[EvaluationRun, ...]
+    """The candidate, the other seeds in their order, then the active model."""
     active_evaluation: ActiveEvaluation | None
     """The active model on the test split of this cycle."""
     transfer: Transfer | None
@@ -232,66 +247,84 @@ def run_cycle(
     active: ActiveModel | None,
     *,
     code_commit: str,
-    seed: int,
+    seeds: Sequence[int] = SEEDS,
     now: datetime,
     registry: str = REGISTRY,
     checks: int = CHECKS,
     hyperparameters: Hyperparameters | None = None,
 ) -> Cycle:
-    """Train on ``dataset`` and compare the result with the active model.
+    """Train on ``dataset`` with every seed and compare the result with the active model.
 
     Raises:
-        ValueError: The document is not that of the active entry, the entry has no outcomes per
-            task or the new version no longer tests all of them, or see ``evaluate``.
+        ValueError: There are fewer than two seeds or one comes twice, the document is not that of
+            the active entry, the entry has no outcomes per task or the new version no longer
+            tests all of them, or see ``evaluate``.
         NoTrainingDataError: The training split holds no verified tactic.
     """
+    if len(seeds) < 2 or len(set(seeds)) != len(seeds):
+        raise ValueError(f"need at least two different seeds, got {list(seeds)}")
     manifest = dataset.manifest
-    trained = train(
-        Stage.SUPERVISED,
-        manifest,
-        dataset.content,
-        code_commit=code_commit,
-        seed=seed,
-        hyperparameters=hyperparameters,
-    )
+    models = [
+        train(
+            Stage.SUPERVISED,
+            manifest,
+            dataset.content,
+            code_commit=code_commit,
+            seed=seed,
+            hyperparameters=hyperparameters,
+        )
+        for seed in seeds
+    ]
+    trained = models[0]
     if TACTIC_HEAD not in trained.report.train_cases:
         raise NoTrainingDataError("the training split holds no verified tactic")
-    after = evaluate(trained.model, dataset, checks=checks, now=now)
+    measured = [evaluate(model.model, dataset, checks=checks, now=now) for model in models]
+    runs = tuple(item.run for item in measured)
+    after = _repeated(measured[0], seeds, [item.evaluation.report for item in measured])
     candidate = RegisteredModel.create(
         registry=registry,
         provider="mathlab",
         name=f"{registry}-supervised",
-        model_version=f"{manifest.name}-v{manifest.version}-s{seed}",
+        model_version=f"{manifest.name}-v{manifest.version}-s{seeds[0]}",
         code_commit=code_commit,
         split=manifest.split,
-        evaluation=after.evaluation,
+        evaluation=after,
         registered_at=now,
         parameters={
             "model": trained.report.model,
             "checks": checks,
+            "seeds": list(seeds),
             "training": trained.report.run.model_dump(mode="json"),
         },
     )
     if active is None:
-        return Cycle(trained, candidate, (after.run,), None, None)
+        return Cycle(trained, candidate, runs, None, None)
     if active.entry.parameters.get("model") != artifact_ref(active.model):
         raise ValueError("the model document is not that of the active entry")
     adopted = active.entry.evaluation.outcomes
     if adopted is None:
         raise ValueError("the active entry has no outcomes per task")
     before = evaluate(active.model, dataset, checks=checks, now=now)
-    outcomes = _outcomes(before.evaluation)
+    again = _repeated(before, seeds, [before.evaluation.report] * len(seeds))
     return Cycle(
         trained=trained,
         candidate=candidate,
-        evaluation_runs=(after.run, before.run),
-        active_evaluation=ActiveEvaluation(
-            model_id=active.entry.model_id, **dict(before.evaluation)
-        ),
+        evaluation_runs=(*runs, before.run),
+        active_evaluation=ActiveEvaluation(model_id=active.entry.model_id, **dict(again)),
         transfer=transfer(
-            outcomes, _outcomes(after.evaluation), adopted, _chance(dataset, active.model, checks)
+            _outcomes(again), _outcomes(after), adopted, _chance(dataset, active.model, checks)
         ),
     )
+
+
+def _repeated(
+    first: Evaluated, seeds: Sequence[int], reports: Sequence[BenchmarkReport]
+) -> ModelEvaluation:
+    """The evaluation of ``first`` together with the reports of all seeds."""
+    repeats = tuple(
+        SeededReport(seed=seed, report=item) for seed, item in zip(seeds, reports, strict=True)
+    )
+    return ModelEvaluation(**(dict(first.evaluation) | {"repeats": repeats}))
 
 
 def _outcomes(evaluation: ModelEvaluation) -> dict[str, bool]:
@@ -321,6 +354,8 @@ class CycleRecord(_Frozen):
     solved: dict[str, int]
     """Solved test tasks of the candidate per block seen so far."""
     transfer: Transfer | None
+    comparison: ComparisonReport | None
+    """The candidate against the active model over the seeds."""
     adopted: bool
     reasons: tuple[str, ...]
 
@@ -333,7 +368,7 @@ class SequenceReport(_Frozen):
     code_commit: str
     """Commit of the training code, as given by the caller."""
     checks: int
-    seed: int
+    seeds: tuple[int, ...]
     test_tasks: dict[str, int]
     """Test tasks per block."""
     with_replay: tuple[CycleRecord, ...]
@@ -397,7 +432,7 @@ def run_sequence(
     prefixes: Sequence[str],
     *,
     code_commit: str,
-    seed: int = 0,
+    seeds: Sequence[int] = SEEDS,
     checks: int = CHECKS,
     now: datetime | None = None,
 ) -> SequenceReport:
@@ -422,7 +457,7 @@ def run_sequence(
                 [t for t in split.test if block[t] in seen],
             )
             cycle = run_cycle(
-                part, active, code_commit=code_commit, seed=seed, checks=checks, now=when
+                part, active, code_commit=code_commit, seeds=seeds, checks=checks, now=when
             )
             decision = adoption_gate(
                 cycle.candidate,
@@ -442,6 +477,7 @@ def run_sequence(
                         p: sum(ok for t, ok in outcomes.items() if block[t] == p) for p in seen
                     },
                     transfer=cycle.transfer,
+                    comparison=decision.comparison,
                     adopted=decision.passed,
                     reasons=decision.reasons,
                 )
@@ -454,7 +490,7 @@ def run_sequence(
         dataset=dataset.manifest.content,
         code_commit=code_commit,
         checks=checks,
-        seed=seed,
+        seeds=tuple(seeds),
         test_tasks={p: sum(block[t] == p for t in split.test) for p in prefixes},
         with_replay=chain(True),
         without_replay=chain(False),
@@ -486,7 +522,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="prefix of theorem names, repeated in the order of the cycles; '' takes the rest",
     )
     parser.add_argument("--code-commit", required=True)
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--seed",
+        type=int,
+        action="append",
+        help=f"training seed, repeated; the first makes the candidate (default: {SEEDS})",
+    )
     parser.add_argument("--checks", type=int, default=CHECKS)
     args = parser.parse_args(argv)
     try:
@@ -494,7 +535,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             Dataset(*load_export(args.dataset)),
             args.block,
             code_commit=args.code_commit,
-            seed=args.seed,
+            seeds=args.seed or SEEDS,
             checks=args.checks,
         )
         with args.output.open("x", encoding="utf-8", newline="\n") as file:

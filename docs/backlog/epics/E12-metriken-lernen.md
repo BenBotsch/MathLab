@@ -34,8 +34,9 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
-| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `ready` | P1 | M4 |
+| F-12.15 | Übernahmegate mit Seeds und Konfidenzintervall | `in-progress` | P1 | M4 |
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
+| F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `todo` | P1 | M4 |
 
 ## Features
 
@@ -217,10 +218,10 @@ Sobald das Training läuft, werden Trainingsläufe und Metriken in MLflow erfass
 
 ### F-12.15 Übernahmegate mit Seeds und Konfidenzintervall
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.13, F-11.12
 - Quelle: ARCH §10.4 (letzter Absatz), §16.4 (letzter Punkt)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Benchmarkbericht. „Messbar besser“ soll künftig heißen, dass das Konfidenzintervall der Differenz aus `mathlab.comparison.compare` über mehrere Seeds oberhalb der geforderten Verbesserung liegt.
 
@@ -237,3 +238,15 @@ Das Übernahmegate aus F-12.13 vergleicht bisher je Modell einen einzelnen Bench
 Stufe 3 optimiert Policy und Value über geprüfte Lean-Interaktionen mit Taktik-Feedback (F-12.06). Ob dafür andere Werkzeuge als NumPy nötig sind, wird bei der Umsetzung neu entschieden ([ADR-0018](../../decisions/adr-0018-training-mit-numpy.md)).
 
 - [ ] Stufe 3 ist als reproduzierbare Pipeline mit gepinnten Daten und Seeds lauffähig.
+
+### F-12.17 Unsicherheit über Testaufgaben im Übernahmegate
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.15
+- Quelle: ARCH §16.4 (letzter Punkt), §10.4 (letzter Absatz). Angelegt am 2026-12-24 bei F-12.15.
+- Bearbeiter: offen · Nachweise: offen
+
+Das Intervall aus F-12.15 erfasst nur die Streuung zwischen Seeds. Der Taktik-Ranker liefert für fast alle Seeds dieselbe Quote, das Intervall schrumpft auf einen Punkt, und eine einzige zusätzlich gelöste Testaufgabe genügt zur Übernahme (`benchmarks/reports/forgetting-m4/`). Ein gepaarter Vergleich der Ergebnisse je Aufgabe (`outcomes`), etwa mit Bootstrap oder McNemar-Test, soll auch die Auswahl der Testaufgaben berücksichtigen.
+
+- [ ] Ein Kandidat, dessen Vorsprung auf den Testaufgaben im Rahmen des Zufalls liegt, wird abgelehnt, auch wenn alle Seeds dieselbe Quote liefern.
+- [ ] Die Gate-Entscheidung speichert Verfahren und Ergebnis des Vergleichs.
