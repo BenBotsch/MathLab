@@ -1,0 +1,47 @@
+{
+  "run": {
+    "stage": "SUPERVISED",
+    "dataset_name": "policy-minif2f",
+    "dataset_version": 1,
+    "split_hash": "sha256:9770d2909b35f7c2b85434a67ae6708005428544ce3cbee456a23bec2d8d2cee",
+    "content": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
+    "code_commit": "972c50ccd5defad994511db6a24961ad870ed53c",
+    "seed": 0,
+    "hyperparameters": {
+      "epochs": 200,
+      "learning_rate": 0.5,
+      "l2": 0.001
+    },
+    "numpy_version": "2.5.5",
+    "reward": {
+      "version": "reward-1",
+      "weights": {
+        "success": 1.0,
+        "verified": 0.1,
+        "progress": 0.1,
+        "novelty": 0.05,
+        "compute": 0.1,
+        "errors": 0.02
+      },
+      "gamma": null,
+      "content_hash": "sha256:c9fefdfc62f51f56276cf56d9cf8baeede68253d671ddf85d81c67c5ae4e37cc"
+    }
+  },
+  "model": "sha256:a43a495db6c7d64f6d902da9567a5101c343e342524c9e26e96faf0e100e5df6",
+  "train_cases": {
+    "method": 263,
+    "tactic": 263
+  },
+  "test_cases": {
+    "method": 39,
+    "tactic": 39
+  },
+  "train_score": {
+    "method": 1.0,
+    "tactic": 0.2661596958174905
+  },
+  "test_score": {
+    "method": 1.0,
+    "tactic": 0.3076923076923077
+  }
+}

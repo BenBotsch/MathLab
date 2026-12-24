@@ -21,7 +21,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-12.01 | Metrikebenen | `done` | P0 | M2 |
-| F-12.02 | Policy-Baseline | `ready` | P1 | M4 |
+| F-12.02 | Policy-Baseline | `done` | P1 | M4 |
 | F-12.03 | Value Model V(s,b) | `done` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `done` | P1 | M4 |
 | F-12.05 | Reward-Ablationen | `ready` | P1 | M4 |
@@ -63,14 +63,14 @@ Die sieben Metrikebenen aus ARCH §10.1 als getrennte, typisierte Gruppen.
 
 ### F-12.02 Policy-Baseline
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.07, F-11.03
 - Quelle: ARCH §19 (Phase 4), §6.1 (Policy Model)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `src/mathlab/benchmarks/policy_baseline.py` ordnet zwölf Abschlusstaktiken je Zielaussage: gelernt (Taktik-Ranker aus F-12.09), nach Häufigkeit und zufällig (Erwartungswert). Trainingslabels sind 302 vom Verification Agent bestätigte Taktiken an 96 Aufgaben aus miniF2F. Gemessen auf den 24 Golden-Aufgaben bei drei Lean-Prüfungen je Aufgabe: gelernt 5, Häufigkeit 5, Zufall 3,5. Ein Vorteil der gelernten Policy ist damit nicht gezeigt, nur 6 Aufgaben sind mit den Taktiken überhaupt lösbar. Bericht, Modell und Datensatz: `benchmarks/reports/policy-baseline-m4/`, Herkunft in `docs/provenance.json`, Referenz: `docs/reference/policy-baseline.md`. Der Importvertrag von `benchmarks` erlaubt fünf weitere tiefer liegende Module. Ein Review mit frischem Kontext bestätigte das Kriterium, seine Befunde zu Wiederaufnahme, Cache-Bindung, Tests und Berichtstext sind behoben oder als Grenze dokumentiert. `tests/test_policy_baseline.py` (19 Tests). Am 2026-12-24 liefen `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, Proof-, Provenance- und Security-Gate, `openapi --check` und `schema_compat --base HEAD` ohne Befund, `pytest` in drei parallelen Teilen mit 3377 passed und 216 skipped (Tests mit PostgreSQL und Werkzeug-Images). Sammlung und Messung liefen mit dem Lean-Image, eine zweite Messung ergab dasselbe Modell und dieselbe Tabelle
 
 Eine erste gelernte Policy, die Aktionen oder Strategien für einen Proof State vorschlägt, mit einer einfachen, reproduzierbaren Baseline als Vergleich.
 
-- [ ] Die Baseline ist auf der Golden Suite bei festem Budget gemessen (F-11.10).
+- [x] Die Baseline ist auf der Golden Suite bei festem Budget gemessen (F-11.10).
 
 ### F-12.03 Value Model V(s,b)
 

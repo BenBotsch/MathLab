@@ -370,33 +370,36 @@ def confirm_task(task: GoldenTask, created_at: datetime) -> ConfirmedStatement:
     The golden suite is the reviewer: the statements are part of the versioned suite, whose
     fidelity was reviewed when the suite was set up (F-11.02). Each call creates a new problem.
     """
+    return confirm_source(task.lean_statement, "golden-suite", created_at)
+
+
+def confirm_source(lean_code: str, reviewer: str, created_at: datetime) -> ConfirmedStatement:
+    """Confirms a statement of the versioned suite ``reviewer`` as the target of a new problem."""
     from mathlab.core.entities import FormalStatement
     from mathlab.core.fidelity import CHECKLIST, FidelityReview
     from mathlab.core.target import statement_hash
     from mathlab.engines.lean_check import TOOLCHAIN
 
-    now = created_at
     draft = FormalStatement(
         id=uuid4(),
         version=1,
-        created_at=now,
+        created_at=created_at,
         problem_id=uuid4(),
-        lean_code=task.lean_statement,
+        lean_code=lean_code,
         imports=("Mathlib",),
     )
     review = FidelityReview(
         id=uuid4(),
         version=1,
-        created_at=now,
+        created_at=created_at,
         formal_statement_id=draft.id,
-        statement_hash=statement_hash(task.lean_statement, draft.imports, TOOLCHAIN),
-        reviewer="golden-suite",
+        statement_hash=statement_hash(lean_code, draft.imports, TOOLCHAIN),
+        reviewer=reviewer,
         checklist=dict.fromkeys(CHECKLIST, True),
     )
-    statement = ConfirmedStatement.confirm(
-        draft, review=review, id=uuid4(), created_at=now, toolchain=TOOLCHAIN
+    return ConfirmedStatement.confirm(
+        draft, review=review, id=uuid4(), created_at=created_at, toolchain=TOOLCHAIN
     )
-    return statement
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -449,6 +452,7 @@ __all__ = [
     "BENCHMARK_ID",
     "Baseline",
     "SuiteResult",
+    "confirm_source",
     "confirm_task",
     "main",
     "prepare_run",

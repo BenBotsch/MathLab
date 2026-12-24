@@ -321,6 +321,35 @@
       "inputs": [
         "tree-search-problems"
       ]
+    },
+    {
+      "id": "policy-training-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung), Taktiken aus Läufen von mathlab.benchmarks.policy_baseline collect, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.02",
+      "paths": [
+        "benchmarks/reports/policy-baseline-m4/dataset"
+      ],
+      "sha256": "39f2f720005b7b61082c25c1c7584b4982c65452a52f484c77beb1f84e0cc939"
+    },
+    {
+      "id": "policy-baseline-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.benchmarks.policy_baseline measure, Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.02",
+      "paths": [
+        "benchmarks/reports/policy-baseline-m4"
+      ],
+      "sha256": "5eee6d792d765b4ca7fe3c33e928cbd195843ae57e558f61413c5ffa53984843",
+      "inputs": [
+        "golden-m1",
+        "minif2f-v1",
+        "policy-training-data"
+      ]
     }
   ]
 }

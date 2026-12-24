@@ -1,0 +1,381 @@
+{
+  "created_at": "2026-12-24T14:11:04.570141Z",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "checks": 3,
+  "actions": [
+    "by rfl",
+    "by decide",
+    "by norm_num",
+    "by ring",
+    "by omega",
+    "by simp",
+    "by linarith",
+    "by nlinarith",
+    "by positivity",
+    "by aesop",
+    "by simp_all",
+    "by grind"
+  ],
+  "solving": {
+    "g01": [
+      "by ring",
+      "by linarith",
+      "by nlinarith",
+      "by grind"
+    ],
+    "g02": [
+      "by ring",
+      "by linarith",
+      "by nlinarith",
+      "by grind"
+    ],
+    "g03": [],
+    "g04": [
+      "by ring",
+      "by linarith",
+      "by nlinarith",
+      "by grind"
+    ],
+    "g05": [
+      "by grind"
+    ],
+    "g06": [
+      "by ring",
+      "by linarith",
+      "by nlinarith",
+      "by grind"
+    ],
+    "g07": [],
+    "g08": [],
+    "g09": [],
+    "g10": [],
+    "g11": [],
+    "g12": [],
+    "g13": [],
+    "g14": [],
+    "g15": [],
+    "g16": [],
+    "g17": [],
+    "g18": [],
+    "g19": [
+      "by norm_num"
+    ],
+    "g20": [],
+    "g21": [],
+    "g22": [],
+    "g23": [],
+    "g24": []
+  },
+  "results": [
+    {
+      "policy": "learned",
+      "evaluation_run": {
+        "id": "f815128f-8c70-49d5-a59c-257d13e9eb91",
+        "version": 1,
+        "created_at": "2026-12-24T14:11:04.415815Z",
+        "benchmark_id": "golden-m1-policy",
+        "benchmark_version": "v1",
+        "attempt_ids": [
+          "776c4b69-ebc9-479f-8764-6b4c8114f14b",
+          "869e1bc7-9ec1-40ce-a66f-6e722fa7ca02",
+          "8a49d1aa-9a5c-4e39-b996-d2e81463a4ec",
+          "b7388bce-69e3-4700-9938-d6cc95bebae1",
+          "56041448-9a2c-474e-beda-0e1bb492552a",
+          "695b4fcf-25d7-4508-93ba-e767c1f278dc",
+          "59d91ccb-a3da-40ec-8924-95017cc71737",
+          "da2f5739-3a93-48cc-841a-f393c69c65e3",
+          "a4f3f94a-317b-4df0-9774-870b65ce637f",
+          "68e295f2-678b-47a8-9aa2-7260c560a905",
+          "e6274148-21c0-456b-9b3a-83d2d761312d",
+          "35cd92ab-00e0-4682-a2dc-47ae537f93bb",
+          "a9bda852-8014-48ad-b432-3c3cfd3f7e3e",
+          "54afbc38-6742-47a6-bc74-ec807925f260",
+          "44f7b548-f8ac-4770-9afd-f19b9891c0ae",
+          "96ae230a-4fcd-4e0b-8fe9-c7be57f4b370",
+          "15dbf0de-96b7-40e6-ada9-5aae2f843e07",
+          "f674bc01-0dc8-4aa0-8bff-7e12493535fb",
+          "926bc975-cd69-4d7e-9b00-bb6e32238070",
+          "bb1fb4b5-58de-4ba3-b29c-132db20ca22e",
+          "012e6ee4-40d0-4894-846c-29cb8409615e",
+          "4109fe4b-6843-441b-ae65-7dd386a5b9de",
+          "6f7e9eb2-fcd1-4415-963a-afb709c6d9f8",
+          "105dc2a1-6930-4b84-a633-3a8886d6c4d3"
+        ],
+        "configuration": {
+          "policy": "learned",
+          "mode": "ASSISTED_REDISCOVERY",
+          "lean_checks": 3,
+          "actions": [
+            "by rfl",
+            "by decide",
+            "by norm_num",
+            "by ring",
+            "by omega",
+            "by simp",
+            "by linarith",
+            "by nlinarith",
+            "by positivity",
+            "by aesop",
+            "by simp_all",
+            "by grind"
+          ],
+          "tasks": [
+            "g01",
+            "g02",
+            "g03",
+            "g04",
+            "g05",
+            "g06",
+            "g07",
+            "g08",
+            "g09",
+            "g10",
+            "g11",
+            "g12",
+            "g13",
+            "g14",
+            "g15",
+            "g16",
+            "g17",
+            "g18",
+            "g19",
+            "g20",
+            "g21",
+            "g22",
+            "g23",
+            "g24"
+          ],
+          "checker": {
+            "name": "lean",
+            "version": "v4.36.0"
+          },
+          "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
+          "model": "sha256:a43a495db6c7d64f6d902da9567a5101c343e342524c9e26e96faf0e100e5df6"
+        },
+        "metrics": {
+          "budget": {
+            "model_calls": 0,
+            "tokens": null,
+            "runtime_seconds": 1800.0
+          },
+          "problems": 24,
+          "samples": 24,
+          "solved_problems": 5,
+          "pass_at_k": {
+            "1": 0.20833333333333334
+          },
+          "times_to_proof_seconds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 0.12400000006891787
+          },
+          "cost_per_proof": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 0.024800000013783574
+          },
+          "failures_by_class": {
+            "INVALID_INFERENCE": 18,
+            "UNCLASSIFIED": 1
+          }
+        }
+      },
+      "first_solving": {
+        "g01": 1,
+        "g02": 1,
+        "g03": null,
+        "g04": 1,
+        "g05": 1,
+        "g06": 1,
+        "g07": null,
+        "g08": null,
+        "g09": null,
+        "g10": null,
+        "g11": null,
+        "g12": null,
+        "g13": null,
+        "g14": null,
+        "g15": null,
+        "g16": null,
+        "g17": null,
+        "g18": null,
+        "g19": 7,
+        "g20": null,
+        "g21": null,
+        "g22": null,
+        "g23": null,
+        "g24": null
+      },
+      "solved": [
+        "g01",
+        "g02",
+        "g04",
+        "g05",
+        "g06"
+      ]
+    },
+    {
+      "policy": "frequency",
+      "evaluation_run": {
+        "id": "ef06f1c9-fd3b-4710-b5c4-ee8a8051e71e",
+        "version": 1,
+        "created_at": "2026-12-24T14:11:04.570141Z",
+        "benchmark_id": "golden-m1-policy",
+        "benchmark_version": "v1",
+        "attempt_ids": [
+          "563f6435-9df5-4799-ac61-e04ad9431be0",
+          "37f47f10-aa49-41a4-94b1-1c2ca8b28779",
+          "1103af17-431a-46f2-b271-ecd384e7d68a",
+          "8447b392-15aa-40fd-ab9d-931024466bec",
+          "7896207c-e728-45a4-9df4-fb1355e82833",
+          "1d804ac8-1bae-497e-b8e1-235d183ab73d",
+          "97435297-eefc-44c6-a9bf-a581c5993163",
+          "fc2b1a89-1c64-49ef-a3d0-da915aa37ace",
+          "f881c2de-2922-49be-bd5d-2a541bd8ce1f",
+          "98e03f88-4c68-45ff-adf6-a114992dec69",
+          "ba92dfef-b603-482b-843d-1e5f544efa52",
+          "a9cd5b9a-481b-4687-b328-5ff0e2c2dca3",
+          "d4dbd996-3374-4cd4-8500-c5ca086f89f9",
+          "b1f78dc6-5049-4c89-94ca-ea6d594d31aa",
+          "6ba1f15d-d95a-4603-91e1-3474ec55ab8c",
+          "76577812-57a1-48de-a871-c4ea9999fabc",
+          "2a788f11-dba9-4d8b-a9da-7803ce223ac7",
+          "9f71142f-5e33-4588-ad31-4a2a8ecd61a9",
+          "01d9c49f-7671-4dea-b05f-722f7a5fb721",
+          "66ab321d-5011-4583-ad76-775f41475fcd",
+          "c069714c-a05b-4ee2-be99-9baa54ec453c",
+          "c0f6b8a5-3203-427c-a7e4-56c71618e927",
+          "87a62633-4ab9-419b-8a83-bc27f9df9e47",
+          "5c9a7bcb-5268-4e76-872b-5357a241ad9a"
+        ],
+        "configuration": {
+          "policy": "frequency",
+          "mode": "ASSISTED_REDISCOVERY",
+          "lean_checks": 3,
+          "actions": [
+            "by rfl",
+            "by decide",
+            "by norm_num",
+            "by ring",
+            "by omega",
+            "by simp",
+            "by linarith",
+            "by nlinarith",
+            "by positivity",
+            "by aesop",
+            "by simp_all",
+            "by grind"
+          ],
+          "tasks": [
+            "g01",
+            "g02",
+            "g03",
+            "g04",
+            "g05",
+            "g06",
+            "g07",
+            "g08",
+            "g09",
+            "g10",
+            "g11",
+            "g12",
+            "g13",
+            "g14",
+            "g15",
+            "g16",
+            "g17",
+            "g18",
+            "g19",
+            "g20",
+            "g21",
+            "g22",
+            "g23",
+            "g24"
+          ],
+          "checker": {
+            "name": "lean",
+            "version": "v4.36.0"
+          },
+          "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
+          "model": "sha256:a43a495db6c7d64f6d902da9567a5101c343e342524c9e26e96faf0e100e5df6"
+        },
+        "metrics": {
+          "budget": {
+            "model_calls": 0,
+            "tokens": null,
+            "runtime_seconds": 1800.0
+          },
+          "problems": 24,
+          "samples": 24,
+          "solved_problems": 5,
+          "pass_at_k": {
+            "1": 0.20833333333333334
+          },
+          "times_to_proof_seconds": [
+            0.0,
+            0.0,
+            0.0,
+            0.015999999945051968,
+            0.01600000006146729
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 0.15700000000651926
+          },
+          "cost_per_proof": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 0.03140000000130385
+          },
+          "failures_by_class": {
+            "TYPE_ERROR": 1,
+            "UNCLASSIFIED": 18
+          }
+        }
+      },
+      "first_solving": {
+        "g01": 1,
+        "g02": 1,
+        "g03": null,
+        "g04": 1,
+        "g05": 1,
+        "g06": 1,
+        "g07": null,
+        "g08": null,
+        "g09": null,
+        "g10": null,
+        "g11": null,
+        "g12": null,
+        "g13": null,
+        "g14": null,
+        "g15": null,
+        "g16": null,
+        "g17": null,
+        "g18": null,
+        "g19": 6,
+        "g20": null,
+        "g21": null,
+        "g22": null,
+        "g23": null,
+        "g24": null
+      },
+      "solved": [
+        "g01",
+        "g02",
+        "g04",
+        "g05",
+        "g06"
+      ]
+    }
+  ]
+}

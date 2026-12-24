@@ -25,6 +25,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/tactic-signals.md](reference/tactic-signals.md) | Lean-Feedback je Taktik: Befehl, Ablauf, Grenzen |
 | [reference/value-model.md](reference/value-model.md) | Schätzung V(s,b): Befehle, Zensierung, Kalibrierung, Grenzen |
 | [reference/tree-search.md](reference/tree-search.md) | MCTS und HyperTree Proof Search: Einbindung, Policy und Value, Grenzen |
+| [reference/policy-baseline.md](reference/policy-baseline.md) | Gelernte Taktik-Policy gegen Häufigkeit und Zufall: Befehle, Verwendung, Grenzen |
 | [reference/training.md](reference/training.md) | Training der Stufen 1 und 2: Befehle, Ergebnis, Grenzen |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
 | [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |
