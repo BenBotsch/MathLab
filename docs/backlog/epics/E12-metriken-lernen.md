@@ -24,7 +24,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.02 | Policy-Baseline | `done` | P1 | M4 |
 | F-12.03 | Value Model V(s,b) | `done` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `done` | P1 | M4 |
-| F-12.05 | Reward-Ablationen | `ready` | P1 | M4 |
+| F-12.05 | Reward-Ablationen | `in-progress` | P1 | M4 |
 | F-12.06 | Taktikbasierte Lernsignale | `done` | P1 | M4 |
 | F-12.07 | Replay Buffer | `done` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
@@ -100,10 +100,10 @@ R = w_s·R_success + w_v·R_verified + w_p·R_progress + w_n·R_novelty − w_c�
 
 ### F-12.05 Reward-Ablationen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.04, F-11.11
 - Quelle: ARCH §19 (Phase 4), §10.3
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen
 
 Systematischer Vergleich von Reward-Varianten, um Reward Hacking und Fehlanreize zu erkennen.
 
