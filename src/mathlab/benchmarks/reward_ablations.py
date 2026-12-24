@@ -328,7 +328,12 @@ class SeedResult(_Frozen):
     rejected: int
     own_reward: float
     """Mean reward per task under the reward it was trained with."""
-    outcomes: dict[str, bool]
+    unsolved: tuple[str, ...]
+    """The task ids that are not solved."""
+
+    def outcomes(self, tasks: Sequence[str]) -> dict[str, bool]:
+        """Solved or not for each of ``tasks``, the side this result was measured on."""
+        return {task: task not in self.unsolved for task in tasks}
 
 
 class VariantResult(_Frozen):
@@ -383,11 +388,11 @@ def measure_policy(weights: _Array, tasks: Tasks, config: RewardConfig, seed: in
         given_up=int((kinds == _STOPPED).sum()),
         rejected=int((kinds == _REJECTED).sum()),
         own_reward=float(_reward_table(config)[tuple(kinds.T)].sum(axis=1).mean()),
-        outcomes={task: bool(ok) for task, ok in zip(tasks.ids, solved, strict=True)},
+        unsolved=tuple(task for task, ok in zip(tasks.ids, solved, strict=True) if not ok),
     )
 
 
-def _benchmark(result: SeedResult) -> SeededReport:
+def _benchmark(result: SeedResult, tasks: Sequence[str]) -> SeededReport:
     """The result as a benchmark report, one sample per task under the budget of the episode."""
     budget = AttemptBudget(model_calls=STEPS, tokens=None, runtime_seconds=0)
     measured: BenchmarkReport = report(
@@ -399,7 +404,7 @@ def _benchmark(result: SeedResult) -> SeededReport:
                 runtime_seconds=0,
                 cost=Cost(model_calls=0, tokens=None, runtime_seconds=0),
             )
-            for task, ok in result.outcomes.items()
+            for task, ok in result.outcomes(tasks).items()
         ]
     )
     return SeededReport(seed=result.seed, report=measured)
@@ -462,12 +467,14 @@ def run_ablations(
             own_reward=summarize([r.own_reward for r in found]),
             honest_reward=summarize([r.own_reward for r in results(HONEST, test, config)]),
             against={
-                anchor: compare([_benchmark(r) for r in found], [_benchmark(r) for r in other])
+                anchor: compare(
+                    *([_benchmark(r, test.ids) for r in side] for side in (found, other))
+                )
                 for anchor, other in anchors.items()
                 if anchor != name
             },
             tasks_against={
-                anchor: compare_tasks(found[0].outcomes, other[0].outcomes)
+                anchor: compare_tasks(found[0].outcomes(test.ids), other[0].outcomes(test.ids))
                 for anchor, other in anchors.items()
                 if anchor != name
             },

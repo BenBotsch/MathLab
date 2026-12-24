@@ -46,9 +46,8 @@ def dataset() -> Dataset:
     return Dataset(*load_export(DATA))
 
 
-@pytest.fixture(scope="module")
-def stored() -> AblationReport:
-    return AblationReport.model_validate_json((REPORT_DIR / "report.json").read_bytes())
+def load(name: str) -> AblationReport:
+    return AblationReport.model_validate_json((REPORT_DIR / name).read_bytes())
 
 
 def toy(count: int = 6) -> Tasks:
@@ -274,38 +273,41 @@ def test_the_command_writes_a_report_once(
 
 
 def _stub(options: dict[str, object]) -> AblationReport:
-    text = (REPORT_DIR / "report.json").read_bytes()
-    return AblationReport.model_validate_json(text).model_copy(
-        update={"settings": options["settings"]}
-    )
+    return load("report.json").model_copy(update={"settings": options["settings"]})
 
 
-def test_the_stored_report_covers_every_variant_with_seeds_and_interval(
-    dataset: Dataset, stored: AblationReport
+@pytest.mark.parametrize(
+    ("name", "settings"),
+    [("report.json", Settings()), ("report-100.json", Settings(iterations=100))],
+)
+def test_the_stored_reports_cover_every_variant_with_seeds_and_interval(
+    dataset: Dataset, name: str, settings: Settings
 ) -> None:
+    stored = load(name)
     assert stored.dataset == dataset.manifest.content
-    assert stored.settings == Settings()
-    assert {name: v.reward for name, v in stored.variants.items()} == dict(VARIANTS)
+    assert stored.settings == settings
+    assert {key: v.reward for key, v in stored.variants.items()} == dict(VARIANTS)
     _, test = tasks_of(dataset)
-    for name, variant in stored.variants.items():
+    for key, variant in stored.variants.items():
         assert tuple(r.seed for r in variant.seeds) == SEEDS
-        assert all(set(r.outcomes) == set(test.ids) for r in variant.seeds)
-        assert all(sum(r.outcomes.values()) == r.solved for r in variant.seeds)
+        assert all(set(r.unsolved) <= set(test.ids) for r in variant.seeds)
+        assert all(len(r.unsolved) == 92 - r.solved for r in variant.seeds)
         assert variant.success_rate == summarize([r.solved / 92 for r in variant.seeds])
         for anchor, comparison in variant.against.items():
             assert comparison.a == variant.success_rate
             assert comparison.b == stored.variants[anchor].success_rate
             assert variant.tasks_against[anchor] == compare_tasks(
-                variant.seeds[0].outcomes, stored.variants[anchor].seeds[0].outcomes
+                variant.seeds[0].outcomes(test.ids),
+                stored.variants[anchor].seeds[0].outcomes(test.ids),
             )
-        assert set(variant.against) == {REFERENCE, HONEST} - {name}
+        assert set(variant.against) == {REFERENCE, HONEST} - {key}
 
 
-def test_the_readme_shows_the_stored_numbers(dataset: Dataset, stored: AblationReport) -> None:
+def test_the_readme_shows_the_stored_numbers(dataset: Dataset) -> None:
     readme = (REPORT_DIR / "README.md").read_text(encoding="utf-8")
     check = FillerCheck.model_validate_json((REPORT_DIR / "filler.json").read_bytes())
 
-    for table in render_table(stored).strip().split("\n\n"):
+    for table in render_table(load("report.json")).strip().split("\n\n"):
         assert table in readme
     assert check.dataset == dataset.manifest.content
     assert f"{check.filler_accepted} von {check.tasks}" in readme
