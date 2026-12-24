@@ -350,6 +350,21 @@
         "minif2f-v1",
         "policy-training-data"
       ]
+    },
+    {
+      "id": "forgetting-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.training_cycle, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.11",
+      "paths": [
+        "benchmarks/reports/forgetting-m4"
+      ],
+      "sha256": "8630474ef4cd5dbae94351df597d22cf1c5341911bde9c57581cab261c45d4e2",
+      "inputs": [
+        "policy-training-data"
+      ]
     }
   ]
 }

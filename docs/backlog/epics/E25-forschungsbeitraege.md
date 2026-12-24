@@ -25,7 +25,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.03 | Beitrag B Cross-Domain Mathematical Transfer | `todo` | P2 | M6 |
 | F-25.04 | Beitrag C Adaptive Hybrid Proof Systems | `todo` | P1 | M6 |
 | F-25.05 | Beitrag D Proof Diversity Optimization | `ready` | P2 | M6 |
-| F-25.06 | Beitrag E Continual Mathematical Knowledge Acquisition | `todo` | P2 | M6 |
+| F-25.06 | Beitrag E Continual Mathematical Knowledge Acquisition | `ready` | P2 | M6 |
 | F-25.07 | Workflows für Vermutungsforschung und Exploration | `done` | P1 | M6 |
 | F-25.08 | Automatische Lemma-Extraktion | `ready` | P1 | M6 |
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
@@ -90,7 +90,7 @@ Hypothese: explizite Methodenvielfalt erhöht die Zahl wiederverwendbarer allgem
 
 ### F-25.06 Beitrag E Continual Mathematical Knowledge Acquisition
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-12.11, F-10.09
 - Quelle: ARCH §20 E
 - Bearbeiter: offen · Nachweise: offen

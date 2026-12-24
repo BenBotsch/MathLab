@@ -30,7 +30,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
 | F-12.09 | Lernstufen SFT und Preference Learning | `done` | P1 | M4 |
 | F-12.10 | Benchmark für lokale Modelle, Quantisierung und Kontext | `done` | P1 | M1 |
-| F-12.11 | Continual Learning und Forgetting-Tests | `in-progress` | P1 | M4 |
+| F-12.11 | Continual Learning und Forgetting-Tests | `done` | P1 | M4 |
 | F-12.12 | Lernender Meta Controller | `ready` | P2 | M6 |
 | F-12.13 | Modellregistry und Übernahmegate | `done` | P0 | M4 |
 | F-12.14 | Anbindung von MLflow und DVC | `ready` | P1 | M4 |
@@ -169,14 +169,14 @@ Die sechs Hardwarepunkte aus ARCH §17.3 werden gemessen, also welche Modellgrö
 
 ### F-12.11 Continual Learning und Forgetting-Tests
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.09
 - Quelle: ARCH §10.4 (Stufe 4), §19 (Phase 4, Catastrophic-Forgetting-Tests), §20 (Beitrag E)
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `9850127` (Code) und der Folgecommit (Bericht, Doku) auf `develop`. `src/mathlab/training_cycle.py` trainiert den Taktik-Ranker je Zyklus auf der nächsten Version des Replay-Datensatzes, misst Kandidat und aktives Modell auf demselben Testteil und berechnet Retention, Backward und Forward Transfer. `adoption_gate` lehnt einen Kandidaten ab, der eine alte Aufgabe verliert oder nicht gemessen hat, auch bei besserem Durchschnitt (`tests/test_training_cycle.py::test_the_gate_rejects_a_cycle_that_worsens_old_tasks`). Die Neumessung des aktiven Modells ist an dessen `model_id` gebunden und wird mit der Entscheidung gespeichert (Migrationsschritt 5). Messung auf 14 Testaufgaben aus miniF2F mit aufgezeichneten Urteilen: `benchmarks/reports/forgetting-m4/`. Bei drei Taktiken je Aufgabe bleiben mit Replay alle vier alten Aufgaben gelöst, ohne Replay drei. Das ist eine einzige Aufgabe Unterschied und kein Maß für den Nutzen von Replay. Ein Review mit frischem Kontext fand sechs Punkte: Ein höheres `checks` verdeckte Vergessen, die Neumessung war nicht an das aktive Modell gebunden, der Bezugswert des Forward Transfer, der Commit im Bericht und eine Formulierung waren falsch (alle fünf behoben). Aktive Einträge ohne Ergebnisse je Aufgabe lassen sich nicht ablösen, das ist dokumentiert. Am 2026-12-24: `pytest` 3394 passed, 217 skipped, dazu `tests/storage` gegen PostgreSQL 162 passed. `ruff`, `mypy`, `lint-imports`, OpenAPI-, Schema-, Beweis-, Herkunfts- und Sicherheitsprüfung ohne Befund. Referenz: `docs/reference/training-cycles.md`. Grenzen: nur die Taktikrangfolge der Stufe 1, ein Seed, kein Weiterlernen auf dem alten Modell, Lean lief nicht erneut.
 
 Neue Erfahrungen fließen in kontrollierten Trainingszyklen ein, mit Regressionstests und Replay. Retention, Forward und Backward Transfer werden gemessen.
 
-- [ ] Ein Trainingszyklus, der alte Aufgaben verschlechtert, wird vom Gate (F-12.13) abgelehnt.
+- [x] Ein Trainingszyklus, der alte Aufgaben verschlechtert, wird vom Gate (F-12.13) abgelehnt.
 
 ### F-12.12 Lernender Meta Controller
 

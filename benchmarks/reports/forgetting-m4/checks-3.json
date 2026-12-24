@@ -1,0 +1,127 @@
+{
+ "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
+ "code_commit": "9850127e3e99c47197361954737f6a1f3184337c",
+ "checks": 3,
+ "seed": 0,
+ "test_tasks": {
+  "mathd_numbertheory": 4,
+  "mathd_algebra": 7,
+  "": 3
+ },
+ "with_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 38,
+   "test_tasks": 4,
+   "solved": {
+    "mathd_numbertheory": 4
+   },
+   "transfer": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 69,
+   "test_tasks": 11,
+   "solved": {
+    "mathd_numbertheory": 4,
+    "mathd_algebra": 7
+   },
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 7,
+    "retention": 1.0,
+    "backward": 0.0,
+    "forward": 0.5359307359307359,
+    "forgotten": []
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 1.000 not better than active model 1.000 (+0.000)"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 82,
+   "test_tasks": 14,
+   "solved": {
+    "mathd_numbertheory": 4,
+    "mathd_algebra": 7,
+    "": 3
+   },
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 10,
+    "retention": 1.0,
+    "backward": 0.0,
+    "forward": 0.4715151515151515,
+    "forgotten": []
+   },
+   "adopted": true,
+   "reasons": []
+  }
+ ],
+ "without_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 38,
+   "test_tasks": 4,
+   "solved": {
+    "mathd_numbertheory": 4
+   },
+   "transfer": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 31,
+   "test_tasks": 11,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7
+   },
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 7,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.5359307359307359,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.909 not better than active model 1.000 (+0.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 13,
+   "test_tasks": 14,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7,
+    "": 2
+   },
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 10,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.4715151515151515,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.857 not better than active model 0.929 (+0.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  }
+ ]
+}

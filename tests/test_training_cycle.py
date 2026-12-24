@@ -10,6 +10,7 @@ import pytest
 from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.benchmarks.policy_baseline import REPORT_DIR as POLICY_DIR
 from mathlab.model_registry import GateDecision, adoption_gate
+from mathlab.problems.golden import REPO_ROOT
 from mathlab.replay_buffer import Dataset, Recipe, build_dataset
 from mathlab.replay_marks import MARKED, replay_marks
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -20,7 +21,7 @@ from mathlab.testing.events import (
     step_proposed,
     step_verified,
 )
-from mathlab.training import NoTrainingDataError, Stage, train
+from mathlab.training import NoTrainingDataError, Stage, load_export, train
 from mathlab.training_cycle import (
     ActiveModel,
     Cycle,
@@ -28,6 +29,7 @@ from mathlab.training_cycle import (
     evaluate,
     main,
     run_cycle,
+    run_sequence,
     transfer,
     version_of,
 )
@@ -35,6 +37,7 @@ from mathlab.training_cycle import (
 NOW = datetime(2026, 12, 24, tzinfo=UTC)
 COMMIT = "0" * 40
 POLICY_DATA = POLICY_DIR / "dataset"
+REPORTS = REPO_ROOT / "benchmarks" / "reports" / "forgetting-m4"
 BLOCKS = ("mathd_numbertheory", "mathd_algebra", "")
 
 
@@ -241,6 +244,21 @@ def test_a_part_of_a_dataset_keeps_the_sides_of_its_split(
     assert (part.manifest.version, part.manifest.examples) == (7, 1)
     with pytest.raises(ValueError, match="change its side"):
         version_of(data, 7, split.test, [])
+
+
+@pytest.mark.parametrize("checks", [1, 3])
+def test_the_committed_report_follows_from_its_dataset(checks: int) -> None:
+    written = (REPORTS / f"checks-{checks}.json").read_bytes()
+    stored = SequenceReport.model_validate_json(written)
+    again = run_sequence(
+        Dataset(*load_export(POLICY_DATA)),
+        BLOCKS,
+        code_commit=stored.code_commit,
+        seed=stored.seed,
+        checks=checks,
+        now=NOW,
+    )
+    assert again == stored
 
 
 def test_cli_writes_a_report_once_and_names_errors(
