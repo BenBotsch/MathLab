@@ -51,7 +51,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §10 | Metriken, Reward und Lernverfahren | keine | Oberabschnitt, siehe Unterabschnitte |
 | §10.1 | Harte und weiche Metriken getrennt halten | F-09.05, F-09.07, F-09.08, F-11.09, F-11.14, F-12.01, F-13.11 |  |
 | §10.2 | Value-Modell | F-12.03 |  |
-| §10.3 | Reward-Vorschlag | F-12.04, F-12.05 |  |
+| §10.3 | Reward-Vorschlag | F-12.04, F-12.05, F-12.19 |  |
 | §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15, F-12.16, F-12.17, F-12.18 |  |
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |

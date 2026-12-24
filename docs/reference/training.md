@@ -31,6 +31,7 @@ Eingabe ist die Zielaussage ohne Kommentare und ohne Namen von Sätzen und Lemma
 
 - Kein Beweislauf verwendet die Modelle, und `mathlab-train` trägt nichts in die Modellregistry ein. Eine Übernahme braucht weiterhin das Gate (F-12.13).
 - Die Reward-Konfiguration wird festgehalten, beide Stufen rechnen aber nicht damit. Reinforcement Learning folgt in F-12.16.
+- Die Vorgabegewichte `reward-1` belohnen wertlose, aber geprüfte Hilfssätze. Das zeigen die [Reward-Ablationen](../../benchmarks/reports/reward-ablations-m4/README.md) (F-12.05), eine bessere Vorgabe sucht F-12.19.
 - Die Taktikrangfolge kennt nur die Zielaussage, nicht den Beweiszustand.
 - Der Code-Commit wird angegeben und nicht gegen den Arbeitsstand geprüft.
 - Byteweise Gleichheit gilt für denselben Rechner und dieselbe NumPy-Version.

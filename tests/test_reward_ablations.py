@@ -1,13 +1,14 @@
 """Reward variants compared over seeds (F-12.05)."""
 
 import json
+from math import sqrt
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from mathlab.benchmarks import reward_ablations
-from mathlab.benchmarks.comparison import compare_tasks, summarize
+from mathlab.benchmarks.comparison import MetricSummary, compare_tasks, summarize, t_quantile
 from mathlab.benchmarks.policy_baseline import ACTIONS
 from mathlab.benchmarks.reward_ablations import (
     HONEST,
@@ -18,6 +19,7 @@ from mathlab.benchmarks.reward_ablations import (
     VARIANTS,
     AblationReport,
     FillerCheck,
+    SeedResult,
     Settings,
     Tasks,
     check_filler,
@@ -34,6 +36,7 @@ from mathlab.benchmarks.reward_ablations import (
 from mathlab.engines.sandbox import SandboxResult
 from mathlab.problems.golden import REPO_ROOT
 from mathlab.replay_buffer import Dataset
+from mathlab.reward import RewardConfig
 from mathlab.training import FEATURE_DIM, load_export
 
 DATA = REPO_ROOT / "benchmarks" / "reports" / "gate-testset-m4" / "dataset"
@@ -181,6 +184,28 @@ def test_every_variant_gets_seeds_and_intervals(dataset: Dataset) -> None:
         assert not (name == HONEST and variant.hacked)
 
 
+def test_every_policy_is_trained_on_the_training_split_only(
+    dataset: Dataset, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    trained: list[Tasks] = []
+
+    def record(config: RewardConfig, tasks: Tasks, seed: int, settings: Settings) -> object:
+        trained.append(tasks)
+        return train_policy(config, tasks, seed, settings)
+
+    monkeypatch.setattr(reward_ablations, "train_policy", record)
+    chosen = {name: VARIANTS[name] for name in (REFERENCE, HONEST)}
+
+    result = run_ablations(
+        dataset, code_commit="0" * 40, variants=chosen, seeds=(3, 4), settings=QUICK
+    )
+
+    train, test = tasks_of(dataset)
+    assert [tasks.ids for tasks in trained] == [train.ids] * 4
+    measured = {task for v in result.variants.values() for r in v.seeds for task in r.unsolved}
+    assert measured <= set(test.ids)
+
+
 @pytest.mark.parametrize("seeds", [(1,), (1, 1)])
 def test_a_single_or_repeated_seed_is_refused(dataset: Dataset, seeds: tuple[int, ...]) -> None:
     with pytest.raises(ValueError, match="two different seeds"):
@@ -276,6 +301,26 @@ def _stub(options: dict[str, object]) -> AblationReport:
     return load("report.json").model_copy(update={"settings": options["settings"]})
 
 
+def earned(config: RewardConfig, result: SeedResult) -> float:
+    """Mean reward per task from the stored counts, for a policy without fillers."""
+    assert result.fillers == result.given_up == 0
+    weights = config.weights
+    total = (
+        (weights.success + weights.verified) * result.solved
+        - weights.compute * (result.solved + result.rejected) / STEPS
+        - weights.errors * result.rejected
+    )
+    return total / 92 - (config.gamma is not None)  # shaping takes the potential of the start
+
+
+def welch(a: MetricSummary, b: MetricSummary) -> tuple[float, float]:
+    """The 95 % interval of the difference, from the two stored summaries."""
+    parts = [s.std**2 / s.seeds for s in (a, b)]
+    df = sum(parts) ** 2 / sum(p**2 / (s.seeds - 1) for p, s in zip(parts, (a, b), strict=True))
+    half = t_quantile(0.975, df) * sqrt(sum(parts))
+    return a.mean - b.mean - half, a.mean - b.mean + half
+
+
 @pytest.mark.parametrize(
     ("name", "settings"),
     [("report.json", Settings()), ("report-100.json", Settings(iterations=100))],
@@ -293,7 +338,19 @@ def test_the_stored_reports_cover_every_variant_with_seeds_and_interval(
         assert all(set(r.unsolved) <= set(test.ids) for r in variant.seeds)
         assert all(len(r.unsolved) == 92 - r.solved for r in variant.seeds)
         assert variant.success_rate == summarize([r.solved / 92 for r in variant.seeds])
+        assert variant.first_step_rate == summarize([r.solved_first / 92 for r in variant.seeds])
+        assert variant.fillers_per_task == summarize([r.fillers / 92 for r in variant.seeds])
+        assert variant.given_up_rate == summarize([r.given_up / 92 for r in variant.seeds])
+        assert variant.own_reward == summarize([r.own_reward for r in variant.seeds])
+        honest = [earned(variant.reward, r) for r in stored.variants[HONEST].seeds]
+        assert variant.honest_reward.mean == pytest.approx(summarize(honest).mean)
+        assert variant.honest_reward.ci_low == pytest.approx(summarize(honest).ci_low)
+        assert variant.honest_reward.ci_high == pytest.approx(summarize(honest).ci_high)
         for anchor, comparison in variant.against.items():
+            low, high = welch(comparison.a, comparison.b)
+            assert comparison.difference_mean == pytest.approx((low + high) / 2, abs=1e-9)
+            assert comparison.difference_ci_low == pytest.approx(low)
+            assert comparison.difference_ci_high == pytest.approx(high)
             assert comparison.a == variant.success_rate
             assert comparison.b == stored.variants[anchor].success_rate
             assert variant.tasks_against[anchor] == compare_tasks(

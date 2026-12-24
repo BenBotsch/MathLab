@@ -24,7 +24,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.02 | Policy-Baseline | `done` | P1 | M4 |
 | F-12.03 | Value Model V(s,b) | `done` | P1 | M4 |
 | F-12.04 | Reward-Funktion und Potential-Based Shaping | `done` | P1 | M4 |
-| F-12.05 | Reward-Ablationen | `in-progress` | P1 | M4 |
+| F-12.05 | Reward-Ablationen | `done` | P1 | M4 |
 | F-12.06 | Taktikbasierte Lernsignale | `done` | P1 | M4 |
 | F-12.07 | Replay Buffer | `done` | P1 | M4 |
 | F-12.08 | Replay-Daten markieren | `done` | P1 | M2 |
@@ -38,6 +38,7 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.16 | Reinforcement Learning mit Taktik-Feedback | `ready` | P1 | M4 |
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
+| F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `ready` | P1 | M4 |
 
 ## Features
 
@@ -100,14 +101,14 @@ R = w_s·R_success + w_v·R_verified + w_p·R_progress + w_n·R_novelty − w_c�
 
 ### F-12.05 Reward-Ablationen
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.04, F-11.11
 - Quelle: ARCH §19 (Phase 4), §10.3
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: [Bericht](../../../benchmarks/reports/reward-ablations-m4/README.md) (zwölf Varianten, je zehn Seeds, 95-%-Intervalle, dazu ein Kontrolllauf mit kurzem Training), `src/mathlab/benchmarks/reward_ablations.py`, `tests/test_reward_ablations.py` (23 Tests, rechnen Intervalle und Vergleiche aus den gespeicherten Seed-Ergebnissen nach). Füllschritt mit Lean geprüft (`filler.json`: 189 von 189 Aufgaben, 631 von 631 Beweisen). Am 2026-12-24: volle Suite 3357 bestanden und 135 übersprungen, `tests/storage` 173 bestanden, `ruff`, `mypy`, `lint-imports`, Schema-, Beweis-, Herkunfts- und Sicherheitsgate ohne Befund. Review durch einen Agenten mit frischem Kontext: zwei Testlücken, behoben. Befund: Die Vorgabe `reward-1` bezahlt Füllschritte, Folgearbeit in F-12.19
 
 Systematischer Vergleich von Reward-Varianten, um Reward Hacking und Fehlanreize zu erkennen.
 
-- [ ] Jede Variante ist mit Seeds und Konfidenzintervall ausgewertet (F-11.12).
+- [x] Jede Variante ist mit Seeds und Konfidenzintervall ausgewertet (F-11.12).
 
 ### F-12.06 Taktikbasierte Lernsignale
 
@@ -266,3 +267,15 @@ Auf dem Testteil mit 14 Aufgaben kann das Gate keinen Nachfolger übernehmen: Es
 - [x] Das zuerst übernommene Modell lässt beim Budget des Registers mindestens sechs Aufgaben des Testteils offen, die eine der zwölf Taktiken löst. (Ursprünglich „bei drei Prüfungen“. Das ist mit drei offenen Aufgaben nicht erreicht. ADR-0019 hat das Budget am 2026-12-24 auf eine Prüfung gesetzt.)
 - [x] Das Gate lehnt jeden Kandidaten ab, der nicht mehr Testaufgaben löst als die feste Wahl `grind`, auch das erste Modell eines Registers (ergänzt mit ADR-0019).
 - [x] Ein Bericht nennt für jeden Zyklus Aufgabenvergleich und Gate-Entscheidung, auch wenn das Gate keinen Nachfolger übernimmt. Ein Test rechnet ihn aus dem Datensatz nach.
+
+### F-12.19 Reward-Vorgabe ohne bezahlte Füllschritte
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Abhängigkeiten: F-12.05
+- Quelle: ARCH §10.3. Angelegt am 2026-12-24 bei F-12.05.
+- Bearbeiter: offen · Nachweise: offen
+
+Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet. Eine lange genug trainierte Policy füllt ihre Versuche damit auf und löst weniger Aufgaben ([Bericht](../../../benchmarks/reports/reward-ablations-m4/README.md)). Gesucht ist eine neue Vorgabe unter neuer Version, etwa ohne die Zuschläge für geprüfte Schritte und Neuheit oder mit Signalen, die nur im fertigen Beweis verwendete Schritte zählen. Stufe 3 (F-12.16) rechnet als erste Trainingsstufe mit dem Reward und sollte die neue Vorgabe verwenden.
+
+- [ ] Unter der neuen Vorgabe ist kein Beweis mit Füllschritten mehr wert als derselbe Beweis ohne.
+- [ ] Die neue Vorgabe ist mit Seeds und Konfidenzintervall gegen `reward-1` und `success_only` ausgewertet, und keine Policy verwendet Füllschritte.
