@@ -9,8 +9,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 23 |
-| `ready` | 45 |
-| `in-progress` | 0 |
+| `ready` | 44 |
+| `in-progress` | 1 |
 | `review` | 0 |
 | `done` | 392 |
 | `blocked` | 0 |

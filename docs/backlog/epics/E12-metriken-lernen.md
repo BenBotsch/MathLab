@@ -300,9 +300,26 @@ Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet.
 - Status: `in-progress` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.16
 - Quelle: ARCH §10.4 (Stufe 3). Angelegt am 2026-12-25 bei F-12.16.
-- Bearbeiter: Claude · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: offen. Code in Commit `a273994`, Messung unterbrochen, siehe Zwischenstand.
 
 Stufe 3 ist lauffähig, ihr Nutzen ist aber nicht gemessen. Die versionierten Datenstände unter `benchmarks/reports/` enthalten nur geprüfte Schritte und kein Taktik-Feedback. Ohne gescheiterte Versuche hat Stufe 3 nichts, was sie von Stufe 1 unterscheidet.
 
 - [ ] Ein versionierter Datenstand enthält geprüfte und abgelehnte Schritte mit Taktik-Feedback aus Lean, mit festem Trainings- und Testteil.
 - [ ] Stufe 3 ist auf dem Testteil mit mehreren Seeds gegen Stufe 1 und gegen die Häufigkeit der Taktiken gemessen. Ein Bericht nennt das Ergebnis, auch wenn Stufe 3 nicht besser ist.
+
+**Zwischenstand vom 2026-12-25, 02:03 Uhr:** `mathlab.benchmarks.stage_comparison` sammelt mit `collect` die Urteile und misst mit `measure` ohne Lean. Skripte, Seeds, Budgets und Aufteilung stehen seit dem Commit fest und bleiben unverändert. Ergebnisse zu Stufe 3 gibt es noch nicht.
+
+Die Sammlung ist auf Wunsch des Benutzers angehalten. Der Vorlauf ist fertig: 192 von 497 Aufgaben haben einen Treffer. `mathd_numbertheory_543` blieb ohne Ergebnis, wie schon bei F-12.18. Der Prüfer hat 598 von 4.608 Skripten beurteilt (159 angenommen, 439 abgelehnt). Bei sechs Prozessen schaffte er im Schnitt 13, zuletzt 20 Prüfungen je Minute. Offen sind damit noch dreieinhalb bis gut fünf Stunden. Der größte Teil ist fester Aufwand: Jede Prüfung startet einen eigenen Container und lädt Mathlib, ein angenommener Beweis braucht einen zweiten.
+
+Die Urteile liegen nur lokal in `.tmp/stage/work` (nicht versioniert). Der Ordner darf bis zum Abschluss nicht gelöscht werden. Derselbe Befehl setzt dort fort, solange das Lean-Image unverändert ist:
+
+```bash
+uv run python -m mathlab.benchmarks.stage_comparison collect .tmp/stage/dataset --image mathlab-lean:latest --work .tmp/stage/work --workers 6
+```
+
+Danach fehlen noch:
+
+1. Größe des Datenstands prüfen, dann `.tmp/stage/dataset` nach `benchmarks/reports/stage-comparison-m4/dataset` übernehmen und mit `measure` und dem Code-Commit messen.
+2. README zum Bericht, Einträge in `docs/provenance.json` und `docs/licenses.md`, Referenz und Grenzen in `docs/reference/training.md`.
+3. Den Test ergänzen, der den Bericht aus dem Datenstand nachrechnet. Er liegt fertig in `.tmp/stage/test_stage_comparison_with_report.py`.
+4. Prüfung durch einen Review-Agenten, volle Testsuite und Gates. Für `a273994` liefen Formatter, Linter, mypy, Schichtenprüfung und die betroffenen Tests, nicht die volle Suite.
