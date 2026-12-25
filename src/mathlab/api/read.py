@@ -94,6 +94,7 @@ from mathlab.report_export import (
     export_report,
 )
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
+from mathlab.step_justification import StepJustification, UnknownStepError, justify_step
 from mathlab.storage.artifacts import (
     REF_PATTERN,
     ArtifactIntegrityError,
@@ -488,6 +489,17 @@ def get_report_export(
 @router.get("/runs/{run_id}/reports/{version}/preview")
 def get_report_preview(read: Backend, run_id: UUID, version: int) -> ReportPreview:
     return ReportPreview(blocks=tuple(document(get_report(read, run_id, version))))
+
+
+@router.get("/runs/{run_id}/reports/{version}/proofs/{verification_result_id}/steps/{index}")
+def get_step_justification(
+    read: Backend, run_id: UUID, version: int, verification_result_id: UUID, index: int
+) -> StepJustification:
+    report = get_report(read, run_id, version)
+    try:
+        return justify_step(report, verification_result_id, index)
+    except UnknownStepError as error:
+        raise ApiError(ErrorType.NOT_FOUND, str(error)) from None
 
 
 @router.get("/runs/{run_id}/reports/{version}")

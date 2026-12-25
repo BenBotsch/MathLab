@@ -29,7 +29,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.07 | Alternative Fortsetzungen und Methoden | `done` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `done` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
-| F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `todo` | P1 | M5 |
+| F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
@@ -138,12 +138,12 @@ Rolle, Toolrechte, Modellversion, Auftrag, Verlauf von Subtasks und Toolaufrufen
 
 ### F-17.10 Anzeige „Warum ist dieser Schritt gültig?“
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-17.05, F-13.06
 - Quelle: ARCH §14.3 (letzter Absatz)
 - Bearbeiter: offen · Nachweise: offen
 
-Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen.
+Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen. Die API aus F-13.06 adressiert Schritte der Herleitung im Bericht; die `step_id` der Ereignisse ist darauf noch nicht abgebildet.
 
 - [ ] Fehlende Belege werden als nicht verifiziert gezeigt.
 

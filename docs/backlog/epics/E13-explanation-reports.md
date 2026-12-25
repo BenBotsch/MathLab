@@ -25,7 +25,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.03 | Belegpflicht für Behauptungen | `done` | P0 | M5 |
 | F-13.04 | Beweisbericht | `done` | P1 | M2 |
 | F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `done` | P1 | M5 |
-| F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
+| F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `done` | P1 | M5 |
 | F-13.07 | Illustrationen, Diagramme und Animationen | `ready` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
 | F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
@@ -93,14 +93,14 @@ Ein versionierter Bericht mit den acht Inhalten aus UI §13.4: ursprüngliche Pr
 
 ### F-13.06 Abfrage „Warum ist dieser Schritt gültig?“
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.01
 - Quelle: ARCH §14.3 (letzter Absatz); UI §7.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-25): `GET /api/v1/runs/{run_id}/reports/{version}/proofs/{verification_result_id}/steps/{index}` (`src/mathlab/step_justification.py`) liest die gespeicherte Herleitung. `tests/test_step_justification.py` (6 Tests) belegt die Status je Abhängigkeit, die Markierung unbestätigter und fehlender Belege und die Fehlerfälle. `ruff`, `mypy`, `lint-imports`, OpenAPI-Check und Schema-Kompatibilität ohne Befund; betroffene Python-Tests mit Lean-Image 424 bestanden; in `web/` `api:check`, `typecheck` und `test` (928 bestanden). Review durch einen Agenten: eingeführte Annahmen galten als `VERIFIED` und nur genannte Axiome als `AXIOM`, beides behoben. Grenze: Ein im Quelltext genannter Satz steht auch dann unter den Prämissen (`cited`), wenn der Beweisterm ihn nicht nutzt
 
 API, die zu einem Beweisschritt die notwendigen Voraussetzungen und verwendeten Lemmata liefert. Die Anzeige liegt in F-17.10.
 
-- [ ] Die Antwort enthält nur verifizierte Abhängigkeiten oder markiert fehlende.
+- [x] Die Antwort enthält nur verifizierte Abhängigkeiten oder markiert fehlende.
 
 ### F-13.07 Illustrationen, Diagramme und Animationen
 

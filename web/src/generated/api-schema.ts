@@ -505,6 +505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/reports/{version}/proofs/{verification_result_id}/steps/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Step Justification */
+        get: operations["get_step_justification_api_v1_runs__run_id__reports__version__proofs__verification_result_id__steps__index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/snapshot": {
         parameters: {
             query?: never;
@@ -1084,6 +1101,11 @@ export interface components {
             key: string;
         };
         /**
+         * DependencyStatus
+         * @enum {string}
+         */
+        DependencyStatus: "VERIFIED" | "ASSUMPTION" | "INTRODUCED" | "AXIOM" | "NOT_VERIFIED";
+        /**
          * DocumentKind
          * @description What an imported document is.
          * @enum {string}
@@ -1369,6 +1391,16 @@ export interface components {
         Hypothesis: {
             /** Name */
             name: string;
+            /** Type */
+            type: string;
+        };
+        /** HypothesisDependency */
+        HypothesisDependency: {
+            /** Introduced By */
+            introduced_by: number | null;
+            /** Name */
+            name: string;
+            status: components["schemas"]["DependencyStatus"];
             /** Type */
             type: string;
         };
@@ -1984,6 +2016,18 @@ export interface components {
          * @enum {string}
          */
         PremiseAvailability: "AVAILABLE" | "NOT_CONFIGURED" | "NOT_READY" | "NO_STATEMENT";
+        /** PremiseDependency */
+        PremiseDependency: {
+            /** Cited */
+            cited: boolean;
+            /** Module */
+            module: string | null;
+            /** Name */
+            name: string;
+            status: components["schemas"]["DependencyStatus"];
+            /** Type */
+            type: string;
+        };
         /** PremiseSuggestion */
         PremiseSuggestion: {
             /** Name */
@@ -3178,6 +3222,43 @@ export interface components {
             reviewer: string;
             /** Statement Hash */
             statement_hash: string;
+        };
+        /** StepDependency */
+        StepDependency: {
+            /** Index */
+            index: number;
+            status: components["schemas"]["DependencyStatus"];
+            /** Tactic */
+            tactic: string;
+            /** Text */
+            text: string;
+        };
+        /** StepJustification */
+        StepJustification: {
+            /** Builds On */
+            builds_on: components["schemas"]["StepDependency"][];
+            /** Closed By */
+            closed_by: components["schemas"]["StepDependency"][];
+            /** Definitions */
+            definitions: components["schemas"]["Concept"][];
+            /** Goals */
+            goals: string[];
+            /** Hypotheses */
+            hypotheses: components["schemas"]["HypothesisDependency"][];
+            /** Index */
+            index: number;
+            /** Premises */
+            premises: components["schemas"]["PremiseDependency"][];
+            status: components["schemas"]["DependencyStatus"];
+            /** Tactic */
+            tactic: string;
+            /** Text */
+            text: string;
+            /**
+             * Verification Result Id
+             * Format: uuid
+             */
+            verification_result_id: string;
         };
         /** StepView */
         StepView: {
@@ -4687,6 +4768,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportPreview"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_step_justification_api_v1_runs__run_id__reports__version__proofs__verification_result_id__steps__index__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                version: number;
+                verification_result_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepJustification"];
                 };
             };
             /** @description Client error */

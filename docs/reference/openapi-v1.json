@@ -1157,6 +1157,17 @@
         "title": "Count",
         "type": "object"
       },
+      "DependencyStatus": {
+        "enum": [
+          "VERIFIED",
+          "ASSUMPTION",
+          "INTRODUCED",
+          "AXIOM",
+          "NOT_VERIFIED"
+        ],
+        "title": "DependencyStatus",
+        "type": "string"
+      },
       "DocumentKind": {
         "description": "What an imported document is.",
         "enum": [
@@ -1816,6 +1827,41 @@
           "type"
         ],
         "title": "Hypothesis",
+        "type": "object"
+      },
+      "HypothesisDependency": {
+        "additionalProperties": false,
+        "properties": {
+          "introduced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Introduced By"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DependencyStatus"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "introduced_by",
+          "status"
+        ],
+        "title": "HypothesisDependency",
         "type": "object"
       },
       "ImportProblemRequest": {
@@ -3120,6 +3166,46 @@
         ],
         "title": "PremiseAvailability",
         "type": "string"
+      },
+      "PremiseDependency": {
+        "additionalProperties": false,
+        "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DependencyStatus"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "module",
+          "cited",
+          "status"
+        ],
+        "title": "PremiseDependency",
+        "type": "object"
       },
       "PremiseSuggestion": {
         "additionalProperties": false,
@@ -6046,6 +6132,116 @@
         "title": "StatementFidelityReviewed",
         "type": "object"
       },
+      "StepDependency": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DependencyStatus"
+          },
+          "tactic": {
+            "title": "Tactic",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "tactic",
+          "text",
+          "status"
+        ],
+        "title": "StepDependency",
+        "type": "object"
+      },
+      "StepJustification": {
+        "additionalProperties": false,
+        "properties": {
+          "builds_on": {
+            "items": {
+              "$ref": "#/components/schemas/StepDependency"
+            },
+            "title": "Builds On",
+            "type": "array"
+          },
+          "closed_by": {
+            "items": {
+              "$ref": "#/components/schemas/StepDependency"
+            },
+            "title": "Closed By",
+            "type": "array"
+          },
+          "definitions": {
+            "items": {
+              "$ref": "#/components/schemas/Concept"
+            },
+            "title": "Definitions",
+            "type": "array"
+          },
+          "goals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Goals",
+            "type": "array"
+          },
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisDependency"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "premises": {
+            "items": {
+              "$ref": "#/components/schemas/PremiseDependency"
+            },
+            "title": "Premises",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DependencyStatus"
+          },
+          "tactic": {
+            "title": "Tactic",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verification_result_id": {
+            "format": "uuid",
+            "title": "Verification Result Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verification_result_id",
+          "index",
+          "tactic",
+          "text",
+          "goals",
+          "status",
+          "hypotheses",
+          "premises",
+          "builds_on",
+          "closed_by",
+          "definitions"
+        ],
+        "title": "StepJustification",
+        "type": "object"
+      },
       "StepView": {
         "additionalProperties": false,
         "properties": {
@@ -8604,6 +8800,87 @@
           }
         },
         "summary": "Get Report Preview",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/reports/{version}/proofs/{verification_result_id}/steps/{index}": {
+      "get": {
+        "operationId": "get_step_justification_api_v1_runs__run_id__reports__version__proofs__verification_result_id__steps__index__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "verification_result_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Verification Result Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepJustification"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Step Justification",
         "tags": [
           "read"
         ]
