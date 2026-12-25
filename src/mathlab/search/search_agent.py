@@ -16,8 +16,11 @@ pause and resume belong to the orchestrator as well.
 Branches of the search are goal nodes: the session charges each iteration to the node it
 expanded, so ``branch.prioritize`` addresses a node id. A task with ``branch_id`` in its input
 comes from ``branch.investigate`` (F-20.04). It writes ``proof.branch.created`` and searches the
-goal of ``proof_node_id`` or, without one, of ``parent_branch_id`` again, in a new session
-whose root node is the new branch.
+target again in a new session whose root node is the new branch. The goal of ``proof_node_id``
+or, without one, of ``parent_branch_id`` goes into the prompts as the goal to work on.
+
+The checker only checks the target, so the agent proposes proofs only at goals that state the
+target (F-08.19). Open subgoals of a forked source stay open in the graph.
 
 With ``attempts`` the start task writes ``proof.attempt.started`` with the target's
 ``attempt_id`` and the session seed before its first proposal and ``proof.attempt.finished`` when
@@ -181,6 +184,10 @@ class _Search:
     proposals: int = 0
     feedback: str | None = None
     hint: str | None = None
+    focus: str | None = None
+    """Goal of the investigated node, shown to the model; the check stays the target's."""
+    parked: tuple[OpenGoal, ...] = ()
+    """Open goals of a forked source that the search cannot check; open, but never taken."""
     current: OpenGoal | None = None
     """The goal taken from the frontier and not yet written back."""
     pending: tuple[UUID, str] | None = None
@@ -260,6 +267,8 @@ class SearchAgent:
         )
         self._searches: dict[str, _Search] = {}
         self._goals: dict[UUID, str] = {}
+        self._focus: dict[UUID, str] = {}
+        """Goal a branch was asked to work on, by branch node."""
         self._fork = fork
         """Search state of the source run the start task continues from (F-19.11)."""
         self._knowledge = knowledge
@@ -364,14 +373,14 @@ class SearchAgent:
                 self._show(search, task, current.node_id, step_id, "accepted")
                 del self._searches[task.task_id]
                 self._finish(search, "proof_accepted", 0)
-                ctx.hand_back(self._verification(task, step_id, proof, current, session))
+                ctx.hand_back(self._verification(task, step_id, proof, current, search))
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
             search.feedback = self._feedback(response.messages, proof)
             self.last_rejection = (proof, search.feedback)
             # A rejected step changes nothing: the goal stays open.
-            unchanged = session.open_state(current)
+            unchanged = session.open_state(current, *search.parked)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
@@ -437,7 +446,7 @@ class SearchAgent:
                 self._finish(search, "proof_accepted", 0)
                 step_id = steps[result.winner.index]
                 ctx.hand_back(
-                    self._verification(task, step_id, result.winner.proof, current, session)
+                    self._verification(task, step_id, result.winner.proof, current, search)
                 )
                 return self._message(
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
@@ -503,7 +512,7 @@ class SearchAgent:
         if not ok:
             feedback = self._feedback(response.messages, candidate.proof)
             self.last_rejection = (candidate.proof, feedback)
-            unchanged = session.open_state(current)
+            unchanged = session.open_state(current, *search.parked)
             ctx.emit(
                 "proof.step.rejected",
                 ProofStepRejected(
@@ -607,10 +616,15 @@ class SearchAgent:
             self._attempts.finish(search.ctx, self.target.attempt_id, reason, remaining)
 
     def _start(self, data: SearchInput, search: _Search, seed: int) -> SearchSession:
+        # The checker only checks the target, so no root may carry another statement (F-08.19).
         goal = self.target.lean_statement
         if data.branch_id is not None:
             origin = data.proof_node_id or data.parent_branch_id
-            goal = self._goals.get(origin, goal) if origin is not None else goal
+            if origin is not None:
+                # A branch of a branch keeps the goal its parent was asked to work on.
+                search.focus = self._focus.get(origin, self._goals.get(origin))
+            if search.focus is not None:
+                self._focus[data.branch_id] = search.focus
             search.ctx.emit(
                 "proof.branch.created",
                 ProofBranchCreated(
@@ -643,9 +657,21 @@ class SearchAgent:
         for goal, iterations in fork.charged.items():
             self.budget.charge(goal, Usage(iterations=iterations))
         search.proposals = fork.proposals
+        # A subgoal has no statement to check: a proof of the target would be recorded at it
+        # as its proof (F-08.19). A split root states the target, so it takes the proposals.
+        target = self.target.lean_statement
+        frontier = [g for g in fork.frontier if g.goal == target]
+        search.parked = tuple(g for g in fork.frontier if g.goal != target)
+        root = fork.root_id
+        if (
+            all(g.node_id != root for g in frontier)
+            and self._goals.get(root) == target
+            and root not in fork.tree.failed
+        ):
+            frontier.append(OpenGoal(node_id=root, goal=target))
         return SearchSession(
             root_id=fork.root_id,
-            frontier=list(fork.frontier),
+            frontier=frontier,
             rng=random.Random(seed),
             steps=fork.steps,
             budget=self.budget,
@@ -674,7 +700,7 @@ class SearchAgent:
                 # frontier, which is not in the frontier any more but still open.
                 assert search.session is not None
                 assert search.current is not None and search.current.node_id == node
-                before = search.session.open_state(search.current)
+                before = search.session.open_state(search.current, *search.parked)
                 ctx.emit(
                     "proof.step.proposed",
                     ProofStepProposed(
@@ -699,6 +725,7 @@ class SearchAgent:
     ) -> tuple[str, str, tuple[LemmaCandidate, ...], tuple[SourceRef, ...]]:
         """Model reply, proposal with reused lemmas inlined, new lemmas and cited sources."""
         reusable = self._reused()
+        goal = search.focus or goal
         with ctx.tool(Tool.MODEL_COMPLETE):
             call = await self._model.complete(
                 ModelRequest(
@@ -771,13 +798,15 @@ class SearchAgent:
         return prompt
 
     def _verification(
-        self, task: AgentTask, step_id: UUID, proof: str, current: OpenGoal, session: SearchSession
+        self, task: AgentTask, step_id: UUID, proof: str, current: OpenGoal, search: _Search
     ) -> AgentTask:
         """The task that has the accepted proof checked and recorded.
 
         It carries the open goals before the step, which stay open if the check rejects the
         proof, and after it, without the goal the proof closes (F-17.12).
         """
+        session = search.session
+        assert session is not None
         return AgentTask(
             task_id=f"{task.task_id}-verify-{step_id}",
             agent_id=VERIFICATION_AGENT,
@@ -790,8 +819,8 @@ class SearchAgent:
                 "step_id": str(step_id),
                 "proof_code": proof,
                 "proof_node_id": str(current.node_id),
-                "state_before": session.open_state(current).model_dump(mode="json"),
-                "state_after": session.open_state().model_dump(mode="json"),
+                "state_before": session.open_state(current, *search.parked).model_dump(mode="json"),
+                "state_after": session.open_state(*search.parked).model_dump(mode="json"),
             },
         )
 

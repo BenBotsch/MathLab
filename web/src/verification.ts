@@ -53,8 +53,8 @@ export function stepOf(
 
 /**
  * The steps a prover proposed directly at the node. On a subgoal, a step that also has an
- * expansion is left out: the search checks such a proof against the run's whole target, not
- * against the subgoal.
+ * expansion is left out: in runs written before F-08.19 the search checked such a proof
+ * against the run's whole target, not against the subgoal.
  */
 function proposedAt(
   events: readonly EventEnvelope[],

@@ -38,7 +38,8 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
 | F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `done` | P1 | M2 |
 | F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
-| F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `todo` | P1 | M2 |
+| F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `done` | P1 | M2 |
+| F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `todo` | P2 | M2 |
 
 ## Features
 
@@ -267,12 +268,32 @@ Ein Expander führt einzelne Taktiken in der Lean-REPL aus und liefert die entst
 
 ### F-08.19 Suche auf Teilzielen prüft die Aussage des Teilziels
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-08.01
 - Quelle: Review zu F-17.15 am 2026-12-25; ARCH §8
+- Bearbeiter: Claude (Agent) · Nachweise: siehe unten
+
+Nachgestellt am 2026-12-25: In einem Fork, dessen Quelle die Zielaussage in Teilziele zerlegt hatte, prüfte die Suche an einem offenen Teilziel die Zielaussage des Runs und übergab den angenommenen Beweis für den Teilziel-Knoten zur Verifikation. Die Suche selbst erzeugt keine Teilziele. Sie erreichen sie nur über die kopierten Events eines Forks.
+
+Der Prüfer prüft nur die bestätigte Zielaussage. Deshalb schlägt die Suche Beweise nur an Knoten vor, deren Ziel diese Aussage ist:
+
+- Ein Fork nimmt keine Teilziele. Sie bleiben im Graphen offen. Ist die Wurzel zerlegt, erhält sie die Vorschläge.
+- `branch.investigate` beweist die Zielaussage auf dem neuen Branch-Knoten. Das Ziel des untersuchten Knotens geht als Hinweis in den Prompt. Bisher war es das Ziel des Branch-Knotens, der Graph zeigt an diesem Knoten also jetzt die Zielaussage.
+
+Teilziele mit eigener prüfbarer Aussage zu beweisen, bleibt F-08.18.
+
+- [x] Ein Test zeigt, welche Aussage die Suche an einem Teilziel prüft.
+- [x] Ein Teilziel gilt nur mit einem Prüfergebnis zu seiner eigenen Aussage als bewiesen.
+
+Nachweise (2026-12-25): `tests/test_search_goal_statement.py` (Fork mit zerlegter Wurzel, Untersuchung eines Teilziels, Branch eines Branches). Die ersten beiden Fälle schlugen vor der Korrektur fehl. `ruff format`, `ruff check`, `mypy` und `lint-imports` (15 Verträge) ohne Befund. Such-, Fork-, Branch-, Run- und Taktik-Tests: 243 bestanden, 7 übersprungen. Dieselben Tests mit Lean-Image: 233 bestanden, 2 übersprungen (keine Testdatenbank, keine Claude-CLI). Web: `typecheck`, `lint`, `format:check`, 941 Tests. Die gesamte Python-Suite lief nicht.
+
+### F-08.20 Verifikation lehnt einen Knoten mit abweichender Aussage ab
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-08.19
+- Quelle: Review zu F-08.19 am 2026-12-25; ARCH §8
 - Bearbeiter: offen · Nachweise: offen
 
-Laut Review (Codeanalyse, noch nicht nachgestellt) prüft `search_agent.py` jeden Vorschlag gegen `self.target.lean_statement`, auch wenn der Knoten ein Teilziel ist, etwa nach `branch.investigate` in einem geforkten Run. Der Beweisgraph könnte das Teilziel dann als bewiesen führen. Zuerst den Fall mit einem Test nachstellen.
+Laut Review (Codeanalyse) prüft `TacticGenerator` die Aussage aus `lean_statement` und übergibt den Knoten aus `proof_node_id` zur Verifikation, ohne beide zu vergleichen. `VerificationAgent` vergleicht sie ebenfalls nicht. Ein produktiver Aufrufer mit abweichendem Paar wurde nicht gefunden.
 
-- [ ] Ein Test zeigt, welche Aussage die Suche an einem Teilziel prüft.
-- [ ] Ein Teilziel gilt nur mit einem Prüfergebnis zu seiner eigenen Aussage als bewiesen.
+- [ ] Ein Test zeigt, dass ein Beweis nicht an einem Knoten mit anderer Aussage als geprüft erfasst wird.
