@@ -59,7 +59,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.25 | Studien beim Run-Start über MCP und CLI | `done` | P2 | M2 |
 | F-07.26 | Jede Agentenausführung endet mit einem Status | `done` | P2 | M3 |
 | F-07.27 | Modellaufrufe ohne persönliche CLI-Konfiguration | `done` | P1 | M3 |
-| F-07.28 | Claude-CLI aus der npm-Installation unter Windows starten | `todo` | P2 | M3 |
+| F-07.28 | Claude-CLI aus der npm-Installation unter Windows starten | `done` | P2 | M3 |
 
 ## Features
 
@@ -450,9 +450,9 @@ Persönliche Anweisungen, Skills, Plugins, Hooks und MCP-Server dürfen weder in
 
 ### F-07.28 Claude-CLI aus der npm-Installation unter Windows starten
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-07.19
 - Quelle: ADR-0003. Angelegt am 2026-12-25 beim Probelauf zu F-22.09: Eine per npm installierte CLI liegt unter Windows nur als `claude.cmd` im `PATH`. `cli_available` findet sie, der Start über `create_subprocess_exec` scheitert mit `claude CLI not found`, und der Run endet `FAILED`.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `resolve_executable` startet zu `claude.cmd` das Programm der npm-Installation, ohne `cmd.exe`; `cli_available` nutzt dieselbe Auflösung. Zwei Unit-Tests in `tests/test_model_adapter.py`; die echten Aufrufe liefen unter Windows mit unverändertem `PATH`, in dem nur der npm-Ordner die CLI enthält (30 bestanden). ruff, ruff format, mypy und lint-imports ohne Befund.
 
-- [ ] Mit einer nur per npm installierten CLI gelingt ein Modellaufruf unter Windows, ohne dass der `PATH` angepasst wird.
+- [x] Mit einer nur per npm installierten CLI gelingt ein Modellaufruf unter Windows, ohne dass der `PATH` angepasst wird.

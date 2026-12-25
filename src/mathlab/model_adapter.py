@@ -63,6 +63,8 @@ SUBSCRIPTION_LOGIN = ("claude.ai", "firstParty")
 """``authMethod`` and ``apiProvider`` of a subscription login in ``claude auth status``."""
 API_ENV_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
 """Variables that give the CLI an API key, another endpoint or a provider such as Bedrock."""
+NPM_NATIVE_CLI = Path("node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe")
+"""Program behind ``claude.cmd``, relative to the folder of the batch file."""
 MAX_ERROR_TEXT = 500
 
 
@@ -210,13 +212,33 @@ def subscription_env(env: Mapping[str, str]) -> dict[str, str]:
     return {k: v for k, v in env.items() if not k.upper().startswith(API_ENV_PREFIXES)}
 
 
+def resolve_executable(
+    executable: str, which: Callable[[str], str | None] = shutil.which
+) -> str | None:
+    """Path of the program to start for ``executable``, ``None`` if there is none.
+
+    The npm installation on Windows puts only ``claude.cmd`` on the PATH. A batch file cannot be
+    started as a process, and ``cmd.exe`` would reinterpret the system prompt in the arguments,
+    so the native program that the batch file calls is started instead (F-07.28).
+    """
+    found = which(executable)
+    if found is None or Path(found).suffix.lower() not in (".cmd", ".bat"):
+        return found
+    native = Path(found).parent / NPM_NATIVE_CLI
+    return str(native) if native.is_file() else None
+
+
 async def run_process(argv: Sequence[str], stdin: str, cwd: Path) -> ProcessResult:
     """Default ``Runner``; kills the process if the awaiting task is cancelled.
 
     The process inherits the environment without API settings, see ``subscription_env``.
     """
+    program = resolve_executable(argv[0])
+    if program is None:
+        raise FileNotFoundError(f"no program to start for {argv[0]!r}")
     process = await asyncio.create_subprocess_exec(
-        *argv,
+        program,
+        *argv[1:],
         cwd=cwd,
         env=subscription_env(process_environment()),
         stdin=asyncio.subprocess.PIPE,
@@ -456,8 +478,8 @@ def _tokens(usage: dict[str, Any], *keys: str) -> int | None:
 
 
 def cli_available(executable: str = CLAUDE_CLI) -> bool:
-    """Whether the CLI is on the PATH."""
-    return shutil.which(executable) is not None
+    """Whether the CLI is on the PATH and can be started."""
+    return resolve_executable(executable) is not None
 
 
 # --- call log ---------------------------------------------------------------------------------

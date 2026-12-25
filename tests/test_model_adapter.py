@@ -33,7 +33,9 @@ from mathlab.model_adapter import (
     ProcessResult,
     RecordingModel,
     Runner,
+    cli_available,
     prompt_sha256,
+    resolve_executable,
     run_process,
 )
 
@@ -297,6 +299,21 @@ def test_cli_process_gets_no_api_settings(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert "MATHLAB_TEST_KEPT" in names
     assert not set(removed) & set(names)
     assert os.environ["ANTHROPIC_API_KEY"] == "dummy"
+
+
+def test_npm_batch_file_resolves_to_the_native_program(tmp_path: Path) -> None:
+    shim = str(tmp_path / "claude.CMD")
+    assert resolve_executable("claude", lambda _: shim) is None
+    native = tmp_path / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+    native.parent.mkdir(parents=True)
+    native.touch()
+    assert resolve_executable("claude", lambda _: shim) == str(native)
+
+
+def test_other_programs_are_started_as_found() -> None:
+    assert resolve_executable("claude", lambda _: "/usr/bin/claude") == "/usr/bin/claude"
+    assert resolve_executable("claude", lambda _: None) is None
+    assert cli_available(sys.executable) and not cli_available("mathlab-no-such-cli")
 
 
 def test_timeout_and_cancellation_apply() -> None:
