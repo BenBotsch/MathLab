@@ -4,11 +4,11 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-469 Features in 27 Epics. Erledigt sind 404 von 469.
+470 Features in 27 Epics. Erledigt sind 404 von 470.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 17 |
+| `todo` | 18 |
 | `ready` | 47 |
 | `in-progress` | 0 |
 | `review` | 0 |
@@ -39,7 +39,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 15 | `in-progress` | 35/37 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
-| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `done` | 14/14 |
+| E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 10 | 0 | `in-progress` | 14/15 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
@@ -116,7 +116,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
-| [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
+| [M1](ROADMAP.md#m1) | 1 | 0 | 1 | 0 |
 | [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 2 | 0 | 0 | 2 |

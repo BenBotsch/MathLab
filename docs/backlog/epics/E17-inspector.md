@@ -1,6 +1,6 @@
 # E17 Inspector
 
-- Status: `done` · Meilenstein: M1, Ausbau M2 und M5
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M5
 - Quellen: ARCH §14.3; UI §3.1, §7, §20 (Stufe 1), §21 (Epic UI-04)
 - Abhängige Epics: E04, E14, E15, E16
 
@@ -34,6 +34,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
 | F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `done` | P1 | M2 |
+| F-17.15 | Verifikationsstatus für direkt am Ziel geprüfte Beweise | `todo` | P1 | M1 |
 
 ## Features
 
@@ -141,7 +142,7 @@ Rolle, Toolrechte, Modellversion, Auftrag, Verlauf von Subtasks und Toolaufrufen
 - Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-17.05, F-13.06
 - Quelle: ARCH §14.3 (letzter Absatz)
-- Bearbeiter: Claude (Agent) · Nachweise: `web/src/components/nodeInspector/WhyValid.tsx` zeigt im Inspector den Abschnitt „Warum ist dieser Schritt gültig?“. `verifiedResults` in `web/src/verification.ts` ordnet den Knoten über `step_id` und `verification_result_id` dem Beweis im neuesten Bericht zu, ohne Textvergleich. `web/src/whyValid.test.tsx` (6 Tests) belegt das Aufklappen bis zu den Definitionen, die Anzeige „nicht verifiziert“ ohne Prüfergebnis, ohne Bericht und ohne Herleitung, das Nachladen und die Einbindung in den Inspector. Review am 2026-12-25: veraltete Meldung ohne Nachlademöglichkeit und zu harter Wortlaut an Lemma-Knoten behoben. Prüfungen am 2026-12-25: prettier und eslint sauber, tsc ohne Fehler, vitest 936 passed, vite build erfolgreich. Python ist unverändert. Nicht im Browser geprüft. Grenze: Im Replay und bei Lesezugriff auf einen früheren Stand fehlt der Abschnitt, weil der Bericht nicht zu diesem Stand gehört.
+- Bearbeiter: Claude (Agent) · Nachweise: `web/src/components/nodeInspector/WhyValid.tsx` zeigt im Inspector den Abschnitt „Warum ist dieser Schritt gültig?“. `verifiedResults` in `web/src/verification.ts` ordnet den Knoten über `step_id` und `verification_result_id` dem Beweis im neuesten Bericht zu, ohne Textvergleich. `web/src/whyValid.test.tsx` (6 Tests) belegt das Aufklappen bis zu den Definitionen, die Anzeige „nicht verifiziert“ ohne Prüfergebnis, ohne Bericht und ohne Herleitung, das Nachladen und die Einbindung in den Inspector. Review am 2026-12-25: veraltete Meldung ohne Nachlademöglichkeit und zu harter Wortlaut an Lemma-Knoten behoben. Prüfungen am 2026-12-25: prettier und eslint sauber, tsc ohne Fehler, vitest 936 passed, vite build erfolgreich. Python ist unverändert. Sichtprüfung 2026-12-25 mit gebautem Client in Chromium (Playwright) gegen die echte API mit Beispielereignissen im Speicher, ohne PostgreSQL, ohne Ereignisstrom und mit nachgestelltem Lean-Protokoll: Aufklappen bis zu den Definitionen, Run ohne Bericht, bei 420 px mit geöffnetem Inspector kein seitliches Überlaufen. Dabei aufgefallen: F-17.15. Grenze: Im Replay und bei Lesezugriff auf einen früheren Stand fehlt der Abschnitt, weil der Bericht nicht zu diesem Stand gehört.
 
 Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen. Die API aus F-13.06 adressiert Schritte der Herleitung im Bericht. Ein Schritt der Ereignisse ist ein ganzer Beweis; die Herleitung zerlegt ihn, und beide tragen dieselbe `verification_result_id`.
 
@@ -196,3 +197,15 @@ Ein Ereignis verknüpft eine Hypothese mit ihrer formalen Aussage, ihren Definit
 
 - [x] Eine formalisierte Hypothese zeigt ihre formale Aussage und deren offene Beweispflichten aus Ereignissen.
 - [x] Ein Gegenbeispiel zur formalen Aussage einer Hypothese erscheint bei dieser Hypothese.
+
+### F-17.15 Verifikationsstatus für direkt am Ziel geprüfte Beweise
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Abhängigkeiten: F-17.04
+- Quelle: Sichtprüfung zu F-17.10 am 2026-12-25; UI §3.1
+- Bearbeiter: offen · Nachweise: offen
+
+`stepOf` in `web/src/verification.ts` findet Schritte nur über `proof.expansion.created`. Der Taktikgenerator schreibt `proof.step.proposed` mit `proof_node_id` ohne Expansion. Am Zielknoten steht dann „Status offen: kein Prüfnachweis“, obwohl darunter verifizierte Belege erscheinen (F-17.10).
+
+- [ ] Ein am Ziel geprüfter Beweis mit Prüfergebnis und Archivmanifest wird im Panel „Verifikation“ als verifiziert gezeigt.
+- [ ] Ohne Prüfergebnis oder Manifest bleibt der Status offen.
