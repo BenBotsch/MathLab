@@ -10,7 +10,10 @@ from mathlab.benchmarks import stage_comparison
 from mathlab.benchmarks.golden_suite import confirm_source
 from mathlab.benchmarks.policy_baseline import ACTIONS
 from mathlab.benchmarks.stage_comparison import (
+    CHECKS,
+    REPORT_DIR,
     SCRIPTS,
+    SEEDS,
     StageReport,
     compare_stages,
     interactions,
@@ -25,7 +28,7 @@ from mathlab.replay_buffer import Dataset, Recipe, build_dataset, parse_examples
 from mathlab.reward import DEFAULT_REWARD
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.tactic_signals import TacticReplayer
-from mathlab.training import NoTrainingDataError
+from mathlab.training import NoTrainingDataError, load_export
 from test_policy_baseline import Completing, PerStatement
 from test_tactic_generator import NOW
 from test_tactic_signals import SlowEngine
@@ -224,3 +227,13 @@ def test_measure_writes_the_report_of_an_exported_dataset(
     assert StageReport.model_validate_json((output / "report.json").read_bytes()) == seen[0]
     assert (output / "table.md").read_bytes().decode() == markdown(seen[0])
     assert seen[0].dataset == data.manifest.content
+
+
+def test_the_committed_report_follows_from_its_dataset() -> None:
+    stored = StageReport.model_validate_json((REPORT_DIR / "report.json").read_bytes())
+    data = Dataset(*load_export(REPORT_DIR / "dataset"))
+
+    assert (stored.scripts, stored.seeds) == (SCRIPTS, SEEDS)
+    assert tuple(r.checks for r in stored.results) == CHECKS
+    assert compare_stages(data, code_commit=stored.code_commit) == stored
+    assert (REPORT_DIR / "table.md").read_text(encoding="utf-8") == markdown(stored)

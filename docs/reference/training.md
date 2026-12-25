@@ -69,7 +69,7 @@ Die Fallzahlen zählen Übergänge, die Messwerte zählen Zustände. Für eine P
 - Kein Beweislauf verwendet die Modelle, und `mathlab-train` trägt nichts in die Modellregistry ein. Eine Übernahme braucht weiterhin das Gate (F-12.13).
 - Die Reward-Konfiguration wird immer festgehalten, aber nur Stufe 3 rechnet damit.
 - Stufe 3 lernt nur aus aufgezeichneten Schritten und probiert nichts Neues. Eine Taktik, die nie vorkam, kann sie nicht vorschlagen, und eine, die immer scheiterte, bleibt mit kleinem Gewicht in der Rangfolge.
-- Die versionierten Datenstände unter `benchmarks/reports/` enthalten kein Taktik-Feedback. Stufe 3 ist mit echtem Lean nur an einer kleinen Aufgabe erprobt, ihr Nutzen ist nicht gemessen (F-12.21).
+- Gemessen mit echtem Lean ist Stufe 3 nicht besser als Stufe 1 ([Bericht](../../benchmarks/reports/stage-comparison-m4/README.md), F-12.21): auf 92 Testaufgaben mit einem Skript 78 gegen 78, mit drei Skripten 82 bis 83 gegen 83. Der Datenstand dort ist der einzige versionierte mit Taktik-Feedback.
 - Die Zielebene (`goal_tactic`) verwendet noch keine Suche.
 - Vorgabe ist seit F-12.19 `reward-2`. Sie bezahlt nur den vollständigen Beweis und zieht Rechenkosten und Fehler ab ([Bericht](../../benchmarks/reports/reward-default-m4/README.md)). Die frühere Vorgabe `reward-1` belohnte wertlose, aber geprüfte Hilfssätze ([Reward-Ablationen](../../benchmarks/reports/reward-ablations-m4/README.md)). Ältere Trainingsläufe der Stufen 1 und 2 halten sie weiterhin fest, haben aber nicht damit gerechnet.
 - Die Rangfolge `tactic` kennt nur die Zielaussage, nicht den Beweiszustand.

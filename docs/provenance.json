@@ -423,6 +423,35 @@
       "inputs": [
         "policy-heldout-data"
       ]
+    },
+    {
+      "id": "stage-comparison-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung und Test), Taktiken und Feedback aus Läufen von mathlab.benchmarks.stage_comparison collect, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.21",
+      "paths": [
+        "benchmarks/reports/stage-comparison-m4/dataset"
+      ],
+      "sha256": "e9073f99166403d1ff56054b8bbd87ac92f9cb3e774b2755ecd2f72c6e098d2c"
+    },
+    {
+      "id": "stage-comparison-m4",
+      "kind": "experiment",
+      "version": "2026-12-25",
+      "source": "mathlab.benchmarks.stage_comparison measure, Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.21",
+      "paths": [
+        "benchmarks/reports/stage-comparison-m4"
+      ],
+      "sha256": "4f14f86265d9a318820d11a87c778164b3149b541263d198073f57e17aaeecbe",
+      "inputs": [
+        "golden-m1",
+        "minif2f-v1",
+        "stage-comparison-data"
+      ]
     }
   ]
 }
