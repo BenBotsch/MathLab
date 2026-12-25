@@ -65,6 +65,7 @@ from mathlab.core.event_types import (
     HumanEscalationRequested,
     LemmaVerified,
     Payload,
+    ProofGoalCreated,
     QuotaExceeded,
     ReferenceSolutionDenied,
     ResourceUsed,
@@ -390,6 +391,10 @@ class AgentContext:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
         self._orchestrator._enqueue(task.model_copy(update={"parent_task_id": self.task.task_id}))
 
+    def goal_of(self, proof_node_id: UUID) -> str | None:
+        """The goal the run's graph shows at a node; ``None`` if the run wrote no such node."""
+        return self._orchestrator._node_goals.get(proof_node_id)
+
     def emit(self, type_: str, payload: Payload, *, proof_node_id: UUID | None = None) -> None:
         """Write an event of this agent's work, e.g. ``proof.step.proposed``.
 
@@ -575,6 +580,8 @@ class Orchestrator:
         """Per lemma the execution and verification result of its latest ``lemma.verified``."""
         self._simulations: dict[UUID, tuple[UUID, int, UUID | None]] = {}
         """Per simulation run of this run its execution, experiment version and origin run."""
+        self._node_goals: dict[UUID, str] = {}
+        """Goal of every proof node the run wrote (F-08.20)."""
         self._escalated: dict[UUID, UUID] = {}
         """Open escalations (F-20.11): escalation id to the affected proof node."""
         self._resolved = asyncio.Event()
@@ -1282,6 +1289,8 @@ class Orchestrator:
         agent_id: str | None = None,
         proof_node_id: UUID | None = None,
     ) -> None:
+        if isinstance(payload, ProofGoalCreated):
+            self._node_goals[payload.proof_node_id] = payload.goal
         draft = EventDraft(
             event_id=uuid4(),
             timestamp=self._clock(),

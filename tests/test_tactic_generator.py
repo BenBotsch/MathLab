@@ -157,7 +157,11 @@ def confirmed(lean_statement: str) -> ConfirmedStatement:
 
 
 def solve(
-    model: ModelAdapter, verifier: Any, target: ConfirmedStatement, **kwargs: Any
+    model: ModelAdapter,
+    verifier: Any,
+    target: ConfirmedStatement,
+    goal: str | None = None,
+    **kwargs: Any,
 ) -> tuple[RunStatus, MemorySink, VerificationStub]:
     sink, stub = MemorySink(), VerificationStub()
     run = Run(
@@ -170,6 +174,7 @@ def solve(
     )
     generator = TacticGenerator(model, verifier, model_name="claude-haiku-5-5", **kwargs)
     orch = Orchestrator(run, sink, {"tactic": generator, VERIFICATION_AGENT: stub})
+    extra: dict[str, str] = {} if goal is None else {"goal": goal}
     task = AgentTask(
         task_id="t1",
         agent_id="tactic",
@@ -178,6 +183,7 @@ def solve(
             "statement_hash": target.statement_hash,
             "lean_statement": target.lean_code,
             "attempt_id": str(UUID(int=7)),
+            **extra,
         },
     )
     return asyncio.run(orch.execute([task])), sink, stub
@@ -601,3 +607,11 @@ def test_a_target_the_fingerprint_parser_cannot_read_gets_no_lemmas(tmp_path: Pa
     unreadable = confirmed("theorem t : {n : Nat | n > 0}.Nonempty")
     store = FileSystemArtifactStore(tmp_path)
     assert blind_reuse(FakeSource(), store, unreadable, run_problem=lambda _: None) is None
+
+
+def test_the_node_of_a_hinted_task_states_what_is_checked() -> None:
+    """F-08.20: ``goal`` guides the model; the node carries the checked statement."""
+    model = FakeModelAdapter(["by omega"])
+    _, sink, _ = solve(model, ScriptedVerifier("by omega"), TARGET, goal="⊢ b + a = b + a")
+    [root] = sink.of("proof.goal.created")
+    assert root["goal"] == TARGET.lean_code

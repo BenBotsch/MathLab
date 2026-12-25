@@ -37,6 +37,7 @@ from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.run import WorkflowStep
 from mathlab.core.state_snapshot import StateSnapshot
 from mathlab.core.status import VerificationStatus
+from mathlab.core.target import normalize_lean
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.obligations import (
@@ -105,6 +106,7 @@ class VerificationAgent:
 
     async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
         data = VerificationInput.model_validate(task.input)
+        self._check_nodes(data, ctx)
         obligation = ProofObligation(
             kind=data.kind,
             obligation_id=data.step_id,
@@ -169,6 +171,22 @@ class VerificationAgent:
         return self._message(
             task, AgentResultStatus.FAILURE, PartVerification.REJECTED, evidence, {}, "repair"
         )
+
+    def _check_nodes(self, data: VerificationInput, ctx: AgentContext) -> None:
+        """Refuse a verdict that would count at a node with another statement (F-08.20).
+
+        A step counts at its goal node, a lemma at the node that is its ``lemma_id``.
+
+        Raises:
+            ValueError: If the goal of such a node is not the checked statement.
+        """
+        lemma = data.step_id if data.kind is ObligationKind.LEMMA else None
+        for node in (data.proof_node_id, lemma):
+            goal = None if node is None else ctx.goal_of(node)
+            # Compared as the statement hash is formed: a lemma target keeps the text of
+            # its first spelling.
+            if goal is not None and normalize_lean(goal) != normalize_lean(data.lean_statement):
+                raise ValueError(f"proof node {node} states another goal than the checked one")
 
     def _message(
         self,

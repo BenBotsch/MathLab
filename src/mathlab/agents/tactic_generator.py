@@ -196,7 +196,8 @@ class TacticGenerator:
                 node = uuid4()
                 ctx.emit(
                     "proof.goal.created",
-                    ProofGoalCreated(proof_node_id=node, goal=goal),
+                    # The node states what is checked; ``goal`` only guides the model.
+                    ProofGoalCreated(proof_node_id=node, goal=data.lean_statement),
                     proof_node_id=node,
                 )
                 progress.node = node
@@ -205,7 +206,7 @@ class TacticGenerator:
         node = progress.node
         # The state of this task is its one goal: open before a step and after a rejected one,
         # closed after an accepted one (F-17.12).
-        before = StateSnapshot(goals=(SnapshotGoal(proof_node_id=node, goal=goal),))
+        before = StateSnapshot(goals=(SnapshotGoal(proof_node_id=node, goal=data.lean_statement),))
         if progress.lemmas is None:
             progress.lemmas = (
                 () if self._knowledge is None else self._knowledge.find(data.lean_statement)

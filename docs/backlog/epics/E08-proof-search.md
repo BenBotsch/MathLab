@@ -39,7 +39,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `done` | P1 | M2 |
 | F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
 | F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `done` | P1 | M2 |
-| F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `todo` | P2 | M2 |
+| F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `done` | P2 | M2 |
 
 ## Features
 
@@ -289,11 +289,15 @@ Nachweise (2026-12-25): `tests/test_search_goal_statement.py` (Fork mit zerlegte
 
 ### F-08.20 Verifikation lehnt einen Knoten mit abweichender Aussage ab
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-08.19
 - Quelle: Review zu F-08.19 am 2026-12-25; ARCH §8
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: siehe unten
 
-Laut Review (Codeanalyse) prüft `TacticGenerator` die Aussage aus `lean_statement` und übergibt den Knoten aus `proof_node_id` zur Verifikation, ohne beide zu vergleichen. `VerificationAgent` vergleicht sie ebenfalls nicht. Ein produktiver Aufrufer mit abweichendem Paar wurde nicht gefunden.
+Ausgangslage laut Review (Codeanalyse): `TacticGenerator` prüfte die Aussage aus `lean_statement` und übergab den Knoten aus `proof_node_id` zur Verifikation, ohne beide zu vergleichen. `VerificationAgent` verglich sie ebenfalls nicht. Ein produktiver Aufrufer mit abweichendem Paar wurde nicht gefunden.
 
-- [ ] Ein Test zeigt, dass ein Beweis nicht an einem Knoten mit anderer Aussage als geprüft erfasst wird.
+- [x] Ein Test zeigt, dass ein Beweis nicht an einem Knoten mit anderer Aussage als geprüft erfasst wird.
+
+Umsetzung: Der Orchestrator merkt sich das Ziel jedes Knotens, den der Run schreibt (`AgentContext.goal_of`). Der `VerificationAgent` bricht vor der Prüfung mit `ValueError` ab, wenn der Knoten eines Schritts oder Lemmas eine andere Aussage zeigt. Verglichen wird wie beim Statement-Hash (`normalize_lean`), weil ein Lemma-Ziel den Text seiner ersten Schreibweise behält. Der `TacticGenerator` legt seinen Knoten jetzt mit der geprüften Aussage an, `goal` ist nur noch Hinweis im Prompt. Knoten, die ein anderer Orchestrator geschrieben hat, kennt die Prüfung nicht; ein Produktionsweg dafür wurde nicht gefunden.
+
+Nachweise (2026-12-26): `tests/test_verification_node_goal.py` (Schritt und Lemma, abweichende und gleiche Aussage, abweichende Zeilenenden) und `test_the_node_of_a_hinted_task_states_what_is_checked`. `ruff format`, `ruff check`, `mypy` und `lint-imports` ohne Befund. Gesamte Suite ohne Lean-Image: 3781 bestanden, 227 übersprungen, 1 Fehlschlag in `tests/test_step_state.py`, weil der Test noch nicht an F-08.19 angepasst war (behoben in `ed4f2fc`, danach bestanden). Der Lauf lag vor der Korrektur des Vergleichs; danach liefen die Verifikations-, Taktik- und Such-Tests erneut. Mit Lean-Image (Taktik-, Run-, Such-, Strategie-, Lemma-, Step-State- und Golden-Tests): 295 bestanden, 2 übersprungen (keine Testdatenbank, keine Claude-CLI).
