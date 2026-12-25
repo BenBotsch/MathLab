@@ -3031,9 +3031,9 @@ export interface components {
             project?: string | null;
             /**
              * Proof
-             * @description Lean proof the workflow checks.
+             * @description Lean proof the workflow checks; empty for a workflow that searches one.
              */
-            proof: string;
+            proof?: string | null;
             /**
              * Seed
              * @default 0

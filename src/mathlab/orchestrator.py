@@ -46,7 +46,7 @@ import time
 from collections import deque
 from collections.abc import Awaitable, Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 from uuid import UUID, uuid4
@@ -181,6 +181,17 @@ class AgentStoppedError(Exception):
 
 class AgentQuotaExceededError(AgentStoppedError):
     """Raised by ``AgentContext.record_usage`` when the agent reached its quota (F-24.06)."""
+
+
+@dataclass
+class _Family:
+    """A task a driver waits for, with the tasks handed back from it."""
+
+    root: AgentTask
+    result: asyncio.Future[tuple[AgentResultMessage, ...]]
+    open: set[int]
+    messages: list[AgentResultMessage] = field(default_factory=list)
+    failure: str | None = None
 
 
 class AssignmentFailedError(RuntimeError):
@@ -593,8 +604,8 @@ class Orchestrator:
         self._reconstructions: set[asyncio.Task[None]] = set()
         self._reconstructing = asyncio.Lock()
         self._drivers: set[asyncio.Task[None]] = set()
-        self._assigned: dict[int, asyncio.Future[AgentResultMessage]] = {}
-        """Tasks a driver waits for, by ``id``."""
+        self._families: dict[str, _Family] = {}
+        """Tasks a driver waits for, and the tasks they handed back, by ``task_id``."""
         self._messages: dict[int, AgentResultMessage] = {}
         self.control = RunControl(
             _Controlled(self), investigators=investigators, search_budget=search_budget
@@ -602,6 +613,11 @@ class Orchestrator:
         """Interventions of people into this run."""
 
     # -- lifecycle --------------------------------------------------------------------------
+
+    @property
+    def model_calls(self) -> int:
+        """Model calls counted against the run budget so far."""
+        return self._model_calls
 
     @property
     def trace_id(self) -> UUID:
@@ -628,11 +644,25 @@ class Orchestrator:
             AgentStoppedError: If the run ends before the task has a result.
             AssignmentFailedError: If the agent crashed or a person stopped it.
         """
+        return (await self.assign_tree(task))[0]
+
+    async def assign_tree(self, task: AgentTask) -> tuple[AgentResultMessage, ...]:
+        """Like ``assign``, but wait for every task ``task`` hands back as well.
+
+        Returns the result of ``task`` first, then those of the handed-back tasks that reported
+        one; a handed-back task that crashed or was stopped is missing.
+
+        Raises:
+            AgentStoppedError: If the run ends before all of these tasks are done.
+            AssignmentFailedError: If ``task`` itself crashed or a person stopped it.
+        """
         if self._final is not None:
             raise AgentStoppedError
+        result: asyncio.Future[tuple[AgentResultMessage, ...]]
+        result = asyncio.get_running_loop().create_future()
+        family = _Family(task, result, {id(task)})
+        self._families[task.task_id] = family
         self._enqueue(task)
-        result: asyncio.Future[AgentResultMessage] = asyncio.get_running_loop().create_future()
-        self._assigned[id(task)] = result
         return await result
 
     async def hold(self) -> None:
@@ -828,6 +858,9 @@ class Orchestrator:
     def _enqueue(self, task: AgentTask) -> None:
         if task.agent_id not in self._agents:
             raise UnknownAgentError(task.agent_id)
+        if task.parent_task_id is not None and (family := self._families.get(task.parent_task_id)):
+            family.open.add(id(task))
+            self._families[task.task_id] = family
         self._task_traces[id(task)] = _TaskTrace(
             task,
             start_span(
@@ -883,15 +916,27 @@ class Orchestrator:
 
     def _resolve_assignment(self, task: AgentTask, outcome: str) -> None:
         message = self._messages.pop(id(task), None)
-        result = self._assigned.pop(id(task), None)
-        if result is None or result.done():
+        family = self._families.get(task.task_id)
+        if family is None or id(task) not in family.open:
             return
+        family.open.discard(id(task))
         if message is not None:
-            result.set_result(message)
-        elif self._final is not None:
-            result.set_exception(AgentStoppedError())
+            if task is family.root:
+                family.messages.insert(0, message)
+            else:
+                family.messages.append(message)
+        elif task is family.root:
+            family.failure = outcome
+        if family.open or family.result.done():
+            return
+        if self._final is not None:
+            family.result.set_exception(AgentStoppedError())
+        elif family.failure is not None:
+            family.result.set_exception(
+                AssignmentFailedError(f"task {family.root.task_id} {family.failure}")
+            )
         else:
-            result.set_exception(AssignmentFailedError(f"task {task.task_id} {outcome}"))
+            family.result.set_result(tuple(family.messages))
 
     def _launch(self, task: AgentTask) -> None:
         agent = self._agents[task.agent_id]
@@ -943,7 +988,7 @@ class Orchestrator:
             self._emit(
                 "agent.result.reported", adopt(message, self._results), agent_id=task.agent_id
             )
-            if id(task) in self._assigned:
+            if task.task_id in self._families:
                 self._messages[id(task)] = message
         except asyncio.CancelledError:
             outcome = self._report_cancelled(execution_id, execution)
@@ -1025,10 +1070,10 @@ class Orchestrator:
 
     def _abandon_assignments(self) -> None:
         """Tell waiting drivers that the run ends without further results."""
-        for result in self._assigned.values():
-            if not result.done():
-                result.set_exception(AgentStoppedError())
-        self._assigned.clear()
+        for family in self._families.values():
+            if not family.result.done():
+                family.result.set_exception(AgentStoppedError())
+        self._families.clear()
 
     def _start_reconstruction(
         self, calculation: SymbolicCalculationCompleted, proof_node_id: UUID | None

@@ -109,3 +109,33 @@ def test_failing_driver_fails_the_run() -> None:
 
     assert asyncio.run(orchestrator.execute([], driver=drive)) is RunStatus.FAILED
     assert sink.events[-1].payload["stop_reason"] == StopReason.INTERNAL_ERROR.value
+
+
+class Delegating(Worker):
+    """Hands back one task to each of ``children``."""
+
+    def __init__(self, *children: str) -> None:
+        super().__init__()
+        self._children = children
+
+    async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
+        for child in self._children:
+            ctx.hand_back(AgentTask(task_id=f"{task.task_id}-{child}", agent_id=child))
+        return await super().run(task, ctx)
+
+
+def test_tree_waits_for_handed_back_tasks_and_skips_failed_ones() -> None:
+    agents = {
+        "parent": Delegating("worker", "broken"),
+        "worker": Worker(),
+        "broken": Worker(crash=True),
+    }
+    orchestrator = Orchestrator(make_run(), MemorySink(), agents)
+    seen: list[list[str]] = []
+
+    async def drive() -> None:
+        results = await orchestrator.assign_tree(AgentTask(task_id="p", agent_id="parent"))
+        seen.append([result.task_id for result in results])
+
+    assert asyncio.run(orchestrator.execute([], driver=drive)) is RunStatus.COMPLETED
+    assert seen == [["p", "p-worker"]]

@@ -194,10 +194,10 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §19 | Technologieauswahl und Plattformstrategie | F-00.01, F-14.01, F-15.01, F-15.10, F-15.13, F-17.03, F-21.01, F-21.04, F-23.02, F-23.03 | Technikempfehlungen, Plattformwahl offen in OD-01 |
 | §19.1 | Empfehlung für die bestehenden Flutter-Projekte | F-15.01, F-15.13 | Widerspruch zu ARCH §17.1, offen in OD-01 |
 | §19.2 | Performance-Hinweis | F-00.03, F-15.01, F-16.09 |  |
-| §20 | MVP, Ausbaustufen und Akzeptanzkriterien | F-02.06, F-02.08, F-04.08, F-10.03, F-15.12, F-16.04, F-16.05, F-16.08, F-17.05, F-18.01, F-18.08, F-19.01, F-19.09, F-20.01, F-20.03, F-20.04, F-21.01, F-21.04, F-22.01, F-22.02, F-22.03, F-22.04, F-22.05, F-22.06, F-22.07, F-22.08, F-22.09, F-22.10, F-22.11, F-22.12 | Stufen und Kriterien, siehe ROADMAP.md |
+| §20 | MVP, Ausbaustufen und Akzeptanzkriterien | F-02.06, F-02.08, F-04.08, F-10.03, F-15.12, F-16.04, F-16.05, F-16.08, F-17.05, F-18.01, F-18.08, F-19.01, F-19.09, F-20.01, F-20.03, F-20.04, F-21.01, F-21.04, F-22.01, F-22.02, F-22.03, F-22.04, F-22.05, F-22.06, F-22.07, F-22.08, F-22.09, F-22.10, F-22.11, F-22.12, F-22.13 | Stufen und Kriterien, siehe ROADMAP.md |
 | §20 Stufe 1 | Live Research Workspace (MVP) | F-18.01, F-19.01, F-20.01 |  |
 | §20 Stufe 2 | Research Intelligence | F-10.03, F-16.04, F-16.08, F-18.08, F-20.03, F-20.04, F-21.01, F-21.04 |  |
-| §20 Stufe 3 | Visual Research Orchestration | F-12.06, F-15.12, F-22.01, F-22.02, F-22.03, F-22.04, F-22.05, F-22.06, F-22.07, F-22.08, F-22.09, F-22.10, F-22.11, F-22.12 |  |
+| §20 Stufe 3 | Visual Research Orchestration | F-12.06, F-15.12, F-22.01, F-22.02, F-22.03, F-22.04, F-22.05, F-22.06, F-22.07, F-22.08, F-22.09, F-22.10, F-22.11, F-22.12, F-22.13 |  |
 | §21 | Konkrete Entwicklungsaufgaben | F-02.08, F-14.03, F-14.04, F-15.03, F-15.04, F-15.05, F-15.06, F-15.07, F-16.01, F-16.02, F-16.03, F-16.05, F-16.06, F-16.09, F-17.01, F-17.02, F-17.03, F-17.04, F-17.05, F-17.07, F-18.01, F-18.04, F-18.05, F-18.06, F-19.02, F-19.03, F-19.06, F-19.08, F-19.09, F-20.01, F-20.02, F-20.05, F-20.10, F-21.01, F-21.03, F-21.04, F-21.08, F-23.04 | Checklisten der Epics UI-01 bis UI-08, siehe Unterzeilen |
 | §21 Epic UI-01 | Domain Event Pipeline | F-02.01, F-02.03, F-02.04, F-02.06, F-02.08, F-14.03 |  |
 | §21 Epic UI-02 | Research Shell | F-15.03, F-15.04, F-15.05, F-15.06, F-15.07 |  |

@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist bisher für [Prüfschritte](#start-eines-workflow-runs) angebunden; Agentenschritte folgen mit F-22.09.
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B und C](#start-eines-workflow-runs) angebunden.
 
 ## Schema
 
@@ -94,7 +94,28 @@ mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
 
 Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
 
-Bisher ist nur Workflow C ausführbar. Ein Workflow mit Agenten- oder Freigabeschritten, mit Prüfungen anderer Art oder ohne Lean-Prüfung in einem Prüfschritt wird mit `409` abgelehnt, bevor ein Event entsteht. Ein Prüfschritt gelingt nur, wenn der Verification Agent ein Ergebnis des Verifikations-Backends meldet. Die zweite Prüfung läuft ohne Verifikationscache, und erst sie schreibt `proof.completed`. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
+Zwei Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst und nimmt keinen entgegen:
+
+```text
+mathlab workflows start strategic_exploration g08 --watch
+```
+
+Freigabeschritte, andere Agentenrollen und Prüfschritte ohne Lean-Prüfung werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
+
+In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`.
+
+### Schritte der Beweissuche
+
+| Schritt | Umsetzung |
+| --- | --- |
+| `fetch_methods` | Die ausführbaren Methoden des Registers gehen als Hinweis in die Prompts der Suche. Es wird keine Methode ausgewählt, weil jede Vorbedingungen verlangt, die beim Start niemand festgestellt hat (F-22.13). |
+| `find_lemmas` | Verifizierte Lemmata früherer Runs, gefiltert nach ADR-0013, mit Herkunft als `knowledge.retrieved`. Ohne Wissensspeicher bleibt der Schritt leer. |
+| `TACTIC_GENERATOR` | Der Suchagent mit `parallel` Kandidaten je Runde und höchstens doppelt so vielen Vorschlägen je Besuch. Ein weiterer Besuch ist ein neuer Branch desselben Versuchs. |
+| `CRITIC` | Der Critic bewertet den zuletzt abgelehnten Beweis. Prüferausgabe und Befunde gehen als nicht vertrauenswürdige Daten in die nächste Suche. |
+| Prüfung des Ziels | Liest das Ergebnis der Prüfung, die der Suchagent für seinen angenommenen Beweis angefordert hat. |
+| Prüfung der Lemmata | Gelingt, wenn mindestens ein Hilfslemma der Suche verifiziert wurde. |
+
+`KNOWLEDGE`-Schritte sind über ihre ID gebunden (`fetch_methods`, `find_lemmas`), die übrigen über ihre Rolle. Der Suchagent schreibt mit der Rolle `GENERAL`, nicht mit `TACTIC_GENERATOR`, weil er Ziele und Branches anlegt. Scheitert die Suche dauerhaft, endet Workflow B nach dem dritten Reparaturbesuch mit `VISIT_LIMIT`. Die Lemmata sind dann trotzdem geprüft, denn die Prüfung läuft während der Suche.
 
 ## Versionen
 

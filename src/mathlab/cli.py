@@ -315,7 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     subject = begin.add_mutually_exclusive_group(required=True)
     subject.add_argument("task", nargs="?", help="task id of the golden list, e.g. g08")
     subject.add_argument("--problem", help="id of an imported problem with a confirmed statement")
-    begin.add_argument("--proof", required=True, help="Lean proof the workflow checks")
+    begin.add_argument("--proof", help="Lean proof, for a workflow that checks a given one")
     begin.add_argument("--version", type=int, help="workflow version; default is the latest")
     begin.add_argument("--seed", type=int, default=0)
     begin.add_argument("--project", help="name of the research project the run belongs to")
@@ -401,7 +401,9 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         return 0
 
     if args.group == "workflows":
-        launch: dict[str, Any] = {"workflow": args.workflow, "proof": args.proof, "seed": args.seed}
+        launch: dict[str, Any] = {"workflow": args.workflow, "seed": args.seed}
+        if args.proof is not None:
+            launch["proof"] = args.proof
         for key, value in (("version", args.version), ("project", args.project)):
             if value is not None:
                 launch[key] = value

@@ -221,7 +221,7 @@ Exit-Kriterien aus UI §20, Stufe 3:
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.13 |
 | [E12](epics/E12-metriken-lernen.md) | keine | keine | F-12.12 |
 | [E14](epics/E14-backend-api.md) | keine | keine | F-14.10 |
-| [E22](epics/E22-workflow-builder.md) | keine | F-22.01, F-22.03, F-22.04, F-22.05, F-22.07, F-22.09, F-22.10, F-22.11, F-22.12 | F-22.02, F-22.06, F-22.08 |
+| [E22](epics/E22-workflow-builder.md) | keine | F-22.01, F-22.03, F-22.04, F-22.05, F-22.07, F-22.09, F-22.10, F-22.11, F-22.12, F-22.13 | F-22.02, F-22.06, F-22.08 |
 | [E25](epics/E25-forschungsbeitraege.md) | keine | F-25.01, F-25.02, F-25.04, F-25.07, F-25.08, F-25.09 | F-25.03, F-25.05, F-25.06, F-25.10 |
 
 ## Pflege

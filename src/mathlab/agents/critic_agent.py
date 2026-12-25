@@ -152,6 +152,8 @@ class CriticAgent:
             )
         )
         self.timeout_seconds = timeout_seconds
+        self.last_findings: tuple[CritiqueFinding, ...] = ()
+        """Findings of the last review, for a workflow step that passes them on (F-22.09)."""
 
     @property
     def version(self) -> str:
@@ -186,6 +188,7 @@ class CriticAgent:
                 )
             model_version = call.model_version
             findings.extend(f for f in parse_findings(call.text) if f not in findings)
+        self.last_findings = tuple(findings)
         ctx.emit(
             "proof.critique.reported",
             ProofCritiqueReported(

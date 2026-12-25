@@ -32,7 +32,7 @@ from mathlab.core.run import (
 )
 from mathlab.core.target import ConfirmedStatement
 from mathlab.knowledge.knowledge_reuse import TargetLemmas, blind_reuse
-from mathlab.knowledge.premise_index import PremiseSource
+from mathlab.knowledge.premise_index import PremiseIndex, PremiseSource
 from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, AgentTask
@@ -108,7 +108,14 @@ class RunStarter:
         assert problem_id is not None  # validated by the request
         return (None, *self._problems.target(problem_id))
 
-    def _reuse(self, target: ConfirmedStatement) -> TargetLemmas | None:
+    def model(self, task: GoldenTask | None) -> tuple[ModelAdapter, str]:
+        """Model adapter and model name of a start on ``task``."""
+        return self._model(task), self._model_name
+
+    def premise_index(self) -> PremiseIndex | None:
+        return None if self._premises is None else self._premises()
+
+    def reuse(self, target: ConfirmedStatement) -> TargetLemmas | None:
         """Lemmas a run on ``target`` may reuse (ADR-0013; F-10.22).
 
         A run on the same statement counts as a run on the target's problem, whatever problem id
@@ -206,8 +213,8 @@ class RunStarter:
                 lemmas=(self._checkers.lemmas, self._checkers.lemma_checker),
                 parallel=self._parallel,
                 fork=fork,
-                knowledge=self._reuse(target),
-                premises=None if self._premises is None else self._premises(),
+                knowledge=self.reuse(target),
+                premises=self.premise_index(),
             )
         computing, computations = self._computations.plan(
             title,

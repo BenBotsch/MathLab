@@ -156,6 +156,8 @@ class SearchInput(BaseModel):
     branch_id: UUID | None = None
     parent_branch_id: UUID | None = None
     proof_node_id: UUID | None = None
+    hint: str | None = None
+    """Guidance added to every prompt of the task, e.g. by a workflow step (F-22.09)."""
 
 
 @dataclass
@@ -176,6 +178,7 @@ class _Search:
     session: SearchSession | None = None
     proposals: int = 0
     feedback: str | None = None
+    hint: str | None = None
     current: OpenGoal | None = None
     """The goal taken from the frontier and not yet written back."""
     pending: tuple[UUID, str] | None = None
@@ -261,6 +264,8 @@ class SearchAgent:
         self._reusable: tuple[ReusableLemma, ...] | None = None
         """Verified lemmas found for the target, once looked up."""
         self._premises = premises
+        self.last_rejection: tuple[str, str] | None = None
+        """Proof and checker feedback of the last rejected proposal."""
 
     @property
     def inference(self) -> InferenceConfig:
@@ -277,6 +282,7 @@ class SearchAgent:
         search.ctx = ctx
         if search.session is None:
             data = SearchInput.model_validate(task.input)
+            search.hint = data.hint
             seed = self._seed()
             fork, self._fork = (self._fork, None) if data.branch_id is None else (None, self._fork)
             search.session = (
@@ -357,6 +363,7 @@ class SearchAgent:
                     task, AgentResultStatus.PARTIAL_SUCCESS, 0, "record verification"
                 )
             search.feedback = self._feedback(response.messages, proof)
+            self.last_rejection = (proof, search.feedback)
             # A rejected step changes nothing: the goal stays open.
             unchanged = session.open_state(current)
             ctx.emit(
@@ -489,6 +496,7 @@ class SearchAgent:
         feedback = None
         if not ok:
             feedback = self._feedback(response.messages, candidate.proof)
+            self.last_rejection = (candidate.proof, feedback)
             unchanged = session.open_state(current)
             ctx.emit(
                 "proof.step.rejected",
@@ -690,7 +698,8 @@ class SearchAgent:
                 ModelRequest(
                     prompt=self._prompt(goal, search.feedback)
                     + prompt_hint(reusable)
-                    + self._premise_hint(goal),
+                    + self._premise_hint(goal)
+                    + ("" if search.hint is None else f"\n{search.hint}"),
                     config=self._config,
                 ),
                 self._ctx(ctx, task),

@@ -129,8 +129,11 @@ class StartWorkflowRunRequest(Body):
     problem_id: UUID | None = Field(
         default=None, description="Imported Lean problem whose statement a person confirmed."
     )
-    proof: str = Field(
-        min_length=1, max_length=100_000, description="Lean proof the workflow checks."
+    proof: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100_000,
+        description="Lean proof the workflow checks; empty for a workflow that searches one.",
     )
     seed: int = Field(default=0, ge=0, le=2**32 - 1)
     project: ProjectName | None = Field(

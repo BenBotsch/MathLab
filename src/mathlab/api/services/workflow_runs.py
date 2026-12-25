@@ -2,38 +2,63 @@
 
 from collections.abc import Callable
 from datetime import datetime
-from uuid import uuid4
+from typing import NamedTuple
+from uuid import UUID, uuid4
 
 from mathlab.access import Principal
-from mathlab.agents.tactic_generator import fingerprint
+from mathlab.agents.critic_agent import CriticAgent
+from mathlab.agents.tactic_generator import VERIFICATION_AGENT, fingerprint
 from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.run_models import StartedWorkflowRun, StartWorkflowRunRequest
 from mathlab.api.services.checkers import RunCheckers
-from mathlab.api.services.execution import RunExecutor
+from mathlab.api.services.execution import RunDriver, RunExecutor
 from mathlab.api.services.ledger import RunLedger
 from mathlab.api.services.profiles import ProfileService
 from mathlab.api.services.proposals import PROPOSAL_AGENT
 from mathlab.api.services.start import RunStarter
-from mathlab.attempt_recording import current_environment
+from mathlab.attempt_recording import AttemptSpec, current_environment
+from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.environment import fingerprint as environment_hash
 from mathlab.core.event_types import ProofStepProposed, RunCreated
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import OperatingMode, Run, RunBudget
-from mathlab.core.workflow import StartInput
-from mathlab.orchestrator import EventSink, Orchestrator
-from mathlab.permissions import tool_rights
+from mathlab.core.target import ConfirmedStatement
+from mathlab.core.workflow import AgentStep, StartInput
+from mathlab.engines.lean_check import LeanChecker
+from mathlab.engines.verification_cache import CachedChecker
+from mathlab.orchestrator import Agent, EventSink, Orchestrator
+from mathlab.permissions import AgentRole, tool_rights
+from mathlab.problems.golden import GoldenTask
+from mathlab.search.parallel_candidates import ParallelConfig
+from mathlab.search.search_agent import SearchAgent, SearchTarget
+from mathlab.search_budget import SearchBudgetController, SearchLimits
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 from mathlab.storage.workflows import UnknownWorkflowError, WorkflowStore, WorkflowVersion
 from mathlab.workflow_binding import (
+    CRITIC_STEP_AGENT,
+    LEMMA_LOOKUP_AGENT,
+    PROPOSALS_PER_CANDIDATE,
     RECHECK_AGENT,
+    SEARCH_STEP_AGENT,
     VERIFY_AGENT,
+    Binding,
+    LemmaLookupAgent,
     ProofCheckBinding,
+    SearchBinding,
     UnboundStepError,
     require_bound,
 )
-from mathlab.workflow_execution import WorkflowExecutor
+from mathlab.workflow_execution import StepHandlers, WorkflowExecutor
+
+
+class _Launch(NamedTuple):
+    """What the executor needs to run one bound workflow."""
+
+    agents: dict[str, Agent]
+    driver: RunDriver
+    budget: SearchBudgetController | None
 
 
 class WorkflowRunService:
@@ -83,7 +108,7 @@ class WorkflowRunService:
         stored = self._version(request.workflow, request.version)
         workflow, mode = stored.workflow, OperatingMode.BLIND_REDISCOVERY
         try:
-            require_bound(workflow)
+            binding = require_bound(workflow)
         except UnboundStepError as error:
             raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r}: {error}") from None
         if workflow.start.input is not StartInput.CONFIRMED_STATEMENT or (
@@ -92,6 +117,12 @@ class WorkflowRunService:
             raise ApiError(
                 ErrorType.CONFLICT,
                 f"workflow {request.workflow!r} does not start from a confirmed statement",
+            )
+        if (binding is Binding.PROOF) != (request.proof is not None):
+            raise ApiError(
+                ErrorType.CONFLICT,
+                f"workflow {request.workflow!r} "
+                + ("needs a proof" if request.proof is None else "searches its proof itself"),
             )
         task, target, title, natural_statement = self._starter.confirmed_target(
             request.golden_task_id, request.problem_id
@@ -124,28 +155,94 @@ class WorkflowRunService:
             started_by=None if principal is None else principal.name,
             project=request.project,
         )
+        attempt_id = uuid4()
+        launch = (
+            self._proof_launch(run, target, attempt_id, stored, request.proof, request.seed)
+            if request.proof is not None
+            else self._search_launch(run, target, attempt_id, stored, task, request.seed)
+        )
+        # No await lies between the check and the ledger entry, see ``RunStarter.start``.
+        self._ledger.check_quota(principal, created)
+        await self._executor.launch(
+            run,
+            created,
+            target,
+            attempt_id,
+            agents=launch.agents,
+            computing={},
+            tasks=[],
+            search=launch.budget,
+            waiter=None,
+            driver=launch.driver,
+        )
+        return StartedWorkflowRun(
+            run_id=run.id,
+            problem_id=target.problem_id,
+            statement_id=target.id,
+            golden_task_id="" if task is None else task.id,
+            workflow=stored.ref,
+        )
+
+    async def _execute(
+        self,
+        stored: WorkflowVersion,
+        handlers: StepHandlers,
+        orchestrator: Orchestrator,
+        sink: EventSink,
+        run: Run,
+        seed: int,
+        environment: str,
+    ) -> None:
+        executor = WorkflowExecutor(
+            self._workflows,
+            sink.append,
+            handlers,
+            environment_fingerprint=environment,
+            tool_rights=tool_rights(),
+            clock=self._clock,
+        )
+        await executor.execute(
+            stored.ref,
+            run_id=run.id,
+            seed=seed,
+            mode=run.mode,
+            trace_id=orchestrator.trace_id,
+            problem_id=run.problem_id,
+        )
+
+    def _verification_agent(
+        self,
+        checker: LeanChecker | CachedChecker,
+        environment: str,
+        lemma_checker: LeanChecker | CachedChecker | None = None,
+    ) -> VerificationAgent:
+        return VerificationAgent(
+            checker,
+            self._artifacts,
+            environment_fingerprint=environment,
+            lemma_checker=lemma_checker,
+            clock=self._clock,
+        )
+
+    def _proof_launch(
+        self,
+        run: Run,
+        target: ConfirmedStatement,
+        attempt_id: UUID,
+        stored: WorkflowVersion,
+        proof: str,
+        seed: int,
+    ) -> _Launch:
         environment = environment_hash(current_environment())
-        verifiers = {
-            agent_id: VerificationAgent(
-                checker,
-                self._artifacts,
-                environment_fingerprint=environment,
-                clock=self._clock,
-            )
-            for agent_id, checker in (
-                (VERIFY_AGENT, self._checkers.checker),
-                (RECHECK_AGENT, self._checkers.uncached),
-            )
-        }
-        step_id, attempt_id = uuid4(), uuid4()
+        step_id = uuid4()
 
         async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
             proposed = ProofStepProposed(
                 step_id=step_id,
                 attempt_id=attempt_id,
-                tactic=request.proof,
+                tactic=proof,
                 state_before_fingerprint=fingerprint(target.lean_code),
-                raw_response=request.proof,
+                raw_response=proof,
                 sources=(),
                 library_references=(),
             )
@@ -163,43 +260,89 @@ class WorkflowRunService:
                 )
             )
             binding = ProofCheckBinding(
-                orchestrator, target, request.proof, step_id=step_id, attempt_id=attempt_id
+                orchestrator, target, proof, step_id=step_id, attempt_id=attempt_id
             )
-            executor = WorkflowExecutor(
-                self._workflows,
-                sink.append,
-                binding.handlers(),
-                environment_fingerprint=environment,
-                tool_rights=tool_rights(),
-                clock=self._clock,
-            )
-            await executor.execute(
-                stored.ref,
-                run_id=run.id,
-                seed=request.seed,
-                mode=mode,
-                trace_id=orchestrator.trace_id,
-                problem_id=target.problem_id,
+            await self._execute(
+                stored, binding.handlers(), orchestrator, sink, run, seed, environment
             )
 
-        # No await lies between the check and the ledger entry, see ``RunStarter.start``.
-        self._ledger.check_quota(principal, created)
-        await self._executor.launch(
-            run,
-            created,
-            target,
-            attempt_id,
-            agents=dict(verifiers),
-            computing={},
-            tasks=[],
-            search=None,
-            waiter=None,
-            driver=drive,
+        agents: dict[str, Agent] = {
+            VERIFY_AGENT: self._verification_agent(self._checkers.checker, environment),
+            RECHECK_AGENT: self._verification_agent(self._checkers.uncached, environment),
+        }
+        return _Launch(agents, drive, None)
+
+    def _search_launch(
+        self,
+        run: Run,
+        target: ConfirmedStatement,
+        attempt_id: UUID,
+        stored: WorkflowVersion,
+        task: GoldenTask | None,
+        seed: int,
+    ) -> _Launch:
+        environment = environment_hash(current_environment())
+        calls = run.budget.max_model_calls
+        budget = SearchBudgetController(
+            SearchLimits(max_iterations=max(calls, 1), branch_iterations=max(calls, 1))
         )
-        return StartedWorkflowRun(
-            run_id=run.id,
-            problem_id=target.problem_id,
-            statement_id=target.id,
-            golden_task_id="" if task is None else task.id,
-            workflow=stored.ref,
+        width = max(
+            step.parallel
+            for step in stored.workflow.steps
+            if isinstance(step, AgentStep) and step.role == AgentRole.TACTIC_GENERATOR.value
         )
+        model, model_name = self._starter.model(task)
+        knowledge = self._starter.reuse(target)
+        cell = [seed]
+        search = SearchAgent(
+            model,
+            self._checkers.checker,
+            SearchTarget(
+                statement_id=target.id,
+                statement_hash=target.statement_hash,
+                lean_statement=target.lean_code,
+                attempt_id=attempt_id,
+            ),
+            budget,
+            model_name=model_name,
+            max_proposals=width * PROPOSALS_PER_CANDIDATE,
+            seed=lambda: cell[0],
+            attempts=AttemptSpec(
+                problem_id=target.problem_id,
+                budget=AttemptBudget(
+                    model_calls=max(calls, 1),
+                    tokens=None,
+                    runtime_seconds=run.budget.max_runtime_seconds,
+                ),
+                environment=current_environment(),
+            ),
+            lemmas=self._checkers.lemmas,
+            imports=target.imports,
+            clock=self._clock,
+            parallel=ParallelConfig(width=width),
+            knowledge=knowledge,
+            premises=self._starter.premise_index(),
+        )
+        critic = CriticAgent(model, model_name=model_name)
+        agents: dict[str, Agent] = {
+            SEARCH_STEP_AGENT: search,
+            CRITIC_STEP_AGENT: critic,
+            VERIFICATION_AGENT: self._verification_agent(
+                self._checkers.checker, environment, self._checkers.lemma_checker
+            ),
+        }
+        if knowledge is not None:
+            agents[LEMMA_LOOKUP_AGENT] = LemmaLookupAgent(knowledge, target.lean_code)
+
+        async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
+            binding = SearchBinding(
+                orchestrator, target, search, critic, seed=cell, lookup=knowledge is not None
+            )
+            await self._execute(
+                stored, binding.handlers(), orchestrator, sink, run, seed, environment
+            )
+
+        return _Launch(agents, drive, budget)
+
+
+__all__ = ["WorkflowRunService"]

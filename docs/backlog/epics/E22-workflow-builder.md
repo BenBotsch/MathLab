@@ -32,6 +32,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `todo` | P1 | M6 |
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `todo` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `todo` | P1 | M6 |
+| F-22.13 | Methodenauswahl in Workflow B | `todo` | P2 | M6 |
 
 ## Features
 
@@ -167,3 +168,14 @@ Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Be
 Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüfung und eingeschränkte Vermutungen.
 
 - [ ] Workflow E läuft als Run; widerlegt ist eine Aussage nur mit exakt nachgeprüftem Gegenbeispiel.
+
+### F-22.13 Methodenauswahl in Workflow B
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7.2
+- Bearbeiter: offen · Nachweise: offen
+
+`fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch die `RulePolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage.
+
+- [ ] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.

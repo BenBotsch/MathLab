@@ -5815,11 +5815,18 @@
             "title": "Project"
           },
           "proof": {
-            "description": "Lean proof the workflow checks.",
-            "maxLength": 100000,
-            "minLength": 1,
-            "title": "Proof",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lean proof the workflow checks; empty for a workflow that searches one.",
+            "title": "Proof"
           },
           "seed": {
             "default": 0,
@@ -5850,8 +5857,7 @@
           }
         },
         "required": [
-          "workflow",
-          "proof"
+          "workflow"
         ],
         "title": "StartWorkflowRunRequest",
         "type": "object"
