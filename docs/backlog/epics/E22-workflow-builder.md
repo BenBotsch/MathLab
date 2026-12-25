@@ -28,11 +28,11 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
 | F-22.08 | Benchmarkautomatisierung | `todo` | P2 | M6 |
-| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `in-progress` | P1 | M6 |
-| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `todo` | P1 | M6 |
-| F-22.11 | Workflow D: Nachbearbeitung ausführen | `todo` | P1 | M6 |
-| F-22.12 | Workflow E: Widerlegungen ausführen | `todo` | P1 | M6 |
-| F-22.13 | Methodenauswahl in Workflow B | `todo` | P2 | M6 |
+| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
+| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
+| F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
+| F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
+| F-22.13 | Methodenauswahl in Workflow B | `ready` | P2 | M6 |
 
 ## Features
 
@@ -126,19 +126,19 @@ Zeitgesteuerte oder ereignisgesteuerte Benchmarkläufe für neue Workflow-, Mode
 
 ### F-22.09 Anbindung der Schrittbearbeiter und Start von Workflows
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.04
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: Claude (Agent) · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_binding.py` bindet die Schritte von Workflow C und B an Agentenrollen und Verification Agent, `src/mathlab/api/services/workflow_runs.py` startet sie (API `POST /workflow-runs`, `mathlab workflows start`). `tests/test_workflow_runs.py` belegt beide Kriterien, mit echtem Lean-Image und einem Stellvertreter für das Sprachmodell; ein Lauf mit echtem Modell wurde nicht ausgeführt. Ruff, mypy (463 Dateien) und Importregeln sauber. Volle Testsuite mit Datenbank und Lean: 3938 bestanden, 38 übersprungen, 1 fehlgeschlagen (Baureihenfolge der Prüfer, behoben in `40181ac`, danach betroffene Tests 75 bestanden). Review-Agent: kein Weg an der Verifikation vorbei; fehlende Abschlussereignisse, ungezählte Wiederholungsversuche, ignorierte Schrittangaben und der Run-Abbruch beim Stoppen eines Agenten sind in `8d3e602` behoben, das wirkungslose nachträgliche Run-Budget ist dokumentiert.
 
 Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen und den Verification Agent auf, und ein gespeicherter Workflow lässt sich über API oder CLI als Run starten. Prüfschritte setzt ausschließlich die Verifikationsseite um. Die Workflows A, D und E folgen in F-22.10 bis F-22.12.
 
-- [ ] Die Standardworkflows C (Verifikation) und B (strategische Exploration) laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
-- [ ] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.
+- [x] Die Standardworkflows C (Verifikation) und B (strategische Exploration) laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
+- [x] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.
 
 ### F-22.10 Workflow A: Problemaufnahme mit Freigabe ausführen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen
@@ -149,7 +149,7 @@ Bearbeiter für die Problemaufnahme einschließlich der menschlichen Freigabe: E
 
 ### F-22.11 Workflow D: Nachbearbeitung ausführen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen
@@ -160,7 +160,7 @@ Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Be
 
 ### F-22.12 Workflow E: Widerlegungen ausführen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen
@@ -171,7 +171,7 @@ Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüf
 
 ### F-22.13 Methodenauswahl in Workflow B
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7.2
 - Bearbeiter: offen · Nachweise: offen
