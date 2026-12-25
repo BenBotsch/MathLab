@@ -34,6 +34,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         label: "Proof Explorer",
         implemented: true,
       },
+      // UI §2.1 lists it as a main page; the list of §2.2 predates it (F-21.08).
+      {
+        id: "reports",
+        icon: "¶",
+        label: "Research Reports",
+        implemented: true,
+      },
     ],
   },
   {

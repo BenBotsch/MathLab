@@ -38,6 +38,9 @@ export type AgentEdgeKind = Schemas["AgentEdgeKind"];
 export type AgentExecutionNode = Schemas["AgentExecutionNode"];
 export type AgentGraphResponse = Schemas["AgentGraph"];
 export type ArchivedSpan = Schemas["ArchivedSpan"];
+export type ReportList = Schemas["ReportList"];
+export type ReportPreview = Schemas["ReportPreview"];
+export type ExportFormat = "markdown" | "latex" | "pdf" | "lean";
 export type TraceView = Schemas["TraceView"];
 export type KnowledgeObjectClass = Schemas["ObjectClass"];
 export type KnowledgeObject = Schemas["KnowledgeObject"];
@@ -74,6 +77,41 @@ export function getProofGraph(
   fetchFn: typeof fetch = fetch,
 ): Promise<ProofGraphResponse> {
   return call(fetchFn, `/runs/${encodeURIComponent(runId)}/proof-graph`);
+}
+
+const reportPath = (runId: string, version: number) =>
+  `/runs/${encodeURIComponent(runId)}/reports/${version}`;
+
+/** Versions of the proof report of a run, oldest first (F-13.04). */
+export function getReports(
+  runId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<ReportList> {
+  return call(fetchFn, `/runs/${encodeURIComponent(runId)}/reports`);
+}
+
+export function getReportPreview(
+  runId: string,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<ReportPreview> {
+  return call(fetchFn, `${reportPath(runId, version)}/preview`);
+}
+
+/** One report version as a file (F-13.05). Creating a PDF may take a while. */
+export function downloadReport(
+  runId: string,
+  version: number,
+  format: ExportFormat,
+  fetchFn: typeof fetch = fetch,
+): Promise<Blob> {
+  return request(
+    fetchFn,
+    `${reportPath(runId, version)}/export?format=${format}`,
+    { method: "GET" },
+    WRITE_TIMEOUT_MS,
+    (response) => response.blob(),
+  );
 }
 
 /** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */

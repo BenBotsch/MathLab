@@ -27,7 +27,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `ready` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
-| F-21.08 | Seite Research Reports | `ready` | P1 | M5 |
+| F-21.08 | Seite Research Reports | `review` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `done` | P1 | M3 |
@@ -128,10 +128,12 @@ Run-Kennzahlen aus UI §12.1 und wissenschaftliche Qualitätsmetriken aus UI §1
 
 ### F-21.08 Seite Research Reports
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `review` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.04, F-13.05
 - Quelle: UI §2.1, §13.4, §21 (Epic UI-08, Reports und Exportformate)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-25): Seite „Research Reports“ (`web/src/components/ResearchReports.tsx`) mit Versionsliste, Vorschau über `GET /api/v1/runs/{run_id}/reports/{version}/preview` und Export. `web/src/reports.test.tsx` und `tests/test_report_export.py` belegen Liste, Vorschau mit den acht Abschnitten, Downloads und Meldungen. `typecheck`, `lint`, `format:check`, `check-pins`, `api:check`, `test` (928 bestanden) und `build` in `web/`, `ruff`, `mypy`, `lint-imports`, OpenAPI-Check und Schema-Kompatibilität ohne Befund; betroffene Python-Tests 251 bestanden, 13 übersprungen (Datenbank nicht gesetzt). Nicht geprüft: Darstellung in einem echten Browser. Review durch einen Agenten: Diagramme fehlen in jedem Bericht (siehe unten); Run-Wechsel von außen, Neuladen und Fehlermeldungen korrigiert. Offen: Die Knöpfe sind während eines Downloads gesperrt und verlieren dabei den Tastaturfokus
+
+Offen ist das Kriterium: Jeder Bericht führt den Abschnitt „Diagrams and simulations“, Diagramme entstehen aber erst mit F-13.07 (`pending`: `DIAGRAMS`). Ob der Abschnitt mit diesem Vermerk genügt oder F-21.08 auf F-13.07 wartet, entscheidet der Benutzer.
 
 Liste versionierter Reports mit Vorschau und Export in Markdown, LaTeX, PDF und Lean.
 

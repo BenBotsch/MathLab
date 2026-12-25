@@ -147,6 +147,19 @@ def test_explanation_keeps_code_and_lists() -> None:
     ]
 
 
+def test_api_previews_every_content_of_ui_13_4(tmp_path: Path) -> None:
+    scene = Scene(tmp_path)
+    report = scene.created()
+    client = TestClient(create_app(ReadBackend(scene.events, InMemorySnapshotStore(), scene.store)))
+    answer = client.get(f"{API_PREFIX}/runs/{scene.run_id}/reports/1/preview")
+    assert answer.status_code == 200
+    blocks = answer.json()["blocks"]
+    assert blocks == [{"kind": b.kind, "text": b.text} for b in document(report)]
+    assert len([b for b in blocks if b["kind"] == "section"]) == 8
+    missing = f"{API_PREFIX}/runs/{scene.run_id}/reports/2/preview"
+    assert client.get(missing).status_code == 404
+
+
 @needs_lean
 def test_lean_export_compiles_with_the_pinned_toolchain(tmp_path: Path) -> None:
     assert IMAGE is not None

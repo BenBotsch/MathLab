@@ -8,9 +8,15 @@ afterEach(cleanup);
 const noRuns: typeof fetch = async () =>
   new Response(JSON.stringify({ runs: [] }), { status: 200 });
 
-/** UI §2.2, verbatim. */
+/** UI §2.2, plus the main page Research Reports of §2.1 (F-21.08). */
 const UI_2_2 = {
-  Research: ["Overview", "Active Runs", "Problems", "Proof Explorer"],
+  Research: [
+    "Overview",
+    "Active Runs",
+    "Problems",
+    "Proof Explorer",
+    "Research Reports",
+  ],
   Knowledge: ["Theorems & Lemmas", "Knowledge Graph", "Methods"],
   Laboratory: ["Experiments", "Simulation", "Models & Benchmarks"],
   System: ["Agents", "Workflows", "Settings"],

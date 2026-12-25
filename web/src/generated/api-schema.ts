@@ -488,6 +488,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/reports/{version}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report Preview */
+        get: operations["get_report_preview_api_v1_runs__run_id__reports__version__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/snapshot": {
         parameters: {
             query?: never;
@@ -934,6 +951,19 @@ export interface components {
             /** Times To Proof Seconds */
             times_to_proof_seconds: number[];
             total_cost: components["schemas"]["Cost"];
+        };
+        /**
+         * Block
+         * @description One part of the exported document.
+         */
+        Block: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "title" | "section" | "subsection" | "text" | "item" | "code";
+            /** Text */
+            text: string;
         };
         /**
          * CalculationStudy
@@ -2426,6 +2456,14 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+        };
+        /**
+         * ReportPreview
+         * @description The contents of one report version as the exports show them (F-21.08).
+         */
+        ReportPreview: {
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
         };
         /**
          * ReportVersion
@@ -4608,6 +4646,47 @@ export interface operations {
                     "application/x-tex": unknown;
                     "text/markdown": unknown;
                     "text/x-lean": unknown;
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_report_preview_api_v1_runs__run_id__reports__version__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPreview"];
                 };
             };
             /** @description Client error */

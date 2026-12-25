@@ -6,6 +6,7 @@ import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { KnowledgeLists } from "./components/KnowledgeLists";
 import { ProblemExplorer } from "./components/ProblemExplorer";
 import { ProofExplorer } from "./components/ProofExplorer";
+import { ResearchReports } from "./components/ResearchReports";
 import { ResearchOverview } from "./components/ResearchOverview";
 import { SimulationWorkspace } from "./components/SimulationWorkspace";
 import { SystemConfiguration } from "./components/SystemConfiguration";
@@ -43,6 +44,13 @@ export const PAGES: Readonly<
     />
   ),
   "proof-explorer": ({ fetchFn }) => <ProofExplorer fetchFn={fetchFn} />,
+  reports: ({ fetchFn, state, dispatch }) => (
+    <ResearchReports
+      fetchFn={fetchFn}
+      initialRunId={state.view.selectedRunId}
+      onSelectRun={(runId) => dispatch({ kind: "view/select-run", runId })}
+    />
+  ),
   // The key keeps the two lists from sharing filters and loaded entries.
   theorems: ({ fetchFn }) => (
     <KnowledgeLists key="theorems" kind="theorems" fetchFn={fetchFn} />

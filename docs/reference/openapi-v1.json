@@ -849,6 +849,34 @@
         "title": "BenchmarkReport",
         "type": "object"
       },
+      "Block": {
+        "additionalProperties": false,
+        "description": "One part of the exported document.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "title",
+              "section",
+              "subsection",
+              "text",
+              "item",
+              "code"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Block",
+        "type": "object"
+      },
       "CalculationStudy": {
         "additionalProperties": false,
         "description": "CAS ``operations`` applied in order to ``expression``, as evidence about the run's target.",
@@ -4266,6 +4294,24 @@
           "reports"
         ],
         "title": "ReportList",
+        "type": "object"
+      },
+      "ReportPreview": {
+        "additionalProperties": false,
+        "description": "The contents of one report version as the exports show them (F-21.08).",
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "title": "Blocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "ReportPreview",
         "type": "object"
       },
       "ReportVersion": {
@@ -8496,6 +8542,68 @@
           }
         },
         "summary": "Get Report Export",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/reports/{version}/preview": {
+      "get": {
+        "operationId": "get_report_preview_api_v1_runs__run_id__reports__version__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Report Preview",
         "tags": [
           "read"
         ]

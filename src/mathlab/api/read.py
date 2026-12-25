@@ -19,6 +19,8 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   nested under its run because the store has no index from node to run.
 * ``GET /runs/{run_id}/reports`` lists the versions of the proof report (F-13.04) and
   ``GET /runs/{run_id}/reports/{version}`` returns one of them as stored.
+* ``GET /runs/{run_id}/reports/{version}/preview`` returns its contents as blocks and
+  ``.../export`` downloads it in one of four formats (F-13.05, F-21.08).
   ``.../{version}/export?format=markdown|latex|pdf|lean`` returns that version as a file
   (F-13.05, ``mathlab.report_export``).
 * ``GET /knowledge-graph`` returns every object and edge of the knowledge graph (F-21.01). It
@@ -85,8 +87,10 @@ from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
 from mathlab.report_export import (
     MEDIA_TYPES,
+    Block,
     ExportFormat,
     NoCheckedSourceError,
+    document,
     export_report,
 )
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
@@ -226,6 +230,12 @@ class ReportVersion(ReportCreated):
 class ReportList(_Body):
     run_id: UUID
     reports: list[ReportVersion] = Field(description="Oldest first; empty without a proof.")
+
+
+class ReportPreview(_Body):
+    """The contents of one report version as the exports show them (F-21.08)."""
+
+    blocks: tuple[Block, ...]
 
 
 class KnowledgeGraph(_Body):
@@ -473,6 +483,11 @@ def get_report_export(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.get("/runs/{run_id}/reports/{version}/preview")
+def get_report_preview(read: Backend, run_id: UUID, version: int) -> ReportPreview:
+    return ReportPreview(blocks=tuple(document(get_report(read, run_id, version))))
 
 
 @router.get("/runs/{run_id}/reports/{version}")
