@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-469 Features in 27 Epics. Erledigt sind 401 von 469.
+469 Features in 27 Epics. Erledigt sind 402 von 469.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 18 |
 | `ready` | 48 |
 | `in-progress` | 0 |
-| `review` | 1 |
-| `done` | 401 |
+| `review` | 0 |
+| `done` | 402 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 18/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 10 | 3 | `in-progress` | 4/13 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
