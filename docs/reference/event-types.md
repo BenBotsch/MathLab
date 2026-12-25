@@ -90,3 +90,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `explanation.created` | 1 | `ExplanationCreated` | `explanation_id`, `verification_result_id`, `depth`, `version`, `previous_explanation_id`?, `artifact`, `model_version`, `prompt_version` | A natural language explanation of a checked proof (ARCH §14.3 steps 3, 4; F-13.02). |
 | `command.accepted` | 1 | `CommandAccepted` | `command`, `run_status`, `sender`?, `sender_role`? | The server executed a command; audit event of the Control API (F-14.04). |
 | `command.rejected` | 1 | `CommandRejected` | `command`, `error`, `reason`, `sender`?, `sender_role`? | The server refused a command and did not execute it (F-14.04). |
+| `workflow.run.started` | 1 | `WorkflowRunStarted` | `workflow`, `environment_fingerprint`, `seed`, `mode` | A run began to execute a workflow version; enough to repeat it. |
+| `workflow.step.started` | 1 | `WorkflowStepStarted` | `step`, `visit`, `seed` | A step of the workflow was entered. |
+| `workflow.step.finished` | 1 | `WorkflowStepFinished` | `step`, `visit`, `result`, `failure`?, `next_step`?, `model_calls`? | A step ended; ``next_step`` is the decision taken from its result. |
+| `workflow.run.finished` | 1 | `WorkflowRunFinished` | `reason`, `outcome`?, `step` | The execution stopped; ``outcome`` is set only if an end step was reached. |

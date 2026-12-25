@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "Outcome": {
+      "description": "How a workflow ended. Not a verification status.",
+      "enum": [
+        "SUCCESS",
+        "COMPLETED",
+        "REFUTED",
+        "FAILURE"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "StopReason": {
+      "description": "Why an execution of a workflow stopped.",
+      "enum": [
+        "END_REACHED",
+        "NO_TRANSITION",
+        "VISIT_LIMIT",
+        "BUDGET_EXHAUSTED",
+        "ABORTED"
+      ],
+      "title": "StopReason",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The execution stopped; ``outcome`` is set only if an end step was reached.",
+  "properties": {
+    "outcome": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Outcome"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reason": {
+      "$ref": "#/$defs/StopReason"
+    },
+    "step": {
+      "minLength": 1,
+      "title": "Step",
+      "type": "string"
+    }
+  },
+  "required": [
+    "reason",
+    "step"
+  ],
+  "title": "WorkflowRunFinished",
+  "type": "object",
+  "x-schema-version": 1
+}

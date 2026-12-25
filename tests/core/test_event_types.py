@@ -66,6 +66,8 @@ UI_8_1 = [
     "run.completed",
 ]
 
+WORKFLOW_HASH = "sha256:" + "a" * 64
+
 EXAMPLES: dict[str, dict[str, Any]] = {
     "agent.tool.called": {
         "agent_id": "tactic_generator",
@@ -493,6 +495,24 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         },
         "run_status": "PAUSED",
     },
+    "workflow.run.started": {
+        "workflow": {
+            "name": "verification",
+            "version": 1,
+            "content_hash": WORKFLOW_HASH,
+        },
+        "environment_fingerprint": WORKFLOW_HASH,
+        "seed": 7,
+        "mode": "BLIND_REDISCOVERY",
+    },
+    "workflow.step.started": {"step": "check", "visit": 1, "seed": 42},
+    "workflow.step.finished": {
+        "step": "check",
+        "visit": 1,
+        "result": "SUCCEEDED",
+        "next_step": "accepted",
+    },
+    "workflow.run.finished": {"reason": "END_REACHED", "outcome": "SUCCESS", "step": "accepted"},
     "command.rejected": {
         "command": {
             "command_id": "cmd-00120",
@@ -577,6 +597,10 @@ EXTENSIONS = [
     "run.start.rejected",  # F-24.10, run start refused by a user quota
     "symbolic.reconstruction.completed",  # F-05.11, outcome of a Lean reconstruction
     "simulation.run.completed",  # F-21.04, settings and findings of a simulation
+    "workflow.run.started",  # F-22.04, reproducible execution of a workflow
+    "workflow.step.started",  # F-22.04, reproducible execution of a workflow
+    "workflow.step.finished",  # F-22.04, reproducible execution of a workflow
+    "workflow.run.finished",  # F-22.04, reproducible execution of a workflow
 ]
 
 

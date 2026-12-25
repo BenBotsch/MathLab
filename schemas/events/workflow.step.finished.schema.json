@@ -1,0 +1,84 @@
+{
+  "$defs": {
+    "FailureCode": {
+      "description": "The failure catalogue of ARCH §9.3.",
+      "enum": [
+        "SYNTAX_ERROR",
+        "TYPE_ERROR",
+        "MISSING_LEMMA",
+        "INVALID_INFERENCE",
+        "COUNTEREXAMPLE_FOUND",
+        "SEARCH_EXHAUSTED",
+        "CIRCULAR_DEPENDENCY",
+        "SEMANTIC_MISMATCH",
+        "RESOURCE_EXHAUSTION"
+      ],
+      "title": "FailureCode",
+      "type": "string"
+    },
+    "StepResult": {
+      "description": "How a step ended, as far as the control of tasks is concerned.",
+      "enum": [
+        "SUCCEEDED",
+        "PARTIAL",
+        "FAILED"
+      ],
+      "title": "StepResult",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A step ended; ``next_step`` is the decision taken from its result.",
+  "properties": {
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model_calls": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Model Calls",
+      "type": "integer"
+    },
+    "next_step": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Step"
+    },
+    "result": {
+      "$ref": "#/$defs/StepResult"
+    },
+    "step": {
+      "minLength": 1,
+      "title": "Step",
+      "type": "string"
+    },
+    "visit": {
+      "minimum": 1,
+      "title": "Visit",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "step",
+    "visit",
+    "result"
+  ],
+  "title": "WorkflowStepFinished",
+  "type": "object",
+  "x-schema-version": 1
+}

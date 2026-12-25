@@ -23,11 +23,12 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.01 | Workflow-Modell und Versionierung | `done` | P1 | M6 |
 | F-22.02 | Visueller Workflow-Editor | `ready` | P2 | M6 |
 | F-22.03 | Validierung von Workflows | `done` | P1 | M6 |
-| F-22.04 | Reproduzierbare Ausführung | `ready` | P1 | M6 |
-| F-22.05 | Vergleich gegen Golden Tests | `todo` | P1 | M6 |
+| F-22.04 | Reproduzierbare Ausführung | `done` | P1 | M6 |
+| F-22.05 | Vergleich gegen Golden Tests | `ready` | P1 | M6 |
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
 | F-22.08 | Benchmarkautomatisierung | `todo` | P2 | M6 |
+| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `ready` | P1 | M6 |
 
 ## Features
 
@@ -66,18 +67,18 @@ Statische Prüfung auf fehlende Prüfschritte, unerreichbare Knoten, Zyklen ohne
 
 ### F-22.04 Reproduzierbare Ausführung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.03, F-00.03
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_execution.py` führt eine gespeicherte Version mit übergebenen Bearbeitern aus und zeichnet Version, Environment-Fingerprint, Seed, Betriebsmodus und jede Entscheidung als `workflow.*`-Events auf; `repeat` wiederholt einen Run. `tests/test_workflow_execution.py`: je Standardworkflow 20 Seeds, zwei Läufe mit gleicher Entscheidungsfolge; dazu Wiederholung, Abbruchgründe und Ablehnungen. Die Bearbeiter im Test sind Stellvertreter mit Zufall aus dem Schritt-Seed; echte Agenten bindet F-22.09 an.
 
 Ein Run speichert Workflow-Version, Environment-Fingerprint und Seeds, sodass er wiederholbar ist.
 
-- [ ] Zwei Läufe derselben Version mit gleichem Seed erzeugen dieselbe Entscheidungsfolge, soweit die Modelle deterministisch konfiguriert sind.
+- [x] Zwei Läufe derselben Version mit gleichem Seed erzeugen dieselbe Entscheidungsfolge, soweit die Modelle deterministisch konfiguriert sind.
 
 ### F-22.05 Vergleich gegen Golden Tests
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.04, F-11.03
 - Quelle: UI §20 (Stufe 3, Kriterium 2)
 - Bearbeiter: offen · Nachweise: offen
@@ -118,3 +119,15 @@ Budgetentscheidungen und Strategieänderungen sind in Timeline und Inspector mit
 Zeitgesteuerte oder ereignisgesteuerte Benchmarkläufe für neue Workflow-, Modell- und Profilversionen mit Ergebnissen im Model and Benchmark Laboratory.
 
 - [ ] Ein neues Modellprofil löst automatisch einen Golden-Lauf aus.
+
+### F-22.09 Anbindung der Schrittbearbeiter und Start von Workflows
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.04
+- Quelle: UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen, den Verification Agent und die menschliche Freigabe auf, und ein gespeicherter Workflow lässt sich über API oder CLI als Run starten. Prüfschritte setzt ausschließlich die Verifikationsseite um.
+
+- [ ] Die Standardworkflows laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
+- [ ] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.

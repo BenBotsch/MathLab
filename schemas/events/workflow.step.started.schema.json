@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "description": "A step of the workflow was entered.",
+  "properties": {
+    "seed": {
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "step": {
+      "minLength": 1,
+      "title": "Step",
+      "type": "string"
+    },
+    "visit": {
+      "minimum": 1,
+      "title": "Visit",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "step",
+    "visit",
+    "seed"
+  ],
+  "title": "WorkflowStepStarted",
+  "type": "object",
+  "x-schema-version": 1
+}

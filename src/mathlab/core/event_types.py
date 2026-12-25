@@ -20,7 +20,9 @@ F-03.08 adds so variants are stored with origin and kind of change, and
 ``source.imported``, which F-03.09 adds so an imported paper, dataset or simulation model is on
 record with its archived bytes, and
 ``symbolic.reconstruction.completed``, which F-05.11 adds so the outcome of a Lean
-reconstruction (F-04.10) of a symbolic result is on record. Neither source
+reconstruction (F-04.10) of a symbolic result is on record, and ``workflow.run.started``,
+``workflow.step.started``, ``workflow.step.finished`` and ``workflow.run.finished``, which
+F-22.04 adds so a workflow execution can be repeated and its decisions compared. Neither source
 defines payloads, so the schemas are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
@@ -159,6 +161,12 @@ from mathlab.core.payloads.run import (
     RunResumed,
     RunStartRejected,
 )
+from mathlab.core.payloads.workflow import (
+    WorkflowRunFinished,
+    WorkflowRunStarted,
+    WorkflowStepFinished,
+    WorkflowStepStarted,
+)
 from mathlab.core.primitives import JsonObject
 
 EVENT_PAYLOADS: dict[str, type[Payload]] = {
@@ -236,6 +244,10 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "explanation.created": ExplanationCreated,
     "command.accepted": CommandAccepted,
     "command.rejected": CommandRejected,
+    "workflow.run.started": WorkflowRunStarted,
+    "workflow.step.started": WorkflowStepStarted,
+    "workflow.step.finished": WorkflowStepFinished,
+    "workflow.run.finished": WorkflowRunFinished,
 }
 """Event type name to payload schema."""
 

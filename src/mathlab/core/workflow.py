@@ -78,6 +78,17 @@ class Outcome(StrEnum):
     FAILURE = "FAILURE"
 
 
+class StopReason(StrEnum):
+    """Why an execution of a workflow stopped."""
+
+    END_REACHED = "END_REACHED"
+    NO_TRANSITION = "NO_TRANSITION"
+    VISIT_LIMIT = "VISIT_LIMIT"
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+    ABORTED = "ABORTED"
+    """A step raised or was cancelled."""
+
+
 class StartCondition(_Part):
     input: StartInput
     modes: tuple[OperatingMode, ...] = ()
@@ -212,6 +223,7 @@ __all__ = [
     "StartInput",
     "Step",
     "StepResult",
+    "StopReason",
     "Transition",
     "Workflow",
     "WorkflowRef",

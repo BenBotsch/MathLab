@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Ausgeführt werden Workflows noch nicht (F-22.04).
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) steht bereit, ist aber noch nicht an Agenten und Prüfer angebunden (F-22.09).
 
 ## Schema
 
@@ -68,6 +68,21 @@ Die YAML-Dateien unter `src/mathlab/workflows/` bilden ARCH §7 ab; `standard_wo
 | `refutation.yaml` | E: Widerlegungen |
 
 Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle nennen sie nicht, weil diese von der Installation abhängen.
+
+## Ausführung
+
+`WorkflowExecutor` in `src/mathlab/workflow_execution.py` führt eine gespeicherte Version aus (F-22.04). Er prüft sie vorher mit der Validierung und die Startbedingung `modes`. Was ein Agenten-, Prüf- oder Freigabeschritt tut, legen übergebene Bearbeiter fest (`StepHandlers`). Server, CLI und Oberfläche rufen ihn noch nicht auf.
+
+| Event | Inhalt |
+| --- | --- |
+| `workflow.run.started` | Workflow-Version, Environment-Fingerprint, Seed, Betriebsmodus |
+| `workflow.step.started` | Schritt, Besuch, abgeleiteter Seed |
+| `workflow.step.finished` | Ergebnis, Fehlercode, nächster Schritt, Modellaufrufe |
+| `workflow.run.finished` | Grund (`END_REACHED`, `NO_TRANSITION`, `VISIT_LIMIT`, `BUDGET_EXHAUSTED`, `ABORTED`) und, nur am Endschritt, das Ergebnis |
+
+Von den passenden Kanten gilt die mit dem Fehlercode vor der für das Ergebnis, diese vor der Kante ohne `when`. Vom Budget setzt der Executor `max_model_calls` und `max_runtime_seconds` durch, beides zwischen den Schritten. `max_tokens`, `max_cost`, CPU-, GPU- und Agentenquoten sowie `parallel` sind Sache der Bearbeiter.
+
+`repeat` führt Version, Seed und Betriebsmodus eines aufgezeichneten Runs als neuen Run aus. Es lehnt einen anderen Environment-Fingerprint und den Run des Originals als Ziel ab. Die Entscheidungsfolge ist gleich, soweit die Bearbeiter ihre Zufälligkeit aus dem Seed des Schritts ziehen und die Modelle deterministisch konfiguriert sind. Die Laufzeitgrenze hängt von der Uhr ab und kann eine Wiederholung früher beenden.
 
 ## Versionen
 
