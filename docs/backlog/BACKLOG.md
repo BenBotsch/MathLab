@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-469 Features in 27 Epics. Erledigt sind 400 von 469.
+469 Features in 27 Epics. Erledigt sind 401 von 469.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 18 |
-| `ready` | 50 |
+| `ready` | 48 |
 | `in-progress` | 0 |
-| `review` | 0 |
-| `done` | 400 |
+| `review` | 1 |
+| `done` | 401 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -37,7 +37,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 1 | `in-progress` | 19/21 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 8/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
-| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 15 | `in-progress` | 34/37 |
+| E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 15 | `in-progress` | 35/37 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 9 | 0 | `in-progress` | 13/14 |
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
@@ -79,8 +79,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-13.10](epics/E13-explanation-reports.md#f-1310-explanation-viewer) | Explanation Viewer | P1 | M5 |
 | [F-13.07](epics/E13-explanation-reports.md#f-1307-illustrationen-diagramme-und-animationen) | Illustrationen, Diagramme und Animationen | P2 | M5 |
 | [F-13.11](epics/E13-explanation-reports.md#f-1311-bewertung-der-erklärungsqualität) | Bewertung der Erklärungsqualität | P2 | M5 |
-| [F-21.08](epics/E21-labs-ui.md#f-2108-seite-research-reports) | Seite Research Reports | P1 | M5 |
-| [F-15.37](epics/E15-research-shell.md#f-1537-export-im-run-header-anschließen) | Export im Run-Header anschließen | P2 | M5 |
 | [F-13.06](epics/E13-explanation-reports.md#f-1306-abfrage-warum-ist-dieser-schritt-gültig) | Abfrage „Warum ist dieser Schritt gültig?“ | P1 | M5 |
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |

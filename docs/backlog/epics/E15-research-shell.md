@@ -56,7 +56,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.34 | Übrige Reiter per Tastatur und URL | `done` | P2 | M2 |
 | F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `done` | P2 | M2 |
 | F-15.36 | Stabiler Test für das Nachladen der Statuskarten | `done` | P2 | M2 |
-| F-15.37 | Export im Run-Header anschließen | `ready` | P2 | M5 |
+| F-15.37 | Export im Run-Header anschließen | `done` | P2 | M5 |
 
 ## Features
 
@@ -526,12 +526,12 @@ Der Test `stops reloading once it is gone, also for a batch still waiting` in `w
 
 ### F-15.37 Export im Run-Header anschließen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-13.05
 - Quelle: UI §13.4; Umsetzung von F-13.05 am 2026-12-25
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-25): Der Knopf „Export“ öffnet die vier Downloads der neuesten Version (`web/src/components/ReportExport.tsx`); ein neues Event des Runs lädt die Versionen neu, im Replay steht dabei, dass der heutige Bericht geladen wird. Tests in `web/src/components/RunHeader.test.tsx` und `web/src/reports.test.tsx`. `typecheck`, `lint`, `format:check`, `check-pins`, `api:check`, `test` (928 bestanden) und `build` in `web/`, `ruff`, `mypy`, `lint-imports`, OpenAPI-Check und Schema-Kompatibilität ohne Befund; betroffene Python-Tests 251 bestanden, 13 übersprungen (Datenbank nicht gesetzt). Nicht geprüft: Darstellung in einem echten Browser. Review durch einen Agenten: veraltete Anzeige, Replay-Hinweis und falscher Grund bei anderen `404` behoben
 
-Der Knopf „Export“ im Run-Header ist deaktiviert und verweist auf F-13.05. Die Schnittstelle dafür besteht seit F-13.05.
+Der Knopf „Export“ im Run-Header war deaktiviert und verwies auf F-13.05. Die Schnittstelle dafür besteht seit F-13.05.
 
-- [ ] Aus der Run-Ansicht lässt sich die neueste Berichtsversion in jedem der vier Formate herunterladen.
-- [ ] Ohne Bericht oder ohne bestätigten Beweis (Lean) nennt die Oberfläche den Grund.
+- [x] Aus der Run-Ansicht lässt sich die neueste Berichtsversion in jedem der vier Formate herunterladen.
+- [x] Ohne Bericht oder ohne bestätigten Beweis (Lean) nennt die Oberfläche den Grund.

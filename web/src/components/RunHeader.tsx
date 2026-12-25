@@ -12,6 +12,7 @@ import { useClientStore } from "../state";
 import { useLoad } from "../useLoad";
 import { confirmationText } from "../confirmation";
 import { BudgetControl } from "./BudgetControl";
+import { RunExport } from "./ReportExport";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RUN_STATUS_LABEL } from "../statusLabels";
 import { Button } from "./ui/Button";
@@ -41,8 +42,8 @@ export function formatDuration(seconds: number): string {
  * Pause, Resume and Stop send commands (F-20.01); the status shown changes only with the
  * server's acknowledgement (UI §10.2). Stop opens the confirmation dialog of F-20.09 and is
  * sent only after it is confirmed. The budget shows the current limits; `BudgetControl` changes
- * them (F-20.12). Export and run comparison are visible but disabled until F-13.05
- * and F-11.14. The run detail lives in the server state of the client store (F-15.15); only
+ * them (F-20.12). Export offers the newest report version for download (F-15.37); run comparison
+ * is visible but disabled until F-11.14. The run detail lives in the server state of the client store (F-15.15); only
  * the command in flight, its error and the open confirmation are local interaction state.
  */
 export function RunHeader({
@@ -60,6 +61,8 @@ export function RunHeader({
   const level = useDetailLevel();
   const [sending, setSending] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
+  // Names the run whose export is open, so another run starts closed.
+  const [exporting, setExporting] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<CommandType | null>(null);
 
   const {
@@ -241,7 +244,10 @@ export function RunHeader({
         >
           Stop
         </Button>
-        <Button disabled title="Geplant mit F-13.05">
+        <Button
+          aria-expanded={exporting === runId}
+          onClick={() => setExporting(exporting === runId ? null : runId)}
+        >
           Export
         </Button>
         <Button disabled title="Geplant mit F-11.14">
@@ -249,6 +255,20 @@ export function RunHeader({
         </Button>
         {sending && <span>Warte auf Bestätigung …</span>}
       </div>
+      {exporting === runId && (
+        <>
+          {replay && (
+            <p>
+              Der Export zeigt den heutigen Bericht, nicht den Replay-Stand.
+            </p>
+          )}
+          <RunExport
+            runId={runId}
+            lastSequence={run.last_sequence}
+            fetchFn={fetchFn}
+          />
+        </>
+      )}
       {confirming !== null && !replay && (
         <ConfirmDialog
           text={confirmationText({ kind: "command", type: confirming }) ?? ""}

@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunDetail } from "../api";
+import { NO_REPORT } from "./ReportExport";
 import { RunHeader, formatDuration } from "./RunHeader";
 import { metricsView, runMetrics } from "../apiFixtures";
 
@@ -84,10 +85,35 @@ describe("RunHeader", () => {
     ]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
-    expect(screen.getByRole("button", { name: "Export" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(
+      screen.getByRole("button", { name: "Run vergleichen" }),
+    ).toHaveProperty("disabled", true);
+  });
+
+  it("offers the newest report version for export (F-15.37)", async () => {
+    const version = (n: number) => ({ report_id: `id${n}`, version: n });
+    const reports = [version(1), version(2)];
+    const fetchFn: typeof fetch = async (input) =>
+      String(input).endsWith("/reports")
+        ? ok({ run_id: "r1", reports })
+        : ok(detail());
+    render(<RunHeader runId="r1" fetchFn={fetchFn} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    expect(
+      await screen.findByRole("group", { name: "Export von Version 2" }),
+    ).toBeTruthy();
+    for (const name of ["Markdown", "LaTeX", "PDF", "Lean"])
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("says why a run without report cannot be exported", async () => {
+    const fetchFn: typeof fetch = async (input) =>
+      String(input).endsWith("/reports")
+        ? ok({ run_id: "r1", reports: [] })
+        : ok(detail());
+    render(<RunHeader runId="r1" fetchFn={fetchFn} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    expect(await screen.findByText(NO_REPORT)).toBeTruthy();
   });
 
   it("changes the status only after the backend acknowledges", async () => {
