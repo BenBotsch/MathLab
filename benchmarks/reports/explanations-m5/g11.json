@@ -1,0 +1,145 @@
+{
+  "task_id": "g11",
+  "statement_hash": "sha256:65126749b9ed13ee4d9fb338e2444da608bc223bad4d97ac45a95180a072c88e",
+  "verification_result_id": "ef7756e5-4077-4131-b6ba-88b827a6522c",
+  "created_at": "2026-12-23T16:57:33.924957Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "30238a07-1ec6-587a-ab67-7e47ae88f69c",
+      "artifact": "sha256:dfb3590c8d6f5e890f2f08dc152c91f1b0bee5ebd3e79f2679e9cab60b03a48e",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 7,
+      "unproven": 1,
+      "text": "Wir sollen zeigen, dass für jede natürliche Zahl $n$ (also $0, 1, 2, 3, \\dots$) gilt: $4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2$. Das Zeichen $\\sum$ ist eine Kurzschreibweise für eine Summe: Man setzt für $k$ nacheinander alle ganzen Zahlen von $0$ bis $n$ ein und addiert die Werte $k^3 = k\\cdot k\\cdot k$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nAls eigenes Beispiel nehmen wir $n=2$. Links steht $4\\cdot(0+1+8)=36$, rechts steht $(2\\cdot 3)^2=36$. Ein Beispiel zeigt aber nur einen Fall, wir brauchen die Aussage für alle $n$.\n\n*[Nicht bewiesen]*\n\nDeshalb benutzen wir die vollständige Induktion. Zuerst zeigt man die Aussage für $n=0$ (Induktionsanfang). Dann zeigt man: Wenn sie für ein beliebiges $n$ gilt, dann gilt sie auch für $n+1$ (Induktionsschritt). So folgt sie für $0$, daraus für $1$, daraus für $2$ und so weiter. Diese Methode passt hier gut, weil die Summe bis $n+1$ aus der Summe bis $n$ durch einen einzigen weiteren Summanden entsteht.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nIm Induktionsanfang ist $n=0$. Zu zeigen ist $4\\cdot\\sum_{k=0}^{0}k^3=(0\\cdot(0+1))^2$. Die Summe besteht nur aus $0^3=0$, also ist die linke Seite $0$. Die rechte Seite ist ebenfalls $0$. Diese Vereinfachung genügt, um den Anfang zu erledigen.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt nehmen wir an, dass $4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2$ für ein bestimmtes $n$ gilt. Diese Annahme heißt Induktionsvoraussetzung. Zu zeigen ist die Aussage für $n+1$: $4\\cdot\\sum_{k=0}^{n+1}k^3=((n+1)(n+2))^2$.\n\n*[Bezug: Schritt 1, 3 · Wortlaut ungeprüft]*\n\nUm die Voraussetzung benutzen zu können, spalten wir den letzten Summanden ab: $\\sum_{k=0}^{n+1}k^3=\\sum_{k=0}^{n}k^3+(n+1)^3$. Dann multiplizieren wir die $4$ in beide Teile hinein. Das ist das Distributivgesetz $a(b+c)=ab+ac$. So erhalten wir $4\\sum_{k=0}^{n}k^3+4(n+1)^3$.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nDer erste Teil ist genau die linke Seite der Induktionsvoraussetzung. Wir dürfen ihn also durch $(n(n+1))^2$ ersetzen. Damit bleibt zu zeigen: $(n(n+1))^2+4(n+1)^3=((n+1)(n+2))^2$. Eine Summe kommt jetzt nicht mehr vor.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nZum Schluss ist nur noch eine algebraische Umformung nötig. Links kann man $(n+1)^2$ ausklammern: $(n+1)^2\\,\\big(n^2+4(n+1)\\big)$. In der Klammer steht $n^2+4n+4=(n+2)^2$. Insgesamt ergibt sich $(n+1)^2(n+2)^2$, und das ist die rechte Seite. Damit ist der Induktionsschritt gezeigt, und die Aussage gilt für alle natürlichen Zahlen $n$.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Wir sollen zeigen, dass für jede natürliche Zahl $n$ (also $0, 1, 2, 3, \\dots$) gilt: $4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2$. Das Zeichen $\\sum$ ist eine Kurzschreibweise für eine Summe: Man setzt für $k$ nacheinander alle ganzen Zahlen von $0$ bis $n$ ein und addiert die Werte $k^3 = k\\cdot k\\cdot k$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Als eigenes Beispiel nehmen wir $n=2$. Links steht $4\\cdot(0+1+8)=36$, rechts steht $(2\\cdot 3)^2=36$. Ein Beispiel zeigt aber nur einen Fall, wir brauchen die Aussage für alle $n$.",
+          "references": []
+        },
+        {
+          "text": "Deshalb benutzen wir die vollständige Induktion. Zuerst zeigt man die Aussage für $n=0$ (Induktionsanfang). Dann zeigt man: Wenn sie für ein beliebiges $n$ gilt, dann gilt sie auch für $n+1$ (Induktionsschritt). So folgt sie für $0$, daraus für $1$, daraus für $2$ und so weiter. Diese Methode passt hier gut, weil die Summe bis $n+1$ aus der Summe bis $n$ durch einen einzigen weiteren Summanden entsteht.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsanfang ist $n=0$. Zu zeigen ist $4\\cdot\\sum_{k=0}^{0}k^3=(0\\cdot(0+1))^2$. Die Summe besteht nur aus $0^3=0$, also ist die linke Seite $0$. Die rechte Seite ist ebenfalls $0$. Diese Vereinfachung genügt, um den Anfang zu erledigen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt nehmen wir an, dass $4\\cdot\\sum_{k=0}^{n}k^3=(n(n+1))^2$ für ein bestimmtes $n$ gilt. Diese Annahme heißt Induktionsvoraussetzung. Zu zeigen ist die Aussage für $n+1$: $4\\cdot\\sum_{k=0}^{n+1}k^3=((n+1)(n+2))^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Um die Voraussetzung benutzen zu können, spalten wir den letzten Summanden ab: $\\sum_{k=0}^{n+1}k^3=\\sum_{k=0}^{n}k^3+(n+1)^3$. Dann multiplizieren wir die $4$ in beide Teile hinein. Das ist das Distributivgesetz $a(b+c)=ab+ac$. So erhalten wir $4\\sum_{k=0}^{n}k^3+4(n+1)^3$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Der erste Teil ist genau die linke Seite der Induktionsvoraussetzung. Wir dürfen ihn also durch $(n(n+1))^2$ ersetzen. Damit bleibt zu zeigen: $(n(n+1))^2+4(n+1)^3=((n+1)(n+2))^2$. Eine Summe kommt jetzt nicht mehr vor.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Zum Schluss ist nur noch eine algebraische Umformung nötig. Links kann man $(n+1)^2$ ausklammern: $(n+1)^2\\,\\big(n^2+4(n+1)\\big)$. In der Klammer steht $n^2+4n+4=(n+2)^2$. Insgesamt ergibt sich $(n+1)^2(n+2)^2$, und das ist die rechte Seite. Damit ist der Induktionsschritt gezeigt, und die Aussage gilt für alle natürlichen Zahlen $n$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "f263d96d-28fa-5ff8-afc9-0e1ca320ec55",
+      "artifact": "sha256:e6e72c8369f6cd103f99fa7ad212f4ecd0c2f8e5d8d82cc04f2f6e3f0e6faaa4",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": "Behauptet wird $4\\sum_{k=0}^{n} k^3 = (n(n+1))^2$ für alle $n \\in \\mathbb{N}$; die Summe läuft formal über `Finset.range (n + 1)`. Der Beweis ist eine Induktion nach $n$.\n\n*[Bezug: Aussage, Schritt 1 · Wortlaut ungeprüft]*\n\nDen Induktionsanfang $n = 0$ erledigt `simp`.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt spaltet `Finset.sum_range_succ` den Summanden $(n+1)^3$ ab, `mul_add` verteilt die $4$, und die Induktionsvoraussetzung ersetzt den ersten Term. Zu zeigen bleibt $(n(n+1))^2 + 4(n+1)^3 = ((n+1)(n+2))^2$.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nDiese polynomiale Identität schließt `ring`.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Behauptet wird $4\\sum_{k=0}^{n} k^3 = (n(n+1))^2$ für alle $n \\in \\mathbb{N}$; die Summe läuft formal über `Finset.range (n + 1)`. Der Beweis ist eine Induktion nach $n$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            },
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Den Induktionsanfang $n = 0$ erledigt `simp`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt spaltet `Finset.sum_range_succ` den Summanden $(n+1)^3$ ab, `mul_add` verteilt die $4$, und die Induktionsvoraussetzung ersetzt den ersten Term. Zu zeigen bleibt $(n(n+1))^2 + 4(n+1)^3 = ((n+1)(n+2))^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Diese polynomiale Identität schließt `ring`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

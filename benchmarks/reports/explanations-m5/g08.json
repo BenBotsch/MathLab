@@ -1,0 +1,201 @@
+{
+  "task_id": "g08",
+  "statement_hash": "sha256:580ff2171156a8a2317e0ca5b92f169e397536a0471bc354e5253f19b61244db",
+  "verification_result_id": "3d06876f-0e6b-493c-aa70-5cd849fedc12",
+  "created_at": "2026-12-23T16:49:14.141192Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "00016fda-a1f0-5b33-8227-88ec87d4ae87",
+      "artifact": "sha256:e4b9c56632df550fd6ad35473a9b1d7eb912fa78f2448819b2c3858712b69d6f",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 11,
+      "unproven": 1,
+      "text": "Wir wollen zeigen: Addiert man die ersten $n$ ungeraden Zahlen, erhält man die Quadratzahl $n^2$. Das Zeichen $\\sum_{k=1}^{n}(2k-1)$ heißt Summe: Man setzt für $k$ nacheinander $1, 2, \\dots, n$ ein und addiert die Ergebnisse $2k-1$. Gerechnet wird mit natürlichen Zahlen, also $0, 1, 2, \\dots$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nZum Beispiel ist $1 = 1^2$, $1+3 = 4 = 2^2$ und $1+3+5 = 9 = 3^2$. Solche Beispiele machen die Behauptung glaubhaft, beweisen sie aber nicht für jedes $n$.\n\n*[Nicht bewiesen]*\n\nZuerst wird die Voraussetzung $n \\ge 1$ beiseitegelegt. Der weitere Beweis braucht sie nicht, denn er zeigt die Gleichung sogar für alle natürlichen Zahlen einschließlich $0$. Das Ziel selbst bleibt dabei unverändert.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nNun folgt eine vollständige Induktion. Das ist eine Methode, um eine Aussage für alle natürlichen Zahlen zu beweisen. Man zeigt sie zuerst für $0$ (Induktionsanfang). Dann zeigt man: Wenn sie für eine Zahl $m$ gilt, dann gilt sie auch für $m+1$ (Induktionsschritt). So erreicht man nacheinander jede Zahl.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIm Induktionsanfang ist $n = 0$. Die Summe läuft dann von $1$ bis $0$ und enthält keinen einzigen Summanden. Eine solche leere Summe hat den Wert $0$, und auch $0^2$ ist $0$. Eine automatische Vereinfachung erledigt diesen Fall.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt dürfen wir annehmen, dass $\\sum_{k=1}^{m}(2k-1) = m^2$ gilt. Diese Annahme heißt Induktionsvoraussetzung. Zeigen müssen wir $\\sum_{k=1}^{m+1}(2k-1) = (m+1)^2$.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nUm die Annahme nutzen zu können, spalten wir den letzten Summanden ab. Die Summe bis $m+1$ ist die Summe bis $m$ plus der Term für $k = m+1$. Dafür gibt es in der Lean-Bibliothek einen fertigen Satz. Danach ersetzen wir die Summe bis $m$ durch $m^2$. Übrig bleibt zu zeigen: $m^2 + (2(m+1)-1) = (m+1)^2$.\n\n*[Bezug: Schritt 4, Lemma `Finset.sum_Icc_succ_top` · Wortlaut ungeprüft]*\n\nDer Satz zum Abspalten darf nur angewendet werden, wenn die obere Grenze $m+1$ nicht unter der unteren Grenze $1$ liegt. Es muss also $1 \\le m+1$ gelten. Das prüft ein automatisches Verfahren für lineare Rechnungen mit natürlichen Zahlen, also für Gleichungen und Ungleichungen ohne Produkte von Unbekannten.\n\n*[Bezug: Schritt 5 · Wortlaut ungeprüft]*\n\nAls Nächstes vereinfachen wir den neuen Summanden und halten als Zwischenergebnis fest: $2(m+1)-1 = 2m+1$. Bei natürlichen Zahlen ist beim Minusrechnen Vorsicht nötig, weil es keine negativen Zahlen gibt: Ein Ergebnis unter null wird dort auf $0$ gesetzt. Hier passiert das nicht, denn $2(m+1) = 2m+2$ ist mindestens $1$.\n\n*[Bezug: Schritt 6 · Wortlaut ungeprüft]*\n\nDasselbe automatische Verfahren wie zuvor bestätigt dieses Zwischenergebnis.\n\n*[Bezug: Schritt 7 · Wortlaut ungeprüft]*\n\nNun setzen wir das Zwischenergebnis in das Ziel ein. Damit lautet es $m^2 + (2m+1) = (m+1)^2$, und die störende Subtraktion ist verschwunden.\n\n*[Bezug: Schritt 8 · Wortlaut ungeprüft]*\n\nDas ist die erste binomische Formel: $(m+1)^2 = m^2 + 2m + 1$. Ein Verfahren, das beide Seiten durch Ausmultiplizieren und Ordnen vergleicht, bestätigt die Gleichheit. Damit ist der Induktionsschritt gezeigt und die Behauptung bewiesen.\n\n*[Bezug: Schritt 9, 2 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Wir wollen zeigen: Addiert man die ersten $n$ ungeraden Zahlen, erhält man die Quadratzahl $n^2$. Das Zeichen $\\sum_{k=1}^{n}(2k-1)$ heißt Summe: Man setzt für $k$ nacheinander $1, 2, \\dots, n$ ein und addiert die Ergebnisse $2k-1$. Gerechnet wird mit natürlichen Zahlen, also $0, 1, 2, \\dots$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Zum Beispiel ist $1 = 1^2$, $1+3 = 4 = 2^2$ und $1+3+5 = 9 = 3^2$. Solche Beispiele machen die Behauptung glaubhaft, beweisen sie aber nicht für jedes $n$.",
+          "references": []
+        },
+        {
+          "text": "Zuerst wird die Voraussetzung $n \\ge 1$ beiseitegelegt. Der weitere Beweis braucht sie nicht, denn er zeigt die Gleichung sogar für alle natürlichen Zahlen einschließlich $0$. Das Ziel selbst bleibt dabei unverändert.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Nun folgt eine vollständige Induktion. Das ist eine Methode, um eine Aussage für alle natürlichen Zahlen zu beweisen. Man zeigt sie zuerst für $0$ (Induktionsanfang). Dann zeigt man: Wenn sie für eine Zahl $m$ gilt, dann gilt sie auch für $m+1$ (Induktionsschritt). So erreicht man nacheinander jede Zahl.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsanfang ist $n = 0$. Die Summe läuft dann von $1$ bis $0$ und enthält keinen einzigen Summanden. Eine solche leere Summe hat den Wert $0$, und auch $0^2$ ist $0$. Eine automatische Vereinfachung erledigt diesen Fall.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt dürfen wir annehmen, dass $\\sum_{k=1}^{m}(2k-1) = m^2$ gilt. Diese Annahme heißt Induktionsvoraussetzung. Zeigen müssen wir $\\sum_{k=1}^{m+1}(2k-1) = (m+1)^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Um die Annahme nutzen zu können, spalten wir den letzten Summanden ab. Die Summe bis $m+1$ ist die Summe bis $m$ plus der Term für $k = m+1$. Dafür gibt es in der Lean-Bibliothek einen fertigen Satz. Danach ersetzen wir die Summe bis $m$ durch $m^2$. Übrig bleibt zu zeigen: $m^2 + (2(m+1)-1) = (m+1)^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "Finset.sum_Icc_succ_top"
+            }
+          ]
+        },
+        {
+          "text": "Der Satz zum Abspalten darf nur angewendet werden, wenn die obere Grenze $m+1$ nicht unter der unteren Grenze $1$ liegt. Es muss also $1 \\le m+1$ gelten. Das prüft ein automatisches Verfahren für lineare Rechnungen mit natürlichen Zahlen, also für Gleichungen und Ungleichungen ohne Produkte von Unbekannten.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "text": "Als Nächstes vereinfachen wir den neuen Summanden und halten als Zwischenergebnis fest: $2(m+1)-1 = 2m+1$. Bei natürlichen Zahlen ist beim Minusrechnen Vorsicht nötig, weil es keine negativen Zahlen gibt: Ein Ergebnis unter null wird dort auf $0$ gesetzt. Hier passiert das nicht, denn $2(m+1) = 2m+2$ ist mindestens $1$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "text": "Dasselbe automatische Verfahren wie zuvor bestätigt dieses Zwischenergebnis.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "text": "Nun setzen wir das Zwischenergebnis in das Ziel ein. Damit lautet es $m^2 + (2m+1) = (m+1)^2$, und die störende Subtraktion ist verschwunden.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "text": "Das ist die erste binomische Formel: $(m+1)^2 = m^2 + 2m + 1$. Ein Verfahren, das beide Seiten durch Ausmultiplizieren und Ordnen vergleicht, bestätigt die Gleichheit. Damit ist der Induktionsschritt gezeigt und die Behauptung bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "9"
+            },
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "1f8aaf96-0f21-5b6f-a10f-f396db3e4291",
+      "artifact": "sha256:a583b5b28280b496363a034b7eda767dc518d6d8001efbca02f5b3ac188cc0f6",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": "Die Behauptung wird per Induktion über $n$ gezeigt. Die Voraussetzung $n \\ge 1$ wird dafür nicht gebraucht und vorab entfernt, sodass die Induktion bei $0$ beginnt.\n\n*[Bezug: Schritt 1, 2 · Wortlaut ungeprüft]*\n\nDer Induktionsanfang $n=0$, also $\\sum_{k\\in[1,0]}(2k-1)=0^2$, wird mit `simp` erledigt.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nIm Induktionsschritt spaltet `Finset.sum_Icc_succ_top` (anwendbar wegen $1 \\le m+1$) den obersten Summanden ab. Mit der Induktionsvoraussetzung bleibt $m^2 + (2(m+1)-1) = (m+1)^2$ zu zeigen.\n\n*[Bezug: Schritt 4, 5 · Wortlaut ungeprüft]*\n\nDa die Subtraktion in $\\mathbb{N}$ abgeschnitten ist, wird $2(m+1)-1 = 2m+1$ separat mit `omega` bewiesen und eingesetzt. `ring` schließt dann $m^2+(2m+1)=(m+1)^2$.\n\n*[Bezug: Schritt 6, 7, 8, 9 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung wird per Induktion über $n$ gezeigt. Die Voraussetzung $n \\ge 1$ wird dafür nicht gebraucht und vorab entfernt, sodass die Induktion bei $0$ beginnt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Der Induktionsanfang $n=0$, also $\\sum_{k\\in[1,0]}(2k-1)=0^2$, wird mit `simp` erledigt.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Im Induktionsschritt spaltet `Finset.sum_Icc_succ_top` (anwendbar wegen $1 \\le m+1$) den obersten Summanden ab. Mit der Induktionsvoraussetzung bleibt $m^2 + (2(m+1)-1) = (m+1)^2$ zu zeigen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            },
+            {
+              "kind": "STEP",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "text": "Da die Subtraktion in $\\mathbb{N}$ abgeschnitten ist, wird $2(m+1)-1 = 2m+1$ separat mit `omega` bewiesen und eingesetzt. `ring` schließt dann $m^2+(2m+1)=(m+1)^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "6"
+            },
+            {
+              "kind": "STEP",
+              "value": "7"
+            },
+            {
+              "kind": "STEP",
+              "value": "8"
+            },
+            {
+              "kind": "STEP",
+              "value": "9"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

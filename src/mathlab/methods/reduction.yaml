@@ -1,0 +1,23 @@
+method:
+  id: proof.reduction
+  version: 1.0
+  category: reduction
+  execution: not_executable
+  applicable_to:
+    - complexity_statements
+    - logic_statements
+  preconditions:
+    - known_target_result_identified
+  strategy:
+    - define_reduction
+    - prove_reduction_correct
+    - apply_known_result
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - reduction_not_correct
+    - target_result_not_applicable
+  feedback:
+    - remaining_obligations
+    - computational_cost

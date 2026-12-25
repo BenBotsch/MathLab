@@ -1,0 +1,17 @@
+{
+  "additionalProperties": false,
+  "description": "A new model version was trained.",
+  "properties": {
+    "model_version_id": {
+      "format": "uuid",
+      "title": "Model Version Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "model_version_id"
+  ],
+  "title": "ModelTrained",
+  "type": "object",
+  "x-schema-version": 1
+}

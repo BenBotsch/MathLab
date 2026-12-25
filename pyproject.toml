@@ -1,0 +1,333 @@
+[project]
+name = "mathlab"
+version = "0.1.0"
+description = "Agentic system for mathematical research and formally verified proofs."
+readme = "docs/README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "figurekit>=1.7",
+    "opentelemetry-api>=1.45.2",
+    "opentelemetry-sdk>=1.45.2",
+    "psycopg-pool>=3.2",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "uvicorn>=0.55",
+]
+
+[project.scripts]
+mathlab = "mathlab.cli:main"
+mathlab-server = "mathlab.server:main"
+mathlab-backup = "mathlab.storage.backup:main"
+mathlab-mcp = "mathlab.mcp_server:main"
+mathlab-local-bench = "mathlab.local_models:main"
+mathlab-retrieval-bench = "mathlab.retrieval_benchmark:main"
+mathlab-replay = "mathlab.datasets:main"
+mathlab-train = "mathlab.training:main"
+mathlab-value = "mathlab.value_model:main"
+mathlab-tactics = "mathlab.tactic_signals:main"
+mathlab-track = "mathlab.tracking:main"
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "httpx2>=2.18.1",
+    "hypothesis>=6.100",
+    "import-linter>=2.17",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261122",
+]
+# Experiment tracking (F-12.14), not installed by default and not part of the images:
+# `uv sync --group tracking`. mlflow-skinny is MLflow without server and UI; its SQLite store
+# needs sqlalchemy and alembic.
+tracking = [
+    "alembic>=1.13",
+    "dvc>=3.67",
+    "mlflow-skinny>=3.19",
+    "sqlalchemy>=2.0",
+]
+
+[tool.uv]
+# celery, which only the unused experiment queue of DVC needs, pins 2.9.0.post0. Without the
+# override that pin would downgrade the runtime dependency of matplotlib.
+override-dependencies = ["python-dateutil>=4.0.0"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mathlab"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "spikes"]
+
+# Optional group `tracking`: the result must not depend on whether it is installed.
+[[tool.mypy.overrides]]
+module = ["mlflow.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# starlette.testclient uses httpx2 and falls back to httpx with this warning (F-26.04). The
+# error keeps the fallback from coming back unnoticed.
+filterwarnings = ["error::starlette.exceptions.StarletteDeprecationWarning"]
+
+# Coverage (F-26.03): `coverage run -m pytest` measures src/mathlab with branch coverage. The
+# data file goes to .tmp/ (ignored by git). Processes started by tests are not measured.
+# `fail_under` is the baseline: the total of the full test run with PostgreSQL and without engine
+# images, which is what the CI job `checks` runs (2026-12-17: 92.93 %, 19025 statements and 4110
+# branches). It is only ever raised, a lower value needs a reason in the commit. `precision = 1`
+# makes the gate compare the total rounded to one decimal.
+[tool.coverage.run]
+branch = true
+source = ["src/mathlab"]
+data_file = ".tmp/.coverage"
+
+[tool.coverage.report]
+fail_under = 92.9
+precision = 1
+skip_empty = true
+
+[tool.coverage.json]
+output = ".tmp/coverage.json"
+
+# Module boundaries (F-26.02, ADR-0005). Direction of the dependencies, from the bottom:
+# core <- storage, methods <- engines <- proofs <- problems <- knowledge <- agents <- search
+# <- benchmarks, with the flat infrastructure modules (orchestrator, bus, model_adapter and the
+# like) between them, <- api <- server. `ops` stands beside the chain. `cli` and `mcp_server` are
+# entry points of their own, `testing` is for tests only. The packages know nothing about the
+# packages above them (F-26.05 resolved the last backward imports, F-26.06 grouped the rest). The
+# `ignore_imports` entries only name the allowed directions, such as `storage.** -> core.**`; a
+# package may import nothing that is not listed. An entry that matches no import fails the
+# contract (default `unmatched_ignore_imports_alerting`), so a stale entry does not stay
+# unnoticed.
+[tool.importlinter]
+root_package = "mathlab"
+
+[[tool.importlinter.contracts]]
+name = "core is the foundation and imports no other part of mathlab"
+type = "forbidden"
+source_modules = ["mathlab.core"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "storage imports only core"
+type = "forbidden"
+source_modules = ["mathlab.storage"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.storage.** -> mathlab.core.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "methods imports only core"
+type = "forbidden"
+source_modules = ["mathlab.methods"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+# The registry and the schema import nothing of the package today. The allowance for core stays
+# for the methods to come, so an unused entry is no error here.
+unmatched_ignore_imports_alerting = "none"
+ignore_imports = [
+    "mathlab.methods.** -> mathlab.core.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "workflows imports only core"
+type = "forbidden"
+source_modules = ["mathlab.workflows"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.workflows -> mathlab.core.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "engines import only core and storage"
+type = "forbidden"
+source_modules = ["mathlab.engines"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.engines.** -> mathlab.core.**",
+    "mathlab.engines.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "proofs imports only core, storage and engines"
+type = "forbidden"
+source_modules = ["mathlab.proofs"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.proofs.** -> mathlab.core.**",
+    "mathlab.proofs.** -> mathlab.engines.**",
+    "mathlab.proofs.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "problems imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.problems"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.problems.** -> mathlab.core.**",
+    "mathlab.problems.** -> mathlab.engines.**",
+    "mathlab.problems.** -> mathlab.model_adapter",
+    "mathlab.problems.** -> mathlab.orchestrator",
+    "mathlab.problems.** -> mathlab.refutation",
+    "mathlab.problems.** -> mathlab.storage.**",
+    "mathlab.problems.** -> mathlab.untrusted",
+]
+
+[[tool.importlinter.contracts]]
+name = "knowledge imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.knowledge"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.knowledge.** -> mathlab.attempts",
+    "mathlab.knowledge.** -> mathlab.core.**",
+    "mathlab.knowledge.** -> mathlab.engines.**",
+    "mathlab.knowledge.** -> mathlab.orchestrator",
+    "mathlab.knowledge.** -> mathlab.permissions",
+    "mathlab.knowledge.** -> mathlab.problems.**",
+    "mathlab.knowledge.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "agents imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.agents"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.agents.** -> mathlab.attempt_recording",
+    "mathlab.agents.** -> mathlab.conjecture_research",
+    "mathlab.agents.** -> mathlab.core.**",
+    "mathlab.agents.** -> mathlab.engines.**",
+    "mathlab.agents.** -> mathlab.knowledge.**",
+    "mathlab.agents.** -> mathlab.methods.**",
+    "mathlab.agents.** -> mathlab.model_adapter",
+    "mathlab.agents.** -> mathlab.orchestrator",
+    "mathlab.agents.** -> mathlab.parameter_study",
+    "mathlab.agents.** -> mathlab.permissions",
+    "mathlab.agents.** -> mathlab.problems.**",
+    "mathlab.agents.** -> mathlab.proofs.**",
+    "mathlab.agents.** -> mathlab.refutation",
+    "mathlab.agents.** -> mathlab.simulation",
+    "mathlab.agents.** -> mathlab.static_figure",
+    "mathlab.agents.** -> mathlab.storage.**",
+    "mathlab.agents.** -> mathlab.symbolic_pipeline",
+    "mathlab.agents.** -> mathlab.untrusted",
+    "mathlab.agents.** -> mathlab.visualization_events",
+]
+
+[[tool.importlinter.contracts]]
+name = "search imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.search"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.search.** -> mathlab.agents.**",
+    "mathlab.search.** -> mathlab.attempt_recording",
+    "mathlab.search.** -> mathlab.core.**",
+    "mathlab.search.** -> mathlab.knowledge.**",
+    "mathlab.search.** -> mathlab.model_adapter",
+    "mathlab.search.** -> mathlab.orchestrator",
+    "mathlab.search.** -> mathlab.permissions",
+    "mathlab.search.** -> mathlab.proofs.**",
+    "mathlab.search.** -> mathlab.search_budget",
+    "mathlab.search.** -> mathlab.untrusted",
+    "mathlab.search.** -> mathlab.visualization_events",
+]
+
+[[tool.importlinter.contracts]]
+name = "benchmarks imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.benchmarks"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.benchmarks.** -> mathlab.agents.**",
+    "mathlab.benchmarks.** -> mathlab.attempt_recording",
+    "mathlab.benchmarks.** -> mathlab.attempts",
+    "mathlab.benchmarks.** -> mathlab.core.**",
+    "mathlab.benchmarks.** -> mathlab.datasets",
+    "mathlab.benchmarks.** -> mathlab.engines.**",
+    "mathlab.benchmarks.** -> mathlab.knowledge.**",
+    "mathlab.benchmarks.** -> mathlab.learned_search",
+    "mathlab.benchmarks.** -> mathlab.methods.**",
+    "mathlab.benchmarks.** -> mathlab.model_adapter",
+    "mathlab.benchmarks.** -> mathlab.orchestrator",
+    "mathlab.benchmarks.** -> mathlab.problems.**",
+    "mathlab.benchmarks.** -> mathlab.proofs.**",
+    "mathlab.benchmarks.** -> mathlab.refutation",
+    "mathlab.benchmarks.** -> mathlab.reinforcement",
+    "mathlab.benchmarks.** -> mathlab.replay_buffer",
+    "mathlab.benchmarks.** -> mathlab.reward",
+    "mathlab.benchmarks.** -> mathlab.replay_marks",
+    "mathlab.benchmarks.** -> mathlab.run_metrics",
+    "mathlab.benchmarks.** -> mathlab.search.**",
+    "mathlab.benchmarks.** -> mathlab.search_budget",
+    "mathlab.benchmarks.** -> mathlab.simulation",
+    "mathlab.benchmarks.** -> mathlab.storage.**",
+    "mathlab.benchmarks.** -> mathlab.tactic_signals",
+    "mathlab.benchmarks.** -> mathlab.training",
+]
+
+[[tool.importlinter.contracts]]
+name = "ops imports only what lies below it, listed in ignore_imports"
+type = "forbidden"
+source_modules = ["mathlab.ops"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.ops.** -> mathlab.access",
+    "mathlab.ops.** -> mathlab.bus",
+    "mathlab.ops.** -> mathlab.core.**",
+    "mathlab.ops.** -> mathlab.model_adapter",
+    "mathlab.ops.** -> mathlab.storage.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "only the server imports the api package"
+type = "protected"
+protected_modules = ["mathlab.api"]
+allowed_importers = ["mathlab.server"]
+
+[[tool.importlinter.contracts]]
+name = "entry points are imported by nothing but the MCP server"
+type = "protected"
+protected_modules = ["mathlab.server", "mathlab.cli", "mathlab.mcp_server"]
+allowed_importers = ["mathlab.mcp_server"]
+
+[[tool.importlinter.contracts]]
+name = "test helpers stay out of production code"
+type = "protected"
+protected_modules = ["mathlab.testing"]
+allowed_importers = ["mathlab.testing"]

@@ -1,0 +1,255 @@
+{
+ "dataset": "sha256:2c6cfa52b798f7c833a3b61a8b0ca498a89f112cdb1c55dd125f76b020015029",
+ "code_commit": "06787a021cc6f4d836b8cc0c9628ed166cd5325f",
+ "reward": {
+  "version": "reward-2",
+  "weights": {
+   "success": 1.0,
+   "verified": 0.0,
+   "progress": 0.0,
+   "novelty": 0.0,
+   "compute": 0.1,
+   "errors": 0.02
+  },
+  "gamma": null,
+  "content_hash": "sha256:9af772458be7a2a8459e81c24b258a6b1e4d9456b2ba34047e0ffe6deb6378fd"
+ },
+ "scripts": [
+  "by rfl",
+  "by decide",
+  "by norm_num",
+  "by ring",
+  "by omega",
+  "by simp",
+  "by linarith",
+  "by nlinarith",
+  "by positivity",
+  "by aesop",
+  "by simp_all",
+  "by grind",
+  "by\n  norm_num at *\n  linarith",
+  "by\n  norm_num at *\n  nlinarith",
+  "by\n  norm_num at *\n  omega",
+  "by\n  norm_num at *\n  grind",
+  "by\n  ring_nf at *\n  linarith",
+  "by\n  ring_nf at *\n  nlinarith",
+  "by\n  ring_nf at *\n  omega",
+  "by\n  ring_nf at *\n  grind",
+  "by\n  field_simp\n  linarith",
+  "by\n  field_simp\n  nlinarith",
+  "by\n  field_simp\n  omega",
+  "by\n  field_simp\n  grind"
+ ],
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "train": {
+  "tasks": 100,
+  "verified": 559,
+  "rejected": 1841,
+  "without_verdict": 0,
+  "without_feedback": 0
+ },
+ "test": {
+  "tasks": 92,
+  "verified": 611,
+  "rejected": 1597,
+  "without_verdict": 0,
+  "without_feedback": 0
+ },
+ "by_script": {
+  "by rfl": [
+   24,
+   24
+  ],
+  "by decide": [
+   27,
+   25
+  ],
+  "by norm_num": [
+   24,
+   23
+  ],
+  "by ring": [
+   29,
+   25
+  ],
+  "by omega": [
+   23,
+   27
+  ],
+  "by simp": [
+   13,
+   16
+  ],
+  "by linarith": [
+   20,
+   29
+  ],
+  "by nlinarith": [
+   23,
+   33
+  ],
+  "by positivity": [
+   0,
+   0
+  ],
+  "by aesop": [
+   28,
+   29
+  ],
+  "by simp_all": [
+   15,
+   19
+  ],
+  "by grind": [
+   77,
+   78
+  ],
+  "by\n  norm_num at *\n  linarith": [
+   11,
+   19
+  ],
+  "by\n  norm_num at *\n  nlinarith": [
+   14,
+   23
+  ],
+  "by\n  norm_num at *\n  omega": [
+   14,
+   13
+  ],
+  "by\n  norm_num at *\n  grind": [
+   63,
+   62
+  ],
+  "by\n  ring_nf at *\n  linarith": [
+   10,
+   16
+  ],
+  "by\n  ring_nf at *\n  nlinarith": [
+   13,
+   20
+  ],
+  "by\n  ring_nf at *\n  omega": [
+   14,
+   13
+  ],
+  "by\n  ring_nf at *\n  grind": [
+   55,
+   59
+  ],
+  "by\n  field_simp\n  linarith": [
+   12,
+   12
+  ],
+  "by\n  field_simp\n  nlinarith": [
+   13,
+   15
+  ],
+  "by\n  field_simp\n  omega": [
+   0,
+   0
+  ],
+  "by\n  field_simp\n  grind": [
+   37,
+   31
+  ]
+ },
+ "results": [
+  {
+   "checks": 1,
+   "stage_3": [
+    78,
+    78,
+    78,
+    78,
+    78
+   ],
+   "stage_1": [
+    78,
+    78,
+    78,
+    78,
+    78
+   ],
+   "frequency": 78,
+   "fixed_choice": 78,
+   "random": 25.458333333333332,
+   "against_stage_1": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 0,
+    "only_b": 0,
+    "p_value": 1.0
+   },
+   "against_frequency": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 1,
+    "only_b": 1,
+    "p_value": 1.0
+   }
+  },
+  {
+   "checks": 3,
+   "stage_3": [
+    82,
+    82,
+    83,
+    82,
+    83
+   ],
+   "stage_1": [
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "frequency": 79,
+   "fixed_choice": 78,
+   "random": 55.54347826086957,
+   "against_stage_1": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 0,
+    "only_b": 1,
+    "p_value": 1.0
+   },
+   "against_frequency": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 3,
+    "only_b": 0,
+    "p_value": 0.25
+   }
+  }
+ ],
+ "goals": {
+  "states": 171,
+  "stage_3": [
+   159,
+   159,
+   159,
+   159,
+   159
+  ],
+  "frequency": 157,
+  "against_frequency": {
+   "method": "exact_mcnemar",
+   "confidence": 0.95,
+   "tasks": 171,
+   "only_a": 2,
+   "only_b": 0,
+   "p_value": 0.5
+  }
+ }
+}

@@ -1,0 +1,23 @@
+method:
+  id: proof.geometry.synthetic
+  version: 1.0
+  category: geometry
+  execution: not_executable
+  applicable_to:
+    - geometric_statements
+  preconditions:
+    - geometric_objects_formalized
+  strategy:
+    - formalize_configuration
+    - derive_geometric_relations
+    - conclude_property
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - degenerate_configuration
+    - missing_geometric_lemma
+  feedback:
+    - remaining_obligations
+    - proof_depth
+    - computational_cost

@@ -1,0 +1,225 @@
+{
+  "$defs": {
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "description": "A directed edge of a diagram between two of its nodes.",
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "DiagramEdge",
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "description": "A node of a diagram; ``node_id`` is local to the visualization.",
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "label"
+      ],
+      "title": "DiagramNode",
+      "type": "object"
+    },
+    "EpistemicLevel": {
+      "description": "The seven epistemic levels of ARCH §1.2.",
+      "enum": [
+        "CONJECTURED",
+        "NUMERICALLY_SUPPORTED",
+        "SYMBOLICALLY_DERIVED",
+        "PARTIALLY_PROVEN",
+        "FORMALLY_VERIFIED",
+        "REFUTED",
+        "UNRESOLVED"
+      ],
+      "title": "EpistemicLevel",
+      "type": "string"
+    },
+    "PlotSeries": {
+      "additionalProperties": false,
+      "description": "One data series of a plot: a label and its points as ``(x, y)`` pairs.",
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "points"
+      ],
+      "title": "PlotSeries",
+      "type": "object"
+    },
+    "StaticFigure": {
+      "additionalProperties": false,
+      "description": "A plot drawn once as a fixed SVG per theme, referenced by content hash (F-21.18).\n\n``renderer`` names the library and version that drew the files.",
+      "properties": {
+        "dark": {
+          "minLength": 1,
+          "title": "Dark",
+          "type": "string"
+        },
+        "light": {
+          "minLength": 1,
+          "title": "Light",
+          "type": "string"
+        },
+        "renderer": {
+          "minLength": 1,
+          "title": "Renderer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "light",
+        "dark",
+        "renderer"
+      ],
+      "title": "StaticFigure",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An agent published a structured visualization for the live view (F-21.13).\n\nThe agent delivers data, not an image: a LaTeX equation, plot series or diagram nodes and\nedges, each with an explanatory text. ``epistemic_level`` is what the content claims. A\nvisualization is evidence or a derivation and never a proof, so ``PARTIALLY_PROVEN`` and\n``FORMALLY_VERIFIED`` are rejected: only the verification backend, through a checker result,\nmoves a statement there. Each ``kind`` carries exactly its own content. F-21.18 adds\n``figure``, the static drawing of a plot, optional so earlier payloads stay valid.",
+  "properties": {
+    "edges": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DiagramEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "epistemic_level": {
+      "$ref": "#/$defs/EpistemicLevel"
+    },
+    "equation": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Equation"
+    },
+    "explanation": {
+      "default": "",
+      "title": "Explanation",
+      "type": "string"
+    },
+    "figure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StaticFigure"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind": {
+      "enum": [
+        "equation",
+        "plot",
+        "diagram"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "nodes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DiagramNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "series": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PlotSeries"
+      },
+      "title": "Series",
+      "type": "array"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "visualization_id": {
+      "format": "uuid",
+      "title": "Visualization Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "visualization_id",
+    "kind",
+    "title",
+    "epistemic_level"
+  ],
+  "title": "VisualizationPublished",
+  "type": "object",
+  "x-schema-version": 1
+}

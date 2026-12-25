@@ -1,0 +1,181 @@
+# E22 Workflow Builder und visuelle Orchestrierung
+
+- Status: `in-progress` · Meilenstein: M6
+- Quellen: ARCH §7, §8.2; UI §2.1 (Workflow Builder, P2), §13.5, §20 (Stufe 3), §21
+- Abhängige Epics: E07, E08, E11, E15
+
+## Ziel
+
+Forschungsabläufe aus Startbedingungen, Modellen, Strategien, Agenten, Tools, Prüfschritten, Fehler-Workflows und Budgetlimits werden visuell erstellt, validiert, versioniert und reproduzierbar ausgeführt.
+
+## Abgrenzung
+
+Die festen Workflows A bis E aus ARCH §7 werden im Code in E03, E04, E05, E07 und E09 umgesetzt. Der Builder macht sie konfigurierbar, ersetzt sie aber nicht.
+
+## Invarianten
+
+Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikationen. Das Builder-Layout ist klar vom Proof Graph abgegrenzt (UI §13.5). Kein Workflow kann den Verifier umgehen oder einen Verifikationsstatus setzen.
+
+## Übersicht
+
+| Feature | Titel | Status | Priorität | Meilenstein |
+| --- | --- | --- | --- | --- |
+| F-22.01 | Workflow-Modell und Versionierung | `done` | P1 | M6 |
+| F-22.02 | Visueller Workflow-Editor | `ready` | P2 | M6 |
+| F-22.03 | Validierung von Workflows | `done` | P1 | M6 |
+| F-22.04 | Reproduzierbare Ausführung | `done` | P1 | M6 |
+| F-22.05 | Vergleich gegen Golden Tests | `ready` | P1 | M6 |
+| F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
+| F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
+| F-22.08 | Benchmarkautomatisierung | `todo` | P2 | M6 |
+| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
+| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
+| F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
+| F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
+| F-22.13 | Methodenauswahl in Workflow B | `ready` | P2 | M6 |
+
+## Features
+
+### F-22.01 Workflow-Modell und Versionierung
+
+- Status: `done` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-07.03, F-07.15, F-06.02
+- Quelle: UI §13.5, §20 (Stufe 3)
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/core/workflow.py`: Schema `Workflow` mit Startbedingung, Agenten-, Prüf-, Freigabe- und Endschritten, Kanten nach Schrittergebnis und Fehlercode, Modellprofilen und `RunBudget`; kein Feld setzt einen Verifikationsstatus. `src/mathlab/storage/workflows.py` und Migrationsschritt 8: versionierte, per Trigger append-only Speicherung mit Inhaltshash. `src/mathlab/workflows/`: die Workflows A bis E als YAML. Beschreibung in [workflows.md](../../reference/workflows.md). `tests/test_workflows.py` und `tests/storage/test_workflow_store.py` bestanden, letzterer mit Test-DB. Review durch einen Agenten: drei Befunde (in Workflow B konnte ein gescheiterter Beweis als Erfolg enden, falscher Standardwert in der Doku, `TRUNCATE` ungetestet), alle behoben. `ruff format`, `ruff check`, `mypy` (454 Dateien) ohne Befund, `lint-imports` 15 Verträge eingehalten; `pytest` mit Test-DB 3786 bestanden, 111 übersprungen (vor dem Regressionstest zum Review-Befund, danach betroffene Dateien 43 bestanden).
+
+Deklaratives Schema für Startbedingungen, Modelle, Strategien, Agenten, Tools, Prüfschritte, Fehler-Workflows und Budgetlimits. Jede Änderung erzeugt eine neue unveränderliche Version.
+
+- [x] Die Workflows A bis E aus ARCH §7 lassen sich im Schema ausdrücken.
+
+### F-22.02 Visueller Workflow-Editor
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.01, F-15.01
+- Quelle: UI §13.5, §20 (Stufe 3, Workflow-Editor)
+- Bearbeiter: offen · Nachweise: offen
+
+Editor mit Knoten für Schritte und Kanten für Aufgabensteuerung, visuell vom Proof Graph unterschieden.
+
+- [ ] Ein Workflow lässt sich visuell erstellen, speichern und als neue Version laden.
+
+### F-22.03 Validierung von Workflows
+
+- Status: `done` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.01
+- Quelle: UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/core/workflow_validation.py`: `validate_workflow` meldet fehlende Prüfschritte je Endzustand, unerreichbare Schritte, Schritte ohne Ausgang, Zyklen ohne `max_visits`, fehlendes Budget, unbekannte Rollen und unzulässige Tools; beide Versionsspeicher lehnen solche Workflows ab. Schema ergänzt um `subject` am Prüfschritt und das Ergebnis `COMPLETED`, die Standardworkflows haben Budgets. Regeln in [workflows.md](../../reference/workflows.md). `tests/test_workflow_validation.py` belegt das Kriterium. Review durch einen Agenten: drei Befunde (`SUCCESS` ohne `FORBIDDEN_CONSTRUCTS`, `SUCCESS` aus Rohproblem ohne semantische Prüfung, nie genutzte Kanten zählten mit), alle behoben. `ruff format`, `ruff check`, `mypy` (456 Dateien) ohne Befund, `lint-imports` 15 Verträge eingehalten; voller `pytest`-Lauf mit Test-DB vor den Review-Korrekturen ohne Fehler, danach Workflow-, Speicher- und Vertragstests erneut mit Test-DB bestanden.
+
+Statische Prüfung auf fehlende Prüfschritte, unerreichbare Knoten, Zyklen ohne Abbruch, fehlende Budgetlimits und unzulässige Toolrechte.
+
+- [x] Ein Workflow ohne Verifikationsschritt vor einem Erfolgszustand wird abgelehnt.
+
+### F-22.04 Reproduzierbare Ausführung
+
+- Status: `done` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.03, F-00.03
+- Quelle: UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_execution.py` führt eine gespeicherte Version mit übergebenen Bearbeitern aus und zeichnet Version, Environment-Fingerprint, Seed, Betriebsmodus und jede Entscheidung als `workflow.*`-Events auf; `repeat` wiederholt einen Run. `tests/test_workflow_execution.py`: je Standardworkflow 20 Seeds, zwei Läufe mit gleicher Entscheidungsfolge; dazu Wiederholung, Abbruchgründe und Ablehnungen. Die Bearbeiter im Test sind Stellvertreter mit Zufall aus dem Schritt-Seed; echte Agenten bindet F-22.09 an.
+
+Ein Run speichert Workflow-Version, Environment-Fingerprint und Seeds, sodass er wiederholbar ist.
+
+- [x] Zwei Läufe derselben Version mit gleichem Seed erzeugen dieselbe Entscheidungsfolge, soweit die Modelle deterministisch konfiguriert sind.
+
+### F-22.05 Vergleich gegen Golden Tests
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.04, F-11.03
+- Quelle: UI §20 (Stufe 3, Kriterium 2)
+- Bearbeiter: offen · Nachweise: offen
+
+Änderungen an Workflows und Agentenprofilen werden automatisch gegen die Golden Suite verglichen, bevor sie freigegeben werden.
+
+- [ ] Eine Workflow-Version ohne Golden-Vergleich kann nicht als Standard gesetzt werden.
+
+### F-22.06 Dynamische Strategieregeln und adaptive Budgetsteuerung
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.01, F-08.04, F-12.12
+- Quelle: UI §20 (Stufe 3); ARCH §8.2
+- Bearbeiter: offen · Nachweise: offen
+
+Regeln, die abhängig von Zwischenergebnissen Strategien wechseln und Budget umverteilen, etwa auf Basis von Value-Schätzungen oder Fehlerklassen.
+
+- [ ] Jede Regelanwendung erzeugt ein Event mit Auslöser und Wirkung.
+
+### F-22.07 Nachvollziehbare Budget- und Strategieentscheidungen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.06, F-19.01
+- Quelle: UI §20 (Stufe 3, Kriterium 3)
+- Bearbeiter: offen · Nachweise: offen
+
+Budgetentscheidungen und Strategieänderungen sind in Timeline und Inspector mit Begründung, Eingangsdaten und Regelversion sichtbar.
+
+- [ ] Für jede Budgetänderung im Run ist die auslösende Regel oder Person erkennbar.
+
+### F-22.08 Benchmarkautomatisierung
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.05, F-11.06
+- Quelle: UI §20 (Stufe 3, Benchmarkautomatisierung)
+- Bearbeiter: offen · Nachweise: offen
+
+Zeitgesteuerte oder ereignisgesteuerte Benchmarkläufe für neue Workflow-, Modell- und Profilversionen mit Ergebnissen im Model and Benchmark Laboratory.
+
+- [ ] Ein neues Modellprofil löst automatisch einen Golden-Lauf aus.
+
+### F-22.09 Anbindung der Schrittbearbeiter und Start von Workflows
+
+- Status: `done` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.04
+- Quelle: UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_binding.py` bindet die Schritte von Workflow C und B an Agentenrollen und Verification Agent, `src/mathlab/api/services/workflow_runs.py` startet sie (API `POST /workflow-runs`, `mathlab workflows start`). `tests/test_workflow_runs.py` belegt beide Kriterien, mit echtem Lean-Image und einem Stellvertreter für das Sprachmodell; ein Lauf mit echtem Modell wurde nicht ausgeführt. Ruff, mypy (463 Dateien) und Importregeln sauber. Volle Testsuite mit Datenbank und Lean: 3938 bestanden, 38 übersprungen, 1 fehlgeschlagen (Baureihenfolge der Prüfer, behoben in `40181ac`, danach betroffene Tests 75 bestanden). Review-Agent: kein Weg an der Verifikation vorbei; fehlende Abschlussereignisse, ungezählte Wiederholungsversuche, ignorierte Schrittangaben und der Run-Abbruch beim Stoppen eines Agenten sind in `8d3e602` behoben, das wirkungslose nachträgliche Run-Budget ist dokumentiert.
+
+Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen und den Verification Agent auf, und ein gespeicherter Workflow lässt sich über API oder CLI als Run starten. Prüfschritte setzt ausschließlich die Verifikationsseite um. Die Workflows A, D und E folgen in F-22.10 bis F-22.12.
+
+- [x] Die Standardworkflows C (Verifikation) und B (strategische Exploration) laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
+- [x] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.
+
+### F-22.10 Workflow A: Problemaufnahme mit Freigabe ausführen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Bearbeiter für die Problemaufnahme einschließlich der menschlichen Freigabe: Ein Run wartet auf die Antwort und setzt danach fort.
+
+- [ ] Workflow A läuft als Run; eine Mehrdeutigkeit hält ihn an, bis eine Person antwortet.
+
+### F-22.11 Workflow D: Nachbearbeitung ausführen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Bericht eines beendeten Runs.
+
+- [ ] Workflow D läuft als Run auf einem beendeten Run.
+
+### F-22.12 Workflow E: Widerlegungen ausführen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüfung und eingeschränkte Vermutungen.
+
+- [ ] Workflow E läuft als Run; widerlegt ist eine Aussage nur mit exakt nachgeprüftem Gegenbeispiel.
+
+### F-22.13 Methodenauswahl in Workflow B
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7.2
+- Bearbeiter: offen · Nachweise: offen
+
+`fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch die `RulePolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage.
+
+- [ ] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.

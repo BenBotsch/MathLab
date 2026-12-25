@@ -1,0 +1,25 @@
+method:
+  id: proof.linear_algebra
+  version: 1.0
+  category: linear_algebra
+  execution: not_executable
+  applicable_to:
+    - linear_systems
+    - matrix_statements
+    - linear_optimization
+  preconditions:
+    - vector_space_structure_identified
+  strategy:
+    - express_as_linear_problem
+    - apply_linear_algebra_theorem
+    - translate_back
+  tools:
+    - lean4
+    - sympy
+    - numeric_engine
+  failure_types:
+    - no_linear_structure
+    - rank_condition_failed
+  feedback:
+    - remaining_obligations
+    - computational_cost

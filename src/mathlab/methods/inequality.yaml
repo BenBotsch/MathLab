@@ -1,0 +1,24 @@
+method:
+  id: proof.inequality
+  version: 1.0
+  category: inequality
+  execution: executable
+  applicable_to:
+    - real_inequalities
+    - optimization_bounds
+  preconditions:
+    - ordered_field_available
+  strategy:
+    - normalize_inequality
+    - find_nonnegative_certificate
+    - combine_estimates
+  tools:
+    - lean4
+    - sympy
+    - smt_solver
+  failure_types:
+    - no_certificate_found
+    - estimate_too_weak
+  feedback:
+    - remaining_obligations
+    - computational_cost

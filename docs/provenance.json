@@ -1,0 +1,457 @@
+{
+  "version": 1,
+  "artifacts": [
+    {
+      "id": "golden-m1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Formulierungen mathematischer Standardresultate, siehe docs/decisions/adr-0007-golden-problemliste-m1.md",
+      "license": "own-work",
+      "origin": "F-11.01, ADR-0007",
+      "paths": [
+        "benchmarks/golden/m1"
+      ],
+      "sha256": "597602d1d4f79eb95ff66a742cc271ae4789a8d3429e8a5128004985f5c515a6"
+    },
+    {
+      "id": "formalization-tasks",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Aufgaben mit Referenzaussage in Lean",
+      "license": "own-work",
+      "origin": "F-03.04",
+      "paths": [
+        "benchmarks/formalization/tasks-v1.json"
+      ],
+      "sha256": "0a5d86b83a955d3ba6743475cdb1cc427eca0ba4ca04ecc06fa10cb684489ae1"
+    },
+    {
+      "id": "special-tests",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Sonderfälle je Kategorie aus ARCH §16.2",
+      "license": "own-work",
+      "origin": "F-11.05",
+      "paths": [
+        "benchmarks/special/v1/tasks.json"
+      ],
+      "sha256": "fa5ae44c13ac12900eda7005e4171e40ada1a8f386fc47e1f91e9edb2b0d02e1"
+    },
+    {
+      "id": "minif2f-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/google-deepmind/miniF2F/tree/f0a20e14c1eeccd859d51bb4c2b3ee487889c303",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/minif2f"
+      ],
+      "sha256": "5baea178fedb5bce8e754977508aa574849d47c38536cf63c11f2177d1643039"
+    },
+    {
+      "id": "proofnet-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/marcusm117/ProofNet-Verified/tree/57c4e00534b242138713909050dcaf2162e34c4b",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/proofnet"
+      ],
+      "sha256": "eebac1b662e644b78f81b2f72418a5f7eb7038ba4d3be60b5eb3d444b1aebcd4"
+    },
+    {
+      "id": "putnambench-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/trishullab/PutnamBench/tree/5fb50bbcdc24954889e571005dee91c199384360",
+      "license": "Apache-2.0",
+      "origin": "F-11.06",
+      "paths": [
+        "benchmarks/putnambench"
+      ],
+      "sha256": "07528cb510b1f8049ca1c61a3b1f76cce1b7660c31bf4b2d49219439b63e27f5"
+    },
+    {
+      "id": "retrieval-v1",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "https://github.com/leanprover-community/mathlib4/tree/v4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-10.19",
+      "paths": [
+        "benchmarks/retrieval"
+      ],
+      "sha256": "8dea88c6bbe3a003cf5e63ab6010cc0985c08d1c37ff1d9a4fcc5871bc267969"
+    },
+    {
+      "id": "qwen3:8b",
+      "kind": "model",
+      "version": "Q4_K_M",
+      "source": "https://ollama.com/library/qwen3",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "qwen3.8:27b",
+      "kind": "model",
+      "version": "Q4_K_M",
+      "source": "Ollama, Metadaten /api/show",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "llama3:latest",
+      "kind": "model",
+      "version": "8B Q4_0",
+      "source": "https://ollama.com/library/llama3",
+      "license": "Meta Llama 3 Community License",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-12.10)"
+    },
+    {
+      "id": "bge-m3:latest",
+      "kind": "model",
+      "version": "F16, 790764642607",
+      "source": "https://ollama.com/library/bge-m3",
+      "license": "MIT",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "embeddinggemma:latest",
+      "kind": "model",
+      "version": "BF16, 85462619ee72",
+      "source": "https://ollama.com/library/embeddinggemma",
+      "license": "Gemma Terms of Use",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "qwen3-embedding:0.6b",
+      "kind": "model",
+      "version": "Q8_0, ac6da0dfba84",
+      "source": "https://ollama.com/library/qwen3-embedding",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "nomic-embed-text:latest",
+      "kind": "model",
+      "version": "F16, 0a109f422b47",
+      "source": "https://ollama.com/library/nomic-embed-text",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "mxbai-embed-large:latest",
+      "kind": "model",
+      "version": "F16, 468836162de7",
+      "source": "https://ollama.com/library/mxbai-embed-large",
+      "license": "Apache-2.0",
+      "origin": "Ollama-Bibliothek, lokal betrieben, nicht ausgeliefert (F-10.19)"
+    },
+    {
+      "id": "local-model-benchmark",
+      "kind": "experiment",
+      "version": "2026-11-30",
+      "source": "mathlab-local-bench auf Quadro RTX 4000 (8 GB), Ollama 0.40.16",
+      "license": "own-work",
+      "origin": "F-12.10",
+      "paths": [
+        "docs/reference/local-model-benchmark.json",
+        "docs/reference/local-model-benchmark.md"
+      ],
+      "sha256": "4705521d1193e982cef575175abc41377d4cd307bb6c7def477b285e7d1ff133",
+      "inputs": [
+        "golden-m1",
+        "qwen3:8b",
+        "qwen3.8:27b",
+        "llama3:latest"
+      ]
+    },
+    {
+      "id": "retrieval-benchmark",
+      "kind": "experiment",
+      "version": "2026-12-15",
+      "source": "mathlab-retrieval-bench auf Quadro RTX 4000 (8 GB), Ollama 0.40.16, pgvector 0.8.1",
+      "license": "own-work",
+      "origin": "F-10.19",
+      "paths": [
+        "docs/reference/retrieval-benchmark.json",
+        "docs/reference/retrieval-benchmark.md"
+      ],
+      "sha256": "9e8e4d5e278332f152463f60d752da1793eae2585babed4e7808407f19bfb1d8",
+      "inputs": [
+        "retrieval-v1",
+        "bge-m3:latest",
+        "embeddinggemma:latest",
+        "qwen3-embedding:0.6b",
+        "nomic-embed-text:latest",
+        "mxbai-embed-large:latest"
+      ]
+    },
+    {
+      "id": "formalization-m2",
+      "kind": "experiment",
+      "version": "2026-12-09",
+      "source": "mathlab.autoformalization.measure mit qwen3.8:27b über Ollama, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-03.14",
+      "paths": [
+        "benchmarks/reports/formalization-m2"
+      ],
+      "sha256": "b17c271bb8e559cddb1275b154bf6bfe76a38f6404de2af1b40e2bf195759848",
+      "inputs": [
+        "formalization-tasks",
+        "qwen3.8:27b"
+      ]
+    },
+    {
+      "id": "ablations-m4",
+      "kind": "experiment",
+      "version": "2026-12-23",
+      "source": "mathlab.benchmarks.ablations mit claude-sonnet-5-6 (Claude-CLI 2.1.355), Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-11.11",
+      "paths": [
+        "benchmarks/reports/ablations-m4"
+      ],
+      "sha256": "3db195d9226b6db1dd535b08820ab46d27a2e2d35f527f7e016a7793c724e9e1",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "strategy-comparison-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.strategy_comparison mit festem Ersatzmodell, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-11.10",
+      "paths": [
+        "benchmarks/reports/strategy-comparison-m2"
+      ],
+      "sha256": "fe24102ad9d373aae6c39b71e0e97d6e70bc86e2946a452818412f18b2e83f3d",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "proof-comparison-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.proof_comparison, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-11.14",
+      "paths": [
+        "benchmarks/reports/proof-comparison-m2"
+      ],
+      "sha256": "af88fc9afbd8a4bf4f2dda440f12c52aabda34ec13fa6e5b2f56182315f24e8f",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "alternative-proofs-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "Suche nach alternativen Beweisen mit anderen Methoden, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-08.10",
+      "paths": [
+        "benchmarks/reports/alternative-proofs-m2"
+      ],
+      "sha256": "bc92cd535a0d7cefd1d4561ac8ded08d44b59e3d1907521abbced79ad30fb9ef",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "reference-odd-sum-m2",
+      "kind": "experiment",
+      "version": "2026-12-07",
+      "source": "mathlab.reference_example: Summe ungerader Zahlen mit numerischer Hypothese, Seed 0, float64",
+      "license": "own-work",
+      "origin": "F-11.15",
+      "paths": [
+        "benchmarks/reports/reference-odd-sum-m2"
+      ],
+      "sha256": "d2e4fbc38095bb5a7b27f001b5faed70337549c3608f5d9ac42daeef72ead445",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "explanations-m5",
+      "kind": "experiment",
+      "version": "2026-12-23",
+      "source": "mathlab.benchmarks.golden_explanations mit claude-sonnet-5-6 über die Claude CLI, Lean 4.36.0",
+      "license": "own-work",
+      "origin": "F-13.02",
+      "paths": [
+        "benchmarks/reports/explanations-m5"
+      ],
+      "sha256": "86b44046dfb65b8416a0983d403cf72b3b93d0b5ec4de9d418e14fef4b6b02cd",
+      "inputs": [
+        "golden-m1"
+      ]
+    },
+    {
+      "id": "tree-search-problems",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Aus Seeds erzeugte AND-OR-Aufgaben, Generator in mathlab.benchmarks.tree_search_comparison",
+      "license": "own-work",
+      "origin": "F-08.09",
+      "paths": [
+        "src/mathlab/benchmarks/tree_search_comparison.py"
+      ],
+      "sha256": "9561fcac300ba38a8979ddae8de14b93514675ac42b5851133b5ae11d00b0403"
+    },
+    {
+      "id": "tree-search-m4",
+      "kind": "experiment",
+      "version": "2026-12-23",
+      "source": "mathlab.benchmarks.tree_search_comparison, ohne Modell und ohne Lean",
+      "license": "own-work",
+      "origin": "F-08.09",
+      "paths": [
+        "benchmarks/reports/tree-search-m4"
+      ],
+      "sha256": "815e763903364cb054e2f803cf50fba53b24b93b7dc66df94078445c098c64d0",
+      "inputs": [
+        "tree-search-problems"
+      ]
+    },
+    {
+      "id": "policy-training-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung), Taktiken aus Läufen von mathlab.benchmarks.policy_baseline collect, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.02",
+      "paths": [
+        "benchmarks/reports/policy-baseline-m4/dataset"
+      ],
+      "sha256": "39f2f720005b7b61082c25c1c7584b4982c65452a52f484c77beb1f84e0cc939"
+    },
+    {
+      "id": "policy-baseline-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.benchmarks.policy_baseline measure, Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.02",
+      "paths": [
+        "benchmarks/reports/policy-baseline-m4"
+      ],
+      "sha256": "5eee6d792d765b4ca7fe3c33e928cbd195843ae57e558f61413c5ffa53984843",
+      "inputs": [
+        "golden-m1",
+        "minif2f-v1",
+        "policy-training-data"
+      ]
+    },
+    {
+      "id": "forgetting-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.training_cycle, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.11",
+      "paths": [
+        "benchmarks/reports/forgetting-m4"
+      ],
+      "sha256": "e0b762b85b7301ac27c4f70b4faa440248db074fbf5cd4dd7a2ff70339a17b55",
+      "inputs": [
+        "policy-training-data"
+      ]
+    },
+    {
+      "id": "policy-heldout-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung und Test), Taktiken aus Läufen von mathlab.benchmarks.policy_baseline collect --held-out, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.18",
+      "paths": [
+        "benchmarks/reports/gate-testset-m4/dataset"
+      ],
+      "sha256": "4397d89ea8640cbd0d4e4bf5c22b9ff83934791df954c6dd6be96b7d085b43fb"
+    },
+    {
+      "id": "gate-testset-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.training_cycle, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.18",
+      "paths": [
+        "benchmarks/reports/gate-testset-m4"
+      ],
+      "sha256": "cddf03f126a7a368795db83da3e230806d96d0c72d968343b0e14cfabbbb635f",
+      "inputs": [
+        "minif2f-v1",
+        "policy-heldout-data"
+      ]
+    },
+    {
+      "id": "reward-ablations-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.benchmarks.reward_ablations, aufgezeichnete Urteile von Lean 4.36.0, Füllschritte geprüft mit Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.05",
+      "paths": [
+        "benchmarks/reports/reward-ablations-m4"
+      ],
+      "sha256": "18d8b16740d746b971b9eb749dfedfeae9da9744d98e8f2c0e7c145a045bf9ee",
+      "inputs": [
+        "policy-heldout-data"
+      ]
+    },
+    {
+      "id": "reward-default-m4",
+      "kind": "experiment",
+      "version": "2026-12-24",
+      "source": "mathlab.benchmarks.reward_ablations, aufgezeichnete Urteile von Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.19",
+      "paths": [
+        "benchmarks/reports/reward-default-m4"
+      ],
+      "sha256": "73cbfc9642380379da9f1f284d8a50dff660f7ac4f1d95a03175eae277d0c48f",
+      "inputs": [
+        "policy-heldout-data"
+      ]
+    },
+    {
+      "id": "stage-comparison-data",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Zielaussagen aus miniF2F v1 (Validierung und Test), Taktiken und Feedback aus Läufen von mathlab.benchmarks.stage_comparison collect, geprüft mit Lean 4.36.0",
+      "license": "Apache-2.0",
+      "origin": "F-12.21",
+      "paths": [
+        "benchmarks/reports/stage-comparison-m4/dataset"
+      ],
+      "sha256": "e9073f99166403d1ff56054b8bbd87ac92f9cb3e774b2755ecd2f72c6e098d2c"
+    },
+    {
+      "id": "stage-comparison-m4",
+      "kind": "experiment",
+      "version": "2026-12-25",
+      "source": "mathlab.benchmarks.stage_comparison measure, Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-12.21",
+      "paths": [
+        "benchmarks/reports/stage-comparison-m4"
+      ],
+      "sha256": "4f14f86265d9a318820d11a87c778164b3149b541263d198073f57e17aaeecbe",
+      "inputs": [
+        "golden-m1",
+        "minif2f-v1",
+        "stage-comparison-data"
+      ]
+    }
+  ]
+}

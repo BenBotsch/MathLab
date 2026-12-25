@@ -1,0 +1,292 @@
+{
+ "dataset": "sha256:963853f32917bd8d31f3d3b2f762b4121755a41b2f501330b91d7d4d302c8ada",
+ "code_commit": "28d6306e3cd99038df470223d9803a64fe49fee4",
+ "checks": 1,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "test_tasks": {
+  "mathd_numbertheory": 36,
+  "mathd_algebra": 43,
+  "": 13
+ },
+ "with_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 42,
+   "test_tasks": 36,
+   "solved": {
+    "mathd_numbertheory": 30
+   },
+   "fixed_choice": 25,
+   "transfer": null,
+   "comparison": null,
+   "task_comparison": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 80,
+   "test_tasks": 79,
+   "solved": {
+    "mathd_numbertheory": 26,
+    "mathd_algebra": 42
+   },
+   "fixed_choice": 67,
+   "transfer": {
+    "old_tasks": 36,
+    "new_tasks": 43,
+    "retention": 0.8666666666666667,
+    "backward": -0.1111111111111111,
+    "forward": 0.6427061310782242,
+    "forgotten": [
+     "23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8",
+     "43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a",
+     "77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763",
+     "9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.860759493670886,
+     "std": 0.0,
+     "ci_low": 0.860759493670886,
+     "ci_high": 0.860759493670886
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.8481012658227847,
+     "std": 0.0,
+     "ci_low": 0.8481012658227847,
+     "ci_high": 0.8481012658227847
+    },
+    "difference_mean": 0.012658227848101333,
+    "difference_ci_low": 0.012658227848101333,
+    "difference_ci_high": 0.012658227848101333
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 79,
+    "only_a": 5,
+    "only_b": 4,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "the lead may be chance: 5 tasks solved only by the candidate, 4 only by the active model (exact McNemar test, p = 1.000)",
+    "4 old tasks are no longer solved: 23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8, 43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a, 77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763, 9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 97,
+   "test_tasks": 92,
+   "solved": {
+    "mathd_numbertheory": 26,
+    "mathd_algebra": 42,
+    "": 11
+   },
+   "fixed_choice": 78,
+   "transfer": {
+    "old_tasks": 36,
+    "new_tasks": 56,
+    "retention": 0.8666666666666667,
+    "backward": -0.1111111111111111,
+    "forward": 0.5551948051948051,
+    "forgotten": [
+     "23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8",
+     "43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a",
+     "77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763",
+     "9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.8586956521739131,
+     "std": 0.0,
+     "ci_low": 0.8586956521739131,
+     "ci_high": 0.8586956521739131
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.7934782608695652,
+     "std": 0.0,
+     "ci_low": 0.7934782608695652,
+     "ci_high": 0.7934782608695652
+    },
+    "difference_mean": 0.0652173913043479,
+    "difference_ci_low": 0.0652173913043479,
+    "difference_ci_high": 0.0652173913043479
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 11,
+    "only_b": 5,
+    "p_value": 0.210113525390625
+   },
+   "adopted": false,
+   "reasons": [
+    "the lead may be chance: 11 tasks solved only by the candidate, 5 only by the active model (exact McNemar test, p = 0.210)",
+    "4 old tasks are no longer solved: 23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8, 43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a, 77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763, 9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+   ]
+  }
+ ],
+ "without_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 42,
+   "test_tasks": 36,
+   "solved": {
+    "mathd_numbertheory": 30
+   },
+   "fixed_choice": 25,
+   "transfer": null,
+   "comparison": null,
+   "task_comparison": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 38,
+   "test_tasks": 79,
+   "solved": {
+    "mathd_numbertheory": 20,
+    "mathd_algebra": 42
+   },
+   "fixed_choice": 67,
+   "transfer": {
+    "old_tasks": 36,
+    "new_tasks": 43,
+    "retention": 0.6666666666666667,
+    "backward": -0.2777777777777778,
+    "forward": 0.6427061310782242,
+    "forgotten": [
+     "1f4ee7e0-4a8d-4c6b-a907-4d6e315136e3/sha256:cde9c840a89d8dff612c8e4e30afedc9381ce90ce2cfc5a635d58627054de28d",
+     "23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8",
+     "3e32c53a-bd25-4d3f-b3bb-16d196d3727a/sha256:262ca794fc742d8052c7588112fc0d2739957c70de348d23f47d41a92b698cd7",
+     "43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a",
+     "61617940-e328-45cc-b386-787b87d8f3c0/sha256:c6783734ae7feafcf3ea61b02ba0799b8a9038dd3dd80faec82e3e32ed277f6f",
+     "649fce88-6253-4aa4-8377-b8bf593e71f3/sha256:1e0157d3815ab42c3ee93684851259d4157c53913bc348136e15b7a54293841e",
+     "713c0fd9-3859-40f2-812d-b46e72c1fe54/sha256:02fa8c3fbccb70415b71b9ad956f5e0d07a9b6f7bb373536c74df67a989393c3",
+     "77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763",
+     "9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c",
+     "eb8c892c-5372-4b75-933c-044dc0e99e01/sha256:eed8778bb28c6a9ac4853a0cb4480a70bc2ca7f3d9beb1c7294f34d8bee3830d"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.7848101265822784,
+     "std": 0.0,
+     "ci_low": 0.7848101265822784,
+     "ci_high": 0.7848101265822784
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.8481012658227847,
+     "std": 0.0,
+     "ci_low": 0.8481012658227847,
+     "ci_high": 0.8481012658227847
+    },
+    "difference_mean": -0.06329113924050622,
+    "difference_ci_low": -0.06329113924050622,
+    "difference_ci_high": -0.06329113924050622
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 79,
+    "only_a": 5,
+    "only_b": 10,
+    "p_value": 0.3017578125
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.785 below baseline 0.848",
+    "success rate 0.785 not better than active model 0.848 (+0.000)",
+    "not measurably better: the 95% interval [-0.063, -0.063] of the difference does not lie above 0.000",
+    "the lead may be chance: 5 tasks solved only by the candidate, 10 only by the active model (exact McNemar test, p = 0.302)",
+    "10 old tasks are no longer solved: 1f4ee7e0-4a8d-4c6b-a907-4d6e315136e3/sha256:cde9c840a89d8dff612c8e4e30afedc9381ce90ce2cfc5a635d58627054de28d, 23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8, 3e32c53a-bd25-4d3f-b3bb-16d196d3727a/sha256:262ca794fc742d8052c7588112fc0d2739957c70de348d23f47d41a92b698cd7, 43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a, 61617940-e328-45cc-b386-787b87d8f3c0/sha256:c6783734ae7feafcf3ea61b02ba0799b8a9038dd3dd80faec82e3e32ed277f6f, 649fce88-6253-4aa4-8377-b8bf593e71f3/sha256:1e0157d3815ab42c3ee93684851259d4157c53913bc348136e15b7a54293841e, 713c0fd9-3859-40f2-812d-b46e72c1fe54/sha256:02fa8c3fbccb70415b71b9ad956f5e0d07a9b6f7bb373536c74df67a989393c3, 77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763, 9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c, eb8c892c-5372-4b75-933c-044dc0e99e01/sha256:eed8778bb28c6a9ac4853a0cb4480a70bc2ca7f3d9beb1c7294f34d8bee3830d"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 17,
+   "test_tasks": 92,
+   "solved": {
+    "mathd_numbertheory": 25,
+    "mathd_algebra": 42,
+    "": 11
+   },
+   "fixed_choice": 78,
+   "transfer": {
+    "old_tasks": 36,
+    "new_tasks": 56,
+    "retention": 0.7666666666666666,
+    "backward": -0.1388888888888889,
+    "forward": 0.5551948051948051,
+    "forgotten": [
+     "1f4ee7e0-4a8d-4c6b-a907-4d6e315136e3/sha256:cde9c840a89d8dff612c8e4e30afedc9381ce90ce2cfc5a635d58627054de28d",
+     "23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8",
+     "3e32c53a-bd25-4d3f-b3bb-16d196d3727a/sha256:262ca794fc742d8052c7588112fc0d2739957c70de348d23f47d41a92b698cd7",
+     "43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a",
+     "61617940-e328-45cc-b386-787b87d8f3c0/sha256:c6783734ae7feafcf3ea61b02ba0799b8a9038dd3dd80faec82e3e32ed277f6f",
+     "77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763",
+     "9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.8478260869565217,
+     "std": 0.0,
+     "ci_low": 0.8478260869565217,
+     "ci_high": 0.8478260869565217
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.7934782608695652,
+     "std": 0.0,
+     "ci_low": 0.7934782608695652,
+     "ci_high": 0.7934782608695652
+    },
+    "difference_mean": 0.05434782608695654,
+    "difference_ci_low": 0.05434782608695654,
+    "difference_ci_high": 0.05434782608695654
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 92,
+    "only_a": 13,
+    "only_b": 8,
+    "p_value": 0.38331031799316406
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.848 only equals the baseline",
+    "the lead may be chance: 13 tasks solved only by the candidate, 8 only by the active model (exact McNemar test, p = 0.383)",
+    "7 old tasks are no longer solved: 1f4ee7e0-4a8d-4c6b-a907-4d6e315136e3/sha256:cde9c840a89d8dff612c8e4e30afedc9381ce90ce2cfc5a635d58627054de28d, 23b9d582-c193-46e4-b4e2-32a8ba6b2a34/sha256:5a5d15fe3cbce5c12b9eada0cdfeae87eb32abbf211501df25926227753ee6c8, 3e32c53a-bd25-4d3f-b3bb-16d196d3727a/sha256:262ca794fc742d8052c7588112fc0d2739957c70de348d23f47d41a92b698cd7, 43ccec38-0627-4df5-b87e-e8397a5b9c2d/sha256:17367f627b3a30be6f8729dabaf8bd4debf555ea786a54e72daf2e8d01d0142a, 61617940-e328-45cc-b386-787b87d8f3c0/sha256:c6783734ae7feafcf3ea61b02ba0799b8a9038dd3dd80faec82e3e32ed277f6f, 77e75d29-b8ef-4ec3-af80-f72bf913fe29/sha256:e4a04544b458c9273a56e01aab1bc820127020bf6fc95d7c887d165eca830763, 9963d057-6065-42f9-8dc9-86b880523555/sha256:4b5ef71c24c2f69a6f8d93498f3ebb49c4c08b647a6338385d112fa78ad3b89c"
+   ]
+  }
+ ]
+}

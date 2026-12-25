@@ -1,0 +1,24 @@
+method:
+  id: proof.exhaustive_search
+  version: 1.0
+  category: exhaustive_search
+  execution: executable
+  applicable_to:
+    - finite_statements
+    - bounded_quantifiers
+    - propositional_problems
+  preconditions:
+    - finite_decidable_domain
+  strategy:
+    - enumerate_domain
+    - decide_each_case
+    - certify_result
+  tools:
+    - lean4
+    - smt_solver
+  failure_types:
+    - search_space_too_large
+    - counterexample_found
+  feedback:
+    - computational_cost
+    - remaining_obligations

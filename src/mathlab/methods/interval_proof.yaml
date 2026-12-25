@@ -1,0 +1,23 @@
+method:
+  id: proof.interval
+  version: 1.0
+  category: numerical
+  execution: not_executable
+  applicable_to:
+    - numerical_bounds
+    - real_analysis_estimates
+  preconditions:
+    - compact_domain_bounds_given
+  strategy:
+    - subdivide_domain
+    - enclose_values
+    - certify_bounds
+  tools:
+    - lean4
+    - numeric_engine
+  failure_types:
+    - enclosure_too_wide
+    - certificate_rejected
+  feedback:
+    - verified_subgoals
+    - computational_cost

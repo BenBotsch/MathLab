@@ -1,0 +1,201 @@
+/* Virtual list (UI §18.1) and live timeline (F-19.01). */
+.virtual-list {
+  overflow: auto;
+  max-height: 100%;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Tabs of the bottom zone and console (F-19.05). */
+.timeline-tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.timeline-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.timeline-panel[hidden] {
+  display: none;
+}
+
+.timeline-tabs [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+}
+
+.console {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.console > .virtual-list {
+  flex: 0 0 18rem;
+}
+
+.console-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 3rem) minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-color: var(--color-border-subtle);
+  border-radius: 0;
+  border-width: 0 0 var(--size-border);
+  cursor: pointer;
+}
+
+.console-entry[aria-pressed="true"] {
+  background: var(--color-surface);
+}
+
+.console-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.console-line {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.console-lineno {
+  display: inline-block;
+  width: 4rem;
+  color: var(--color-text-muted);
+}
+
+.timeline .virtual-list {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The event list or the swimlanes keep five rows of 28px (F-19.15); a lower zone scrolls. */
+.timeline-panel > .virtual-list,
+.timeline-panel > .timeline-lanes {
+  min-height: 8.75rem;
+}
+
+.zone-timeline {
+  padding-block: var(--space-2);
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 6rem) minmax(0, 5rem) minmax(0, 14rem) minmax(0, 10rem)
+    minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  height: 100%;
+  font-size: var(--font-size-sm);
+  border-bottom: var(--size-border) solid var(--color-border-subtle);
+}
+
+.timeline-row-node {
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-color: var(--color-border-subtle);
+  border-radius: 0;
+  border-width: 0 0 var(--size-border);
+  cursor: pointer;
+}
+
+.timeline-row-node:hover,
+.timeline-row-node[data-selected] {
+  background: var(--color-surface);
+}
+
+.timeline-row-node[data-selected] {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.timeline-row > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow timeline: time, severity and type in the first line, agent and text in the second. */
+.virtual-list[data-stacked] .timeline-row {
+  grid-template-columns: minmax(0, 6rem) minmax(0, 5rem) minmax(0, 1fr);
+  grid-template-areas:
+    "time severity type"
+    "agent text text";
+  align-content: center;
+}
+
+.virtual-list[data-stacked] .timeline-row > time {
+  grid-area: time;
+}
+.virtual-list[data-stacked] .timeline-severity {
+  grid-area: severity;
+}
+.virtual-list[data-stacked] .timeline-type {
+  grid-area: type;
+}
+.virtual-list[data-stacked] .timeline-agent {
+  grid-area: agent;
+}
+.virtual-list[data-stacked] .timeline-text {
+  grid-area: text;
+}
+
+.console-entry > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container panel (max-width: 36rem) {
+  .console {
+    flex-direction: column;
+  }
+
+  .console > .virtual-list {
+    flex: 0 1 50%;
+  }
+}
+
+.timeline-agent {
+  color: var(--color-text-muted);
+}
+
+.timeline-severity[data-role="neutral"] {
+  color: var(--color-neutral);
+}
+.timeline-severity[data-role="success"] {
+  color: var(--color-success);
+}
+.timeline-severity[data-role="warning"] {
+  color: var(--color-warning);
+}
+.timeline-severity[data-role="danger"] {
+  color: var(--color-danger);
+}

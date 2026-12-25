@@ -1,0 +1,22 @@
+method:
+  id: proof.special.fixed_point
+  version: 1.0
+  category: analysis
+  execution: not_executable
+  applicable_to:
+    - existence_statements
+    - functional_equations
+  preconditions:
+    - self_map_defined
+  strategy:
+    - choose_fixed_point_theorem
+    - verify_its_hypotheses
+    - conclude_existence
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - theorem_hypotheses_failed
+  feedback:
+    - remaining_obligations
+    - computational_cost

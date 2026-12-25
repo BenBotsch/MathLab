@@ -1,0 +1,71 @@
+/* Detail inspector of a proof node (F-17.01). */
+.node-inspector section + section {
+  margin-top: var(--space-3);
+}
+.latex {
+  overflow-x: auto;
+}
+.inspector-lean {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inspector-hypotheses {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.inspector-source {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Proof state diff (F-17.02): sign and label mark a change, colour only supports them. */
+.diff-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.diff-goal + .diff-goal {
+  margin-top: var(--space-2);
+}
+.diff-goal[data-change="CLOSED"] .diff-mark {
+  color: var(--color-danger);
+}
+.diff-goal[data-change="ADDED"] .diff-mark,
+.diff-line[data-change="ADDED"] {
+  color: var(--color-success);
+}
+.diff-goal[data-change="UNCHANGED"] .diff-mark {
+  color: var(--color-text-muted);
+}
+.diff-goal[data-change="CLOSED"] .inspector-lean {
+  text-decoration: line-through;
+}
+
+/* Verification (F-17.03, F-17.04): text marks the status, colour only supports it. */
+.lean-code,
+.tool-log {
+  font-size: var(--font-size-sm);
+  overflow-x: auto;
+}
+.tool-log {
+  white-space: pre-wrap;
+}
+.lean-lineno {
+  display: inline-block;
+  min-width: var(--space-6);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+.lean-line[data-marked] {
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+.lean-keyword {
+  font-weight: 600;
+}
+.lean-comment {
+  color: var(--color-text-muted);
+}
+.axiom-list li[data-rejected] {
+  color: var(--color-danger);
+}

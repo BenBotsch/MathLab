@@ -1,0 +1,24 @@
+method:
+  id: proof.generating_functions
+  version: 1.0
+  category: combinatorics
+  execution: not_executable
+  applicable_to:
+    - recurrences
+    - counting_statements
+    - partition_identities
+  preconditions:
+    - sequence_defined
+  strategy:
+    - define_generating_function
+    - derive_functional_equation
+    - extract_coefficients
+  tools:
+    - lean4
+    - sympy
+  failure_types:
+    - functional_equation_not_found
+    - coefficient_extraction_failed
+  feedback:
+    - remaining_obligations
+    - computational_cost

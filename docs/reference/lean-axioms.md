@@ -1,0 +1,62 @@
+# Erlaubte Axiome der Lean-Prüfung
+
+Diese Seite beschreibt, welche Axiome ein von `LeanChecker` (`src/mathlab/engines/lean_check.py`) geprüfter Beweis verwenden darf. Grundlage sind ARCH §7.3 (Schritt 2), §13.2 und §21 sowie Feature F-04.05.
+
+## Erlaubt
+
+Die Voreinstellung `AxiomPolicy()` erlaubt genau die drei Axiome der Standardgrundlage von Lean (`STANDARD_AXIOMS`):
+
+| Axiom | Bedeutung |
+| --- | --- |
+| `propext` | Propositionale Extensionalität |
+| `Classical.choice` | Auswahlaxiom, Grundlage der klassischen Logik in Lean |
+| `Quot.sound` | Gleichheit im Quotiententyp, liefert Funktionsextensionalität |
+
+Eine andere Menge wird über `AxiomPolicy(allowed=...)` beim Erzeugen von `LeanChecker` gesetzt. Eine Abweichung von der Voreinstellung muss auf dieser Seite dokumentiert werden.
+
+## Abgelehnt
+
+Jedes Axiom außerhalb der erlaubten Menge führt zur Ablehnung. Der `AxiomReport` nennt das Axiom und ordnet es einer dieser Gruppen zu:
+
+| Gruppe | Feld | Beispiele |
+| --- | --- | --- |
+| Unvollständiger Beweis | `sorry` | `sorryAx`, entsteht durch `sorry` |
+| Zusätzliches Vertrauen | `extra_trust` | `Lean.ofReduceBool`, `Lean.trustCompiler` und die Hilfsaxiome `<name>._native.…` von `native_decide` |
+| Eigene Axiome | `custom` | jede mit `axiom` deklarierte Aussage, etwa `axiom bad : False` |
+
+Mechanismen mit zusätzlichem Vertrauen lassen den Kern kompiliertem Code vertrauen. Sie stehen deshalb im Report und werden nicht stillschweigend akzeptiert (ARCH §13.2).
+
+## Ermittlung
+
+Nach dem Beweis hängt der Prüfer zwei Befehle an:
+
+```lean
+#eval IO.println "MATHLAB-AXIOMS-<zufällige uuid>"
+#print axioms _root_.<theorem>
+```
+
+Gewertet wird nur die Ausgabe nach dem letzten Vorkommen der zufälligen Markierung. Ein Beweis kann deshalb keinen gefälschten Report ausgeben. `_root_` verhindert, dass ein im Beweis geöffneter `namespace` den Namen auf ein anderes Theorem umlenkt. Der gemeldete Name muss dem Theorem aus `lean_code` entsprechen. Fehlt der Report oder passt der Name nicht, gilt der Beweis als abgelehnt („axiom report missing“).
+
+`lean_code` muss genau eine Signatur `theorem <name>` enthalten, vor der ein Kontext stehen darf. Sonst endet die Prüfung mit `SYNTAX_ERROR`.
+
+## Kontext vor der Zielaussage
+
+Der Kontext umfasst alles vor der ersten Zeile, die mit `theorem` beginnt, also `open`-Zeilen, Optionen, Notation und Definitionen (F-04.20). Er ist Teil von `lean_code` und damit des Hashs der Zielaussage. Ein geänderter Kontext wird deshalb wie eine geänderte Aussage abgelehnt. Ein Beweis steht hinter dem Kontext und kann ihn nicht ändern. Eine äquivalente Form muss denselben Kontext haben wie das Ziel.
+
+Außerhalb von Kommentaren und Zeichenketten sind im Kontext `theorem`, `lemma`, `axiom`, `sorry`, `import` und `namespace` verboten. Sie würden etwas beweisen oder annehmen, die Importe verändern oder den Namen des Theorems verschieben. Die Trennung übernimmt allein `split_context` in `src/mathlab/core/lean_context.py`.
+
+## Unabhängige Nachprüfung
+
+Der Axiomreport sieht nur, wovon das Theorem laut Umgebung abhängt. Ein Beweis kann die Umgebung aber am Kern vorbei verändern, etwa mit `set_option debug.skipKernelTC true` und `Lean.addDecl`. Dann besteht ein Beweis von `False` die erste Prüfung mit Exit-Code 0 und ohne Axiome. Deshalb wird jede Prüfung, die sonst vollständig wäre, in einer zweiten, frischen Sandbox wiederholt (F-04.06).
+
+Werkzeug ist `leanchecker`, der in die Toolchain übernommene Nachfolger von `lean4checker` (Lean-Referenz „Validating a Lean Proof“). Das Skript `/home/lean/bin/lean-recheck` kompiliert dieselbe Quelle zu `Proof.olean` und spielt jede Deklaration des Moduls erneut durch den Kern. Scheitert der Replay oder überschreitet er die Grenzen, gilt der Beweis als abgelehnt („leanchecker recheck failed“). Der `RecheckReport` steht im Archiv der Prüfung.
+
+Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-Dateien des Images geladen und nicht erneut geprüft. Mit `LeanChecker(..., fresh_recheck=True)` läuft `leanchecker --fresh` und spielt auch alle Importe durch den Kern. Das dauerte im Versuch mit Mathlib länger als sechs Minuten pro Beweis und braucht entsprechend höhere Grenzen. Es ist für hohen Schutzbedarf gedacht.
+
+## Unabhängiger Kernel-Checker
+
+Bei hohem Schutzbedarf prüft zusätzlich ein Kern, der nicht aus dem Lean-Code stammt (F-04.13, [ADR-0010](../decisions/adr-0010-unabhaengiger-kernel-checker.md)). Eingeschaltet wird er mit `LeanChecker(..., protection=ProtectionLevel.HIGH)`. Der Schutzbedarf gilt für den ganzen Checker, nicht für einzelne Anfragen, und ist Teil des Cache-Schlüssels.
+
+Das Skript `/home/lean/bin/lean-independent` kompiliert die Quelle, exportiert den geprüften Satz mit allen Abhängigkeiten per `leanexport` und lässt den Export von `nanoda_bin` prüfen. Beide Werkzeuge gehören zur Toolchain v4.36.0. Die Konfiguration `nanoda.json` erlaubt nur die Axiome der `AxiomPolicy`; ein anderes Axiom, etwa `sorryAx`, ist ein harter Fehler. Bei einer äquivalenten Form wird der Satz `_mathlab_goal` geprüft.
+
+Der Checker läuft nur, wenn Axiomprüfung und Nachprüfung den Beweis bereits akzeptiert haben, und in einer eigenen Sandbox ohne Netz. Lehnt nanoda ab oder überschreitet es die Grenzen, gilt der Beweis als abgelehnt („nanoda independent check failed“) und ist nicht `VERIFIED`. Der `IndependentCheckReport` steht im Archiv der Prüfung als Artefakt `independent_check`.

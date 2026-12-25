@@ -1,0 +1,140 @@
+# Local environment (F-00.04).
+#   docker compose up -d --build            backend, database and sandbox runner
+#   docker compose --profile engines build  additionally the Lean/Mathlib engine (several GB)
+#
+# The database publishes no port to the host. It therefore runs with trust authentication on the
+# internal network only, and no password lives in the repository. The API is published on
+# 127.0.0.1:8000 of the host only (F-14.21).
+name: mathlab
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21
+    environment:
+      POSTGRES_USER: mathlab
+      POSTGRES_DB: mathlab
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mathlab"]
+      interval: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      args:
+        CLAUDE_CLI_VERSION: ${MATHLAB_CLAUDE_CLI_VERSION:-2.1.341}
+    environment:
+      MATHLAB_DATABASE_URL: postgresql://mathlab@db:5432/mathlab
+      MATHLAB_DATA_DIR: /data
+      # The container has no Docker client and no Docker socket. The sandbox runner starts the
+      # engine containers for it (F-14.23, ADR-0016); the volume carries their working files.
+      MATHLAB_SANDBOX_URL: http://runner:8001
+      MATHLAB_SANDBOX_DIR: /sandbox
+      # Names the API answers besides localhost and 127.0.0.1 (F-24.13).
+      MATHLAB_ALLOWED_HOSTS: ${MATHLAB_ALLOWED_HOSTS:-}
+      # A model needs MATHLAB_MODEL and a subscription login inside this container, see
+      # docs/README.md. Images of the optional engines, empty runs without them.
+      MATHLAB_CLAUDE_CLI_VERSION: ${MATHLAB_CLAUDE_CLI_VERSION:-2.1.341}
+      MATHLAB_MODEL: ${MATHLAB_MODEL:-}
+      MATHLAB_SYMPY_IMAGE: ${MATHLAB_SYMPY_IMAGE:-}
+      MATHLAB_SMT_IMAGE: ${MATHLAB_SMT_IMAGE:-}
+      MATHLAB_NUMERIC_IMAGE: ${MATHLAB_NUMERIC_IMAGE:-}
+      # Semantic retrieval (F-10.19) is off without a model. Ollama runs on the host and has to
+      # listen on an address the container reaches.
+      MATHLAB_EMBEDDING_MODEL: ${MATHLAB_EMBEDDING_MODEL:-}
+      MATHLAB_OLLAMA_URL: ${MATHLAB_OLLAMA_URL:-http://host.docker.internal:11434}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - backend-data:/data
+      - claude-config:/claude
+      - sandbox-work:/sandbox
+    networks: [default, sandbox]
+    depends_on:
+      db:
+        condition: service_healthy
+      # Not service_healthy: without the Docker socket the API still serves reads.
+      runner:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"
+      interval: 10s
+      retries: 6
+
+  # The only container with the Docker socket, which is root on the host. It is reachable from
+  # the backend alone, has no network beyond that and runs nothing but the listed images in the
+  # sandbox (src/mathlab/engines/sandbox_runner.py).
+  runner:
+    build:
+      context: .
+      dockerfile: docker/runner.Dockerfile
+    environment:
+      MATHLAB_RUNNER_IMAGES: mathlab-lean:latest,mathlab-sympy:latest,mathlab-smt:latest,mathlab-numeric:latest
+      MATHLAB_RUNNER_VOLUME: ${COMPOSE_PROJECT_NAME}_sandbox-work
+      MATHLAB_SANDBOX_DIR: /sandbox
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sandbox-work:/sandbox
+    # Group of the Docker socket: 0 with Docker Desktop, the docker group id on Linux.
+    group_add: ["${MATHLAB_DOCKER_GID:-0}"]
+    networks: [sandbox]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=15)"
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+
+  lean:
+    profiles: ["engines"]
+    image: mathlab-lean:latest
+    build:
+      context: .
+      dockerfile: docker/lean.Dockerfile
+
+  sympy:
+    profiles: ["engines"]
+    image: mathlab-sympy:latest
+    build:
+      context: .
+      dockerfile: docker/sympy.Dockerfile
+
+  smt:
+    profiles: ["engines"]
+    image: mathlab-smt:latest
+    build:
+      context: .
+      dockerfile: docker/smt.Dockerfile
+
+  numeric:
+    profiles: ["engines"]
+    image: mathlab-numeric:latest
+    build:
+      context: .
+      dockerfile: docker/numeric.Dockerfile
+
+volumes:
+  db-data:
+  backend-data:
+  claude-config:
+  sandbox-work:
+
+networks:
+  sandbox:
+    internal: true

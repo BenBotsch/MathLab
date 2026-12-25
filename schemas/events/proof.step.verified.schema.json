@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "SnapshotGoal": {
+      "additionalProperties": false,
+      "description": "One open goal: the proof node it belongs to and its text.",
+      "properties": {
+        "goal": {
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "proof_node_id": {
+          "format": "uuid",
+          "title": "Proof Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "proof_node_id",
+        "goal"
+      ],
+      "title": "SnapshotGoal",
+      "type": "object"
+    },
+    "StateSnapshot": {
+      "additionalProperties": false,
+      "description": "The open goals of an attempt at one point of the search, in creation order.\n\nAn empty snapshot means that no goal is open.",
+      "properties": {
+        "goals": {
+          "items": {
+            "$ref": "#/$defs/SnapshotGoal"
+          },
+          "title": "Goals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goals"
+      ],
+      "title": "StateSnapshot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The trusted checker confirmed a step; needs a verification result (UI §8.1).\n\n``state_after`` holds the texts of the open goals after the step (F-17.12). If set,\n``state_after_fingerprint`` is the fingerprint of exactly these goals.",
+  "properties": {
+    "artifact": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Artifact"
+    },
+    "state_after": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StateSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "state_after_fingerprint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "State After Fingerprint"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "verification_result_id",
+    "state_after_fingerprint"
+  ],
+  "title": "ProofStepVerified",
+  "type": "object",
+  "x-schema-version": 1
+}

@@ -1,0 +1,112 @@
+{
+  "simulation_run": {
+    "id": "d617ac99-d1da-48a4-a355-f01bd3cea027",
+    "version": 1,
+    "created_at": "2026-12-07T20:38:16.227409Z",
+    "problem_id": "8a672e1f-04f8-431e-ba15-036e3ed42149",
+    "parameters": {
+      "term": "2*k - 1",
+      "compare": "n^2",
+      "range": [
+        1,
+        5
+      ]
+    },
+    "seed": 0,
+    "precision": "float64",
+    "result_artifact": "sha256:084d8e3bbfb5c8b047b8aaa8f3136bceec744d75cc65c25f62fa76ac22f88aaf",
+    "experiment": "series",
+    "tolerance": 1e-9,
+    "tool_version": "numpy@2.3.4",
+    "model_version": null
+  },
+  "hypothesis": {
+    "hypothesis_id": "b8c33333-7911-4dca-9dfc-a80c9d6be241",
+    "statement": "∑_{k=1}^{n} (2k - 1) = n² für alle n ≥ 1",
+    "epistemic_level": "NUMERICALLY_SUPPORTED",
+    "simulation_run_ids": [
+      "d617ac99-d1da-48a4-a355-f01bd3cea027"
+    ],
+    "findings": {
+      "table": [
+        {
+          "n": 1,
+          "sum": 1,
+          "square": 1
+        },
+        {
+          "n": 2,
+          "sum": 4,
+          "square": 4
+        },
+        {
+          "n": 3,
+          "sum": 9,
+          "square": 9
+        },
+        {
+          "n": 4,
+          "sum": 16,
+          "square": 16
+        },
+        {
+          "n": 5,
+          "sum": 25,
+          "square": 25
+        }
+      ],
+      "note": "Hinweis, kein allgemeiner Beweis (ARCH §15.1)"
+    }
+  },
+  "proofs": {
+    "problem_id": "8a672e1f-04f8-431e-ba15-036e3ed42149",
+    "statement_hash": "sha256:580ff2171156a8a2317e0ca5b92f169e397536a0471bc354e5253f19b61244db",
+    "created_at": "2026-12-07T20:42:17.923094Z",
+    "mode": "ALTERNATIVE_PROOF",
+    "first_method": null,
+    "routes": [
+      {
+        "method": "proof.algebra.manipulation",
+        "proofs": [
+          "by\n  have split : ∑ k ∈ Finset.Icc 1 n, (2 * k - 1) + ∑ k ∈ Finset.Icc 1 n, 1 =\n      2 * ∑ k ∈ Finset.Icc 1 n, k := by\n    rw [← Finset.sum_add_distrib, Finset.mul_sum]\n    exact Finset.sum_congr rfl fun k hk => by\n      have := (Finset.mem_Icc.mp hk).1\n      omega\n  have gauss := Finset.sum_range_id_mul_two (n + 1)\n  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)] at gauss\n  simp at gauss split\n  have e : Finset.Icc 1 n = Finset.Ico 1 (n + 1) := rfl\n  rw [e] at split ⊢\n  nlinarith"
+        ],
+        "structure": [
+          "have",
+          "rw",
+          "exact",
+          "have",
+          "omega",
+          "have",
+          "rw",
+          "omega",
+          "simp",
+          "have",
+          "rw",
+          "nlinarith"
+        ]
+      },
+      {
+        "method": "proof.induction.natural_numbers",
+        "proofs": [
+          "by simp",
+          "by\n  rw [Finset.sum_Icc_succ_top (by omega), ih, show 2 * (m + 1) - 1 = 2 * m + 1 by omega]\n  ring"
+        ],
+        "structure": [
+          "simp",
+          "rw",
+          "omega",
+          "omega",
+          "ring"
+        ]
+      }
+    ],
+    "unproved": [],
+    "diversity": {
+      "version": "method-structure-v1",
+      "routes": 2,
+      "methods": 2,
+      "structures": 2,
+      "mean_distance": 1.0
+    }
+  }
+}

@@ -1,0 +1,143 @@
+/*
+ * Proof search graph (F-16.01) and knowledge graph (F-21.01). React Flow reads its colours from
+ * these variables; without them its white defaults stay in dark mode.
+ */
+.proof-graph,
+.knowledge-canvas {
+  --xy-background-color: var(--color-background);
+  --xy-node-background-color: var(--color-surface);
+  --xy-node-border: 1px solid var(--color-border);
+  --xy-node-color: var(--color-text);
+  --xy-edge-label-background-color: var(--color-background);
+  --xy-edge-label-color: var(--color-text);
+  --xy-controls-button-background-color: var(--color-surface);
+  --xy-controls-button-color: var(--color-text);
+}
+
+.proof-graph-canvas {
+  height: 420px;
+  border: 1px solid var(--color-border-subtle);
+}
+
+/* Proof nodes with status (F-16.02). */
+.proof-graph .react-flow__node-proof {
+  width: 200px;
+  padding: var(--space-1) var(--space-2);
+  border: var(--xy-node-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.proof-graph .react-flow__node-proof.proof-node-expansion {
+  border-style: dashed;
+}
+
+.proof-graph .react-flow__node-proof.proof-node-counterexample {
+  border-color: var(--color-danger);
+}
+
+.proof-node-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proof-node-kind {
+  color: var(--color-text-muted);
+}
+
+.proof-node-title {
+  margin: var(--space-1) 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proof-node-warning {
+  color: var(--color-danger);
+}
+
+.proof-node-waiting {
+  color: var(--color-warning);
+}
+
+.proof-node-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.proof-node-meta dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.edge-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Collapse and focus of the proof graph (F-16.03). */
+.proof-node-collapse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.proof-node-collapse button,
+.proof-graph-focus button {
+  background: var(--color-background);
+  color: var(--color-text);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--size-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.proof-node-hidden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proof-graph-focus {
+  margin: 0 0 var(--space-2);
+}
+
+/* Node selected in any view (F-16.06); the outline adds to the border, so status stays visible. */
+.proof-graph .react-flow__node-proof.selected {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Graph filter (F-16.04). */
+.graph-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--size-radius);
+  font-size: var(--font-size-sm);
+}

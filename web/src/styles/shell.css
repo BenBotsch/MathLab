@@ -1,0 +1,246 @@
+/* Standard layout: a thin header, the workspace takes the rest of the window (UI §14.1). */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--size-header) 1fr;
+  height: 100%;
+}
+
+.shell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--size-border) solid var(--color-border-subtle);
+}
+
+.breadcrumbs {
+  flex: 1;
+  min-width: 0;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.breadcrumbs li + li::before {
+  content: "›";
+  margin-right: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.breadcrumbs li[aria-current="location"] {
+  font-weight: 600;
+}
+
+/* Command palette (F-15.21). */
+.command-palette {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: grid;
+  gap: var(--space-2);
+  width: min(40rem, 90vw);
+  padding: var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.command-palette ul {
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.command-palette li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.command-palette li[aria-selected="true"] {
+  outline: var(--size-border) solid var(--color-primary);
+}
+
+.command-hint {
+  color: var(--color-text-muted);
+}
+
+.shell-body {
+  display: grid;
+  grid-template-columns: var(--size-nav) 1fr;
+  min-height: 0;
+}
+
+/* Narrower windows (F-15.17); the breakpoints are applied by src/viewport.ts. */
+.shell[data-viewport="rail"] .shell-body,
+.shell[data-viewport="compact"] .shell-body {
+  grid-template-columns: var(--size-rail) 1fr;
+}
+
+.shell[data-viewport="phone"] .shell-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell[data-viewport="phone"] .shell-header {
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.shell[data-viewport="phone"] .workspace {
+  padding: var(--space-3);
+}
+
+.shell[data-viewport="phone"] .workspace:has(> .run-workspace) {
+  padding: 0;
+}
+
+/* A table that is wider than its panel scrolls by itself, the shell does not. */
+.shell:not([data-viewport="full"]) .workspace table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.global-nav[data-rail] {
+  /* Contains the hidden labels, so a short window scrolls the rail and not the page. */
+  position: relative;
+  padding: var(--space-3) var(--space-1);
+}
+
+.global-nav[data-rail] .nav-entry {
+  min-height: var(--size-touch);
+  padding: var(--space-1);
+  text-align: center;
+}
+
+/* The name of a rail entry shows beside it on hover and keyboard focus. */
+.global-nav[data-rail] .nav-entry:hover > .visually-hidden,
+.global-nav[data-rail] .nav-entry:focus-visible > .visually-hidden {
+  position: fixed;
+  left: var(--size-rail);
+  z-index: 9;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.nav-toggle {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  background: none;
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-drawer {
+  position: fixed;
+  inset: var(--size-header) 0 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: min(var(--size-nav), 80vw) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.nav-backdrop {
+  background: var(--color-shadow);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: var(--size-border);
+  height: var(--size-border);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Grid children may shrink below their content so no window width scrolls sideways (F-15.07). */
+.shell-body > *,
+.run-workspace > * {
+  min-width: 0;
+}
+
+/* Stable global navigation (UI §2.2; F-15.02). */
+.global-nav {
+  overflow: auto;
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface);
+  border-right: var(--size-border) solid var(--color-border-subtle);
+}
+
+.global-nav ul {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.nav-group {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.nav-entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: var(--size-border) solid transparent;
+  border-radius: var(--size-radius);
+  color: var(--color-text);
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.nav-entry:hover,
+.nav-entry:focus-visible {
+  border-color: var(--color-border);
+}
+
+.nav-entry[aria-current="page"] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.nav-entry[data-implemented="false"],
+.nav-pending,
+.placeholder {
+  color: var(--color-text-muted);
+}
+
+.nav-pending {
+  font-size: var(--font-size-xs);
+}
+
+.workspace {
+  overflow: auto;
+  padding: var(--space-6);
+}

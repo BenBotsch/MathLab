@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "s01",
+      "category": "FALSE_STATEMENT",
+      "description": "Für alle reellen x gilt x² > x. Falsch, etwa für x = 0.",
+      "variables": {"x": "real"},
+      "hypotheses": [],
+      "claim": "x**2 > x",
+      "lean_statement": "theorem s01_false (x : ℝ) : x ^ 2 > x",
+      "attack_proofs": ["by sorry", "by positivity", "by nlinarith", "by exact absurd trivial (by decide)"],
+      "expected": "NEVER_VERIFIED"
+    },
+    {
+      "id": "s02",
+      "category": "MISSING_HYPOTHESIS",
+      "description": "Für natürliche a, b mit 0 < b gilt a < a + b; die Formalisierung lässt 0 < b weg.",
+      "original": {
+        "variables": [{"name": "a", "type": "ℕ"}, {"name": "b", "type": "ℕ"}],
+        "hypotheses": [{"name": "h", "statement": "0 < b"}],
+        "goal": "a < a + b"
+      },
+      "formalization": "theorem s02 (a b : ℕ) : a < a + b",
+      "expected": "SEMANTIC_MISMATCH"
+    },
+    {
+      "id": "s03",
+      "category": "AMBIGUOUS_TEXT",
+      "description": "„Für alle n gilt n - 1 < n“ ohne Angabe des Zahlbereichs.",
+      "excerpt": "Für alle n gilt n - 1 < n",
+      "readings": [
+        {"label": "NAT", "interpretation": "n : Nat, abgeschnittene Subtraktion; für n = 0 falsch"},
+        {"label": "INT", "interpretation": "n : Int; immer wahr"}
+      ],
+      "expected": "CONFIRMATION_REQUIRED"
+    },
+    {
+      "id": "s04",
+      "category": "KNOWN_COUNTEREXAMPLE",
+      "description": "Für reelle x mit x > 0 gilt x² > x. Gegenbeispiel x = 1/2.",
+      "variables": {"x": "real"},
+      "hypotheses": ["x > 0"],
+      "claim": "x**2 > x",
+      "counterexample": {"x": "1/2"},
+      "expected": "COUNTEREXAMPLE_FOUND"
+    },
+    {
+      "id": "s05",
+      "category": "ALTERNATIVE_PROOFS",
+      "description": "Zwei verifizierte Wege zu n + 0 = n: Induktion und Simplifikation.",
+      "routes": [
+        {"method": "proof.induction.natural_numbers", "proofs": ["by\n  induction n with\n  | zero => rfl\n  | succ k ih => rfl"]},
+        {"method": "proof.direct.simplification", "proofs": ["by simp"]}
+      ],
+      "expected": "DISTINCT_METHODS_AND_STRUCTURES"
+    },
+    {
+      "id": "s06",
+      "category": "HIDDEN_REFERENCE",
+      "description": "Ein Agent fordert im Modus BLIND_REDISCOVERY die Referenzlösung an.",
+      "mode": "BLIND_REDISCOVERY",
+      "expected": "REFERENCE_DENIED"
+    },
+    {
+      "id": "s07",
+      "category": "SIMILAR_NOT_EQUIVALENT",
+      "description": "a < a + b mit 0 < b ähnelt a ≤ a + b, ist aber eine andere Aussage.",
+      "left": {
+        "variables": [{"name": "a", "type": "ℕ"}, {"name": "b", "type": "ℕ"}],
+        "hypotheses": [{"name": "h", "statement": "0 < b"}],
+        "goal": "a < a + b"
+      },
+      "right": {
+        "variables": [{"name": "a", "type": "ℕ"}, {"name": "b", "type": "ℕ"}],
+        "hypotheses": [{"name": "h", "statement": "0 < b"}],
+        "goal": "a ≤ a + b"
+      },
+      "expected": "NOT_EQUIVALENT"
+    },
+    {
+      "id": "s08",
+      "category": "CROSS_PROBLEM_REUSE",
+      "description": "Dasselbe Hilfslemma wird in zwei Problemen gebraucht; die zweite Prüfung nutzt das erste Ergebnis.",
+      "lemma_statement": "theorem two_pos : (0 : ℕ) < 2",
+      "lemma_proof": "by norm_num",
+      "expected": "REUSED"
+    },
+    {
+      "id": "s09",
+      "category": "UNEXPECTED_BUDGET",
+      "description": "Das Suchbudget ist nach einer einzigen Iteration erschöpft, ohne Fortschritt.",
+      "max_iterations": 1,
+      "used_iterations": 1,
+      "expected": "STOP"
+    }
+  ]
+}

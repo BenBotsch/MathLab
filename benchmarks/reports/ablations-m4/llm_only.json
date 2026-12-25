@@ -1,0 +1,177 @@
+{
+  "id": "e1d90554-c746-4367-898c-dc3c49790449",
+  "version": 1,
+  "created_at": "2026-12-23T19:59:05.056592Z",
+  "benchmark_id": "golden-m1-ablations",
+  "benchmark_version": "v1",
+  "attempt_ids": [
+    "9041b00d-223c-4338-beed-0c1786984287",
+    "f8fceea9-f25f-4c37-ac18-294fade5e917",
+    "8cadef79-7d60-4b21-88e4-25c23caad91d",
+    "151d9952-d2f5-46e4-a42e-2b556a37ff31",
+    "f94bf18a-7d95-4a82-bea5-42066c8dc0eb",
+    "c6d06cd0-6ed9-4209-a698-e6d05e80eb2e",
+    "38ee977e-2ca3-40eb-a3a2-83f8ce3a4365",
+    "8dcce3b5-9a05-4403-ae67-75d050b2827c",
+    "b19fe15d-c2e8-4863-85d2-168acc84ac94",
+    "3f1225d5-1fe5-4219-9b78-995b1d3a9c09",
+    "2d3fc0f5-c34c-437a-8986-f37b15988858",
+    "9fb3f978-1115-4037-adbc-a25df156e5d0",
+    "af19a65d-56b6-4736-891e-d422c35cde91",
+    "94e4281b-0da1-4c1b-80d8-312a5b36c4e3",
+    "9c6ccc1f-caf0-44c3-985a-1056430b0e95",
+    "b117f701-9c63-4100-8bb1-6312131fa9da",
+    "44fb304b-c3f6-4ca1-9cc9-1069b194eb0e",
+    "0f7c6a46-d97c-41a4-8cde-18f937b2e80c",
+    "b70835fb-9866-4c9b-945c-184d07808d2e",
+    "91066dcb-edcb-43ee-9be8-1370dce61db9",
+    "55f84e05-4648-4d10-b788-be2ca61129a9",
+    "a8f42b0e-c282-4390-849a-ed7d8b193cd3",
+    "c08adba8-34e2-494c-a07f-7d7eb236faa3",
+    "f7f27de0-c487-4e56-b446-1cebeb071e4b"
+  ],
+  "configuration": {
+    "variant": {
+      "name": "llm_only",
+      "description": "nur LLM",
+      "portfolio": false,
+      "proposals": 3,
+      "graph": false,
+      "methods": []
+    },
+    "tasks": [
+      "g01",
+      "g03",
+      "g05",
+      "g08",
+      "g09",
+      "g12",
+      "g13",
+      "g15",
+      "g17",
+      "g18",
+      "g21",
+      "g23"
+    ],
+    "seeds": [
+      1,
+      2
+    ],
+    "budget": {
+      "model_calls": 3,
+      "tokens": null,
+      "runtime_seconds": 600.0
+    },
+    "model": "claude-sonnet-5-6 über die Claude-CLI 2.1.355",
+    "checker": "Lean leanprover/lean4:v4.36.0"
+  },
+  "metrics": {
+    "seeds": [
+      {
+        "seed": 1,
+        "report": {
+          "budget": {
+            "model_calls": 3,
+            "tokens": null,
+            "runtime_seconds": 600.0
+          },
+          "problems": 12,
+          "samples": 12,
+          "solved_problems": 12,
+          "pass_at_k": {
+            "1": 1.0
+          },
+          "times_to_proof_seconds": [
+            18.17200000002049,
+            19.0,
+            27.60999999998603,
+            31.031000000075437,
+            33.78099999995902,
+            48.68799999996554,
+            48.90600000007544,
+            50.04599999997299,
+            53.56299999996554,
+            61.90600000007544,
+            66.76600000006147,
+            67.75
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 12.0,
+            "tokens": 104142.0,
+            "runtime_seconds": 527.2190000001574
+          },
+          "cost_per_proof": {
+            "model_calls": 1.0,
+            "tokens": 8678.5,
+            "runtime_seconds": 43.93491666667978
+          },
+          "failures_by_class": {}
+        }
+      },
+      {
+        "seed": 2,
+        "report": {
+          "budget": {
+            "model_calls": 3,
+            "tokens": null,
+            "runtime_seconds": 600.0
+          },
+          "problems": 12,
+          "samples": 12,
+          "solved_problems": 12,
+          "pass_at_k": {
+            "1": 1.0
+          },
+          "times_to_proof_seconds": [
+            2.812999999965541,
+            4.187999999965541,
+            6.062000000034459,
+            6.25,
+            7.342999999993481,
+            24.57799999997951,
+            25.89000000001397,
+            30.42200000002049,
+            35.95299999997951,
+            51.53099999995902,
+            55.34399999992456,
+            64.64100000006147
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 12.0,
+            "tokens": 107402.0,
+            "runtime_seconds": 315.01499999989755
+          },
+          "cost_per_proof": {
+            "model_calls": 1.0,
+            "tokens": 8950.166666666666,
+            "runtime_seconds": 26.25124999999146
+          },
+          "failures_by_class": {}
+        }
+      }
+    ],
+    "against_full": {
+      "metric": "success_rate",
+      "confidence": 0.95,
+      "a": {
+        "seeds": 2,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "b": {
+        "seeds": 2,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "difference_mean": 0.0,
+      "difference_ci_low": 0.0,
+      "difference_ci_high": 0.0
+    }
+  }
+}

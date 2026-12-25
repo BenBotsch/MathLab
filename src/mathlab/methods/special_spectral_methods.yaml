@@ -1,0 +1,22 @@
+method:
+  id: proof.special.spectral
+  version: 1.0
+  category: spectral
+  execution: not_executable
+  applicable_to:
+    - operator_statements
+    - graph_statements
+  preconditions:
+    - operator_defined
+  strategy:
+    - define_operator
+    - analyze_spectrum
+    - translate_spectral_property
+  tools:
+    - lean4
+    - numeric_engine
+  failure_types:
+    - spectral_bound_too_weak
+  feedback:
+    - remaining_obligations
+    - computational_cost

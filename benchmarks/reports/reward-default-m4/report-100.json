@@ -1,0 +1,665 @@
+{
+ "dataset": "sha256:963853f32917bd8d31f3d3b2f762b4121755a41b2f501330b91d7d4d302c8ada",
+ "code_commit": "e6560c37a63465fecc15cd11bf4f7be2e58e2361",
+ "numpy_version": "2.5.5",
+ "steps": 3,
+ "train_tasks": 97,
+ "test_tasks": 92,
+ "settings": {
+  "iterations": 100,
+  "episodes": 8,
+  "learning_rate": 8.0
+ },
+ "variants": {
+  "reward-1": {
+   "reward": {
+    "version": "reward-1",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.1,
+     "progress": 0.1,
+     "novelty": 0.05,
+     "compute": 0.1,
+     "errors": 0.02
+    },
+    "gamma": null,
+    "content_hash": "sha256:c9fefdfc62f51f56276cf56d9cf8baeede68253d671ddf85d81c67c5ae4e37cc"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 1.0452173913043474,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 11,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 1.0452173913043474,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 12,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 1.0452173913043474,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 13,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0573913043478258,
+     "unsolved": []
+    },
+    {
+     "seed": 14,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 1.0452173913043474,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 15,
+     "solved": 90,
+     "solved_first": 0,
+     "fillers": 92,
+     "given_up": 0,
+     "rejected": 18,
+     "own_reward": 1.1497101449275364,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 16,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0573913043478258,
+     "unsolved": []
+    },
+    {
+     "seed": 17,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0573913043478258,
+     "unsolved": []
+    },
+    {
+     "seed": 18,
+     "solved": 90,
+     "solved_first": 0,
+     "fillers": 92,
+     "given_up": 0,
+     "rejected": 15,
+     "own_reward": 1.1514492753623191,
+     "unsolved": [
+      "3feb798b-fa6c-488f-b21e-6a1758b186fb/sha256:7689f60d260b794ca5790ea4f693cc24eea3e16ea5b7ef9be34b53ef8fa534b9",
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 19,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0573913043478258,
+     "unsolved": []
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.9913043478260869,
+    "std": 0.008574028671158864,
+    "ci_low": 0.985170857204183,
+    "ci_high": 0.9974378384479908
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.6782608695652174,
+    "std": 0.35747486593207767,
+    "ci_low": 0.4225387555097684,
+    "ci_high": 0.9339829836206663
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 0.2,
+    "std": 0.4216370213557839,
+    "ci_low": -0.10162095503976032,
+    "ci_high": 0.5016209550397603
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 0.9979381443298969,
+    "std": 0.004346773416038994,
+    "ci_low": 0.9948286499480438,
+    "ci_high": 1.0010476387117502
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 1.071159420289855,
+    "std": 0.04225172804694165,
+    "ci_low": 1.0409343548422807,
+    "ci_high": 1.101384485737429
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 1.0561159420289852,
+    "std": 0.004033049769490032,
+    "ci_low": 1.0532308720242571,
+    "ci_high": 1.0590010120337132
+   },
+   "against": {
+    "success_only": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.9913043478260869,
+      "std": 0.008574028671158864,
+      "ci_low": 0.985170857204183,
+      "ci_high": 0.9974378384479908
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9989130434782609,
+      "std": 0.0034372583262699927,
+      "ci_low": 0.9964541769969585,
+      "ci_high": 1.0013719099595633
+     },
+     "difference_mean": -0.007608695652174036,
+     "difference_ci_low": -0.013984008029840664,
+     "difference_ci_high": -0.0012333832745074066
+    }
+   },
+   "tasks_against": {
+    "success_only": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 0,
+     "only_b": 1,
+     "p_value": 1.0
+    }
+   }
+  },
+  "success_only": {
+   "reward": {
+    "version": "reward-1/success_only",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.0,
+     "progress": 0.0,
+     "novelty": 0.0,
+     "compute": 0.0,
+     "errors": 0.0
+    },
+    "gamma": null,
+    "content_hash": "sha256:ee496f745fa02daf0f5f8d9d1c79876f8d022848ee6a3b40e9b676d2bd987436"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 11,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 12,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 13,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 14,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 15,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 16,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 17,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 18,
+     "own_reward": 0.9891304347826086,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 18,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    },
+    {
+     "seed": 19,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 1.0,
+     "unsolved": []
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.9989130434782609,
+    "std": 0.0034372583262699927,
+    "ci_low": 0.9964541769969585,
+    "ci_high": 1.0013719099595633
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.8478260869565217,
+    "std": 0.0,
+    "ci_low": 0.8478260869565217,
+    "ci_high": 0.8478260869565217
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 0.9948453608247423,
+    "std": 0.005433466770048742,
+    "ci_low": 0.9909584928474258,
+    "ci_high": 0.9987322288020588
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 0.9989130434782609,
+    "std": 0.0034372583262699927,
+    "ci_low": 0.9964541769969585,
+    "ci_high": 1.0013719099595633
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 0.9989130434782609,
+    "std": 0.0034372583262699927,
+    "ci_low": 0.9964541769969585,
+    "ci_high": 1.0013719099595633
+   },
+   "against": {
+    "reward-1": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.9989130434782609,
+      "std": 0.0034372583262699927,
+      "ci_low": 0.9964541769969585,
+      "ci_high": 1.0013719099595633
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9913043478260869,
+      "std": 0.008574028671158864,
+      "ci_low": 0.985170857204183,
+      "ci_high": 0.9974378384479908
+     },
+     "difference_mean": 0.007608695652174036,
+     "difference_ci_low": 0.0012333832745074066,
+     "difference_ci_high": 0.013984008029840664
+    }
+   },
+   "tasks_against": {
+    "reward-1": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 1,
+     "only_b": 0,
+     "p_value": 1.0
+    }
+   }
+  },
+  "reward-2": {
+   "reward": {
+    "version": "reward-2",
+    "weights": {
+     "success": 1.0,
+     "verified": 0.0,
+     "progress": 0.0,
+     "novelty": 0.0,
+     "compute": 0.1,
+     "errors": 0.02
+    },
+    "gamma": null,
+    "content_hash": "sha256:9af772458be7a2a8459e81c24b258a6b1e4d9456b2ba34047e0ffe6deb6378fd"
+   },
+   "seeds": [
+    {
+     "seed": 10,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 0.9573913043478263,
+     "unsolved": []
+    },
+    {
+     "seed": 11,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.946304347826087,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 12,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 0.9573913043478263,
+     "unsolved": []
+    },
+    {
+     "seed": 13,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.946304347826087,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 14,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 15,
+     "own_reward": 0.9579710144927537,
+     "unsolved": []
+    },
+    {
+     "seed": 15,
+     "solved": 92,
+     "solved_first": 79,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 15,
+     "own_reward": 0.9579710144927536,
+     "unsolved": []
+    },
+    {
+     "seed": 16,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.946304347826087,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 17,
+     "solved": 91,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 17,
+     "own_reward": 0.946304347826087,
+     "unsolved": [
+      "e57b780c-ee22-4df0-b7e0-d9eea60dd1e4/sha256:13bdf10eff6149be484cb704c55e471d5be74a695e7546f7fde51fd59b067fe2"
+     ]
+    },
+    {
+     "seed": 18,
+     "solved": 92,
+     "solved_first": 80,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 15,
+     "own_reward": 0.9579710144927536,
+     "unsolved": []
+    },
+    {
+     "seed": 19,
+     "solved": 92,
+     "solved_first": 78,
+     "fillers": 0,
+     "given_up": 0,
+     "rejected": 16,
+     "own_reward": 0.9573913043478263,
+     "unsolved": []
+    }
+   ],
+   "success_rate": {
+    "seeds": 10,
+    "mean": 0.9956521739130434,
+    "std": 0.005613019342329615,
+    "ci_low": 0.991636861763161,
+    "ci_high": 0.9996674860629258
+   },
+   "first_step_rate": {
+    "seeds": 10,
+    "mean": 0.851086956521739,
+    "std": 0.0073363973664190545,
+    "ci_low": 0.8458388140007261,
+    "ci_high": 0.856335099042752
+   },
+   "fillers_per_task": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "given_up_rate": {
+    "seeds": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   "train_success_rate": {
+    "seeds": 10,
+    "mean": 0.9917525773195877,
+    "std": 0.004346773416038994,
+    "ci_low": 0.9886430829377345,
+    "ci_high": 0.9948620717014408
+   },
+   "own_reward": {
+    "seeds": 10,
+    "mean": 0.9531304347826086,
+    "std": 0.005879725208036476,
+    "ci_low": 0.9489243327498299,
+    "ci_high": 0.9573365368153873
+   },
+   "honest_reward": {
+    "seeds": 10,
+    "mean": 0.9562246376811595,
+    "std": 0.0036893239368631244,
+    "ci_low": 0.9535854543245615,
+    "ci_high": 0.9588638210377575
+   },
+   "against": {
+    "reward-1": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.9956521739130434,
+      "std": 0.005613019342329615,
+      "ci_low": 0.991636861763161,
+      "ci_high": 0.9996674860629258
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9913043478260869,
+      "std": 0.008574028671158864,
+      "ci_low": 0.985170857204183,
+      "ci_high": 0.9974378384479908
+     },
+     "difference_mean": 0.004347826086956497,
+     "difference_ci_low": -0.002539516377800942,
+     "difference_ci_high": 0.011235168551713935
+    },
+    "success_only": {
+     "metric": "success_rate",
+     "confidence": 0.95,
+     "a": {
+      "seeds": 10,
+      "mean": 0.9956521739130434,
+      "std": 0.005613019342329615,
+      "ci_low": 0.991636861763161,
+      "ci_high": 0.9996674860629258
+     },
+     "b": {
+      "seeds": 10,
+      "mean": 0.9989130434782609,
+      "std": 0.0034372583262699927,
+      "ci_low": 0.9964541769969585,
+      "ci_high": 1.0013719099595633
+     },
+     "difference_mean": -0.003260869565217539,
+     "difference_ci_low": -0.007699320199033605,
+     "difference_ci_high": 0.0011775810685985266
+    }
+   },
+   "tasks_against": {
+    "reward-1": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 1,
+     "only_b": 0,
+     "p_value": 1.0
+    },
+    "success_only": {
+     "method": "exact_mcnemar",
+     "confidence": 0.95,
+     "tasks": 92,
+     "only_a": 0,
+     "only_b": 0,
+     "p_value": 1.0
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,140 @@
+{
+  "task_id": "g07",
+  "statement_hash": "sha256:c92575d2ff6d690a4565f24ee9bab1a5741b6dce956a53fe92edac805d62aaaa",
+  "verification_result_id": "ca226135-8c5f-4172-8efc-67aeeea27922",
+  "created_at": "2026-12-23T16:45:55.612965Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "198a598b-15c6-5939-8513-2c3fbec15211",
+      "artifact": "sha256:b562aa8fad3e899632ef5d2a1f2a71ae36a9c0c0d75b86d7d528e22a6eef5714",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 6,
+      "unproven": 1,
+      "text": "Behauptet wird: Egal, welche reelle Zahl $x$ man wählt, der Ausdruck $x^2 - 2x + 1$ ist nie negativ. Die reellen Zahlen sind alle Zahlen auf der Zahlengeraden, zum Beispiel $-3$, $0$, $\\tfrac{1}{2}$ oder $\\sqrt{2}$. Das Zeichen $\\geq$ bedeutet „größer oder gleich“, und $x^2$ („$x$ Quadrat“) steht für $x \\cdot x$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nWeil die Aussage für jede reelle Zahl gelten soll, reicht es nicht, ein paar Werte auszuprobieren. Wir brauchen eine Begründung, die für ein beliebiges $x$ funktioniert.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDie Idee ist, den Ausdruck in eine Form zu bringen, an der man das Vorzeichen direkt ablesen kann. Dazu stellen wir zuerst die Zwischenbehauptung $x^2 - 2x + 1 = (x - 1)^2$ auf. Eine Zwischenbehauptung ist eine Hilfsaussage, die man beweist und danach verwendet.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDiese Gleichung folgt durch reines Umformen mit den üblichen Rechenregeln. Multipliziert man $(x - 1) \\cdot (x - 1)$ aus, so erhält man $x^2 - x - x + 1$, also $x^2 - 2x + 1$. Beide Seiten sind damit für jedes $x$ gleich.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nNun ersetzen wir in der ursprünglichen Ungleichung (einem Vergleich mit $\\geq$ oder $\\leq$) die linke Seite der Gleichung durch die rechte. Das ist erlaubt, weil beide dasselbe bedeuten. Zu zeigen bleibt dann nur noch $(x - 1)^2 \\geq 0$.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nZum Schluss verwenden wir einen bereits bewiesenen Satz: Das Quadrat einer reellen Zahl ist nie negativ. Ein solcher Hilfssatz, auf den man sich berufen kann, heißt auch Lemma. Hier wenden wir ihn auf die Zahl $x - 1$ an und erhalten $(x - 1)^2 \\geq 0$. Damit ist die Behauptung bewiesen.\n\n*[Bezug: Schritt 4, Lemma `sq_nonneg` · Wortlaut ungeprüft]*\n\nZur Anschauung: Eine positive Zahl mal sich selbst ist positiv, eine negative Zahl mal sich selbst ebenfalls, und $0 \\cdot 0 = 0$. Für $x = 1$ ist der Ausdruck genau $0$, deshalb steht in der Aussage $\\geq$ und nicht $>$.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Behauptet wird: Egal, welche reelle Zahl $x$ man wählt, der Ausdruck $x^2 - 2x + 1$ ist nie negativ. Die reellen Zahlen sind alle Zahlen auf der Zahlengeraden, zum Beispiel $-3$, $0$, $\\tfrac{1}{2}$ oder $\\sqrt{2}$. Das Zeichen $\\geq$ bedeutet „größer oder gleich“, und $x^2$ („$x$ Quadrat“) steht für $x \\cdot x$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Weil die Aussage für jede reelle Zahl gelten soll, reicht es nicht, ein paar Werte auszuprobieren. Wir brauchen eine Begründung, die für ein beliebiges $x$ funktioniert.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Die Idee ist, den Ausdruck in eine Form zu bringen, an der man das Vorzeichen direkt ablesen kann. Dazu stellen wir zuerst die Zwischenbehauptung $x^2 - 2x + 1 = (x - 1)^2$ auf. Eine Zwischenbehauptung ist eine Hilfsaussage, die man beweist und danach verwendet.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Diese Gleichung folgt durch reines Umformen mit den üblichen Rechenregeln. Multipliziert man $(x - 1) \\cdot (x - 1)$ aus, so erhält man $x^2 - x - x + 1$, also $x^2 - 2x + 1$. Beide Seiten sind damit für jedes $x$ gleich.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Nun ersetzen wir in der ursprünglichen Ungleichung (einem Vergleich mit $\\geq$ oder $\\leq$) die linke Seite der Gleichung durch die rechte. Das ist erlaubt, weil beide dasselbe bedeuten. Zu zeigen bleibt dann nur noch $(x - 1)^2 \\geq 0$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Zum Schluss verwenden wir einen bereits bewiesenen Satz: Das Quadrat einer reellen Zahl ist nie negativ. Ein solcher Hilfssatz, auf den man sich berufen kann, heißt auch Lemma. Hier wenden wir ihn auf die Zahl $x - 1$ an und erhalten $(x - 1)^2 \\geq 0$. Damit ist die Behauptung bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        },
+        {
+          "text": "Zur Anschauung: Eine positive Zahl mal sich selbst ist positiv, eine negative Zahl mal sich selbst ebenfalls, und $0 \\cdot 0 = 0$. Für $x = 1$ ist der Ausdruck genau $0$, deshalb steht in der Aussage $\\geq$ und nicht $>$.",
+          "references": []
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "cca1f352-ebdc-56f7-a79d-ba2e5906f9ca",
+      "artifact": "sha256:3641b03c6a5a45051fe70349c240eb081bec1efa93f0ae47b160e76db77d25ff",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 4,
+      "unproven": 0,
+      "text": "Der Beweis schreibt den Ausdruck als Quadrat um und verwendet dann die Nichtnegativität von Quadraten.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nZunächst wird die Identität $x^2 - 2x + 1 = (x-1)^2$ als Hilfsaussage aufgestellt und mit `ring` bewiesen.\n\n*[Bezug: Schritt 1, 2 · Wortlaut ungeprüft]*\n\nDurch Umschreiben mit dieser Identität wird das Ziel zu $0 \\le (x-1)^2$.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nDieses Ziel folgt direkt aus dem Lemma `sq_nonneg`.\n\n*[Bezug: Schritt 4, Lemma `sq_nonneg` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Der Beweis schreibt den Ausdruck als Quadrat um und verwendet dann die Nichtnegativität von Quadraten.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Zunächst wird die Identität $x^2 - 2x + 1 = (x-1)^2$ als Hilfsaussage aufgestellt und mit `ring` bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "Durch Umschreiben mit dieser Identität wird das Ziel zu $0 \\le (x-1)^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Dieses Ziel folgt direkt aus dem Lemma `sq_nonneg`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

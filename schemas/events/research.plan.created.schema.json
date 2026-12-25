@@ -1,0 +1,265 @@
+{
+  "$defs": {
+    "OperatingMode": {
+      "description": "The five operating modes of a run (ARCH §3.3).",
+      "enum": [
+        "BLIND_REDISCOVERY",
+        "ASSISTED_REDISCOVERY",
+        "ALTERNATIVE_PROOF",
+        "CONJECTURE_RESEARCH",
+        "MATHEMATICAL_EXPLORATION"
+      ],
+      "title": "OperatingMode",
+      "type": "string"
+    },
+    "PlanBudget": {
+      "additionalProperties": false,
+      "description": "The budget a research plan stays within (F-07.12).",
+      "properties": {
+        "max_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        },
+        "model_calls": {
+          "minimum": 0,
+          "title": "Model Calls",
+          "type": "integer"
+        },
+        "runtime_seconds": {
+          "minimum": 1,
+          "title": "Runtime Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model_calls",
+        "runtime_seconds"
+      ],
+      "title": "PlanBudget",
+      "type": "object"
+    },
+    "PlanHypothesis": {
+      "additionalProperties": false,
+      "description": "One hypothesis of a research plan, at the level ``CONJECTURED`` (F-07.12).",
+      "properties": {
+        "hypothesis_id": {
+          "format": "uuid",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "target",
+            "rule",
+            "model"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "statement": {
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "statement",
+        "source"
+      ],
+      "title": "PlanHypothesis",
+      "type": "object"
+    },
+    "PlanQuestion": {
+      "additionalProperties": false,
+      "description": "One sub-question of a research plan with its share of the budget (F-07.12).",
+      "properties": {
+        "hypothesis_id": {
+          "format": "uuid",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "model_calls": {
+          "minimum": 0,
+          "title": "Model Calls",
+          "type": "integer"
+        },
+        "question": {
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "runtime_seconds": {
+          "minimum": 0,
+          "title": "Runtime Seconds",
+          "type": "integer"
+        },
+        "source": {
+          "enum": [
+            "rule",
+            "model"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "enum": [
+                "FORMULATE",
+                "TEST_NUMERICALLY",
+                "SEARCH_COUNTEREXAMPLES",
+                "ATTEMPT_PROOF"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Step"
+        }
+      },
+      "required": [
+        "question",
+        "hypothesis_id",
+        "step",
+        "model_calls",
+        "runtime_seconds",
+        "source"
+      ],
+      "title": "PlanQuestion",
+      "type": "object"
+    },
+    "PlanRisk": {
+      "additionalProperties": false,
+      "description": "One risk of a research plan (F-07.12).",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "mitigation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mitigation"
+        },
+        "severity": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "rule",
+            "model"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "severity",
+        "source"
+      ],
+      "title": "PlanRisk",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The Research Agent defined a research plan (ARCH §6.2; F-07.12).\n\nA plan has at least one hypothesis, one sub-question and one risk, and a budget. Every\nsub-question is about a hypothesis of the plan, and the sub-questions' shares of model calls\nand runtime add up to at most the budget, so a plan that does not fit is not stored. A plan\nis a proposal: it changes no epistemic level and no verification status.",
+  "properties": {
+    "budget": {
+      "$ref": "#/$defs/PlanBudget"
+    },
+    "goal": {
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+    },
+    "hypotheses": {
+      "items": {
+        "$ref": "#/$defs/PlanHypothesis"
+      },
+      "minItems": 1,
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "mode": {
+      "$ref": "#/$defs/OperatingMode"
+    },
+    "model_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Version"
+    },
+    "plan_id": {
+      "format": "uuid",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/PlanQuestion"
+      },
+      "minItems": 1,
+      "title": "Questions",
+      "type": "array"
+    },
+    "risks": {
+      "items": {
+        "$ref": "#/$defs/PlanRisk"
+      },
+      "minItems": 1,
+      "title": "Risks",
+      "type": "array"
+    },
+    "statement_id": {
+      "format": "uuid",
+      "title": "Statement Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "plan_id",
+    "statement_id",
+    "mode",
+    "goal",
+    "hypotheses",
+    "questions",
+    "risks",
+    "budget"
+  ],
+  "title": "ResearchPlanCreated",
+  "type": "object",
+  "x-schema-version": 1
+}

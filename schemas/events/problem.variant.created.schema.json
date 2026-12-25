@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "VariantKind": {
+      "description": "How a problem variant differs from its origin (F-03.08).",
+      "enum": [
+        "REFORMULATION",
+        "SPECIALIZATION",
+        "GENERALIZATION",
+        "PERTURBATION"
+      ],
+      "title": "VariantKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A variant of a problem was recorded with its origin and kind of change (F-03.08).\n\n``variant`` is the complete ``ProblemVariant`` as JSON; ``problem_id`` and ``kind`` are\ncopied alongside for lookup. ``ProblemVariantProjection`` checks that they agree.",
+  "properties": {
+    "kind": {
+      "$ref": "#/$defs/VariantKind"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "variant": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Variant",
+      "type": "object"
+    },
+    "variant_id": {
+      "format": "uuid",
+      "title": "Variant Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "variant_id",
+    "kind",
+    "variant"
+  ],
+  "title": "ProblemVariantCreated",
+  "type": "object",
+  "x-schema-version": 1
+}

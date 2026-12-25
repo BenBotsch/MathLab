@@ -1,0 +1,35 @@
+{
+  "version": "v1",
+  "description": "Fixed autoformalization tasks: canonical content and a reference Lean statement each (F-03.04).",
+  "tasks": [
+    {
+      "task_id": "add-comm-nat",
+      "content": {"variables": [{"name": "a", "type": "ℕ"}, {"name": "b", "type": "ℕ"}], "goal": "a + b = b + a"},
+      "reference": "theorem add_comm_nat (a b : ℕ) : a + b = b + a"
+    },
+    {
+      "task_id": "mul-comm-int",
+      "content": {"variables": [{"name": "x", "type": "ℤ"}, {"name": "y", "type": "ℤ"}], "goal": "x * y = y * x"},
+      "reference": "theorem mul_comm_int (x y : ℤ) : x * y = y * x"
+    },
+    {
+      "task_id": "lt-succ",
+      "content": {"variables": [{"name": "n", "type": "ℕ"}], "goal": "n < n + 1"},
+      "reference": "theorem lt_succ_nat (n : ℕ) : n < n + 1"
+    },
+    {
+      "task_id": "le-trans",
+      "content": {
+        "variables": [{"name": "a", "type": "ℕ"}, {"name": "b", "type": "ℕ"}, {"name": "c", "type": "ℕ"}],
+        "hypotheses": [{"name": "h1", "statement": "a ≤ b"}, {"name": "h2", "statement": "b ≤ c"}],
+        "goal": "a ≤ c"
+      },
+      "reference": "theorem le_trans_nat (a b c : ℕ) (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c"
+    },
+    {
+      "task_id": "sq-nonneg",
+      "content": {"variables": [{"name": "x", "type": "ℤ"}], "goal": "0 ≤ x * x"},
+      "reference": "theorem sq_nonneg_int (x : ℤ) : 0 ≤ x * x"
+    }
+  ]
+}

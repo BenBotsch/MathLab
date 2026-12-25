@@ -1,0 +1,25 @@
+/* Run list (F-15.27). */
+.run-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.run-id-copy {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--space-2);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* A narrow canvas wraps the run table instead of scrolling sideways (F-15.17). */
+@container panel (max-width: 36rem) {
+  .run-table th,
+  .run-table td {
+    padding: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+}

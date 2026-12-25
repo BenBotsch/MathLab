@@ -1,0 +1,94 @@
+{
+  "task_id": "g19",
+  "statement_hash": "sha256:1e3cdbc0e5af38daf7f87d13db66a8f256557d8f3712f35ce8703205e4cef5ce",
+  "verification_result_id": "b9cb47bb-c3d5-47c6-92e5-ba1d0ad1bc15",
+  "created_at": "2026-12-23T17:07:23.481369Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "78f3e1dc-3e6f-5225-9972-5f50644c95d1",
+      "artifact": "sha256:b832ec4053f6c1eb2bbf9c7ac1cd95e27e3d5f5fd247f260bd4ffa0358af4d1e",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 5,
+      "text": "Die Aussage lautet: Die Quadratwurzel aus 2, geschrieben $\\sqrt{2}$, ist irrational. Die Quadratwurzel aus 2 ist die nichtnegative Zahl, die mit sich selbst multipliziert 2 ergibt, also $\\sqrt{2} \\cdot \\sqrt{2} = 2$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nWir betrachten $\\sqrt{2}$ als reelle Zahl. Die reellen Zahlen kann man sich als alle Punkte auf der Zahlengeraden vorstellen. Eine rationale Zahl ist eine Zahl, die sich als Bruch $\\frac{a}{b}$ aus ganzen Zahlen mit $b \\neq 0$ schreiben lässt. Irrational heißt eine reelle Zahl, wenn sie keiner rationalen Zahl gleich ist. Zu zeigen ist also, dass kein Bruch genau den Wert $\\sqrt{2}$ hat.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer geprüfte Beweis besteht aus einem einzigen Schritt: Er beruft sich auf ein bereits bewiesenes Ergebnis aus der Lean-Bibliothek mit dem Namen „irrational_sqrt_two“. Ein solches Hilfsergebnis nennt man Lemma. Es besagt genau das, was wir zeigen wollen, nämlich dass $\\sqrt{2}$ irrational ist. [[step 1]; [lemma irrational_sqrt_two]]\n\n*[Nicht bewiesen]*\n\nMan geht so vor, weil man etwas schon Bewiesenes nicht noch einmal beweisen muss. Damit ist das Ziel vollständig erreicht. Wie das Lemma selbst bewiesen wird, zeigt dieser Schritt allerdings nicht. [[step 1]; [lemma irrational_sqrt_two]]\n\n*[Nicht bewiesen]*\n\nZum Verständnis folgt noch der klassische Gedankengang. Er ist eine Ergänzung von mir, gehört nicht zum geprüften Beweis und muss nicht dem Beweis des Lemmas in der Bibliothek entsprechen. Man nimmt das Gegenteil an, um daraus einen Widerspruch abzuleiten: Es sei $\\sqrt{2} = \\frac{a}{b}$, wobei der Bruch vollständig gekürzt ist.\n\n*[Nicht bewiesen]*\n\nQuadrieren und Umstellen ergibt $a^2 = 2b^2$. Also ist $a^2$ gerade, das heißt durch 2 teilbar. Dann muss auch $a$ gerade sein, denn das Quadrat einer ungeraden Zahl ist ungerade. Man kann daher $a = 2k$ mit einer ganzen Zahl $k$ schreiben.\n\n*[Nicht bewiesen]*\n\nEinsetzen liefert $4k^2 = 2b^2$, also $b^2 = 2k^2$. Damit ist auch $b$ gerade. Dann könnte man den Bruch aber noch durch 2 kürzen, obwohl er schon vollständig gekürzt war. Dieser Widerspruch zeigt, dass die Annahme falsch ist.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage lautet: Die Quadratwurzel aus 2, geschrieben $\\sqrt{2}$, ist irrational. Die Quadratwurzel aus 2 ist die nichtnegative Zahl, die mit sich selbst multipliziert 2 ergibt, also $\\sqrt{2} \\cdot \\sqrt{2} = 2$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Wir betrachten $\\sqrt{2}$ als reelle Zahl. Die reellen Zahlen kann man sich als alle Punkte auf der Zahlengeraden vorstellen. Eine rationale Zahl ist eine Zahl, die sich als Bruch $\\frac{a}{b}$ aus ganzen Zahlen mit $b \\neq 0$ schreiben lässt. Irrational heißt eine reelle Zahl, wenn sie keiner rationalen Zahl gleich ist. Zu zeigen ist also, dass kein Bruch genau den Wert $\\sqrt{2}$ hat.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der geprüfte Beweis besteht aus einem einzigen Schritt: Er beruft sich auf ein bereits bewiesenes Ergebnis aus der Lean-Bibliothek mit dem Namen „irrational_sqrt_two“. Ein solches Hilfsergebnis nennt man Lemma. Es besagt genau das, was wir zeigen wollen, nämlich dass $\\sqrt{2}$ irrational ist. [[step 1]; [lemma irrational_sqrt_two]]",
+          "references": []
+        },
+        {
+          "text": "Man geht so vor, weil man etwas schon Bewiesenes nicht noch einmal beweisen muss. Damit ist das Ziel vollständig erreicht. Wie das Lemma selbst bewiesen wird, zeigt dieser Schritt allerdings nicht. [[step 1]; [lemma irrational_sqrt_two]]",
+          "references": []
+        },
+        {
+          "text": "Zum Verständnis folgt noch der klassische Gedankengang. Er ist eine Ergänzung von mir, gehört nicht zum geprüften Beweis und muss nicht dem Beweis des Lemmas in der Bibliothek entsprechen. Man nimmt das Gegenteil an, um daraus einen Widerspruch abzuleiten: Es sei $\\sqrt{2} = \\frac{a}{b}$, wobei der Bruch vollständig gekürzt ist.",
+          "references": []
+        },
+        {
+          "text": "Quadrieren und Umstellen ergibt $a^2 = 2b^2$. Also ist $a^2$ gerade, das heißt durch 2 teilbar. Dann muss auch $a$ gerade sein, denn das Quadrat einer ungeraden Zahl ist ungerade. Man kann daher $a = 2k$ mit einer ganzen Zahl $k$ schreiben.",
+          "references": []
+        },
+        {
+          "text": "Einsetzen liefert $4k^2 = 2b^2$, also $b^2 = 2k^2$. Damit ist auch $b$ gerade. Dann könnte man den Bruch aber noch durch 2 kürzen, obwohl er schon vollständig gekürzt war. Dieser Widerspruch zeigt, dass die Annahme falsch ist.",
+          "references": []
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "0788be4b-5dff-5407-aea3-87b46aec7f18",
+      "artifact": "sha256:556288b2a9bd5c9acfa54ad779f3d420341c33ecdfaf9afdc2320240867cda0c",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Der Beweis besteht aus einem einzigen Schritt: Die Behauptung $\\operatorname{Irrational}(\\sqrt{2})$, also dass $\\sqrt{2} \\in \\mathbb{R}$ keiner rationalen Zahl gleicht, wird mit `exact` direkt durch das Bibliothekslemma `irrational_sqrt_two` geschlossen.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nEin eigenes Argument, etwa über Parität oder Teilbarkeit, wird in diesem Beweis also nicht ausgeführt. Die mathematische Arbeit steckt vollständig in `irrational_sqrt_two`, dessen Beweis hier nicht gezeigt wird.\n\n*[Bezug: Schritt 1, Lemma `irrational_sqrt_two` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt: Die Behauptung $\\operatorname{Irrational}(\\sqrt{2})$, also dass $\\sqrt{2} \\in \\mathbb{R}$ keiner rationalen Zahl gleicht, wird mit `exact` direkt durch das Bibliothekslemma `irrational_sqrt_two` geschlossen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Ein eigenes Argument, etwa über Parität oder Teilbarkeit, wird in diesem Beweis also nicht ausgeführt. Die mathematische Arbeit steckt vollständig in `irrational_sqrt_two`, dessen Beweis hier nicht gezeigt wird.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "irrational_sqrt_two"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

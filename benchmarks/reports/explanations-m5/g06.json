@@ -1,0 +1,83 @@
+{
+  "task_id": "g06",
+  "statement_hash": "sha256:b024de54376bade6a412a708a1f31500a0fe8d588d991f06e410450a099b0545",
+  "verification_result_id": "3010c1bb-e62e-49d1-9225-2b948d440d36",
+  "created_at": "2026-12-23T16:42:17.129992Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "03cbad48-84e4-52af-9baa-b1dde61eb0b5",
+      "artifact": "sha256:db152558999e4addf676733fbf2587e2e1ecd76281c72deb808c36e7ae8dd8af",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 3,
+      "unproven": 1,
+      "text": "Hier wird behauptet, dass für zwei beliebige ganze Zahlen $a$ und $b$ gilt: $a^3 - b^3 = (a - b)(a^2 + ab + b^2)$. Ganze Zahlen sind $\\ldots, -2, -1, 0, 1, 2, \\ldots$. Die Schreibweise $a^3$ bedeutet $a \\cdot a \\cdot a$. Die linke Seite ist also die Differenz zweier dritter Potenzen, die rechte ein Produkt aus zwei Klammern.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt und nutzt die Rechenregeln eines sogenannten kommutativen Rings. Das ist ein Zahlbereich, in dem man addieren, subtrahieren und multiplizieren kann und die gewohnten Regeln gelten: Man darf die Reihenfolge von Summanden und Faktoren vertauschen, beliebig klammern und Klammern ausmultiplizieren. Die ganzen Zahlen sind ein solcher Bereich.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDie Idee ist, beide Seiten der Gleichung mit diesen Regeln in eine einheitliche Standardform zu bringen, also auszumultiplizieren und gleichartige Terme zusammenzufassen. Stimmen die Standardformen überein, so ist die Gleichheit bewiesen. Genau diese Aufgabe erledigt der Schritt, und der Lean-Prüfer hat ihn für die gesamte Gleichung akzeptiert.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZur Veranschaulichung kann man die rechte Seite von Hand ausmultiplizieren. Jeder Term der ersten Klammer wird mit jedem Term der zweiten multipliziert: $(a - b)(a^2 + ab + b^2) = a^3 + a^2 b + a b^2 - a^2 b - a b^2 - b^3$. Die Terme $a^2 b$ und $-a^2 b$ heben sich auf, ebenso $a b^2$ und $-a b^2$. Übrig bleibt $a^3 - b^3$, also genau die linke Seite. Diese Rechnung dient dem Verständnis und ist nicht als einzelne Zeilen im geprüften Beweis aufgeführt.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Hier wird behauptet, dass für zwei beliebige ganze Zahlen $a$ und $b$ gilt: $a^3 - b^3 = (a - b)(a^2 + ab + b^2)$. Ganze Zahlen sind $\\ldots, -2, -1, 0, 1, 2, \\ldots$. Die Schreibweise $a^3$ bedeutet $a \\cdot a \\cdot a$. Die linke Seite ist also die Differenz zweier dritter Potenzen, die rechte ein Produkt aus zwei Klammern.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt und nutzt die Rechenregeln eines sogenannten kommutativen Rings. Das ist ein Zahlbereich, in dem man addieren, subtrahieren und multiplizieren kann und die gewohnten Regeln gelten: Man darf die Reihenfolge von Summanden und Faktoren vertauschen, beliebig klammern und Klammern ausmultiplizieren. Die ganzen Zahlen sind ein solcher Bereich.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Die Idee ist, beide Seiten der Gleichung mit diesen Regeln in eine einheitliche Standardform zu bringen, also auszumultiplizieren und gleichartige Terme zusammenzufassen. Stimmen die Standardformen überein, so ist die Gleichheit bewiesen. Genau diese Aufgabe erledigt der Schritt, und der Lean-Prüfer hat ihn für die gesamte Gleichung akzeptiert.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zur Veranschaulichung kann man die rechte Seite von Hand ausmultiplizieren. Jeder Term der ersten Klammer wird mit jedem Term der zweiten multipliziert: $(a - b)(a^2 + ab + b^2) = a^3 + a^2 b + a b^2 - a^2 b - a b^2 - b^3$. Die Terme $a^2 b$ und $-a^2 b$ heben sich auf, ebenso $a b^2$ und $-a b^2$. Übrig bleibt $a^3 - b^3$, also genau die linke Seite. Diese Rechnung dient dem Verständnis und ist nicht als einzelne Zeilen im geprüften Beweis aufgeführt.",
+          "references": []
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "e32ede4b-00a8-5336-840a-875594177a28",
+      "artifact": "sha256:bdcb1ea2792f60f5e199881c8c881c7dd9d9d760d9fc16396fd606198734a2ee",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Die Aussage ist die Faktorisierung der Differenz zweier Kuben, $a^3 - b^3 = (a-b)(a^2+ab+b^2)$, für alle $a, b \\in \\mathbb{Z}$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie entscheidet die Gleichung als Identität in kommutativen (Halb-)Ringen, indem sie beide Seiten in eine polynomiale Normalform bringt und diese vergleicht. Spezielle Lemmas werden dabei nicht herangezogen.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Aussage ist die Faktorisierung der Differenz zweier Kuben, $a^3 - b^3 = (a-b)(a^2+ab+b^2)$, für alle $a, b \\in \\mathbb{Z}$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis besteht aus einem einzigen Schritt, der Taktik `ring`. Sie entscheidet die Gleichung als Identität in kommutativen (Halb-)Ringen, indem sie beide Seiten in eine polynomiale Normalform bringt und diese vergleicht. Spezielle Lemmas werden dabei nicht herangezogen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

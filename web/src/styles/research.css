@@ -1,0 +1,133 @@
+/* Research Overview (F-15.11). */
+.overview-metrics {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-1) var(--space-4);
+}
+
+.overview-metrics dd {
+  margin: 0;
+}
+
+.research-overview thead input {
+  width: 100%;
+  min-width: 6rem;
+}
+
+/* Project group headers (F-15.16). */
+.research-overview th[scope="rowgroup"] {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+/* Alternative proofs side by side (F-16.08); columns wrap on narrow screens. */
+.proof-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.proof-route ol {
+  padding-left: var(--space-4);
+}
+
+.proof-route pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.proof-graph-menu {
+  z-index: 20;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
+  max-width: 22rem;
+  box-shadow: var(--shadow-2);
+}
+
+.proof-graph-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.proof-graph-menu [role="menuitem"] {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.proof-graph-menu form label {
+  display: block;
+}
+
+.hypothesis-evidence,
+.hypothesis-obligations {
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: var(--size-radius);
+  padding: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.hypothesis-evidence {
+  border-left: 4px dashed var(--color-discovery);
+}
+
+.hypothesis-obligations {
+  border-left: 4px solid var(--color-text);
+}
+
+/* Value estimate series of the metrics dashboard (F-21.07). */
+.estimate-chart {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+.estimate-axis {
+  stroke: var(--color-border);
+}
+
+.estimate-line {
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.estimate-point {
+  fill: var(--color-primary);
+}
+
+/* Research Reports (F-21.08) and the export of one report version (F-15.37). */
+.report-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+/* The global h3 is a small panel label; here it is the title above the h4 sections. */
+.report-preview h3 {
+  color: inherit;
+  font-size: var(--font-size-lg);
+}
+
+.report-preview pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Records such as attempt results are long strings without spaces. */
+.report-preview {
+  overflow-wrap: anywhere;
+}
+
+/* "Why is this step valid?" in the inspector (F-17.10): narrow panel, long Lean types. */
+.why-valid {
+  overflow-wrap: anywhere;
+}

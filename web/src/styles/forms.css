@@ -1,0 +1,28 @@
+/* Forms with the label above each control, one column (F-15.31). */
+.form-grid {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  max-width: 40rem;
+}
+
+.form-grid label {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.form-grid :is(input, textarea) {
+  width: 100%;
+}
+
+.form-grid select {
+  justify-self: start;
+  min-width: 12rem;
+}
+
+.form-grid textarea {
+  min-height: 6rem;
+}

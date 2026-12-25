@@ -1,0 +1,101 @@
+{
+  "task_id": "g22",
+  "statement_hash": "sha256:e7829e5cf40a13e02e6787fac28236edfc064dbc6593d9b8fbfcbd6b346b1538",
+  "verification_result_id": "58017317-34cf-4d3e-b252-57258eca1a83",
+  "created_at": "2026-12-23T17:09:53.615027Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "ac567adc-cff1-571e-be1b-c392afbf58b3",
+      "artifact": "sha256:67e5baa299cf8b319da0a6f4e4f4d5288e619676f2cf08218cbb638de3a6abc6",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 5,
+      "unproven": 0,
+      "text": "Zu zeigen ist, dass für beliebige reelle Zahlen $a, b, c, d$ gilt: $(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$. Reelle Zahlen sind alle Zahlen auf der Zahlengeraden, also auch negative Zahlen, Brüche und Zahlen wie $\\sqrt{2}$. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“, und $x^2$ („$x$ Quadrat“) steht für $x \\cdot x$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDie entscheidende Zutat ist, dass ein Quadrat einer reellen Zahl nie negativ ist: Für jedes reelle $x$ gilt $x^2 \\ge 0$. Das stimmt, weil positiv mal positiv und negativ mal negativ jeweils positiv ergibt und $0 \\cdot 0 = 0$ ist. Der Beweis wendet diese Tatsache auf die Zahl $x = ad - bc$ an und erhält $(ad-bc)^2 \\ge 0$.\n\n*[Bezug: Schritt 1, Lemma `sq_nonneg` · Wortlaut ungeprüft]*\n\nWarum gerade $ad - bc$? Um eine Ungleichung $L \\le R$ zu zeigen, kann man prüfen, dass die Differenz $R - L$ nicht negativ ist. Dazu multiplizieren wir beide Seiten aus, also wir lösen die Klammern auf. Rechts steht dann $a^2c^2 + a^2d^2 + b^2c^2 + b^2d^2$. Links steht $a^2c^2 + 2abcd + b^2d^2$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZieht man die linke Seite von der rechten ab, fallen $a^2c^2$ und $b^2d^2$ weg. Übrig bleibt $a^2d^2 - 2abcd + b^2c^2$, und das ist genau $(ad-bc)^2$. Die Differenz ist also ein Quadrat und damit nicht negativ. Daraus folgt die behauptete Ungleichung.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nIm geprüften Beweis erledigt ein einziger Schritt diese Rechnung. Er nutzt ein automatisches Verfahren, das Ungleichungen durch Kombinieren bekannter Fakten beweist, und bekommt dafür als Hinweis mit, dass $(ad-bc)^2$ nicht negativ ist.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Zu zeigen ist, dass für beliebige reelle Zahlen $a, b, c, d$ gilt: $(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$. Reelle Zahlen sind alle Zahlen auf der Zahlengeraden, also auch negative Zahlen, Brüche und Zahlen wie $\\sqrt{2}$. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“, und $x^2$ („$x$ Quadrat“) steht für $x \\cdot x$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Die entscheidende Zutat ist, dass ein Quadrat einer reellen Zahl nie negativ ist: Für jedes reelle $x$ gilt $x^2 \\ge 0$. Das stimmt, weil positiv mal positiv und negativ mal negativ jeweils positiv ergibt und $0 \\cdot 0 = 0$ ist. Der Beweis wendet diese Tatsache auf die Zahl $x = ad - bc$ an und erhält $(ad-bc)^2 \\ge 0$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        },
+        {
+          "text": "Warum gerade $ad - bc$? Um eine Ungleichung $L \\le R$ zu zeigen, kann man prüfen, dass die Differenz $R - L$ nicht negativ ist. Dazu multiplizieren wir beide Seiten aus, also wir lösen die Klammern auf. Rechts steht dann $a^2c^2 + a^2d^2 + b^2c^2 + b^2d^2$. Links steht $a^2c^2 + 2abcd + b^2d^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zieht man die linke Seite von der rechten ab, fallen $a^2c^2$ und $b^2d^2$ weg. Übrig bleibt $a^2d^2 - 2abcd + b^2c^2$, und das ist genau $(ad-bc)^2$. Die Differenz ist also ein Quadrat und damit nicht negativ. Daraus folgt die behauptete Ungleichung.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Im geprüften Beweis erledigt ein einziger Schritt diese Rechnung. Er nutzt ein automatisches Verfahren, das Ungleichungen durch Kombinieren bekannter Fakten beweist, und bekommt dafür als Hinweis mit, dass $(ad-bc)^2$ nicht negativ ist.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "d3410398-5ca8-59c7-aef1-dbd1e18a44c9",
+      "artifact": "sha256:379d0c4a02e3af179206c9e7606b8d47a7c7240712f1af9876589d2b00b4bffc",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Der Beweis erfolgt in einem einzigen Schritt mit `nlinarith`, das als Hinweis das Lemma `sq_nonneg` für den Term $ad - bc$ erhält, also $0 \\le (ad - bc)^2$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDamit folgt die Ungleichung $(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$ direkt, denn die Differenz aus rechter und linker Seite ist genau dieses Quadrat (Lagrange-Identität).\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Der Beweis erfolgt in einem einzigen Schritt mit `nlinarith`, das als Hinweis das Lemma `sq_nonneg` für den Term $ad - bc$ erhält, also $0 \\le (ad - bc)^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Damit folgt die Ungleichung $(ac+bd)^2 \\le (a^2+b^2)(c^2+d^2)$ direkt, denn die Differenz aus rechter und linker Seite ist genau dieses Quadrat (Lagrange-Identität).",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

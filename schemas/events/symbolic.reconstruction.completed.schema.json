@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "description": "A Lean reconstruction of a symbolic result finished (ARCH §13.2; F-04.10, F-05.11).\n\n``evidence_id`` is the one of the ``symbolic.calculation.completed`` it reconstructs.\n``FORMALLY_VERIFIED`` needs the checker result of the accepted proof; a failed reconstruction\nkeeps ``SYMBOLICALLY_DERIVED`` and carries no verification result.",
+  "properties": {
+    "attempts": {
+      "minimum": 0,
+      "title": "Attempts",
+      "type": "integer"
+    },
+    "epistemic_level": {
+      "enum": [
+        "SYMBOLICALLY_DERIVED",
+        "FORMALLY_VERIFIED"
+      ],
+      "title": "Epistemic Level",
+      "type": "string"
+    },
+    "evidence_id": {
+      "format": "uuid",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "formal_statement_id": {
+      "format": "uuid",
+      "title": "Formal Statement Id",
+      "type": "string"
+    },
+    "statement_hash": {
+      "minLength": 1,
+      "title": "Statement Hash",
+      "type": "string"
+    },
+    "statement_id": {
+      "format": "uuid",
+      "title": "Statement Id",
+      "type": "string"
+    },
+    "tactic": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tactic"
+    },
+    "verification_result_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verification Result Id"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "formal_statement_id",
+    "statement_id",
+    "statement_hash",
+    "attempts",
+    "epistemic_level"
+  ],
+  "title": "SymbolicReconstructionCompleted",
+  "type": "object",
+  "x-schema-version": 1
+}

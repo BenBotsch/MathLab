@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "FailureCode": {
+      "description": "The failure catalogue of ARCH §9.3.",
+      "enum": [
+        "SYNTAX_ERROR",
+        "TYPE_ERROR",
+        "MISSING_LEMMA",
+        "INVALID_INFERENCE",
+        "COUNTEREXAMPLE_FOUND",
+        "SEARCH_EXHAUSTED",
+        "CIRCULAR_DEPENDENCY",
+        "SEMANTIC_MISMATCH",
+        "RESOURCE_EXHAUSTION"
+      ],
+      "title": "FailureCode",
+      "type": "string"
+    },
+    "SnapshotGoal": {
+      "additionalProperties": false,
+      "description": "One open goal: the proof node it belongs to and its text.",
+      "properties": {
+        "goal": {
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "proof_node_id": {
+          "format": "uuid",
+          "title": "Proof Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "proof_node_id",
+        "goal"
+      ],
+      "title": "SnapshotGoal",
+      "type": "object"
+    },
+    "StateSnapshot": {
+      "additionalProperties": false,
+      "description": "The open goals of an attempt at one point of the search, in creation order.\n\nAn empty snapshot means that no goal is open.",
+      "properties": {
+        "goals": {
+          "items": {
+            "$ref": "#/$defs/SnapshotGoal"
+          },
+          "title": "Goals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goals"
+      ],
+      "title": "StateSnapshot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A step was rejected; ``failure_code`` follows ARCH §9.3, ``None`` if unclassified.\n\nThe key is mandatory: :func:`mathlab.failures.classify` decides, and ``None`` records an\n``UNCLASSIFIED`` result explicitly instead of omitting the classification.\n\n``state_after`` holds the texts of the open goals after the step (F-17.12). A rejected step\nchanges nothing, so these are the goals before it. If set, ``state_after_fingerprint`` is the\nfingerprint of exactly these goals.",
+  "properties": {
+    "failure_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureCode"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "message": {
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "state_after": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StateSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "state_after_fingerprint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "State After Fingerprint"
+    },
+    "step_id": {
+      "format": "uuid",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_id",
+    "failure_code",
+    "message",
+    "state_after_fingerprint"
+  ],
+  "title": "ProofStepRejected",
+  "type": "object",
+  "x-schema-version": 1
+}

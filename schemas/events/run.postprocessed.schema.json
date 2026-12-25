@@ -1,0 +1,199 @@
+{
+  "$defs": {
+    "AttemptAlternative": {
+      "additionalProperties": false,
+      "description": "One attempt of a run as compared by Workflow D (ARCH §7.4 step 2; F-09.06).\n\nThe dimensions stay separate: correctness (checker status and step counts), length (steps),\ncompute cost (model calls, tokens, duration) and method. There is no total score.",
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "invalid_steps": {
+          "minimum": 0,
+          "title": "Invalid Steps",
+          "type": "integer"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Method"
+        },
+        "model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Calls"
+        },
+        "steps": {
+          "minimum": 0,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens"
+        },
+        "valid_steps": {
+          "minimum": 0,
+          "title": "Valid Steps",
+          "type": "integer"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "method",
+        "verification_status",
+        "valid_steps",
+        "invalid_steps",
+        "steps"
+      ],
+      "title": "AttemptAlternative",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "RunStatus": {
+      "description": "Lifecycle status of a run (UI §3.2). Unrelated to agent or verification status.",
+      "enum": [
+        "RUNNING",
+        "PAUSED",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "description": "Outcome of a trusted proof checker for one artifact (UI §1.3).",
+      "enum": [
+        "VERIFIED",
+        "OPEN",
+        "REJECTED"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Workflow D ran after the end of the run (ARCH §7.4; F-09.06).\n\nOne field per step: (1) final status and metrics, (2) attempts as alternatives,\n(3) knowledge graph entries, (4) failed attempts kept as negative evidence, (5) attempts\nmarked as replay data and (6) the requested proof report. Steps 3 and 5 write their own\nevents (``knowledge.updated``, ``replay.data.marked``); this event lists their IDs.\n``knowledge_failed`` marks an ingestion that raised; the other steps still ran.",
+  "properties": {
+    "alternatives": {
+      "items": {
+        "$ref": "#/$defs/AttemptAlternative"
+      },
+      "title": "Alternatives",
+      "type": "array"
+    },
+    "final_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunStatus"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "knowledge_entry_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Knowledge Entry Ids",
+      "type": "array"
+    },
+    "knowledge_failed": {
+      "default": false,
+      "title": "Knowledge Failed",
+      "type": "boolean"
+    },
+    "knowledge_skipped": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Knowledge Skipped",
+      "type": "array"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "negative_evidence": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Negative Evidence",
+      "type": "array"
+    },
+    "replay_marked": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Replay Marked",
+      "type": "array"
+    },
+    "report": {
+      "const": "REQUESTED",
+      "default": "REQUESTED",
+      "title": "Report",
+      "type": "string"
+    }
+  },
+  "required": [
+    "final_status",
+    "metrics",
+    "alternatives",
+    "knowledge_entry_ids",
+    "knowledge_skipped",
+    "negative_evidence",
+    "replay_marked"
+  ],
+  "title": "RunPostprocessed",
+  "type": "object",
+  "x-schema-version": 1
+}

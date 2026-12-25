@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "A simulation finished: its settings and findings (UI §11.2; F-21.04). Evidence only.\n\nThe settings suffice to repeat the run. ``findings`` is the summary without the samples, which\nfollow as ``simulation.sample.received``. ``result_class`` is fixed: symbolic derivations and\nformal checks have their own events.",
+  "properties": {
+    "derived_from": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Derived From"
+    },
+    "experiment": {
+      "minLength": 1,
+      "title": "Experiment",
+      "type": "string"
+    },
+    "findings": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Findings",
+      "type": "object"
+    },
+    "model_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Version"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "precision": {
+      "minLength": 1,
+      "title": "Precision",
+      "type": "string"
+    },
+    "result_artifact": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result Artifact"
+    },
+    "result_class": {
+      "const": "EXPERIMENTAL",
+      "default": "EXPERIMENTAL",
+      "title": "Result Class",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "simulation_run_id": {
+      "format": "uuid",
+      "title": "Simulation Run Id",
+      "type": "string"
+    },
+    "tolerance": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tolerance"
+    },
+    "tool_version": {
+      "minLength": 1,
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "simulation_run_id",
+    "experiment",
+    "parameters",
+    "seed",
+    "precision",
+    "tool_version"
+  ],
+  "title": "SimulationRunCompleted",
+  "type": "object",
+  "x-schema-version": 1
+}

@@ -1,0 +1,24 @@
+method:
+  id: proof.direct
+  version: 1.0
+  category: direct
+  execution: executable
+  applicable_to:
+    - algebraic_statements
+    - analytic_statements
+    - implications
+  preconditions:
+    - hypotheses_stated
+  strategy:
+    - introduce_hypotheses
+    - unfold_definitions
+    - derive_conclusion
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - conclusion_not_reached
+    - missing_lemma
+  feedback:
+    - remaining_obligations
+    - computational_cost

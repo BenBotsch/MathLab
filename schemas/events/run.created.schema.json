@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "AgentQuota": {
+      "additionalProperties": false,
+      "description": "Limits of each agent execution of a run (F-24.06); ``None`` means unlimited.",
+      "properties": {
+        "max_cost": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost"
+        },
+        "max_model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Model Calls"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        }
+      },
+      "title": "AgentQuota",
+      "type": "object"
+    },
+    "OperatingMode": {
+      "description": "The five operating modes of a run (ARCH §3.3).",
+      "enum": [
+        "BLIND_REDISCOVERY",
+        "ASSISTED_REDISCOVERY",
+        "ALTERNATIVE_PROOF",
+        "CONJECTURE_RESEARCH",
+        "MATHEMATICAL_EXPLORATION"
+      ],
+      "title": "OperatingMode",
+      "type": "string"
+    },
+    "ProfileRef": {
+      "additionalProperties": false,
+      "description": "The profile version a run used.",
+      "properties": {
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "content_hash"
+      ],
+      "title": "ProfileRef",
+      "type": "object"
+    },
+    "RunFork": {
+      "additionalProperties": false,
+      "description": "Provenance of a run forked from a historical state of another run (UI §9.3; F-19.08).\n\n``sequence`` is the last event of ``run_id`` the fork starts from; ``None`` marks a re-run\nwith the same configuration from the start. The source run stays as it is.",
+      "properties": {
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "RunFork",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+  "properties": {
+    "agent_quota": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentQuota"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "forked_from": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunFork"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "latex": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latex"
+    },
+    "lean_code": {
+      "minLength": 1,
+      "title": "Lean Code",
+      "type": "string"
+    },
+    "max_cost": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Cost"
+    },
+    "max_cpu_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Cpu Seconds"
+    },
+    "max_gpu_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Gpu Seconds"
+    },
+    "max_model_calls": {
+      "minimum": 0,
+      "title": "Max Model Calls",
+      "type": "integer"
+    },
+    "max_runtime_seconds": {
+      "minimum": 1,
+      "title": "Max Runtime Seconds",
+      "type": "integer"
+    },
+    "max_tokens": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Tokens"
+    },
+    "mode": {
+      "$ref": "#/$defs/OperatingMode"
+    },
+    "natural_statement": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Natural Statement"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProfileRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "project": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project"
+    },
+    "started_by": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started By"
+    },
+    "statement_hash": {
+      "minLength": 1,
+      "title": "Statement Hash",
+      "type": "string"
+    },
+    "statement_id": {
+      "format": "uuid",
+      "title": "Statement Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "title",
+    "mode",
+    "max_model_calls",
+    "max_runtime_seconds",
+    "statement_id",
+    "statement_hash",
+    "lean_code"
+  ],
+  "title": "RunCreated",
+  "type": "object",
+  "x-schema-version": 1
+}

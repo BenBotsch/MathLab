@@ -1,0 +1,26 @@
+method:
+  id: proof.induction.structural
+  version: 1.0
+  category: induction
+  execution: executable
+  applicable_to:
+    - inductive_types
+    - lists_and_trees
+    - syntax_definitions
+  preconditions:
+    - inductive_type_identified
+  strategy:
+    - prove_constructor_cases
+    - assume_induction_hypotheses
+    - prove_recursive_cases
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - base_case_failed
+    - induction_hypothesis_insufficient
+    - induction_step_failed
+  feedback:
+    - verified_subgoals
+    - remaining_obligations
+    - proof_depth

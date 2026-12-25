@@ -1,0 +1,24 @@
+method:
+  id: proof.contraposition
+  version: 1.0
+  category: contraposition
+  execution: executable
+  applicable_to:
+    - implications
+    - negated_conclusions
+  preconditions:
+    - implication_goal
+    - classical_logic_available
+  strategy:
+    - state_contrapositive
+    - assume_negated_conclusion
+    - derive_negated_hypothesis
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - contrapositive_not_easier
+    - negation_not_usable
+  feedback:
+    - remaining_obligations
+    - computational_cost

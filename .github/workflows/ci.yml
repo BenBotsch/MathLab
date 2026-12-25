@@ -1,0 +1,204 @@
+# Basic CI gates (F-00.05, ARCH §21.1): formatting, linting, strict type checking and tests on
+# every push and pull request. Tool versions come from uv.lock, Python from .python-version.
+# PostgreSQL runs as a service so the event store tests are executed instead of skipped.
+# Domain gates (F-00.06): released proofs without `sorry` or foreign axioms, schemas compatible
+# with the base commit, and the golden smoke run under a fixed time limit (job `lean`).
+# Provenance and security gates (F-24.08): every dataset, model and experiment result is in
+# docs/provenance.json with an unchanged digest, container images are pinned and unprivileged,
+# and the dependencies are audited for known vulnerabilities (pip-audit over uv.lock, pnpm audit).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 12
+    env:
+      MATHLAB_TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      # Secret scanner over the full history (F-24.04); image pinned by digest.
+      - name: Secret scan
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854
+          git /repo --redact --no-banner
+      - name: Install
+        # The group `tracking` (MLflow, DVC) is optional for development, its tests are not.
+        run: uv sync --frozen --group tracking
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Lint
+        run: uv run ruff check .
+      - name: Type check (strict)
+        run: uv run mypy
+      # Module boundaries of ADR-0005 (F-26.02); the contracts are in pyproject.toml.
+      - name: Import contracts
+        run: uv run lint-imports
+      # Branch coverage of src/mathlab (F-26.03). The run has PostgreSQL but no Lean image, the
+      # baseline `fail_under` in pyproject.toml was measured under the same conditions.
+      - name: Tests with coverage
+        run: uv run coverage run -m pytest
+      - name: Coverage gate
+        run: uv run coverage report --format=total
+      - name: Coverage per package
+        run: |
+          uv run coverage json
+          uv run python -m mathlab.coverage_report
+      - name: OpenAPI schema
+        run: uv run python -m mathlab.api.openapi --check
+      - name: Proof gate (source scan)
+        run: uv run python -m mathlab.proof_gate
+      - name: Provenance gate
+        run: uv run python -m mathlab.provenance_gate
+      - name: Security gate (container images)
+        run: uv run python -m mathlab.security_gate
+      # Known vulnerabilities of the locked Python packages; the advisory database needs the
+      # network. The tool is pinned, it is not a dependency of the project.
+      # CVE-2026-137940 (pillow, ImageMath) has no fixed release and the project does not use
+      # ImageMath. The exception goes away with F-24.16.
+      - name: Dependency audit (Python)
+        run: |
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --ignore-vuln CVE-2026-137940
+      # Packages that end up in the web bundle fail the job from "moderate" on. The development
+      # tools are reported without failing it, see F-24.12.
+      - name: Dependency audit (web, runtime)
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 audit --prod --audit-level=moderate
+      - name: Dependency audit (web, development)
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 audit --audit-level=high
+      # Base: the target of a pull request, else the commit before the push; a new branch or an
+      # unknown commit falls back to the parent commit.
+      - name: Schema compatibility
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=HEAD^; fi
+          uv run python -m mathlab.api.schema_compat --base "$BASE"
+
+  # Checks of the web client (F-00.11). pnpm has the version of web/package.json.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.23.4"
+          package-manager-cache: false
+      - name: Pinned versions
+        run: node scripts/check-pins.mjs
+      - name: Install
+        run: npx --yes pnpm@12.16.1 install --frozen-lockfile
+      - name: API types
+        run: npx --yes pnpm@12.16.1 run api:check
+      - name: Format
+        run: npx --yes pnpm@12.16.1 run format:check
+      - name: Lint
+        run: npx --yes pnpm@12.16.1 run lint
+      - name: Type check
+        run: npx --yes pnpm@12.16.1 run typecheck
+      - name: Tests
+        run: npx --yes pnpm@12.16.1 test
+      - name: Build
+        run: npx --yes pnpm@12.16.1 run build
+
+  # Browser tests of the web client in Chromium against the API with recorded runs (F-26.24).
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.23.4"
+          package-manager-cache: false
+      - name: Install server
+        run: uv sync --frozen
+      - name: Install web client
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 install --frozen-lockfile
+      - name: Install browser
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 exec playwright install --with-deps chromium
+      - name: Browser tests
+        working-directory: web
+        run: npx --yes pnpm@12.16.1 run test:e2e
+
+  # Builds the Lean image (Mathlib cache download, several GB) and runs the axiom check of the
+  # released proofs, the proof gate tests and the golden smoke run. The smoke step has a fixed time
+  # limit and writes success rate and cost to the job summary.
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Build Lean image
+        run: docker build -f docker/lean.Dockerfile -t mathlab-lean:ci .
+      - name: Install
+        run: uv sync --frozen
+      - name: Proof gate (axiom check)
+        run: uv run python -m mathlab.proof_gate --image mathlab-lean:ci
+      - name: Proof gate tests
+        env:
+          MATHLAB_TEST_LEAN_IMAGE: mathlab-lean:ci
+        run: uv run pytest tests/test_proof_gate.py
+      - name: Golden smoke
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/smoke"
+          uv run python -m mathlab.benchmarks.golden_suite --image mathlab-lean:ci \
+            --artifacts "$RUNNER_TEMP/smoke" | tee -a "$GITHUB_STEP_SUMMARY"

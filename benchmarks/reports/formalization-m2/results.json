@@ -1,0 +1,22 @@
+{
+ "feature": "F-03.14",
+ "date": "2026-12-09",
+ "task_set": "benchmarks/formalization/tasks-v1.json",
+ "model": "qwen3.8:27b",
+ "model_digest": "aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+ "quantization": "Q4_K_M",
+ "provider": "ollama",
+ "adapter": "ollama-generate-1",
+ "parameters": {"num_ctx": 8192, "think": false, "num_predict": 1024, "max_attempts": 3},
+ "prompt_version": "autoformalizer-v1",
+ "checker": "Lean 4.36.0 (mathlab-lean:latest), autoImplicit false",
+ "typecheck_rate": 1.0,
+ "semantic_formalization_accuracy": 1.0,
+ "tasks": [
+  {"task_id": "add-comm-nat", "statement": "theorem a_plus_b_eq_b_plus_a (a b : ℕ) : a + b = b + a", "typechecked": true, "semantically_correct": true},
+  {"task_id": "mul-comm-int", "statement": "theorem comm_int_mult (x y : ℤ) : x * y = y * x", "typechecked": true, "semantically_correct": true},
+  {"task_id": "lt-succ", "statement": "theorem n_lt_n_plus_one (n : ℕ) : n < n + 1", "typechecked": true, "semantically_correct": true},
+  {"task_id": "le-trans", "statement": "theorem transitivity_leq (a b c : ℕ) (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c", "typechecked": true, "semantically_correct": true},
+  {"task_id": "sq-nonneg", "statement": "theorem x_sq_nonneg : ∀ x : ℤ, 0 ≤ x * x", "typechecked": true, "semantically_correct": true}
+ ]
+}

@@ -1,0 +1,124 @@
+# Workflows
+
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B und C](#start-eines-workflow-runs) angebunden.
+
+## Schema
+
+Das Schema ist `Workflow` in `src/mathlab/core/workflow.py`. Unbekannte Felder werden abgelehnt.
+
+| Feld | Inhalt |
+| --- | --- |
+| `title`, `description` | Name und Erläuterung |
+| `start` | Startbedingung: `input` (`RAW_PROBLEM`, `CONFIRMED_STATEMENT`, `FINISHED_RUN`, `CONJECTURE`) und optional die zulässigen `modes` |
+| `entry` | ID des ersten Schritts |
+| `steps` | Schritte, siehe unten |
+| `transitions` | Kanten mit `source`, `target` und optional `when` und `failures` |
+| `models` | Namen für Profilversionen (`ProfileRef`), die Agentenschritte unter `model` nennen |
+| `budget` | `RunBudget` des ganzen Workflows |
+
+Jeder Schritt hat `id`, `title` und optional `max_visits` und eine Art. Ohne `max_visits` begrenzt nur das Budget, wie oft ein Lauf den Schritt betritt.
+
+| `kind` | Felder |
+| --- | --- |
+| `AGENT` | `role`, `tools`, `methods` (Strategien aus dem Methodenregister), `model`, `parallel`, `quota` |
+| `CHECK` | `subject`: `TARGET` (Standard) oder `LEMMAS`; `checks`: `SEMANTIC_FIDELITY`, `KERNEL_VERIFICATION`, `FORBIDDEN_CONSTRUCTS`, `TARGET_UNCHANGED`, `INDEPENDENT_RECHECK`, `COUNTEREXAMPLE` |
+| `APPROVAL` | `question` an einen Menschen |
+| `END` | `outcome`: `SUCCESS` (Ziel bewiesen), `COMPLETED` (abgeschlossen ohne Beweisanspruch), `REFUTED`, `FAILURE` |
+
+`when` ist das Ergebnis des Schritts (`SUCCEEDED`, `PARTIAL`, `FAILED`). Eine Kante ohne `when` gilt für alle Ergebnisse, die keine eigene Kante haben. Fehler-Workflows sind Kanten mit `when: FAILED`; `failures` beschränkt sie auf Fehlercodes, etwa `RESOURCE_EXHAUSTION`.
+
+Das Schema lehnt ab, was kein Graph ist: doppelte IDs, unbekannte Ziele, Kanten aus einem Endschritt, mehrdeutige Kanten und unbekannte Modellnamen. Die übrigen Regeln prüft die Validierung.
+
+## Validierung
+
+`validate_workflow` in `src/mathlab/core/workflow_validation.py` liefert alle Verstöße (F-22.03). Die Versionsspeicher lehnen einen Workflow mit Verstößen ab (`InvalidWorkflowError`). Die Rechte je Rolle übergibt der Aufrufer, in der Regel `mathlab.permissions.tool_rights()`.
+
+| Code | Regel |
+| --- | --- |
+| `MISSING_CHECK` | Jeder Weg zu einem Endschritt führt über die Kante `SUCCEEDED` eines Prüfschritts mit `subject: TARGET`, siehe unten |
+| `UNREACHABLE_STEP` | Jeder Schritt ist vom Einstieg aus erreichbar |
+| `NO_EXIT` | Von jedem Schritt führt ein Weg zu einem Endschritt |
+| `UNBOUNDED_CYCLE` | Jeder Zyklus enthält einen Schritt mit `max_visits` |
+| `MISSING_BUDGET` | Der Workflow nennt ein `budget` |
+| `UNKNOWN_ROLE`, `TOOL_NOT_ALLOWED` | Agentenschritte nennen bekannte Rollen und nur deren Tools |
+
+Welche Prüfung ein Endschritt verlangt:
+
+| `outcome` | Prüfung |
+| --- | --- |
+| `SUCCESS` | `KERNEL_VERIFICATION` und `FORBIDDEN_CONSTRUCTS` |
+| `REFUTED` | `COUNTEREXAMPLE` |
+| `COMPLETED` | bei `RAW_PROBLEM` nur `SEMANTIC_FIDELITY`, bei `FINISHED_RUN` keine, sonst wie `SUCCESS` |
+| `FAILURE` | keine |
+
+Bei `RAW_PROBLEM` verlangen auch `SUCCESS` und `REFUTED` zusätzlich `SEMANTIC_FIDELITY`. Die Prüfungen dürfen auf mehrere Schritte verteilt sein. Eine Kante ohne `when` zählt nicht, wenn jedes Ergebnis des Schritts eine eigene Kante hat.
+
+Die Regeln betrachten nur den Graphen. Sie ersetzen das Verifikations-Backend nicht.
+
+## Standardworkflows
+
+Die YAML-Dateien unter `src/mathlab/workflows/` bilden ARCH §7 ab; `standard_workflows()` lädt sie.
+
+| Datei | Workflow |
+| --- | --- |
+| `problem_intake.yaml` | A: Problemaufnahme |
+| `strategic_exploration.yaml` | B: Strategische Exploration |
+| `verification.yaml` | C: Verifikation |
+| `post_processing.yaml` | D: Nachbearbeitung und Lernen |
+| `refutation.yaml` | E: Widerlegungen |
+
+Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle nennen sie nicht, weil diese von der Installation abhängen.
+
+## Ausführung
+
+`WorkflowExecutor` in `src/mathlab/workflow_execution.py` führt eine gespeicherte Version aus (F-22.04). Er prüft sie vorher mit der Validierung und die Startbedingung `modes`. Was ein Agenten-, Prüf- oder Freigabeschritt tut, legen übergebene Bearbeiter fest (`StepHandlers`).
+
+| Event | Inhalt |
+| --- | --- |
+| `workflow.run.started` | Workflow-Version, Environment-Fingerprint, Seed, Betriebsmodus |
+| `workflow.step.started` | Schritt, Besuch, abgeleiteter Seed |
+| `workflow.step.finished` | Ergebnis, Fehlercode, nächster Schritt, Modellaufrufe |
+| `workflow.run.finished` | Grund (`END_REACHED`, `NO_TRANSITION`, `VISIT_LIMIT`, `BUDGET_EXHAUSTED`, `ABORTED`) und, nur am Endschritt, das Ergebnis |
+
+Von den passenden Kanten gilt die mit dem Fehlercode vor der für das Ergebnis, diese vor der Kante ohne `when`. Vom Budget setzt der Executor `max_model_calls` und `max_runtime_seconds` durch, beides zwischen den Schritten. `max_tokens`, `max_cost`, CPU-, GPU- und Agentenquoten sowie `parallel` sind Sache der Bearbeiter.
+
+`repeat` führt Version, Seed und Betriebsmodus eines aufgezeichneten Runs als neuen Run aus. Es lehnt einen anderen Environment-Fingerprint und den Run des Originals als Ziel ab. Die Entscheidungsfolge ist gleich, soweit die Bearbeiter ihre Zufälligkeit aus dem Seed des Schritts ziehen und die Modelle deterministisch konfiguriert sind. Die Laufzeitgrenze hängt von der Uhr ab und kann eine Wiederholung früher beenden.
+
+## Start eines Workflow-Runs
+
+`POST /api/v1/workflow-runs` und `mathlab workflows start` starten einen Run, der eine gespeicherte Version statt der Beweissuche ausführt (F-22.09). Der Server speichert die Standardworkflows beim Start.
+
+```text
+mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
+```
+
+Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
+
+Zwei Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst und nimmt keinen entgegen:
+
+```text
+mathlab workflows start strategic_exploration g08 --watch
+```
+
+Freigabeschritte, andere Agentenrollen und Prüfschritte ohne Lean-Prüfung werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
+
+In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`. Eine eigene Version ohne zweite Prüfung schreibt es nach der ersten.
+
+Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschiedliche `parallel` mehrerer Suchschritte), führen ebenfalls zu `409`. Maßgeblich ist das Budget der Workflow-Version: Ein während des Runs erhöhtes Run-Budget verlängert den Workflow nicht.
+
+### Schritte der Beweissuche
+
+| Schritt | Umsetzung |
+| --- | --- |
+| `fetch_methods` | Die ausführbaren Methoden des Registers gehen als Hinweis in die Prompts der Suche. Es wird keine Methode ausgewählt, weil jede Vorbedingungen verlangt, die beim Start niemand festgestellt hat (F-22.13). |
+| `find_lemmas` | Verifizierte Lemmata früherer Runs, gefiltert nach ADR-0013, mit Herkunft als `knowledge.retrieved`. Ohne Wissensspeicher bleibt der Schritt leer. |
+| `TACTIC_GENERATOR` | Der Suchagent mit `parallel` Kandidaten je Runde und höchstens doppelt so vielen Vorschlägen je Besuch. Ein weiterer Besuch ist ein neuer Versuch auf einem neuen Branch. |
+| `CRITIC` | Der Critic bewertet den zuletzt abgelehnten Beweis. Prüferausgabe und Befunde gehen als nicht vertrauenswürdige Daten in die nächste Suche. Stoppt eine Person den Such- oder Critic-Agenten oder ist sein Kontingent verbraucht, gilt der Schritt als `FAILED`. |
+| Prüfung des Ziels | Liest das Ergebnis der Prüfung, die der Suchagent für seinen angenommenen Beweis angefordert hat. |
+| Prüfung der Lemmata | Gelingt, wenn mindestens ein Hilfslemma der Suche verifiziert wurde. |
+
+`KNOWLEDGE`-Schritte sind über ihre ID gebunden (`fetch_methods`, `find_lemmas`), die übrigen über ihre Rolle. Der Suchagent schreibt mit der Rolle `GENERAL`, nicht mit `TACTIC_GENERATOR`, weil er Ziele und Branches anlegt. Scheitert die Suche dauerhaft, endet Workflow B nach dem dritten Reparaturbesuch mit `VISIT_LIMIT`. Die Lemmata sind dann trotzdem geprüft, denn die Prüfung läuft während der Suche.
+
+## Versionen
+
+`PostgresWorkflowStore` und `InMemoryWorkflowStore` in `src/mathlab/storage/workflows.py` legen nur bei geändertem Inhalt die nächste Version an. Die Rückkehr zu altem Inhalt ist eine neue Version. `resolve` prüft Version und Inhaltshash (`WorkflowRef`). Die Tabelle `workflow_versions` ist per Trigger append-only und Teil der Datenbanksicherung.

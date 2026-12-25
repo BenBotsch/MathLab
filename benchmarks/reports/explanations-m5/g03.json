@@ -1,0 +1,109 @@
+{
+  "task_id": "g03",
+  "statement_hash": "sha256:e76074f4785225ad98a1a02ed2ebaa820fc18d5194fb67633deacfa85c0f8ddc",
+  "verification_result_id": "e4d9738e-ced4-4896-ad1a-94f10b30aee2",
+  "created_at": "2026-12-23T16:35:05.354861Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "7a265f93-f3eb-5d8a-9aa3-887fdd72bd90",
+      "artifact": "sha256:d94156b11f298e58bcccda6a0cfd177332cff6cb4cc77feee318586d499d6e8a",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 5,
+      "unproven": 1,
+      "text": "Wir wollen zeigen: Für beliebige reelle Zahlen $a$ und $b$ gilt $2ab \\le a^2 + b^2$. Reelle Zahlen sind die Zahlen auf der Zahlengeraden, also zum Beispiel $3$, $-1{,}5$ oder $\\sqrt{2}$. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“, und $a^2$ („a Quadrat“) steht für $a \\cdot a$.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDie entscheidende Idee ist, die Differenz $a-b$ zu quadrieren. Ein Quadrat einer reellen Zahl ist nämlich nie negativ: Positiv mal positiv ist positiv, negativ mal negativ ist ebenfalls positiv, und $0 \\cdot 0 = 0$. Deshalb gilt $(a-b)^2 \\ge 0$, egal wie $a$ und $b$ gewählt sind.\n\n*[Bezug: Schritt 1, Lemma `sq_nonneg` · Wortlaut ungeprüft]*\n\nWir wählen gerade $a-b$, weil beim Ausmultiplizieren genau die Ausdrücke entstehen, die in der Behauptung vorkommen. Ausmultiplizieren heißt, die Klammern aufzulösen, indem man jeden Teil mit jedem Teil malnimmt. Das ergibt $(a-b)^2 = a^2 - 2ab + b^2$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nDamit wissen wir $0 \\le a^2 - 2ab + b^2$. Nun addieren wir auf beiden Seiten $2ab$. Eine Ungleichung bleibt richtig, wenn man auf beiden Seiten dasselbe addiert. So erhalten wir $2ab \\le a^2 + b^2$, und das ist die Behauptung.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nIm geprüften Beweis geschieht dieses Umstellen automatisch: Ein Rechenverfahren des Beweisprüfers bekommt als Hinweis die Tatsache $(a-b)^2 \\ge 0$ und leitet daraus die gewünschte Ungleichung ab.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nEin Beispiel zur Veranschaulichung: Für $a=3$ und $b=5$ ist $2ab = 30$ und $a^2+b^2 = 34$. Der Abstand zwischen beiden ist $4 = (3-5)^2$. Ist $a=b$, so ist das Quadrat null und beide Seiten sind gleich groß.\n\n*[Nicht bewiesen]*",
+      "paragraphs": [
+        {
+          "text": "Wir wollen zeigen: Für beliebige reelle Zahlen $a$ und $b$ gilt $2ab \\le a^2 + b^2$. Reelle Zahlen sind die Zahlen auf der Zahlengeraden, also zum Beispiel $3$, $-1{,}5$ oder $\\sqrt{2}$. Das Zeichen $\\le$ bedeutet „kleiner oder gleich“, und $a^2$ („a Quadrat“) steht für $a \\cdot a$.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Die entscheidende Idee ist, die Differenz $a-b$ zu quadrieren. Ein Quadrat einer reellen Zahl ist nämlich nie negativ: Positiv mal positiv ist positiv, negativ mal negativ ist ebenfalls positiv, und $0 \\cdot 0 = 0$. Deshalb gilt $(a-b)^2 \\ge 0$, egal wie $a$ und $b$ gewählt sind.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        },
+        {
+          "text": "Wir wählen gerade $a-b$, weil beim Ausmultiplizieren genau die Ausdrücke entstehen, die in der Behauptung vorkommen. Ausmultiplizieren heißt, die Klammern aufzulösen, indem man jeden Teil mit jedem Teil malnimmt. Das ergibt $(a-b)^2 = a^2 - 2ab + b^2$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Damit wissen wir $0 \\le a^2 - 2ab + b^2$. Nun addieren wir auf beiden Seiten $2ab$. Eine Ungleichung bleibt richtig, wenn man auf beiden Seiten dasselbe addiert. So erhalten wir $2ab \\le a^2 + b^2$, und das ist die Behauptung.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Im geprüften Beweis geschieht dieses Umstellen automatisch: Ein Rechenverfahren des Beweisprüfers bekommt als Hinweis die Tatsache $(a-b)^2 \\ge 0$ und leitet daraus die gewünschte Ungleichung ab.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Ein Beispiel zur Veranschaulichung: Für $a=3$ und $b=5$ ist $2ab = 30$ und $a^2+b^2 = 34$. Der Abstand zwischen beiden ist $4 = (3-5)^2$. Ist $a=b$, so ist das Quadrat null und beide Seiten sind gleich groß.",
+          "references": []
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "02c65644-f1db-5600-b184-2c4bd309f5c9",
+      "artifact": "sha256:708671b15c54f72079728784aa55753f4bc9096632b269e38f5a547bfeaff236",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 2,
+      "unproven": 0,
+      "text": "Die Behauptung $2ab \\le a^2+b^2$ für $a,b\\in\\mathbb{R}$ folgt aus der Nichtnegativität von Quadraten.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDer Beweis ruft `nlinarith` mit dem Hinweis `sq_nonneg (a - b)` auf, also mit $0 \\le (a-b)^2$. Ausmultipliziert ist das $0 \\le a^2 - 2ab + b^2$, und daraus ergibt sich das Ziel durch lineare Umstellung.\n\n*[Bezug: Schritt 1, Lemma `sq_nonneg` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Behauptung $2ab \\le a^2+b^2$ für $a,b\\in\\mathbb{R}$ folgt aus der Nichtnegativität von Quadraten.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Der Beweis ruft `nlinarith` mit dem Hinweis `sq_nonneg (a - b)` auf, also mit $0 \\le (a-b)^2$. Ausmultipliziert ist das $0 \\le a^2 - 2ab + b^2$, und daraus ergibt sich das Ziel durch lineare Umstellung.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "sq_nonneg"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

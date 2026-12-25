@@ -1,0 +1,24 @@
+method:
+  id: proof.bijection
+  version: 1.0
+  category: combinatorics
+  execution: not_executable
+  applicable_to:
+    - counting_statements
+    - cardinality_identities
+  preconditions:
+    - finite_sets_identified
+  strategy:
+    - define_map
+    - prove_injective
+    - prove_surjective
+    - transfer_cardinality
+  tools:
+    - lean4
+    - lemma_retrieval
+  failure_types:
+    - map_not_injective
+    - map_not_surjective
+  feedback:
+    - remaining_obligations
+    - computational_cost

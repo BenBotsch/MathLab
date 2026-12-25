@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "description": "A new version of the proof report was stored (UI §13.4; F-13.04).\n\nThe report itself is the immutable JSON artifact; a correction is a new version that names its\npredecessor. The report describes the checks of ``verification_result_ids`` and is no check.",
+  "properties": {
+    "artifact": {
+      "title": "Artifact",
+      "type": "string"
+    },
+    "complete": {
+      "title": "Complete",
+      "type": "boolean"
+    },
+    "covered_sequence": {
+      "minimum": 1,
+      "title": "Covered Sequence",
+      "type": "integer"
+    },
+    "previous_report_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Report Id"
+    },
+    "report_id": {
+      "format": "uuid",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "verification_result_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Verification Result Ids",
+      "type": "array"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "report_id",
+    "version",
+    "artifact",
+    "covered_sequence",
+    "verification_result_ids",
+    "complete"
+  ],
+  "title": "ReportCreated",
+  "type": "object",
+  "x-schema-version": 1
+}

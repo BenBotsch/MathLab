@@ -1,0 +1,279 @@
+{
+ "dataset": "sha256:0b585c62574fac1a6d5ff018534e416a5fa36866157971ee236e294f611dccdd",
+ "code_commit": "28d6306e3cd99038df470223d9803a64fe49fee4",
+ "checks": 1,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "test_tasks": {
+  "mathd_numbertheory": 4,
+  "mathd_algebra": 7,
+  "": 3
+ },
+ "with_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 38,
+   "test_tasks": 4,
+   "solved": {
+    "mathd_numbertheory": 4
+   },
+   "fixed_choice": 3,
+   "transfer": null,
+   "comparison": null,
+   "task_comparison": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 69,
+   "test_tasks": 11,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7
+   },
+   "fixed_choice": 10,
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 7,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.6623376623376623,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.909090909090909,
+     "std": 0.0,
+     "ci_low": 0.909090909090909,
+     "ci_high": 0.909090909090909
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.909090909090909,
+     "std": 0.0,
+     "ci_low": 0.909090909090909,
+     "ci_high": 0.909090909090909
+    },
+    "difference_mean": 0.0,
+    "difference_ci_low": 0.0,
+    "difference_ci_high": 0.0
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 11,
+    "only_a": 1,
+    "only_b": 1,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.909 only equals the baseline",
+    "success rate 0.909 not better than active model 0.909 (+0.000)",
+    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000",
+    "the lead may be chance: 1 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 82,
+   "test_tasks": 14,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7,
+    "": 2
+   },
+   "fixed_choice": 12,
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 10,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.6272727272727272,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.8571428571428571,
+     "std": 0.0,
+     "ci_low": 0.8571428571428571,
+     "ci_high": 0.8571428571428571
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.8571428571428571,
+     "std": 0.0,
+     "ci_low": 0.8571428571428571,
+     "ci_high": 0.8571428571428571
+    },
+    "difference_mean": 0.0,
+    "difference_ci_low": 0.0,
+    "difference_ci_high": 0.0
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 14,
+    "only_a": 1,
+    "only_b": 1,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.857 only equals the baseline",
+    "success rate 0.857 not better than active model 0.857 (+0.000)",
+    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000",
+    "the lead may be chance: 1 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  }
+ ],
+ "without_replay": [
+  {
+   "block": "mathd_numbertheory",
+   "train_tasks": 38,
+   "test_tasks": 4,
+   "solved": {
+    "mathd_numbertheory": 4
+   },
+   "fixed_choice": 3,
+   "transfer": null,
+   "comparison": null,
+   "task_comparison": null,
+   "adopted": true,
+   "reasons": []
+  },
+  {
+   "block": "mathd_algebra",
+   "train_tasks": 31,
+   "test_tasks": 11,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7
+   },
+   "fixed_choice": 10,
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 7,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.6623376623376623,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.909090909090909,
+     "std": 0.0,
+     "ci_low": 0.909090909090909,
+     "ci_high": 0.909090909090909
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.909090909090909,
+     "std": 0.0,
+     "ci_low": 0.909090909090909,
+     "ci_high": 0.909090909090909
+    },
+    "difference_mean": 0.0,
+    "difference_ci_low": 0.0,
+    "difference_ci_high": 0.0
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 11,
+    "only_a": 1,
+    "only_b": 1,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.909 only equals the baseline",
+    "success rate 0.909 not better than active model 0.909 (+0.000)",
+    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000",
+    "the lead may be chance: 1 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  },
+  {
+   "block": "",
+   "train_tasks": 13,
+   "test_tasks": 14,
+   "solved": {
+    "mathd_numbertheory": 3,
+    "mathd_algebra": 7,
+    "": 2
+   },
+   "fixed_choice": 12,
+   "transfer": {
+    "old_tasks": 4,
+    "new_tasks": 10,
+    "retention": 0.75,
+    "backward": -0.25,
+    "forward": 0.6272727272727272,
+    "forgotten": [
+     "8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+    ]
+   },
+   "comparison": {
+    "metric": "success_rate",
+    "confidence": 0.95,
+    "a": {
+     "seeds": 5,
+     "mean": 0.8571428571428571,
+     "std": 0.0,
+     "ci_low": 0.8571428571428571,
+     "ci_high": 0.8571428571428571
+    },
+    "b": {
+     "seeds": 5,
+     "mean": 0.8571428571428571,
+     "std": 0.0,
+     "ci_low": 0.8571428571428571,
+     "ci_high": 0.8571428571428571
+    },
+    "difference_mean": 0.0,
+    "difference_ci_low": 0.0,
+    "difference_ci_high": 0.0
+   },
+   "task_comparison": {
+    "method": "exact_mcnemar",
+    "confidence": 0.95,
+    "tasks": 14,
+    "only_a": 1,
+    "only_b": 1,
+    "p_value": 1.0
+   },
+   "adopted": false,
+   "reasons": [
+    "success rate 0.857 only equals the baseline",
+    "success rate 0.857 not better than active model 0.857 (+0.000)",
+    "not measurably better: the 95% interval [0.000, 0.000] of the difference does not lie above 0.000",
+    "the lead may be chance: 1 tasks solved only by the candidate, 1 only by the active model (exact McNemar test, p = 1.000)",
+    "1 old tasks are no longer solved: 8544d528-ce9a-4a0d-9f61-b73178c5fa38/sha256:30cdcb029513b161cb22117621e27fc122d1a2ba3ff1979f3f73267f6c87094e"
+   ]
+  }
+ ]
+}

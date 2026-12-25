@@ -1,0 +1,163 @@
+{
+  "id": "f1a749d2-011e-4f9e-b121-a81f458b3829",
+  "version": 1,
+  "created_at": "2026-12-23T19:59:05.056592Z",
+  "benchmark_id": "golden-m1-ablations",
+  "benchmark_version": "v1",
+  "attempt_ids": [
+    "13298cb9-72ea-4d9e-aec9-dbf185b66973",
+    "8a3579c3-430f-455c-a411-efab6215fd81",
+    "d3db24eb-7233-4a13-a8d6-0528d9d9695d",
+    "37c9b2b3-4acb-490e-b9aa-543bd3e58554",
+    "7908831f-165b-4c60-8bd4-6114f0ade30e",
+    "21990caa-c5c3-4340-a7f2-d1e66a172bfb",
+    "a84eb450-643f-4fef-8f69-9b12de03f7ef",
+    "a1890f7a-1043-4100-ae22-b48f4248c210",
+    "b2e4a400-ecd7-49ce-8922-dc8d70b9bb56",
+    "75a14e52-d927-49ab-8a30-ea47cb5af4d4",
+    "a99b8d11-7130-4943-82d7-d281a89ad3e0",
+    "e39faa1e-4d1a-4e69-86b7-0a3769a0669d",
+    "df794e83-4b2c-40ef-8ce6-c4adb58b0bfb",
+    "3681d554-a346-41fe-8446-ca52033162c5",
+    "41891827-40aa-4f62-9e6b-b348c9dc97c4",
+    "2918702c-83c3-4105-aa24-4647c3a22770",
+    "4836e9b3-c24d-4af5-9e6c-89d375e59de5",
+    "afe5a46f-aaff-4cd5-aea4-3d6f8c3c84c8",
+    "f78cff2c-43e3-4e86-8c9a-e58e542346ac",
+    "8eb5ba58-bd95-4818-a000-b294f6cbb499",
+    "b8a7a731-49af-4407-a60d-47bb9596ee32",
+    "bd1c4293-a628-4554-9773-3d22a7f1fad2",
+    "3be9d918-6666-433b-a68e-110ffdb882d9",
+    "26d6312c-eb18-4d04-9697-9ba95f2c091e"
+  ],
+  "configuration": {
+    "variant": {
+      "name": "symbolic_only",
+      "description": "nur symbolisch",
+      "portfolio": true,
+      "proposals": 0,
+      "graph": false,
+      "methods": []
+    },
+    "tasks": [
+      "g01",
+      "g03",
+      "g05",
+      "g08",
+      "g09",
+      "g12",
+      "g13",
+      "g15",
+      "g17",
+      "g18",
+      "g21",
+      "g23"
+    ],
+    "seeds": [
+      1,
+      2
+    ],
+    "budget": {
+      "model_calls": 3,
+      "tokens": null,
+      "runtime_seconds": 600.0
+    },
+    "model": "claude-sonnet-5-6 über die Claude-CLI 2.1.355",
+    "checker": "Lean leanprover/lean4:v4.36.0"
+  },
+  "metrics": {
+    "seeds": [
+      {
+        "seed": 1,
+        "report": {
+          "budget": {
+            "model_calls": 3,
+            "tokens": null,
+            "runtime_seconds": 600.0
+          },
+          "problems": 12,
+          "samples": 12,
+          "solved_problems": 2,
+          "pass_at_k": {
+            "1": 0.16666666666666666
+          },
+          "times_to_proof_seconds": [
+            35.70299999997951,
+            46.98499999998603
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 1453.5169999997597
+          },
+          "cost_per_proof": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 726.7584999998799
+          },
+          "failures_by_class": {
+            "INVALID_INFERENCE": 7,
+            "UNCLASSIFIED": 3
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "report": {
+          "budget": {
+            "model_calls": 3,
+            "tokens": null,
+            "runtime_seconds": 600.0
+          },
+          "problems": 12,
+          "samples": 12,
+          "solved_problems": 2,
+          "pass_at_k": {
+            "1": 0.16666666666666666
+          },
+          "times_to_proof_seconds": [
+            0.015999999945051968,
+            0.01600000006146729
+          ],
+          "censored_runtimes_seconds": [],
+          "total_cost": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 2.844000000273809
+          },
+          "cost_per_proof": {
+            "model_calls": 0.0,
+            "tokens": null,
+            "runtime_seconds": 1.4220000001369044
+          },
+          "failures_by_class": {
+            "INVALID_INFERENCE": 7,
+            "UNCLASSIFIED": 3
+          }
+        }
+      }
+    ],
+    "against_full": {
+      "metric": "success_rate",
+      "confidence": 0.95,
+      "a": {
+        "seeds": 2,
+        "mean": 0.16666666666666666,
+        "std": 0.0,
+        "ci_low": 0.16666666666666666,
+        "ci_high": 0.16666666666666666
+      },
+      "b": {
+        "seeds": 2,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "difference_mean": -0.8333333333333334,
+      "difference_ci_low": -0.8333333333333334,
+      "difference_ci_high": -0.8333333333333334
+    }
+  }
+}

@@ -1,0 +1,25 @@
+/*
+ * Stylesheet of the research shell (F-15.06, split in F-26.21). Every colour, font, size and
+ * spacing value comes from the custom properties of src/theme/tokens.ts; the token test rejects
+ * literal values. The order of the imports is the order of the cascade.
+ */
+
+@import "./styles/base.css";
+@import "./styles/shell.css";
+@import "./styles/workspace.css";
+@import "./styles/tables-status.css";
+@import "./styles/run.css";
+@import "./styles/graphs.css";
+@import "./styles/timeline.css";
+@import "./styles/agents.css";
+@import "./styles/dialog.css";
+@import "./styles/timeline-views.css";
+@import "./styles/inspector.css";
+@import "./styles/graph-views.css";
+@import "./styles/research.css";
+@import "./styles/problems.css";
+@import "./styles/forms.css";
+@import "./styles/computation.css";
+@import "./styles/visualization.css";
+@import "./styles/notices.css";
+@import "./styles/run-list.css";

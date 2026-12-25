@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "EpistemicLevel": {
+      "description": "The seven epistemic levels of ARCH §1.2.",
+      "enum": [
+        "CONJECTURED",
+        "NUMERICALLY_SUPPORTED",
+        "SYMBOLICALLY_DERIVED",
+        "PARTIALLY_PROVEN",
+        "FORMALLY_VERIFIED",
+        "REFUTED",
+        "UNRESOLVED"
+      ],
+      "title": "EpistemicLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The epistemic level of a hypothesis changed (ARCH §1.2; F-25.07).\n\n``hypothesis.created`` records the start at ``CONJECTURED`` or ``NUMERICALLY_SUPPORTED``; every\nlater move is one event of this type, so the path of a conjecture can be read from the log.\nThe move must be one of ``mathlab.core.epistemic.ALLOWED_TRANSITIONS`` and name its basis:\nnumerical or symbolic evidence for ``NUMERICALLY_SUPPORTED`` and ``SYMBOLICALLY_DERIVED``, a\nchecker result for ``PARTIALLY_PROVEN`` and ``FORMALLY_VERIFIED``, a checked counterexample or\nthe checker result of the negation for ``REFUTED``. ``UNRESOLVED`` needs only the ``reason``.\nOnly the orchestrator writes it, never an agent, because a level above ``CONJECTURED`` is a\nclaim that the verification backend or an exact check backs.",
+  "properties": {
+    "counterexample_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Counterexample Id"
+    },
+    "evidence_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evidence Id"
+    },
+    "from_level": {
+      "$ref": "#/$defs/EpistemicLevel"
+    },
+    "hypothesis_id": {
+      "format": "uuid",
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "simulation_run_ids": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Simulation Run Ids",
+      "type": "array"
+    },
+    "to_level": {
+      "$ref": "#/$defs/EpistemicLevel"
+    },
+    "verification_result_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verification Result Id"
+    }
+  },
+  "required": [
+    "hypothesis_id",
+    "from_level",
+    "to_level",
+    "reason"
+  ],
+  "title": "HypothesisLevelChanged",
+  "type": "object",
+  "x-schema-version": 1
+}

@@ -1,0 +1,161 @@
+{
+  "task_id": "g13",
+  "statement_hash": "sha256:6ab6c8ba401cc061787bd834fa71db4bdb24e63d857cb06faca5aa5e7a554f68",
+  "verification_result_id": "c2469733-c014-4ef5-8153-a95831619ff8",
+  "created_at": "2026-12-23T17:01:41.788592Z",
+  "explanations": [
+    {
+      "depth": "BEGINNER",
+      "version": 1,
+      "explanation_id": "54c6e166-0b5c-5ae1-a469-5c041a924cb6",
+      "artifact": "sha256:7060deee32017ed197f0318813c2407bab646bff035fbe20db2865075d6e11c0",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 8,
+      "unproven": 1,
+      "text": "Wir wollen zeigen: Für jede ganze Zahl $n$, also auch für negative Zahlen und die Null, ist $n^3 - n$ durch 3 teilbar. Man schreibt dafür $3 \\mid n^3 - n$. Das bedeutet, dass es eine ganze Zahl $k$ mit $n^3 - n = 3 \\cdot k$ gibt.\n\n*[Bezug: Aussage · Wortlaut ungeprüft]*\n\nDie Schwierigkeit ist, dass es unendlich viele ganze Zahlen gibt und man sie nicht einzeln prüfen kann. Die Idee ist deshalb, nur auf den Rest zu achten, der beim Teilen durch 3 bleibt. Dafür gibt es die Zahlen modulo 3, geschrieben $\\mathbb{Z}/3\\mathbb{Z}$. Dort gibt es nur die drei Elemente $0$, $1$ und $2$, und gerechnet wird „im Kreis“: Die $3$ ist dasselbe wie die $0$, die $4$ dasselbe wie die $1$, und so weiter.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nAls Zwischenziel zeigen wir: Betrachtet man $n^3 - n$ modulo 3, so erhält man $0$. Diese Hilfsaussage nennen wir $h$. Das eigentliche Ziel bleibt dabei unverändert, wir sammeln zunächst nur ein Werkzeug dafür. Die nächsten vier Schritte beweisen $h$.\n\n*[Bezug: Schritt 1 · Wortlaut ungeprüft]*\n\nZuerst ziehen wir den Übergang zu den Resten nach innen. Statt erst $n^3 - n$ auszurechnen und dann den Rest zu bilden, bildet man den Rest von $n$ und rechnet damit weiter. Das ist erlaubt, weil sich dieser Übergang mit Potenzen und Differenzen verträgt. Zu zeigen ist nun $\\bar{n}^3 - \\bar{n} = 0$ in $\\mathbb{Z}/3\\mathbb{Z}$, wobei $\\bar{n}$ den Rest von $n$ bezeichnet.\n\n*[Bezug: Schritt 2 · Wortlaut ungeprüft]*\n\nIn dieser Gleichung kommt $n$ nur noch in Form von $\\bar{n}$ vor. Deshalb geben wir $\\bar{n}$ einen neuen Namen, $x$. Zu zeigen ist jetzt $x^3 - x = 0$. So vergessen wir, woher $x$ kam, denn das spielt für die Rechnung keine Rolle.\n\n*[Bezug: Schritt 3 · Wortlaut ungeprüft]*\n\nNun formulieren wir das Ziel als Aussage über alle möglichen Werte: Für jedes $x$ in $\\mathbb{Z}/3\\mathbb{Z}$ gilt $x^3 - x = 0$. Das ist sinnvoll, weil so eine Aussage über nur endlich viele Fälle entsteht.\n\n*[Bezug: Schritt 4 · Wortlaut ungeprüft]*\n\nEine solche Aussage kann der Computer selbstständig entscheiden, indem er sie auswertet. Es gibt nur drei mögliche Werte für $x$, und die Aussage erweist sich als wahr. Damit ist die Hilfsaussage $h$ bewiesen.\n\n*[Bezug: Schritt 5 · Wortlaut ungeprüft]*\n\nVon Hand kann man das so nachrechnen: $0^3 - 0 = 0$, $1^3 - 1 = 0$ und $2^3 - 2 = 6$. Die $6$ ist durch 3 teilbar und zählt modulo 3 daher als $0$.\n\n*[Nicht bewiesen]*\n\nZum Schluss übersetzen wir $h$ zurück in eine Aussage über Teilbarkeit. Dafür gibt es einen bereits bewiesenen Satz: Eine ganze Zahl wird modulo 3 genau dann zu $0$, wenn sie durch 3 teilbar ist. „Genau dann, wenn“ heißt, dass die Folgerung in beide Richtungen gilt. Wir brauchen hier die Richtung von „ist modulo 3 gleich $0$“ zu „ist durch 3 teilbar“. Angewendet auf $h$ ergibt das $3 \\mid n^3 - n$, und genau das war zu zeigen.\n\n*[Bezug: Schritt 6, Lemma `ZMod.intCast_zmod_eq_zero_iff_dvd` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Wir wollen zeigen: Für jede ganze Zahl $n$, also auch für negative Zahlen und die Null, ist $n^3 - n$ durch 3 teilbar. Man schreibt dafür $3 \\mid n^3 - n$. Das bedeutet, dass es eine ganze Zahl $k$ mit $n^3 - n = 3 \\cdot k$ gibt.",
+          "references": [
+            {
+              "kind": "STATEMENT",
+              "value": null
+            }
+          ]
+        },
+        {
+          "text": "Die Schwierigkeit ist, dass es unendlich viele ganze Zahlen gibt und man sie nicht einzeln prüfen kann. Die Idee ist deshalb, nur auf den Rest zu achten, der beim Teilen durch 3 bleibt. Dafür gibt es die Zahlen modulo 3, geschrieben $\\mathbb{Z}/3\\mathbb{Z}$. Dort gibt es nur die drei Elemente $0$, $1$ und $2$, und gerechnet wird „im Kreis“: Die $3$ ist dasselbe wie die $0$, die $4$ dasselbe wie die $1$, und so weiter.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Als Zwischenziel zeigen wir: Betrachtet man $n^3 - n$ modulo 3, so erhält man $0$. Diese Hilfsaussage nennen wir $h$. Das eigentliche Ziel bleibt dabei unverändert, wir sammeln zunächst nur ein Werkzeug dafür. Die nächsten vier Schritte beweisen $h$.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "text": "Zuerst ziehen wir den Übergang zu den Resten nach innen. Statt erst $n^3 - n$ auszurechnen und dann den Rest zu bilden, bildet man den Rest von $n$ und rechnet damit weiter. Das ist erlaubt, weil sich dieser Übergang mit Potenzen und Differenzen verträgt. Zu zeigen ist nun $\\bar{n}^3 - \\bar{n} = 0$ in $\\mathbb{Z}/3\\mathbb{Z}$, wobei $\\bar{n}$ den Rest von $n$ bezeichnet.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "text": "In dieser Gleichung kommt $n$ nur noch in Form von $\\bar{n}$ vor. Deshalb geben wir $\\bar{n}$ einen neuen Namen, $x$. Zu zeigen ist jetzt $x^3 - x = 0$. So vergessen wir, woher $x$ kam, denn das spielt für die Rechnung keine Rolle.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "text": "Nun formulieren wir das Ziel als Aussage über alle möglichen Werte: Für jedes $x$ in $\\mathbb{Z}/3\\mathbb{Z}$ gilt $x^3 - x = 0$. Das ist sinnvoll, weil so eine Aussage über nur endlich viele Fälle entsteht.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "text": "Eine solche Aussage kann der Computer selbstständig entscheiden, indem er sie auswertet. Es gibt nur drei mögliche Werte für $x$, und die Aussage erweist sich als wahr. Damit ist die Hilfsaussage $h$ bewiesen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "text": "Von Hand kann man das so nachrechnen: $0^3 - 0 = 0$, $1^3 - 1 = 0$ und $2^3 - 2 = 6$. Die $6$ ist durch 3 teilbar und zählt modulo 3 daher als $0$.",
+          "references": []
+        },
+        {
+          "text": "Zum Schluss übersetzen wir $h$ zurück in eine Aussage über Teilbarkeit. Dafür gibt es einen bereits bewiesenen Satz: Eine ganze Zahl wird modulo 3 genau dann zu $0$, wenn sie durch 3 teilbar ist. „Genau dann, wenn“ heißt, dass die Folgerung in beide Richtungen gilt. Wir brauchen hier die Richtung von „ist modulo 3 gleich $0$“ zu „ist durch 3 teilbar“. Angewendet auf $h$ ergibt das $3 \\mid n^3 - n$, und genau das war zu zeigen.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "6"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "ZMod.intCast_zmod_eq_zero_iff_dvd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "depth": "EXPERT",
+      "version": 1,
+      "explanation_id": "6280d7ad-9b1d-5b03-8438-997f6dfb7d55",
+      "artifact": "sha256:87754465a00ec2f4e90c808cd45a76ad02e2fba0d6f6139a94250392e4e1c187",
+      "model_version": "claude-sonnet-5-6",
+      "prompt_version": "explanation-v2",
+      "referenced": 3,
+      "unproven": 0,
+      "text": "Die Methode ist eine Reduktion modulo 3: Man zeigt, dass das Bild von $n^3-n$ in $\\mathbb{Z}/3\\mathbb{Z}$ verschwindet, und prüft dies durch endliche Fallunterscheidung.\n\n*[Bezug: Schritt 1, 6 · Wortlaut ungeprüft]*\n\nNach `push_cast` lautet das Ziel $\\bar n^3-\\bar n=0$ in `ZMod 3`, wobei $\\bar n$ die Restklasse von $n$ ist. Diese wird zu einer beliebigen Variablen $x$ verallgemeinert, sodass $\\forall x\\in\\mathbb{Z}/3\\mathbb{Z},\\ x^3-x=0$ zu zeigen bleibt. Das erledigt `decide` durch Auswerten aller Elemente.\n\n*[Bezug: Schritt 2, 3, 4, 5 · Wortlaut ungeprüft]*\n\nDie Rückübersetzung in die Teilbarkeitsaussage $3 \\mid n^3-n$ über $\\mathbb{Z}$ liefert die Richtung `.mp` von `ZMod.intCast_zmod_eq_zero_iff_dvd`.\n\n*[Bezug: Schritt 6, Lemma `ZMod.intCast_zmod_eq_zero_iff_dvd` · Wortlaut ungeprüft]*",
+      "paragraphs": [
+        {
+          "text": "Die Methode ist eine Reduktion modulo 3: Man zeigt, dass das Bild von $n^3-n$ in $\\mathbb{Z}/3\\mathbb{Z}$ verschwindet, und prüft dies durch endliche Fallunterscheidung.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "1"
+            },
+            {
+              "kind": "STEP",
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "text": "Nach `push_cast` lautet das Ziel $\\bar n^3-\\bar n=0$ in `ZMod 3`, wobei $\\bar n$ die Restklasse von $n$ ist. Diese wird zu einer beliebigen Variablen $x$ verallgemeinert, sodass $\\forall x\\in\\mathbb{Z}/3\\mathbb{Z},\\ x^3-x=0$ zu zeigen bleibt. Das erledigt `decide` durch Auswerten aller Elemente.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "2"
+            },
+            {
+              "kind": "STEP",
+              "value": "3"
+            },
+            {
+              "kind": "STEP",
+              "value": "4"
+            },
+            {
+              "kind": "STEP",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "text": "Die Rückübersetzung in die Teilbarkeitsaussage $3 \\mid n^3-n$ über $\\mathbb{Z}$ liefert die Richtung `.mp` von `ZMod.intCast_zmod_eq_zero_iff_dvd`.",
+          "references": [
+            {
+              "kind": "STEP",
+              "value": "6"
+            },
+            {
+              "kind": "LEMMA",
+              "value": "ZMod.intCast_zmod_eq_zero_iff_dvd"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

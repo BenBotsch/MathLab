@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "A new version of a system configuration was saved (F-15.12, UI §2.1).\n\n``changed_by`` and ``changed_by_role`` name the principal the rights check ran for. The\nevent carries only name, version and content hash; the content lives in the versioned store,\nso a configuration never puts a secret into the event log.",
+  "properties": {
+    "changed_by": {
+      "minLength": 1,
+      "title": "Changed By",
+      "type": "string"
+    },
+    "changed_by_role": {
+      "minLength": 1,
+      "title": "Changed By Role",
+      "type": "string"
+    },
+    "content_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "kind": {
+      "const": "PROFILE",
+      "title": "Kind",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "previous_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Version"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "kind",
+    "name",
+    "version",
+    "content_hash",
+    "changed_by",
+    "changed_by_role"
+  ],
+  "title": "ConfigurationChanged",
+  "type": "object",
+  "x-schema-version": 1
+}

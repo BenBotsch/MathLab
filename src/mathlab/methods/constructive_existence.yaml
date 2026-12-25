@@ -1,0 +1,21 @@
+method:
+  id: proof.existence.constructive
+  version: 1.0
+  category: existence
+  execution: executable
+  applicable_to:
+    - existence_statements
+  preconditions:
+    - witness_type_known
+  strategy:
+    - construct_witness
+    - verify_witness_properties
+  tools:
+    - lean4
+    - sympy
+  failure_types:
+    - no_witness_found
+    - witness_property_failed
+  feedback:
+    - remaining_obligations
+    - computational_cost

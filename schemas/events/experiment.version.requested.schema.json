@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "A person changed the settings of a simulation and so asked for a new version (UI §10.1;\nF-20.08).\n\n``origin_simulation_run_id`` is the run whose settings were changed, ``changes`` holds only\nwhat differs (``parameters`` merged key by key, ``seed``, ``precision``, ``tolerance``).\nThe orchestrator queues ``task_id`` for ``agent_id`` with the settings of the origin plus\n``changes``. The new run writes its own ``simulation.run.completed`` with ``version`` and\n``derived_from``; the origin run, its samples and its result artifact stay as they are.",
+  "properties": {
+    "agent_id": {
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "changes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Changes",
+      "type": "object"
+    },
+    "origin_execution_id": {
+      "format": "uuid",
+      "title": "Origin Execution Id",
+      "type": "string"
+    },
+    "origin_simulation_run_id": {
+      "format": "uuid",
+      "title": "Origin Simulation Run Id",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 2,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "origin_simulation_run_id",
+    "origin_execution_id",
+    "version",
+    "changes",
+    "task_id",
+    "agent_id"
+  ],
+  "title": "ExperimentVersionRequested",
+  "type": "object",
+  "x-schema-version": 1
+}

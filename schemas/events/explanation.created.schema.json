@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "description": "A natural language explanation of a checked proof (ARCH §14.3 steps 3, 4; F-13.02).\n\n``artifact`` holds the text. It is not checked and proves nothing, so the event changes no\nverification status and no epistemic level. New content of one proof and depth is a new\n``version``; earlier versions stay.",
+  "properties": {
+    "artifact": {
+      "title": "Artifact",
+      "type": "string"
+    },
+    "depth": {
+      "enum": [
+        "BEGINNER",
+        "EXPERT"
+      ],
+      "title": "Depth",
+      "type": "string"
+    },
+    "explanation_id": {
+      "format": "uuid",
+      "title": "Explanation Id",
+      "type": "string"
+    },
+    "model_version": {
+      "minLength": 1,
+      "title": "Model Version",
+      "type": "string"
+    },
+    "previous_explanation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Explanation Id"
+    },
+    "prompt_version": {
+      "minLength": 1,
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "explanation_id",
+    "verification_result_id",
+    "depth",
+    "version",
+    "artifact",
+    "model_version",
+    "prompt_version"
+  ],
+  "title": "ExplanationCreated",
+  "type": "object",
+  "x-schema-version": 1
+}

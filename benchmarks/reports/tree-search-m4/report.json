@@ -1,0 +1,920 @@
+{
+  "depth": 5,
+  "alternatives": 3,
+  "exploration": 1.0,
+  "problem_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+    25,
+    26,
+    28,
+    29,
+    32,
+    33,
+    34,
+    35,
+    37,
+    38,
+    40,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    52,
+    53,
+    54,
+    55,
+    56,
+    58,
+    60,
+    61,
+    64,
+    65,
+    67,
+    68,
+    70,
+    71,
+    75,
+    78,
+    80,
+    81,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    105,
+    106,
+    108,
+    109,
+    110,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    119,
+    120,
+    121,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    136,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    166,
+    167,
+    169,
+    170,
+    171,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    195,
+    196,
+    197,
+    199,
+    201,
+    202,
+    204,
+    205,
+    206,
+    207,
+    210,
+    212,
+    213,
+    214,
+    215,
+    216,
+    218,
+    219,
+    220,
+    221,
+    223,
+    224,
+    225,
+    226,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    237,
+    238,
+    239,
+    240,
+    241,
+    243,
+    245,
+    247,
+    248,
+    249,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256
+  ],
+  "conditions": [
+    {
+      "name": "good value, good policy",
+      "value_noise": 0.5,
+      "policy_noise": 0.5
+    },
+    {
+      "name": "good value, no policy",
+      "value_noise": 0.5,
+      "policy_noise": null
+    },
+    {
+      "name": "weak value, weak policy",
+      "value_noise": 2.0,
+      "policy_noise": 2.0
+    },
+    {
+      "name": "no information",
+      "value_noise": null,
+      "policy_noise": null
+    }
+  ],
+  "rows": [
+    {
+      "condition": "good value, good policy",
+      "budget": 10,
+      "method": "BEST_FIRST",
+      "solved": 9,
+      "problems": 200,
+      "mean_expansions_when_solved": 5.7
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 10,
+      "method": "MCTS",
+      "solved": 41,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.7
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 10,
+      "method": "HTPS",
+      "solved": 33,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.8
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 30,
+      "method": "BEST_FIRST",
+      "solved": 40,
+      "problems": 200,
+      "mean_expansions_when_solved": 17.3
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 30,
+      "method": "MCTS",
+      "solved": 171,
+      "problems": 200,
+      "mean_expansions_when_solved": 16.0
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 30,
+      "method": "HTPS",
+      "solved": 158,
+      "problems": 200,
+      "mean_expansions_when_solved": 17.3
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 100,
+      "method": "BEST_FIRST",
+      "solved": 132,
+      "problems": 200,
+      "mean_expansions_when_solved": 50.6
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 100,
+      "method": "MCTS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 19.3
+    },
+    {
+      "condition": "good value, good policy",
+      "budget": 100,
+      "method": "HTPS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 22.2
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 10,
+      "method": "BEST_FIRST",
+      "solved": 9,
+      "problems": 200,
+      "mean_expansions_when_solved": 5.7
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 10,
+      "method": "MCTS",
+      "solved": 47,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.6
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 10,
+      "method": "HTPS",
+      "solved": 44,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.8
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 30,
+      "method": "BEST_FIRST",
+      "solved": 40,
+      "problems": 200,
+      "mean_expansions_when_solved": 17.3
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 30,
+      "method": "MCTS",
+      "solved": 168,
+      "problems": 200,
+      "mean_expansions_when_solved": 15.9
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 30,
+      "method": "HTPS",
+      "solved": 151,
+      "problems": 200,
+      "mean_expansions_when_solved": 16.3
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 100,
+      "method": "BEST_FIRST",
+      "solved": 132,
+      "problems": 200,
+      "mean_expansions_when_solved": 50.6
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 100,
+      "method": "MCTS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 19.3
+    },
+    {
+      "condition": "good value, no policy",
+      "budget": 100,
+      "method": "HTPS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 22.1
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 10,
+      "method": "BEST_FIRST",
+      "solved": 6,
+      "problems": 200,
+      "mean_expansions_when_solved": 7.5
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 10,
+      "method": "MCTS",
+      "solved": 36,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.9
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 10,
+      "method": "HTPS",
+      "solved": 37,
+      "problems": 200,
+      "mean_expansions_when_solved": 7.5
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 30,
+      "method": "BEST_FIRST",
+      "solved": 27,
+      "problems": 200,
+      "mean_expansions_when_solved": 20.5
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 30,
+      "method": "MCTS",
+      "solved": 152,
+      "problems": 200,
+      "mean_expansions_when_solved": 16.3
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 30,
+      "method": "HTPS",
+      "solved": 136,
+      "problems": 200,
+      "mean_expansions_when_solved": 16.3
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 100,
+      "method": "BEST_FIRST",
+      "solved": 90,
+      "problems": 200,
+      "mean_expansions_when_solved": 54.0
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 100,
+      "method": "MCTS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 21.8
+    },
+    {
+      "condition": "weak value, weak policy",
+      "budget": 100,
+      "method": "HTPS",
+      "solved": 200,
+      "problems": 200,
+      "mean_expansions_when_solved": 26.4
+    },
+    {
+      "condition": "no information",
+      "budget": 10,
+      "method": "BEST_FIRST",
+      "solved": 12,
+      "problems": 200,
+      "mean_expansions_when_solved": 6.4
+    },
+    {
+      "condition": "no information",
+      "budget": 10,
+      "method": "MCTS",
+      "solved": 31,
+      "problems": 200,
+      "mean_expansions_when_solved": 5.7
+    },
+    {
+      "condition": "no information",
+      "budget": 10,
+      "method": "HTPS",
+      "solved": 28,
+      "problems": 200,
+      "mean_expansions_when_solved": 5.6
+    },
+    {
+      "condition": "no information",
+      "budget": 30,
+      "method": "BEST_FIRST",
+      "solved": 33,
+      "problems": 200,
+      "mean_expansions_when_solved": 15.2
+    },
+    {
+      "condition": "no information",
+      "budget": 30,
+      "method": "MCTS",
+      "solved": 105,
+      "problems": 200,
+      "mean_expansions_when_solved": 15.6
+    },
+    {
+      "condition": "no information",
+      "budget": 30,
+      "method": "HTPS",
+      "solved": 87,
+      "problems": 200,
+      "mean_expansions_when_solved": 15.4
+    },
+    {
+      "condition": "no information",
+      "budget": 100,
+      "method": "BEST_FIRST",
+      "solved": 69,
+      "problems": 200,
+      "mean_expansions_when_solved": 41.3
+    },
+    {
+      "condition": "no information",
+      "budget": 100,
+      "method": "MCTS",
+      "solved": 191,
+      "problems": 200,
+      "mean_expansions_when_solved": 32.5
+    },
+    {
+      "condition": "no information",
+      "budget": 100,
+      "method": "HTPS",
+      "solved": 182,
+      "problems": 200,
+      "mean_expansions_when_solved": 36.8
+    }
+  ],
+  "sensitivity": [
+    {
+      "exploration": 0.0,
+      "rows": [
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 105,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 105,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.9
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 200,
+          "problems": 200,
+          "mean_expansions_when_solved": 10.8
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 200,
+          "problems": 200,
+          "mean_expansions_when_solved": 11.0
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 105,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 105,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.9
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 200,
+          "problems": 200,
+          "mean_expansions_when_solved": 10.8
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 200,
+          "problems": 200,
+          "mean_expansions_when_solved": 11.0
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 55,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.0
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 51,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 191,
+          "problems": 200,
+          "mean_expansions_when_solved": 14.6
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 181,
+          "problems": 200,
+          "mean_expansions_when_solved": 15.4
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 58,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.4
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 55,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.3
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 143,
+          "problems": 200,
+          "mean_expansions_when_solved": 13.7
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 134,
+          "problems": 200,
+          "mean_expansions_when_solved": 13.6
+        }
+      ]
+    },
+    {
+      "exploration": 0.3,
+      "rows": [
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 68,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.6
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 61,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.6
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 196,
+          "problems": 200,
+          "mean_expansions_when_solved": 13.3
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 191,
+          "problems": 200,
+          "mean_expansions_when_solved": 13.9
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 80,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 76,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 195,
+          "problems": 200,
+          "mean_expansions_when_solved": 12.4
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 198,
+          "problems": 200,
+          "mean_expansions_when_solved": 13.1
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 50,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.1
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 45,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.1
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 183,
+          "problems": 200,
+          "mean_expansions_when_solved": 15.6
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 160,
+          "problems": 200,
+          "mean_expansions_when_solved": 14.9
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 50,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.4
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 46,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.3
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 133,
+          "problems": 200,
+          "mean_expansions_when_solved": 14.6
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 119,
+          "problems": 200,
+          "mean_expansions_when_solved": 14.0
+        }
+      ]
+    },
+    {
+      "exploration": 3.0,
+      "rows": [
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 33,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.2
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 27,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.5
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 146,
+          "problems": 200,
+          "mean_expansions_when_solved": 17.4
+        },
+        {
+          "condition": "good value, good policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 119,
+          "problems": 200,
+          "mean_expansions_when_solved": 17.6
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 32,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.7
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 30,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.9
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 93,
+          "problems": 200,
+          "mean_expansions_when_solved": 15.7
+        },
+        {
+          "condition": "good value, no policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 85,
+          "problems": 200,
+          "mean_expansions_when_solved": 16.7
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 23,
+          "problems": 200,
+          "mean_expansions_when_solved": 7.2
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 18,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.8
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 125,
+          "problems": 200,
+          "mean_expansions_when_solved": 17.1
+        },
+        {
+          "condition": "weak value, weak policy",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 108,
+          "problems": 200,
+          "mean_expansions_when_solved": 17.8
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "MCTS",
+          "solved": 25,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.2
+        },
+        {
+          "condition": "no information",
+          "budget": 10,
+          "method": "HTPS",
+          "solved": 23,
+          "problems": 200,
+          "mean_expansions_when_solved": 6.4
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "MCTS",
+          "solved": 69,
+          "problems": 200,
+          "mean_expansions_when_solved": 15.3
+        },
+        {
+          "condition": "no information",
+          "budget": 30,
+          "method": "HTPS",
+          "solved": 54,
+          "problems": 200,
+          "mean_expansions_when_solved": 14.6
+        }
+      ]
+    }
+  ]
+}

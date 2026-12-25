@@ -1,0 +1,25 @@
+method:
+  id: proof.invariant
+  version: 1.0
+  category: invariant
+  execution: not_executable
+  applicable_to:
+    - dynamical_systems
+    - algorithms
+    - transition_systems
+  preconditions:
+    - transition_relation_defined
+  strategy:
+    - propose_invariant
+    - prove_initially
+    - prove_preserved
+    - derive_goal
+  tools:
+    - lean4
+    - numeric_engine
+  failure_types:
+    - invariant_not_preserved
+    - invariant_too_weak
+  feedback:
+    - verified_subgoals
+    - remaining_obligations

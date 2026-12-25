@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "OperatingMode": {
+      "description": "The five operating modes of a run (ARCH §3.3).",
+      "enum": [
+        "BLIND_REDISCOVERY",
+        "ASSISTED_REDISCOVERY",
+        "ALTERNATIVE_PROOF",
+        "CONJECTURE_RESEARCH",
+        "MATHEMATICAL_EXPLORATION"
+      ],
+      "title": "OperatingMode",
+      "type": "string"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "One workflow version, e.g. the one a run executes.",
+      "properties": {
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "content_hash"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A run began to execute a workflow version; enough to repeat it.",
+  "properties": {
+    "environment_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Environment Fingerprint",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/OperatingMode"
+    },
+    "seed": {
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "workflow": {
+      "$ref": "#/$defs/WorkflowRef"
+    }
+  },
+  "required": [
+    "workflow",
+    "environment_fingerprint",
+    "seed",
+    "mode"
+  ],
+  "title": "WorkflowRunStarted",
+  "type": "object",
+  "x-schema-version": 1
+}

@@ -1,0 +1,8 @@
+{
+  "additionalProperties": false,
+  "description": "A paused run continues (F-07.03).",
+  "properties": {},
+  "title": "RunResumed",
+  "type": "object",
+  "x-schema-version": 1
+}
