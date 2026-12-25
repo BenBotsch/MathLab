@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) steht bereit, ist aber noch nicht an Agenten und Prüfer angebunden (F-22.09).
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist bisher für [Prüfschritte](#start-eines-workflow-runs) angebunden; Agentenschritte folgen mit F-22.09.
 
 ## Schema
 
@@ -71,7 +71,7 @@ Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle ne
 
 ## Ausführung
 
-`WorkflowExecutor` in `src/mathlab/workflow_execution.py` führt eine gespeicherte Version aus (F-22.04). Er prüft sie vorher mit der Validierung und die Startbedingung `modes`. Was ein Agenten-, Prüf- oder Freigabeschritt tut, legen übergebene Bearbeiter fest (`StepHandlers`). Server, CLI und Oberfläche rufen ihn noch nicht auf.
+`WorkflowExecutor` in `src/mathlab/workflow_execution.py` führt eine gespeicherte Version aus (F-22.04). Er prüft sie vorher mit der Validierung und die Startbedingung `modes`. Was ein Agenten-, Prüf- oder Freigabeschritt tut, legen übergebene Bearbeiter fest (`StepHandlers`).
 
 | Event | Inhalt |
 | --- | --- |
@@ -83,6 +83,18 @@ Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle ne
 Von den passenden Kanten gilt die mit dem Fehlercode vor der für das Ergebnis, diese vor der Kante ohne `when`. Vom Budget setzt der Executor `max_model_calls` und `max_runtime_seconds` durch, beides zwischen den Schritten. `max_tokens`, `max_cost`, CPU-, GPU- und Agentenquoten sowie `parallel` sind Sache der Bearbeiter.
 
 `repeat` führt Version, Seed und Betriebsmodus eines aufgezeichneten Runs als neuen Run aus. Es lehnt einen anderen Environment-Fingerprint und den Run des Originals als Ziel ab. Die Entscheidungsfolge ist gleich, soweit die Bearbeiter ihre Zufälligkeit aus dem Seed des Schritts ziehen und die Modelle deterministisch konfiguriert sind. Die Laufzeitgrenze hängt von der Uhr ab und kann eine Wiederholung früher beenden.
+
+## Start eines Workflow-Runs
+
+`POST /api/v1/workflow-runs` und `mathlab workflows start` starten einen Run, der eine gespeicherte Version statt der Beweissuche ausführt (F-22.09). Der Server speichert die Standardworkflows beim Start.
+
+```text
+mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
+```
+
+Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
+
+Bisher ist nur Workflow C ausführbar. Ein Workflow mit Agenten- oder Freigabeschritten, mit Prüfungen anderer Art oder ohne Lean-Prüfung in einem Prüfschritt wird mit `409` abgelehnt, bevor ein Event entsteht. Ein Prüfschritt gelingt nur, wenn der Verification Agent ein Ergebnis des Verifikations-Backends meldet. Die zweite Prüfung läuft ohne Verifikationscache, und erst sie schreibt `proof.completed`. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
 
 ## Versionen
 

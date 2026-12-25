@@ -121,6 +121,15 @@ def test_golden_suite_prints_the_report(url: str) -> None:
     assert isinstance(report, dict) and ODD_SUM in text
 
 
+def test_workflow_start_checks_a_proof(url: str) -> None:
+    code, text = call(
+        url, "workflows", "start", "verification", ODD_SUM, "--proof", "by simp", "--watch"
+    )
+    assert code == 0, text
+    assert "verification v1" in text
+    assert "workflow.run.finished" in text and "proof.completed" in text
+
+
 def test_errors_and_unreachable_server(url: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert call(url, "runs", "start", "nope")[0] == 1
     assert "error:" in capsys.readouterr().err

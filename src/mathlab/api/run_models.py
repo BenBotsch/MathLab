@@ -23,6 +23,7 @@ from mathlab.core.run import (
     AgentQuota,
 )
 from mathlab.core.status import VerificationStatus
+from mathlab.core.workflow import WorkflowRef
 from mathlab.problems.source_import import (
     MAX_DOCUMENT_BYTES,
     MAX_MEDIA_TYPE_CHARS,
@@ -112,6 +113,41 @@ class StartedRun(Body):
     statement_id: UUID
     golden_task_id: str
     """Empty for a run on an imported problem; API v1 promises a string here."""
+
+
+class StartWorkflowRunRequest(Body):
+    """Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.
+
+    The budget comes from the workflow version, the target from the confirmed statement.
+    """
+
+    workflow: str = Field(min_length=1, max_length=200, description="Name of a stored workflow.")
+    version: int | None = Field(default=None, ge=1, description="Empty means the latest version.")
+    golden_task_id: str | None = Field(
+        default=None, min_length=1, description="Task id of the golden list."
+    )
+    problem_id: UUID | None = Field(
+        default=None, description="Imported Lean problem whose statement a person confirmed."
+    )
+    proof: str = Field(
+        min_length=1, max_length=100_000, description="Lean proof the workflow checks."
+    )
+    seed: int = Field(default=0, ge=0, le=2**32 - 1)
+    project: ProjectName | None = Field(
+        default=None,
+        description="Research project the run belongs to (ADR-0014); names are compared exactly.",
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if (self.golden_task_id is None) == (self.problem_id is None):
+            raise ValueError("give exactly one of golden_task_id and problem_id")
+        return self
+
+
+class StartedWorkflowRun(StartedRun):
+    workflow: WorkflowRef
+    """The version the run executes."""
 
 
 class ProposalRequest(Body):

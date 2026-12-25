@@ -93,6 +93,21 @@ class RunStarter:
                 return task
         raise ApiError(ErrorType.NOT_FOUND, f"unknown golden task {task_id!r}")
 
+    def confirmed_target(
+        self, golden_task_id: str | None, problem_id: UUID | None
+    ) -> tuple[GoldenTask | None, ConfirmedStatement, str, str | None]:
+        """Golden task if any, confirmed target, title and informal statement of a start.
+
+        Raises:
+            ApiError: ``NOT_FOUND`` for an unknown task or problem, ``CONFLICT`` if no person
+                confirmed the problem's statement.
+        """
+        if golden_task_id is not None:
+            task = self._task(golden_task_id)
+            return task, confirm_task(task, self._clock()), task.id, task.natural_statement
+        assert problem_id is not None  # validated by the request
+        return (None, *self._problems.target(problem_id))
+
     def _reuse(self, target: ConfirmedStatement) -> TargetLemmas | None:
         """Lemmas a run on ``target`` may reuse (ADR-0013; F-10.22).
 
@@ -142,15 +157,9 @@ class RunStarter:
                 person confirmed the problem's statement, ``UNAVAILABLE`` if ``run.created``
                 cannot be stored; the run then does not start.
         """
-        task: GoldenTask | None = None
-        natural_statement: str | None
-        if request.golden_task_id is not None:
-            task = self._task(request.golden_task_id)
-            target = confirm_task(task, self._clock())
-            title, natural_statement = task.id, task.natural_statement
-        else:
-            assert request.problem_id is not None  # validated by the request
-            target, title, natural_statement = self._problems.target(request.problem_id)
+        task, target, title, natural_statement = self.confirmed_target(
+            request.golden_task_id, request.problem_id
+        )
         budget = AttemptBudget(
             model_calls=request.model_calls,
             tokens=request.max_tokens,

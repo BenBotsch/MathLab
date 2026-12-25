@@ -122,9 +122,19 @@ class WorkflowExecutor:
         self._clock = clock
 
     async def execute(
-        self, ref: WorkflowRef, *, run_id: UUID, seed: int, mode: OperatingMode
+        self,
+        ref: WorkflowRef,
+        *,
+        run_id: UUID,
+        seed: int,
+        mode: OperatingMode,
+        trace_id: UUID | None = None,
+        problem_id: UUID | None = None,
     ) -> WorkflowRunFinished:
         """Run the version ``ref`` once, for a run that executes nothing else.
+
+        ``trace_id`` and ``problem_id`` are those of the run; without ``trace_id`` the
+        execution gets its own.
 
         Raises:
             UnknownWorkflowError: If the version does not exist or its hash differs.
@@ -135,7 +145,7 @@ class WorkflowExecutor:
         require_valid(workflow, self._tool_rights)
         if workflow.start.modes and mode not in workflow.start.modes:
             raise ValueError(f"workflow {ref.name!r} may not start in mode {mode}")
-        trace_id = uuid4()
+        trace = trace_id or uuid4()
 
         def emit(type_: str, payload: Payload) -> None:
             self._append(
@@ -145,8 +155,9 @@ class WorkflowExecutor:
                     type=type_,
                     schema_version=current_version(type_),
                     run_id=run_id,
-                    trace_id=trace_id,
+                    trace_id=trace,
                     payload=payload.model_dump(mode="json"),
+                    problem_id=problem_id,
                 )
             )
 

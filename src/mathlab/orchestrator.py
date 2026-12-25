@@ -143,6 +143,10 @@ ORCHESTRATOR_EVENTS = frozenset(
         "run.paused",
         "run.resumed",
         "run.completed",
+        "workflow.run.started",
+        "workflow.step.started",
+        "workflow.step.finished",
+        "workflow.run.finished",
     }
 )
 """Event types only the orchestrator writes; agents use ``AgentContext.emit`` for the rest."""
@@ -177,6 +181,14 @@ class AgentStoppedError(Exception):
 
 class AgentQuotaExceededError(AgentStoppedError):
     """Raised by ``AgentContext.record_usage`` when the agent reached its quota (F-24.06)."""
+
+
+class AssignmentFailedError(RuntimeError):
+    """An assigned task ended without a result: its agent crashed or was cancelled."""
+
+
+Driver = Callable[[], Awaitable[None]]
+"""Decides while the run executes which tasks to assign, e.g. a workflow (F-22.09)."""
 
 
 @runtime_checkable
@@ -580,6 +592,10 @@ class Orchestrator:
         self._auxiliary = frozenset(auxiliary)
         self._reconstructions: set[asyncio.Task[None]] = set()
         self._reconstructing = asyncio.Lock()
+        self._drivers: set[asyncio.Task[None]] = set()
+        self._assigned: dict[int, asyncio.Future[AgentResultMessage]] = {}
+        """Tasks a driver waits for, by ``id``."""
+        self._messages: dict[int, AgentResultMessage] = {}
         self.control = RunControl(
             _Controlled(self), investigators=investigators, search_budget=search_budget
         )
@@ -592,19 +608,49 @@ class Orchestrator:
         """Trace id of every event of this run (F-23.01)."""
         return self._trace_id
 
-    async def execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
+    async def execute(
+        self, tasks: Iterable[AgentTask], *, driver: Driver | None = None
+    ) -> RunStatus:
         """Assign ``tasks`` and every handed-back task until a stop criterion holds.
 
         The run's trace id is bound for the whole execution, so agent tasks and logs inherit it.
         ``run.created`` is stored by the caller before it executes the run (F-14.26).
+        ``driver`` runs next to the tasks and gives the orchestrator further ones with
+        ``assign``; the run is not done while it runs. A driver that fails fails the run.
         """
         with bound_trace(self._trace_id):
-            return await self._execute(tasks)
+            return await self._execute(tasks, driver)
 
-    async def _execute(self, tasks: Iterable[AgentTask]) -> RunStatus:
+    async def assign(self, task: AgentTask) -> AgentResultMessage:
+        """Queue ``task`` for a driver and wait for its agent's reported result.
+
+        Raises:
+            AgentStoppedError: If the run ends before the task has a result.
+            AssignmentFailedError: If the agent crashed or a person stopped it.
+        """
+        if self._final is not None:
+            raise AgentStoppedError
+        self._enqueue(task)
+        result: asyncio.Future[AgentResultMessage] = asyncio.get_running_loop().create_future()
+        self._assigned[id(task)] = result
+        return await result
+
+    async def hold(self) -> None:
+        """Block a driver while the run is paused.
+
+        Raises:
+            AgentStoppedError: If the run is stopping.
+        """
+        await self._resumed.wait()
+        if self._final is not None:
+            raise AgentStoppedError
+
+    async def _execute(self, tasks: Iterable[AgentTask], driver: Driver | None) -> RunStatus:
         for task in tasks:
             self._enqueue(task)
         self._started = self._monotonic()
+        if driver is not None:
+            self._start_driver(driver)
         try:
             async with asyncio.timeout(self.run.budget.max_runtime_seconds) as runtime:
                 self._runtime = runtime
@@ -753,7 +799,8 @@ class Orchestrator:
             if self._resumed.is_set():
                 while self._queue:
                     self._launch(self._queue.popleft())
-            if not self._active and not self._queue and not self._reconstructions:
+            busy = self._active or self._queue or self._reconstructions or self._drivers
+            if not busy:
                 self._finish(RunStatus.COMPLETED, StopReason.ALL_TASKS_DONE)
                 return
             self._wakeup.clear()
@@ -828,10 +875,23 @@ class Orchestrator:
 
     def _close_task(self, record: _TaskTrace, outcome: str, error: str | None = None) -> None:
         self._task_traces.pop(id(record.task), None)
+        self._resolve_assignment(record.task, outcome)
         record.span.set_attribute("outcome", outcome)
         record.span.set_attribute("attempts", record.attempts)
         record.span.set_attribute("queue_seconds", record.queue_seconds)
         end_span(record.span, error_type=error)
+
+    def _resolve_assignment(self, task: AgentTask, outcome: str) -> None:
+        message = self._messages.pop(id(task), None)
+        result = self._assigned.pop(id(task), None)
+        if result is None or result.done():
+            return
+        if message is not None:
+            result.set_result(message)
+        elif self._final is not None:
+            result.set_exception(AgentStoppedError())
+        else:
+            result.set_exception(AssignmentFailedError(f"task {task.task_id} {outcome}"))
 
     def _launch(self, task: AgentTask) -> None:
         agent = self._agents[task.agent_id]
@@ -883,6 +943,8 @@ class Orchestrator:
             self._emit(
                 "agent.result.reported", adopt(message, self._results), agent_id=task.agent_id
             )
+            if id(task) in self._assigned:
+                self._messages[id(task)] = message
         except asyncio.CancelledError:
             outcome = self._report_cancelled(execution_id, execution)
         except AgentQuotaExceededError as exc:
@@ -941,6 +1003,32 @@ class Orchestrator:
         self._waiting.discard(execution_id)
         self._changed.set()
         self._wakeup.set()
+
+    def _start_driver(self, driver: Driver) -> None:
+        async def drive() -> None:
+            try:
+                await driver()
+            except AgentStoppedError:
+                pass  # the run has its final status already
+            except Exception:
+                log.exception("driver of run %s failed", self.run.id)
+                self._finish(RunStatus.FAILED, StopReason.INTERNAL_ERROR)
+
+        handle = asyncio.create_task(drive())
+        self._drivers.add(handle)
+
+        def done(task: asyncio.Task[None]) -> None:
+            self._drivers.discard(task)
+            self._wakeup.set()
+
+        handle.add_done_callback(done)
+
+    def _abandon_assignments(self) -> None:
+        """Tell waiting drivers that the run ends without further results."""
+        for result in self._assigned.values():
+            if not result.done():
+                result.set_exception(AgentStoppedError())
+        self._assigned.clear()
 
     def _start_reconstruction(
         self, calculation: SymbolicCalculationCompleted, proof_node_id: UUID | None
@@ -1010,7 +1098,8 @@ class Orchestrator:
                 raise AgentStoppedError
 
     async def _cancel_agents(self) -> None:
-        handles = [e.handle for e in self._active.values()] + list(self._reconstructions)
+        handles = [e.handle for e in self._active.values()]
+        handles += [*self._reconstructions, *self._drivers]
         for handle in handles:
             handle.cancel()
         if handles:
@@ -1018,7 +1107,9 @@ class Orchestrator:
 
     async def _shutdown(self) -> None:
         self._resumed.set()  # release paused agents so they see the stop
-        handles = [e.handle for e in self._active.values()] + list(self._reconstructions)
+        self._abandon_assignments()
+        handles = [e.handle for e in self._active.values()]
+        handles += [*self._reconstructions, *self._drivers]
         if not handles:
             return
         _, pending = await asyncio.wait(handles, timeout=self.control_timeout)
@@ -1198,8 +1289,10 @@ __all__ = [
     "AgentStopError",
     "AgentStoppedError",
     "AgentTask",
+    "AssignmentFailedError",
     "BranchPriorityError",
     "BudgetChangeError",
+    "Driver",
     "EscalationError",
     "EventSink",
     "ExperimentChangeError",

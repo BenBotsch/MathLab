@@ -28,7 +28,10 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
 | F-22.08 | Benchmarkautomatisierung | `todo` | P2 | M6 |
-| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `ready` | P1 | M6 |
+| F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `in-progress` | P1 | M6 |
+| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `todo` | P1 | M6 |
+| F-22.11 | Workflow D: Nachbearbeitung ausführen | `todo` | P1 | M6 |
+| F-22.12 | Workflow E: Widerlegungen ausführen | `todo` | P1 | M6 |
 
 ## Features
 
@@ -122,12 +125,45 @@ Zeitgesteuerte oder ereignisgesteuerte Benchmarkläufe für neue Workflow-, Mode
 
 ### F-22.09 Anbindung der Schrittbearbeiter und Start von Workflows
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.04
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: Claude (Agent) · Nachweise: offen
+
+Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen und den Verification Agent auf, und ein gespeicherter Workflow lässt sich über API oder CLI als Run starten. Prüfschritte setzt ausschließlich die Verifikationsseite um. Die Workflows A, D und E folgen in F-22.10 bis F-22.12.
+
+- [ ] Die Standardworkflows C (Verifikation) und B (strategische Exploration) laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
+- [ ] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.
+
+### F-22.10 Workflow A: Problemaufnahme mit Freigabe ausführen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen
 
-Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen, den Verification Agent und die menschliche Freigabe auf, und ein gespeicherter Workflow lässt sich über API oder CLI als Run starten. Prüfschritte setzt ausschließlich die Verifikationsseite um.
+Bearbeiter für die Problemaufnahme einschließlich der menschlichen Freigabe: Ein Run wartet auf die Antwort und setzt danach fort.
 
-- [ ] Die Standardworkflows laufen als Run mit echten Agentenrollen; Modellaufrufe zählen gegen das Budget des Workflows.
-- [ ] Ein Prüfschritt meldet `SUCCEEDED` nur mit Prüfnachweis des Verifikations-Backends.
+- [ ] Workflow A läuft als Run; eine Mehrdeutigkeit hält ihn an, bis eine Person antwortet.
+
+### F-22.11 Workflow D: Nachbearbeitung ausführen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Bericht eines beendeten Runs.
+
+- [ ] Workflow D läuft als Run auf einem beendeten Run.
+
+### F-22.12 Workflow E: Widerlegungen ausführen
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
+- Bearbeiter: offen · Nachweise: offen
+
+Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüfung und eingeschränkte Vermutungen.
+
+- [ ] Workflow E läuft als Run; widerlegt ist eine Aussage nur mit exakt nachgeprüftem Gegenbeispiel.

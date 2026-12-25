@@ -585,6 +585,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Workflow Run
+         * @description Start a run that executes a stored workflow version (F-22.09).
+         */
+        post: operations["start_workflow_run_api_v1_workflow_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2987,6 +3007,49 @@ export interface components {
              */
             studies: (components["schemas"]["RootCountStudy"] | components["schemas"]["SignChangeStudy"] | components["schemas"]["CalculationStudy"])[];
         };
+        /**
+         * StartWorkflowRunRequest
+         * @description Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.
+         *
+         *     The budget comes from the workflow version, the target from the confirmed statement.
+         */
+        StartWorkflowRunRequest: {
+            /**
+             * Golden Task Id
+             * @description Task id of the golden list.
+             */
+            golden_task_id?: string | null;
+            /**
+             * Problem Id
+             * @description Imported Lean problem whose statement a person confirmed.
+             */
+            problem_id?: string | null;
+            /**
+             * Project
+             * @description Research project the run belongs to (ADR-0014); names are compared exactly.
+             */
+            project?: string | null;
+            /**
+             * Proof
+             * @description Lean proof the workflow checks.
+             */
+            proof: string;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Version
+             * @description Empty means the latest version.
+             */
+            version?: number | null;
+            /**
+             * Workflow
+             * @description Name of a stored workflow.
+             */
+            workflow: string;
+        };
         /** StartedRun */
         StartedRun: {
             /** Golden Task Id */
@@ -3006,6 +3069,27 @@ export interface components {
              * Format: uuid
              */
             statement_id: string;
+        };
+        /** StartedWorkflowRun */
+        StartedWorkflowRun: {
+            /** Golden Task Id */
+            golden_task_id: string;
+            /**
+             * Problem Id
+             * Format: uuid
+             */
+            problem_id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+            workflow: components["schemas"]["WorkflowRef"];
         };
         /**
          * StatementFidelityReviewed
@@ -3342,6 +3426,18 @@ export interface components {
             };
             /** Toolchain */
             toolchain: string;
+        };
+        /**
+         * WorkflowRef
+         * @description One workflow version, e.g. the one a run executes.
+         */
+        WorkflowRef: {
+            /** Content Hash */
+            content_hash: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
         };
         /**
          * WorkflowStep
@@ -4701,6 +4797,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportedSection"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_workflow_run_api_v1_workflow_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWorkflowRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedWorkflowRun"];
                 };
             };
             /** @description Client error */

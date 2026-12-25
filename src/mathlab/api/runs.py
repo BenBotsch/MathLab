@@ -21,6 +21,8 @@
   Experimental and the Symbolic Agent carry out next to the search (F-07.21). A study names a kind
   and numbers or a formula, bound to the run's own target; a missing engine refuses the request with
   ``503`` before any event. A fork does not repeat them.
+* ``POST /workflow-runs`` starts a run that executes a stored workflow version instead of the
+  proof search (F-22.09); so far the verification of a given proof.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -81,7 +83,9 @@ from mathlab.api.run_models import (
     SectionInfo,
     SourceDetail,
     StartedRun,
+    StartedWorkflowRun,
     StartRunRequest,
+    StartWorkflowRunRequest,
 )
 from mathlab.api.services.computations import (
     CONJECTURE_AGENT,
@@ -126,6 +130,15 @@ def _may_start(principal: Principal) -> None:
 async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) -> StartedRun:
     _may_start(principal)
     return await runs.start(body, principal=principal)
+
+
+@router.post("/workflow-runs", status_code=202)
+async def start_workflow_run(
+    runs: Launcher, principal: Caller, body: StartWorkflowRunRequest
+) -> StartedWorkflowRun:
+    """Start a run that executes a stored workflow version (F-22.09)."""
+    _may_start(principal)
+    return await runs.start_workflow(body, principal=principal)
 
 
 @router.post("/runs/{run_id}/fork", status_code=202)
@@ -277,7 +290,9 @@ __all__ = [
     "SectionInfo",
     "SourceDetail",
     "StartRunRequest",
+    "StartWorkflowRunRequest",
     "StartedRun",
+    "StartedWorkflowRun",
     "requested_model_calls",
     "router",
 ]

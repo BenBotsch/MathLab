@@ -4,13 +4,13 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-462 Features in 27 Epics. Erledigt sind 396 von 462.
+465 Features in 27 Epics. Erledigt sind 396 von 465.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 19 |
-| `ready` | 46 |
-| `in-progress` | 0 |
+| `todo` | 22 |
+| `ready` | 45 |
+| `in-progress` | 1 |
 | `review` | 0 |
 | `done` | 396 |
 | `blocked` | 0 |
@@ -44,7 +44,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 17/23 |
-| E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 6 | 3 | `in-progress` | 3/9 |
+| E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 3 | `in-progress` | 3/12 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
@@ -90,7 +90,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-12.12](epics/E12-metriken-lernen.md#f-1212-lernender-meta-controller) | Lernender Meta Controller | P2 | M6 |
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.05](epics/E22-workflow-builder.md#f-2205-vergleich-gegen-golden-tests) | Vergleich gegen Golden Tests | P1 | M6 |
-| [F-22.09](epics/E22-workflow-builder.md#f-2209-anbindung-der-schrittbearbeiter-und-start-von-workflows) | Anbindung der Schrittbearbeiter und Start von Workflows | P1 | M6 |
 | [F-22.02](epics/E22-workflow-builder.md#f-2202-visueller-workflow-editor) | Visueller Workflow-Editor | P2 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
 | [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |

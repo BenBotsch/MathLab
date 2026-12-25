@@ -12,7 +12,9 @@ from mathlab.api.run_models import (
     ProposalRequest,
     ProposalResult,
     StartedRun,
+    StartedWorkflowRun,
     StartRunRequest,
+    StartWorkflowRunRequest,
 )
 from mathlab.api.services.checkers import RunCheckers, TargetLookup
 from mathlab.api.services.computations import ComputationPlanner
@@ -26,6 +28,7 @@ from mathlab.api.services.proposals import ProposalService
 from mathlab.api.services.register import ProblemRegister
 from mathlab.api.services.source_imports import SourceImportService
 from mathlab.api.services.start import RunStarter
+from mathlab.api.services.workflow_runs import WorkflowRunService
 from mathlab.benchmarks.golden_suite import SuiteResult
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import (
@@ -44,11 +47,14 @@ from mathlab.knowledge.premise_index import PremiseSource
 from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.model_adapter import ModelAdapter
 from mathlab.ops.user_quota import UserQuota
+from mathlab.permissions import tool_rights
 from mathlab.problems.golden import GoldenList, GoldenTask, load_golden
 from mathlab.search.parallel_candidates import ParallelConfig
 from mathlab.search.run_fork import ForkState
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.profiles import ProfileStore
+from mathlab.storage.workflows import InMemoryWorkflowStore, WorkflowStore
+from mathlab.workflows import standard_workflows
 
 
 class RunLauncher:
@@ -97,6 +103,8 @@ class RunLauncher:
         premises: Source of the Mathlib premise index; each run takes the index available at
             its start, the search agent lists fitting premises in its prompts (F-10.24).
             ``None``, or a source still building, runs without them.
+        workflows: Versioned workflows a workflow run may execute (F-22.09); ``None`` holds the
+            standard workflows in memory.
     """
 
     def __init__(
@@ -126,6 +134,7 @@ class RunLauncher:
         knowledge: KnowledgeSource | None = None,
         semantic: SemanticSearch | None = None,
         premises: PremiseSource | None = None,
+        workflows: WorkflowStore | None = None,
     ) -> None:
         golden = golden or load_golden()
         checkers = RunCheckers(checker, artifacts, cache, clock)
@@ -164,6 +173,20 @@ class RunLauncher:
             semantic,
             premises,
         )
+        if workflows is None:
+            workflows = InMemoryWorkflowStore(tool_rights())
+            for name, workflow in standard_workflows().items():
+                workflows.save(name, workflow, clock())
+        self.workflows = WorkflowRunService(
+            workflows,
+            artifacts,
+            clock,
+            checkers,
+            ledger,
+            self.executor,
+            self.starter,
+            self.profile_service,
+        )
         self.forks = ForkService(history, register, self.starter)
         self.proposals = ProposalService(bus, artifacts, clock, checkers, self.executor)
         self.suite = GoldenSuiteService(model, model_name, artifacts, clock, golden, checkers)
@@ -200,6 +223,12 @@ class RunLauncher:
         return await self.starter.start(
             request, forked_from=forked_from, fork=fork, principal=principal
         )
+
+    async def start_workflow(
+        self, request: StartWorkflowRunRequest, *, principal: Principal | None = None
+    ) -> StartedWorkflowRun:
+        """See ``WorkflowRunService.start``."""
+        return await self.workflows.start(request, principal=principal)
 
     async def propose(self, run_id: UUID, request: ProposalRequest) -> ProposalResult:
         """See ``ProposalService.propose``."""

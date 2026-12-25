@@ -5769,6 +5769,93 @@
         "title": "StartRunRequest",
         "type": "object"
       },
+      "StartWorkflowRunRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.\n\nThe budget comes from the workflow version, the target from the confirmed statement.",
+        "properties": {
+          "golden_task_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Task id of the golden list.",
+            "title": "Golden Task Id"
+          },
+          "problem_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imported Lean problem whose statement a person confirmed.",
+            "title": "Problem Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Research project the run belongs to (ADR-0014); names are compared exactly.",
+            "title": "Project"
+          },
+          "proof": {
+            "description": "Lean proof the workflow checks.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Proof",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty means the latest version.",
+            "title": "Version"
+          },
+          "workflow": {
+            "description": "Name of a stored workflow.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow",
+          "proof"
+        ],
+        "title": "StartWorkflowRunRequest",
+        "type": "object"
+      },
       "StartedRun": {
         "additionalProperties": false,
         "properties": {
@@ -5799,6 +5886,42 @@
           "golden_task_id"
         ],
         "title": "StartedRun",
+        "type": "object"
+      },
+      "StartedWorkflowRun": {
+        "additionalProperties": false,
+        "properties": {
+          "golden_task_id": {
+            "title": "Golden Task Id",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowRef"
+          }
+        },
+        "required": [
+          "run_id",
+          "problem_id",
+          "statement_id",
+          "golden_task_id",
+          "workflow"
+        ],
+        "title": "StartedWorkflowRun",
         "type": "object"
       },
       "StatementFidelityReviewed": {
@@ -6672,6 +6795,34 @@
           "toolchain"
         ],
         "title": "VersionContext",
+        "type": "object"
+      },
+      "WorkflowRef": {
+        "additionalProperties": false,
+        "description": "One workflow version, e.g. the one a run executes.",
+        "properties": {
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "content_hash"
+        ],
+        "title": "WorkflowRef",
         "type": "object"
       },
       "WorkflowStep": {
@@ -8643,6 +8794,58 @@
           }
         },
         "summary": "Import Section Endpoint",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/workflow-runs": {
+      "post": {
+        "description": "Start a run that executes a stored workflow version (F-22.09).",
+        "operationId": "start_workflow_run_api_v1_workflow_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartWorkflowRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedWorkflowRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Start Workflow Run",
         "tags": [
           "runs"
         ]

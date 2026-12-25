@@ -2,9 +2,10 @@
 
 import asyncio
 import contextlib
+import functools
 import logging
 from collections import OrderedDict
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -33,7 +34,7 @@ from mathlab.core.run import (
 )
 from mathlab.core.target import ConfirmedStatement
 from mathlab.core.tracing import bound_trace
-from mathlab.orchestrator import Agent, AgentTask, Orchestrator
+from mathlab.orchestrator import Agent, AgentTask, Driver, EventSink, Orchestrator
 from mathlab.problems.problem_classifier import CLASSIFIED, RuleClassifier, classified
 from mathlab.proofs.reconstruction import reconstruct_calculation
 from mathlab.proposal_run import ProposalWaiter
@@ -49,6 +50,10 @@ DEFAULT_ENDED_RUNS = 1024
 
 log = logging.getLogger("mathlab.api.runs")
 """One logger for all run services, under the name of the routes."""
+
+
+RunDriver = Callable[[Orchestrator, EventSink], Awaitable[None]]
+"""A driver of one run, given its orchestrator and the sink of its events (F-22.09)."""
 
 
 class RunExecutor:
@@ -107,6 +112,7 @@ class RunExecutor:
         tasks: list[AgentTask],
         search: SearchBudgetController | None,
         waiter: ProposalWaiter | None,
+        driver: RunDriver | None = None,
     ) -> None:
         """Store ``run.created`` and execute ``tasks`` in the background.
 
@@ -122,9 +128,10 @@ class RunExecutor:
         self._end_hooks[run.id] = False
         if waiter is not None:
             self.waiters[run.id] = waiter
+        sink = DeferredSink(self._bus)  # writes do not stall stream and control API (F-14.15)
         orchestrator = Orchestrator(
             run,
-            DeferredSink(self._bus),  # writes do not stall stream and control API (F-14.15)
+            sink,
             {**agents, **computing},
             clock=self._clock,
             control_timeout=self._control_timeout,
@@ -147,8 +154,9 @@ class RunExecutor:
                 raise
             log.exception("could not store run.created of run %s", run.id)
             raise ApiError(ErrorType.UNAVAILABLE, "the run could not be stored") from error
+        drive = None if driver is None else functools.partial(driver, orchestrator, sink)
         running: asyncio.Task[object] = asyncio.create_task(
-            self._execute(run.id, orchestrator, tasks)
+            self._execute(run.id, orchestrator, tasks, drive)
         )
         self.tasks[run.id] = running
 
@@ -191,11 +199,17 @@ class RunExecutor:
         )
 
     async def _execute(
-        self, run_id: UUID, orchestrator: Orchestrator, tasks: list[AgentTask]
+        self,
+        run_id: UUID,
+        orchestrator: Orchestrator,
+        tasks: list[AgentTask],
+        driver: Driver | None,
     ) -> object:
         try:
             await self._classify(orchestrator)
-            return await orchestrator.execute(tasks)
+            if driver is None:
+                return await orchestrator.execute(tasks)
+            return await orchestrator.execute(tasks, driver=driver)
         except Exception:
             await self._record_crash(run_id, orchestrator)
             return None

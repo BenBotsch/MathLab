@@ -120,6 +120,7 @@ from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient
 from mathlab.ops.span_archive import SpanArchive
 from mathlab.ops.user_quota import UserQuota, owner_usage, quota_used_up
+from mathlab.permissions import tool_rights
 from mathlab.post_run import post_process_on_end, retry_ingestion_on_start
 from mathlab.problems.golden import REPO_ROOT, GoldenTask
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
@@ -145,6 +146,8 @@ from mathlab.storage.knowledge import PostgresKnowledgeStore
 from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
+from mathlab.storage.workflows import PostgresWorkflowStore
+from mathlab.workflows import standard_workflows
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -187,6 +190,9 @@ def build_app(
     snapshots = PostgresSnapshotStore(config.database_url)
     knowledge = PostgresKnowledgeStore(config.database_url)
     profiles = PostgresProfileStore(config.database_url)
+    workflows = PostgresWorkflowStore(config.database_url, tool_rights())
+    for name, workflow in standard_workflows().items():
+        workflows.save(name, workflow, datetime.now(UTC))  # no new version if unchanged
     profile = startup_profile(profiles, config, datetime.now(UTC))
     artifacts = FileSystemArtifactStore(config.artifacts_dir)
     bus = ResearchEventBus(events)
@@ -280,6 +286,7 @@ def build_app(
         knowledge=knowledge,
         semantic=semantic,
         premises=premises,
+        workflows=workflows,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge, premises, semantic)
