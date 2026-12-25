@@ -251,6 +251,7 @@ def test_checkers_read_the_targets_they_hold(tmp_path: Path) -> None:
 
     assert seen[0](target.id) == target  # run targets
     assert seen[1](target.id) is None  # lemma obligations know only lemma targets
+    assert seen[2](target.id) == target  # the uncached checker of rechecks
 
 
 def test_golden_suite_service_refuses_an_unknown_task(tmp_path: Path) -> None:

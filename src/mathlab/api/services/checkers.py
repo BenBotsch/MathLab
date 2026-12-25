@@ -32,8 +32,8 @@ class RunCheckers:
         # Search, lemmas, proposals and the golden suite share one cache (F-04.17, F-04.18).
         self.factory = cached
         self.checker = cached(self.targets.get)
-        # A recheck must not be answered from the cache (F-22.09).
-        self.uncached = checker(self.targets.get)
         # Lemma obligations get their own checker that knows only lemma targets (F-08.14).
         self.lemmas = LemmaTargets(TOOLCHAIN)
         self.lemma_checker = cached(self.lemmas.get)
+        # A recheck must not be answered from the cache (F-22.09).
+        self.uncached = checker(self.targets.get)
