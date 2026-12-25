@@ -40,6 +40,8 @@ export type AgentGraphResponse = Schemas["AgentGraph"];
 export type ArchivedSpan = Schemas["ArchivedSpan"];
 export type ReportList = Schemas["ReportList"];
 export type ReportPreview = Schemas["ReportPreview"];
+export type ProofReport = Schemas["ProofReport"];
+export type StepJustification = Schemas["StepJustification"];
 export type ExportFormat = "markdown" | "latex" | "pdf" | "lean";
 export type TraceView = Schemas["TraceView"];
 export type KnowledgeObjectClass = Schemas["ObjectClass"];
@@ -96,6 +98,28 @@ export function getReportPreview(
   fetchFn: typeof fetch = fetch,
 ): Promise<ReportPreview> {
   return call(fetchFn, `${reportPath(runId, version)}/preview`);
+}
+
+export function getReport(
+  runId: string,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<ProofReport> {
+  return call(fetchFn, reportPath(runId, version));
+}
+
+/** What one step of a proof in a report version relies on (F-13.06). */
+export function getStepJustification(
+  runId: string,
+  version: number,
+  resultId: string,
+  index: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<StepJustification> {
+  return call(
+    fetchFn,
+    `${reportPath(runId, version)}/proofs/${encodeURIComponent(resultId)}/steps/${index}`,
+  );
 }
 
 /** One report version as a file (F-13.05). Creating a PDF may take a while. */

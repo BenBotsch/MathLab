@@ -3,7 +3,7 @@ import { alternatives, nodeDetails, stateDiff } from "../inspector";
 import { attemptInfo } from "../attempt";
 import { nodeLemmas } from "../provenance";
 import { eventsUntil } from "../replay";
-import { stepVerification } from "../verification";
+import { stepVerification, verifiedResults } from "../verification";
 import { useRunEvents } from "../useRunEvents";
 import { AlternativesView } from "./nodeInspector/AlternativesView";
 import { AttemptView } from "./nodeInspector/AttemptView";
@@ -13,6 +13,7 @@ import { MethodSection } from "./nodeInspector/MethodSection";
 import { StateDiffView } from "./nodeInspector/StateDiffView";
 import { TargetStatement } from "./nodeInspector/TargetStatement";
 import { VerificationPanel } from "./nodeInspector/VerificationPanel";
+import { WhyValid } from "./nodeInspector/WhyValid";
 import { EmptyState } from "./ui/EmptyState";
 import { ErrorState } from "./ui/ErrorState";
 
@@ -59,6 +60,14 @@ export function NodeInspectorView({
         verification={stepVerification(events, nodeId)}
         fetchFn={fetchFn}
       />
+      {runId !== undefined && (
+        <WhyValid
+          key={`why-${nodeId}`}
+          runId={runId}
+          resultIds={verifiedResults(events, nodeId)}
+          fetchFn={fetchFn}
+        />
+      )}
       <AttemptView info={attempt} />
       <LemmaProvenanceView
         entries={nodeLemmas(events, nodeId)}

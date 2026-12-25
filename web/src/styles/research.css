@@ -126,3 +126,8 @@
 .report-preview {
   overflow-wrap: anywhere;
 }
+
+/* "Why is this step valid?" in the inspector (F-17.10): narrow panel, long Lean types. */
+.why-valid {
+  overflow-wrap: anywhere;
+}

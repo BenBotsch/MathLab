@@ -51,6 +51,33 @@ export function stepOf(
   return parent == null ? null : (steps.get(parent) ?? null);
 }
 
+/**
+ * Check results of the verified proof steps of `nodeId`: the step of its expansion and the steps
+ * a prover proposed directly at the node.
+ */
+export function verifiedResults(
+  events: readonly EventEnvelope[],
+  nodeId: string,
+): string[] {
+  const steps = new Set<string>();
+  const expanded = stepOf(events, nodeId);
+  if (expanded !== null) steps.add(expanded);
+  for (const { type, payload, proof_node_id } of events) {
+    const step = text(payload, "step_id");
+    if (type === "proof.step.proposed" && proof_node_id === nodeId && step)
+      steps.add(step);
+  }
+  const results = new Set<string>();
+  for (const { type, payload } of events) {
+    if (type !== "proof.step.verified") continue;
+    const step = text(payload, "step_id");
+    const result = text(payload, "verification_result_id");
+    if (step !== null && steps.has(step) && result !== null)
+      results.add(result);
+  }
+  return [...results];
+}
+
 /** Verification status of the step of `nodeId` after `events`; the first check result wins. */
 export function stepVerification(
   events: readonly EventEnvelope[],

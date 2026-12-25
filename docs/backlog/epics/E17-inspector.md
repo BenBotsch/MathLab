@@ -1,6 +1,6 @@
 # E17 Inspector
 
-- Status: `todo` · Meilenstein: M1, Ausbau M2 und M5
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M5
 - Quellen: ARCH §14.3; UI §3.1, §7, §20 (Stufe 1), §21 (Epic UI-04)
 - Abhängige Epics: E04, E14, E15, E16
 
@@ -29,7 +29,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.07 | Alternative Fortsetzungen und Methoden | `done` | P1 | M2 |
 | F-17.08 | Hypothesen-Inspector | `done` | P1 | M2 |
 | F-17.09 | Agenten-Inspector | `done` | P1 | M1 |
-| F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
+| F-17.10 | Anzeige „Warum ist dieser Schritt gültig?“ | `done` | P1 | M5 |
 | F-17.11 | Parameter einer Expansion im Inspector | `done` | P1 | M1 |
 | F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
@@ -138,14 +138,14 @@ Rolle, Toolrechte, Modellversion, Auftrag, Verlauf von Subtasks und Toolaufrufen
 
 ### F-17.10 Anzeige „Warum ist dieser Schritt gültig?“
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-17.05, F-13.06
 - Quelle: ARCH §14.3 (letzter Absatz)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `web/src/components/nodeInspector/WhyValid.tsx` zeigt im Inspector den Abschnitt „Warum ist dieser Schritt gültig?“. `verifiedResults` in `web/src/verification.ts` ordnet den Knoten über `step_id` und `verification_result_id` dem Beweis im neuesten Bericht zu, ohne Textvergleich. `web/src/whyValid.test.tsx` (6 Tests) belegt das Aufklappen bis zu den Definitionen, die Anzeige „nicht verifiziert“ ohne Prüfergebnis, ohne Bericht und ohne Herleitung, das Nachladen und die Einbindung in den Inspector. Review am 2026-12-25: veraltete Meldung ohne Nachlademöglichkeit und zu harter Wortlaut an Lemma-Knoten behoben. Prüfungen am 2026-12-25: prettier und eslint sauber, tsc ohne Fehler, vitest 936 passed, vite build erfolgreich. Python ist unverändert. Nicht im Browser geprüft. Grenze: Im Replay und bei Lesezugriff auf einen früheren Stand fehlt der Abschnitt, weil der Bericht nicht zu diesem Stand gehört.
 
-Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen. Die API aus F-13.06 adressiert Schritte der Herleitung im Bericht; die `step_id` der Ereignisse ist darauf noch nicht abgebildet.
+Aufklappbare Voraussetzungen und verwendete Lemmata eines Schritts bis zu Definitionen. Die API aus F-13.06 adressiert Schritte der Herleitung im Bericht. Ein Schritt der Ereignisse ist ein ganzer Beweis; die Herleitung zerlegt ihn, und beide tragen dieselbe `verification_result_id`.
 
-- [ ] Fehlende Belege werden als nicht verifiziert gezeigt.
+- [x] Fehlende Belege werden als nicht verifiziert gezeigt.
 
 ### F-17.11 Parameter einer Expansion im Inspector
 
