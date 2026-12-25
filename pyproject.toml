@@ -152,6 +152,16 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "workflows imports only core"
+type = "forbidden"
+source_modules = ["mathlab.workflows"]
+forbidden_modules = ["mathlab.*"]
+allow_indirect_imports = true
+ignore_imports = [
+    "mathlab.workflows -> mathlab.core.**",
+]
+
+[[tool.importlinter.contracts]]
 name = "engines import only core and storage"
 type = "forbidden"
 source_modules = ["mathlab.engines"]

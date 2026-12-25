@@ -1,6 +1,6 @@
 # E22 Workflow Builder und visuelle Orchestrierung
 
-- Status: `todo` · Meilenstein: M6
+- Status: `in-progress` · Meilenstein: M6
 - Quellen: ARCH §7, §8.2; UI §2.1 (Workflow Builder, P2), §13.5, §20 (Stufe 3), §21
 - Abhängige Epics: E07, E08, E11, E15
 
@@ -20,9 +20,9 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-22.01 | Workflow-Modell und Versionierung | `ready` | P1 | M6 |
-| F-22.02 | Visueller Workflow-Editor | `todo` | P2 | M6 |
-| F-22.03 | Validierung von Workflows | `todo` | P1 | M6 |
+| F-22.01 | Workflow-Modell und Versionierung | `done` | P1 | M6 |
+| F-22.02 | Visueller Workflow-Editor | `ready` | P2 | M6 |
+| F-22.03 | Validierung von Workflows | `ready` | P1 | M6 |
 | F-22.04 | Reproduzierbare Ausführung | `todo` | P1 | M6 |
 | F-22.05 | Vergleich gegen Golden Tests | `todo` | P1 | M6 |
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
@@ -33,18 +33,18 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 
 ### F-22.01 Workflow-Modell und Versionierung
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-07.03, F-07.15, F-06.02
 - Quelle: UI §13.5, §20 (Stufe 3)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/core/workflow.py`: Schema `Workflow` mit Startbedingung, Agenten-, Prüf-, Freigabe- und Endschritten, Kanten nach Schrittergebnis und Fehlercode, Modellprofilen und `RunBudget`; kein Feld setzt einen Verifikationsstatus. `src/mathlab/storage/workflows.py` und Migrationsschritt 8: versionierte, per Trigger append-only Speicherung mit Inhaltshash. `src/mathlab/workflows/`: die Workflows A bis E als YAML. Beschreibung in [workflows.md](../../reference/workflows.md). `tests/test_workflows.py` und `tests/storage/test_workflow_store.py` bestanden, letzterer mit Test-DB. Review durch einen Agenten: drei Befunde (in Workflow B konnte ein gescheiterter Beweis als Erfolg enden, falscher Standardwert in der Doku, `TRUNCATE` ungetestet), alle behoben. `ruff format`, `ruff check`, `mypy` (454 Dateien) ohne Befund, `lint-imports` 15 Verträge eingehalten; `pytest` mit Test-DB 3786 bestanden, 111 übersprungen (vor dem Regressionstest zum Review-Befund, danach betroffene Dateien 43 bestanden).
 
 Deklaratives Schema für Startbedingungen, Modelle, Strategien, Agenten, Tools, Prüfschritte, Fehler-Workflows und Budgetlimits. Jede Änderung erzeugt eine neue unveränderliche Version.
 
-- [ ] Die Workflows A bis E aus ARCH §7 lassen sich im Schema ausdrücken.
+- [x] Die Workflows A bis E aus ARCH §7 lassen sich im Schema ausdrücken.
 
 ### F-22.02 Visueller Workflow-Editor
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-22.01, F-15.01
 - Quelle: UI §13.5, §20 (Stufe 3, Workflow-Editor)
 - Bearbeiter: offen · Nachweise: offen
@@ -55,7 +55,7 @@ Editor mit Knoten für Schritte und Kanten für Aufgabensteuerung, visuell vom P
 
 ### F-22.03 Validierung von Workflows
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.01
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen

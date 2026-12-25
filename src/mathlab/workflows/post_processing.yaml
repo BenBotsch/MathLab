@@ -1,0 +1,20 @@
+title: "Workflow D: Nachbearbeitung und Lernen"
+description: ARCH §7.4. Das Training selbst ist vom Produktivbetrieb entkoppelt und kein Schritt.
+start:
+  input: FINISHED_RUN
+entry: metrics
+steps:
+  - {kind: AGENT, id: metrics, title: "Erfolgsstatus und Metriken ermitteln", role: GENERAL}
+  - {kind: AGENT, id: compare, title: "Alternativen vergleichen", role: CRITIC}
+  - {kind: AGENT, id: knowledge, title: "Verifizierte Lemmata und Beziehungen in den Graphen aufnehmen", role: KNOWLEDGE}
+  - {kind: AGENT, id: failures, title: "Fehlschläge als kontextspezifische Erkenntnisse speichern", role: KNOWLEDGE}
+  - {kind: AGENT, id: replay, title: "Replay-Daten markieren", role: GENERAL}
+  - {kind: AGENT, id: report, title: "Beweisbericht erstellen", role: EXPLANATION, tools: [model.complete]}
+  - {kind: END, id: done, title: "Nachbearbeitung abgeschlossen", outcome: SUCCESS}
+transitions:
+  - {source: metrics, target: compare}
+  - {source: compare, target: knowledge}
+  - {source: knowledge, target: failures}
+  - {source: failures, target: replay}
+  - {source: replay, target: report}
+  - {source: report, target: done}

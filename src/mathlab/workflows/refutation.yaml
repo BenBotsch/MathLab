@@ -1,0 +1,23 @@
+title: "Workflow E: Widerlegungen"
+description: ARCH §7.5
+start:
+  input: CONJECTURE
+entry: formalize
+steps:
+  - {kind: AGENT, id: formalize, title: "Vermutung formalisieren und Definitionsbereiche prüfen", role: GENERAL, tools: [model.complete, lean.verify]}
+  - {kind: AGENT, id: test_cases, title: "Spezial-, Grenz- und Zufallsfälle testen", role: EXPERIMENTAL, tools: [simulation.run]}
+  - {kind: AGENT, id: solve, title: "Solver für Gegenbeispiele einsetzen", role: COUNTEREXAMPLE_GENERATOR, tools: [smt.solve], max_visits: 2}
+  - {kind: CHECK, id: check_counterexample, title: "Gegenbeispiel exakt nachvollziehen und verifizieren", checks: [COUNTEREXAMPLE]}
+  - {kind: AGENT, id: restrict, title: "Eingeschränkte Vermutungen aufstellen", role: CONJECTURE_GENERATOR, tools: [model.complete]}
+  - {kind: END, id: refuted, title: "Aussage widerlegt", outcome: REFUTED}
+  - {kind: END, id: open, title: "Kein Gegenbeispiel bestätigt", outcome: FAILURE}
+transitions:
+  - {source: formalize, target: test_cases, when: SUCCEEDED}
+  - {source: formalize, target: open}
+  - {source: test_cases, target: check_counterexample, when: SUCCEEDED}
+  - {source: test_cases, target: solve}
+  - {source: solve, target: check_counterexample, when: SUCCEEDED}
+  - {source: solve, target: open}
+  - {source: check_counterexample, target: restrict, when: SUCCEEDED}
+  - {source: check_counterexample, target: solve}
+  - {source: restrict, target: refuted}

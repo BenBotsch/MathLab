@@ -31,6 +31,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/training-cycles.md](reference/training-cycles.md) | Trainingszyklen mit Replay, Messung des Vergessens und Regel im Gate |
 | [reference/replay-buffer.md](reference/replay-buffer.md) | Trainingsdatensatz aus markierten Versuchen: Befehle, Dateiformat, Aufteilung in Training und Test, Grenzen |
 | [reference/agents.md](reference/agents.md) | Rollen und Rechte der Agenten, Agenten und Studien in gestarteten Runs, Importe von außen, Forschungsworkflows und Forschungsplan |
+| [reference/workflows.md](reference/workflows.md) | Deklaratives Schema für Abläufe, Standardworkflows A bis E und Versionierung |
 | [../benchmarks/](../benchmarks/) | Golden List, miniF2F, ProofNet, PutnamBench und Retrieval-Datensatz, siehe [Benchmarks](#benchmarks) |
 
 ## Entwicklung

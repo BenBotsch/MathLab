@@ -263,6 +263,30 @@ ALTER TABLE model_gate_decisions ADD COLUMN IF NOT EXISTS task_comparison jsonb;
 """
 """Candidate against active model task by task (F-12.17)."""
 
+_WORKFLOWS = """
+CREATE TABLE IF NOT EXISTS workflow_versions (
+    name text NOT NULL CHECK (name <> ''),
+    version integer NOT NULL CHECK (version >= 1),
+    content_hash text NOT NULL CHECK (content_hash ~ '^sha256:[0-9a-f]{64}$'),
+    content jsonb NOT NULL,
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (name, version)
+);
+CREATE OR REPLACE FUNCTION workflow_versions_reject_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'workflow_versions is append-only: % is not allowed', TG_OP;
+END;
+$$;
+CREATE OR REPLACE TRIGGER workflow_versions_no_mutation
+    BEFORE UPDATE OR DELETE ON workflow_versions
+    FOR EACH ROW EXECUTE FUNCTION workflow_versions_reject_mutation();
+CREATE OR REPLACE TRIGGER workflow_versions_no_truncate
+    BEFORE TRUNCATE ON workflow_versions
+    FOR EACH STATEMENT EXECUTE FUNCTION workflow_versions_reject_mutation();
+"""
+"""Versions of research workflows (F-22.01)."""
+
 MIGRATIONS: tuple[str, ...] = (
     _BASELINE,
     _EMBEDDINGS,
@@ -271,6 +295,7 @@ MIGRATIONS: tuple[str, ...] = (
     _ACTIVE_EVALUATIONS,
     _GATE_COMPARISONS,
     _GATE_TASK_COMPARISONS,
+    _WORKFLOWS,
 )
 
 _LOCK_KEY = 0x6D6C_0211

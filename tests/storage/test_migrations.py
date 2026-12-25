@@ -41,6 +41,7 @@ RELEASED = (
     "0fec8107fb09250c3d9a9e7b61438d693cc494aa84a33835249b1f74be2c83ea",
     "d5a24fc8910e371fcb3c45fd64bc01663150e426acf8c1a18deeb7ad6070b34c",
     "3fcbfc3000b36d7e2a0e830e692db4417c9a5b28fff80948d0f137bd618aeb87",
+    "9eeb366c85585e82c09baec8b5e3c0c2b7f32f0a669304979e1e37fee2dae3fd",
 )
 """SHA-256 of every step; a new step adds a line, existing lines never change."""
 

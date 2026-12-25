@@ -1,0 +1,17 @@
+title: "Workflow C: Verifikation"
+description: >-
+  ARCH §7.3. Toolchain und Bibliotheken sind durch das Prüf-Image festgelegt; Beweisartefakt,
+  Axiomreport, Log und Fingerprints archiviert der Prüfschritt.
+start:
+  input: CONFIRMED_STATEMENT
+entry: check
+steps:
+  - {kind: CHECK, id: check, title: "In isolierter Umgebung prüfen und Trust-Konstrukte ausschließen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS]}
+  - {kind: CHECK, id: recheck, title: "Erneut prüfen und Zielaussage vergleichen", checks: [INDEPENDENT_RECHECK, TARGET_UNCHANGED]}
+  - {kind: END, id: accepted, title: "Prüfung bestanden", outcome: SUCCESS}
+  - {kind: END, id: refused, title: "Prüfung nicht bestanden", outcome: FAILURE}
+transitions:
+  - {source: check, target: recheck, when: SUCCEEDED}
+  - {source: check, target: refused}
+  - {source: recheck, target: accepted, when: SUCCEEDED}
+  - {source: recheck, target: refused}

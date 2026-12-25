@@ -64,6 +64,12 @@ def test_the_repository_keeps_its_import_contracts() -> None:
             "mathlab.methods.registry -> mathlab.storage.events",
         ),
         (
+            "workflows/__init__.py",
+            "from mathlab import permissions",
+            "workflows imports only core",
+            "mathlab.workflows -> mathlab.permissions",
+        ),
+        (
             "engines/lean_repl.py",
             "from mathlab import orchestrator",
             "engines import only core and storage",
@@ -140,6 +146,7 @@ def test_the_repository_keeps_its_import_contracts() -> None:
         "core-imports-a-flat-module",
         "storage-imports-engines",
         "methods-import-storage",
+        "workflows-import-a-flat-module",
         "engines-import-a-flat-module",
         "engines-import-api",
         "a-flat-module-imports-api",

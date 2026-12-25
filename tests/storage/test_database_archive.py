@@ -57,6 +57,8 @@ from mathlab.storage.migrations import MIGRATIONS, VERSION_TABLE, migrate
 from mathlab.storage.profiles import PostgresProfileStore
 from mathlab.storage.projections import rebuild
 from mathlab.storage.snapshots import SNAPSHOT_FORMAT_VERSION, PostgresSnapshotStore, Snapshot
+from mathlab.storage.workflows import PostgresWorkflowStore
+from mathlab.workflows import standard_workflows
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
@@ -229,6 +231,7 @@ def source(new_database: Callable[[], str]) -> str:
             created_at=NOW,
         )
     )
+    PostgresWorkflowStore(url).save("intake", standard_workflows()["problem_intake"], NOW)
     return url
 
 
@@ -240,6 +243,8 @@ def to_baseline(url: str) -> None:
             " DROP COLUMN comparison, DROP COLUMN task_comparison"
         )
         conn.execute("ALTER TABLE knowledge_statements DROP COLUMN scope, DROP COLUMN exceptions")
+        conn.execute("DROP TABLE workflow_versions")
+        conn.execute("DROP FUNCTION workflow_versions_reject_mutation")
         conn.execute("DROP TABLE dataset_versions")
         conn.execute("DROP FUNCTION dataset_versions_reject_mutation")
         conn.execute("DROP TABLE knowledge_embeddings")
@@ -319,7 +324,7 @@ def test_set_restores_runs_profiles_and_knowledge_graph(
     data = tmp_path / "data"
     ref = FileSystemArtifactStore(data / "artifacts").put(b"lemma", "text/plain")
     before = rows(source)
-    assert all(before.values()) and len(before) == 12  # nothing is compared empty
+    assert all(before.values()) and len(before) == 13  # nothing is compared empty
     result = create_backup(data, tmp_path / "b", PostgresArchive(source))
     assert result.rows == {name: len(content) for name, content in before.items()}
     assert rows(source) == before
