@@ -17,6 +17,7 @@ import {
   parseAxiomReport,
   parseManifest,
   stepVerification,
+  verifiedResults,
 } from "./verification";
 
 let sequence = 0;
@@ -231,5 +232,72 @@ describe("VerificationPanel", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "nicht ladbar",
     );
+  });
+});
+
+describe("proofs checked directly at a goal", () => {
+  const event = (type: string, payload: Record<string, unknown>) =>
+    ({ type, payload, proof_node_id: "goal" }) as unknown as EventEnvelope;
+  const proposed = (step: string) =>
+    event("proof.step.proposed", { step_id: step });
+  const rejected = event("proof.step.rejected", { step_id: "s1" });
+  const checked = (fields: Record<string, unknown>) =>
+    event("proof.step.verified", { step_id: "s2", ...fields });
+  const status = (...tail: EventEnvelope[]) =>
+    stepVerification(
+      [proposed("s1"), rejected, proposed("s2"), ...tail],
+      "goal",
+    );
+
+  it("shows a checked proof even after a rejected candidate", () => {
+    expect(
+      status(checked({ verification_result_id: "r", artifact: "sha256:m" })),
+    ).toEqual({
+      status: "VERIFIED",
+      stepId: "s2",
+      resultId: "r",
+      manifest: "sha256:m",
+    });
+  });
+
+  it("stays open without a result or a manifest", () => {
+    expect(status().status).toBe("OPEN");
+    expect(status(checked({ verification_result_id: "r" })).status).toBe(
+      "OPEN",
+    );
+    expect(status(checked({ artifact: "sha256:m" })).status).toBe("OPEN");
+  });
+
+  const ok = { verification_result_id: "r", artifact: "sha256:m" };
+
+  it("says nothing about another node", () => {
+    const events = [proposed("s2"), checked(ok)];
+    expect(stepVerification(events, "other").status).toBe("OPEN");
+  });
+
+  it("accepts a lemma checked at the node", () => {
+    const lemma = event("lemma.verified", { lemma_id: "goal", ...ok });
+    expect(stepVerification([lemma], "goal").status).toBe("VERIFIED");
+    expect(verifiedResults([lemma], "goal")).toEqual(["r"]);
+    expect(stepVerification([lemma], "other").status).toBe("OPEN");
+  });
+
+  it("ignores a searched proof of the whole target on a subgoal", () => {
+    const searched = [
+      event("proof.goal.created", {
+        proof_node_id: "goal",
+        parent_node_id: "x0",
+      }),
+      event("proof.expansion.created", {
+        expansion_id: "x1",
+        step_id: "s2",
+      }),
+      proposed("s2"),
+      checked(ok),
+    ];
+    expect(stepVerification(searched, "goal").status).toBe("OPEN");
+    expect(verifiedResults(searched, "goal")).toEqual([]);
+    // On the root the goal is the target itself.
+    expect(stepVerification(searched.slice(1), "goal").status).toBe("VERIFIED");
   });
 });

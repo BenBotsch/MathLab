@@ -1,6 +1,6 @@
 # E17 Inspector
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M5
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M5
 - Quellen: ARCH §14.3; UI §3.1, §7, §20 (Stufe 1), §21 (Epic UI-04)
 - Abhängige Epics: E04, E14, E15, E16
 
@@ -34,7 +34,7 @@ Der Inspector zeigt für jeden Schritt Provenienz und Verifikationsstatus (UI §
 | F-17.12 | Vollständiger Proof State im Diff | `done` | P1 | M2 |
 | F-17.13 | Toolrechte im Agenten-Inspector | `done` | P1 | M1 |
 | F-17.14 | Hypothesen mit formaler Aussage, Gegenbeispielen und Theoremen verknüpfen | `done` | P1 | M2 |
-| F-17.15 | Verifikationsstatus für direkt am Ziel geprüfte Beweise | `todo` | P1 | M1 |
+| F-17.15 | Verifikationsstatus für direkt am Ziel geprüfte Beweise | `done` | P1 | M1 |
 
 ## Features
 
@@ -200,12 +200,12 @@ Ein Ereignis verknüpft eine Hypothese mit ihrer formalen Aussage, ihren Definit
 
 ### F-17.15 Verifikationsstatus für direkt am Ziel geprüfte Beweise
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M1
+- Status: `done` · Priorität: P1 · Meilenstein: M1
 - Abhängigkeiten: F-17.04
 - Quelle: Sichtprüfung zu F-17.10 am 2026-12-25; UI §3.1
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `stepVerification` und `verifiedResults` in `web/src/verification.ts` werten Schritte aus, die am Knoten ohne Expansion vorgeschlagen wurden, sowie `lemma.verified` des Knotens. Ein Suchschritt an einem Teilziel zählt dort nicht, weil die Suche gegen das ganze Ziel prüft. `web/src/verification.test.tsx` belegt Anzeige nach abgelehntem Kandidaten, „offen“ ohne Prüfergebnis oder Manifest, Lemma-Knoten, fremde Knoten und das Teilziel. Review am 2026-12-25: Lemma-Ziele fehlten und ein Teilziel konnte fälschlich als geprüft erscheinen, beides behoben. Prüfungen am 2026-12-25: prettier und eslint sauber, tsc ohne Fehler, vitest 941 passed, vite build erfolgreich. Python ist unverändert. Nicht erneut im Browser geprüft.
 
 `stepOf` in `web/src/verification.ts` findet Schritte nur über `proof.expansion.created`. Der Taktikgenerator schreibt `proof.step.proposed` mit `proof_node_id` ohne Expansion. Am Zielknoten steht dann „Status offen: kein Prüfnachweis“, obwohl darunter verifizierte Belege erscheinen (F-17.10).
 
-- [ ] Ein am Ziel geprüfter Beweis mit Prüfergebnis und Archivmanifest wird im Panel „Verifikation“ als verifiziert gezeigt.
-- [ ] Ohne Prüfergebnis oder Manifest bleibt der Status offen.
+- [x] Ein am Ziel geprüfter Beweis mit Prüfergebnis und Archivmanifest wird im Panel „Verifikation“ als verifiziert gezeigt.
+- [x] Ohne Prüfergebnis oder Manifest bleibt der Status offen.

@@ -52,6 +52,50 @@ export function stepOf(
 }
 
 /**
+ * The steps a prover proposed directly at the node. On a subgoal, a step that also has an
+ * expansion is left out: the search checks such a proof against the run's whole target, not
+ * against the subgoal.
+ */
+function proposedAt(
+  events: readonly EventEnvelope[],
+  nodeId: string,
+): Set<string> {
+  const steps = new Set<string>();
+  const searched = new Set<string>();
+  let subgoal = false;
+  for (const { type, payload, proof_node_id } of events) {
+    const step = text(payload, "step_id");
+    if (type === "proof.step.proposed" && proof_node_id === nodeId && step)
+      steps.add(step);
+    else if (type === "proof.expansion.created" && step) searched.add(step);
+    else if (
+      type === "proof.goal.created" &&
+      text(payload, "proof_node_id") === nodeId &&
+      text(payload, "parent_node_id") !== null
+    )
+      subgoal = true;
+  }
+  if (subgoal) for (const step of searched) steps.delete(step);
+  return steps;
+}
+
+/**
+ * The id a check event proves the node with, or `null`: a step proposed at the node, or the node
+ * itself where a prover checked it as a lemma.
+ */
+function provedBy(
+  { type, payload }: EventEnvelope,
+  nodeId: string,
+  direct: ReadonlySet<string>,
+): string | null {
+  if (type === "lemma.verified")
+    return text(payload, "lemma_id") === nodeId ? nodeId : null;
+  if (type !== "proof.step.verified") return null;
+  const step = text(payload, "step_id");
+  return step !== null && direct.has(step) ? step : null;
+}
+
+/**
  * Check results of the verified proof steps of `nodeId`: the step of its expansion and the steps
  * a prover proposed directly at the node.
  */
@@ -59,39 +103,57 @@ export function verifiedResults(
   events: readonly EventEnvelope[],
   nodeId: string,
 ): string[] {
-  const steps = new Set<string>();
+  const direct = proposedAt(events, nodeId);
   const expanded = stepOf(events, nodeId);
-  if (expanded !== null) steps.add(expanded);
-  for (const { type, payload, proof_node_id } of events) {
-    const step = text(payload, "step_id");
-    if (type === "proof.step.proposed" && proof_node_id === nodeId && step)
-      steps.add(step);
-  }
   const results = new Set<string>();
-  for (const { type, payload } of events) {
-    if (type !== "proof.step.verified") continue;
-    const step = text(payload, "step_id");
+  for (const event of events) {
+    const { type, payload } = event;
+    const proves =
+      provedBy(event, nodeId, direct) !== null ||
+      (type === "proof.step.verified" &&
+        expanded !== null &&
+        text(payload, "step_id") === expanded);
     const result = text(payload, "verification_result_id");
-    if (step !== null && steps.has(step) && result !== null)
-      results.add(result);
+    if (proves && result !== null) results.add(result);
   }
   return [...results];
 }
 
-/** Verification status of the step of `nodeId` after `events`; the first check result wins. */
+/** A verified check needs a result and an archive manifest. */
+function verifiedCheck(
+  { payload }: EventEnvelope,
+  stepId: string,
+): StepVerification | null {
+  const resultId = text(payload, "verification_result_id");
+  const manifest = text(payload, "artifact");
+  if (resultId === null || manifest === null) return null;
+  return { status: "VERIFIED", stepId, resultId, manifest };
+}
+
+/**
+ * Verification status of `nodeId` after `events`. A proof checked directly at the node wins: it
+ * proves the node, while other rejected candidates there say nothing about it (F-17.15).
+ * Otherwise the step of the node's expansion counts, and its first check result wins.
+ */
 export function stepVerification(
   events: readonly EventEnvelope[],
   nodeId: string,
 ): StepVerification {
+  const direct = proposedAt(events, nodeId);
+  for (const event of events) {
+    const step = provedBy(event, nodeId, direct);
+    if (step === null) continue;
+    const verified = verifiedCheck(event, step);
+    if (verified !== null) return verified;
+  }
   const stepId = stepOf(events, nodeId);
   if (stepId === null) return { status: "OPEN", stepId };
-  for (const { type, payload } of events) {
+  for (const event of events) {
+    const { type, payload } = event;
     if (text(payload, "step_id") !== stepId) continue;
     if (type === "proof.step.verified") {
-      const resultId = text(payload, "verification_result_id");
-      const manifest = text(payload, "artifact");
-      if (resultId === null || manifest === null) continue;
-      return { status: "VERIFIED", stepId, resultId, manifest };
+      const verified = verifiedCheck(event, stepId);
+      if (verified !== null) return verified;
     }
     if (type === "proof.step.rejected")
       return {

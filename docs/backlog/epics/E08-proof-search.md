@@ -38,6 +38,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.16 | Parallele Kandidaten im Search Agent | `done` | P1 | M2 |
 | F-08.17 | Lösbarkeitsschätzung der Proof-Knoten aus der Suche schreiben | `done` | P1 | M2 |
 | F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
+| F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `todo` | P1 | M2 |
 
 ## Features
 
@@ -263,3 +264,15 @@ Ein Expander führt einzelne Taktiken in der Lean-REPL aus und liefert die entst
 
 - [ ] Ein Expander erzeugt aus einem Lean-Ziel Alternativen mit Teilzielen, und eine Baumsuche beweist damit eine Golden-Aufgabe.
 - [ ] Der Vergleich mit Best-First bei gleichem Budget ist an Golden-Aufgaben dokumentiert.
+
+### F-08.19 Suche auf Teilzielen prüft die Aussage des Teilziels
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-08.01
+- Quelle: Review zu F-17.15 am 2026-12-25; ARCH §8
+- Bearbeiter: offen · Nachweise: offen
+
+Laut Review (Codeanalyse, noch nicht nachgestellt) prüft `search_agent.py` jeden Vorschlag gegen `self.target.lean_statement`, auch wenn der Knoten ein Teilziel ist, etwa nach `branch.investigate` in einem geforkten Run. Der Beweisgraph könnte das Teilziel dann als bewiesen führen. Zuerst den Fall mit einem Test nachstellen.
+
+- [ ] Ein Test zeigt, welche Aussage die Suche an einem Teilziel prüft.
+- [ ] Ein Teilziel gilt nur mit einem Prüfergebnis zu seiner eigenen Aussage als bewiesen.
