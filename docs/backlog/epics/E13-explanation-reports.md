@@ -29,7 +29,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.07 | Illustrationen, Diagramme und Animationen | `ready` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
 | F-13.09 | Lean Blueprint und ProofWidgets4 | `ready` | P2 | M5 |
-| F-13.10 | Explanation Viewer | `ready` | P1 | M5 |
+| F-13.10 | Explanation Viewer | `done` | P1 | M5 |
 | F-13.11 | Bewertung der Erklärungsqualität | `ready` | P2 | M5 |
 | F-13.12 | Lesbare Herleitung im Beweisbericht | `done` | P1 | M5 |
 | F-13.13 | Beweisbericht für nach Laufende bewiesene Läufe | `done` | P2 | M5 |
@@ -137,14 +137,14 @@ Verknüpfung des formalen Projekts mit informeller Beweisplanung über Lean Blue
 
 ### F-13.10 Explanation Viewer
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.03, F-15.01
 - Quelle: ARCH §14.1 (Explanation Viewer)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-26): `web/src/components/ExplanationViewer.tsx` auf der Seite „Research Reports“: je Beweis und Tiefe die Absätze mit KaTeX, aufklappbaren Belegen (Aussage, Schritt mit Warum-Abfrage, Satz) und Link auf den Knoten im Proof Graph. `web/src/explanationViewer.test.tsx` belegt Link, Belege, Markierung ohne Bezug und fehlende Texte; in `web/` `typecheck`, `lint`, `format:check`, `test` (950 bestanden) und `build` ohne Befund. Im Browser (Playwright, Testdaten mit Ersatzmodell, ohne Event-Bus) öffnete der Link den Beweisgraph mit dem Knoten im Inspector. Review durch einen Agenten: Wurzelknoten als Ziel für Vorschläge ohne Knoten, doppelte Bezüge und `~~~`-Blöcke behoben. Grenzen: Ein Run ohne Proof Graph hat keinen Knoten, der Viewer sagt das (F-22.14). Alle Absätze eines Beweises führen zu demselben Knoten, weil der Graph keine einzelnen Lean-Taktiken führt. Einen zusätzlichen Lemma-Link gibt es nur, wenn der Beweis das Lemma als Satz verwendet
 
 Ansicht für Schritt-für-Schritt-Erklärungen mit aufklappbaren Belegen und KaTeX-Darstellung.
 
-- [ ] Jeder Erklärungsschritt verlinkt auf den zugehörigen Knoten im Proof Graph.
+- [x] Jeder Erklärungsschritt verlinkt auf den zugehörigen Knoten im Proof Graph.
 
 ### F-13.11 Bewertung der Erklärungsqualität
 

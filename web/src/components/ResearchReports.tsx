@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getReportPreview, getReports, listRuns } from "../api";
 import { errorText } from "../errorText";
 import { useLoad } from "../useLoad";
+import { ExplanationViewer } from "./ExplanationViewer";
 import { ReportExport } from "./ReportExport";
 import { ReportPreview } from "./ReportPreview";
 import { Button } from "./ui/Button";
@@ -147,6 +148,12 @@ function RunReports({
       </DataTable>
       <ReportExport
         key={version}
+        runId={runId}
+        version={version}
+        fetchFn={fetchFn}
+      />
+      <ExplanationViewer
+        key={`explanations-${version}`}
         runId={runId}
         version={version}
         fetchFn={fetchFn}

@@ -362,3 +362,52 @@ export function highlightLean(line: string): Token[] {
   }
   return tokens;
 }
+
+/**
+ * The proof graph node at which the check `resultId` proved something (F-13.10): the lemma's
+ * node, the node a prover proposed the step at, or else the expansion of the step. `null` if none
+ * of these is in the graph.
+ */
+export function nodeOfResult(
+  events: readonly EventEnvelope[],
+  resultId: string,
+): string | null {
+  const nodes = new Set<string>();
+  let step: string | null = null;
+  let lemma: string | null = null;
+  for (const { type, payload } of events) {
+    if (type === "proof.goal.created") {
+      const id = text(payload, "proof_node_id");
+      if (id !== null) nodes.add(id);
+    } else if (type === "proof.expansion.created") {
+      const id = text(payload, "expansion_id");
+      if (id !== null) nodes.add(id);
+    } else if (text(payload, "verification_result_id") === resultId) {
+      if (type === "proof.step.verified") step ??= text(payload, "step_id");
+      else if (type === "lemma.verified") lemma ??= text(payload, "lemma_id");
+    }
+  }
+  if (lemma !== null && nodes.has(lemma)) return lemma;
+  if (step === null) return null;
+  const about = events.filter((e) => text(e.payload, "step_id") === step);
+  const proposed = about.find(
+    (e) =>
+      e.type === "proof.step.proposed" &&
+      e.proof_node_id != null &&
+      nodes.has(e.proof_node_id) &&
+      verifiedResults(events, e.proof_node_id).includes(resultId),
+  )?.proof_node_id;
+  if (proposed != null) return proposed;
+  const expansion = about.find((e) => e.type === "proof.expansion.created");
+  return expansion ? text(expansion.payload, "expansion_id") : null;
+}
+
+/** The first root goal of the graph: it states the target of the run; `null` without a graph. */
+export function rootGoal(events: readonly EventEnvelope[]): string | null {
+  const root = events.find(
+    (e) =>
+      e.type === "proof.goal.created" &&
+      text(e.payload, "parent_node_id") === null,
+  );
+  return root ? text(root.payload, "proof_node_id") : null;
+}

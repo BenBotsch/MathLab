@@ -131,3 +131,23 @@
 .why-valid {
   overflow-wrap: anywhere;
 }
+
+/* Explanation Viewer (F-13.10). */
+.explanations {
+  overflow-wrap: anywhere;
+}
+
+.math-text {
+  white-space: pre-wrap;
+}
+
+.math-text-fence {
+  display: block;
+  overflow-x: auto;
+}
+
+.explanation-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

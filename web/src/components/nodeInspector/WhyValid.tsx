@@ -28,7 +28,7 @@ async function loadReport(runId: string, fetchFn: typeof fetch) {
 }
 
 /** A `details` element whose content exists, and is loaded, only once it was opened. */
-function Disclosure({
+export function Disclosure({
   summary,
   children,
 }: {
@@ -95,7 +95,13 @@ function Steps({
   );
 }
 
-function Justification({ index, source }: { index: number; source: Source }) {
+export function Justification({
+  index,
+  source,
+}: {
+  index: number;
+  source: Source;
+}) {
   const { runId, version, resultId, fetchFn } = source;
   const { data, error, reload } = useLoad(
     (f) => getStepJustification(runId, version, resultId, index, f),

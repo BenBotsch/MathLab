@@ -33,6 +33,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
 | F-22.13 | Methodenauswahl in Workflow B | `ready` | P2 | M6 |
+| F-22.14 | Graphknoten für Beweisprüfungen ohne Suche | `todo` | P2 | M6 |
 
 ## Features
 
@@ -179,3 +180,14 @@ Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüf
 `fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch die `RulePolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage.
 
 - [ ] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.
+
+### F-22.14 Graphknoten für Beweisprüfungen ohne Suche
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.09
+- Quelle: ARCH §14.1 (Explanation Viewer). Angelegt am 2026-12-26 beim Review von F-13.10.
+- Bearbeiter: offen · Nachweise: offen
+
+Die Beweisprüfung eines Workflows (`api/services/workflow_runs.py`) und ein von Hand eingereichter Vorschlag (`api/services/proposals.py`) schreiben `proof.step.proposed` ohne `proof_node_id`. Ein reiner Prüf-Workflow legt auch keinen Zielknoten an. Im Proof Graph ist der Beweis dann keinem Knoten zugeordnet.
+
+- [ ] Nach einer bestandenen Prüfung ist der Beweis einem Knoten mit der Zielaussage zugeordnet, auch in einem Run ohne Suche.
