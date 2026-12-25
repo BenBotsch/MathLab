@@ -33,7 +33,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §6.1 | Modellrollen | F-03.06, F-06.06, F-07.04, F-07.06, F-07.10, F-07.11, F-07.13, F-07.22, F-07.23, F-07.24, F-08.04, F-10.06, F-10.12, F-12.02, F-12.03, F-12.12, F-13.02 |  |
 | §6.2 | Agentenrollen | F-07.07, F-07.08, F-07.09, F-07.10, F-07.11, F-07.12, F-08.04, F-13.02 |  |
 | §6.3 | Typisierte Agentenkommunikation | F-01.07, F-07.02 |  |
-| §6.4 | Agentenkoordination und Isolation | F-07.03, F-07.05, F-07.10, F-11.02, F-24.01, F-24.02 |  |
+| §6.4 | Agentenkoordination und Isolation | F-07.03, F-07.05, F-07.10, F-07.27, F-07.28, F-11.02, F-24.01, F-24.02 |  |
 | §7 | End-to-End-Workflows | keine | Oberabschnitt, siehe Unterabschnitte |
 | §7.1 | Workflow A – Problemaufnahme | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05, F-03.06, F-03.09, F-03.11, F-03.12, F-03.13, F-03.14, F-03.15, F-03.17, F-14.28 |  |
 | §7.2 | Workflow B – Strategische Exploration | F-04.08, F-04.16, F-06.06, F-06.08, F-07.03, F-07.04, F-07.07, F-07.11, F-08.06, F-08.07, F-08.08, F-10.03 |  |

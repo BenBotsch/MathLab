@@ -58,6 +58,8 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `done` | P2 | M2 |
 | F-07.25 | Studien beim Run-Start über MCP und CLI | `done` | P2 | M2 |
 | F-07.26 | Jede Agentenausführung endet mit einem Status | `done` | P2 | M3 |
+| F-07.27 | Modellaufrufe ohne persönliche CLI-Konfiguration | `todo` | P1 | M3 |
+| F-07.28 | Claude-CLI aus der npm-Installation unter Windows starten | `todo` | P2 | M3 |
 
 ## Features
 
@@ -433,3 +435,25 @@ Das Werkzeug `start_run` und der Befehl `runs start` reichen `studies` an `POST 
 
 - [x] Scheitert allein das Melden des Ergebnisses und der Speicher nimmt weitere Ereignisse an, endet die Ausführung `FAILED`, der Fehler steht im Log, und `fail_run_on_agent_failure` gilt wie bei einem Absturz.
 - [x] Eine vor ihrem ersten Schritt abgebrochene Ausführung endet `CANCELLED`, und der Run endet, ohne auf das Laufzeitbudget zu warten.
+
+### F-07.27 Modellaufrufe ohne persönliche CLI-Konfiguration
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-07.19
+- Quelle: ADR-0003. Angelegt am 2026-12-25 beim Probelauf zu F-22.09: Der Model Adapter ruft die Claude-Code-CLI so auf, dass sie die persönliche Konfiguration des angemeldeten Kontos lädt. Ein Aufruf mit den Argumenten des Adapters nannte „Deutsch“ als vorgegebene Antwortsprache und zählte 8747 Eingabetokens, derselbe Aufruf mit `--safe-mode` nannte keine Vorgabe und zählte 760.
+- Bearbeiter: offen · Nachweise: offen
+
+Persönliche Anweisungen, Skills, Plugins, Hooks und MCP-Server dürfen weder in Prompts noch in das Verhalten eines Modellaufrufs eingehen. Sie verfälschen Messungen, verhindern die Reproduktion auf einem anderen Rechner, können private Inhalte enthalten und kosten Tokens. Ob `--safe-mode` die Anmeldung über die Subscription erhält und was zusätzlich nötig ist, klärt die Umsetzung.
+
+- [ ] Ein Modellaufruf enthält außer dem Systemprompt und dem Prompt von MathLab nichts aus der Konfiguration des Kontos oder des Arbeitsordners.
+- [ ] Ein Test mit der echten CLI belegt das an einer Anweisung in der Konfiguration, die in der Antwort nicht wirkt.
+
+### F-07.28 Claude-CLI aus der npm-Installation unter Windows starten
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-07.19
+- Quelle: ADR-0003. Angelegt am 2026-12-25 beim Probelauf zu F-22.09: Eine per npm installierte CLI liegt unter Windows nur als `claude.cmd` im `PATH`. `cli_available` findet sie, der Start über `create_subprocess_exec` scheitert mit `claude CLI not found`, und der Run endet `FAILED`.
+- Bearbeiter: offen · Nachweise: offen
+
+- [ ] Mit einer nur per npm installierten CLI gelingt ein Modellaufruf unter Windows, ohne dass der `PATH` angepasst wird.
+
