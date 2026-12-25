@@ -16,6 +16,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY docs/README.md docs/README.md
+COPY LICENSE LICENSE
 COPY src src
 RUN uv sync --frozen --no-dev
 # Read at runtime: golden tasks for POST /runs, Lake manifest as the verification cache key.

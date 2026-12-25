@@ -54,4 +54,4 @@ Die Dateien unter [docs/research/](docs/research/) bleiben unverändert. Secrets
 
 ## Sprache
 
-Prosa in Dokumentation und Features ist Deutsch. Codebezeichner, Dateinamen, Eventnamen, Schemas, Logs und Testnamen sind Englisch.
+Prosa in Dokumentation und Features ist Deutsch. Ausnahme ist die `README.md` im Wurzelverzeichnis samt Banner, sie ist Englisch. Codebezeichner, Dateinamen, Eventnamen, Schemas, Logs und Testnamen sind Englisch.

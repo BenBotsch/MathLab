@@ -38,6 +38,7 @@ Versionen von Python, Lean, Mathlib, Solvern und Bibliotheken sind gepinnt (ARCH
 | F-00.16 | Ganze Datenbank sichern und zurückspielen | `done` | P1 | M2 |
 | F-00.17 | Vereinzelter Fehlschlag des Neustart-Tests | `done` | P1 | M2 |
 | F-00.18 | Mypy-Fehler in den Simulationstests | `done` | P1 | M2 |
+| F-00.19 | Projektlizenz und englische README | `done` | P1 | M2 |
 
 ## Features
 
@@ -333,3 +334,17 @@ Behebung: `wait_for_event` in `tests/test_server.py` bricht erst ab, wenn ein Ru
 `uv run mypy` meldet 13 Fehler in `tests/test_simulation.py` und `tests/test_reference_simulation.py`. Der Job bricht dort ab, deshalb laufen Tests, Gates und Dependency-Audits in CI nicht.
 
 - [x] `uv run mypy` läuft ohne Befund.
+
+### F-00.19 Projektlizenz und englische README
+
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-00.07, F-00.08
+- Quelle: Entscheidung des Benutzers vom 2026-12-25 (Lizenz MIT, README auf Englisch).
+- Bearbeiter: Claude · Nachweise: Commit `docs: license MathLab under MIT and write the README in English` auf `develop`. Am 2026-12-25 unter Windows 11 gelaufen, auf dem Stand von Commit `9a82f99`: `pytest` in drei Teilen gegen PostgreSQL mit pgvector 3887 passed, 114 skipped (ohne Lean- und Engine-Images), Abdeckung 94,1 %. `ruff format`, `ruff check`, `mypy`, `lint-imports`, Proof Gate, Provenance Gate, Security Gate und OpenAPI-Schema ohne Befund, in `web` Pins, API-Typen, Format, Lint, Build und Tests. Die Browsertests liefen nicht. Beide Images bauen, das Paket im Image von `runner` nennt `MIT`. Der Review-Agent fand zehn Punkte, neun sind umgesetzt. Offen bleibt bewusst ein Lizenzhinweis im Bericht `stage-comparison-m4`, dessen Prüfsumme in `docs/provenance.json` steht. Die Lizenz des Datensatzes nennen README und Inventar.
+
+Das Repository ist öffentlich, hatte aber keine Lizenz, und die README war nur auf Deutsch lesbar. Der eigene Code steht nun unter MIT. Übernommene Datensätze behalten ihre Lizenz.
+
+- [x] `LICENSE` enthält den MIT-Text, `pyproject.toml` und `web/package.json` nennen die Lizenz, und die Images von `backend` und `runner` bauen damit.
+- [x] Das Lizenzinventar nennt die Projektlizenz und grenzt die übernommenen Datensätze ab.
+- [x] README und Banner sind auf Englisch. Alle Messwerte stehen in den verlinkten Berichten, und alle lokalen Links führen zu einem Ziel.
+- [x] Die Sprachregel in `AGENTS.md` nennt die Ausnahme.

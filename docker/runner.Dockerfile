@@ -11,6 +11,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY docs/README.md docs/README.md
+COPY LICENSE LICENSE
 COPY src src
 RUN uv sync --frozen --no-dev
 # Same uid as the backend, which owns the files of the shared volume. Access to the socket comes

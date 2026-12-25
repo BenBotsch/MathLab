@@ -3,6 +3,8 @@ name = "mathlab"
 version = "0.1.0"
 description = "Agentic system for mathematical research and formally verified proofs."
 readme = "docs/README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
@@ -56,7 +58,7 @@ tracking = [
 override-dependencies = ["python-dateutil>=4.0.0"]
 
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

@@ -12,7 +12,7 @@ Spalte „Einsatz“: **Laufzeit** wird mit MathLab ausgeführt oder ausgeliefer
 
 ## Projekt
 
-MathLab selbst hat noch keine Lizenzdatei. Ohne Lizenz dürfen Dritte den Code nicht weitergeben. Die Wahl einer Projektlizenz ist eine Entscheidung des Eigentümers und ist hier nicht getroffen.
+MathLab steht unter der [MIT-Lizenz](../LICENSE), so hat es der Eigentümer am 2026-12-25 entschieden (F-00.19). Sie gilt für den eigenen Code, die eigene Dokumentation und die eigenen Daten. Die übernommenen Datensätze und die daraus abgeleiteten Daten unter `benchmarks/` behalten ihre Lizenz aus dem Abschnitt [Datensätze](#datensätze). Abhängigkeiten, Images und Modelle sind nicht Teil des Repositorys und stehen unter ihren eigenen Lizenzen.
 
 ## Python-Pakete
 

@@ -13,13 +13,13 @@ from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch
 
 TITLE = "MathLab"
-SUBTITLE = "Sprachmodelle schlagen vor, der formale Prüfer entscheidet"
+SUBTITLE = "Language models propose, the formal checker decides"
 STEPS = (
-    ("Ziel", "Aussage\nformalisieren"),
-    ("Vorschlag", "Strategien\nund Schritte"),
-    ("Prüfung", "formal mit\nLean 4"),
-    ("Evidenz", "numerisch und\nsymbolisch"),
-    ("Wissen", "Ereignisse\nund Graph"),
+    ("Goal", "formalize\nthe statement"),
+    ("Proposal", "strategies\nand steps"),
+    ("Check", "formally with\nLean 4"),
+    ("Evidence", "numerical and\nsymbolic"),
+    ("Knowledge", "events\nand graph"),
 )
 # FigureKit pads the drawing to its web width, so the data units here are inches.
 WIDTH = figkit.WEB_WIDTH - 0.32
