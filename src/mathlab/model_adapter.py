@@ -7,8 +7,13 @@ number of attempts, so callers never deal with provider formats.
 
 ``ClaudeCliAdapter`` is the first real model (ADR-0003, option C). It runs the Claude Code CLI as
 ``claude -p --output-format json`` in a subprocess, with the prompt on stdin, all built-in tools
-disabled and one turn. Following ADR-0003, cost is "not measured" (``None``), never 0, even though
-the CLI reports a notional list price; a subscription has no price per call.
+disabled and one turn. Two options keep the personal configuration of the account and of the
+working directory out of every call (F-07.27): ``--safe-mode`` drops instructions, skills, plugins,
+hooks and MCP servers, ``--setting-sources ""`` drops the settings files with entries such as
+``language`` or ``env``. What the CLI states itself, such as working directory, platform and date,
+remains, as do managed policy settings of the machine. Following ADR-0003, cost is "not measured"
+(``None``), never 0, even though the CLI reports a notional list price; a subscription has no price
+per call.
 
 Only the claude.ai subscription is used, never the paid API (F-07.19). The CLI prefers an API key
 over the subscription when it finds one, so the subprocess gets no API settings from the
@@ -283,6 +288,9 @@ class ClaudeCliAdapter:
             "json",
             "--model",
             config.model,
+            "--safe-mode",
+            "--setting-sources",
+            "",
             "--max-turns",
             "1",
             "--tools",

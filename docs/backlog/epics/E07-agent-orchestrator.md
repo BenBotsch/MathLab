@@ -58,7 +58,7 @@ Kein Agent setzt einen Verifikationsstatus, `VERIFIED` stammt nur aus dem verifi
 | F-07.24 | Conjecture Generator behält die Regelvermutungen bei Modellausfall | `done` | P2 | M2 |
 | F-07.25 | Studien beim Run-Start über MCP und CLI | `done` | P2 | M2 |
 | F-07.26 | Jede Agentenausführung endet mit einem Status | `done` | P2 | M3 |
-| F-07.27 | Modellaufrufe ohne persönliche CLI-Konfiguration | `todo` | P1 | M3 |
+| F-07.27 | Modellaufrufe ohne persönliche CLI-Konfiguration | `done` | P1 | M3 |
 | F-07.28 | Claude-CLI aus der npm-Installation unter Windows starten | `todo` | P2 | M3 |
 
 ## Features
@@ -438,15 +438,15 @@ Das Werkzeug `start_run` und der Befehl `runs start` reichen `studies` an `POST 
 
 ### F-07.27 Modellaufrufe ohne persönliche CLI-Konfiguration
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-07.19
 - Quelle: ADR-0003. Angelegt am 2026-12-25 beim Probelauf zu F-22.09: Der Model Adapter ruft die Claude-Code-CLI so auf, dass sie die persönliche Konfiguration des angemeldeten Kontos lädt. Ein Aufruf mit den Argumenten des Adapters nannte „Deutsch“ als vorgegebene Antwortsprache und zählte 8747 Eingabetokens, derselbe Aufruf mit `--safe-mode` nannte keine Vorgabe und zählte 760.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `ClaudeCliAdapter.argv` setzt `--safe-mode` und `--setting-sources ""`. `test_instructions_in_the_configuration_do_not_reach_a_real_call` pflanzt eine `CLAUDE.md` und `language` in `.claude/settings.json` des Arbeitsordners; ohne die Schalter wirken beide, mit ihnen nicht. Mit CLI 2.1.358 und 2.1.341 je 30 Tests in `tests/test_model_adapter.py` bestanden. Die persönliche Konfiguration des Kontos belegt ein Probelauf: mit den bisherigen Argumenten 8790 Eingabetokens samt globalen Anweisungen, mit `--safe-mode` 729 ohne sie. Von der CLI selbst gesetzte Angaben (Arbeitsordner, Plattform, Datum) und verwaltete Richtlinien des Rechners bleiben. Das Review fand, dass `--safe-mode` allein die `settings.json` weiter anwendet; behoben. ruff, ruff format, mypy und lint-imports ohne Befund; volle Testsuite nicht ausgeführt.
 
 Persönliche Anweisungen, Skills, Plugins, Hooks und MCP-Server dürfen weder in Prompts noch in das Verhalten eines Modellaufrufs eingehen. Sie verfälschen Messungen, verhindern die Reproduktion auf einem anderen Rechner, können private Inhalte enthalten und kosten Tokens. Ob `--safe-mode` die Anmeldung über die Subscription erhält und was zusätzlich nötig ist, klärt die Umsetzung.
 
-- [ ] Ein Modellaufruf enthält außer dem Systemprompt und dem Prompt von MathLab nichts aus der Konfiguration des Kontos oder des Arbeitsordners.
-- [ ] Ein Test mit der echten CLI belegt das an einer Anweisung in der Konfiguration, die in der Antwort nicht wirkt.
+- [x] Ein Modellaufruf enthält außer dem Systemprompt und dem Prompt von MathLab nichts aus der Konfiguration des Kontos oder des Arbeitsordners.
+- [x] Ein Test mit der echten CLI belegt das an einer Anweisung in der Konfiguration, die in der Antwort nicht wirkt.
 
 ### F-07.28 Claude-CLI aus der npm-Installation unter Windows starten
 
