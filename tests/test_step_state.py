@@ -182,10 +182,17 @@ def test_a_search_with_two_open_goals_records_them_with_every_step(tmp_path: Pat
     """Acceptance criteria of F-17.12: untouched goals are in the state, text and fingerprint
     come from the same step event."""
     # The source run has split its root; goals g2 and g3 are open when the fork continues.
-    log = Log().goal(1).expand(10, 1).goal(2, parent=10).goal(3, parent=10)
-    fork = fork_state(log.events, sequence=len(log.events), attempt_id=None)
+    # Only the root states the target, so the search works there (F-08.19).
     task = next(t for t in load_golden().tasks if t.id == "g08")
     target = confirm_task(task, NOW)
+    log = (
+        Log()
+        .add("proof.goal.created", proof_node_id=n(1), goal=target.lean_code)
+        .expand(10, 1)
+        .goal(2, parent=10)
+        .goal(3, parent=10)
+    )
+    fork = fork_state(log.events, sequence=len(log.events), attempt_id=None)
     search = SearchBudgetController(SearchLimits(max_iterations=5, branch_iterations=5))
     run, agents, start = prepare_run(
         "t",
@@ -205,30 +212,30 @@ def test_a_search_with_two_open_goals_records_them_with_every_step(tmp_path: Pat
         Orchestrator(run, sink, agents, clock=lambda: NOW, search_budget=search).execute([start])
     )
 
-    open_goals = [(str(n(2)), "g2"), (str(n(3)), "g3")]
+    untouched = [(str(n(2)), "g2"), (str(n(3)), "g3")]
+    open_goals = [(str(n(1)), target.lean_code), *untouched]
     first, second = sink.of("proof.step.proposed")
     (rejected,) = sink.of("proof.step.rejected")
     (verified,) = sink.of("proof.step.verified")
     assert rejected["step_id"] == first["step_id"] and verified["step_id"] == second["step_id"]
 
-    # Before the first step both goals are open, in creation order.
+    # Before the first step all goals are open, in creation order.
     assert goals_of(first, "state_before") == open_goals
     # The rejected step changed nothing: the same goals, so the same fingerprint.
     assert goals_of(rejected, "state_after") == open_goals
     assert rejected["state_after_fingerprint"] == first["state_before_fingerprint"]
-    # The goal is back in the frontier; the second step starts from the same two goals.
+    # The goal is back in the frontier; the second step starts from the same goals.
     assert goals_of(second, "state_before") == open_goals
     assert second["state_before_fingerprint"] == first["state_before_fingerprint"]
-    # The accepted proof closes the goal that was expanded and leaves the other one untouched.
-    [closed] = [node for node, _ in open_goals if node == _expanded(sink, second["step_id"])]
-    [untouched] = [g for g in open_goals if g[0] != closed]
-    assert goals_of(verified, "state_after") == [untouched]
+    # The accepted proof closes the goal that was expanded and leaves the others untouched.
+    assert _expanded(sink, second["step_id"]) == str(n(1))
+    assert goals_of(verified, "state_after") == untouched
     for event in (first, second):
         assert event["state_before_fingerprint"] == state_fingerprint(
             tuple(g for _, g in open_goals), frozenset(), frozenset(), frozenset()
         )
     assert verified["state_after_fingerprint"] == state_fingerprint(
-        (untouched[1],), frozenset(), frozenset(), frozenset()
+        tuple(g for _, g in untouched), frozenset(), frozenset(), frozenset()
     )
 
 
