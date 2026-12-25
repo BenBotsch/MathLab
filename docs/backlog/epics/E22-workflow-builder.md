@@ -22,8 +22,8 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | --- | --- | --- | --- | --- |
 | F-22.01 | Workflow-Modell und Versionierung | `done` | P1 | M6 |
 | F-22.02 | Visueller Workflow-Editor | `ready` | P2 | M6 |
-| F-22.03 | Validierung von Workflows | `ready` | P1 | M6 |
-| F-22.04 | Reproduzierbare Ausführung | `todo` | P1 | M6 |
+| F-22.03 | Validierung von Workflows | `done` | P1 | M6 |
+| F-22.04 | Reproduzierbare Ausführung | `ready` | P1 | M6 |
 | F-22.05 | Vergleich gegen Golden Tests | `todo` | P1 | M6 |
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
@@ -55,18 +55,18 @@ Editor mit Knoten für Schritte und Kanten für Aufgabensteuerung, visuell vom P
 
 ### F-22.03 Validierung von Workflows
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.01
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/core/workflow_validation.py`: `validate_workflow` meldet fehlende Prüfschritte je Endzustand, unerreichbare Schritte, Schritte ohne Ausgang, Zyklen ohne `max_visits`, fehlendes Budget, unbekannte Rollen und unzulässige Tools; beide Versionsspeicher lehnen solche Workflows ab. Schema ergänzt um `subject` am Prüfschritt und das Ergebnis `COMPLETED`, die Standardworkflows haben Budgets. Regeln in [workflows.md](../../reference/workflows.md). `tests/test_workflow_validation.py` belegt das Kriterium. Review durch einen Agenten: drei Befunde (`SUCCESS` ohne `FORBIDDEN_CONSTRUCTS`, `SUCCESS` aus Rohproblem ohne semantische Prüfung, nie genutzte Kanten zählten mit), alle behoben. `ruff format`, `ruff check`, `mypy` (456 Dateien) ohne Befund, `lint-imports` 15 Verträge eingehalten; voller `pytest`-Lauf mit Test-DB vor den Review-Korrekturen ohne Fehler, danach Workflow-, Speicher- und Vertragstests erneut mit Test-DB bestanden.
 
 Statische Prüfung auf fehlende Prüfschritte, unerreichbare Knoten, Zyklen ohne Abbruch, fehlende Budgetlimits und unzulässige Toolrechte.
 
-- [ ] Ein Workflow ohne Verifikationsschritt vor einem Erfolgszustand wird abgelehnt.
+- [x] Ein Workflow ohne Verifikationsschritt vor einem Erfolgszustand wird abgelehnt.
 
 ### F-22.04 Reproduzierbare Ausführung
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.03, F-00.03
 - Quelle: UI §20 (Stufe 3, Kriterium 1)
 - Bearbeiter: offen · Nachweise: offen

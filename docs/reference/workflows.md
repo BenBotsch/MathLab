@@ -21,13 +21,39 @@ Jeder Schritt hat `id`, `title` und optional `max_visits` und eine Art. Ohne `ma
 | `kind` | Felder |
 | --- | --- |
 | `AGENT` | `role`, `tools`, `methods` (Strategien aus dem Methodenregister), `model`, `parallel`, `quota` |
-| `CHECK` | `checks`: `SEMANTIC_FIDELITY`, `KERNEL_VERIFICATION`, `FORBIDDEN_CONSTRUCTS`, `TARGET_UNCHANGED`, `INDEPENDENT_RECHECK`, `COUNTEREXAMPLE` |
+| `CHECK` | `subject`: `TARGET` (Standard) oder `LEMMAS`; `checks`: `SEMANTIC_FIDELITY`, `KERNEL_VERIFICATION`, `FORBIDDEN_CONSTRUCTS`, `TARGET_UNCHANGED`, `INDEPENDENT_RECHECK`, `COUNTEREXAMPLE` |
 | `APPROVAL` | `question` an einen Menschen |
-| `END` | `outcome`: `SUCCESS`, `REFUTED`, `FAILURE` |
+| `END` | `outcome`: `SUCCESS` (Ziel bewiesen), `COMPLETED` (abgeschlossen ohne Beweisanspruch), `REFUTED`, `FAILURE` |
 
 `when` ist das Ergebnis des Schritts (`SUCCEEDED`, `PARTIAL`, `FAILED`). Eine Kante ohne `when` gilt für alle Ergebnisse, die keine eigene Kante haben. Fehler-Workflows sind Kanten mit `when: FAILED`; `failures` beschränkt sie auf Fehlercodes, etwa `RESOURCE_EXHAUSTION`.
 
-Das Schema lehnt ab, was kein Graph ist: doppelte IDs, unbekannte Ziele, Kanten aus einem Endschritt, mehrdeutige Kanten und unbekannte Modellnamen. Fehlende Prüfschritte, unerreichbare Knoten, Schleifen ohne Abbruch, fehlende Budgets und unzulässige Toolrechte prüft erst die Validierung (F-22.03).
+Das Schema lehnt ab, was kein Graph ist: doppelte IDs, unbekannte Ziele, Kanten aus einem Endschritt, mehrdeutige Kanten und unbekannte Modellnamen. Die übrigen Regeln prüft die Validierung.
+
+## Validierung
+
+`validate_workflow` in `src/mathlab/core/workflow_validation.py` liefert alle Verstöße (F-22.03). Die Versionsspeicher lehnen einen Workflow mit Verstößen ab (`InvalidWorkflowError`). Die Rechte je Rolle übergibt der Aufrufer, in der Regel `mathlab.permissions.tool_rights()`.
+
+| Code | Regel |
+| --- | --- |
+| `MISSING_CHECK` | Jeder Weg zu einem Endschritt führt über die Kante `SUCCEEDED` eines Prüfschritts mit `subject: TARGET`, siehe unten |
+| `UNREACHABLE_STEP` | Jeder Schritt ist vom Einstieg aus erreichbar |
+| `NO_EXIT` | Von jedem Schritt führt ein Weg zu einem Endschritt |
+| `UNBOUNDED_CYCLE` | Jeder Zyklus enthält einen Schritt mit `max_visits` |
+| `MISSING_BUDGET` | Der Workflow nennt ein `budget` |
+| `UNKNOWN_ROLE`, `TOOL_NOT_ALLOWED` | Agentenschritte nennen bekannte Rollen und nur deren Tools |
+
+Welche Prüfung ein Endschritt verlangt:
+
+| `outcome` | Prüfung |
+| --- | --- |
+| `SUCCESS` | `KERNEL_VERIFICATION` und `FORBIDDEN_CONSTRUCTS` |
+| `REFUTED` | `COUNTEREXAMPLE` |
+| `COMPLETED` | bei `RAW_PROBLEM` nur `SEMANTIC_FIDELITY`, bei `FINISHED_RUN` keine, sonst wie `SUCCESS` |
+| `FAILURE` | keine |
+
+Bei `RAW_PROBLEM` verlangen auch `SUCCESS` und `REFUTED` zusätzlich `SEMANTIC_FIDELITY`. Die Prüfungen dürfen auf mehrere Schritte verteilt sein. Eine Kante ohne `when` zählt nicht, wenn jedes Ergebnis des Schritts eine eigene Kante hat.
+
+Die Regeln betrachten nur den Graphen. Sie ersetzen das Verifikations-Backend nicht.
 
 ## Standardworkflows
 
@@ -41,7 +67,7 @@ Die YAML-Dateien unter `src/mathlab/workflows/` bilden ARCH §7 ab; `standard_wo
 | `post_processing.yaml` | D: Nachbearbeitung und Lernen |
 | `refutation.yaml` | E: Widerlegungen |
 
-Sie nennen weder Modelle noch Budgets, weil beides von der Installation abhängt.
+Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle nennen sie nicht, weil diese von der Installation abhängen.
 
 ## Versionen
 

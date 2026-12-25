@@ -183,6 +183,14 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
 }
 
 
+def tool_rights() -> dict[str, frozenset[str]]:
+    """The tools each role may call, e.g. to validate a workflow (F-22.03)."""
+    return {
+        role.value: frozenset(grant.tool.value for grant in rights.tools)
+        for role, rights in ROLE_PERMISSIONS.items()
+    }
+
+
 class PermissionDeniedError(PermissionError):
     """An agent role tried a write or tool call outside its rights."""
 

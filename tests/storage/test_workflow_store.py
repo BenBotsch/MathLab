@@ -11,6 +11,8 @@ import psycopg
 import pytest
 
 from mathlab.core.workflow import Workflow, WorkflowRef
+from mathlab.core.workflow_validation import InvalidWorkflowError
+from mathlab.permissions import tool_rights
 from mathlab.storage.workflows import (
     InMemoryWorkflowStore,
     PostgresWorkflowStore,
@@ -28,9 +30,9 @@ WORKFLOW: Workflow = standard_workflows()["verification"]
 @pytest.fixture(params=["memory", pytest.param("postgres", marks=needs_db)])
 def store(request: pytest.FixtureRequest) -> WorkflowStore:
     if request.param == "memory":
-        return InMemoryWorkflowStore()
+        return InMemoryWorkflowStore(tool_rights())
     assert URL is not None
-    workflows = PostgresWorkflowStore(URL)
+    workflows = PostgresWorkflowStore(URL, tool_rights())
     workflows.migrate()
     workflows.migrate()
     return workflows
@@ -65,10 +67,17 @@ def test_unknown_or_mismatching_references_fail(store: WorkflowStore) -> None:
         store.save("", WORKFLOW, NOW)
 
 
+def test_an_invalid_workflow_is_not_stored(store: WorkflowStore) -> None:
+    name = f"w-{uuid4()}"
+    with pytest.raises(InvalidWorkflowError, match="has no budget"):
+        store.save(name, WORKFLOW.model_copy(update={"budget": None}), NOW)
+    assert store.versions(name) == []
+
+
 @needs_db
 def test_versions_are_append_only() -> None:
     assert URL is not None
-    workflows = PostgresWorkflowStore(URL)
+    workflows = PostgresWorkflowStore(URL, tool_rights())
     workflows.migrate()
     name = f"w-{uuid4()}"
     workflows.save(name, WORKFLOW, NOW)

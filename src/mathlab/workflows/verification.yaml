@@ -4,6 +4,7 @@ description: >-
   Axiomreport, Log und Fingerprints archiviert der Prüfschritt.
 start:
   input: CONFIRMED_STATEMENT
+budget: {max_model_calls: 0, max_runtime_seconds: 1800}
 entry: check
 steps:
   - {kind: CHECK, id: check, title: "In isolierter Umgebung prüfen und Trust-Konstrukte ausschließen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS]}

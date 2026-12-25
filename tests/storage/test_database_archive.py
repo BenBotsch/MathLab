@@ -35,6 +35,7 @@ from mathlab.model_registry import (
     PostgresModelRegistry,
     RegisteredModel,
 )
+from mathlab.permissions import tool_rights
 from mathlab.problems.leakage import DatasetSplit, SplitStrategy
 from mathlab.replay_buffer import DatasetManifest, Recipe
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -231,7 +232,9 @@ def source(new_database: Callable[[], str]) -> str:
             created_at=NOW,
         )
     )
-    PostgresWorkflowStore(url).save("intake", standard_workflows()["problem_intake"], NOW)
+    PostgresWorkflowStore(url, tool_rights()).save(
+        "intake", standard_workflows()["problem_intake"], NOW
+    )
     return url
 
 

@@ -2,6 +2,7 @@ title: "Workflow A: Problemaufnahme"
 description: ARCH §7.1
 start:
   input: RAW_PROBLEM
+budget: {max_model_calls: 10, max_runtime_seconds: 600}
 entry: extract
 steps:
   - {kind: AGENT, id: extract, title: "Variablen, Quantoren, Typen und Voraussetzungen extrahieren", role: GENERAL, tools: [model.complete]}
@@ -9,7 +10,7 @@ steps:
   - {kind: AGENT, id: formalize, title: "Formale Kandidatenaussage erstellen", role: GENERAL, tools: [model.complete, lean.verify], max_visits: 3}
   - {kind: CHECK, id: fidelity, title: "Semantische Abweichung prüfen und Original archivieren", checks: [SEMANTIC_FIDELITY]}
   - {kind: AGENT, id: classify, title: "Klassifizieren und Komplexität notieren", role: GENERAL, tools: [model.complete]}
-  - {kind: END, id: admitted, title: "Problem aufgenommen", outcome: SUCCESS}
+  - {kind: END, id: admitted, title: "Problem aufgenommen", outcome: COMPLETED}
   - {kind: END, id: rejected, title: "Nicht aufgenommen", outcome: FAILURE}
 transitions:
   - {source: extract, target: formalize, when: SUCCEEDED}

@@ -2,6 +2,7 @@ title: "Workflow E: Widerlegungen"
 description: ARCH §7.5
 start:
   input: CONJECTURE
+budget: {max_model_calls: 10, max_runtime_seconds: 1800}
 entry: formalize
 steps:
   - {kind: AGENT, id: formalize, title: "Vermutung formalisieren und Definitionsbereiche prüfen", role: GENERAL, tools: [model.complete, lean.verify]}

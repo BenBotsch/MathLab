@@ -2,6 +2,7 @@ title: "Workflow B: Strategische Exploration"
 description: ARCH §7.2
 start:
   input: CONFIRMED_STATEMENT
+budget: {max_model_calls: 40, max_runtime_seconds: 3600}
 entry: fetch_methods
 steps:
   - {kind: AGENT, id: fetch_methods, title: "Methoden aus dem Register abrufen", role: KNOWLEDGE}
@@ -9,8 +10,8 @@ steps:
   - {kind: AGENT, id: run_strategies, title: "Mehrere Strategien starten und Beweiszustände erfassen", role: TACTIC_GENERATOR, tools: [model.complete], parallel: 3}
   - {kind: CHECK, id: check_attempt, title: "Versuch prüfen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS]}
   - {kind: AGENT, id: repair, title: "Reparatur oder Strategiewechsel", role: CRITIC, tools: [model.complete], max_visits: 3}
-  - {kind: CHECK, id: check_lemmas, title: "Wiederverwendbare Lemmata unabhängig vom Gesamterfolg prüfen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS]}
-  - {kind: CHECK, id: check_lemmas_unsolved, title: "Lemmata auch ohne Gesamterfolg prüfen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS]}
+  - {kind: CHECK, id: check_lemmas, title: "Wiederverwendbare Lemmata unabhängig vom Gesamterfolg prüfen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS], subject: LEMMAS}
+  - {kind: CHECK, id: check_lemmas_unsolved, title: "Lemmata auch ohne Gesamterfolg prüfen", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS], subject: LEMMAS}
   - {kind: END, id: proven, title: "Beweisversuch angenommen", outcome: SUCCESS}
   - {kind: END, id: unsolved, title: "Ohne Beweis beendet", outcome: FAILURE}
 transitions:

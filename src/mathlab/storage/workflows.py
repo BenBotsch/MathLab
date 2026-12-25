@@ -6,12 +6,14 @@ creates the next version only if the content differs from the latest one; concur
 one name are serialized by an advisory lock. See ``mathlab.core.workflow``.
 """
 
+from collections.abc import Mapping, Set
 from typing import Protocol
 
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from mathlab.core.workflow import Workflow, WorkflowRef, workflow_hash
+from mathlab.core.workflow_validation import require_valid
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
 
@@ -47,13 +49,15 @@ class WorkflowStore(Protocol):
 class InMemoryWorkflowStore:
     """Workflow versions in memory, for tests and a server without a database (F-22.01)."""
 
-    def __init__(self) -> None:
+    def __init__(self, tool_rights: Mapping[str, Set[str]]) -> None:
+        self._tool_rights = tool_rights
         self._versions: dict[str, list[WorkflowVersion]] = {}
 
     def save(self, name: str, workflow: Workflow, created_at: AwareDatetime) -> WorkflowVersion:
         """Same contract as ``PostgresWorkflowStore.save``."""
         if not name:
             raise ValueError("workflow name must not be empty")
+        require_valid(workflow, self._tool_rights)
         digest = workflow_hash(workflow)
         stored = self._versions.setdefault(name, [])
         if stored and stored[-1].ref.content_hash == digest:
@@ -100,8 +104,9 @@ class InMemoryWorkflowStore:
 class PostgresWorkflowStore:
     """Workflow versions in PostgreSQL."""
 
-    def __init__(self, conninfo: str) -> None:
+    def __init__(self, conninfo: str, tool_rights: Mapping[str, Set[str]]) -> None:
         self._conninfo = conninfo
+        self._tool_rights = tool_rights
 
     def migrate(self) -> None:
         """Bring the whole database to the latest schema version; safe to run repeatedly."""
@@ -112,9 +117,11 @@ class PostgresWorkflowStore:
 
         Raises:
             ValueError: If ``name`` is empty.
+            InvalidWorkflowError: If the workflow violates a rule (F-22.03).
         """
         if not name:
             raise ValueError("workflow name must not be empty")
+        require_valid(workflow, self._tool_rights)
         digest = workflow_hash(workflow)
         with connect(self._conninfo) as conn:
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('workflow:' || %s))", (name,))

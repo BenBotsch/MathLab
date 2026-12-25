@@ -60,10 +60,20 @@ class StepResult(StrEnum):
     FAILED = "FAILED"
 
 
+class CheckSubject(StrEnum):
+    """What a check step checks; a check of lemmas says nothing about the target."""
+
+    TARGET = "TARGET"
+    LEMMAS = "LEMMAS"
+
+
 class Outcome(StrEnum):
     """How a workflow ended. Not a verification status."""
 
     SUCCESS = "SUCCESS"
+    """The target was proved."""
+    COMPLETED = "COMPLETED"
+    """The work is done; no mathematical claim."""
     REFUTED = "REFUTED"
     FAILURE = "FAILURE"
 
@@ -102,6 +112,7 @@ class CheckStep(_Step):
 
     kind: Literal["CHECK"] = "CHECK"
     checks: tuple[CheckKind, ...] = Field(min_length=1)
+    subject: CheckSubject = CheckSubject.TARGET
 
 
 class ApprovalStep(_Step):
