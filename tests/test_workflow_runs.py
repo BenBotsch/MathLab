@@ -1,5 +1,6 @@
 """Workflow runs with the Verification Agent behind the check steps (F-22.09)."""
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -17,8 +18,10 @@ from mathlab.core.contracts import RequestContext, VerifyRequest
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
 from mathlab.core.payloads.workflow import WorkflowRunStarted
+from mathlab.core.workflow import Workflow
 from mathlab.engines.lean_check import CheckOutcome
 from mathlab.model_adapter import FakeModelAdapter
+from mathlab.orchestrator import AgentQuotaExceededError
 from mathlab.permissions import tool_rights
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.snapshots import InMemorySnapshotStore
@@ -265,7 +268,11 @@ def test_failed_search_is_reviewed_and_searched_again(tmp_path: Path) -> None:
     ]
     assert len(of_type(events, "proof.critique.reported")) == 1
     assert any("the step is missing" in prompt for prompt in prompts)
-    assert len(of_type(events, "proof.attempt.started")) == 1
+    started = [e.payload["attempt_id"] for e in of_type(events, "proof.attempt.started")]
+    finished = [e.payload["attempt_id"] for e in of_type(events, "proof.attempt.finished")]
+    assert len(set(started)) == 2 and finished == started
+    [completed] = of_type(events, "proof.completed")
+    assert completed.payload["attempt_id"] == started[1]
     assert len(of_type(events, "proof.branch.created")) == 1
     assert len(of_type(events, "proof.completed")) == 1
     assert detail["status"] == "COMPLETED"
@@ -300,3 +307,56 @@ def test_search_workflow_takes_no_proof(tmp_path: Path) -> None:
 
     assert (given.status_code, missing.status_code) == (409, 409)
     assert store.events == []
+
+
+def saved(name: str, change: Callable[[dict[str, Any]], None]) -> InMemoryWorkflowStore:
+    """A store with ``own``, the standard workflow ``name`` changed by ``change``."""
+    data = standard_workflows()[name].model_dump(mode="json")
+    change(data)
+    workflows = InMemoryWorkflowStore(tool_rights())
+    workflows.save("own", Workflow.model_validate_json(json.dumps(data)), NOW)
+    return workflows
+
+
+def test_workflow_without_recheck_completes_the_proof(tmp_path: Path) -> None:
+    def drop_recheck(data: dict[str, Any]) -> None:
+        data["steps"] = [s for s in data["steps"] if s["id"] != "recheck"]
+        data["transitions"] = [
+            t | {"target": "accepted"} if t["target"] == "recheck" else t
+            for t in data["transitions"]
+            if t["source"] != "recheck"
+        ]
+
+    workflows = saved("verification", drop_recheck)
+    _, events = run_workflow(tmp_path, request(workflow="own"), workflows=workflows)
+
+    assert len(of_type(events, "proof.completed")) == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"quota": {"max_model_calls": 2}}, {"methods": ["induction_natural_numbers"]}, {"tools": []}],
+)
+def test_step_settings_without_a_binding_are_refused(
+    tmp_path: Path, change: dict[str, Any]
+) -> None:
+    def apply(data: dict[str, Any]) -> None:
+        next(s for s in data["steps"] if s["id"] == "run_strategies").update(change)
+
+    workflows = saved("strategic_exploration", apply)
+    store, bus, runs, commands, backend = system(tmp_path, workflows=workflows)
+    with TestClient(create_app(backend, bus, commands, runs)) as client:
+        response = client.post(f"{API_PREFIX}/workflow-runs", json=search_request(workflow="own"))
+
+    assert response.status_code == 409, response.text
+    assert store.events == []
+
+
+def test_stopped_search_agent_fails_its_step_not_the_run(tmp_path: Path) -> None:
+    def reply(prompt: str) -> str:
+        raise AgentQuotaExceededError("quota used up")
+
+    detail, events, _ = search_workflow(tmp_path, reply)
+
+    assert ("run_strategies", "FAILED") in steps(events)
+    assert detail["status"] == "COMPLETED"

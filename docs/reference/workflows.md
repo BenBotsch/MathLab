@@ -102,7 +102,9 @@ mathlab workflows start strategic_exploration g08 --watch
 
 Freigabeschritte, andere Agentenrollen und Prüfschritte ohne Lean-Prüfung werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
 
-In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`.
+In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`. Eine eigene Version ohne zweite Prüfung schreibt es nach der ersten.
+
+Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschiedliche `parallel` mehrerer Suchschritte), führen ebenfalls zu `409`. Maßgeblich ist das Budget der Workflow-Version: Ein während des Runs erhöhtes Run-Budget verlängert den Workflow nicht.
 
 ### Schritte der Beweissuche
 
@@ -110,8 +112,8 @@ In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie s
 | --- | --- |
 | `fetch_methods` | Die ausführbaren Methoden des Registers gehen als Hinweis in die Prompts der Suche. Es wird keine Methode ausgewählt, weil jede Vorbedingungen verlangt, die beim Start niemand festgestellt hat (F-22.13). |
 | `find_lemmas` | Verifizierte Lemmata früherer Runs, gefiltert nach ADR-0013, mit Herkunft als `knowledge.retrieved`. Ohne Wissensspeicher bleibt der Schritt leer. |
-| `TACTIC_GENERATOR` | Der Suchagent mit `parallel` Kandidaten je Runde und höchstens doppelt so vielen Vorschlägen je Besuch. Ein weiterer Besuch ist ein neuer Branch desselben Versuchs. |
-| `CRITIC` | Der Critic bewertet den zuletzt abgelehnten Beweis. Prüferausgabe und Befunde gehen als nicht vertrauenswürdige Daten in die nächste Suche. |
+| `TACTIC_GENERATOR` | Der Suchagent mit `parallel` Kandidaten je Runde und höchstens doppelt so vielen Vorschlägen je Besuch. Ein weiterer Besuch ist ein neuer Versuch auf einem neuen Branch. |
+| `CRITIC` | Der Critic bewertet den zuletzt abgelehnten Beweis. Prüferausgabe und Befunde gehen als nicht vertrauenswürdige Daten in die nächste Suche. Stoppt eine Person den Such- oder Critic-Agenten oder ist sein Kontingent verbraucht, gilt der Schritt als `FAILED`. |
 | Prüfung des Ziels | Liest das Ergebnis der Prüfung, die der Suchagent für seinen angenommenen Beweis angefordert hat. |
 | Prüfung der Lemmata | Gelingt, wenn mindestens ein Hilfslemma der Suche verifiziert wurde. |
 

@@ -158,6 +158,8 @@ class SearchInput(BaseModel):
     proof_node_id: UUID | None = None
     hint: str | None = None
     """Guidance added to every prompt of the task, e.g. by a workflow step (F-22.09)."""
+    attempt_id: UUID | None = None
+    """A new attempt the task and everything after it belong to, recorded by this task."""
 
 
 @dataclass
@@ -283,6 +285,8 @@ class SearchAgent:
         if search.session is None:
             data = SearchInput.model_validate(task.input)
             search.hint = data.hint
+            if data.attempt_id is not None:
+                self.target = self.target.model_copy(update={"attempt_id": data.attempt_id})
             seed = self._seed()
             fork, self._fork = (self._fork, None) if data.branch_id is None else (None, self._fork)
             search.session = (
@@ -291,7 +295,9 @@ class SearchAgent:
                 else self._continue(fork, search, seed)
             )
             # Branch tasks continue the run's attempt; only the start task opens and closes it.
-            search.records_attempt = self._attempts is not None and data.branch_id is None
+            search.records_attempt = self._attempts is not None and (
+                data.branch_id is None or data.attempt_id is not None
+            )
             if search.records_attempt:
                 assert self._attempts is not None
                 self._attempts.start(

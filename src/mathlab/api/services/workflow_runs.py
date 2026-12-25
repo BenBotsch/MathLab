@@ -24,7 +24,7 @@ from mathlab.core.event_types import ProofStepProposed, RunCreated
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
-from mathlab.core.workflow import AgentStep, StartInput
+from mathlab.core.workflow import AgentStep, CheckKind, CheckStep, StartInput
 from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import CachedChecker
 from mathlab.orchestrator import Agent, EventSink, Orchestrator
@@ -259,8 +259,17 @@ class WorkflowRunService:
                     agent_id=PROPOSAL_AGENT,
                 )
             )
+            rechecks = any(
+                isinstance(step, CheckStep) and CheckKind.INDEPENDENT_RECHECK in step.checks
+                for step in stored.workflow.steps
+            )
             binding = ProofCheckBinding(
-                orchestrator, target, proof, step_id=step_id, attempt_id=attempt_id
+                orchestrator,
+                target,
+                proof,
+                step_id=step_id,
+                attempt_id=attempt_id,
+                rechecks=rechecks,
             )
             await self._execute(
                 stored, binding.handlers(), orchestrator, sink, run, seed, environment

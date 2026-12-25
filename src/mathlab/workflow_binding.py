@@ -44,7 +44,12 @@ from mathlab.knowledge.knowledge_agent import entry
 from mathlab.knowledge.knowledge_reuse import TargetLemmas
 from mathlab.knowledge.retrieval import data_version
 from mathlab.methods.registry import MethodRegistry
-from mathlab.orchestrator import AgentContext, AgentTask, Orchestrator
+from mathlab.orchestrator import (
+    AgentContext,
+    AgentTask,
+    AssignmentFailedError,
+    Orchestrator,
+)
 from mathlab.permissions import AgentRole
 from mathlab.search.search_agent import SearchAgent
 from mathlab.untrusted import ExternalKind, as_data
@@ -89,6 +94,11 @@ def require_bound(workflow: Workflow) -> Binding:
         UnboundStepError: Names the first such step.
     """
     search = any(_searches(step) for step in workflow.steps)
+    widths = {
+        step.parallel for step in workflow.steps if isinstance(step, AgentStep) and _searches(step)
+    }
+    if len(widths) > 1:
+        raise UnboundStepError("search steps of different widths cannot be executed yet")
     for step in workflow.steps:
         if isinstance(step, EndStep):
             continue
@@ -97,6 +107,16 @@ def require_bound(workflow: Workflow) -> Binding:
             if set(step.checks) <= allowed and (search or step.subject is CheckSubject.TARGET):
                 continue
         if search and isinstance(step, AgentStep):
+            if step.model is not None or step.quota is not None or step.methods:
+                raise UnboundStepError(
+                    f"step {step.id!r} sets a model, quota or methods, which no binding applies yet"
+                )
+            calls_model = step.role in {
+                AgentRole.TACTIC_GENERATOR.value,
+                AgentRole.CRITIC.value,
+            }
+            if calls_model != ("model.complete" in step.tools):
+                raise UnboundStepError(f"step {step.id!r} declares other tools than it uses")
             if step.role in {AgentRole.TACTIC_GENERATOR.value, AgentRole.CRITIC.value}:
                 continue
             if step.role == AgentRole.KNOWLEDGE.value and step.id in {FETCH_METHODS, FIND_LEMMAS}:
@@ -184,12 +204,15 @@ class ProofCheckBinding:
         *,
         step_id: UUID,
         attempt_id: UUID,
+        rechecks: bool = True,
     ) -> None:
         self._orchestrator = orchestrator
         self._target = target
         self._proof = proof
         self._step_id = step_id
         self._attempt_id = attempt_id
+        self._rechecks = rechecks
+        """Whether the workflow has an independent recheck."""
 
     def handlers(self) -> StepHandlers:
         """The handlers the ``WorkflowExecutor`` of this run calls."""
@@ -209,7 +232,7 @@ class ProofCheckBinding:
             lean_statement=target.lean_code,
             proof_code=self._proof,
             step_id=self._step_id,
-            attempt_id=self._attempt_id if recheck else None,
+            attempt_id=self._attempt_id if recheck or not self._rechecks else None,
         )
         message = await self._orchestrator.assign(
             AgentTask(
@@ -291,16 +314,19 @@ class SearchBinding:
         parts = [part for part in (self._hint, self._repair) if part]
         data: dict[str, JsonValue] = {"hint": "\n".join(parts)} if parts else {}
         if self._searched:
-            # A further search is a branch of the same attempt, with a root of its own.
-            data["branch_id"] = str(uuid4())
+            # A further search is a new attempt on a branch with a root of its own.
+            data |= {"branch_id": str(uuid4()), "attempt_id": str(uuid4())}
         self._searched += 1
-        messages = await self._orchestrator.assign_tree(
-            AgentTask(
-                task_id=f"{context.step.id}-{context.visit}",
-                agent_id=SEARCH_STEP_AGENT,
-                input=data,
+        try:
+            messages = await self._orchestrator.assign_tree(
+                AgentTask(
+                    task_id=f"{context.step.id}-{context.visit}",
+                    agent_id=SEARCH_STEP_AGENT,
+                    input=data,
+                )
             )
-        )
+        except AssignmentFailedError:  # stopped by a person or over its quota
+            return StepResult.FAILED
         search, handed = messages[0], messages[1:]
         self._proved = any("-verify-" in m.task_id and _verified(m) for m in handed)
         self._lemma_results.extend(m for m in handed if "-lemma-" in m.task_id)
@@ -313,17 +339,20 @@ class SearchBinding:
         if rejection is None or context.remaining_model_calls < 1:
             return StepResult.FAILED
         proof, feedback = rejection
-        await self._orchestrator.assign(
-            AgentTask(
-                task_id=f"{context.step.id}-{context.visit}",
-                agent_id=CRITIC_STEP_AGENT,
-                input={
-                    "statement_id": str(self._target.id),
-                    "lean_statement": self._target.lean_code,
-                    "proof_code": proof or "<empty>",
-                },
+        try:
+            await self._orchestrator.assign(
+                AgentTask(
+                    task_id=f"{context.step.id}-{context.visit}",
+                    agent_id=CRITIC_STEP_AGENT,
+                    input={
+                        "statement_id": str(self._target.id),
+                        "lean_statement": self._target.lean_code,
+                        "proof_code": proof or "<empty>",
+                    },
+                )
             )
-        )
+        except AssignmentFailedError:
+            return StepResult.FAILED
         findings = "\n".join(f"{f.kind}: {f.message}" for f in self._critic.last_findings)
         report = f"{feedback}\n{findings}"
         self._repair = (
