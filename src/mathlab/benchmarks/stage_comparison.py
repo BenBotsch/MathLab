@@ -405,6 +405,7 @@ def _collect(args: argparse.Namespace) -> None:  # pragma: no cover - needs the 
                     events = interactions(name, target, script, checker, verification(), replay)
                     assert events[0].run_id is not None
                     streams[events[0].run_id] = events
+                print(f"feedback {number}/{len(targets)} {datetime.now(UTC):%H:%M:%S}", flush=True)
                 if number % _REPL_TASKS == 0:
                     replayer.close()
         finally:
