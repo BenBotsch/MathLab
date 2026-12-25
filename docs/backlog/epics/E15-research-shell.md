@@ -56,6 +56,7 @@ Agentenstatus, mathematischer Befund und formale Verifikation werden nie vermisc
 | F-15.34 | Übrige Reiter per Tastatur und URL | `done` | P2 | M2 |
 | F-15.35 | Deutsche Begründungen bei abgelehnten Feldern | `done` | P2 | M2 |
 | F-15.36 | Stabiler Test für das Nachladen der Statuskarten | `done` | P2 | M2 |
+| F-15.37 | Export im Run-Header anschließen | `ready` | P2 | M5 |
 
 ## Features
 
@@ -522,3 +523,15 @@ Die Oberfläche nennt abgelehnte Felder deutsch, übernimmt die Begründung aber
 Der Test `stops reloading once it is gone, also for a batch still waiting` in `web/src/components/StatusCards.test.tsx` wartet mit echten Timern. Im vollen Testlauf unter Last läuft das gebündelte Nachladen schon vor dem Unmount, und der Test zählt drei statt zwei Abrufe. Allein ausgeführt besteht er.
 
 - [x] Der Test hängt nicht von der Laufzeit des Rechners ab, etwa durch gesteuerte Timer.
+
+### F-15.37 Export im Run-Header anschließen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-13.05
+- Quelle: UI §13.4; Umsetzung von F-13.05 am 2026-12-25
+- Bearbeiter: offen · Nachweise: offen
+
+Der Knopf „Export“ im Run-Header ist deaktiviert und verweist auf F-13.05. Die Schnittstelle dafür besteht seit F-13.05.
+
+- [ ] Aus der Run-Ansicht lässt sich die neueste Berichtsversion in jedem der vier Formate herunterladen.
+- [ ] Ohne Bericht oder ohne bestätigten Beweis (Lean) nennt die Oberfläche den Grund.

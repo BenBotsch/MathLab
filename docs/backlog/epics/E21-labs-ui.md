@@ -27,7 +27,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
 | F-21.06 | Model and Benchmark Laboratory | `ready` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
-| F-21.08 | Seite Research Reports | `todo` | P1 | M5 |
+| F-21.08 | Seite Research Reports | `ready` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
 | F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `done` | P1 | M3 |
@@ -128,7 +128,7 @@ Run-Kennzahlen aus UI §12.1 und wissenschaftliche Qualitätsmetriken aus UI §1
 
 ### F-21.08 Seite Research Reports
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M5
+- Status: `ready` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.04, F-13.05
 - Quelle: UI §2.1, §13.4, §21 (Epic UI-08, Reports und Exportformate)
 - Bearbeiter: offen · Nachweise: offen

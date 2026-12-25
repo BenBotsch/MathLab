@@ -194,7 +194,7 @@ Exit-Kriterium aus ARCH §19, Phase 5:
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.16 |
 | [E13](epics/E13-explanation-reports.md) | F-13.03 | F-13.02, F-13.05, F-13.06, F-13.10, F-13.12 | F-13.07, F-13.08, F-13.09, F-13.11, F-13.13, F-13.14 |
 | [E14](epics/E14-backend-api.md) | keine | keine | F-14.28, F-14.29, F-14.31, F-14.32 |
-| [E15](epics/E15-research-shell.md) | keine | keine | F-15.13, F-15.14 |
+| [E15](epics/E15-research-shell.md) | keine | keine | F-15.13, F-15.14, F-15.37 |
 | [E17](epics/E17-inspector.md) | keine | F-17.10 | keine |
 | [E21](epics/E21-labs-ui.md) | keine | F-21.08, F-21.10 | keine |
 

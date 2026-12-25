@@ -19,6 +19,8 @@ The paths of UI §16.4 are illustrative; this module fixes them for API version 
   nested under its run because the store has no index from node to run.
 * ``GET /runs/{run_id}/reports`` lists the versions of the proof report (F-13.04) and
   ``GET /runs/{run_id}/reports/{version}`` returns one of them as stored.
+  ``.../{version}/export?format=markdown|latex|pdf|lean`` returns that version as a file
+  (F-13.05, ``mathlab.report_export``).
 * ``GET /knowledge-graph`` returns every object and edge of the knowledge graph (F-21.01). It
   answers ``UNAVAILABLE`` when no knowledge store is configured. Each entry carries its
   verification status and, for edges, its provenance, so the client can mark everything below
@@ -81,6 +83,12 @@ from mathlab.problems.golden import load_golden
 from mathlab.problems.problem_classifier import latest_domain
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import ProofReport, created_reports, load_report
+from mathlab.report_export import (
+    MEDIA_TYPES,
+    ExportFormat,
+    NoCheckedSourceError,
+    export_report,
+)
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 from mathlab.storage.artifacts import (
     REF_PATTERN,
@@ -427,6 +435,43 @@ def get_reports(read: Backend, run_id: UUID) -> ReportList:
             ReportVersion(created_at=event.timestamp, **created.model_dump())
             for event, created in _reports(read, run_id)
         ],
+    )
+
+
+@router.get(
+    "/runs/{run_id}/reports/{version}/export",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {media.split(";")[0]: {} for media, _ in MEDIA_TYPES.values()},
+            "description": "The report version as a file",
+        }
+    },
+)
+def get_report_export(
+    read: Backend,
+    run_id: UUID,
+    version: int,
+    export_format: Annotated[ExportFormat, Query(alias="format")],
+) -> Response:
+    report = get_report(read, run_id, version)
+    try:
+        body = export_report(report, export_format, read.artifacts)
+    except NoCheckedSourceError as error:
+        raise ApiError(ErrorType.NOT_FOUND, str(error)) from None
+    except ArtifactNotFoundError as error:
+        raise ApiError(ErrorType.NOT_FOUND, f"artifact of the proof not found: {error}") from None
+    except ArtifactIntegrityError:
+        raise ApiError(ErrorType.INTERNAL_ERROR, "artifact failed its integrity check") from None
+    media_type, suffix = MEDIA_TYPES[export_format]
+    name = f"report-{run_id}-v{version}.{suffix}"
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

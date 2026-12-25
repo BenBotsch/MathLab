@@ -1533,6 +1533,15 @@
         "title": "Explanation",
         "type": "object"
       },
+      "ExportFormat": {
+        "enum": [
+          "markdown",
+          "latex",
+          "pdf",
+          "lean"
+        ],
+        "type": "string"
+      },
       "FailureClass": {
         "description": "ARCH §9.3 classes plus ``UNCLASSIFIED`` (backlog addition).",
         "enum": [
@@ -8418,6 +8427,75 @@
           }
         },
         "summary": "Get Report",
+        "tags": [
+          "read"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/reports/{version}/export": {
+      "get": {
+        "operationId": "get_report_export_api_v1_runs__run_id__reports__version__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExportFormat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {},
+              "application/x-tex": {},
+              "text/markdown": {},
+              "text/x-lean": {}
+            },
+            "description": "The report version as a file"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Report Export",
         "tags": [
           "read"
         ]

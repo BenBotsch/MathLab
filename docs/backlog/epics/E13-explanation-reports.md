@@ -24,7 +24,7 @@ Eine Erklärung ist nie Grundlage für den Status `FORMALLY_VERIFIED`. Natürlic
 | F-13.02 | Explanation Agent mit Erklärungstiefen | `done` | P1 | M5 |
 | F-13.03 | Belegpflicht für Behauptungen | `done` | P0 | M5 |
 | F-13.04 | Beweisbericht | `done` | P1 | M2 |
-| F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `ready` | P1 | M5 |
+| F-13.05 | Exporte Markdown, LaTeX, PDF und Lean | `done` | P1 | M5 |
 | F-13.06 | Abfrage „Warum ist dieser Schritt gültig?“ | `ready` | P1 | M5 |
 | F-13.07 | Illustrationen, Diagramme und Animationen | `ready` | P2 | M5 |
 | F-13.08 | Graphviz-Export | `ready` | P2 | M5 |
@@ -83,13 +83,13 @@ Ein versionierter Bericht mit den acht Inhalten aus UI §13.4: ursprüngliche Pr
 
 ### F-13.05 Exporte Markdown, LaTeX, PDF und Lean
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-13.04
 - Quelle: UI §13.4; ARCH §19 (Phase 5)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise (2026-12-25): `src/mathlab/report_export.py` und `GET /api/v1/runs/{run_id}/reports/{version}/export`. `tests/test_report_export.py` (9 bestanden, mit `MATHLAB_TEST_LEAN_IMAGE=mathlab-lean:latest`) belegt, dass alle vier Formate die ID und Versionsnummer derselben gespeicherten Version nennen und dass der Lean-Export im gepinnten Image kompiliert. Zusammen mit den Tests zu Berichten, Grafiken, API, OpenAPI, Schema-Kompatibilität, Server, Lizenzinventar und Risikoregister liefen nach den Review-Korrekturen ohne Fehlschlag: 468 bestanden, 13 übersprungen (Datenbank nicht gesetzt). `ruff`, `mypy`, `lint-imports`, OpenAPI-Check, Schema-Kompatibilität, `pnpm api:check` und Web-`typecheck` ohne Befund. LaTeX wurde von Hand mit LuaLaTeX übersetzt, ohne fehlende Zeichen; dafür gibt es keinen automatischen Test. Review durch einen Agenten: fehlende Glyphen, fehlende Herleitung, zusammengezogener Code in Erklärungen, fehlende verworfene Methoden und verändertes `\end{Verbatim}` behoben. Nicht gelaufen: die gesamte Testsuite
 
-- [ ] Alle vier Formate werden aus derselben Berichtsversion erzeugt.
-- [ ] Der Lean-Export kompiliert mit der gepinnten Toolchain.
+- [x] Alle vier Formate werden aus derselben Berichtsversion erzeugt.
+- [x] Der Lean-Export kompiliert mit der gepinnten Toolchain.
 
 ### F-13.06 Abfrage „Warum ist dieser Schritt gültig?“
 

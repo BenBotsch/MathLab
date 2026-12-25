@@ -471,6 +471,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/reports/{version}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report Export */
+        get: operations["get_report_export_api_v1_runs__run_id__reports__version__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/snapshot": {
         parameters: {
             query?: never;
@@ -1217,6 +1234,8 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** @enum {string} */
+        ExportFormat: "markdown" | "latex" | "pdf" | "lean";
         /**
          * FailureClass
          * @description ARCH §9.3 classes plus ``UNCLASSIFIED`` (backlog addition).
@@ -4543,6 +4562,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofReport"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_report_export_api_v1_runs__run_id__reports__version__export_get: {
+        parameters: {
+            query: {
+                format: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report version as a file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/x-tex": unknown;
+                    "text/markdown": unknown;
+                    "text/x-lean": unknown;
                 };
             };
             /** @description Client error */

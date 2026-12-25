@@ -24,7 +24,7 @@ _NAME = "visualization"
 _SIZE_INCHES = (6.4, 3.6)
 _MARKERS = ("o", "s", "^")
 """Marker shapes by series, as in the web view, so series differ by more than colour."""
-_LOCK = threading.Lock()
+MATPLOTLIB_LOCK = threading.Lock()
 """matplotlib keeps its settings in process globals, so only one figure is drawn at a time."""
 
 logger = logging.getLogger(__name__)
@@ -78,7 +78,7 @@ def render_plot(plot: VisualizationPublished) -> tuple[bytes, bytes]:
         )
         return figure
 
-    with _LOCK, tempfile.TemporaryDirectory(prefix="mathlab-figure-") as tmp:
+    with MATPLOTLIB_LOCK, tempfile.TemporaryDirectory(prefix="mathlab-figure-") as tmp:
         light, dark = figkit.render(
             Path(tmp), _NAME, draw, outputs=(figkit.SVG,), themes=(figkit.LIGHT, figkit.DARK)
         )
