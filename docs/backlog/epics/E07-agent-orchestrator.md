@@ -456,4 +456,3 @@ Persönliche Anweisungen, Skills, Plugins, Hooks und MCP-Server dürfen weder in
 - Bearbeiter: offen · Nachweise: offen
 
 - [ ] Mit einer nur per npm installierten CLI gelingt ein Modellaufruf unter Windows, ohne dass der `PATH` angepasst wird.
-
