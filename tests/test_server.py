@@ -321,6 +321,30 @@ def test_runs_survive_a_server_restart(tmp_path: Path) -> None:
 
 
 @needs_db
+def test_a_run_of_an_earlier_server_is_post_processed_by_a_workflow(tmp_path: Path) -> None:
+    store = PostgresEventStore(config(tmp_path).database_url)
+    with TestClient(replaying(tmp_path)) as client:
+        source = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()
+        wait_for_event(store.read, source["run_id"], CREATED)
+    before = store.read(UUID(source["run_id"]))
+
+    with TestClient(replaying(tmp_path)) as client:
+        body = {"workflow": "post_processing", "source_run_id": source["run_id"]}
+        started = client.post(f"{API_PREFIX}/workflow-runs", json=body)
+        assert started.status_code == 202, started.text
+        run_id = started.json()["run_id"]
+        wait_for_event(store.read, run_id, "run.postprocessed")
+    events = store.read(UUID(run_id))
+    recorded: list[Any] = [
+        e.payload["result"] for e in events if e.type == "run.postprocessing.recorded"
+    ]
+    assert len(recorded) == 6
+    assert recorded[-1]["step"] == "report" and recorded[-1]["version"] == 1
+    # The first server had done all of it already.
+    assert store.read(UUID(source["run_id"])) == before
+
+
+@needs_db
 @pytest.mark.parametrize("extra", [{}, {"MATHLAB_CLAUDE_CLI_VERSION": "2.1.322"}])
 def test_starting_a_run_without_a_model_is_refused_before_any_event(
     tmp_path: Path, extra: dict[str, str]

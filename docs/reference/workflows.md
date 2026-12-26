@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B, C und E](#start-eines-workflow-runs) angebunden.
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B, C, D und E](#start-eines-workflow-runs) angebunden.
 
 ## Schema
 
@@ -94,11 +94,12 @@ mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
 
 Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
 
-Drei Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Beide nehmen keinen Beweis entgegen:
+Vier Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Ein Workflow mit `start.input: FINISHED_RUN` (D) arbeitet einen beendeten Run nach. Diese drei nehmen keinen Beweis entgegen:
 
 ```text
 mathlab workflows start strategic_exploration g08 --watch
 mathlab workflows start refutation --problem <id> --watch
+mathlab workflows start post_processing --run <run-id> --watch
 ```
 
 Freigabeschritte, andere Agentenrollen und Prüfschritte, die nicht zur Form gehören, werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
@@ -122,7 +123,7 @@ Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschi
 
 ### Schritte der Widerlegung
 
-Workflow E verlangt `start.input: CONJECTURE`, die beiden anderen Formen `CONFIRMED_STATEMENT`. Auch die Vermutung ist eine Golden-Aufgabe oder eine importierte Aussage, deren Formulierung eine Person bestätigt hat. Bestätigt ist damit der Wortlaut, nicht die Wahrheit. Die Bearbeiter stehen in `mathlab.workflow_refutation` und fragen kein Modell (F-22.12).
+Workflow E verlangt `start.input: CONJECTURE`, die Workflows B und C `CONFIRMED_STATEMENT`. Auch die Vermutung ist eine Golden-Aufgabe oder eine importierte Aussage, deren Formulierung eine Person bestätigt hat. Bestätigt ist damit der Wortlaut, nicht die Wahrheit. Die Bearbeiter stehen in `mathlab.workflow_refutation` und fragen kein Modell (F-22.12).
 
 | Schritt | Umsetzung |
 | --- | --- |
@@ -138,6 +139,25 @@ Ob eine eingeschränkte Vermutung entsteht, ändert am Ergebnis `REFUTED` nichts
 
 Lean prüft die Existenzaussage, die `mathlab.refutation` aus der gelesenen Vermutung bildet. Dass sie die Negation der Zielaussage ist, folgt aus der Übersetzung in `mathlab.problems.target_conjecture` und nicht aus einem Lean-Beweis. Die Übersetzung lehnt deshalb alles ab, was Lean anders lesen könnte.
 
+### Schritte der Nachbearbeitung
+
+Der Server arbeitet jeden Run nach dessen Ende automatisch nach (`mathlab.post_run`, F-09.06). Workflow D führt dieselben Schritte auf Anforderung als eigenen Run aus, etwa nach einer gescheiterten Wissensaufnahme oder einem später angenommenen Beweis (F-22.11). Der neue Run nennt den bearbeiteten in `run.created` unter `post_processes` und übernimmt Problem, Aussage, Modus und, wenn der Start keines nennt, das Projekt. Die Bearbeiter stehen in `mathlab.workflow_post_processing` und sind über die ID des Schritts gebunden.
+
+| Schritt | Ergebnis |
+| --- | --- |
+| `metrics` | Endstatus und Run-Metriken |
+| `compare` | Alle Versuche mit Prüfstatus, Schritten, Kosten und Methode, ohne Gesamtwert |
+| `knowledge` | Verifizierte Lemmata, Beziehungen und das bewiesene Ziel im Wissensgraphen. Eine offene gescheiterte Aufnahme wird mit `run.knowledge.ingested` abgeschlossen. |
+| `failures` | Die gescheiterten Versuche, die als negative Evidenz gelten |
+| `replay` | Eine Markierung für jeden beendeten Versuch ohne Markierung. Trainiert wird nicht. |
+| `report` | Die nächste Version des Beweisberichts, falls sie etwas Neues sagt. Ohne geprüften Beweis gelingt der Schritt ohne Bericht. |
+
+Jeder Schritt schreibt sein Ergebnis als `run.postprocessing.recorded` in den neuen Run. Der bearbeitete Run erhält nur Ereignisse, die auch die automatische Nachbearbeitung anhängt, und keines doppelt. Scheitert ein Schritt, gilt er als `FAILED` und schreibt kein Ergebnis; im Standardworkflow laufen die übrigen weiter, und der Workflow endet trotzdem mit `COMPLETED`.
+
+Der Berichtsschritt fragt höchstens zwei Modellaufrufe je Beweis ab. Reicht das restliche Budget des Workflows dafür nicht, entsteht der Bericht ohne diese Erklärungen. Ein späterer Run mit ausreichendem Budget holt sie nach; die automatische Nachbearbeitung wiederholt sie dagegen nicht. Der Verbrauch steht wie bei dieser im bearbeiteten Run, nicht in den Metriken des neuen, und belastet das Kontingent der Person, die den bearbeiteten Run gestartet hat. Wer die Nachbearbeitung startet, reserviert deren Budget. Ein Stopp wartet nicht auf einen laufenden Bericht; dieser wird im Hintergrund fertiggestellt.
+
+Der Start wird mit `404` abgelehnt, wenn der Run unbekannt ist, und mit `409`, solange er oder seine automatische Nachbearbeitung noch läuft. Die Nachbearbeitung einer Nachbearbeitung wird ebenfalls mit `409` abgelehnt. Der neue Run hat kein eigenes Beweisziel: Er nimmt keine Vorschläge entgegen, wird nicht klassifiziert und lässt sich nicht forken. In der Forschungsübersicht zählt er nicht als Beweisversuch.
+
 ### Methodenauswahl
 
 `mathlab.method_selection.established_facts` liest die Vorbedingungen aus der Signatur der Zielaussage, etwa eine Variable über ℕ für die Induktion oder eine Existenzaussage für die Konstruktion. Jede Prüfung ist hinreichend, aber nicht notwendig: Eine nicht festgestellte Vorbedingung ist offen und nicht widerlegt. Ungewohnte Notation kostet deshalb Methoden, sie fügt keine hinzu. Enthält der Kontext über dem Theorem mehr als `open` und `set_option`, gelten nur die Vorbedingungen, für die die Aussage nicht gelesen werden muss.
@@ -146,7 +166,7 @@ Die Wahl steht als `strategy.selected` im Eventlog, mit Methode, Alternativen, P
 
 In die Prompts der Suche gehen die gewählte Methode und danach die übrigen Methoden, deren Vorbedingungen gelten. Ist keine Methode zulässig oder stoppt eine Person die Auswahl, gilt der Schritt als `FAILED`, und die Suche läuft ohne Hinweis weiter.
 
-Jeder gestartete Run läuft in `BLIND_REDISCOVERY`. Die gelernte `BanditPolicy` ist dort gesperrt, und Erfolgsraten früherer Runs werden nicht gelesen, weil sie Runs zum selben Problem enthalten können. Andere Modi beschreibt F-22.16.
+Jeder gestartete Run läuft in `BLIND_REDISCOVERY`, eine Nachbearbeitung im Modus des bearbeiteten Runs. Die gelernte `BanditPolicy` ist dort gesperrt, und Erfolgsraten früherer Runs werden nicht gelesen, weil sie Runs zum selben Problem enthalten können. Andere Modi beschreibt F-22.16.
 
 ## Standardversion und Golden-Vergleich
 
@@ -165,7 +185,7 @@ Ein falscher Beweis zählt nur als bestanden, wenn die Lean-Prüfung ihn abgeleh
 
 Ohne aufgezeichneten Vergleich lässt der Workflow-Speicher keinen Standard zu. `workflow_comparisons` und `workflow_standards` sind per Trigger append-only und Teil der Datenbanksicherung.
 
-Ein widerlegender Workflow lässt sich nicht zum Standard machen (`409`), weil die Golden-Aufgaben Beweise und keine falschen Vermutungen enthalten (F-22.17).
+Ein nachbearbeitender Workflow lässt sich nicht zum Standard machen (`409`), weil er keine Aussage beweist. Dasselbe gilt für einen widerlegenden, weil die Golden-Aufgaben Beweise und keine falschen Vermutungen enthalten (F-22.17).
 
 ## Versionen
 

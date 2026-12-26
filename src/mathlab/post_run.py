@@ -17,7 +17,8 @@ event ID is derived from the run ID: a second call for the same run does nothing
 
 A failing knowledge ingestion is logged and recorded as ``knowledge_failed``; the other steps
 still run, and the final status of the run stays as it is. ``retry_ingestion`` repeats only that
-step later and records a success as ``run.knowledge.ingested`` (F-10.20).
+step later and records a success as ``run.knowledge.ingested`` (F-10.20). A person repeats the
+steps with a run of the workflow, see ``mathlab.workflow_post_processing`` (F-22.11).
 """
 
 import logging
@@ -30,6 +31,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     AttemptAlternative,
     Payload,
+    ReplayDataMarked,
     RunCompleted,
     RunKnowledgeIngested,
     RunPostprocessed,
@@ -37,6 +39,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.provenance import VersionContext
+from mathlab.core.run import RunStatus
 from mathlab.knowledge.knowledge_ingest import (
     IngestReport,
     KnowledgeSink,
@@ -79,6 +82,36 @@ def alternative(attempt: ProofAttemptRecord) -> AttemptAlternative:
     )
 
 
+def outcome(history: Sequence[EventEnvelope], run_id: UUID) -> tuple[RunStatus | None, RunMetrics]:
+    """Final status and metrics of the run (step 1); the status is ``None`` before its end."""
+    final_status = None
+    for event in history:
+        if event.type == "run.completed":
+            payload = validate_payload(event)
+            assert isinstance(payload, RunCompleted)
+            final_status = payload.final_status
+    return final_status, rebuild_run_metrics(history).get(run_id) or RunMetrics()
+
+
+def alternatives(history: Sequence[EventEnvelope], run_id: UUID) -> list[AttemptAlternative]:
+    """Every attempt of the run as an alternative (step 2)."""
+    attempts = ProofAttemptProjection()
+    for event in history:
+        attempts.apply(event)
+    return [alternative(a) for a in attempts.state().values() if a.run_id == run_id]
+
+
+def mark_replay_data(
+    events: RunEvents, history: Sequence[EventEnvelope]
+) -> tuple[ReplayDataMarked, ...]:
+    """Mark the finished attempts of ``history`` that have no mark yet (step 5)."""
+    marks = replay_marks(history)
+    for mark in marks:
+        key = f"{MARKED}:{history[-1].run_id}:{mark.attempt_id}"
+        _append(events, history[-1], MARKED, key, mark)
+    return marks
+
+
 def post_process(
     events: RunEvents,
     knowledge: KnowledgeSink,
@@ -97,17 +130,7 @@ def post_process(
     if not history or any(e.type == POSTPROCESSED for e in history):
         return None
 
-    final_status = None
-    for event in history:
-        payload = validate_payload(event)
-        if isinstance(payload, RunCompleted):
-            final_status = payload.final_status
-    metrics = rebuild_run_metrics(history).get(run_id) or RunMetrics()
-    attempts = ProofAttemptProjection()
-    for event in history:
-        attempts.apply(event)
-    alternatives = [alternative(a) for a in attempts.state().values() if a.run_id == run_id]
-
+    final_status, metrics = outcome(history, run_id)
     report = IngestReport()
     knowledge_failed = False
     try:
@@ -117,22 +140,19 @@ def post_process(
         knowledge_failed = True
 
     evidence = rebuild_negative_evidence(history)
-    last = history[-1]
-    marks = replay_marks(history)
-    for mark in marks:
-        _append(events, last, MARKED, f"{MARKED}:{run_id}:{mark.attempt_id}", mark)
+    marks = mark_replay_data(events, history)
 
     result = RunPostprocessed(
         final_status=final_status,
         metrics=metrics.model_dump(mode="json"),
-        alternatives=alternatives,
+        alternatives=alternatives(history, run_id),
         knowledge_entry_ids=_entry_ids(report),
         knowledge_skipped=list(report.skipped),
         knowledge_failed=knowledge_failed,
         negative_evidence=[e.attempt_id for e in evidence],
         replay_marked=[m.attempt_id for m in marks],
     )
-    _append(events, last, POSTPROCESSED, f"{POSTPROCESSED}:{run_id}", result)
+    _append(events, history[-1], POSTPROCESSED, f"{POSTPROCESSED}:{run_id}", result)
     return result
 
 
@@ -176,6 +196,39 @@ def retry_ingestion(
     key = f"{KNOWLEDGE_INGESTED}:{run_id}"
     _append(events, cause, KNOWLEDGE_INGESTED, key, result, timestamp=clock())
     return result
+
+
+def ingest_again(
+    events: RunEvents,
+    knowledge: KnowledgeSink,
+    run_id: UUID,
+    version_context: VersionContext,
+    *,
+    artifacts: ArtifactStore | None = None,
+    statements: StatementSink | None = None,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> tuple[list[UUID], list[UUID]]:
+    """Ingest an ended run whatever its earlier ingestion led to (F-22.11).
+
+    An open failure is closed as by ``retry_ingestion``. Otherwise ``ingest_run`` adds only what
+    is missing, such as a proof accepted after the end of the run.
+
+    Returns:
+        The entries the run backs and the results the graph does not take.
+    """
+    closed = retry_ingestion(
+        events,
+        knowledge,
+        run_id,
+        version_context,
+        artifacts=artifacts,
+        statements=statements,
+        clock=clock,
+    )
+    if closed is not None:
+        return closed.knowledge_entry_ids, closed.knowledge_skipped
+    report = _ingest(events, knowledge, run_id, version_context, artifacts, statements)
+    return _entry_ids(report), list(report.skipped)
 
 
 def retry_ingestion_on_start(
@@ -304,7 +357,11 @@ __all__ = [
     "KNOWLEDGE_INGESTED",
     "POSTPROCESSED",
     "alternative",
+    "alternatives",
     "failed_ingestion",
+    "ingest_again",
+    "mark_replay_data",
+    "outcome",
     "post_process",
     "post_process_on_end",
     "retry_ingestion",

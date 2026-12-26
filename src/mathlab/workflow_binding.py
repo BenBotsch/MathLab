@@ -5,7 +5,7 @@ work as for every run. A step hands a task to that orchestrator and waits for it
 ``CHECK`` step succeeds only if the Verification Agent reports a result of the verification
 backend; no binding sets a verification status.
 
-Three shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
+Four shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
 
 ``PROOF``
     Only checks of the target, over a proof given at the start (workflow C).
@@ -16,6 +16,9 @@ Three shapes of workflow are bound. ``require_bound`` tells which one a workflow
     auxiliary lemmas checked while it runs, so the check steps read those results.
 ``REFUTATION``
     A search for a checked counterexample (workflow E), bound in ``mathlab.workflow_refutation``.
+``POST_PROCESSING``
+    The post-processing of an ended run (workflow D), bound in
+    ``mathlab.workflow_post_processing``.
 
 Approvals (F-22.10) and every other step are refused before the run starts.
 """
@@ -38,6 +41,7 @@ from mathlab.core.workflow import (
     CheckStep,
     CheckSubject,
     EndStep,
+    StartInput,
     StepResult,
     Workflow,
 )
@@ -84,6 +88,7 @@ class Binding(StrEnum):
     PROOF = "PROOF"
     SEARCH = "SEARCH"
     REFUTATION = "REFUTATION"
+    POST_PROCESSING = "POST_PROCESSING"
 
 
 REFUTATION_TOOLS: dict[str, frozenset[str]] = {
@@ -95,11 +100,38 @@ REFUTATION_TOOLS: dict[str, frozenset[str]] = {
 """The roles a refutation workflow may use and the tools their agents call."""
 
 
+POST_PROCESSING_STEPS: dict[str, tuple[str, frozenset[str]]] = {
+    "metrics": (AgentRole.GENERAL.value, frozenset()),
+    "compare": (AgentRole.CRITIC.value, frozenset()),
+    "knowledge": (AgentRole.KNOWLEDGE.value, frozenset()),
+    "failures": (AgentRole.KNOWLEDGE.value, frozenset()),
+    "replay": (AgentRole.GENERAL.value, frozenset()),
+    "report": (AgentRole.EXPLANATION.value, frozenset({"model.complete"})),
+}
+"""Role and tools of each step of a post-processing workflow; it is bound by its id."""
+
+
 def _refuses_options(step: AgentStep) -> None:
     if step.model is not None or step.quota is not None or step.methods:
         raise UnboundStepError(
             f"step {step.id!r} sets a model, quota or methods, which no binding applies yet"
         )
+
+
+def _require_post_processing(workflow: Workflow) -> None:
+    for step in workflow.steps:
+        if isinstance(step, EndStep):
+            continue
+        if not isinstance(step, AgentStep) or step.id not in POST_PROCESSING_STEPS:
+            raise UnboundStepError(f"step {step.id!r} cannot be executed yet")
+        role, tools = POST_PROCESSING_STEPS[step.id]
+        if step.role != role:
+            raise UnboundStepError(f"step {step.id!r} needs the role {role}")
+        _refuses_options(step)
+        if step.parallel != 1:
+            raise UnboundStepError(f"step {step.id!r} cannot run in parallel yet")
+        if set(step.tools) != tools:
+            raise UnboundStepError(f"step {step.id!r} declares other tools than it uses")
 
 
 def _require_refutation(workflow: Workflow) -> None:
@@ -132,6 +164,9 @@ def require_bound(workflow: Workflow) -> Binding:
     Raises:
         UnboundStepError: Names the first such step.
     """
+    if workflow.start.input is StartInput.FINISHED_RUN:
+        _require_post_processing(workflow)
+        return Binding.POST_PROCESSING
     if any(
         isinstance(step, CheckStep) and CheckKind.COUNTEREXAMPLE in step.checks
         for step in workflow.steps
@@ -418,6 +453,7 @@ __all__ = [
     "CRITIC_STEP_AGENT",
     "LEMMA_LOOKUP_AGENT",
     "METHOD_SELECTION_AGENT",
+    "POST_PROCESSING_STEPS",
     "PROOF_CHECKS",
     "RECHECK_AGENT",
     "REFUTATION_TOOLS",

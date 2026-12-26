@@ -310,11 +310,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     workflows = groups.add_parser("workflows", help="start runs that execute a stored workflow")
     flow = workflows.add_subparsers(dest="action", required=True)
-    begin = flow.add_parser("start", help="start a workflow on a golden task or problem")
+    begin = flow.add_parser("start", help="start a workflow on a task, problem or ended run")
     begin.add_argument("workflow", help="name of the workflow, e.g. verification")
     subject = begin.add_mutually_exclusive_group(required=True)
     subject.add_argument("task", nargs="?", help="task id of the golden list, e.g. g08")
     subject.add_argument("--problem", help="id of an imported problem with a confirmed statement")
+    subject.add_argument("--run", dest="source_run", help="id of an ended run to post-process")
     begin.add_argument("--proof", help="Lean proof, for a workflow that checks a given one")
     begin.add_argument("--version", type=int, help="default is the standard, else the latest")
     begin.add_argument("--seed", type=int, default=0)
@@ -425,6 +426,8 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
                 launch[key] = value
         if args.problem is not None:
             launch["problem_id"] = args.problem
+        elif args.source_run is not None:
+            launch["source_run_id"] = args.source_run
         else:
             launch["golden_task_id"] = args.task
         started = client.post("/workflow-runs", launch)

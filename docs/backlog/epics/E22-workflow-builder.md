@@ -30,7 +30,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.08 | Benchmarkautomatisierung | `ready` | P2 | M6 |
 | F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
 | F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
-| F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
+| F-22.11 | Workflow D: Nachbearbeitung ausführen | `done` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `done` | P1 | M6 |
 | F-22.13 | Methodenauswahl in Workflow B | `done` | P2 | M6 |
 | F-22.14 | Graphknoten für Beweisprüfungen ohne Suche | `todo` | P2 | M6 |
@@ -153,14 +153,14 @@ Bearbeiter für die Problemaufnahme einschließlich der menschlichen Freigabe: E
 
 ### F-22.11 Workflow D: Nachbearbeitung ausführen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_post_processing.py` bindet die sechs Schritte über ihre ID; `mathlab.post_run` stellt dieselben Schritte auch der automatischen Nachbearbeitung bereit. Jedes Ergebnis steht als `run.postprocessing.recorded` im neuen Run, der bearbeitete steht in `run.created` unter `post_processes`. `tests/test_workflow_post_processing.py` prüft den Ablauf, die Wiederholung ohne neue Ereignisse, eine gescheiterte und nachgeholte Wissensaufnahme, einen Run ohne Beweis, das Modellbudget, den Stopp während eines Berichts, abgelehnte Starts und die CLI, `tests/test_server.py` einen Run aus einem früheren Serverlauf. Beschreibung in [workflows.md](../../reference/workflows.md#schritte-der-nachbearbeitung). Formatter, Linter, mypy und Importregeln ohne Befund, vollständige Suite mit PostgreSQL 4173 bestanden, 118 übersprungen (2026-12-26). Nach dem Review holt ein angeforderter Bericht fehlende Erklärungen nach, Nachbearbeitungen zählen in der Übersicht nicht als Beweisversuche und lassen sich weder forken noch selbst nachbearbeiten. Grenze: Modellaufrufe für Erklärungen belasten das Kontingent der Person, die den bearbeiteten Run gestartet hat
 
 Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Bericht eines beendeten Runs.
 
-- [ ] Workflow D läuft als Run auf einem beendeten Run.
+- [x] Workflow D läuft als Run auf einem beendeten Run.
 
 ### F-22.12 Workflow E: Widerlegungen ausführen
 

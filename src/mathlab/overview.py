@@ -19,6 +19,8 @@ from events:
   long as no call reported them, as in ``RunMetrics``; not measured is not free (ADR-0003).
 * ``projects`` are the names of the runs' ``run.created``, compared exactly and sorted; it is empty
   if no run carries one.
+* A run that post-processes another one (F-22.11) tries no proof. It appears among the active runs
+  and warnings but counts neither in a row nor in the success metrics.
 * ``benchmark`` names the golden list and task when a run's title is a task id of that list.
 * ``recommendation`` is a fixed rule on these facts, never a model output, and says so with
   ``kind = "RULE"``. The rules are listed in ``_recommend``.
@@ -170,6 +172,8 @@ class _Run:
     insight: Insight | None
     stop_reason: StopReason | None
     counterexamples: int
+    post_processing: bool
+    """The run repeats the post-processing of another run and tries no proof (F-22.11)."""
 
 
 def build_overview(
@@ -192,7 +196,8 @@ def build_overview(
         if isinstance(payload, ProblemCreated):
             titles.setdefault(payload.problem_id, (payload.title, event.timestamp))
     by_problem: dict[UUID, list[_Run]] = {}
-    for run in folded:
+    research = [r for r in folded if not r.post_processing]
+    for run in research:
         by_problem.setdefault(run.problem_id, []).append(run)
     for problem_id in titles:
         by_problem.setdefault(problem_id, [])
@@ -222,10 +227,10 @@ def build_overview(
         success=SuccessMetrics(
             problems=len(rows),
             problems_proved=sum(r.status is ProblemStatus.PROVED for r in rows),
-            runs=len(folded),
-            runs_with_proof=sum(r.metrics.verified_proofs > 0 for r in folded),
-            verified_lemmas=sum(r.metrics.verified_lemmas for r in folded),
-            checked_counterexamples=sum(r.counterexamples for r in folded),
+            runs=len(research),
+            runs_with_proof=sum(r.metrics.verified_proofs > 0 for r in research),
+            verified_lemmas=sum(r.metrics.verified_lemmas for r in research),
+            checked_counterexamples=sum(r.counterexamples for r in research),
         ),
     )
 
@@ -289,6 +294,7 @@ def _fold(run: RunInput) -> _Run | None:
         insight=insight,
         stop_reason=stop_reason,
         counterexamples=counterexamples,
+        post_processing=created is not None and created.post_processes is not None,
     )
 
 

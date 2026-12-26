@@ -27,6 +27,7 @@ import logging
 import queue
 import threading
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import Future
 from datetime import UTC, datetime
 from functools import partial
 from typing import Any, Literal, Protocol
@@ -574,9 +575,14 @@ def create_report(
     problem_stream: UUID,
     runner: StepRunner = run_extraction,
     explainer: Explainer | None = None,
+    retry_explanations: bool = False,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> ProofReport | None:
     """Create the next report version of ``run_id``.
+
+    Args:
+        retry_explanations: Ask ``explainer`` for missing explanations even if the report says
+            nothing else new; for a report a person asked for (F-22.11).
 
     Returns:
         The new report; ``None`` if the run has no checked proof or the latest version already
@@ -598,7 +604,9 @@ def create_report(
     # A report that would say nothing new asks no model: otherwise every start would pay again
     # for the failed explanations of a run that stays due.
     if explainer is not None and (
-        latest is None or _without_metrics(current) != _without_metrics(latest)
+        retry_explanations
+        or latest is None
+        or _without_metrics(current) != _without_metrics(latest)
     ):
         appended = _explain(events, artifacts, run_id, content, explainer)
         own = {e.event_id for e in appended}
@@ -685,13 +693,36 @@ class ReportWriter:
 
     def __init__(self, create: Callable[[UUID], ProofReport | None]) -> None:
         self._create = create
-        self._queue: queue.Queue[UUID] = queue.Queue()
+        self._queue: queue.Queue[Callable[[], None]] = queue.Queue()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
 
     def submit(self, run_id: UUID) -> None:
         """Queue ``run_id``; returns at once."""
-        self._queue.put(run_id)
+        self._put(partial(self._submitted, run_id))
+
+    def run[T](self, job: Callable[[], T]) -> Future[T]:
+        """Queue ``job``, which creates a report itself, and return its future result.
+
+        A job whose future is cancelled before its turn is skipped.
+        """
+        future: Future[T] = Future()
+
+        def work() -> None:
+            if not future.set_running_or_notify_cancel():
+                return
+            try:
+                result = job()
+            except BaseException as error:
+                future.set_exception(error)
+            else:
+                future.set_result(result)
+
+        self._put(work)
+        return future
+
+    def _put(self, job: Callable[[], None]) -> None:
+        self._queue.put(job)
         with self._lock:
             if self._thread is None:
                 self._thread = threading.Thread(target=self._work, name="proof-report", daemon=True)
@@ -703,15 +734,19 @@ class ReportWriter:
 
     def _work(self) -> None:
         while True:
-            run_id = self._queue.get()
+            job = self._queue.get()
             try:
-                report = self._create(run_id)
-                if report is not None:
-                    log.info("report %d of run %s created", report.version, run_id)
-            except Exception:
-                log.exception("proof report failed", extra={"run_id": str(run_id)})
+                job()
             finally:
                 self._queue.task_done()
+
+    def _submitted(self, run_id: UUID) -> None:
+        try:
+            report = self._create(run_id)
+            if report is not None:
+                log.info("report %d of run %s created", report.version, run_id)
+        except Exception:
+            log.exception("proof report failed", extra={"run_id": str(run_id)})
 
 
 __all__ = [

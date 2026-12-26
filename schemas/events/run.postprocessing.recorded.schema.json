@@ -1,0 +1,379 @@
+{
+  "$defs": {
+    "AttemptAlternative": {
+      "additionalProperties": false,
+      "description": "One attempt of a run as compared by Workflow D (ARCH §7.4 step 2; F-09.06).\n\nThe dimensions stay separate: correctness (checker status and step counts), length (steps),\ncompute cost (model calls, tokens, duration) and method. There is no total score.",
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "invalid_steps": {
+          "minimum": 0,
+          "title": "Invalid Steps",
+          "type": "integer"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Method"
+        },
+        "model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Calls"
+        },
+        "steps": {
+          "minimum": 0,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens"
+        },
+        "valid_steps": {
+          "minimum": 0,
+          "title": "Valid Steps",
+          "type": "integer"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "method",
+        "verification_status",
+        "valid_steps",
+        "invalid_steps",
+        "steps"
+      ],
+      "title": "AttemptAlternative",
+      "type": "object"
+    },
+    "ComparisonResult": {
+      "additionalProperties": false,
+      "description": "The attempts of the source run side by side, without a total score (step 2).",
+      "properties": {
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/AttemptAlternative"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "step": {
+          "const": "compare",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "alternatives"
+      ],
+      "title": "ComparisonResult",
+      "type": "object"
+    },
+    "FailuresResult": {
+      "additionalProperties": false,
+      "description": "Failed attempts of the source run, kept as negative evidence with its context (step 4).",
+      "properties": {
+        "attempt_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Attempt Ids",
+          "type": "array"
+        },
+        "step": {
+          "const": "failures",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "attempt_ids"
+      ],
+      "title": "FailuresResult",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "KnowledgeResult": {
+      "additionalProperties": false,
+      "description": "Entries of the knowledge graph the source run backs, new ones and earlier ones (step 3).",
+      "properties": {
+        "entry_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Entry Ids",
+          "type": "array"
+        },
+        "skipped": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Skipped",
+          "type": "array"
+        },
+        "step": {
+          "const": "knowledge",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "entry_ids",
+        "skipped"
+      ],
+      "title": "KnowledgeResult",
+      "type": "object"
+    },
+    "MetricsResult": {
+      "additionalProperties": false,
+      "description": "Final status and ``RunMetrics`` of the source run (step 1).",
+      "properties": {
+        "final_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metrics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "step": {
+          "const": "metrics",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "final_status",
+        "metrics"
+      ],
+      "title": "MetricsResult",
+      "type": "object"
+    },
+    "PostprocessingResult": {
+      "discriminator": {
+        "mapping": {
+          "compare": "#/$defs/ComparisonResult",
+          "failures": "#/$defs/FailuresResult",
+          "knowledge": "#/$defs/KnowledgeResult",
+          "metrics": "#/$defs/MetricsResult",
+          "replay": "#/$defs/ReplayResult",
+          "report": "#/$defs/ReportResult"
+        },
+        "propertyName": "step"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MetricsResult"
+        },
+        {
+          "$ref": "#/$defs/ComparisonResult"
+        },
+        {
+          "$ref": "#/$defs/KnowledgeResult"
+        },
+        {
+          "$ref": "#/$defs/FailuresResult"
+        },
+        {
+          "$ref": "#/$defs/ReplayResult"
+        },
+        {
+          "$ref": "#/$defs/ReportResult"
+        }
+      ]
+    },
+    "ReplayResult": {
+      "additionalProperties": false,
+      "description": "Attempts marked as replay data by this step and before it (step 5).",
+      "properties": {
+        "already_marked": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Already Marked",
+          "type": "array"
+        },
+        "marked": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Marked",
+          "type": "array"
+        },
+        "step": {
+          "const": "replay",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "marked",
+        "already_marked"
+      ],
+      "title": "ReplayResult",
+      "type": "object"
+    },
+    "ReportResult": {
+      "additionalProperties": false,
+      "description": "The latest proof report of the source run (step 6); no ID if it has no checked proof.",
+      "properties": {
+        "complete": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Complete"
+        },
+        "created": {
+          "title": "Created",
+          "type": "boolean"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report Id"
+        },
+        "step": {
+          "const": "report",
+          "title": "Step",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "step",
+        "created"
+      ],
+      "title": "ReportResult",
+      "type": "object"
+    },
+    "RunStatus": {
+      "description": "Lifecycle status of a run (UI §3.2). Unrelated to agent or verification status.",
+      "enum": [
+        "RUNNING",
+        "PAUSED",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "description": "Outcome of a trusted proof checker for one artifact (UI §1.3).",
+      "enum": [
+        "VERIFIED",
+        "OPEN",
+        "REJECTED"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A step of a Workflow D run finished its work on ``source_run_id`` (ARCH §7.4; F-22.11).\n\nThe event belongs to the run that executes the workflow. ``run.postprocessed`` is the record\nof the automatic post-processing and stands in the source run itself.",
+  "properties": {
+    "result": {
+      "$ref": "#/$defs/PostprocessingResult"
+    },
+    "source_run_id": {
+      "format": "uuid",
+      "title": "Source Run Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_run_id",
+    "result"
+  ],
+  "title": "RunPostprocessingRecorded",
+  "type": "object",
+  "x-schema-version": 1
+}

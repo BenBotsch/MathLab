@@ -144,6 +144,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "run.paused",
         "run.resumed",
         "run.completed",
+        "run.postprocessing.recorded",
         "workflow.run.started",
         "workflow.step.started",
         "workflow.step.finished",

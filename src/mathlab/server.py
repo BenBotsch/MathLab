@@ -129,12 +129,13 @@ from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.proof_report import (
     EventReader,
     Explainer,
+    ProofReport,
     ReportWriter,
     create_report,
     runs_to_report,
 )
 from mathlab.proofs.proof_steps import run_extraction
-from mathlab.report_explainer import model_explainer
+from mathlab.report_explainer import ModelCalls, limited, model_explainer
 from mathlab.semantic import OllamaEmbedder, SemanticIndex
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import (
@@ -149,6 +150,7 @@ from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.storage.workflows import PostgresWorkflowStore
+from mathlab.workflow_post_processing import PostProcessor
 from mathlab.workflows import standard_workflows
 
 DEFAULT_HOST = "127.0.0.1"
@@ -237,15 +239,29 @@ def build_app(
             lambda: (model or claude)(None), artifacts, model_name=config.model or "unconfigured"
         )
 
-    reports = ReportWriter(
-        lambda run_id: create_report(
+    def write_report(run_id: UUID, calls: ModelCalls | None = None) -> ProofReport | None:
+        allowed = within_quota(explainer, config.user_quota, run_id, events)
+        if allowed is not None and calls is not None:
+            allowed = limited(allowed, calls)
+        return create_report(
             run_events,
             artifacts,
             run_id,
             problem_stream=PROBLEM_STREAM_ID,
             runner=step_runner,
-            explainer=within_quota(explainer, config.user_quota, run_id, events),
+            explainer=allowed,
+            retry_explanations=calls is not None,  # the limit of a post-processing workflow
         )
+
+    reports = ReportWriter(write_report)
+    post_processor = PostProcessor(
+        run_events,
+        knowledge,
+        checker_versions(),
+        reports,
+        write_report,
+        artifacts=artifacts,
+        statements=knowledge,
     )
 
     semantic = semantic_index(config, knowledge)
@@ -290,6 +306,7 @@ def build_app(
         semantic=semantic,
         premises=premises,
         workflows=workflows,
+        post_processor=post_processor,
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge, premises, semantic)

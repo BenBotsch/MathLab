@@ -228,6 +228,10 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "negative_evidence": [],
         "replay_marked": [U + "03"],
     },
+    "run.postprocessing.recorded": {
+        "source_run_id": U + "99",
+        "result": {"step": "replay", "marked": [U + "03"], "already_marked": []},
+    },
     "run.knowledge.ingested": {"knowledge_entry_ids": [U + "18"], "knowledge_skipped": []},
     "report.created": {
         "report_id": U + "16",
@@ -557,6 +561,7 @@ EXTENSIONS = [
     "hypothesis.formalized",  # F-17.14, formal statement, domains and theorems of a hypothesis
     "hypothesis.level.changed",  # F-25.07, path of a conjecture through the epistemic levels
     "run.postprocessed",  # F-09.06, Workflow D after every run
+    "run.postprocessing.recorded",  # F-22.11, step of Workflow D executed as a run
     "run.knowledge.ingested",  # F-10.20, repeated knowledge ingestion
     "report.created",  # F-13.04, versions of the proof report
     "explanation.created",  # F-13.02, versions of the explanation of a proof

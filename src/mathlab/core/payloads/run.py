@@ -1,7 +1,7 @@
 """Payloads of the run (start, budget, quotas, pause, end, follow-up work) and of
 configuration changes."""
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -90,6 +90,8 @@ class RunCreated(Payload):
     """Principal who started the run; user quotas sum over it (F-24.10)."""
     project: str | None = Field(default=None, min_length=1)
     """Name of the research project the run belongs to (ADR-0014); ``None`` if not given."""
+    post_processes: UUID | None = None
+    """Ended run this run post-processes (Workflow D, F-22.11); the statement is that run's."""
 
 
 class RunStartRejected(Payload):
@@ -182,6 +184,83 @@ class RunPostprocessed(Payload):
     """Attempts marked in this run of Workflow D (F-12.08)."""
     report: Literal["REQUESTED"] = "REQUESTED"
     """The proof report (F-13.04) is requested; it is produced outside this workflow."""
+
+
+class _StepResult(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class MetricsResult(_StepResult):
+    """Final status and ``RunMetrics`` of the source run (step 1)."""
+
+    step: Literal["metrics"]
+    final_status: RunStatus | None
+    metrics: JsonObject
+
+
+class ComparisonResult(_StepResult):
+    """The attempts of the source run side by side, without a total score (step 2)."""
+
+    step: Literal["compare"]
+    alternatives: list[AttemptAlternative]
+
+
+class KnowledgeResult(_StepResult):
+    """Entries of the knowledge graph the source run backs, new ones and earlier ones (step 3)."""
+
+    step: Literal["knowledge"]
+    entry_ids: list[UUID]
+    skipped: list[UUID]
+    """Verified results without an archived proof, which the graph does not take."""
+
+
+class FailuresResult(_StepResult):
+    """Failed attempts of the source run, kept as negative evidence with its context (step 4)."""
+
+    step: Literal["failures"]
+    attempt_ids: list[UUID]
+
+
+class ReplayResult(_StepResult):
+    """Attempts marked as replay data by this step and before it (step 5)."""
+
+    step: Literal["replay"]
+    marked: list[UUID]
+    already_marked: list[UUID]
+
+
+class ReportResult(_StepResult):
+    """The latest proof report of the source run (step 6); no ID if it has no checked proof."""
+
+    step: Literal["report"]
+    created: bool
+    """``False`` if the latest version already says the same, or there is nothing to report."""
+    report_id: UUID | None = None
+    version: int | None = Field(default=None, ge=1)
+    complete: bool | None = None
+    """As in ``report.created``: ``False`` if a proof has no derivation."""
+
+
+type PostprocessingResult = Annotated[
+    MetricsResult
+    | ComparisonResult
+    | KnowledgeResult
+    | FailuresResult
+    | ReplayResult
+    | ReportResult,
+    Field(discriminator="step"),
+]
+
+
+class RunPostprocessingRecorded(Payload):
+    """A step of a Workflow D run finished its work on ``source_run_id`` (ARCH §7.4; F-22.11).
+
+    The event belongs to the run that executes the workflow. ``run.postprocessed`` is the record
+    of the automatic post-processing and stands in the source run itself.
+    """
+
+    source_run_id: UUID
+    result: PostprocessingResult
 
 
 class RunKnowledgeIngested(Payload):

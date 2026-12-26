@@ -117,7 +117,8 @@ class StartedRun(Body):
 
 
 class StartWorkflowRunRequest(Body):
-    """Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.
+    """Body of ``POST /workflow-runs``: exactly one of ``golden_task_id``, ``problem_id``
+    and ``source_run_id``.
 
     The budget comes from the workflow version, the target from the confirmed statement.
     """
@@ -131,6 +132,9 @@ class StartWorkflowRunRequest(Body):
     )
     problem_id: UUID | None = Field(
         default=None, description="Imported Lean problem whose statement a person confirmed."
+    )
+    source_run_id: UUID | None = Field(
+        default=None, description="Ended run that a post-processing workflow works on."
     )
     proof: str | None = Field(
         default=None,
@@ -146,8 +150,9 @@ class StartWorkflowRunRequest(Body):
 
     @model_validator(mode="after")
     def _one_source(self) -> Self:
-        if (self.golden_task_id is None) == (self.problem_id is None):
-            raise ValueError("give exactly one of golden_task_id and problem_id")
+        given = (self.golden_task_id, self.problem_id, self.source_run_id)
+        if sum(value is not None for value in given) != 1:
+            raise ValueError("give exactly one of golden_task_id, problem_id and source_run_id")
         return self
 
 

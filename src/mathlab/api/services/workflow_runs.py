@@ -60,6 +60,11 @@ from mathlab.workflow_binding import (
     require_bound,
 )
 from mathlab.workflow_execution import StepHandlers, WorkflowExecutor
+from mathlab.workflow_post_processing import (
+    PostProcessingBinding,
+    PostProcessor,
+    post_processing_agents,
+)
 from mathlab.workflow_refutation import (
     CASES_AGENT,
     CHECK_AGENT,
@@ -137,6 +142,27 @@ class WorkflowLauncher:
             trace_id=orchestrator.trace_id,
             problem_id=run.problem_id,
         )
+
+    def _recorder(
+        self, run: Run, orchestrator: Orchestrator, sink: EventSink
+    ) -> Callable[[str, Payload], None]:
+        """Writes the events of a driver that no agent may write."""
+
+        def record(type_: str, payload: Payload) -> None:
+            sink.append(
+                EventDraft(
+                    event_id=uuid4(),
+                    timestamp=self._clock(),
+                    type=type_,
+                    schema_version=current_version(type_),
+                    run_id=run.id,
+                    trace_id=orchestrator.trace_id,
+                    payload=payload.model_dump(mode="json"),
+                    problem_id=run.problem_id,
+                )
+            )
+
+        return record
 
     def _verification_agent(
         self,
@@ -335,26 +361,33 @@ class WorkflowLauncher:
         }
 
         async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
-            def record(type_: str, payload: Payload) -> None:
-                sink.append(
-                    EventDraft(
-                        event_id=uuid4(),
-                        timestamp=clock(),
-                        type=type_,
-                        schema_version=current_version(type_),
-                        run_id=run.id,
-                        trace_id=orchestrator.trace_id,
-                        payload=payload.model_dump(mode="json"),
-                        problem_id=target.problem_id,
-                    )
-                )
-
+            record = self._recorder(run, orchestrator, sink)
             binding = RefutationBinding(orchestrator, state, record, clock)
             await self._execute(
                 stored, binding.handlers(), orchestrator, sink, run, seed, environment
             )
 
         return WorkflowLaunch(agents, drive, None)
+
+    def post_processing_launch(
+        self,
+        run: Run,
+        source: UUID,
+        stored: WorkflowVersion,
+        processor: PostProcessor,
+        seed: int,
+    ) -> WorkflowLaunch:
+        workers = post_processing_agents(processor, source)
+
+        async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
+            record = self._recorder(run, orchestrator, sink)
+            binding = PostProcessingBinding(orchestrator, workers, source, record)
+            environment = environment_hash(current_environment())
+            await self._execute(
+                stored, binding.handlers(), orchestrator, sink, run, seed, environment
+            )
+
+        return WorkflowLaunch(dict(workers), drive, None)
 
 
 class WorkflowRunService:
@@ -371,6 +404,7 @@ class WorkflowRunService:
         starter: RunStarter,
         profiles: ProfileService,
         engines: Engines,
+        post_processor: PostProcessor | None = None,
     ) -> None:
         self._workflows = workflows
         self._clock = clock
@@ -379,6 +413,7 @@ class WorkflowRunService:
         self._starter = starter
         self._profiles = profiles
         self._engines = engines
+        self._post_processor = post_processor
         self._launcher = WorkflowLauncher(workflows, artifacts, clock, checkers, starter)
 
     def _version(self, name: str, version: int | None) -> WorkflowVersion:
@@ -398,13 +433,14 @@ class WorkflowRunService:
     async def start(
         self, request: StartWorkflowRunRequest, *, principal: Principal | None = None
     ) -> StartedWorkflowRun:
-        """Start the workflow on a confirmed target; it runs until it ends by itself.
+        """Start the workflow on a confirmed target or an ended run; it ends by itself.
 
         Raises:
-            ApiError: ``NOT_FOUND`` for an unknown workflow, task or problem, ``CONFLICT`` for a
-                workflow this server cannot execute or an unconfirmed statement, ``FORBIDDEN``
-                over the user quota, ``UNAVAILABLE`` if ``run.created`` cannot be stored or a
-                refutation has no engine for its search.
+            ApiError: ``NOT_FOUND`` for an unknown workflow, task, problem or source run,
+                ``CONFLICT`` for a workflow this server cannot execute, an unconfirmed statement
+                or a source run that has not ended, ``FORBIDDEN`` over the user quota,
+                ``UNAVAILABLE`` if ``run.created`` cannot be stored, a refutation has no engine
+                for its search or the server has no post-processing.
         """
         stored = self._version(request.workflow, request.version)
         workflow, mode = stored.workflow, OperatingMode.BLIND_REDISCOVERY
@@ -412,6 +448,18 @@ class WorkflowRunService:
             binding = require_bound(workflow)
         except UnboundStepError as error:
             raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r}: {error}") from None
+        if (binding is Binding.POST_PROCESSING) != (request.source_run_id is not None):
+            raise ApiError(
+                ErrorType.CONFLICT,
+                f"workflow {request.workflow!r} "
+                + (
+                    "works on an ended run and needs source_run_id"
+                    if request.source_run_id is None
+                    else "does not work on an ended run"
+                ),
+            )
+        if request.source_run_id is not None:
+            return await self._post_process(request, request.source_run_id, stored, principal)
         # A conjecture is a statement a person confirmed as the intended one, not as true.
         refutes = binding is Binding.REFUTATION
         expected = StartInput.CONJECTURE if refutes else StartInput.CONFIRMED_STATEMENT
@@ -437,19 +485,7 @@ class WorkflowRunService:
         task, target, title, natural_statement = self._starter.confirmed_target(
             request.golden_task_id, request.problem_id
         )
-        budget = workflow.budget
-        assert budget is not None  # stored workflows are valid (F-22.03)
-        run = Run(
-            id=uuid4(),
-            version=1,
-            created_at=self._clock(),
-            problem_id=target.problem_id,
-            mode=mode,
-            budget=RunBudget(
-                max_model_calls=budget.max_model_calls,
-                max_runtime_seconds=budget.max_runtime_seconds,
-            ),
-        )
+        run = self._run(stored, target.problem_id, mode)
         created = RunCreated(
             problem_id=target.problem_id,
             title=title,
@@ -497,6 +533,97 @@ class WorkflowRunService:
             problem_id=target.problem_id,
             statement_id=target.id,
             golden_task_id="" if task is None else task.id,
+            workflow=stored.ref,
+        )
+
+    def _run(self, stored: WorkflowVersion, problem_id: UUID, mode: OperatingMode) -> Run:
+        budget = stored.workflow.budget
+        assert budget is not None  # stored workflows are valid (F-22.03)
+        return Run(
+            id=uuid4(),
+            version=1,
+            created_at=self._clock(),
+            problem_id=problem_id,
+            mode=mode,
+            budget=RunBudget(
+                max_model_calls=budget.max_model_calls,
+                max_runtime_seconds=budget.max_runtime_seconds,
+            ),
+        )
+
+    async def _post_process(
+        self,
+        request: StartWorkflowRunRequest,
+        source_id: UUID,
+        stored: WorkflowVersion,
+        principal: Principal | None,
+    ) -> StartedWorkflowRun:
+        """Start a post-processing workflow on the ended run ``source_id`` (F-22.11).
+
+        The new run takes problem, statement and mode from the source and has no target of its
+        own, because it checks no proof.
+        """
+        if request.proof is not None:
+            raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r} takes no proof")
+        if self._post_processor is None:
+            raise ApiError(ErrorType.UNAVAILABLE, "post-processing not configured")
+        history = self._post_processor.history(source_id)
+        source = self._ledger.run_created(source_id)
+        if source is None:
+            raise ApiError(ErrorType.NOT_FOUND, f"no run {source_id} with a run.created")
+        if source.post_processes is not None:
+            raise ApiError(
+                ErrorType.CONFLICT, f"run {source_id} is a post-processing itself and has no result"
+            )
+        # An executing run is in ``tasks`` until its own post-processing has finished.
+        if source_id in self._executor.tasks or all(e.type != "run.completed" for e in history):
+            raise ApiError(ErrorType.CONFLICT, f"run {source_id} has not ended yet")
+        modes = stored.workflow.start.modes
+        if modes and source.mode not in modes:
+            raise ApiError(
+                ErrorType.CONFLICT,
+                f"workflow {request.workflow!r} may not start in mode {source.mode}",
+            )
+        run = self._run(stored, source.problem_id, source.mode)
+        created = RunCreated(
+            problem_id=source.problem_id,
+            title=source.title,
+            mode=run.mode,
+            max_model_calls=run.budget.max_model_calls,
+            max_tokens=None,
+            max_runtime_seconds=run.budget.max_runtime_seconds,
+            natural_statement=source.natural_statement,
+            statement_id=source.statement_id,
+            statement_hash=source.statement_hash,
+            lean_code=source.lean_code,
+            latex=source.latex,
+            profile=self._profiles.current_profile(),
+            started_by=None if principal is None else principal.name,
+            project=request.project or source.project,
+            post_processes=source_id,
+        )
+        launch = self._launcher.post_processing_launch(
+            run, source_id, stored, self._post_processor, request.seed
+        )
+        # No await lies between the check and the ledger entry, see ``RunStarter.start``.
+        self._ledger.check_quota(principal, created)
+        await self._executor.launch(
+            run,
+            created,
+            None,
+            uuid4(),
+            agents=launch.agents,
+            computing={},
+            tasks=[],
+            search=None,
+            waiter=None,
+            driver=launch.driver,
+        )
+        return StartedWorkflowRun(
+            run_id=run.id,
+            problem_id=source.problem_id,
+            statement_id=source.statement_id,
+            golden_task_id="",  # it works on a run, not on a task
             workflow=stored.ref,
         )
 

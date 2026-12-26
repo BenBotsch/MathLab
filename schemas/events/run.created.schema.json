@@ -237,6 +237,19 @@
       "default": null,
       "title": "Natural Statement"
     },
+    "post_processes": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Post Processes"
+    },
     "problem_id": {
       "format": "uuid",
       "title": "Problem Id",

@@ -7,7 +7,9 @@ The lifecycle of that helper run stays here.
 """
 
 import asyncio
+import logging
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -22,6 +24,8 @@ from mathlab.proofs.proof_steps import ProofSteps
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.events import EventDraft
 
+log = logging.getLogger(__name__)
+
 RECORDED = frozenset(
     {
         "agent.started",
@@ -35,6 +39,38 @@ RECORDED = frozenset(
     }
 )
 """Events of the helper run that belong to the explained run."""
+
+
+@dataclass
+class ModelCalls:
+    """A limit of model calls and what was used of it."""
+
+    limit: int
+    used: int = 0
+
+
+def limited(explainer: Explainer, calls: ModelCalls) -> Explainer:
+    """``explainer`` counted in ``calls``; it leaves out a proof the limit has no room for."""
+
+    def explain(
+        problem_id: UUID,
+        natural_statement: str,
+        steps: ProofSteps,
+        previous: Sequence[ExplanationCreated],
+        record: Callable[[EventEnvelope], None],
+    ) -> None:
+        if calls.limit - calls.used < len(DEPTHS):
+            log.warning("no explanations, %d of %d model calls used", calls.used, calls.limit)
+            return
+
+        def counted(event: EventEnvelope) -> None:
+            if event.type == "agent.tool.called":  # the agent calls no tool but the model
+                calls.used += 1
+            record(event)
+
+        explainer(problem_id, natural_statement, steps, previous, counted)
+
+    return explain
 
 
 class _Events:

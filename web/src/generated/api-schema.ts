@@ -2863,6 +2863,8 @@ export interface components {
             mode: components["schemas"]["OperatingMode"];
             /** Natural Statement */
             natural_statement?: string | null;
+            /** Post Processes */
+            post_processes?: string | null;
             /**
              * Problem Id
              * Format: uuid
@@ -3310,7 +3312,8 @@ export interface components {
         };
         /**
          * StartWorkflowRunRequest
-         * @description Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.
+         * @description Body of ``POST /workflow-runs``: exactly one of ``golden_task_id``, ``problem_id``
+         *     and ``source_run_id``.
          *
          *     The budget comes from the workflow version, the target from the confirmed statement.
          */
@@ -3340,6 +3343,11 @@ export interface components {
              * @default 0
              */
             seed: number;
+            /**
+             * Source Run Id
+             * @description Ended run that a post-processing workflow works on.
+             */
+            source_run_id?: string | null;
             /**
              * Version
              * @description Empty means the standard, or the latest if none is set.

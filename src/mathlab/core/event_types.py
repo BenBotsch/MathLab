@@ -22,8 +22,9 @@ record with its archived bytes, and
 ``symbolic.reconstruction.completed``, which F-05.11 adds so the outcome of a Lean
 reconstruction (F-04.10) of a symbolic result is on record, and ``workflow.run.started``,
 ``workflow.step.started``, ``workflow.step.finished`` and ``workflow.run.finished``, which
-F-22.04 adds so a workflow execution can be repeated and its decisions compared. Neither source
-defines payloads, so the schemas are minimal: they carry the IDs
+F-22.04 adds so a workflow execution can be repeated and its decisions compared, and
+``run.postprocessing.recorded``, which F-22.11 adds for the results of a post-processing
+workflow. Neither source defines payloads, so the schemas are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
 
@@ -159,6 +160,7 @@ from mathlab.core.payloads.run import (
     RunKnowledgeIngested,
     RunPaused,
     RunPostprocessed,
+    RunPostprocessingRecorded,
     RunResumed,
     RunStartRejected,
 )
@@ -241,6 +243,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "run.resumed": RunResumed,
     "run.completed": RunCompleted,
     "run.postprocessed": RunPostprocessed,
+    "run.postprocessing.recorded": RunPostprocessingRecorded,
     "run.knowledge.ingested": RunKnowledgeIngested,
     "report.created": ReportCreated,
     "explanation.created": ExplanationCreated,
@@ -428,6 +431,7 @@ __all__ = [
     "RunKnowledgeIngested",
     "RunPaused",
     "RunPostprocessed",
+    "RunPostprocessingRecorded",
     "RunResumed",
     "RunStartRejected",
     "SimulationRunCompleted",

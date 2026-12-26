@@ -56,6 +56,7 @@ from mathlab.search.run_fork import ForkState
 from mathlab.storage.artifacts import ArtifactStore
 from mathlab.storage.profiles import ProfileStore
 from mathlab.storage.workflows import InMemoryWorkflowStore, WorkflowStore
+from mathlab.workflow_post_processing import PostProcessor
 from mathlab.workflows import standard_workflows
 
 
@@ -107,6 +108,8 @@ class RunLauncher:
             ``None``, or a source still building, runs without them.
         workflows: Versioned workflows a workflow run may execute (F-22.09); ``None`` holds the
             standard workflows in memory.
+        post_processor: Steps of a workflow that post-processes an ended run (F-22.11);
+            ``None`` answers such a start with ``UNAVAILABLE``.
     """
 
     def __init__(
@@ -137,6 +140,7 @@ class RunLauncher:
         semantic: SemanticSearch | None = None,
         premises: PremiseSource | None = None,
         workflows: WorkflowStore | None = None,
+        post_processor: PostProcessor | None = None,
     ) -> None:
         golden = golden or load_golden()
         checkers = RunCheckers(checker, artifacts, cache, clock)
@@ -189,6 +193,7 @@ class RunLauncher:
             self.starter,
             self.profile_service,
             Engines(symbolic, numeric),
+            post_processor,
         )
         self.workflow_standards = WorkflowStandardService(
             workflows, model, model_name, checker, artifacts, clock, golden

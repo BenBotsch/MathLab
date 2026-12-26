@@ -5195,6 +5195,18 @@
             ],
             "title": "Natural Statement"
           },
+          "post_processes": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Processes"
+          },
           "problem_id": {
             "format": "uuid",
             "title": "Problem Id",
@@ -6276,7 +6288,7 @@
       },
       "StartWorkflowRunRequest": {
         "additionalProperties": false,
-        "description": "Body of ``POST /workflow-runs``: exactly one of ``golden_task_id`` and ``problem_id``.\n\nThe budget comes from the workflow version, the target from the confirmed statement.",
+        "description": "Body of ``POST /workflow-runs``: exactly one of ``golden_task_id``, ``problem_id``\nand ``source_run_id``.\n\nThe budget comes from the workflow version, the target from the confirmed statement.",
         "properties": {
           "golden_task_id": {
             "anyOf": [
@@ -6339,6 +6351,19 @@
             "minimum": 0.0,
             "title": "Seed",
             "type": "integer"
+          },
+          "source_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ended run that a post-processing workflow works on.",
+            "title": "Source Run Id"
           },
           "version": {
             "anyOf": [

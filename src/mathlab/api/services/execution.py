@@ -104,7 +104,7 @@ class RunExecutor:
         self,
         run: Run,
         created: RunCreated,
-        target: ConfirmedStatement,
+        target: ConfirmedStatement | None,
         attempt_id: UUID,
         *,
         agents: dict[str, Agent],
@@ -116,6 +116,9 @@ class RunExecutor:
     ) -> None:
         """Store ``run.created`` and execute ``tasks`` in the background.
 
+        A run without ``target`` proves nothing (F-22.11): its problem is not classified, and it
+        takes no proposals.
+
         The ledger entry is made before the first ``await``, so a quota check made right before
         this call cannot be overtaken by another start.
 
@@ -123,8 +126,9 @@ class RunExecutor:
             ApiError: ``UNAVAILABLE`` if ``run.created`` cannot be stored; no run starts then.
         """
         self._ledger.created[run.id] = created
-        self._checkers.targets[target.id] = target
-        self.runs[run.id] = (target, attempt_id)
+        if target is not None:
+            self._checkers.targets[target.id] = target
+            self.runs[run.id] = (target, attempt_id)
         self._end_hooks[run.id] = False
         if waiter is not None:
             self.waiters[run.id] = waiter
@@ -146,10 +150,12 @@ class RunExecutor:
             # Event 1 of the run (F-14.18), stored before the answer and the first agent (F-14.26).
             await self._publish(orchestrator, "run.created", created)
         except BaseException as error:
-            del self.controllers[run.id], self._ledger.created[run.id], self.runs[run.id]
+            del self.controllers[run.id], self._ledger.created[run.id]
+            self.runs.pop(run.id, None)
             del self._end_hooks[run.id]
             self.waiters.pop(run.id, None)
-            self._forget_target(target)
+            if target is not None:
+                self._forget_target(target)
             if not isinstance(error, Exception):
                 raise
             log.exception("could not store run.created of run %s", run.id)
@@ -247,6 +253,8 @@ class RunExecutor:
         steers nothing here, so a run whose classification cannot be written goes on without.
         """
         run = orchestrator.run
+        if run.id not in self.runs:  # no target
+            return
         try:
             classifier = RuleClassifier()
             classification = classifier.classify(self.runs[run.id][0].lean_code)
