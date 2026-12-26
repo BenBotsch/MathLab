@@ -17,8 +17,8 @@ lets Lean confirm that the filler is accepted and does not break the recorded pr
 
 Signals: an accepted tactic or filler is one ``verified`` step, the first filler of an episode is
 one ``novelty``, a rejected tactic is one ``errors``, and every step but giving up uses
-``1 / STEPS`` of the budget as ``compute``. ``progress`` is always 0, because there is no measure
-for it (F-09.07), so its weight cannot be ablated.
+``1 / STEPS`` of the budget as ``compute``. ``progress`` is always 0, because an episode has
+no subgoals whose progress (F-09.07) could rise, so its weight cannot be ablated.
 
 Training is REINFORCE with a linear softmax policy over the hashed statement and the state of the
 episode. Advantages are scaled to unit variance, so a variant is not favoured by larger numbers.

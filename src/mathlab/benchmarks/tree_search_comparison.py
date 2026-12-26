@@ -12,7 +12,7 @@ Run ``python -m mathlab.benchmarks.tree_search_comparison --out <directory>``.
 import argparse
 import math
 import random
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -20,6 +20,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from mathlab.core.event_types import Payload
 from mathlab.search.proof_state import ActionKind
 from mathlab.search.search_checkpoint import Outcome, SearchSession
 from mathlab.search.search_strategies import Strategy
@@ -142,9 +143,18 @@ def problem_seeds(count: int) -> tuple[int, ...]:
 
 
 def solve(
-    seed: int, method: str, condition: Condition, budget: int, *, exploration: float = 1.0
+    seed: int,
+    method: str,
+    condition: Condition,
+    budget: int,
+    *,
+    exploration: float = 1.0,
+    emit: Callable[[str, Payload], None] = lambda _type, _payload: None,
 ) -> int | None:
-    """Expansions until the root was solved, ``None`` if the budget did not suffice."""
+    """Expansions until the root was solved, ``None`` if the budget did not suffice.
+
+    ``emit`` receives the events of the search.
+    """
     problem = Problem(seed)
     truth = _Truth(problem)
 
@@ -202,7 +212,7 @@ def solve(
             max_iterations=budget, stage_iterations=budget + 1, branch_iterations=budget + 1
         ),
         expander=expand,
-        emit=lambda _type, _payload: None,
+        emit=emit,
         strategy=Strategy.BEST_FIRST,
         heuristic=lambda goal: 1 - value(goal),
         selector=selector,

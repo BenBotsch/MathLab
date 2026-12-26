@@ -26,6 +26,8 @@ Definitions:
   ``attempts_without_token_count`` still counts finished attempts that report no tokens; their
   token figures are not added, because the calls already carry them. Memory is the largest peak
   reported by a call or an attempt.
+* ``verified_progress`` is modelled in :mod:`mathlab.proofs.verified_progress` (F-09.07). It rises
+  only on checker verdicts and is 1 exactly when the checker confirmed a target of the run.
 * ``estimated_solvability`` is an ``Estimate`` (F-12.03 will provide calibrated values), never a
   verified quantity (UI §12.2).
 """
@@ -53,6 +55,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.failures import FailureClass
 from mathlab.core.status import AgentStatus, ProofNodeStatus
+from mathlab.proofs.verified_progress import VerifiedProgress
 from mathlab.storage.projections import AgentStateProjection, ProofGraphProjection
 
 _ACTIVE = {AgentStatus.RUNNING, AgentStatus.PAUSED}
@@ -141,6 +144,8 @@ class RunMetrics(_View):
     failed_checks: int = 0
     failures_by_class: dict[FailureClass, int] = {}
     retries: int = 0
+    verified_progress: float = 0.0
+    """Confirmed share of the proof, 0 to 1; not a probability (F-09.07)."""
     estimated_solvability: Estimate | None = None
 
     @property
@@ -170,6 +175,7 @@ class _RunCounters:
         self.retries = 0
         self.first_lemma: float | None = None
         self.first_proof: float | None = None
+        self.progress = VerifiedProgress()
         self.estimate: Estimate | None = None
 
 
@@ -186,6 +192,7 @@ class RunMetricsProjection:
         self._graphs.apply(event)
         payload = validate_payload(event)
         c = self._runs.setdefault(event.run_id, _RunCounters(event.timestamp))
+        c.progress.apply(event)
         elapsed = (event.timestamp - c.started_at).total_seconds()
         if isinstance(payload, ProofAttemptStarted):
             c.attempts.add(payload.attempt_id)
@@ -250,6 +257,7 @@ class RunMetricsProjection:
             failed_checks=sum(c.failures.values()),
             failures_by_class=dict(sorted(c.failures.items(), key=lambda kv: kv[0].value)),
             retries=c.retries,
+            verified_progress=c.progress.value(),
             estimated_solvability=c.estimate,
         )
 

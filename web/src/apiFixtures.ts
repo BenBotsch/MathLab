@@ -28,6 +28,7 @@ export function runMetrics(over: Partial<RunMetrics> = {}): RunMetrics {
     open_obligations: 0,
     proof_attempts: 0,
     retries: 0,
+    verified_progress: 0,
     search_branches: 0,
     tokens_used: 0,
     usage_by_agent: {},

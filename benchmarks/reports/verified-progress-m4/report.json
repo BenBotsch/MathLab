@@ -1,0 +1,204 @@
+{
+  "problems": 200,
+  "budget": 30,
+  "at": 10,
+  "level_weight": 0.5,
+  "histories": 2400,
+  "events": 447058,
+  "solved": 1268,
+  "proven": 0,
+  "raised_without_verdict": 0,
+  "one_without_proof": 0,
+  "proof_without_one": 0,
+  "groups": [
+    {
+      "condition": "good value, good policy",
+      "method": "BEST_FIRST",
+      "histories": 200,
+      "solved": 40,
+      "compared": 191,
+      "compared_solved": 31,
+      "auc": {
+        "weight 0.25": 0.527,
+        "weight 0.5": 0.525,
+        "weight 0.75": 0.529,
+        "verified per goal": 0.49,
+        "fewer open goals": 0.521
+      }
+    },
+    {
+      "condition": "good value, good policy",
+      "method": "MCTS",
+      "histories": 200,
+      "solved": 171,
+      "compared": 159,
+      "compared_solved": 130,
+      "auc": {
+        "weight 0.25": 0.566,
+        "weight 0.5": 0.568,
+        "weight 0.75": 0.573,
+        "verified per goal": 0.636,
+        "fewer open goals": 0.675
+      }
+    },
+    {
+      "condition": "good value, good policy",
+      "method": "HTPS",
+      "histories": 200,
+      "solved": 158,
+      "compared": 167,
+      "compared_solved": 125,
+      "auc": {
+        "weight 0.25": 0.686,
+        "weight 0.5": 0.686,
+        "weight 0.75": 0.694,
+        "verified per goal": 0.716,
+        "fewer open goals": 0.651
+      }
+    },
+    {
+      "condition": "good value, no policy",
+      "method": "BEST_FIRST",
+      "histories": 200,
+      "solved": 40,
+      "compared": 191,
+      "compared_solved": 31,
+      "auc": {
+        "weight 0.25": 0.527,
+        "weight 0.5": 0.525,
+        "weight 0.75": 0.529,
+        "verified per goal": 0.49,
+        "fewer open goals": 0.521
+      }
+    },
+    {
+      "condition": "good value, no policy",
+      "method": "MCTS",
+      "histories": 200,
+      "solved": 168,
+      "compared": 153,
+      "compared_solved": 121,
+      "auc": {
+        "weight 0.25": 0.572,
+        "weight 0.5": 0.573,
+        "weight 0.75": 0.574,
+        "verified per goal": 0.545,
+        "fewer open goals": 0.598
+      }
+    },
+    {
+      "condition": "good value, no policy",
+      "method": "HTPS",
+      "histories": 200,
+      "solved": 151,
+      "compared": 156,
+      "compared_solved": 107,
+      "auc": {
+        "weight 0.25": 0.669,
+        "weight 0.5": 0.669,
+        "weight 0.75": 0.676,
+        "verified per goal": 0.663,
+        "fewer open goals": 0.573
+      }
+    },
+    {
+      "condition": "weak value, weak policy",
+      "method": "BEST_FIRST",
+      "histories": 200,
+      "solved": 27,
+      "compared": 194,
+      "compared_solved": 21,
+      "auc": {
+        "weight 0.25": 0.496,
+        "weight 0.5": 0.496,
+        "weight 0.75": 0.494,
+        "verified per goal": 0.646,
+        "fewer open goals": 0.649
+      }
+    },
+    {
+      "condition": "weak value, weak policy",
+      "method": "MCTS",
+      "histories": 200,
+      "solved": 152,
+      "compared": 164,
+      "compared_solved": 116,
+      "auc": {
+        "weight 0.25": 0.629,
+        "weight 0.5": 0.632,
+        "weight 0.75": 0.641,
+        "verified per goal": 0.711,
+        "fewer open goals": 0.603
+      }
+    },
+    {
+      "condition": "weak value, weak policy",
+      "method": "HTPS",
+      "histories": 200,
+      "solved": 136,
+      "compared": 163,
+      "compared_solved": 99,
+      "auc": {
+        "weight 0.25": 0.61,
+        "weight 0.5": 0.61,
+        "weight 0.75": 0.627,
+        "verified per goal": 0.674,
+        "fewer open goals": 0.63
+      }
+    },
+    {
+      "condition": "no information",
+      "method": "BEST_FIRST",
+      "histories": 200,
+      "solved": 33,
+      "compared": 188,
+      "compared_solved": 21,
+      "auc": {
+        "weight 0.25": 0.531,
+        "weight 0.5": 0.531,
+        "weight 0.75": 0.537,
+        "verified per goal": 0.567,
+        "fewer open goals": 0.537
+      }
+    },
+    {
+      "condition": "no information",
+      "method": "MCTS",
+      "histories": 200,
+      "solved": 105,
+      "compared": 169,
+      "compared_solved": 74,
+      "auc": {
+        "weight 0.25": 0.546,
+        "weight 0.5": 0.546,
+        "weight 0.75": 0.547,
+        "verified per goal": 0.545,
+        "fewer open goals": 0.575
+      }
+    },
+    {
+      "condition": "no information",
+      "method": "HTPS",
+      "histories": 200,
+      "solved": 87,
+      "compared": 172,
+      "compared_solved": 59,
+      "auc": {
+        "weight 0.25": 0.58,
+        "weight 0.5": 0.58,
+        "weight 0.75": 0.576,
+        "verified per goal": 0.569,
+        "fewer open goals": 0.514
+      }
+    }
+  ],
+  "recorded": {
+    "runs": 2,
+    "events": 54,
+    "solved": 2,
+    "with_subgoals": 0,
+    "raised_without_verdict": 0,
+    "one_without_proof": 0,
+    "proof_without_one": 0
+  }
+}

@@ -86,6 +86,8 @@ class ProofAttemptFinished(Payload):
     remaining_budget: AttemptBudget
     recommended_next_experiment: str | None
     verified_progress: float | None = Field(default=None, ge=0, le=1)
+    """Not written: the verdict is recorded after the attempt ends. The run metrics carry the
+    verified progress of the run (F-09.07)."""
     novelty: float | None = Field(default=None, ge=0, le=1)
     estimated_solvability: float | None = Field(default=None, ge=0, le=1)
     next_actions: tuple[str, ...] = ()

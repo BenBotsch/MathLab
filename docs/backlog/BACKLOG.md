@@ -4,14 +4,14 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-476 Features in 27 Epics. Erledigt sind 411 von 476.
+478 Features in 27 Epics. Erledigt sind 411 von 478.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 19 |
-| `ready` | 45 |
+| `todo` | 21 |
+| `ready` | 44 |
 | `in-progress` | 0 |
-| `review` | 0 |
+| `review` | 1 |
 | `done` | 411 |
 | `blocked` | 0 |
 | `dropped` | 1 |
@@ -30,8 +30,8 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `in-progress` | 7/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 15 | 7 | `in-progress` | 27/28 |
-| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 12 | 3 | `in-progress` | 18/20 |
-| E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2 und M4 | 4 | 4 | 1 | `in-progress` | 8/9 |
+| E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 12 | 4 | `in-progress` | 18/21 |
+| E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2, M4 und M6 | 4 | 4 | 2 | `in-progress` | 8/10 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 2 | `in-progress` | 20/22 |
@@ -67,7 +67,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.16](epics/E26-architektur-wartbarkeit.md#f-2616-modulverweise-in-schema-beschreibungen-nachziehen) | Modulverweise in Schema-Beschreibungen nachziehen | P2 | M3 |
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
-| [F-09.07](epics/E09-trial-and-error-tracking.md#f-0907-metrik-für-verifizierten-fortschritt) | Metrik für verifizierten Fortschritt | P1 | M4 |
 | [F-06.07](epics/E06-strategy-engine.md#f-0607-gelernte-strategy-policy-gegen-regelvariante) | Gelernte Strategy Policy gegen Regelvariante | P1 | M4 |
 | [F-21.06](epics/E21-labs-ui.md#f-2106-model-and-benchmark-laboratory) | Model and Benchmark Laboratory | P1 | M4 |
 | [F-11.17](epics/E11-benchmarks-evaluation.md#f-1117-ablationen-ohne-critic-memory-und-rl) | Ablationen ohne Critic, Memory und RL | P2 | M4 |
@@ -115,8 +114,8 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | Meilenstein | Übrige offen | davon P0 | davon P1 | davon P2 |
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
-| [M2](ROADMAP.md#m2) | 0 | 0 | 0 | 0 |
+| [M2](ROADMAP.md#m2) | 1 | 0 | 1 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
-| [M4](ROADMAP.md#m4) | 2 | 0 | 0 | 2 |
-| [M5](ROADMAP.md#m5) | 4 | 0 | 2 | 2 |
-| [M6](ROADMAP.md#m6) | 13 | 0 | 5 | 8 |
+| [M4](ROADMAP.md#m4) | 3 | 0 | 0 | 3 |
+| [M5](ROADMAP.md#m5) | 2 | 0 | 0 | 2 |
+| [M6](ROADMAP.md#m6) | 9 | 0 | 2 | 7 |

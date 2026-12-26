@@ -317,7 +317,7 @@
       "paths": [
         "src/mathlab/benchmarks/tree_search_comparison.py"
       ],
-      "sha256": "9561fcac300ba38a8979ddae8de14b93514675ac42b5851133b5ae11d00b0403"
+      "sha256": "0e3357c58b42918cd549c5546e9eda983949a1b0e227adff07af507192dd84da"
     },
     {
       "id": "tree-search-m4",
@@ -463,6 +463,21 @@
         "golden-m1",
         "minif2f-v1",
         "stage-comparison-data"
+      ]
+    },
+    {
+      "id": "verified-progress-m4",
+      "kind": "experiment",
+      "version": "2026-12-26",
+      "source": "mathlab.benchmarks.verified_progress_validation, ohne Modell und ohne Lean; dazu 2 aufgezeichnete Runs aus lokalen Datenbanken, deren Ereignisse nicht im Repository liegen",
+      "license": "own-work",
+      "origin": "F-09.07",
+      "paths": [
+        "benchmarks/reports/verified-progress-m4"
+      ],
+      "sha256": "4b44d072186977b7514b6cc6e55dc617e41bec2d2a927e251bd32f3ae4f7cee5",
+      "inputs": [
+        "tree-search-problems"
       ]
     }
   ]

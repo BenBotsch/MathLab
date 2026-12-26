@@ -87,8 +87,9 @@ DEFAULT_REWARD = RewardConfig(
         success=1.0, verified=0.0, progress=0.0, novelty=0.0, compute=0.1, errors=0.02
     ),
 )
-"""``REWARD_1`` without its three bonuses. ``progress`` has no measure yet (F-09.07); a weight for
-it needs a new version and a check that padding does not raise it."""
+"""``REWARD_1`` without its three bonuses. ``progress`` keeps the weight 0: verified progress
+(F-09.07) can be raised with trivial subgoals. A weight for it needs a new version and a check that
+padding does not pay."""
 
 
 class StepSignals(_Frozen):
@@ -99,7 +100,7 @@ class StepSignals(_Frozen):
     verified: Signal
     """Proof steps or lemmas the checker accepted."""
     progress: Signal
-    """Verified progress; 0 as long as there is no measure for it (F-09.07)."""
+    """Rise of the run's ``verified_progress`` in this step (F-09.07); no caller fills it yet."""
     novelty: Signal
     """Verified lemmas that were new."""
     compute: Signal

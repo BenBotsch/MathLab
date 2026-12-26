@@ -40,6 +40,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
 | F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `done` | P1 | M2 |
 | F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `done` | P2 | M2 |
+| F-08.21 | Graphstatus über ungeprüften Zerlegungen | `todo` | P2 | M4 |
 
 ## Features
 
@@ -301,3 +302,15 @@ Ausgangslage laut Review (Codeanalyse): `TacticGenerator` prüfte die Aussage au
 Umsetzung: Der Orchestrator merkt sich das Ziel jedes Knotens, den der Run schreibt (`AgentContext.goal_of`). Der `VerificationAgent` bricht vor der Prüfung mit `ValueError` ab, wenn der Knoten eines Schritts oder Lemmas eine andere Aussage zeigt. Verglichen wird wie beim Statement-Hash (`normalize_lean`), weil ein Lemma-Ziel den Text seiner ersten Schreibweise behält. Der `TacticGenerator` legt seinen Knoten jetzt mit der geprüften Aussage an, `goal` ist nur noch Hinweis im Prompt. Knoten, die ein anderer Orchestrator geschrieben hat, kennt die Prüfung nicht; ein Produktionsweg dafür wurde nicht gefunden.
 
 Nachweise (2026-12-26): `tests/test_verification_node_goal.py` (Schritt und Lemma, abweichende und gleiche Aussage, abweichende Zeilenenden) und `test_the_node_of_a_hinted_task_states_what_is_checked`. `ruff format`, `ruff check`, `mypy` und `lint-imports` ohne Befund. Gesamte Suite ohne Lean-Image: 3781 bestanden, 227 übersprungen, 1 Fehlschlag in `tests/test_step_state.py`, weil der Test noch nicht an F-08.19 angepasst war (behoben in `ed4f2fc`, danach bestanden). Der Lauf lag vor der Korrektur des Vergleichs; danach liefen die Verifikations-, Taktik- und Such-Tests erneut. Mit Lean-Image (Taktik-, Run-, Such-, Strategie-, Lemma-, Step-State- und Golden-Tests): 295 bestanden, 2 übersprungen (keine Testdatenbank, keine Claude-CLI).
+
+### F-08.21 Graphstatus über ungeprüften Zerlegungen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-08.02, F-07.06
+- Quelle: Review zu F-09.07 am 2026-12-26; ARCH §8, WORKFLOW-Invariante „Kein `VERIFIED` ohne Prüfnachweis“
+- Bearbeiter: offen · Nachweise: offen
+
+Nachgestellt am 2026-12-26: Zerlegt ein Plan (`action_kind` `PLAN`) ein Ziel und sind alle Teilziele verifiziert, meldet `ProofHypergraph.status` auch das Ziel darüber als `VERIFIED`. Geprüft hat das niemand, denn der Plan ist ein Vorschlag des Modells. Ein Ablauf, der die Teilziele eines Plans heute beweist, wurde nicht gefunden. `verified_progress` ist nicht betroffen.
+
+- [ ] Ein Test zeigt, dass ein Ziel über einem Plan ohne Prüfung des zusammengesetzten Beweises nicht `VERIFIED` ist.
+- [ ] Zerlegungen durch eine geprüfte Taktik behalten ihr Verhalten (Test).

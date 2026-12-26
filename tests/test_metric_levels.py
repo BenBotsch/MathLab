@@ -70,7 +70,10 @@ def test_run_metrics_are_grouped_by_level() -> None:
     assert grouped[MetricLevel.CORRECTNESS]["open_obligations"] == 3
     assert grouped[MetricLevel.COST]["tokens_used"] == 40
     assert grouped[MetricLevel.KNOWLEDGE_GAIN] == {"verified_lemmas": 2}
-    assert grouped[MetricLevel.PROGRESS] == {"estimated_solvability": None}
+    assert grouped[MetricLevel.PROGRESS] == {
+        "verified_progress": 0.0,
+        "estimated_solvability": None,
+    }
     assert grouped[MetricLevel.GENERALISATION] == {}
     fields = [f for level in grouped.values() for f in level]
     assert sorted(fields) == sorted(RunMetrics.model_fields)

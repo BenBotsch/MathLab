@@ -40,16 +40,16 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7.3 | Workflow C – Verifikation | F-04.01, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.13, F-04.14, F-07.09 |  |
 | §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-10.28, F-10.29, F-11.14, F-12.08, F-13.04, F-13.13 |  |
 | §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13, F-07.22 |  |
-| §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02 |  |
+| §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02, F-08.21 |  |
 | §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12, F-08.18 |  |
 | §8.2 | Search Budget Controller | F-08.04, F-08.05, F-08.08, F-22.06 |  |
 | §9 | Trial-and-Error, Experimentdaten und Feedback | keine | Oberabschnitt, siehe Unterabschnitte |
-| §9.1 | ProofAttempt-Datenmodell | F-09.01, F-09.07 |  |
+| §9.1 | ProofAttempt-Datenmodell | F-09.01, F-09.07, F-09.10 |  |
 | §9.2 | Weitere zu protokollierende Felder | F-00.03, F-01.05, F-07.15, F-09.02, F-23.05 |  |
 | §9.3 | Fehlerkatalog | F-08.07, F-09.03, F-09.04, F-10.08 |  |
 | §9.4 | Eventtypen | F-02.02, F-02.03, F-02.05, F-02.10 |  |
 | §10 | Metriken, Reward und Lernverfahren | keine | Oberabschnitt, siehe Unterabschnitte |
-| §10.1 | Harte und weiche Metriken getrennt halten | F-09.05, F-09.07, F-09.08, F-11.09, F-11.14, F-12.01, F-13.11 |  |
+| §10.1 | Harte und weiche Metriken getrennt halten | F-09.05, F-09.07, F-09.08, F-09.10, F-11.09, F-11.14, F-12.01, F-13.11 |  |
 | §10.2 | Value-Modell | F-12.03 |  |
 | §10.3 | Reward-Vorschlag | F-12.04, F-12.05, F-12.19 |  |
 | §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15, F-12.16, F-12.17, F-12.18, F-12.21 |  |

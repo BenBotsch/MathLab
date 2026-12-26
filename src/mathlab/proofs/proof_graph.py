@@ -178,6 +178,30 @@ class ProofHypergraph:
     def subgoals_of(self, expansion_id: UUID) -> tuple[GoalNode, ...]:
         return tuple(g for g in self.goals.values() if g.parent_expansion_id == expansion_id)
 
+    def step_verified(self, expansion_id: UUID) -> bool:
+        """The checker verified the step of this expansion."""
+        return self.expansions[expansion_id].step_id in self._verified_steps
+
+    def step_rejected(self, expansion_id: UUID) -> bool:
+        """The checker rejected the step of this expansion."""
+        return self.expansions[expansion_id].step_id in self._rejected_steps
+
+    def refuted(self) -> frozenset[UUID]:
+        """Goals refuted by a checked counterexample."""
+        return frozenset(
+            e.target_node_id
+            for e in self.edges
+            if e.relation is Relation.REFUTES and e.source_id in self._refuting
+        )
+
+    def dependencies(self) -> dict[UUID, tuple[UUID, ...]]:
+        """The goals each node ``DEPENDS_ON``; nodes without one are left out."""
+        targets: dict[UUID, tuple[UUID, ...]] = {}
+        for e in self.edges:
+            if e.relation is Relation.DEPENDS_ON:
+                targets[e.source_id] = (*targets.get(e.source_id, ()), e.target_node_id)
+        return targets
+
     def status(self, node_id: UUID) -> ProofNodeStatus:
         """Status of a goal or expansion, propagated from the leaves (see module docstring)."""
         self.kind(node_id)

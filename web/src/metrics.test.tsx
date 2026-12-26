@@ -147,6 +147,22 @@ describe("MetricsDashboardView", () => {
     );
   });
 
+  it.each([
+    [0, "0.00 von 1"],
+    [0.75, "0.75 von 1"],
+    [0.9999, "0.99 von 1"],
+    [1, "1.00 von 1"],
+  ])("rounds verified progress %f down to %s", (value, text) => {
+    render(
+      <MetricsDashboardView
+        run={run({ verified_progress: value })}
+        events={[]}
+      />,
+    );
+    const row = screen.getByText("Geprüfter Fortschritt");
+    expect(row.nextElementSibling!.textContent).toBe(text);
+  });
+
   it("marks unmeasured run figures as not recorded", () => {
     render(<MetricsDashboardView run={run()} events={[]} />);
     expect(screen.getByText("CPU-Zeit").nextElementSibling!.textContent).toBe(

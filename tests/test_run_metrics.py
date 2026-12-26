@@ -139,6 +139,7 @@ def test_metrics_reflect_the_scenario() -> None:
         failed_checks=3,
         failures_by_class={FailureClass.TYPE_ERROR: 2, FailureClass.UNCLASSIFIED: 1},
         retries=3,
+        verified_progress=1.0,
         estimated_solvability=Estimate(value=0.4, source_attempt_id=ids["a2"]),
     )
     assert m.solver_error_rate == pytest.approx(0.6)

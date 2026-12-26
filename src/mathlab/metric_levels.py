@@ -14,7 +14,8 @@ Hard and soft (ARCH §10.1 heading, §10.3):
 
 ARCH §10.1 warns that the number of open goals can rise with a good decomposition. A ``PROGRESS``
 metric therefore must not be computed from the number of goals or subgoals: ``MetricDefinition``
-refuses that basis on that level. ``verified_progress`` gets its own model in F-09.07.
+refuses that basis on that level. ``verified_progress`` has its own model on checker verdicts
+(:mod:`mathlab.proofs.verified_progress`, F-09.07).
 
 ``RUN_METRIC_FIELDS`` assigns every field of :class:`mathlab.run_metrics.RunMetrics` to a catalog
 metric, and :func:`group_run_metrics` returns the values of one run grouped by level. Metrics
@@ -111,6 +112,7 @@ CATALOG: tuple[MetricDefinition, ...] = (
     _m("open_obligations", _L.CORRECTNESS, _B.GOAL_COUNT, source=_RUN),
     _m("unwanted_axioms", _L.CORRECTNESS, _B.CHECKER_VERDICT),
     # Fortschritt
+    _m("verified_progress", _L.PROGRESS, _B.CHECKER_VERDICT, source=_RUN),
     _m("verified_subgoals", _L.PROGRESS, _B.CHECKER_VERDICT),
     _m("value_estimate", _L.PROGRESS, _B.MODEL_ESTIMATE, source=_RUN),
     _m("reusable_lemmas", _L.PROGRESS, _B.CHECKER_VERDICT),
@@ -160,6 +162,7 @@ RUN_METRIC_FIELDS: Mapping[str, str] = {
     "failed_checks": "invalid_actions",
     "failures_by_class": "failures_by_class",
     "open_obligations": "open_obligations",
+    "verified_progress": "verified_progress",
     "estimated_solvability": "value_estimate",
     "time_to_proof_seconds": "time_to_proof",
     "time_to_first_valid_lemma_seconds": "time_to_first_valid_lemma",

@@ -5310,6 +5310,11 @@
             "title": "Verified Lemmas",
             "type": "integer"
           },
+          "verified_progress": {
+            "default": 0.0,
+            "title": "Verified Progress",
+            "type": "number"
+          },
           "verified_proofs": {
             "default": 0,
             "title": "Verified Proofs",

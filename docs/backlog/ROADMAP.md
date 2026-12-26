@@ -9,11 +9,11 @@ Die Feature-Tabellen dieser Datei spiegeln die Epic-Dateien. Bei Abweichungen gi
 | Meilenstein | Inhalt | Quelle | Features |
 | --- | --- | --- | --- |
 | [M1](#m1) | Proof Engine MVP und Live Research Workspace | ARCH Phase 1, UI Stufe 1 | 132 |
-| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 170 |
-| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 58 |
-| [M4](#m4) | ML und RL | ARCH Phase 4 | 25 |
-| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 26 |
-| [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 27 |
+| [M2](#m2) | Mehrere Agenten und Methoden, Research Intelligence | ARCH Phase 2, UI Stufe 2 | 190 |
+| [M3](#m3) | Wissensgraph und Langzeitgedächtnis | ARCH Phase 3 | 69 |
+| [M4](#m4) | ML und RL | ARCH Phase 4 | 26 |
+| [M5](#m5) | Dashboards, Simulation und Erklärungen | ARCH Phase 5 | 27 |
+| [M6](#m6) | Eigenständige Forschung und visuelle Orchestrierung | ARCH Phase 6, UI Stufe 3 | 34 |
 
 ## M1
 
@@ -170,7 +170,7 @@ Exit-Kriterium aus ARCH §19, Phase 4:
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.07 | keine |
-| [E08](epics/E08-proof-search.md) | keine | F-08.09 | keine |
+| [E08](epics/E08-proof-search.md) | keine | F-08.09 | F-08.21 |
 | [E09](epics/E09-trial-and-error-tracking.md) | keine | F-09.07 | keine |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | F-11.11 | F-11.17, F-11.18 |
 | [E12](epics/E12-metriken-lernen.md) | F-12.13 | F-12.02, F-12.03, F-12.04, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.14, F-12.15, F-12.16, F-12.17, F-12.18, F-12.19, F-12.20, F-12.21 | F-12.22 |
@@ -217,6 +217,7 @@ Exit-Kriterien aus UI §20, Stufe 3:
 | [E05](epics/E05-symbolik-smt-numerik.md) | keine | keine | F-05.09 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | keine | F-07.12 |
 | [E08](epics/E08-proof-search.md) | keine | keine | F-08.11, F-08.18 |
+| [E09](epics/E09-trial-and-error-tracking.md) | keine | keine | F-09.10 |
 | [E10](epics/E10-wissensgraph.md) | keine | keine | F-10.12 |
 | [E11](epics/E11-benchmarks-evaluation.md) | keine | keine | F-11.13 |
 | [E12](epics/E12-metriken-lernen.md) | keine | keine | F-12.12 |

@@ -2894,6 +2894,11 @@ export interface components {
              */
             verified_lemmas: number;
             /**
+             * Verified Progress
+             * @default 0
+             */
+            verified_progress: number;
+            /**
              * Verified Proofs
              * @default 0
              */

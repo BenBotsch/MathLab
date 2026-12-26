@@ -24,6 +24,9 @@ function num(
 }
 
 export const percent = (v: number) => `${(v * 100).toFixed(1)} %`;
+/** Rounded down, so that only a proof shows 1.00; no percentage, it is not a probability. */
+const progress = (v: number) =>
+  `${(Math.floor(v * 100) / 100).toFixed(2)} von 1`;
 const seconds = (v: number) => formatDuration(v);
 
 const BASIS: Record<EstimatePoint["basis"], string> = {
@@ -83,6 +86,7 @@ export function MetricsDashboardView({
     ["Abgeschlossene Agenten", String(m.agents_completed)],
     ["Suchzweige", String(m.search_branches)],
     ["Formal verifizierte Beweise", String(m.verified_proofs)],
+    ["Geprüfter Fortschritt", num(m.verified_progress, progress)],
     ["CPU-Zeit", num(m.cpu_seconds, seconds)],
     ["GPU-Zeit", num(m.gpu_seconds, seconds)],
     ["Speicherhöchststand", num(m.peak_memory_bytes, (v) => `${v} Byte`)],
