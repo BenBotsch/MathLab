@@ -368,6 +368,18 @@ def test_the_cli_imports_shows_and_makes_a_problem(served: str, tmp_path: Path) 
     assert code == 1 and text == ""
 
 
+def test_the_cli_imports_control_characters_up_to_the_document_limit(
+    served: str, store: StoreWithRunIds, tmp_path: Path
+) -> None:
+    # As JSON text each of these bytes takes six, more than a request may have (F-14.29).
+    file = tmp_path / "zeros.bin"
+    file.write_bytes(bytes(MAX_DOCUMENT_BYTES))
+    options = ("--kind", "DATASET", "--title", "Zeros", "--media-type", "application/octet-stream")
+    code, text = call(served, "sources", "import", str(file), *options)
+    assert code == 0, text
+    assert store.types() == ["source.imported"]
+
+
 def test_the_cli_sends_binary_files_as_base64_and_shows_no_escape(
     served: str, tmp_path: Path
 ) -> None:

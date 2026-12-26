@@ -1610,6 +1610,7 @@
           "METHOD_NOT_ALLOWED",
           "FORBIDDEN",
           "CONFLICT",
+          "PAYLOAD_TOO_LARGE",
           "DOMAIN_FAILURE",
           "TIMEOUT",
           "CANCELLED",
@@ -8195,6 +8196,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -8219,7 +8230,8 @@
         "summary": "Start Golden Suite",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/health": {
@@ -8288,6 +8300,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -8312,7 +8334,8 @@
         "summary": "Start Intake Run",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/knowledge-graph": {
@@ -8813,6 +8836,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 4194304 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -8837,7 +8870,8 @@
         "summary": "Import Problem Endpoint",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 4194304
       }
     },
     "/api/v1/problems/{problem_id}/fidelity-reviews": {
@@ -8877,6 +8911,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -8901,7 +8945,8 @@
         "summary": "Review Problem Endpoint",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/profiles": {
@@ -8986,6 +9031,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -9010,7 +9065,8 @@
         "summary": "Save Profile Endpoint",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/profiles/{name}/versions": {
@@ -9151,6 +9207,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -9175,7 +9241,8 @@
         "summary": "Start Run",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/runs/{run_id}": {
@@ -9388,6 +9455,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -9412,7 +9489,8 @@
         "summary": "Post Command",
         "tags": [
           "control"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/runs/{run_id}/counterexamples/{counterexample_id}/export": {
@@ -9596,6 +9674,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -9620,7 +9708,8 @@
         "summary": "Fork Run",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/runs/{run_id}/proof-graph": {
@@ -9776,6 +9865,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 4194304 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -9800,7 +9899,8 @@
         "summary": "Propose",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 4194304
       }
     },
     "/api/v1/runs/{run_id}/reports": {
@@ -10367,6 +10467,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 101711872 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -10391,7 +10501,8 @@
         "summary": "Import Source Endpoint",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 101711872
       }
     },
     "/api/v1/sources/{source_id}": {
@@ -10485,6 +10596,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -10509,7 +10630,8 @@
         "summary": "Import Section Endpoint",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     },
     "/api/v1/workflow-runs": {
@@ -10537,6 +10659,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 4194304 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -10561,7 +10693,8 @@
         "summary": "Start Workflow Run",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 4194304
       }
     },
     "/api/v1/workflow-standards": {
@@ -10589,6 +10722,16 @@
             },
             "description": "Successful Response"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body larger than 1048576 bytes"
+          },
           "4XX": {
             "content": {
               "application/json": {
@@ -10613,7 +10756,8 @@
         "summary": "Promote Workflow",
         "tags": [
           "runs"
-        ]
+        ],
+        "x-max-body-bytes": 1048576
       }
     }
   }

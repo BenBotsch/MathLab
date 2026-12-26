@@ -48,10 +48,11 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.26 | Gestarteter Run ist sofort abrufbar | `done` | P1 | M2 |
 | F-14.27 | Runs auf eigenen Problemen | `done` | P1 | M2 |
 | F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
-| F-14.29 | Größenlimit für Request-Bodys | `ready` | P2 | M5 |
+| F-14.29 | Größenlimit für Request-Bodys | `done` | P2 | M5 |
 | F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
 | F-14.31 | Oberfläche im Backend-Image ausliefern | `ready` | P2 | M5 |
 | F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `ready` | P2 | M5 |
+| F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `todo` | P2 | M5 |
 
 ## Features
 
@@ -431,15 +432,15 @@ Ein importiertes Problem lässt sich nicht beweisen. `POST /problems` bestätigt
 
 ### F-14.29 Größenlimit für Request-Bodys
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.28
 - Quelle: ARCH §18.3. Angelegt am 2026-12-16 bei der Arbeit an F-14.28.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/api/body_limits.py`: `LimitedRoute` ist die Routenklasse der schreibenden Router. Ein `Content-Length` über der Grenze wird abgelehnt, ohne den Body zu lesen. Ein Body ohne oder mit falschem Header wird beim ersten Chunk über der Grenze abgelehnt. Die Antwort ist `413` mit dem neuen Fehlertyp `PAYLOAD_TOO_LARGE`, Trace-ID und Schutz-Headern. Die Grenze steht einmal je Endpunkt als `x-max-body-bytes` in der OpenAPI-Beschreibung, und die Prüfung liest denselben Wert: 1 MiB, für Problem- und Beweistexte 4 MiB, für `POST /sources` 97 MiB (JSON kann ein Dokument von 32 MiB auf das Dreifache vergrößern). Das eingebaute `max_body_size` von FastAPI entfiel, weil es die typisierte Antwort bei zu großem `Content-Length` durch Klartext ersetzt. Die CLI sendet ein Dokument als Base64, wenn der JSON-Text länger wäre. Tests: `tests/test_api_body_limits.py` prüft jeden Endpunkt mit Body und einen laufenden uvicorn-Server, dazu `tests/test_source_api.py` und `web/src/errorText.test.ts`. Backend-Suite: 4217 bestanden, 251 übersprungen (ohne Test-Datenbank und Engine-Images). Webtests: 982 bestanden. ruff, mypy, import-linter, eslint, `openapi --check` und `api:check` fehlerfrei, keine inkompatible Schemaänderung. Review-Agent: ein Befund (Dokument aus Steuerzeichen über die CLI abgelehnt), behoben. Offen bleibt F-14.33.
 
 FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Modell ihn prüft. Eine Grenze für die Größe fehlt in der ganzen API. `POST /sources` begrenzt `content` auf 32 MiB, aber erst nach dem Lesen: Eine größere Anfrage füllt zuerst den Speicher und wird danach abgelehnt. Die Grenze soll vorher greifen, am `Content-Length`-Header und beim Lesen des Streams. Welche Grenze ein Endpunkt hat, hängt von seinem Body ab. `POST /sources` braucht mehr als jeder andere Endpunkt.
 
-- [ ] Eine Anfrage, die die Grenze ihres Endpunkts überschreitet, wird mit einem typisierten Fehler abgelehnt, bevor der Body vollständig gelesen ist.
-- [ ] Die Grenze je Endpunkt steht in der OpenAPI-Beschreibung, und eine Anfrage knapp unter der Grenze wird angenommen.
+- [x] Eine Anfrage, die die Grenze ihres Endpunkts überschreitet, wird mit einem typisierten Fehler abgelehnt, bevor der Body vollständig gelesen ist.
+- [x] Die Grenze je Endpunkt steht in der OpenAPI-Beschreibung, und eine Anfrage knapp unter der Grenze wird angenommen.
 
 ### F-14.30 Oberfläche vom Server ausliefern
 
@@ -474,3 +475,15 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 Die Middleware in `src/mathlab/api/app.py` setzt das Präfix `/api/v1` vor den Pfad jeder Route. `/health` ist ohne Router registriert und enthält es schon, das Span-Attribut `http.route` lautet deshalb `/api/v1/api/v1/health`.
 
 - [ ] Der Span einer Anfrage an `/api/v1/health` nennt `http.route` als `/api/v1/health`.
+
+### F-14.33 Ablehnung zu großer Anfragen kommt beim Client an
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.29
+- Quelle: Angelegt am 2026-12-26 bei der Arbeit an F-14.29.
+- Bearbeiter: offen · Nachweise: offen
+
+Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbindung, während der Client noch sendet. Ein Client, der dabei nicht mitliest, sieht statt der Antwort einen Verbindungsabbruch. Mit `urllib`, das die CLI nutzt, trat das in einem Versuch mit 20 MiB in Schritten von 1 MiB jedes Mal auf. Die CLI meldet dann, der Server sei nicht erreichbar. Möglich ist, den Rest nach der Antwort in begrenzter Menge und Zeit zu lesen und zu verwerfen, oder dass die CLI die Größe vor dem Senden prüft.
+
+- [ ] `mathlab sources import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
+- [ ] Der Server hält dabei nicht mehr als die Grenze des Endpunkts im Speicher und wartet nicht unbegrenzt auf den Client.

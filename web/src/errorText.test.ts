@@ -84,3 +84,15 @@ describe("refused fields (F-15.33)", () => {
     await expect(failed).rejects.toMatchObject({ fields });
   });
 });
+
+it("names a request above the size limit of its endpoint (F-14.29)", () => {
+  const err = new ApiRequestError(
+    413,
+    "PAYLOAD_TOO_LARGE",
+    "request body is larger than 4194304 bytes",
+    "t1",
+  );
+  expect(errorSummary(err)).toBe(
+    "Anfrage zu groß: request body is larger than 4194304 bytes",
+  );
+});

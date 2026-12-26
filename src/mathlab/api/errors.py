@@ -30,6 +30,8 @@ class ErrorType(StrEnum):
     """The principal lacks the right for the action (F-24.03)."""
     CONFLICT = "CONFLICT"
     """E.g. concurrent commands on an outdated version (UI §18.2)."""
+    PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
+    """The request body exceeds the limit of its endpoint (F-14.29)."""
     DOMAIN_FAILURE = "DOMAIN_FAILURE"
     """A classified mathematical failure; ``failure_code`` follows ARCH §9.3."""
     TIMEOUT = "TIMEOUT"
@@ -44,6 +46,7 @@ STATUS: dict[ErrorType, int] = {
     ErrorType.METHOD_NOT_ALLOWED: 405,
     ErrorType.FORBIDDEN: 403,
     ErrorType.CONFLICT: 409,
+    ErrorType.PAYLOAD_TOO_LARGE: 413,
     ErrorType.DOMAIN_FAILURE: 422,
     ErrorType.TIMEOUT: 504,
     ErrorType.CANCELLED: 499,
@@ -56,6 +59,7 @@ _BY_HTTP_STATUS = {
     404: ErrorType.NOT_FOUND,
     405: ErrorType.METHOD_NOT_ALLOWED,
     409: ErrorType.CONFLICT,
+    413: ErrorType.PAYLOAD_TOO_LARGE,
 }
 
 

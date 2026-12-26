@@ -119,6 +119,7 @@ from mathlab.access import (
     Principal,
     authorize_command,
 )
+from mathlab.api.body_limits import LimitedRoute
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.bus import ResearchEventBus
@@ -836,7 +837,7 @@ def command_service(request: Request) -> CommandService:
     return result
 
 
-router = APIRouter(tags=["control"])
+router = APIRouter(tags=["control"], route_class=LimitedRoute)
 
 
 @router.post("/runs/{run_id}/commands")

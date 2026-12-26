@@ -222,6 +222,22 @@ def _source_text(source: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _document_content(raw: bytes) -> dict[str, str]:
+    """``raw`` as text, or as base64 if it is no UTF-8 or JSON would escape it to a larger size.
+
+    A text of control characters grows sixfold in JSON and would exceed the size limit of the
+    request, although the document itself is within its limit (F-14.29).
+    """
+    encoded = base64.b64encode(raw).decode("ascii")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = None
+    if text is None or len(json.dumps(text)) > len(encoded) + len('""'):
+        return {"content": encoded, "content_encoding": "base64"}
+    return {"content": text, "content_encoding": "utf-8"}
+
+
 def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str], None]) -> int:
     """The ``sources`` commands: import a document, show it, make a section a problem."""
     if args.action == "import":
@@ -232,12 +248,7 @@ def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str]
             "title": args.title,
             "media_type": args.media_type,
         }
-        try:
-            document.update(content=raw.decode("utf-8"), content_encoding="utf-8")
-        except UnicodeDecodeError:
-            document.update(
-                content=base64.b64encode(raw).decode("ascii"), content_encoding="base64"
-            )
+        document.update(_document_content(raw))
         if args.origin:
             document["origin"] = args.origin
         imported = client.post("/sources", document)

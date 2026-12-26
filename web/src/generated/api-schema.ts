@@ -1381,7 +1381,7 @@ export interface components {
          * ErrorType
          * @enum {string}
          */
-        ErrorType: "VALIDATION_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "FORBIDDEN" | "CONFLICT" | "DOMAIN_FAILURE" | "TIMEOUT" | "CANCELLED" | "UNAVAILABLE" | "INTERNAL_ERROR";
+        ErrorType: "VALIDATION_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "FORBIDDEN" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "DOMAIN_FAILURE" | "TIMEOUT" | "CANCELLED" | "UNAVAILABLE" | "INTERNAL_ERROR";
         /**
          * Estimate
          * @description A model estimate, labelled as such; ``source_attempt_id`` reported it.
@@ -4138,6 +4138,15 @@ export interface operations {
                     "application/json": components["schemas"]["SuiteResult"];
                 };
             };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -4216,6 +4225,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartedIntakeRun"];
+                };
+            };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */
@@ -4582,6 +4600,15 @@ export interface operations {
                     "application/json": components["schemas"]["ImportedProblem"];
                 };
             };
+            /** @description Request body larger than 4194304 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -4624,6 +4651,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewedStatement"];
+                };
+            };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */
@@ -4706,6 +4742,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedProfile"];
+                };
+            };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */
@@ -4828,6 +4873,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartedRun"];
+                };
+            };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */
@@ -4995,6 +5049,15 @@ export interface operations {
                     "application/json": components["schemas"]["CommandAck"];
                 };
             };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -5123,6 +5186,15 @@ export interface operations {
                     "application/json": components["schemas"]["StartedRun"];
                 };
             };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -5246,6 +5318,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProposalResult"];
+                };
+            };
+            /** @description Request body larger than 4194304 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */
@@ -5629,6 +5710,15 @@ export interface operations {
                     "application/json": components["schemas"]["ImportedDocument"];
                 };
             };
+            /** @description Request body larger than 101711872 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -5713,6 +5803,15 @@ export interface operations {
                     "application/json": components["schemas"]["ImportedSection"];
                 };
             };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -5755,6 +5854,15 @@ export interface operations {
                     "application/json": components["schemas"]["StartedWorkflowRun"];
                 };
             };
+            /** @description Request body larger than 4194304 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Client error */
             "4XX": {
                 headers: {
@@ -5795,6 +5903,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowPromotion"];
+                };
+            };
+            /** @description Request body larger than 1048576 bytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Client error */

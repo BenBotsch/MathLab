@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-485 Features in 27 Epics. Erledigt sind 423 von 485.
+486 Features in 27 Epics. Erledigt sind 424 von 486.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 25 |
-| `ready` | 36 |
+| `todo` | 26 |
+| `ready` | 35 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 423 |
+| `done` | 424 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -36,7 +36,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 6 | `in-progress` | 14/20 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 2 | `in-progress` | 20/22 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 10/14 |
-| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
+| E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 10 | `in-progress` | 29/33 |
 | E15 | [Research Shell und Designsystem](epics/E15-research-shell.md) | M1, Ausbau M2 und M5 | 9 | 13 | 15 | `in-progress` | 35/37 |
 | E16 | [Proof Search Graph UI](epics/E16-proof-graph-ui.md) | M1, Ausbau M2 | 5 | 7 | 1 | `in-progress` | 12/13 |
 | E17 | [Inspector](epics/E17-inspector.md) | M1, Ausbau M2 und M5 | 5 | 10 | 0 | `done` | 15/15 |
@@ -76,7 +76,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-13.08](epics/E13-explanation-reports.md#f-1308-graphviz-export) | Graphviz-Export | P2 | M5 |
 | [F-13.09](epics/E13-explanation-reports.md#f-1309-lean-blueprint-und-proofwidgets4) | Lean Blueprint und ProofWidgets4 | P2 | M5 |
 | [F-15.14](epics/E15-research-shell.md#f-1514-exportierbare-ansichten) | Exportierbare Ansichten | P2 | M5 |
-| [F-14.29](epics/E14-backend-api.md#f-1429-größenlimit-für-request-bodys) | Größenlimit für Request-Bodys | P2 | M5 |
 | [F-14.31](epics/E14-backend-api.md#f-1431-oberfläche-im-backend-image-ausliefern) | Oberfläche im Backend-Image ausliefern | P2 | M5 |
 | [F-14.32](epics/E14-backend-api.md#f-1432-route-der-health-spans-ohne-doppeltes-präfix) | Route der Health-Spans ohne doppeltes Präfix | P2 | M5 |
 | [F-12.12](epics/E12-metriken-lernen.md#f-1212-lernender-meta-controller) | Lernender Meta Controller | P2 | M6 |
@@ -109,5 +108,5 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | [M2](ROADMAP.md#m2) | 1 | 0 | 1 | 0 |
 | [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
 | [M4](ROADMAP.md#m4) | 4 | 0 | 0 | 4 |
-| [M5](ROADMAP.md#m5) | 2 | 0 | 0 | 2 |
+| [M5](ROADMAP.md#m5) | 3 | 0 | 0 | 3 |
 | [M6](ROADMAP.md#m6) | 9 | 0 | 2 | 7 |

@@ -69,6 +69,12 @@ from mathlab.access import (
     Right,
     authorize,
 )
+from mathlab.api.body_limits import (
+    SOURCE_MAX_BODY_BYTES,
+    TEXT_MAX_BODY_BYTES,
+    LimitedRoute,
+    max_body_bytes,
+)
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.principal import current_principal
 from mathlab.api.run_models import (
@@ -122,7 +128,7 @@ def launcher(request: Request) -> RunLauncher:
 
 Launcher = Annotated[RunLauncher, Depends(launcher)]
 
-router = APIRouter(tags=["runs"])
+router = APIRouter(tags=["runs"], route_class=LimitedRoute)
 
 
 Caller = Annotated[Principal, Depends(current_principal)]
@@ -141,7 +147,7 @@ async def start_run(runs: Launcher, principal: Caller, body: StartRunRequest) ->
     return await runs.start(body, principal=principal)
 
 
-@router.post("/workflow-runs", status_code=202)
+@router.post("/workflow-runs", status_code=202, openapi_extra=max_body_bytes(TEXT_MAX_BODY_BYTES))
 async def start_workflow_run(
     runs: Launcher, principal: Caller, body: StartWorkflowRunRequest
 ) -> StartedWorkflowRun:
@@ -171,7 +177,7 @@ async def fork_run(
     return await runs.forks.fork(run_id, body, principal)
 
 
-@router.post("/problems", status_code=201)
+@router.post("/problems", status_code=201, openapi_extra=max_body_bytes(TEXT_MAX_BODY_BYTES))
 async def import_problem_endpoint(
     runs: Launcher, principal: Caller, body: ImportProblemRequest
 ) -> ImportedProblem:
@@ -180,7 +186,7 @@ async def import_problem_endpoint(
     return runs.problems.import_problem(body, PROPOSAL_AGENT)
 
 
-@router.post("/sources", status_code=201)
+@router.post("/sources", status_code=201, openapi_extra=max_body_bytes(SOURCE_MAX_BODY_BYTES))
 async def import_source_endpoint(
     runs: Launcher, principal: Caller, body: ImportSourceRequest
 ) -> ImportedDocument:
@@ -216,7 +222,7 @@ async def review_problem_endpoint(
     return runs.problems.review_problem(problem_id, body, principal)
 
 
-@router.post("/runs/{run_id}/proposals")
+@router.post("/runs/{run_id}/proposals", openapi_extra=max_body_bytes(TEXT_MAX_BODY_BYTES))
 async def propose(
     runs: Launcher, principal: Caller, run_id: UUID, body: ProposalRequest
 ) -> ProposalResult:

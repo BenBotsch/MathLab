@@ -7,6 +7,7 @@ const TITLES: Readonly<Record<string, string>> = {
   METHOD_NOT_ALLOWED: "Aktion nicht möglich",
   FORBIDDEN: "Keine Berechtigung",
   CONFLICT: "Konflikt",
+  PAYLOAD_TOO_LARGE: "Anfrage zu groß",
   DOMAIN_FAILURE: "Fachlich gescheitert",
   TIMEOUT: "Zeitüberschreitung",
   CANCELLED: "Abgebrochen",

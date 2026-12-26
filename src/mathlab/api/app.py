@@ -9,6 +9,8 @@
   unknown routes, engine errors and unexpected exceptions.
 * Only requests whose ``Host`` is allowed are answered, and every response carries the
   protective headers of ``mathlab.api.hosts`` (F-24.13).
+* Every endpoint that takes a body refuses one above its limit before reading it completely
+  (``mathlab.api.body_limits``, F-14.29).
 
 ``GET /api/v1/health`` lives here; the read endpoints are in ``mathlab.api.read`` (F-14.02) and
 answer ``UNAVAILABLE`` until ``create_app`` receives a ``ReadBackend``. Catch-up and the SSE
