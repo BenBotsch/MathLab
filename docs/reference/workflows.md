@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B und C](#start-eines-workflow-runs) angebunden.
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B, C und E](#start-eines-workflow-runs) angebunden.
 
 ## Schema
 
@@ -94,13 +94,14 @@ mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
 
 Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
 
-Zwei Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst und nimmt keinen entgegen:
+Drei Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Beide nehmen keinen Beweis entgegen:
 
 ```text
 mathlab workflows start strategic_exploration g08 --watch
+mathlab workflows start refutation --problem <id> --watch
 ```
 
-Freigabeschritte, andere Agentenrollen und Prüfschritte ohne Lean-Prüfung werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
+Freigabeschritte, andere Agentenrollen und Prüfschritte, die nicht zur Form gehören, werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
 
 In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`. Eine eigene Version ohne zweite Prüfung schreibt es nach der ersten.
 
@@ -118,6 +119,24 @@ Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschi
 | Prüfung der Lemmata | Gelingt, wenn mindestens ein Hilfslemma der Suche verifiziert wurde. |
 
 `KNOWLEDGE`-Schritte sind über ihre ID gebunden (`fetch_methods`, `find_lemmas`), die übrigen über ihre Rolle. Der Suchagent schreibt mit der Rolle `GENERAL`, nicht mit `TACTIC_GENERATOR`, weil er Ziele und Branches anlegt. Scheitert die Suche dauerhaft, endet Workflow B nach dem dritten Reparaturbesuch mit `VISIT_LIMIT`. Die Lemmata sind dann trotzdem geprüft, denn die Prüfung läuft während der Suche.
+
+### Schritte der Widerlegung
+
+Workflow E verlangt `start.input: CONJECTURE`, die beiden anderen Formen `CONFIRMED_STATEMENT`. Auch die Vermutung ist eine Golden-Aufgabe oder eine importierte Aussage, deren Formulierung eine Person bestätigt hat. Bestätigt ist damit der Wortlaut, nicht die Wahrheit. Die Bearbeiter stehen in `mathlab.workflow_refutation` und fragen kein Modell (F-22.12).
+
+| Schritt | Umsetzung |
+| --- | --- |
+| `GENERAL` | Liest die Lean-Aussage als Vermutung mit Definitionsbereichen; das Eventlog enthält danach `hypothesis.created` und `hypothesis.formalized`. Lesbar sind Relationen über ein bis vier Variablen aus ℝ, ℚ oder ℤ, die vor ihrer Verwendung gebunden sind. Für andere Aussagen gilt der Schritt als `FAILED`. |
+| `EXPERIMENTAL` | Exakte Spezial- und Grenzwerte, danach Zufallspunkte der Simulation mit dem Seed des Schritts. Scheitert die Simulation, zählen die exakten Werte trotzdem. |
+| `COUNTEREXAMPLE_GENERATOR` | Der SMT-Solver sucht eine Belegung, die die Voraussetzungen erfüllt und die Behauptung verletzt. |
+| `COUNTEREXAMPLE`-Prüfung | Lean beweist die Existenz einer Verletzung mit dem gefundenen Kandidaten als Zeugen. Erst danach entstehen `counterexample.checked` und der Wechsel auf `REFUTED`. |
+| `CONJECTURE_GENERATOR` | Hebt die untere Schranke einer Vermutung mit einer Variablen über alle gefundenen Verletzungen. Eine Aussage, die ein exakter Testpunkt verletzt oder die keiner bestätigt, wird verworfen. Sonst steht sie ohne Beweis auf `CONJECTURED`. |
+
+Ein Suchschritt gelingt nur mit einer Verletzung, die noch nicht geprüft wurde. Jeder Kandidat wird einmal geprüft, auch wenn Lean dabei an ein Zeitlimit stößt. Lehnt Lean einen Zeugen ab, sagt das nichts über die Aussage: Sie bleibt `CONJECTURED`, und der Solver sucht weiter. Endet der Workflow in `open` mit `FAILURE`, ist die Aussage weder widerlegt noch gestützt. Auch unauffällige Testfälle heben sie nicht auf `NUMERICALLY_SUPPORTED`.
+
+Ob eine eingeschränkte Vermutung entsteht, ändert am Ergebnis `REFUTED` nichts. Fehlt dem Server das Image für die symbolische oder die numerische Engine, antwortet er mit `503`, bevor ein Event entsteht. Ist eine Engine oder der Prüfer während des Runs nicht erreichbar, endet der Run mit `FAILED`.
+
+Lean prüft die Existenzaussage, die `mathlab.refutation` aus der gelesenen Vermutung bildet. Dass sie die Negation der Zielaussage ist, folgt aus der Übersetzung in `mathlab.problems.target_conjecture` und nicht aus einem Lean-Beweis. Die Übersetzung lehnt deshalb alles ab, was Lean anders lesen könnte.
 
 ### Methodenauswahl
 
@@ -145,6 +164,8 @@ Vor dem Setzen führt der Server die Kandidatin und den bisherigen Standard übe
 Ein falscher Beweis zählt nur als bestanden, wenn die Lean-Prüfung ihn abgelehnt hat. Kann der Server den bisherigen Standard nicht mehr ausführen, gilt dieser auf allen Aufgaben als gescheitert.
 
 Ohne aufgezeichneten Vergleich lässt der Workflow-Speicher keinen Standard zu. `workflow_comparisons` und `workflow_standards` sind per Trigger append-only und Teil der Datenbanksicherung.
+
+Ein widerlegender Workflow lässt sich nicht zum Standard machen (`409`), weil die Golden-Aufgaben Beweise und keine falschen Vermutungen enthalten (F-22.17).
 
 ## Versionen
 

@@ -4,10 +4,11 @@
 ``agent.result.reported`` event with the caller's trace ID.
 
 A ``VERIFIED`` part is adopted only if ``verification_result_ids`` names a checker result that
-``VerificationResults`` has seen in ``proof.step.verified``, ``lemma.verified`` or
-``proof.completed``. Otherwise it is stored as ``UNRESOLVED`` and listed as downgraded, so an
-agent statement alone never yields ``VERIFIED``. Assumption until E04 exists: only the existence
-of the result is checked, not whether it belongs to the claimed part.
+``VerificationResults`` has seen in ``proof.step.verified``, ``lemma.verified``,
+``proof.completed`` or a verified ``counterexample.checked``. Otherwise it is stored as
+``UNRESOLVED`` and listed as downgraded, so an agent statement alone never yields ``VERIFIED``.
+Assumption until E04 exists: only the existence of the result is checked, not whether it belongs to
+the claimed part.
 """
 
 from collections.abc import Iterable
@@ -18,6 +19,7 @@ from mathlab.core.agent_messages import AgentResultMessage, PartVerification, pa
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     AgentResultReported,
+    CounterexampleChecked,
     LemmaVerified,
     ProofCompleted,
     ProofStepVerified,
@@ -38,7 +40,9 @@ class VerificationResults:
     def apply(self, event: EventEnvelope | EventDraft) -> None:
         """Note checker results; a draft counts once its writer has queued it for the store."""
         payload = validate_payload(event)
-        if isinstance(payload, ProofStepVerified | LemmaVerified | ProofCompleted):
+        if isinstance(payload, ProofStepVerified | LemmaVerified | ProofCompleted) or (
+            isinstance(payload, CounterexampleChecked) and payload.verification_status == "VERIFIED"
+        ):
             self._ids.add(payload.verification_result_id)
 
     def __contains__(self, result_id: object) -> bool:

@@ -153,6 +153,7 @@ class CanonicalForm(Entity):
 
 
 _HEAD = re.compile(r"^\s*theorem\s+\S+\s*")
+_IDENTIFIER = re.compile(r"[^\W\d][\w'!?]*")
 _LEADING = re.compile(r"^(∀|∃)\s+([^,:]+?)\s*(?::\s*([^,]+?))?\s*,\s*")
 
 
@@ -204,7 +205,9 @@ def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalCon
     """Derive the canonical content from a Lean theorem signature without proof.
 
     A statement with Lean context before the theorem (F-04.20) is outside the subset, because
-    definitions and ``open`` can change what the signature means.
+    definitions and ``open`` can change what the signature means. So is a binder that uses a name
+    bound only after it: Lean takes that name for another, automatically bound variable, while the
+    result here has no order between hypotheses and variables.
 
     Raises:
         ValueError: If the signature is outside the supported subset.
@@ -215,11 +218,19 @@ def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalCon
     groups, goal = _split_binders(statement[head.end() :])
     variables: list[Variable] = []
     hypotheses: list[Hypothesis] = []
+    used: set[str] = set()
+
+    def bind(name: str) -> None:
+        if name in used:
+            raise ValueError(f"{name!r} is used before it is bound")
+
     for group in groups:
         names, sep, type_ = group.partition(":")
         if not sep or not names.split() or not type_.strip():
             raise ValueError(f"unsupported binder ({group})")
+        used |= set(_IDENTIFIER.findall(type_))
         for name in names.split():
+            bind(name)
             if name.startswith("h"):
                 hypotheses.append(Hypothesis(name=name, statement=type_.strip()))
             else:
@@ -227,7 +238,9 @@ def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalCon
     while match := _LEADING.match(goal):
         quantifier = Quantifier.UNIVERSAL if match[1] == "∀" else Quantifier.EXISTENTIAL
         bound_type = match[3].strip() if match[3] else None
+        used |= set(_IDENTIFIER.findall(bound_type or ""))
         for name in match[2].split():
+            bind(name)
             variables.append(Variable(name=name, type=bound_type, quantifier=quantifier))
         goal = goal[match.end() :]
     return CanonicalContent(

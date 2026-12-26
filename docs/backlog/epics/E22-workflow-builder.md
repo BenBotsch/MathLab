@@ -31,11 +31,12 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
 | F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
-| F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
+| F-22.12 | Workflow E: Widerlegungen ausführen | `done` | P1 | M6 |
 | F-22.13 | Methodenauswahl in Workflow B | `done` | P2 | M6 |
 | F-22.14 | Graphknoten für Beweisprüfungen ohne Suche | `todo` | P2 | M6 |
 | F-22.15 | Golden-Vergleich für Agentenprofile | `todo` | P2 | M6 |
 | F-22.16 | Gelernte Methodenauswahl außerhalb von `BLIND_REDISCOVERY` | `todo` | P2 | M6 |
+| F-22.17 | Golden-Vergleich für Widerlegungen | `todo` | P2 | M6 |
 
 ## Features
 
@@ -163,14 +164,14 @@ Bearbeiter für Metriken, Vergleich, Wissensübernahme, Replay-Markierung und Be
 
 ### F-22.12 Workflow E: Widerlegungen ausführen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/workflow_refutation.py` bindet die Schritte an fünf Agenten; `REFUTED` entsteht nur im Prüfschritt nach einem vollständigen Lean-Ergebnis. `tests/test_workflow_refutation.py` prüft widerlegte und offene Aussagen, abgelehnte Zeugen, gestoppte und abgestürzte Agenten und abgelehnte Starts, dazu drei Runs mit den echten SMT-, Numerik- und Lean-Images. Beschreibung in [workflows.md](../../reference/workflows.md#schritte-der-widerlegung). Formatter, Linter, mypy und Importregeln ohne Befund, vollständige Suite 4150 bestanden, 118 übersprungen (2026-12-26). Ein Review fand, dass eine Hypothese vor der Bindung ihrer Variablen eine wahre Aussage widerlegt erscheinen ließ, dazu haltlose Einschränkungen auf schmalen Bereichen und einen Abbruch bei sehr großen Schranken; alle drei sind behoben und durch Tests abgedeckt. Grenze: Dass die geprüfte Existenzaussage die Negation der Zielaussage ist, folgt aus der Übersetzung und nicht aus einem Lean-Beweis
 
 Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüfung und eingeschränkte Vermutungen.
 
-- [ ] Workflow E läuft als Run; widerlegt ist eine Aussage nur mit exakt nachgeprüftem Gegenbeispiel.
+- [x] Workflow E läuft als Run; widerlegt ist eine Aussage nur mit exakt nachgeprüftem Gegenbeispiel.
 
 ### F-22.13 Methodenauswahl in Workflow B
 
@@ -217,3 +218,14 @@ Jeder Run startet fest in `BLIND_REDISCOVERY`, die Startanfrage kennt keinen Mod
 - [ ] Der Vergleich der Policies ist mit den festgestellten Vorbedingungen wiederholt, und der Bericht nennt das Ergebnis.
 - [ ] Ein Run lässt sich in einem Modus starten, der gelernte Regeln erlaubt.
 - [ ] In diesem Modus wählt die übernommene Policy, in `BLIND_REDISCOVERY` weiterhin die `RulePolicy`.
+
+### F-22.17 Golden-Vergleich für Widerlegungen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.05, F-22.12
+- Quelle: UI §20 (Stufe 3). Angelegt am 2026-12-26 bei der Umsetzung von F-22.12.
+- Bearbeiter: offen · Nachweise: offen
+
+Ein widerlegender Workflow lässt sich nicht zum Standard machen, weil `benchmarks/workflows/suite.json` nur Suchaufgaben und Beweise enthält. Es fehlen falsche Aussagen, die widerlegt werden müssen, und wahre, die offen bleiben müssen.
+
+- [ ] Die Suite enthält falsche und wahre Vermutungen, und eine Version von Workflow E wird nur ohne Rückschritt zum Standard.

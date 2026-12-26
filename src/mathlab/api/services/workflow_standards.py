@@ -158,6 +158,11 @@ class WorkflowStandardService:
             binding = require_bound(workflow)
         except UnboundStepError as error:
             raise ApiError(ErrorType.CONFLICT, f"workflow {stored.ref.name!r}: {error}") from None
+        if binding is Binding.REFUTATION:
+            raise ApiError(
+                ErrorType.CONFLICT,
+                f"workflow {stored.ref.name!r} refutes statements; the golden cases hold proofs",
+            )
         if workflow.start.input is not StartInput.CONFIRMED_STATEMENT or (
             workflow.start.modes and OperatingMode.BLIND_REDISCOVERY not in workflow.start.modes
         ):

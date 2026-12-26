@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-481 Features in 27 Epics. Erledigt sind 417 von 481.
+482 Features in 27 Epics. Erledigt sind 418 von 482.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 22 |
-| `ready` | 41 |
+| `todo` | 23 |
+| `ready` | 40 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 417 |
+| `done` | 418 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -44,7 +44,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 19/23 |
-| E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 7 | `in-progress` | 6/16 |
+| E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 8 | `in-progress` | 7/17 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
@@ -85,7 +85,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-22.02](epics/E22-workflow-builder.md#f-2202-visueller-workflow-editor) | Visueller Workflow-Editor | P2 | M6 |
 | [F-22.10](epics/E22-workflow-builder.md#f-2210-workflow-a-problemaufnahme-mit-freigabe-ausführen) | Workflow A: Problemaufnahme mit Freigabe ausführen | P1 | M6 |
 | [F-22.11](epics/E22-workflow-builder.md#f-2211-workflow-d-nachbearbeitung-ausführen) | Workflow D: Nachbearbeitung ausführen | P1 | M6 |
-| [F-22.12](epics/E22-workflow-builder.md#f-2212-workflow-e-widerlegungen-ausführen) | Workflow E: Widerlegungen ausführen | P1 | M6 |
 | [F-22.08](epics/E22-workflow-builder.md#f-2208-benchmarkautomatisierung) | Benchmarkautomatisierung | P2 | M6 |
 | [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
 | [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |

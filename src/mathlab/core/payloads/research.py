@@ -98,12 +98,14 @@ class CounterexampleChecked(Payload):
     """An exact re-check of a counterexample finished (ARCH §7.5 step 4; F-05.07).
 
     ``VERIFIED`` means the assignment falsifies the statement, ``REJECTED`` that it does not.
-    Both need the checker result.
+    Both need the checker result. F-22.12 adds its archive with a default, so earlier payloads
+    stay valid.
     """
 
     counterexample_id: UUID
     verification_status: Literal["VERIFIED", "REJECTED"]
     verification_result_id: UUID
+    artifact: ArtifactRef | None = Field(default=None, min_length=1)
 
 
 class SymbolicAssumption(Payload):

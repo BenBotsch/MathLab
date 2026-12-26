@@ -32,6 +32,7 @@ from mathlab.api.services.workflow_runs import WorkflowRunService
 from mathlab.api.services.workflow_standards import WorkflowStandardService
 from mathlab.benchmarks.golden_suite import SuiteResult
 from mathlab.bus import ResearchEventBus
+from mathlab.computing_agents import Engines
 from mathlab.core.contracts import (
     SimulationEngine,
     SymbolicEngine,
@@ -187,6 +188,7 @@ class RunLauncher:
             self.executor,
             self.starter,
             self.profile_service,
+            Engines(symbolic, numeric),
         )
         self.workflow_standards = WorkflowStandardService(
             workflows, model, model_name, checker, artifacts, clock, golden

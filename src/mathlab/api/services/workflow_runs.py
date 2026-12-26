@@ -12,15 +12,17 @@ from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.api.errors import ApiError, ErrorType
 from mathlab.api.run_models import StartedWorkflowRun, StartWorkflowRunRequest
 from mathlab.api.services.checkers import RunCheckers
+from mathlab.api.services.computations import COMPUTATION_TIMEOUT_SECONDS
 from mathlab.api.services.execution import RunDriver, RunExecutor
 from mathlab.api.services.ledger import RunLedger
 from mathlab.api.services.profiles import ProfileService
 from mathlab.api.services.proposals import PROPOSAL_AGENT
 from mathlab.api.services.start import RunStarter
 from mathlab.attempt_recording import AttemptSpec, current_environment
+from mathlab.computing_agents import Engines
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.environment import fingerprint as environment_hash
-from mathlab.core.event_types import ProofStepProposed, RunCreated
+from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
@@ -58,6 +60,20 @@ from mathlab.workflow_binding import (
     require_bound,
 )
 from mathlab.workflow_execution import StepHandlers, WorkflowExecutor
+from mathlab.workflow_refutation import (
+    CASES_AGENT,
+    CHECK_AGENT,
+    FORMALIZE_AGENT,
+    RESTRICT_AGENT,
+    SOLVER_AGENT,
+    CasesAgent,
+    CheckAgent,
+    FormalizeAgent,
+    RefutationBinding,
+    RefutationState,
+    RestrictAgent,
+    SolverAgent,
+)
 
 
 class WorkflowLaunch(NamedTuple):
@@ -282,6 +298,64 @@ class WorkflowLauncher:
 
         return WorkflowLaunch(agents, drive, budget)
 
+    def refutation_launch(
+        self,
+        run: Run,
+        target: ConfirmedStatement,
+        stored: WorkflowVersion,
+        engines: Engines,
+        seed: int,
+    ) -> WorkflowLaunch:
+        assert engines.symbolic is not None and engines.numeric is not None  # see start
+        environment = environment_hash(current_environment())
+        state = RefutationState(target)
+        timeout = min(COMPUTATION_TIMEOUT_SECONDS, run.budget.max_runtime_seconds / 2)
+        clock = self._clock
+
+        def checker_for(goal: ConfirmedStatement) -> LeanChecker | CachedChecker:
+            return self._checkers.factory({goal.id: goal}.get)
+
+        agents: dict[str, Agent] = {
+            FORMALIZE_AGENT: FormalizeAgent(state, timeout_seconds=timeout, clock=clock),
+            CASES_AGENT: CasesAgent(
+                state, engines.numeric, self._artifacts, timeout_seconds=timeout, clock=clock
+            ),
+            SOLVER_AGENT: SolverAgent(
+                state, engines.symbolic[1], timeout_seconds=timeout, clock=clock
+            ),
+            CHECK_AGENT: CheckAgent(
+                state,
+                checker_for,
+                self._artifacts,
+                environment,
+                timeout_seconds=timeout,
+                clock=clock,
+            ),
+            RESTRICT_AGENT: RestrictAgent(state, timeout_seconds=timeout, clock=clock),
+        }
+
+        async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
+            def record(type_: str, payload: Payload) -> None:
+                sink.append(
+                    EventDraft(
+                        event_id=uuid4(),
+                        timestamp=clock(),
+                        type=type_,
+                        schema_version=current_version(type_),
+                        run_id=run.id,
+                        trace_id=orchestrator.trace_id,
+                        payload=payload.model_dump(mode="json"),
+                        problem_id=target.problem_id,
+                    )
+                )
+
+            binding = RefutationBinding(orchestrator, state, record, clock)
+            await self._execute(
+                stored, binding.handlers(), orchestrator, sink, run, seed, environment
+            )
+
+        return WorkflowLaunch(agents, drive, None)
+
 
 class WorkflowRunService:
     """Builds a run from a workflow version and hands it to the executor."""
@@ -296,6 +370,7 @@ class WorkflowRunService:
         executor: RunExecutor,
         starter: RunStarter,
         profiles: ProfileService,
+        engines: Engines,
     ) -> None:
         self._workflows = workflows
         self._clock = clock
@@ -303,6 +378,7 @@ class WorkflowRunService:
         self._executor = executor
         self._starter = starter
         self._profiles = profiles
+        self._engines = engines
         self._launcher = WorkflowLauncher(workflows, artifacts, clock, checkers, starter)
 
     def _version(self, name: str, version: int | None) -> WorkflowVersion:
@@ -327,7 +403,8 @@ class WorkflowRunService:
         Raises:
             ApiError: ``NOT_FOUND`` for an unknown workflow, task or problem, ``CONFLICT`` for a
                 workflow this server cannot execute or an unconfirmed statement, ``FORBIDDEN``
-                over the user quota, ``UNAVAILABLE`` if ``run.created`` cannot be stored.
+                over the user quota, ``UNAVAILABLE`` if ``run.created`` cannot be stored or a
+                refutation has no engine for its search.
         """
         stored = self._version(request.workflow, request.version)
         workflow, mode = stored.workflow, OperatingMode.BLIND_REDISCOVERY
@@ -335,18 +412,27 @@ class WorkflowRunService:
             binding = require_bound(workflow)
         except UnboundStepError as error:
             raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r}: {error}") from None
-        if workflow.start.input is not StartInput.CONFIRMED_STATEMENT or (
+        # A conjecture is a statement a person confirmed as the intended one, not as true.
+        refutes = binding is Binding.REFUTATION
+        expected = StartInput.CONJECTURE if refutes else StartInput.CONFIRMED_STATEMENT
+        if workflow.start.input is not expected or (
             workflow.start.modes and mode not in workflow.start.modes
         ):
             raise ApiError(
                 ErrorType.CONFLICT,
-                f"workflow {request.workflow!r} does not start from a confirmed statement",
+                f"workflow {request.workflow!r} does not start from a "
+                + ("conjecture" if refutes else "confirmed statement"),
             )
         if (binding is Binding.PROOF) != (request.proof is not None):
+            reason = "refutes a statement" if refutes else "searches its proof itself"
             raise ApiError(
                 ErrorType.CONFLICT,
                 f"workflow {request.workflow!r} "
-                + ("needs a proof" if request.proof is None else "searches its proof itself"),
+                + ("needs a proof" if request.proof is None else reason),
+            )
+        if refutes and (self._engines.symbolic is None or self._engines.numeric is None):
+            raise ApiError(
+                ErrorType.UNAVAILABLE, "a refutation needs the symbolic and numeric engine images"
             )
         task, target, title, natural_statement = self._starter.confirmed_target(
             request.golden_task_id, request.problem_id
@@ -380,13 +466,18 @@ class WorkflowRunService:
             project=request.project,
         )
         attempt_id = uuid4()
-        launch = (
-            self._launcher.proof_launch(
+        if refutes:
+            launch = self._launcher.refutation_launch(
+                run, target, stored, self._engines, request.seed
+            )
+        elif request.proof is not None:
+            launch = self._launcher.proof_launch(
                 run, target, attempt_id, stored, request.proof, request.seed
             )
-            if request.proof is not None
-            else self._launcher.search_launch(run, target, attempt_id, stored, task, request.seed)
-        )
+        else:
+            launch = self._launcher.search_launch(
+                run, target, attempt_id, stored, task, request.seed
+            )
         # No await lies between the check and the ledger entry, see ``RunStarter.start``.
         self._ledger.check_quota(principal, created)
         await self._executor.launch(

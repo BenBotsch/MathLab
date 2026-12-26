@@ -5,7 +5,7 @@ work as for every run. A step hands a task to that orchestrator and waits for it
 ``CHECK`` step succeeds only if the Verification Agent reports a result of the verification
 backend; no binding sets a verification status.
 
-Two shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
+Three shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
 
 ``PROOF``
     Only checks of the target, over a proof given at the start (workflow C).
@@ -14,6 +14,8 @@ Two shapes of workflow are bound. ``require_bound`` tells which one a workflow h
     steps the critic, the ``KNOWLEDGE`` steps ``fetch_methods`` and ``find_lemmas`` the method
     selection (F-22.13) and the lemma lookup. The search agent has its accepted proof and its
     auxiliary lemmas checked while it runs, so the check steps read those results.
+``REFUTATION``
+    A search for a checked counterexample (workflow E), bound in ``mathlab.workflow_refutation``.
 
 Approvals (F-22.10) and every other step are refused before the run starts.
 """
@@ -81,6 +83,43 @@ class UnboundStepError(ValueError):
 class Binding(StrEnum):
     PROOF = "PROOF"
     SEARCH = "SEARCH"
+    REFUTATION = "REFUTATION"
+
+
+REFUTATION_TOOLS: dict[str, frozenset[str]] = {
+    AgentRole.GENERAL.value: frozenset(),
+    AgentRole.EXPERIMENTAL.value: frozenset({"simulation.run"}),
+    AgentRole.COUNTEREXAMPLE_GENERATOR.value: frozenset({"smt.solve"}),
+    AgentRole.CONJECTURE_GENERATOR.value: frozenset(),
+}
+"""The roles a refutation workflow may use and the tools their agents call."""
+
+
+def _refuses_options(step: AgentStep) -> None:
+    if step.model is not None or step.quota is not None or step.methods:
+        raise UnboundStepError(
+            f"step {step.id!r} sets a model, quota or methods, which no binding applies yet"
+        )
+
+
+def _require_refutation(workflow: Workflow) -> None:
+    for step in workflow.steps:
+        if isinstance(step, EndStep):
+            continue
+        if isinstance(step, AgentStep) and step.role in REFUTATION_TOOLS:
+            _refuses_options(step)
+            if step.parallel != 1:
+                raise UnboundStepError(f"step {step.id!r} cannot run in parallel yet")
+            if set(step.tools) != REFUTATION_TOOLS[step.role]:
+                raise UnboundStepError(f"step {step.id!r} declares other tools than it uses")
+            continue
+        if (
+            isinstance(step, CheckStep)
+            and set(step.checks) == {CheckKind.COUNTEREXAMPLE}
+            and step.subject is CheckSubject.TARGET
+        ):
+            continue
+        raise UnboundStepError(f"step {step.id!r} cannot be executed yet")
 
 
 def _searches(step: object) -> bool:
@@ -93,6 +132,12 @@ def require_bound(workflow: Workflow) -> Binding:
     Raises:
         UnboundStepError: Names the first such step.
     """
+    if any(
+        isinstance(step, CheckStep) and CheckKind.COUNTEREXAMPLE in step.checks
+        for step in workflow.steps
+    ):
+        _require_refutation(workflow)
+        return Binding.REFUTATION
     search = any(_searches(step) for step in workflow.steps)
     widths = {
         step.parallel for step in workflow.steps if isinstance(step, AgentStep) and _searches(step)
@@ -107,10 +152,7 @@ def require_bound(workflow: Workflow) -> Binding:
             if set(step.checks) <= allowed and (search or step.subject is CheckSubject.TARGET):
                 continue
         if search and isinstance(step, AgentStep):
-            if step.model is not None or step.quota is not None or step.methods:
-                raise UnboundStepError(
-                    f"step {step.id!r} sets a model, quota or methods, which no binding applies yet"
-                )
+            _refuses_options(step)
             calls_model = step.role in {
                 AgentRole.TACTIC_GENERATOR.value,
                 AgentRole.CRITIC.value,
@@ -272,7 +314,7 @@ class SearchBinding:
 
     def handlers(self) -> StepHandlers:
         """The handlers the ``WorkflowExecutor`` of this run calls."""
-        return StepHandlers(agent=self._agent, check=self._check, approval=_no_approval)
+        return StepHandlers(agent=self._agent, check=self._check, approval=no_approval)
 
     async def _agent(self, context: StepContext[AgentStep]) -> StepReport:
         await self._orchestrator.hold()
@@ -366,7 +408,8 @@ class SearchBinding:
         return StepReport(result=StepResult.SUCCEEDED if passed else StepResult.FAILED)
 
 
-async def _no_approval(context: StepContext[ApprovalStep]) -> StepReport:
+async def no_approval(context: StepContext[ApprovalStep]) -> StepReport:
+    """The approval handler of a binding without approvals (F-22.10)."""
     raise UnboundStepError(f"step {context.step.id!r} cannot be executed yet")
 
 
@@ -377,6 +420,7 @@ __all__ = [
     "METHOD_SELECTION_AGENT",
     "PROOF_CHECKS",
     "RECHECK_AGENT",
+    "REFUTATION_TOOLS",
     "SEARCH_STEP_AGENT",
     "VERIFY_AGENT",
     "Binding",
@@ -384,5 +428,6 @@ __all__ = [
     "ProofCheckBinding",
     "SearchBinding",
     "UnboundStepError",
+    "no_approval",
     "require_bound",
 ]

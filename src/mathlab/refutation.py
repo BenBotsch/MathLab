@@ -445,8 +445,16 @@ async def random_cases(
     seed: int = 0,
     store: ArtifactStore | None = None,
 ) -> tuple[SimulationOutcome, list[Candidate]]:
-    """Step 2b: random points; each sampled violation is rechecked exactly."""
+    """Step 2b: random points; each sampled violation is rechecked exactly.
+
+    Raises:
+        RefutationError: If a bound of the hypotheses is too large for the floats of the engine.
+    """
     formal = check_domains(conjecture)
+    try:
+        ranges = {n: _range(formal, n) for n in conjecture.variables}
+    except OverflowError as error:
+        raise RefutationError("a hypothesis bound is too large to sample") from error
     claim = formal.claim
     match = _RELATION.match(claim.text)
     assert match is not None
@@ -459,7 +467,7 @@ async def random_cases(
         experiment="sample",
         parameters={
             "expression": f"({left}) - ({right})",
-            "ranges": {n: _range(formal, n) for n in conjecture.variables},
+            "ranges": ranges,
             "samples": SAMPLES,
             "claim": {"relation": op, "bound": 0},
         },
@@ -618,6 +626,7 @@ async def verify_counterexample(
     ctx: RequestContext,
     *,
     created_at: AwareDatetime,
+    environment_fingerprint: str | None = None,
 ) -> ObligationOutcome:
     """Step 4: the checker proves ``target`` with the candidate as witness."""
     request = VerifyRequest(
@@ -630,7 +639,13 @@ async def verify_counterexample(
         kind=ObligationKind.LEMMA, obligation_id=target.id, request=request
     )
     return await check_obligation(
-        checker, store, obligation, ctx, result_id=uuid4(), created_at=created_at
+        checker,
+        store,
+        obligation,
+        ctx,
+        result_id=uuid4(),
+        created_at=created_at,
+        environment_fingerprint=environment_fingerprint,
     )
 
 
@@ -808,18 +823,39 @@ def ordered_candidates(candidates: Sequence[Candidate], limit: int = 3) -> list[
     return [by_step[s] for s in ("smt", "special", "random") if s in by_step][:limit]
 
 
-async def _restricted(
-    formal: _Formal, candidates: Sequence[Candidate], smt: SmtEngine, ctx: RequestContext
-) -> HypothesisCreated | None:
-    found = _restriction(formal, candidates)
+def restricted_conjecture(
+    conjecture: Conjecture, violations: Sequence[Candidate]
+) -> Conjecture | None:
+    """``conjecture`` with its lower bound raised above every violation.
+
+    ``None`` unless it has one variable with a lower bound ``x > c`` or ``x ≥ c``, and if an exact
+    point violates the result or none confirms it. Passing these points is no proof.
+    """
+    found = _restriction(check_domains(conjecture), violations)
     if found is None:
         return None
     index, name, bound = found
-    hypotheses = list(formal.conjecture.hypotheses)
+    hypotheses = list(conjecture.hypotheses)
     hypotheses[index] = f"{name} > {_fraction_text(bound)}"
-    restricted = formal.conjecture.model_copy(
+    restricted = conjecture.model_copy(
         update={"statement_id": uuid4(), "hypotheses": tuple(hypotheses)}
     )
+    formal = check_domains(restricted)
+    # A narrow range may hold no special point, so points close to the new bound are added.
+    near = [bound + Fraction(1, 2**k) for k in range(11)]
+    near += [(bound + c) / 2 for op, c in _bounds(formal, name) if op in ("<", "<=")]
+    points = [*_special_points(formal), *(p for v in near if formal.in_domain(p := {name: v}))]
+    if any(formal.violates(p) for p in points) or not any(formal.confirms(p) for p in points):
+        return None
+    return restricted
+
+
+async def _restricted(
+    formal: _Formal, candidates: Sequence[Candidate], smt: SmtEngine, ctx: RequestContext
+) -> HypothesisCreated | None:
+    restricted = restricted_conjecture(formal.conjecture, candidates)
+    if restricted is None:
+        return None
     check = await smt.check(SmtRequest(script=smt_script(restricted)), ctx)
     if check.status is not SmtStatus.UNSAT:
         return None
@@ -849,6 +885,7 @@ __all__ = [
     "random_cases",
     "refutation_target",
     "refute",
+    "restricted_conjecture",
     "smt_cases",
     "smt_script",
     "special_cases",
