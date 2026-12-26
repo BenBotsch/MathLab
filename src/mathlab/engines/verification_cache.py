@@ -50,9 +50,10 @@ from mathlab.storage.artifacts import ArtifactError, ArtifactStore
 
 logger = logging.getLogger(__name__)
 
-CACHE_SCHEME_VERSION = 3
+CACHE_SCHEME_VERSION = 4
 """2: the key also covers ``lean_code``, so an equivalent form never hits the target's entry.
-3: the key also covers the protection level (F-04.13)."""
+3: the key also covers the protection level (F-04.13).
+4: earlier entries may reject a valid proof for an apostrophe in the theorem name (F-04.24)."""
 _KEY_PREFIX = "sha256:"
 
 

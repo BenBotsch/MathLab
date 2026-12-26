@@ -225,6 +225,24 @@ def test_report_is_read_only_after_last_marker_and_for_the_theorem() -> None:
     assert parse_axiom_report(other, MARKER, "t", POLICY) is None
 
 
+@pytest.mark.parametrize("name", ["t'", "t''", "a'b", "Foo.bar'", "x'.y'"])
+def test_report_names_with_apostrophes_are_read_whole(name: str) -> None:
+    clean = parse_axiom_report(
+        f"{MARKER}\n'{name}' does not depend on any axioms\n", MARKER, name, POLICY
+    )
+    assert clean is not None and clean.accepted and clean.theorem == name
+    output = f"{MARKER}\n'{name}' depends on axioms: [propext,\n sorryAx,\n bad']\n"
+    listed = parse_axiom_report(output, MARKER, name, POLICY)
+    assert listed is not None and not listed.accepted
+    assert listed.sorry == ("sorryAx",) and listed.custom == ("bad'",)
+
+
+@pytest.mark.parametrize(("reported", "asked"), [("t'", "t"), ("t", "t'"), ("a'b", "b")])
+def test_report_for_a_name_differing_by_an_apostrophe_is_refused(reported: str, asked: str) -> None:
+    output = f"{MARKER}\n'{reported}' does not depend on any axioms\n"
+    assert parse_axiom_report(output, MARKER, asked, POLICY) is None
+
+
 def test_response_rejects_disallowed_or_missing_axioms() -> None:
     info = LeanChecker().info
     bad = classify_axioms("t", ["bad"], POLICY)
@@ -266,6 +284,27 @@ def test_container_rejects_sorry_custom_axiom_and_native_decide() -> None:
     assert response_from(raw, LeanChecker().info, custom).valid_steps == 0
     native, report = check(request("by native_decide", statement="theorem t : 2 + 2 = 4"))
     assert native.valid_steps == 0 and report is not None and report.extra_trust
+
+
+@needs_image
+def test_container_checks_a_theorem_with_an_apostrophe_in_its_name() -> None:
+    statement = "theorem foo' (n : Nat) : n + 0 = n"
+    valid, report = check(request("by simp", statement=statement))
+    assert valid.valid_steps == 1 and valid.invalid_steps == 0, valid.messages
+    assert report is not None and report.theorem == "foo'" and report.accepted
+    sorry, report = check(request("by sorry", statement=statement))
+    assert sorry.valid_steps == 0 and report is not None and report.sorry == ("sorryAx",)
+    native, report = check(request("by native_decide", statement="theorem foo' : 2 + 2 = 4"))
+    assert native.valid_steps == 0 and report is not None and report.extra_trust
+    source = (
+        "axiom bad' : False\n\ntheorem foo' : False := bad'\n"
+        f'\n#eval IO.println "{MARKER}"\n#print axioms _root_.foo\'\n'
+    )
+    assert IMAGE is not None
+    raw = run_check(IMAGE, source, DEFAULT_LIMITS)
+    custom = parse_axiom_report(raw.stdout, MARKER, "foo'", POLICY)
+    assert custom is not None and custom.custom == ("bad'",) and not custom.accepted
+    assert response_from(raw, LeanChecker().info, custom).valid_steps == 0
 
 
 @needs_image

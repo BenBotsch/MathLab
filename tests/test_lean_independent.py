@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.core.contracts import EngineUnavailableError, RequestContext, VerifyRequest
+from mathlab.core.status import VerificationStatus, verification_status
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines import lean_check
 from mathlab.engines.lean_check import (
@@ -237,6 +238,18 @@ def test_container_high_protection_accepts_a_valid_proof() -> None:
     checked = outcome(high(target, IMAGE), target, "by simp")
     assert checked.response.valid_steps == 1, checked.response.messages
     assert checked.independent is not None and checked.independent.passed
+
+
+@needs_image
+def test_container_high_protection_verifies_a_name_with_an_apostrophe(tmp_path: Path) -> None:
+    assert IMAGE is not None
+    target = confirmed("theorem foo' (n : Nat) : n + 0 = n")
+    checked = outcome(high(target, IMAGE), target, "by simp")
+    assert checked.response.valid_steps == 1, checked.response.messages
+    assert checked.independent is not None and checked.independent.theorem == "foo'"
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    result = archive_check(store, checked, id=uuid4(), created_at=NOW)
+    assert verification_status(result) is VerificationStatus.VERIFIED
 
 
 @needs_image

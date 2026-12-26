@@ -39,6 +39,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.17 | Ablationen ohne Critic, Memory und RL | `ready` | P2 | M4 |
 | F-11.18 | Ablationsstudien auf unterscheidungsfähigen Aufgaben | `todo` | P2 | M4 |
 | F-11.19 | Strategien und Prompt-Varianten mit mehreren Seeds messen | `todo` | P2 | M4 |
+| F-11.20 | Satznamen der Golden-Liste vollständig lesen | `todo` | P2 | M4 |
 
 ## Features
 
@@ -297,3 +298,15 @@ Die drei Strategieläufe aus F-11.10 wurden je einmal ohne Seed gemessen, Prompt
 
 - [ ] Mindestens zwei Strategien und zwei Prompt-Varianten sind auf denselben Aufgaben und unter demselben Budget mit mindestens zwei Seeds gemessen.
 - [ ] Das Vergleichslabor zeigt beide Vergleiche mit Konfidenzintervall.
+
+### F-11.20 Satznamen der Golden-Liste vollständig lesen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-11.01
+- Quelle: Zusatzfund bei F-04.24 am 2026-12-26
+- Bearbeiter: offen · Nachweise: offen
+
+`_THEOREM` in `src/mathlab/problems/golden.py` liest den Satznamen mit `(\w+)` und kürzt `foo'` und `foo.bar` zu `foo`. Eine Liste mit `foo` und `foo'` würde deshalb als doppelt abgelehnt. Die heutige Liste enthält keinen solchen Namen, und kein Prüfergebnis hängt davon ab.
+
+- [ ] `lean_name` liefert Namen mit Apostroph oder Punkt vollständig.
+- [ ] Eine Liste mit `foo` und `foo'` wird angenommen, eine mit zweimal `foo'` abgelehnt.

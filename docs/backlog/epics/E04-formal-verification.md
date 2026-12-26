@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2
+- Status: `done` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -43,7 +43,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
 | F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
-| F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `ready` | P2 | M2 |
+| F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `done` | P2 | M2 |
 
 ## Features
 
@@ -331,12 +331,12 @@ F-04.22 erkennt einen nicht erreichbaren Docker-Daemon an zwei Anfängen der Feh
 
 ### F-04.24 Satznamen mit Apostroph im Axiombericht erkennen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Status: `done` · Priorität: P2 · Meilenstein: M2
 - Abhängigkeiten: F-04.23
 - Quelle: Zusatzfund bei F-25.08 am 2026-12-26
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(verification): read theorem names with an apostrophe in the axiom report (F-04.24)` auf `develop`. `_AXIOMS` in `src/mathlab/engines/lean_check.py` liest den Namen jetzt einschließlich seiner Apostrophe; `parse_axiom_report` verlangt weiter genau den angefragten Satz. `CACHE_SCHEME_VERSION` ist 4, damit der Cache frühere falsche Ablehnungen nicht mehr ausliefert; dadurch wird jeder Beweis einmal neu geprüft. Belege mit echtem Lean: `tests/test_lean_independent.py::test_container_high_protection_verifies_a_name_with_an_apostrophe` (`VERIFIED` im Archiv, mit Nachprüfung und nanoda) und `tests/test_lean_check.py::test_container_checks_a_theorem_with_an_apostrophe_in_its_name` (gültiger Beweis, `sorry`, `native_decide`, eigenes Axiom). Gelaufen am 2026-12-26: Prüfer-, Nachprüfungs-, Archiv- und Cache-Tests mit Lean-Image 94 passed; gesamte Suite ohne Test-DB und ohne Images 4192 passed, 251 skipped; `ruff format`, `ruff check`, `mypy`, `lint-imports` und `git diff --check` ohne Befund. Review durch einen Agenten mit frischem Kontext ohne Befund an der Änderung, ein älterer Fund steht in F-11.20.
 
-Der Lean-Prüfer lehnt einen gültigen Beweis ab, wenn der Satzname einen Apostroph enthält, etwa `theorem foo' : …`. `_AXIOMS` in `src/mathlab/engines/lean_check.py` liest den Namen aus dem Axiombericht mit `'([^']+)'` und findet ihn dann nicht, die Antwort lautet „axiom report missing“. Ein ungültiger Beweis wird dadurch nicht angenommen. Apostrophe sind in Lean und Mathlib übliche Namensbestandteile. Die Lemma-Extraktion aus F-25.08 umgeht den Fehler mit eigenen Namen ohne Apostroph.
+Der Lean-Prüfer lehnte einen gültigen Beweis ab, wenn der Satzname einen Apostroph enthält, etwa `theorem foo' : …`. `_AXIOMS` in `src/mathlab/engines/lean_check.py` las den Namen aus dem Axiombericht mit `'([^']+)'` und fand ihn dann nicht, die Antwort lautete „axiom report missing“. Ein ungültiger Beweis wurde dadurch nicht angenommen. Apostrophe sind in Lean und Mathlib übliche Namensbestandteile. Die Lemma-Extraktion aus F-25.08 umgeht den Fehler mit eigenen Namen ohne Apostroph.
 
-- [ ] Ein gültiger Beweis eines Satzes mit Apostroph im Namen wird mit echtem Lean `VERIFIED`.
-- [ ] Ein Satz mit Apostroph im Namen, der ein nicht erlaubtes Axiom oder `sorry` verwendet, wird weiter abgelehnt.
+- [x] Ein gültiger Beweis eines Satzes mit Apostroph im Namen wird mit echtem Lean `VERIFIED`.
+- [x] Ein Satz mit Apostroph im Namen, der ein nicht erlaubtes Axiom oder `sorry` verwendet, wird weiter abgelehnt.

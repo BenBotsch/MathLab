@@ -154,7 +154,7 @@ TARGET_PROP = "_mathlab_P_target"
 FORM_PROP = "_mathlab_P_form"
 EQUIV_NAME = "_mathlab_equiv"
 _GOAL_TYPE = re.compile(rf"^\S*{GOAL_NAME} : (.+)$", re.MULTILINE)
-_AXIOMS = re.compile(r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])")
+_AXIOMS = re.compile(r"'(.+?)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])")
 
 
 class _Model(BaseModel):
