@@ -110,7 +110,7 @@ Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschi
 
 | Schritt | Umsetzung |
 | --- | --- |
-| `fetch_methods` | Die ausführbaren Methoden des Registers gehen als Hinweis in die Prompts der Suche. Es wird keine Methode ausgewählt, weil jede Vorbedingungen verlangt, die beim Start niemand festgestellt hat (F-22.13). |
+| `fetch_methods` | Stellt an der Zielaussage fest, welche Vorbedingungen der Methoden gelten, und lässt die `RulePolicy` eine Methode wählen (F-22.13). Einzelheiten stehen unter [Methodenauswahl](#methodenauswahl). |
 | `find_lemmas` | Verifizierte Lemmata früherer Runs, gefiltert nach ADR-0013, mit Herkunft als `knowledge.retrieved`. Ohne Wissensspeicher bleibt der Schritt leer. |
 | `TACTIC_GENERATOR` | Der Suchagent mit `parallel` Kandidaten je Runde und höchstens doppelt so vielen Vorschlägen je Besuch. Ein weiterer Besuch ist ein neuer Versuch auf einem neuen Branch. |
 | `CRITIC` | Der Critic bewertet den zuletzt abgelehnten Beweis. Prüferausgabe und Befunde gehen als nicht vertrauenswürdige Daten in die nächste Suche. Stoppt eine Person den Such- oder Critic-Agenten oder ist sein Kontingent verbraucht, gilt der Schritt als `FAILED`. |
@@ -118,6 +118,16 @@ Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschi
 | Prüfung der Lemmata | Gelingt, wenn mindestens ein Hilfslemma der Suche verifiziert wurde. |
 
 `KNOWLEDGE`-Schritte sind über ihre ID gebunden (`fetch_methods`, `find_lemmas`), die übrigen über ihre Rolle. Der Suchagent schreibt mit der Rolle `GENERAL`, nicht mit `TACTIC_GENERATOR`, weil er Ziele und Branches anlegt. Scheitert die Suche dauerhaft, endet Workflow B nach dem dritten Reparaturbesuch mit `VISIT_LIMIT`. Die Lemmata sind dann trotzdem geprüft, denn die Prüfung läuft während der Suche.
+
+### Methodenauswahl
+
+`mathlab.method_selection.established_facts` liest die Vorbedingungen aus der Signatur der Zielaussage, etwa eine Variable über ℕ für die Induktion oder eine Existenzaussage für die Konstruktion. Jede Prüfung ist hinreichend, aber nicht notwendig: Eine nicht festgestellte Vorbedingung ist offen und nicht widerlegt. Ungewohnte Notation kostet deshalb Methoden, sie fügt keine hinzu. Enthält der Kontext über dem Theorem mehr als `open` und `set_option`, gelten nur die Vorbedingungen, für die die Aussage nicht gelesen werden muss.
+
+Die Wahl steht als `strategy.selected` im Eventlog, mit Methode, Alternativen, Policy und Begründung. Die Begründung nennt zu jeder Vorbedingung der gewählten Methode den Beleg. Das Event nennt das Problem, aber keinen Versuch. Das Modell darf anders beweisen, und der Versuch soll nicht als Erfahrung mit der Methode zählen.
+
+In die Prompts der Suche gehen die gewählte Methode und danach die übrigen Methoden, deren Vorbedingungen gelten. Ist keine Methode zulässig oder stoppt eine Person die Auswahl, gilt der Schritt als `FAILED`, und die Suche läuft ohne Hinweis weiter.
+
+Jeder gestartete Run läuft in `BLIND_REDISCOVERY`. Die gelernte `BanditPolicy` ist dort gesperrt, und Erfolgsraten früherer Runs werden nicht gelesen, weil sie Runs zum selben Problem enthalten können. Andere Modi beschreibt F-22.16.
 
 ## Standardversion und Golden-Vergleich
 

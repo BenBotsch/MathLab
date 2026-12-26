@@ -43,6 +43,6 @@ In `BLIND_REDISCOVERY` lässt sich die Policy nicht laden, weil ihre Gewichte au
 
 ## Grenzen
 
-- Kein gestarteter Run wählt bisher über eine Policy, auch nicht über `RulePolicy`. Die Einbindung ist F-22.13.
-- Von den Voraussetzungen der Methoden lässt sich nur `induction_variable_identified` an der Aussage prüfen. Alle anderen gelten im Vergleich als erfüllt, für beide Policies gleich.
+- Kein gestarteter Run verwendet die gelernte Policy. Workflow B wählt über `RulePolicy` ([Methodenauswahl](workflows.md#methodenauswahl)), weil jeder Run in `BLIND_REDISCOVERY` läuft. Den Einsatz in anderen Modi beschreibt F-22.16.
+- Der Vergleich prüft nur `induction_variable_identified` an der Aussage. Alle anderen Voraussetzungen gelten als erfüllt, für beide Policies gleich. Die Prüfungen aus F-22.13 (`mathlab.method_selection`) sind später entstanden und nicht eingerechnet.
 - Gemessen wird die Wahl zwischen festen Taktiklisten. Über Strategien, die ein Modell ausführt, sagt der Vergleich nichts.

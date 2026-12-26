@@ -20,8 +20,9 @@ from mathlab.core.event_types import validate_payload
 from mathlab.core.payloads.workflow import WorkflowRunStarted
 from mathlab.core.workflow import Workflow
 from mathlab.engines.lean_check import CheckOutcome
+from mathlab.method_selection import MethodSelectionAgent
 from mathlab.model_adapter import FakeModelAdapter
-from mathlab.orchestrator import AgentQuotaExceededError
+from mathlab.orchestrator import AgentContext, AgentQuotaExceededError, AgentTask
 from mathlab.permissions import tool_rights
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.snapshots import InMemorySnapshotStore
@@ -244,9 +245,34 @@ def test_search_workflow_proves_the_target(tmp_path: Path) -> None:
     assert finished.payload["outcome"] == "SUCCESS"
     assert len(of_type(events, "proof.completed")) == 1
     assert detail["status"] == "COMPLETED"
-    assert "Proof methods you may use" in prompts[0]
+    [selected] = of_type(events, "strategy.selected")
+    assert selected.agent_id == "method-selection"
+    assert selected.payload["method"] == "proof.induction.natural_numbers"
+    assert selected.payload["policy"] == "rules"
+    assert selected.payload["problem_id"] == str(events[0].problem_id)
+    assert "induction_variable_identified: n is a natural number" in str(selected.payload["reason"])
+    # The model may prove the target otherwise, so no attempt counts for the method.
+    assert "attempt_id" not in selected.payload or selected.payload["attempt_id"] is None
+    assert "selected for this theorem:\n- proof.induction.natural_numbers" in prompts[0]
+    assert "proof.inequality" not in prompts[0]  # no ordered field in the statement
     calls = [int(str(e.payload["model_calls"])) for e in of_type(events, "workflow.step.finished")]
     assert sum(calls) == len(prompts) == calls[2]
+
+
+def test_stopped_method_selection_fails_its_step_and_the_search_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def stopped(self: MethodSelectionAgent, task: AgentTask, ctx: AgentContext) -> None:
+        raise AgentQuotaExceededError("quota used up")
+
+    monkeypatch.setattr(MethodSelectionAgent, "run", stopped)
+    detail, events, prompts = search_workflow(tmp_path, lambda prompt: "by simp")
+
+    assert detail["status"] == "COMPLETED"
+    assert steps(events)[0] == ("fetch_methods", "FAILED")
+    assert not of_type(events, "strategy.selected")
+    assert "selected for this theorem" not in prompts[0]
+    assert len(of_type(events, "proof.completed")) == 1
 
 
 def test_failed_search_is_reviewed_and_searched_again(tmp_path: Path) -> None:

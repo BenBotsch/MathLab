@@ -12,15 +12,14 @@ Two shapes of workflow are bound. ``require_bound`` tells which one a workflow h
 ``SEARCH``
     A proof search (workflow B). ``TACTIC_GENERATOR`` steps run the search agent, ``CRITIC``
     steps the critic, the ``KNOWLEDGE`` steps ``fetch_methods`` and ``find_lemmas`` the method
-    register and the lemma lookup. The search agent has its accepted proof and its auxiliary
-    lemmas checked while it runs, so the check steps read those results.
+    selection (F-22.13) and the lemma lookup. The search agent has its accepted proof and its
+    auxiliary lemmas checked while it runs, so the check steps read those results.
 
 Approvals (F-22.10) and every other step are refused before the run starts.
 """
 
-from collections.abc import Callable, MutableSequence
+from collections.abc import MutableSequence
 from enum import StrEnum
-from pathlib import Path
 from uuid import UUID, uuid4
 
 from pydantic import JsonValue
@@ -43,7 +42,7 @@ from mathlab.core.workflow import (
 from mathlab.knowledge.knowledge_agent import entry
 from mathlab.knowledge.knowledge_reuse import TargetLemmas
 from mathlab.knowledge.retrieval import data_version
-from mathlab.methods.registry import MethodRegistry
+from mathlab.method_selection import MethodSelectionAgent
 from mathlab.orchestrator import (
     AgentContext,
     AgentTask,
@@ -61,6 +60,7 @@ RECHECK_AGENT = "recheck"
 SEARCH_STEP_AGENT = "search"
 CRITIC_STEP_AGENT = "critic"
 LEMMA_LOOKUP_AGENT = "lemma-lookup"
+METHOD_SELECTION_AGENT = "method-selection"
 
 FETCH_METHODS = "fetch_methods"
 FIND_LEMMAS = "find_lemmas"
@@ -123,21 +123,6 @@ def require_bound(workflow: Workflow) -> Binding:
                 continue
         raise UnboundStepError(f"step {step.id!r} cannot be executed yet")
     return Binding.SEARCH if search else Binding.PROOF
-
-
-def method_hint() -> str:
-    """The executable methods of the register, for the prompts of a search.
-
-    No method is selected: every method has preconditions, and none is established at the start.
-    """
-    registry = MethodRegistry()
-    registry.load_directory(Path(__file__).parent / "methods")
-    lines = [
-        f"- {method.id}: {', '.join(method.strategy)}"
-        for method in registry.latest()
-        if method.execution == "executable"
-    ]
-    return "Proof methods you may use:\n" + "\n".join(lines) + "\n"
 
 
 class LemmaLookupAgent:
@@ -255,9 +240,10 @@ class ProofCheckBinding:
 class SearchBinding:
     """The step handlers of one run that searches a proof of its confirmed target.
 
-    The agents are those of the run under ``SEARCH_STEP_AGENT``, ``CRITIC_STEP_AGENT`` and, if
-    there is knowledge to reuse, ``LEMMA_LOOKUP_AGENT``. ``seed`` is the cell the search agent
-    takes its seed from; every search step puts its own seed there.
+    The agents are those of the run under ``SEARCH_STEP_AGENT``, ``CRITIC_STEP_AGENT``,
+    ``METHOD_SELECTION_AGENT`` and, if there is knowledge to reuse, ``LEMMA_LOOKUP_AGENT``.
+    ``seed`` is the cell the search agent takes its seed from; every search step puts its own
+    seed there.
     """
 
     def __init__(
@@ -266,10 +252,10 @@ class SearchBinding:
         target: ConfirmedStatement,
         search: SearchAgent,
         critic: CriticAgent,
+        methods: MethodSelectionAgent,
         *,
         seed: MutableSequence[int],
         lookup: bool,
-        methods: Callable[[], str] = method_hint,
     ) -> None:
         self._orchestrator = orchestrator
         self._target = target
@@ -278,8 +264,6 @@ class SearchBinding:
         self._seed = seed
         self._lookup = lookup
         self._methods = methods
-        self._hint: str | None = None
-        """Method guidance of ``fetch_methods``."""
         self._repair: str | None = None
         """Findings of the last repair step."""
         self._searched = 0
@@ -299,8 +283,7 @@ class SearchBinding:
         elif step.role == AgentRole.CRITIC.value:
             result = await self._run_repair(context)
         elif step.id == FETCH_METHODS:
-            self._hint = self._methods()
-            result = StepResult.SUCCEEDED
+            result = await self._run_selection(context)
         else:
             if self._lookup:
                 await self._orchestrator.assign(
@@ -309,9 +292,21 @@ class SearchBinding:
             result = StepResult.SUCCEEDED
         return StepReport(result=result, model_calls=self._orchestrator.model_calls - before)
 
+    async def _run_selection(self, context: StepContext[AgentStep]) -> StepResult:
+        try:
+            message = await self._orchestrator.assign(
+                AgentTask(
+                    task_id=f"{context.step.id}-{context.visit}", agent_id=METHOD_SELECTION_AGENT
+                )
+            )
+        except AssignmentFailedError:  # the search can do without guidance
+            return StepResult.FAILED
+        chosen = message.status is AgentResultStatus.SUCCESS
+        return StepResult.SUCCEEDED if chosen else StepResult.FAILED
+
     async def _run_search(self, context: StepContext[AgentStep]) -> StepResult:
         self._seed[0] = context.seed
-        parts = [part for part in (self._hint, self._repair) if part]
+        parts = [part for part in (self._methods.guidance, self._repair) if part]
         data: dict[str, JsonValue] = {"hint": "\n".join(parts)} if parts else {}
         if self._searched:
             # A further search is a new attempt on a branch with a root of its own.
@@ -379,6 +374,7 @@ __all__ = [
     "BOUND_CHECKS",
     "CRITIC_STEP_AGENT",
     "LEMMA_LOOKUP_AGENT",
+    "METHOD_SELECTION_AGENT",
     "PROOF_CHECKS",
     "RECHECK_AGENT",
     "SEARCH_STEP_AGENT",
@@ -388,6 +384,5 @@ __all__ = [
     "ProofCheckBinding",
     "SearchBinding",
     "UnboundStepError",
-    "method_hint",
     "require_bound",
 ]

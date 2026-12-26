@@ -29,6 +29,9 @@ from mathlab.engines.lean_check import LeanChecker
 from mathlab.engines.verification_cache import CachedChecker
 from mathlab.knowledge.knowledge_reuse import TargetLemmas
 from mathlab.knowledge.premise_index import PremiseIndex
+from mathlab.method_policy import RulePolicy
+from mathlab.method_selection import MethodSelectionAgent
+from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, EventSink, Orchestrator
 from mathlab.permissions import AgentRole, tool_rights
@@ -42,6 +45,7 @@ from mathlab.storage.workflows import UnknownWorkflowError, WorkflowStore, Workf
 from mathlab.workflow_binding import (
     CRITIC_STEP_AGENT,
     LEMMA_LOOKUP_AGENT,
+    METHOD_SELECTION_AGENT,
     PROPOSALS_PER_CANDIDATE,
     RECHECK_AGENT,
     SEARCH_STEP_AGENT,
@@ -241,9 +245,20 @@ class WorkflowLauncher:
             premises=self._inputs.premise_index(),
         )
         critic = CriticAgent(model, model_name=model_name)
+        registry = MethodRegistry()
+        registry.load_directory(CATALOGUE)
+        # Every workflow run is a BLIND_REDISCOVERY, for which the learned policy cannot be built.
+        # Success rates are not read either: they would include runs on the same problem.
+        methods = MethodSelectionAgent(
+            registry,
+            RulePolicy(registry, experience=None),
+            problem_id=target.problem_id,
+            lean_statement=target.lean_code,
+        )
         agents: dict[str, Agent] = {
             SEARCH_STEP_AGENT: search,
             CRITIC_STEP_AGENT: critic,
+            METHOD_SELECTION_AGENT: methods,
             VERIFICATION_AGENT: self._verification_agent(
                 self._checkers.checker, environment, self._checkers.lemma_checker
             ),
@@ -253,7 +268,13 @@ class WorkflowLauncher:
 
         async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
             binding = SearchBinding(
-                orchestrator, target, search, critic, seed=cell, lookup=knowledge is not None
+                orchestrator,
+                target,
+                search,
+                critic,
+                methods,
+                seed=cell,
+                lookup=knowledge is not None,
             )
             await self._execute(
                 stored, binding.handlers(), orchestrator, sink, run, seed, environment

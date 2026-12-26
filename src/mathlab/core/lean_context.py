@@ -33,7 +33,7 @@ _COMMAND = re.compile(r"^(?=\S)", re.MULTILINE)
 _SCOPED = re.compile(r"\sin\s*\Z")
 
 
-def _masked(text: str) -> str:
+def mask_comments(text: str) -> str:
     """``text`` with comments and string literals blanked; positions and lines stay."""
     out: list[str] = []
     position = 0
@@ -61,7 +61,7 @@ def split_context(lean_code: str) -> tuple[str, str]:
         ValueError: If no line starts with ``theorem`` or the context contains something that does
             not belong there.
     """
-    masked = _masked(lean_code)
+    masked = mask_comments(lean_code)
     start = _THEOREM.search(masked)
     if start is None:
         raise ValueError("lean_code needs a line that starts with 'theorem <name>'")
@@ -82,7 +82,7 @@ def split_scoped(context: str) -> tuple[str, str]:
     ``open Real in`` and ``set_option o v in`` hold for the next command only. A source that puts
     several commands below the context has to repeat them before each one.
     """
-    masked = _masked(context)
+    masked = mask_comments(context)
     cut = len(context)
     for command in reversed([m.start() for m in _COMMAND.finditer(masked)]):
         if _SCOPED.search(masked[command:cut]) is None:
@@ -91,4 +91,4 @@ def split_scoped(context: str) -> tuple[str, str]:
     return context[:cut].strip(), context[cut:].strip()
 
 
-__all__ = ["join_source", "split_context", "split_scoped"]
+__all__ = ["join_source", "mask_comments", "split_context", "split_scoped"]

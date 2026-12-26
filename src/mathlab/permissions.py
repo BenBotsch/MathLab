@@ -129,7 +129,7 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
         (ToolGrant(Tool.MODEL_COMPLETE),),
     ),
     AgentRole.KNOWLEDGE: RolePermissions(
-        AgentRole.KNOWLEDGE, frozenset({"knowledge.retrieved"}), ()
+        AgentRole.KNOWLEDGE, frozenset({"knowledge.retrieved", "strategy.selected"}), ()
     ),
     AgentRole.SYMBOLIC: RolePermissions(
         AgentRole.SYMBOLIC,

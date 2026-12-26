@@ -115,7 +115,42 @@ def _word(name: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w.']){re.escape(name)}(?![\w'])")
 
 
-def _split_binders(text: str) -> tuple[list[str], str]:
+@dataclass(frozen=True)
+class TheoremSignature:
+    """The parts of a target statement, as they are written."""
+
+    context: str
+    name: str
+    binders: tuple[str, ...]
+    """The binder groups after the name, each with its brackets."""
+    conclusion: str
+
+
+def theorem_signature(lean_statement: str) -> TheoremSignature:
+    """Split ``theorem name binders : conclusion`` and the context above it.
+
+    Raises:
+        UnsupportedStatementError: The statement does not have this shape.
+    """
+    try:
+        context, signature = split_context(lean_statement)
+    except ValueError as error:
+        raise UnsupportedStatementError(str(error)) from None
+    head = _HEAD.match(signature)
+    if head is None:
+        raise UnsupportedStatementError("not a theorem declaration")
+    binders, rest = split_binders(head[2])
+    if not rest.startswith(":"):
+        raise UnsupportedStatementError("no conclusion after the binders")
+    return TheoremSignature(
+        context=context,
+        name=head[1],
+        binders=tuple(binders),
+        conclusion=rest[1:].split(":=")[0].strip(),
+    )
+
+
+def split_binders(text: str) -> tuple[list[str], str]:
     """The leading binder groups of ``text`` and the rest after them."""
     binders: list[str] = []
     i = 0
@@ -175,18 +210,9 @@ def induction_obligations(lean_statement: str) -> InductionObligations:
         UnsupportedStatementError: No such variable, or another hypothesis mentions it, so
             induction would need a stronger hypothesis than this split gives.
     """
-    try:
-        context, signature = split_context(lean_statement)
-    except ValueError as error:
-        raise UnsupportedStatementError(str(error)) from None
-    head = _HEAD.match(signature)
-    if head is None:
-        raise UnsupportedStatementError("not a theorem declaration")
-    name = head[1]
-    binders, rest = _split_binders(head[2])
-    if not rest.startswith(":"):
-        raise UnsupportedStatementError("no conclusion after the binders")
-    conclusion = rest[1:].split(":=")[0].strip()
+    signature = theorem_signature(lean_statement)
+    context, name = signature.context, signature.name
+    binders, conclusion = signature.binders, signature.conclusion
     variable, index = None, -1
     for i, binder in enumerate(binders):
         names, colon, type_ = binder[1:-1].partition(":")

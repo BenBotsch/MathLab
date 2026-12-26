@@ -141,9 +141,9 @@ def test_agent_writes_one_event_through_the_orchestrator(src: FakeSource) -> Non
     assert premises[0]["name"] == "Nat.add_comm"
 
 
-def test_knowledge_role_may_only_report_retrievals() -> None:
+def test_knowledge_role_may_only_report_retrievals_and_the_method_choice() -> None:
     rights = ROLE_PERMISSIONS[AgentRole.KNOWLEDGE]
-    assert rights.events == {"knowledge.retrieved"}
+    assert rights.events == {"knowledge.retrieved", "strategy.selected"}
     assert rights.tools == ()
     with pytest.raises(PermissionDeniedError):
         check_emit(AgentRole.KNOWLEDGE, "knowledge", "proof.step.verified")

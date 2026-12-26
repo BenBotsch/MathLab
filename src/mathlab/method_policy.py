@@ -134,7 +134,8 @@ class RulePolicy:
     name = POLICY
     version = POLICY_VERSION
 
-    def __init__(self, registry: MethodRegistry, experience: SuccessRates) -> None:
+    def __init__(self, registry: MethodRegistry, experience: SuccessRates | None) -> None:
+        """Without ``experience`` the third source is skipped, and the reason says so."""
         self._registry = registry
         self._experience = experience
 
@@ -149,7 +150,11 @@ class RulePolicy:
         ranked: list[tuple[tuple[int, int, float, str], MethodDefinition, str]] = []
         for method in methods:
             rank = categories.index(method.category) if method.category in categories else None
-            rate = self._experience.success_rate(method.id, context.problem_class)
+            rate = (
+                None
+                if self._experience is None
+                else self._experience.success_rate(method.id, context.problem_class)
+            )
             key = (
                 len(categories) if rank is None else rank,
                 1 if rate is None else 0,
@@ -160,15 +165,20 @@ class RulePolicy:
         ranked.sort(key=lambda item: item[0])
         return ranked_selection([(method, why) for _, method, why in ranked], ineligible)
 
-    @staticmethod
     def _why(
-        method: MethodDefinition, rank: int | None, rate: float | None, context: ProblemContext
+        self,
+        method: MethodDefinition,
+        rank: int | None,
+        rate: float | None,
+        context: ProblemContext,
     ) -> str:
         suggestion = (
             f"category {method.category} not suggested by the classifier"
             if rank is None
             else f"category {method.category} is suggestion {rank + 1} of the classifier"
         )
+        if self._experience is None:
+            return f"preconditions met; {suggestion}; experience not consulted"
         experience = (
             f"no finished attempts in class {context.problem_class}"
             if rate is None

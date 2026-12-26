@@ -32,9 +32,10 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
-| F-22.13 | Methodenauswahl in Workflow B | `ready` | P2 | M6 |
+| F-22.13 | Methodenauswahl in Workflow B | `done` | P2 | M6 |
 | F-22.14 | Graphknoten für Beweisprüfungen ohne Suche | `todo` | P2 | M6 |
 | F-22.15 | Golden-Vergleich für Agentenprofile | `todo` | P2 | M6 |
+| F-22.16 | Gelernte Methodenauswahl außerhalb von `BLIND_REDISCOVERY` | `todo` | P2 | M6 |
 
 ## Features
 
@@ -173,14 +174,14 @@ Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüf
 
 ### F-22.13 Methodenauswahl in Workflow B
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M6
+- Status: `done` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7.2
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/method_selection.py` stellt die Vorbedingungen an der Zielaussage fest, lässt die `RulePolicy` wählen und schreibt `strategy.selected` mit dem Beleg je Vorbedingung; `fetch_methods` in `src/mathlab/workflow_binding.py` ruft es auf. `tests/test_method_selection.py` prüft Vorbedingungen und Event an 45 Signaturen und den 24 Golden-Aufgaben, `tests/test_workflow_runs.py` den Run samt gestoppter Auswahl. Formatter, Linter, mypy und Importregeln ohne Befund, vollständige Suite 4124 bestanden, 115 übersprungen (2026-12-26). Ein Review fand fälschlich festgestellte Vorbedingungen bei Datentypen mit Relationen, Disjunktionen, Listenfunktionen und ASCII-Pfeilen; alle sind behoben und durch Tests abgedeckt
 
-`fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch eine `StrategyPolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage. F-06.07 hat die gelernte `BanditPolicy` gegenüber der `RulePolicy` übernommen ([Bericht](../../../benchmarks/reports/strategy-policy-m4/README.md)). In `BLIND_REDISCOVERY` ist sie gesperrt, dort bleibt die `RulePolicy`.
+`fetch_methods` gab alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch eine `StrategyPolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage. F-06.07 hat die gelernte `BanditPolicy` gegenüber der `RulePolicy` übernommen ([Bericht](../../../benchmarks/reports/strategy-policy-m4/README.md)). In `BLIND_REDISCOVERY` ist sie gesperrt, dort bleibt die `RulePolicy`. Weil jeder Run in diesem Modus startet, wählt bisher immer die `RulePolicy`; den Einsatz der gelernten Policy beschreibt F-22.16.
 
-- [ ] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.
+- [x] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.
 
 ### F-22.14 Graphknoten für Beweisprüfungen ohne Suche
 
@@ -203,3 +204,16 @@ Die Beweisprüfung eines Workflows (`api/services/workflow_runs.py`) und ein von
 F-22.05 vergleicht nur Workflow-Versionen. Die Beschreibung dort und das Exit-Kriterium von M6 nennen auch Agentenprofile.
 
 - [ ] Ein geändertes Agentenprofil wird ohne Golden-Vergleich nicht zum Standard.
+
+### F-22.16 Gelernte Methodenauswahl außerhalb von `BLIND_REDISCOVERY`
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-06.07, F-22.13
+- Quelle: ARCH §7.2. Angelegt am 2026-12-26 bei der Umsetzung von F-22.13.
+- Bearbeiter: offen · Nachweise: offen
+
+Jeder Run startet fest in `BLIND_REDISCOVERY`, die Startanfrage kennt keinen Modus. Die mit F-06.07 übernommene `BanditPolicy` ist dort gesperrt und wirkt deshalb in keinem Run. Ihr Vergleich hat außerdem alle Vorbedingungen außer der Induktionsvariable als erfüllt angenommen. Er ist mit den festgestellten Vorbedingungen aus F-22.13 zu wiederholen, bevor sie in Runs wählt.
+
+- [ ] Der Vergleich der Policies ist mit den festgestellten Vorbedingungen wiederholt, und der Bericht nennt das Ergebnis.
+- [ ] Ein Run lässt sich in einem Modus starten, der gelernte Regeln erlaubt.
+- [ ] In diesem Modus wählt die übernommene Policy, in `BLIND_REDISCOVERY` weiterhin die `RulePolicy`.

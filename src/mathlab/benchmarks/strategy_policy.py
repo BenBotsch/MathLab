@@ -155,8 +155,9 @@ def catalogue() -> MethodRegistry:
 def context_of(source: str, registry: MethodRegistry) -> ProblemContext:
     """What every policy is told about a task.
 
-    Only the induction variable can be checked on the statement. The other preconditions of the
-    catalogue have no check yet and are taken as met, for all policies alike.
+    Only the induction variable is checked on the statement. The other preconditions of the
+    catalogue are taken as met, for all policies alike. The comparison was measured this way,
+    before ``mathlab.method_selection`` could establish them.
     """
     classification = RuleClassifier().classify(source)
     facts = {fact for method in registry.latest() for fact in method.preconditions}
