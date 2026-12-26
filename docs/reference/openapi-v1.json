@@ -918,6 +918,38 @@
         "title": "CalculationStudy",
         "type": "object"
       },
+      "CaseResult": {
+        "additionalProperties": false,
+        "description": "What one version did on one golden case.",
+        "properties": {
+          "case_id": {
+            "minLength": 1,
+            "title": "Case Id",
+            "type": "string"
+          },
+          "expects_success": {
+            "title": "Expects Success",
+            "type": "boolean"
+          },
+          "model_calls": {
+            "minimum": 0.0,
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "case_id",
+          "expects_success",
+          "passed",
+          "model_calls"
+        ],
+        "title": "CaseResult",
+        "type": "object"
+      },
       "CommandAck": {
         "additionalProperties": false,
         "description": "Server acknowledgement of an executed command.",
@@ -3513,6 +3545,37 @@
         "title": "ProfileVersion",
         "type": "object"
       },
+      "PromoteWorkflowRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /workflow-standards``.",
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty means the latest version.",
+            "title": "Version"
+          },
+          "workflow": {
+            "description": "Name of a stored workflow.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow"
+        ],
+        "title": "PromoteWorkflowRequest",
+        "type": "object"
+      },
       "ProofGraph": {
         "additionalProperties": false,
         "properties": {
@@ -5986,7 +6049,7 @@
                 "type": "null"
               }
             ],
-            "description": "Empty means the latest version.",
+            "description": "Empty means the standard, or the latest if none is set.",
             "title": "Version"
           },
           "workflow": {
@@ -7052,6 +7115,109 @@
           "toolchain"
         ],
         "title": "VersionContext",
+        "type": "object"
+      },
+      "WorkflowComparison": {
+        "additionalProperties": false,
+        "description": "Candidate and standard of a workflow on the same golden cases.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_results": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "title": "Baseline Results",
+            "type": "array"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/WorkflowRef"
+          },
+          "candidate_results": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "minItems": 1,
+            "title": "Candidate Results",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment_fingerprint": {
+            "minLength": 1,
+            "title": "Environment Fingerprint",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "suite_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Suite Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "candidate",
+          "baseline",
+          "suite_hash",
+          "environment_fingerprint",
+          "model",
+          "candidate_results",
+          "baseline_results"
+        ],
+        "title": "WorkflowComparison",
+        "type": "object"
+      },
+      "WorkflowPromotion": {
+        "additionalProperties": false,
+        "description": "A golden comparison and what it led to (F-22.05).",
+        "properties": {
+          "comparison": {
+            "$ref": "#/components/schemas/WorkflowComparison"
+          },
+          "promoted": {
+            "title": "Promoted",
+            "type": "boolean"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          }
+        },
+        "required": [
+          "comparison",
+          "promoted",
+          "refusal"
+        ],
+        "title": "WorkflowPromotion",
         "type": "object"
       },
       "WorkflowRef": {
@@ -9315,6 +9481,58 @@
           }
         },
         "summary": "Start Workflow Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/workflow-standards": {
+      "post": {
+        "description": "Compare a workflow version on the golden cases and set it as standard (F-22.05).",
+        "operationId": "promote_workflow_api_v1_workflow_standards_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteWorkflowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowPromotion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Promote Workflow",
         "tags": [
           "runs"
         ]

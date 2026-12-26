@@ -44,6 +44,9 @@
   holds checklist and notes only; the reviewer is the caller's principal. The API has no
   authentication yet, so it cannot tell a person from a program here; the MCP server offers no
   tool for it.
+* ``POST /workflow-standards`` compares a workflow version with the standard on fixed golden
+  cases and sets it as standard only if that comparison allows it (F-22.05); it needs the right
+  to configure the system.
 * ``POST /golden-suite/runs`` runs the golden suite (F-11.03) in a worker thread and answers with
   its ``SuiteResult`` once it is done.
 
@@ -77,6 +80,7 @@ from mathlab.api.run_models import (
     ImportProblemRequest,
     ImportSectionRequest,
     ImportSourceRequest,
+    PromoteWorkflowRequest,
     ProposalRequest,
     ProposalResult,
     ReviewedStatement,
@@ -86,6 +90,7 @@ from mathlab.api.run_models import (
     StartedWorkflowRun,
     StartRunRequest,
     StartWorkflowRunRequest,
+    WorkflowPromotion,
 )
 from mathlab.api.services.computations import (
     CONJECTURE_AGENT,
@@ -255,6 +260,15 @@ async def save_profile_endpoint(
     _may_configure(principal)
     version, created = runs.profile_service.save_profile(name, body, principal)
     return SavedProfile(version=version, created=created)
+
+
+@router.post("/workflow-standards")
+async def promote_workflow(
+    runs: Launcher, principal: Caller, body: PromoteWorkflowRequest
+) -> WorkflowPromotion:
+    """Compare a workflow version on the golden cases and set it as standard (F-22.05)."""
+    _may_configure(principal)
+    return await runs.workflow_standards.promote(body, principal=principal)
 
 
 @router.post("/golden-suite/runs")

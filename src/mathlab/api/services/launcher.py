@@ -29,6 +29,7 @@ from mathlab.api.services.register import ProblemRegister
 from mathlab.api.services.source_imports import SourceImportService
 from mathlab.api.services.start import RunStarter
 from mathlab.api.services.workflow_runs import WorkflowRunService
+from mathlab.api.services.workflow_standards import WorkflowStandardService
 from mathlab.benchmarks.golden_suite import SuiteResult
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import (
@@ -186,6 +187,9 @@ class RunLauncher:
             self.executor,
             self.starter,
             self.profile_service,
+        )
+        self.workflow_standards = WorkflowStandardService(
+            workflows, model, model_name, checker, artifacts, clock, golden
         )
         self.forks = ForkService(history, register, self.starter)
         self.proposals = ProposalService(bus, artifacts, clock, checkers, self.executor)

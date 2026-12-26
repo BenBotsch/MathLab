@@ -316,10 +316,15 @@ def build_parser() -> argparse.ArgumentParser:
     subject.add_argument("task", nargs="?", help="task id of the golden list, e.g. g08")
     subject.add_argument("--problem", help="id of an imported problem with a confirmed statement")
     begin.add_argument("--proof", help="Lean proof, for a workflow that checks a given one")
-    begin.add_argument("--version", type=int, help="workflow version; default is the latest")
+    begin.add_argument("--version", type=int, help="default is the standard, else the latest")
     begin.add_argument("--seed", type=int, default=0)
     begin.add_argument("--project", help="name of the research project the run belongs to")
     begin.add_argument("--watch", action="store_true", help="follow the run until it ends")
+    promote = flow.add_parser(
+        "promote", help="compare a version on the golden cases and set it as standard"
+    )
+    promote.add_argument("workflow", help="name of the workflow")
+    promote.add_argument("--version", type=int, help="version to promote; default is the latest")
     problems = groups.add_parser("problems", help="import problems")
     prob = problems.add_subparsers(dest="action", required=True)
     imp = prob.add_parser("import", help="import a problem; no target is confirmed by this")
@@ -400,6 +405,17 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         out.write(json.dumps(report, indent=2) + "\n")
         return 0
 
+    if args.group == "workflows" and args.action == "promote":
+        wanted: dict[str, Any] = {"workflow": args.workflow}
+        if args.version is not None:
+            wanted["version"] = args.version
+        promotion = client.post("/workflow-standards", wanted, timeout=SUITE_TIMEOUT_SECONDS)
+        candidate = promotion["comparison"]["candidate"]["version"]
+        verdict_text = (
+            "is now the standard" if promotion["promoted"] else f"refused: {promotion['refusal']}"
+        )
+        emit(promotion, f"{args.workflow} v{candidate} {verdict_text}")
+        return 0 if promotion["promoted"] else 1
     if args.group == "workflows":
         launch: dict[str, Any] = {"workflow": args.workflow, "seed": args.seed}
         if args.proof is not None:

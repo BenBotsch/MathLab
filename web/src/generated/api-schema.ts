@@ -656,6 +656,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow-standards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote Workflow
+         * @description Compare a workflow version on the golden cases and set it as standard (F-22.05).
+         */
+        post: operations["promote_workflow_api_v1_workflow_standards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -996,6 +1016,20 @@ export interface components {
              * @enum {string}
              */
             study: "calculation";
+        };
+        /**
+         * CaseResult
+         * @description What one version did on one golden case.
+         */
+        CaseResult: {
+            /** Case Id */
+            case_id: string;
+            /** Expects Success */
+            expects_success: boolean;
+            /** Model Calls */
+            model_calls: number;
+            /** Passed */
+            passed: boolean;
         };
         /**
          * CommandAck
@@ -2132,6 +2166,22 @@ export interface components {
             profile: components["schemas"]["AgentProfile"];
             ref: components["schemas"]["ProfileRef"];
         };
+        /**
+         * PromoteWorkflowRequest
+         * @description Body of ``POST /workflow-standards``.
+         */
+        PromoteWorkflowRequest: {
+            /**
+             * Version
+             * @description Empty means the latest version.
+             */
+            version?: number | null;
+            /**
+             * Workflow
+             * @description Name of a stored workflow.
+             */
+            workflow: string;
+        };
         /** ProofGraph */
         ProofGraph: {
             graph: components["schemas"]["ProofGraphView"];
@@ -3142,7 +3192,7 @@ export interface components {
             seed: number;
             /**
              * Version
-             * @description Empty means the latest version.
+             * @description Empty means the standard, or the latest if none is set.
              */
             version?: number | null;
             /**
@@ -3564,6 +3614,45 @@ export interface components {
             };
             /** Toolchain */
             toolchain: string;
+        };
+        /**
+         * WorkflowComparison
+         * @description Candidate and standard of a workflow on the same golden cases.
+         */
+        WorkflowComparison: {
+            baseline: components["schemas"]["WorkflowRef"] | null;
+            /** Baseline Results */
+            baseline_results: components["schemas"]["CaseResult"][];
+            candidate: components["schemas"]["WorkflowRef"];
+            /** Candidate Results */
+            candidate_results: components["schemas"]["CaseResult"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Environment Fingerprint */
+            environment_fingerprint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string;
+            /** Suite Hash */
+            suite_hash: string;
+        };
+        /**
+         * WorkflowPromotion
+         * @description A golden comparison and what it led to (F-22.05).
+         */
+        WorkflowPromotion: {
+            comparison: components["schemas"]["WorkflowComparison"];
+            /** Promoted */
+            promoted: boolean;
+            /** Refusal */
+            refusal: string | null;
         };
         /**
          * WorkflowRef
@@ -5107,6 +5196,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartedWorkflowRun"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    promote_workflow_api_v1_workflow_standards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteWorkflowRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowPromotion"];
                 };
             };
             /** @description Client error */

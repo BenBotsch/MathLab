@@ -24,6 +24,7 @@ from mathlab.core.run import (
 )
 from mathlab.core.status import VerificationStatus
 from mathlab.core.workflow import WorkflowRef
+from mathlab.core.workflow_comparison import WorkflowComparison
 from mathlab.problems.source_import import (
     MAX_DOCUMENT_BYTES,
     MAX_MEDIA_TYPE_CHARS,
@@ -122,7 +123,9 @@ class StartWorkflowRunRequest(Body):
     """
 
     workflow: str = Field(min_length=1, max_length=200, description="Name of a stored workflow.")
-    version: int | None = Field(default=None, ge=1, description="Empty means the latest version.")
+    version: int | None = Field(
+        default=None, ge=1, description="Empty means the standard, or the latest if none is set."
+    )
     golden_task_id: str | None = Field(
         default=None, min_length=1, description="Task id of the golden list."
     )
@@ -151,6 +154,22 @@ class StartWorkflowRunRequest(Body):
 class StartedWorkflowRun(StartedRun):
     workflow: WorkflowRef
     """The version the run executes."""
+
+
+class PromoteWorkflowRequest(Body):
+    """Body of ``POST /workflow-standards``."""
+
+    workflow: str = Field(min_length=1, max_length=200, description="Name of a stored workflow.")
+    version: int | None = Field(default=None, ge=1, description="Empty means the latest version.")
+
+
+class WorkflowPromotion(Body):
+    """A golden comparison and what it led to (F-22.05)."""
+
+    comparison: WorkflowComparison
+    promoted: bool
+    refusal: str | None
+    """Why the version did not become the standard."""
 
 
 class ProposalRequest(Body):

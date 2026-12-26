@@ -29,6 +29,7 @@ from mathlab.core.profile import AgentProfile
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.run import RunBudget
 from mathlab.core.status import VerificationStatus
+from mathlab.core.workflow_comparison import CaseResult, WorkflowComparison
 from mathlab.datasets import PostgresDatasetStore
 from mathlab.model_registry import (
     ModelEvaluation,
@@ -232,9 +233,23 @@ def source(new_database: Callable[[], str]) -> str:
             created_at=NOW,
         )
     )
-    PostgresWorkflowStore(url, tool_rights()).save(
-        "intake", standard_workflows()["problem_intake"], NOW
+    workflows = PostgresWorkflowStore(url, tool_rights())
+    version = workflows.save("intake", standard_workflows()["problem_intake"], NOW)
+    comparison = WorkflowComparison(
+        id=uuid4(),
+        created_at=NOW,
+        candidate=version.ref,
+        baseline=None,
+        suite_hash="sha256:" + "0" * 64,
+        environment_fingerprint="env",
+        model="replay",
+        candidate_results=(
+            CaseResult(case_id="c", expects_success=True, passed=True, model_calls=1),
+        ),
+        baseline_results=(),
     )
+    workflows.record_comparison(comparison)
+    workflows.set_standard(comparison.id, NOW, None)
     return url
 
 
@@ -246,6 +261,8 @@ def to_baseline(url: str) -> None:
             " DROP COLUMN comparison, DROP COLUMN task_comparison"
         )
         conn.execute("ALTER TABLE knowledge_statements DROP COLUMN scope, DROP COLUMN exceptions")
+        conn.execute("DROP TABLE workflow_standards, workflow_comparisons")
+        conn.execute("DROP FUNCTION workflow_standards_reject_mutation")
         conn.execute("DROP TABLE workflow_versions")
         conn.execute("DROP FUNCTION workflow_versions_reject_mutation")
         conn.execute("DROP TABLE dataset_versions")
@@ -327,7 +344,7 @@ def test_set_restores_runs_profiles_and_knowledge_graph(
     data = tmp_path / "data"
     ref = FileSystemArtifactStore(data / "artifacts").put(b"lemma", "text/plain")
     before = rows(source)
-    assert all(before.values()) and len(before) == 13  # nothing is compared empty
+    assert all(before.values()) and len(before) == 15  # nothing is compared empty
     result = create_backup(data, tmp_path / "b", PostgresArchive(source))
     assert result.rows == {name: len(content) for name, content in before.items()}
     assert rows(source) == before

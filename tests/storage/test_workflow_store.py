@@ -11,11 +11,13 @@ import psycopg
 import pytest
 
 from mathlab.core.workflow import Workflow, WorkflowRef
+from mathlab.core.workflow_comparison import CaseResult, WorkflowComparison
 from mathlab.core.workflow_validation import InvalidWorkflowError
 from mathlab.permissions import tool_rights
 from mathlab.storage.workflows import (
     InMemoryWorkflowStore,
     PostgresWorkflowStore,
+    PromotionRefusedError,
     UnknownWorkflowError,
     WorkflowStore,
 )
@@ -84,7 +86,81 @@ def test_versions_are_append_only() -> None:
     for sql in (
         "UPDATE workflow_versions SET content_hash = content_hash WHERE name = %s",
         "DELETE FROM workflow_versions WHERE name = %s",
-        "TRUNCATE workflow_versions",
+        "TRUNCATE workflow_versions CASCADE",
     ):
         with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.RaiseException):
             conn.execute(sql, (name,) if "%s" in sql else None)
+
+
+def comparison(
+    candidate: WorkflowRef, baseline: WorkflowRef | None = None, *, passed: bool = True
+) -> WorkflowComparison:
+    return WorkflowComparison(
+        id=uuid4(),
+        created_at=NOW,
+        candidate=candidate,
+        baseline=baseline,
+        suite_hash="sha256:" + "0" * 64,
+        environment_fingerprint="env",
+        model="replay",
+        candidate_results=(
+            CaseResult(case_id="c", expects_success=True, passed=passed, model_calls=1),
+        ),
+        baseline_results=()
+        if baseline is None
+        else (CaseResult(case_id="c", expects_success=True, passed=True, model_calls=1),),
+    )
+
+
+def test_a_standard_needs_a_recorded_comparison_that_allows_it(store: WorkflowStore) -> None:
+    name = f"w-{uuid4()}"
+    v1 = store.save(name, WORKFLOW, NOW)
+    v2 = store.save(name, WORKFLOW.model_copy(update={"description": "changed"}), NOW)
+    assert store.standard(name) is None
+    with pytest.raises(PromotionRefusedError):
+        store.set_standard(uuid4(), NOW, None)
+
+    first = comparison(v1.ref)
+    store.record_comparison(first)
+    assert store.set_standard(first.id, NOW, "ada").ref == v1.ref
+
+    worse = comparison(v2.ref, v1.ref, passed=False)
+    stale = comparison(v2.ref)  # compared before there was a standard
+    for refused in (worse, stale):
+        store.record_comparison(refused)
+        with pytest.raises(PromotionRefusedError):
+            store.set_standard(refused.id, NOW, None)
+    standard = store.standard(name)
+    assert standard is not None and standard.ref == v1.ref
+
+    better = comparison(v2.ref, v1.ref)
+    store.record_comparison(better)
+    assert store.set_standard(better.id, NOW, None).ref == v2.ref
+    assert store.standard(name) == store.get(name, 2)
+    assert {c.id for c in store.comparisons(name)} == {first.id, worse.id, stale.id, better.id}
+
+
+@needs_db
+def test_the_database_keeps_comparisons_and_standards() -> None:
+    assert URL is not None
+    workflows = PostgresWorkflowStore(URL, tool_rights())
+    workflows.migrate()
+    name = f"w-{uuid4()}"
+    version = workflows.save(name, WORKFLOW, NOW)
+    record = comparison(version.ref)
+    workflows.record_comparison(record)
+    workflows.set_standard(record.id, NOW, None)
+    for statement in (
+        "DELETE FROM workflow_comparisons WHERE name = %s",
+        "DELETE FROM workflow_standards WHERE name = %s",
+        "UPDATE workflow_standards SET version = version WHERE name = %s",
+    ):
+        with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.RaiseException):
+            conn.execute(statement, (name,))
+    # No standard without a comparison of exactly that version, also past the store.
+    with psycopg.connect(URL) as conn, pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute(
+            "INSERT INTO workflow_standards (name, version, comparison_id, set_at)"
+            " VALUES (%s, 1, %s, now())",
+            (name, uuid4()),
+        )

@@ -95,7 +95,7 @@ class SuiteResult(_Frozen):
     samples: tuple[Sample, ...]
 
 
-class _Sink:
+class EventList:
     def __init__(self) -> None:
         self.events: list[EventEnvelope] = []
 
@@ -335,7 +335,7 @@ def _sample(
     run, agents, start = prepare_run(
         f"{task.id}-{index}", target, model, checker, store, budget, model_name, attempt_id, clock
     )
-    sink = _Sink()
+    sink = EventList()
     began = monotonic()
     asyncio.run(Orchestrator(run, sink, agents, clock=clock).execute([start]))
     return sample_from_events(target.problem_id, budget, sink.events, monotonic() - began)
@@ -455,6 +455,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 __all__ = [
     "BENCHMARK_ID",
     "Baseline",
+    "EventList",
     "SuiteResult",
     "confirm_source",
     "confirm_task",

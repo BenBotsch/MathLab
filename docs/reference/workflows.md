@@ -119,6 +119,23 @@ Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschi
 
 `KNOWLEDGE`-Schritte sind über ihre ID gebunden (`fetch_methods`, `find_lemmas`), die übrigen über ihre Rolle. Der Suchagent schreibt mit der Rolle `GENERAL`, nicht mit `TACTIC_GENERATOR`, weil er Ziele und Branches anlegt. Scheitert die Suche dauerhaft, endet Workflow B nach dem dritten Reparaturbesuch mit `VISIT_LIMIT`. Die Lemmata sind dann trotzdem geprüft, denn die Prüfung läuft während der Suche.
 
+## Standardversion und Golden-Vergleich
+
+`POST /api/v1/workflow-standards` und `mathlab workflows promote <name> [--version N]` setzen eine Version als Standard ihres Workflows (F-22.05). Ein Start ohne Versionsangabe nimmt den Standard, ohne gesetzten Standard die neueste Version. Die API verlangt dafür das Recht `CONFIGURATION`.
+
+Vor dem Setzen führt der Server die Kandidatin und den bisherigen Standard über feste Golden-Aufgaben aus (`benchmarks/workflows/suite.json`): ein suchender Workflow über `search_tasks`, ein prüfender über die Beweise in `proof_cases`, darunter falsche, die abgelehnt werden müssen. Die Läufe nutzen das angeschlossene Modell und die Lean-Prüfung, aber keinen Wissensspeicher, keine Prämissen, keinen Verifikationscache und keine Nutzerquote. Sie sind Messungen und erscheinen nicht als gespeicherte Runs. Die Anfrage wartet auf alle Läufe.
+
+| Ergebnis | Folge |
+| --- | --- |
+| Die Kandidatin belegt keinen Beweis einer Golden-Aufgabe | Vergleich aufgezeichnet, Standard unverändert |
+| Eine Aufgabe, die der Standard besteht, scheitert | Vergleich aufgezeichnet, Standard unverändert |
+| Der Standard hat sich nach dem Vergleich geändert | Ablehnung, neu vergleichen |
+| Ein Lauf scheitert technisch | `503`, nichts wird aufgezeichnet |
+
+Ein falscher Beweis zählt nur als bestanden, wenn die Lean-Prüfung ihn abgelehnt hat. Kann der Server den bisherigen Standard nicht mehr ausführen, gilt dieser auf allen Aufgaben als gescheitert.
+
+Ohne aufgezeichneten Vergleich lässt der Workflow-Speicher keinen Standard zu. `workflow_comparisons` und `workflow_standards` sind per Trigger append-only und Teil der Datenbanksicherung.
+
 ## Versionen
 
 `PostgresWorkflowStore` und `InMemoryWorkflowStore` in `src/mathlab/storage/workflows.py` legen nur bei geändertem Inhalt die nächste Version an. Die Rückkehr zu altem Inhalt ist eine neue Version. `resolve` prüft Version und Inhaltshash (`WorkflowRef`). Die Tabelle `workflow_versions` ist per Trigger append-only und Teil der Datenbanksicherung.

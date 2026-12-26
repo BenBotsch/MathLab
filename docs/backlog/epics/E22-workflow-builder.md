@@ -24,16 +24,17 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.02 | Visueller Workflow-Editor | `ready` | P2 | M6 |
 | F-22.03 | Validierung von Workflows | `done` | P1 | M6 |
 | F-22.04 | Reproduzierbare Ausführung | `done` | P1 | M6 |
-| F-22.05 | Vergleich gegen Golden Tests | `ready` | P1 | M6 |
+| F-22.05 | Vergleich gegen Golden Tests | `done` | P1 | M6 |
 | F-22.06 | Dynamische Strategieregeln und adaptive Budgetsteuerung | `todo` | P2 | M6 |
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
-| F-22.08 | Benchmarkautomatisierung | `todo` | P2 | M6 |
+| F-22.08 | Benchmarkautomatisierung | `ready` | P2 | M6 |
 | F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
 | F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `ready` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `ready` | P1 | M6 |
 | F-22.13 | Methodenauswahl in Workflow B | `ready` | P2 | M6 |
 | F-22.14 | Graphknoten für Beweisprüfungen ohne Suche | `todo` | P2 | M6 |
+| F-22.15 | Golden-Vergleich für Agentenprofile | `todo` | P2 | M6 |
 
 ## Features
 
@@ -83,14 +84,14 @@ Ein Run speichert Workflow-Version, Environment-Fingerprint und Seeds, sodass er
 
 ### F-22.05 Vergleich gegen Golden Tests
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.04, F-11.03
 - Quelle: UI §20 (Stufe 3, Kriterium 2)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `POST /api/v1/workflow-standards` und `mathlab workflows promote` führen Kandidatin und Standard über `benchmarks/workflows/suite.json` aus und setzen den Standard nur ohne Rückschritt (`api/services/workflow_standards.py`, `core/workflow_comparison.py`). `set_standard` nimmt ausschließlich die ID eines aufgezeichneten Vergleichs; die Datenbank erzwingt das per Fremdschlüssel. `tests/test_workflow_standards.py` (Modell als Stellvertreter, ein Fall mit echtem Lean), `tests/storage/test_workflow_store.py`. Grenzen: Agentenprofile werden nicht verglichen (F-22.15). Die Suite ist klein (4 Suchaufgaben, 4 Beweise). Ohne gesetzten Standard nimmt ein Start weiter die neueste Version. Ein Vergleich mit echtem Modell ist nicht gelaufen. Eine Version, der Prüfbedingungen wie die unabhängige Zweitprüfung fehlen, besteht dieselben Fälle. Wechselt ein Workflow zwischen Prüfen und Suchen, lässt sich unter demselben Namen kein neuer Standard setzen.
 
 Änderungen an Workflows und Agentenprofilen werden automatisch gegen die Golden Suite verglichen, bevor sie freigegeben werden.
 
-- [ ] Eine Workflow-Version ohne Golden-Vergleich kann nicht als Standard gesetzt werden.
+- [x] Eine Workflow-Version ohne Golden-Vergleich kann nicht als Standard gesetzt werden.
 
 ### F-22.06 Dynamische Strategieregeln und adaptive Budgetsteuerung
 
@@ -116,7 +117,7 @@ Budgetentscheidungen und Strategieänderungen sind in Timeline und Inspector mit
 
 ### F-22.08 Benchmarkautomatisierung
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-22.05, F-11.06
 - Quelle: UI §20 (Stufe 3, Benchmarkautomatisierung)
 - Bearbeiter: offen · Nachweise: offen
@@ -191,3 +192,14 @@ Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüf
 Die Beweisprüfung eines Workflows (`api/services/workflow_runs.py`) und ein von Hand eingereichter Vorschlag (`api/services/proposals.py`) schreiben `proof.step.proposed` ohne `proof_node_id`. Ein reiner Prüf-Workflow legt auch keinen Zielknoten an. Im Proof Graph ist der Beweis dann keinem Knoten zugeordnet.
 
 - [ ] Nach einer bestandenen Prüfung ist der Beweis einem Knoten mit der Zielaussage zugeordnet, auch in einem Run ohne Suche.
+
+### F-22.15 Golden-Vergleich für Agentenprofile
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.05
+- Quelle: UI §20 (Stufe 3, Kriterium 2). Angelegt am 2026-12-26 bei der Umsetzung von F-22.05.
+- Bearbeiter: offen · Nachweise: offen
+
+F-22.05 vergleicht nur Workflow-Versionen. Die Beschreibung dort und das Exit-Kriterium von M6 nennen auch Agentenprofile.
+
+- [ ] Ein geändertes Agentenprofil wird ohne Golden-Vergleich nicht zum Standard.

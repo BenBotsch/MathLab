@@ -14,6 +14,18 @@
       "sha256": "597602d1d4f79eb95ff66a742cc271ae4789a8d3429e8a5128004985f5c515a6"
     },
     {
+      "id": "workflow-suite",
+      "kind": "dataset",
+      "version": "v1",
+      "source": "Eigene Vergleichsfälle für Workflow-Versionen, Aufgaben aus golden-m1",
+      "license": "own-work",
+      "origin": "F-22.05",
+      "paths": [
+        "benchmarks/workflows"
+      ],
+      "sha256": "56429262f7912c444f9688153e73feeb1b6e21def4d8a52e4c96165d2237e6ce"
+    },
+    {
       "id": "formalization-tasks",
       "kind": "dataset",
       "version": "v1",

@@ -287,6 +287,48 @@ CREATE OR REPLACE TRIGGER workflow_versions_no_truncate
 """
 """Versions of research workflows (F-22.01)."""
 
+_WORKFLOW_STANDARDS = """
+CREATE TABLE IF NOT EXISTS workflow_comparisons (
+    id uuid PRIMARY KEY,
+    name text NOT NULL,
+    version integer NOT NULL,
+    content jsonb NOT NULL,
+    created_at timestamptz NOT NULL,
+    UNIQUE (id, name, version),
+    FOREIGN KEY (name, version) REFERENCES workflow_versions (name, version)
+);
+CREATE TABLE IF NOT EXISTS workflow_standards (
+    sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL,
+    version integer NOT NULL,
+    comparison_id uuid NOT NULL,
+    set_at timestamptz NOT NULL,
+    set_by text,
+    FOREIGN KEY (comparison_id, name, version)
+        REFERENCES workflow_comparisons (id, name, version)
+);
+CREATE OR REPLACE FUNCTION workflow_standards_reject_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION '% is append-only: % is not allowed', TG_TABLE_NAME, TG_OP;
+END;
+$$;
+CREATE OR REPLACE TRIGGER workflow_comparisons_no_mutation
+    BEFORE UPDATE OR DELETE ON workflow_comparisons
+    FOR EACH ROW EXECUTE FUNCTION workflow_standards_reject_mutation();
+CREATE OR REPLACE TRIGGER workflow_comparisons_no_truncate
+    BEFORE TRUNCATE ON workflow_comparisons
+    FOR EACH STATEMENT EXECUTE FUNCTION workflow_standards_reject_mutation();
+CREATE OR REPLACE TRIGGER workflow_standards_no_mutation
+    BEFORE UPDATE OR DELETE ON workflow_standards
+    FOR EACH ROW EXECUTE FUNCTION workflow_standards_reject_mutation();
+CREATE OR REPLACE TRIGGER workflow_standards_no_truncate
+    BEFORE TRUNCATE ON workflow_standards
+    FOR EACH STATEMENT EXECUTE FUNCTION workflow_standards_reject_mutation();
+"""
+"""Golden comparisons and standard versions of workflows (F-22.05). A standard row references a
+comparison of exactly its version, so none can exist without one."""
+
 MIGRATIONS: tuple[str, ...] = (
     _BASELINE,
     _EMBEDDINGS,
@@ -296,6 +338,7 @@ MIGRATIONS: tuple[str, ...] = (
     _GATE_COMPARISONS,
     _GATE_TASK_COMPARISONS,
     _WORKFLOWS,
+    _WORKFLOW_STANDARDS,
 )
 
 _LOCK_KEY = 0x6D6C_0211

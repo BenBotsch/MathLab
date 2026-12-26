@@ -40,7 +40,7 @@ from mathlab.agents.tactic_generator import TacticGenerator, accepted
 from mathlab.attempt_recording import AttemptSpec
 from mathlab.benchmarks.benchmark_metrics import Sample, SampleOutcome, report
 from mathlab.benchmarks.external_benchmarks import ExternalTask, load_external
-from mathlab.benchmarks.golden_suite import _Sink, confirm_source, confirm_task
+from mathlab.benchmarks.golden_suite import EventList, confirm_source, confirm_task
 from mathlab.benchmarks.strategy_comparison import execute
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest
@@ -308,7 +308,7 @@ def training_stream(
     )  # fmt: skip
     _check_alive(events)
     run_id = events[0].run_id
-    sink = _Sink()
+    sink = EventList()
 
     def add(type_: str, payload: dict[str, object]) -> None:
         sink.append(

@@ -45,7 +45,7 @@ from mathlab.benchmarks.benchmark_metrics import (
     SampleOutcome,
     report,
 )
-from mathlab.benchmarks.golden_suite import _Sink, confirm_task, sample_from_events
+from mathlab.benchmarks.golden_suite import EventList, confirm_task, sample_from_events
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.contracts import VerificationEngine
 from mathlab.core.entities import EvaluationRun
@@ -269,7 +269,7 @@ def execute(
             **(inputs or {}),
         },
     )
-    sink = _Sink()
+    sink = EventList()
     began = monotonic()
     asyncio.run(Orchestrator(run, sink, agents, clock=clock).execute([start]))
     base = sample_from_events(target.problem_id, budget, sink.events, monotonic() - began)
