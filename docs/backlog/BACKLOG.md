@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-483 Features in 27 Epics. Erledigt sind 421 von 483.
+484 Features in 27 Epics. Erledigt sind 422 von 484.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 421 |
+| `done` | 422 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -26,7 +26,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 12 | 2 | `in-progress` | 14/17 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 1 | `done` | 23/23 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 2 | `in-progress` | 23/24 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `done` | 8/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 15 | 7 | `in-progress` | 27/28 |
@@ -47,7 +47,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 9 | `in-progress` | 9/18 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
-| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 1/10 |
+| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 2/10 |
 | E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 16 | `in-progress` | 18/25 |
 
 ## Now
@@ -56,6 +56,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-04.24](epics/E04-formal-verification.md#f-0424-satznamen-mit-apostroph-im-axiombericht-erkennen) | Satznamen mit Apostroph im Axiombericht erkennen | P2 | M2 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
 | [F-26.17](epics/E26-architektur-wartbarkeit.md#f-2617-react-compiler-regeln-von-eslint-plugin-react-hooks-aktivieren) | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | P2 | M3 |
@@ -83,7 +84,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.12](epics/E10-wissensgraph.md#f-1012-transfer-model) | Transfer Model | P2 | M6 |
 | [F-22.02](epics/E22-workflow-builder.md#f-2202-visueller-workflow-editor) | Visueller Workflow-Editor | P2 | M6 |
 | [F-22.08](epics/E22-workflow-builder.md#f-2208-benchmarkautomatisierung) | Benchmarkautomatisierung | P2 | M6 |
-| [F-25.08](epics/E25-forschungsbeitraege.md#f-2508-automatische-lemma-extraktion) | Automatische Lemma-Extraktion | P1 | M6 |
 | [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |
 | [F-25.01](epics/E25-forschungsbeitraege.md#f-2501-neuheitsprüfung-und-literaturpflege) | Neuheitsprüfung und Literaturpflege | P1 | M6 |
 | [F-25.02](epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs) | Beitrag A Learning from Failed Proofs | P1 | M6 |

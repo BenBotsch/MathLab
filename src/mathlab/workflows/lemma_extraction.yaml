@@ -1,0 +1,18 @@
+title: "Lemma-Extraktion aus verifizierten Beweisen"
+description: ARCH §19 (Phase 6). Jeder Hilfssatz wird für sich geprüft, bevor der Graph ihn aufnimmt.
+start:
+  input: FINISHED_RUN
+budget: {max_model_calls: 1, max_runtime_seconds: 3600}
+entry: knowledge
+steps:
+  - {kind: AGENT, id: knowledge, title: "Beweise des Runs in den Graphen aufnehmen", role: KNOWLEDGE}
+  - {kind: AGENT, id: lemmas, title: "Allgemeine Hilfssätze aus den Beweisen ziehen", role: GENERAL, max_visits: 1}
+  - {kind: CHECK, id: check_lemmas, title: "Jeden Hilfssatz für sich verifizieren", checks: [KERNEL_VERIFICATION, FORBIDDEN_CONSTRUCTS], subject: LEMMAS}
+  - {kind: END, id: done, title: "Hilfssätze geprüft", outcome: COMPLETED}
+  - {kind: END, id: open, title: "Kein Hilfssatz bestätigt", outcome: FAILURE}
+transitions:
+  - {source: knowledge, target: lemmas}
+  - {source: lemmas, target: check_lemmas, when: SUCCEEDED}
+  - {source: lemmas, target: open}
+  - {source: check_lemmas, target: open, when: FAILED}
+  - {source: check_lemmas, target: done}

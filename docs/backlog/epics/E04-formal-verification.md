@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -43,6 +43,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.21 | Sporadischer Fehlschlag im Test des unabhängigen Kernels | `done` | P2 | M2 |
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
 | F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
+| F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `ready` | P2 | M2 |
 
 ## Features
 
@@ -327,3 +328,15 @@ F-04.22 erkennt einen nicht erreichbaren Docker-Daemon an zwei Anfängen der Feh
 - [x] Die Meldung `failed to connect to the docker API` mit Exit-Code 1 gilt als Ausfall der Sandbox und löst `SandboxUnavailableError` aus.
 - [x] Ein Test belegt das mit der Meldung von Docker 29.8 und stellt sicher, dass ein fehlschlagender Befehl im Container weiter ein Ergebnis bleibt.
 - [x] Mit beendetem Docker Desktop meldet der Lean-Prüfer `EngineUnavailableError`.
+
+### F-04.24 Satznamen mit Apostroph im Axiombericht erkennen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-04.23
+- Quelle: Zusatzfund bei F-25.08 am 2026-12-26
+- Bearbeiter: offen · Nachweise: offen
+
+Der Lean-Prüfer lehnt einen gültigen Beweis ab, wenn der Satzname einen Apostroph enthält, etwa `theorem foo' : …`. `_AXIOMS` in `src/mathlab/engines/lean_check.py` liest den Namen aus dem Axiombericht mit `'([^']+)'` und findet ihn dann nicht, die Antwort lautet „axiom report missing“. Ein ungültiger Beweis wird dadurch nicht angenommen. Apostrophe sind in Lean und Mathlib übliche Namensbestandteile. Die Lemma-Extraktion aus F-25.08 umgeht den Fehler mit eigenen Namen ohne Apostroph.
+
+- [ ] Ein gültiger Beweis eines Satzes mit Apostroph im Namen wird mit echtem Lean `VERIFIED`.
+- [ ] Ein Satz mit Apostroph im Namen, der ein nicht erlaubtes Axiom oder `sorry` verwendet, wird weiter abgelehnt.

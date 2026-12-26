@@ -17,8 +17,9 @@ Five shapes of workflow are bound. ``require_bound`` tells which one a workflow 
 ``REFUTATION``
     A search for a checked counterexample (workflow E), bound in ``mathlab.workflow_refutation``.
 ``POST_PROCESSING``
-    The post-processing of an ended run (workflow D), bound in
-    ``mathlab.workflow_post_processing``.
+    The post-processing of an ended run (workflow D) and the extraction of lemmas from its
+    proofs (F-25.08), bound in ``mathlab.workflow_post_processing``. Its only check is that of
+    the extracted lemmas.
 ``INTAKE``
     Taking a problem in (workflow A), bound in ``mathlab.workflow_intake``. Only this shape has
     ``APPROVAL`` steps: the run waits there for the answer of a person.
@@ -111,8 +112,18 @@ POST_PROCESSING_STEPS: dict[str, tuple[str, frozenset[str]]] = {
     "failures": (AgentRole.KNOWLEDGE.value, frozenset()),
     "replay": (AgentRole.GENERAL.value, frozenset()),
     "report": (AgentRole.EXPLANATION.value, frozenset({"model.complete"})),
+    "lemmas": (AgentRole.GENERAL.value, frozenset()),
 }
 """Role and tools of each step of a post-processing workflow; it is bound by its id."""
+
+
+LEMMAS_STEP = "lemmas"
+"""Takes lemma candidates out of the verified proofs of a run (F-25.08)."""
+
+
+def checks_lemmas(workflow: Workflow) -> bool:
+    """Whether a post-processing workflow has extracted lemmas checked."""
+    return any(isinstance(step, CheckStep) for step in workflow.steps)
 
 
 INTAKE_STEPS: dict[str, frozenset[str]] = {
@@ -131,14 +142,29 @@ def _refuses_options(step: AgentStep) -> None:
 
 
 def _require_post_processing(workflow: Workflow) -> None:
+    extracts = any(step.id == LEMMAS_STEP for step in workflow.steps)
+    if extracts and not checks_lemmas(workflow):
+        raise UnboundStepError(f"step {LEMMAS_STEP!r} needs a check of its lemmas")
     for step in workflow.steps:
         if isinstance(step, EndStep):
+            continue
+        if (
+            extracts
+            and isinstance(step, CheckStep)
+            and step.subject is CheckSubject.LEMMAS
+            and CheckKind.KERNEL_VERIFICATION in step.checks
+            and set(step.checks) <= {CheckKind.KERNEL_VERIFICATION, CheckKind.FORBIDDEN_CONSTRUCTS}
+        ):
             continue
         if not isinstance(step, AgentStep) or step.id not in POST_PROCESSING_STEPS:
             raise UnboundStepError(f"step {step.id!r} cannot be executed yet")
         role, tools = POST_PROCESSING_STEPS[step.id]
         if step.role != role:
             raise UnboundStepError(f"step {step.id!r} needs the role {role}")
+        if step.id == LEMMAS_STEP and step.max_visits != 1:
+            raise UnboundStepError(
+                f"step {step.id!r} needs max_visits 1: a second visit would find the same lemmas"
+            )
         _refuses_options(step)
         if step.parallel != 1:
             raise UnboundStepError(f"step {step.id!r} cannot run in parallel yet")
@@ -286,7 +312,8 @@ class LemmaLookupAgent:
         )
 
 
-def _verified(message: AgentResultMessage) -> bool:
+def verified(message: AgentResultMessage) -> bool:
+    """Whether the Verification Agent reports a result of the verification backend."""
     return (
         message.status is AgentResultStatus.SUCCESS and "proof" in message.verification_result_ids
     )
@@ -347,7 +374,7 @@ class ProofCheckBinding:
                 input=data.model_dump(mode="json"),
             )
         )
-        if _verified(message):
+        if verified(message):
             return StepReport(result=StepResult.SUCCEEDED)
         return StepReport(result=StepResult.FAILED)
 
@@ -444,7 +471,7 @@ class SearchBinding:
         except AssignmentFailedError:  # stopped by a person or over its quota
             return StepResult.FAILED
         search, handed = messages[0], messages[1:]
-        self._proved = any("-verify-" in m.task_id and _verified(m) for m in handed)
+        self._proved = any("-verify-" in m.task_id and verified(m) for m in handed)
         self._lemma_results.extend(m for m in handed if "-lemma-" in m.task_id)
         if search.status is AgentResultStatus.PARTIAL_SUCCESS:
             return StepResult.SUCCEEDED
@@ -481,7 +508,7 @@ class SearchBinding:
         await self._orchestrator.hold()
         step = context.step
         if step.subject is CheckSubject.LEMMAS:
-            passed = any(_verified(message) for message in self._lemma_results)
+            passed = any(verified(message) for message in self._lemma_results)
         else:
             passed = self._proved and not _target_changed(step, self._target)
         return StepReport(result=StepResult.SUCCEEDED if passed else StepResult.FAILED)
@@ -496,6 +523,7 @@ __all__ = [
     "BOUND_CHECKS",
     "CRITIC_STEP_AGENT",
     "INTAKE_STEPS",
+    "LEMMAS_STEP",
     "LEMMA_LOOKUP_AGENT",
     "METHOD_SELECTION_AGENT",
     "POST_PROCESSING_STEPS",
@@ -509,6 +537,8 @@ __all__ = [
     "ProofCheckBinding",
     "SearchBinding",
     "UnboundStepError",
+    "checks_lemmas",
     "no_approval",
     "require_bound",
+    "verified",
 ]

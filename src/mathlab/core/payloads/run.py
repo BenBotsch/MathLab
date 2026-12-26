@@ -250,13 +250,55 @@ class ReportResult(_StepResult):
     """As in ``report.created``: ``False`` if a proof has no derivation."""
 
 
+class DerivedLemma(_StepResult):
+    """A lemma candidate from a verified proof; its own check decides whether it holds."""
+
+    lemma_id: UUID
+    """Its ``lemma.discovered`` and, once checked, its ``lemma.verified`` in the same run."""
+    name: str = Field(min_length=1)
+    lean_code: str = Field(min_length=1)
+    statement_hash: str = Field(min_length=1)
+    origin_verification_result_id: UUID
+    """The accepted check of the proof it was taken from."""
+    origin_entry_id: UUID
+    """The entry of the knowledge graph that this proof belongs to."""
+
+
+class PassedOverHave(_StepResult):
+    """A ``have`` of a proof that gives no lemma, with the reason."""
+
+    name: str
+    reason: str = Field(min_length=1)
+
+
+class UnreadProof(_StepResult):
+    """A verified proof of the source run no lemmas were taken from."""
+
+    verification_result_id: UUID
+    reason: Literal["NO_ARCHIVE", "ARCHIVE_UNREADABLE", "EXTRACTION_FAILED", "LIMIT"]
+
+
+class LemmasResult(_StepResult):
+    """General lemmas found in the verified proofs of the source run; none is checked (F-25.08)."""
+
+    step: Literal["lemmas"]
+    proofs: int = Field(ge=0)
+    """Verified proofs of the source run."""
+    lemmas: list[DerivedLemma]
+    passed_over: list[PassedOverHave]
+    omitted: int = Field(ge=0)
+    """Candidates beyond the limits."""
+    unread: list[UnreadProof]
+
+
 type PostprocessingResult = Annotated[
     MetricsResult
     | ComparisonResult
     | KnowledgeResult
     | FailuresResult
     | ReplayResult
-    | ReportResult,
+    | ReportResult
+    | LemmasResult,
     Field(discriminator="step"),
 ]
 

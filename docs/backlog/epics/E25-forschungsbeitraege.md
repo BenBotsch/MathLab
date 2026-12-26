@@ -27,7 +27,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.05 | Beitrag D Proof Diversity Optimization | `ready` | P2 | M6 |
 | F-25.06 | Beitrag E Continual Mathematical Knowledge Acquisition | `ready` | P2 | M6 |
 | F-25.07 | Workflows für Vermutungsforschung und Exploration | `done` | P1 | M6 |
-| F-25.08 | Automatische Lemma-Extraktion | `ready` | P1 | M6 |
+| F-25.08 | Automatische Lemma-Extraktion | `done` | P1 | M6 |
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `todo` | P2 | M6 |
 
@@ -112,14 +112,14 @@ Abläufe für die Betriebsmodi `CONJECTURE_RESEARCH` und `MATHEMATICAL_EXPLORATI
 
 ### F-25.08 Automatische Lemma-Extraktion
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-10.03, F-09.06
 - Quelle: ARCH §19 (Phase 6)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): extract general lemmas from verified proofs and check each one (F-25.08)` auf `develop`. Neuer Standardworkflow `lemma_extraction`, gebunden als Nachbearbeitung eines beendeten Runs. `mathlab.proofs.lemma_extraction` arbeitet den archivierten Beweis in der Sandbox noch einmal durch und macht aus jedem `have` mit angegebenem Typ einen eigenen Satz, der nur die benutzten Voraussetzungen behält. `mathlab.workflow_lemmas` liest die Beweise des Runs, übergeht im Graphen bekannte Aussagen und begrenzt die Zahl der Beweise und Lemmata. Der Schritt `check_lemmas` prüft jedes Lemma ohne Verifikationscache. Die Wissensaufnahme schreibt `content.derived_from` und eine Kante `DERIVED_FROM`. Belege: `tests/test_workflow_lemmas.py::test_each_extracted_lemma_gets_a_verification_result_of_its_own`, `::test_a_rejected_lemma_does_not_reach_the_graph`, `::test_the_check_of_a_lemma_never_comes_from_the_cache` und mit echtem Lean `::test_lean_extracts_and_checks_the_lemmas_of_a_real_proof`; `tests/test_server.py::test_extracted_lemmas_reach_the_graph_of_the_server_once` mit PostgreSQL. Am 2026-12-26 gelaufen: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` (15 Verträge), OpenAPI-Prüfung und `git diff --check` ohne Befund; `pytest` mit PostgreSQL ohne Werkzeug-Images 4308 passed, 125 skipped; die beiden Testdateien mit Lean-Image 51 passed und 1 failed, der Fehler lag am Beispiel des Tests `test_other_theorems_in_the_proof_text_give_no_lemmas`, der nach der Korrektur einzeln besteht; Web-Tests 981 passed. Review durch einen Agenten mit frischem Kontext: Drei Befunde sind behoben. Ein manipulierter Beweis konnte den Export fälschen und einer Aussage weitere Deklarationen anhängen, Teilbeweise fremder Sätze galten als Teil des Zielbeweises, und die Extraktion ließ sich zwischen zwei Beweisen weder anhalten noch durch Berichte unterbrechen. Tests dazu: `test_a_forged_statement_with_more_than_a_signature_is_passed_over`, `test_a_proof_that_forges_the_record_gives_no_false_statement`, `test_other_theorems_in_the_proof_text_give_no_lemmas`, `test_other_reports_pass_and_a_stop_holds_between_two_proofs`. Grenzen stehen in [workflows.md](../../reference/workflows.md#lemma-extraktion).
 
 Aus verifizierten Beweisen werden allgemeine Hilfssätze extrahiert, formal neu geprüft und mit Provenienz in den Wissensgraphen aufgenommen.
 
-- [ ] Jedes extrahierte Lemma hat einen eigenen Verifikationsnachweis.
+- [x] Jedes extrahierte Lemma hat einen eigenen Verifikationsnachweis.
 
 ### F-25.09 Expertenreview
 

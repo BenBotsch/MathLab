@@ -113,6 +113,52 @@
       "title": "ComparisonResult",
       "type": "object"
     },
+    "DerivedLemma": {
+      "additionalProperties": false,
+      "description": "A lemma candidate from a verified proof; its own check decides whether it holds.",
+      "properties": {
+        "lean_code": {
+          "minLength": 1,
+          "title": "Lean Code",
+          "type": "string"
+        },
+        "lemma_id": {
+          "format": "uuid",
+          "title": "Lemma Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "origin_entry_id": {
+          "format": "uuid",
+          "title": "Origin Entry Id",
+          "type": "string"
+        },
+        "origin_verification_result_id": {
+          "format": "uuid",
+          "title": "Origin Verification Result Id",
+          "type": "string"
+        },
+        "statement_hash": {
+          "minLength": 1,
+          "title": "Statement Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lemma_id",
+        "name",
+        "lean_code",
+        "statement_hash",
+        "origin_verification_result_id",
+        "origin_entry_id"
+      ],
+      "title": "DerivedLemma",
+      "type": "object"
+    },
     "FailuresResult": {
       "additionalProperties": false,
       "description": "Failed attempts of the source run, kept as negative evidence with its context (step 4).",
@@ -173,6 +219,58 @@
       "title": "KnowledgeResult",
       "type": "object"
     },
+    "LemmasResult": {
+      "additionalProperties": false,
+      "description": "General lemmas found in the verified proofs of the source run; none is checked (F-25.08).",
+      "properties": {
+        "lemmas": {
+          "items": {
+            "$ref": "#/$defs/DerivedLemma"
+          },
+          "title": "Lemmas",
+          "type": "array"
+        },
+        "omitted": {
+          "minimum": 0,
+          "title": "Omitted",
+          "type": "integer"
+        },
+        "passed_over": {
+          "items": {
+            "$ref": "#/$defs/PassedOverHave"
+          },
+          "title": "Passed Over",
+          "type": "array"
+        },
+        "proofs": {
+          "minimum": 0,
+          "title": "Proofs",
+          "type": "integer"
+        },
+        "step": {
+          "const": "lemmas",
+          "title": "Step",
+          "type": "string"
+        },
+        "unread": {
+          "items": {
+            "$ref": "#/$defs/UnreadProof"
+          },
+          "title": "Unread",
+          "type": "array"
+        }
+      },
+      "required": [
+        "step",
+        "proofs",
+        "lemmas",
+        "passed_over",
+        "omitted",
+        "unread"
+      ],
+      "title": "LemmasResult",
+      "type": "object"
+    },
     "MetricsResult": {
       "additionalProperties": false,
       "description": "Final status and ``RunMetrics`` of the source run (step 1).",
@@ -208,12 +306,34 @@
       "title": "MetricsResult",
       "type": "object"
     },
+    "PassedOverHave": {
+      "additionalProperties": false,
+      "description": "A ``have`` of a proof that gives no lemma, with the reason.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason"
+      ],
+      "title": "PassedOverHave",
+      "type": "object"
+    },
     "PostprocessingResult": {
       "discriminator": {
         "mapping": {
           "compare": "#/$defs/ComparisonResult",
           "failures": "#/$defs/FailuresResult",
           "knowledge": "#/$defs/KnowledgeResult",
+          "lemmas": "#/$defs/LemmasResult",
           "metrics": "#/$defs/MetricsResult",
           "replay": "#/$defs/ReplayResult",
           "report": "#/$defs/ReportResult"
@@ -238,6 +358,9 @@
         },
         {
           "$ref": "#/$defs/ReportResult"
+        },
+        {
+          "$ref": "#/$defs/LemmasResult"
         }
       ]
     },
@@ -345,6 +468,33 @@
       ],
       "title": "RunStatus",
       "type": "string"
+    },
+    "UnreadProof": {
+      "additionalProperties": false,
+      "description": "A verified proof of the source run no lemmas were taken from.",
+      "properties": {
+        "reason": {
+          "enum": [
+            "NO_ARCHIVE",
+            "ARCHIVE_UNREADABLE",
+            "EXTRACTION_FAILED",
+            "LIMIT"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "verification_result_id": {
+          "format": "uuid",
+          "title": "Verification Result Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verification_result_id",
+        "reason"
+      ],
+      "title": "UnreadProof",
+      "type": "object"
     },
     "VerificationStatus": {
       "description": "Outcome of a trusted proof checker for one artifact (UI §1.3).",

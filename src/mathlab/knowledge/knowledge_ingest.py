@@ -16,6 +16,11 @@ A proven target statement becomes a ``Theorem`` object (ARCH §11.1; F-10.28). I
 verification result: a checked proof of the target from ``run.created``. A run has no node for its
 target, so the theorem ID is derived from the run ID; ``source_id`` leads back to the run.
 
+A lemma extracted from a verified proof (F-25.08) is taken in like every other one: by its own
+``lemma.verified``. Its content names the proof it comes from, and a ``DERIVED_FROM`` edge leads
+to the entry of that proof. The edge is ``OPEN``: the checker accepted both statements, but
+nobody checked that one was taken from the other.
+
 This module is the only writer of the knowledge graph. Agents reach it neither through
 ``AgentContext`` nor through events: no agent role may write ``knowledge.updated``
 (``mathlab.permissions``), and the ingestion takes only what a checker result backs
@@ -42,6 +47,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID, uuid5
 
+from pydantic import JsonValue
+
 from mathlab.core.canonical import CANONICALIZED, CanonicalFormProjection
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
@@ -57,6 +64,7 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.levels import EpistemicLevel
+from mathlab.core.payloads.run import DerivedLemma, LemmasResult, RunPostprocessingRecorded
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import theorem_name, theorem_parts
@@ -70,6 +78,7 @@ from mathlab.storage.knowledge import (
     KnowledgeObject,
     ObjectClass,
     Relation,
+    UnknownKnowledgeObjectError,
     ValidityScope,
 )
 
@@ -77,6 +86,15 @@ log = logging.getLogger(__name__)
 
 _NAMESPACE = UUID("6f1c2a52-6a3e-4f0e-9d43-3c1b5e0f7a10")
 """Namespace for the deterministic IDs of edges and ``knowledge.updated`` events."""
+
+
+EXTRACTION = "lemma-extraction"
+"""Source of the ``DERIVED_FROM`` edges of extracted lemmas."""
+
+
+def theorem_entry_id(run_id: UUID) -> UUID:
+    """The ID of the proven target of ``run_id`` in the knowledge graph."""
+    return uuid5(_NAMESPACE, f"theorem:{run_id}")
 
 
 class RunEvents(Protocol):
@@ -182,6 +200,7 @@ def ingest_run(
     names: dict[UUID, str] = {}
     verified: dict[UUID, tuple[EventEnvelope, LemmaVerified]] = {}
     relations: list[tuple[EventEnvelope, ProofRelationAdded]] = []
+    derived: dict[UUID, tuple[UUID, DerivedLemma]] = {}
     for event in history:
         payload = validate_payload(event)
         if isinstance(payload, LemmaDiscovered):
@@ -190,6 +209,11 @@ def ingest_run(
             verified.setdefault(payload.lemma_id, (event, payload))
         elif isinstance(payload, ProofRelationAdded) and payload.relation == "DEPENDS_ON":
             relations.append((event, payload))
+        elif isinstance(payload, RunPostprocessingRecorded) and isinstance(
+            payload.result, LemmasResult
+        ):
+            for found in payload.result.lemmas:
+                derived.setdefault(found.lemma_id, (payload.source_run_id, found))
 
     lemmas: dict[UUID, KnowledgeObject] = {}
     announcements: list[tuple[EventEnvelope, UUID, str]] = []
@@ -198,12 +222,17 @@ def ingest_run(
         if payload.artifact is None:
             skipped.append(lemma_id)
             continue
+        content: dict[str, JsonValue] = {
+            "verification_result_id": str(payload.verification_result_id)
+        }
+        if lemma_id in derived:
+            content["derived_from"] = _origin(*derived[lemma_id])
         lemma = knowledge.add(
             KnowledgeObject(
                 object_id=lemma_id,
                 object_class=ObjectClass.LEMMA,
                 name=names.get(lemma_id, str(lemma_id)),
-                content={"verification_result_id": str(payload.verification_result_id)},
+                content=content,
                 source_id=run_id,
                 proof_artifact_id=payload.artifact,
                 verification_status=VerificationStatus.VERIFIED,
@@ -214,10 +243,10 @@ def ingest_run(
         announcements.append((event, lemma_id, ObjectClass.LEMMA.value))
 
     theorem: KnowledgeObject | None = None
-    proof = _proven_target(history)
+    proof = proven_target(history)
     if proof is not None:
         lean_code, event, step = proof
-        theorem_id = uuid5(_NAMESPACE, f"theorem:{run_id}")
+        theorem_id = theorem_entry_id(run_id)
         if step.artifact is None:
             skipped.append(theorem_id)
         else:
@@ -276,6 +305,19 @@ def ingest_run(
         edges.append(edge.edge_id)
         announcements.append((event, edge.edge_id, "KnowledgeEdge"))
 
+    for lemma_id, (_, found) in derived.items():
+        if lemma_id not in lemmas:
+            continue
+        event, _ = verified[lemma_id]
+        try:
+            edge = knowledge.add_edge(_derivation(run_id, event, found, version_context))
+        except UnknownKnowledgeObjectError:
+            # The proof was never taken in; the content of the lemma still names it.
+            log.warning("origin not in the graph", extra={"object_id": str(lemma_id)})
+            continue
+        edges.append(edge.edge_id)
+        announcements.append((event, edge.edge_id, "KnowledgeEdge"))
+
     _announce(events, run_id, announcements)
     return IngestReport(
         tuple(lemmas),
@@ -286,7 +328,41 @@ def ingest_run(
     )
 
 
-def _proven_target(
+def _origin(source_run_id: UUID, lemma: DerivedLemma) -> dict[str, JsonValue]:
+    return {
+        "source_run_id": str(source_run_id),
+        "verification_result_id": str(lemma.origin_verification_result_id),
+        "entry_id": str(lemma.origin_entry_id),
+        "statement_hash": lemma.statement_hash,
+    }
+
+
+def _derivation(
+    run_id: UUID, event: EventEnvelope, lemma: DerivedLemma, version_context: VersionContext
+) -> KnowledgeEdge:
+    """The edge from an extracted lemma to the entry whose proof it was taken from."""
+    origin = lemma.origin_entry_id
+    return KnowledgeEdge(
+        edge_id=uuid5(_NAMESPACE, f"derived:{run_id}:{lemma.lemma_id}:{origin}"),
+        relation=Relation.DERIVED_FROM,
+        from_object_id=lemma.lemma_id,
+        to_object_id=origin,
+        source_id=run_id,
+        proof_artifact_id=None,
+        verification_status=VerificationStatus.OPEN,
+        provenance=Provenance(
+            source=SourceRef(kind=SourceKind.AGENT, identifier=EXTRACTION),
+            conditions=(
+                f"taken from proof with verification result {lemma.origin_verification_result_id}",
+            ),
+            epistemic_level=EpistemicLevel.UNRESOLVED,
+            version_context=version_context,
+        ),
+        created_at=event.timestamp,
+    )
+
+
+def proven_target(
     history: Sequence[EventEnvelope],
 ) -> tuple[str, EventEnvelope, ProofStepVerified] | None:
     """The Lean target of the run and the checked step that proves it; ``None`` without one.
@@ -447,6 +523,8 @@ __all__ = [
     "StatementSink",
     "ingest_on_end",
     "ingest_run",
+    "proven_target",
     "statement_text",
     "structure_of",
+    "theorem_entry_id",
 ]

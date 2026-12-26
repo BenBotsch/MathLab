@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from mathlab import server
+from mathlab import server, workflow_lemmas
 from mathlab.api import API_PREFIX
 from mathlab.api.runs import RunLauncher
 from mathlab.core.contracts import EngineFailureError, EngineUnavailableError, FailureCode
@@ -31,6 +31,8 @@ from mathlab.model_adapter import FakeModelAdapter
 from mathlab.ops.user_quota import UserQuota
 from mathlab.problems.golden import GoldenTask
 from mathlab.proof_report import CREATED, ProofReport
+from mathlab.proofs.lemma_extraction import ExtractedLemmas
+from mathlab.proofs.lemmas import LemmaCandidate
 from mathlab.server import DEFAULT_HOST, ServerConfig, build_app, main, parse_args
 from mathlab.simulation import NumericEngine
 from mathlab.storage.artifacts import FileSystemArtifactStore
@@ -342,6 +344,44 @@ def test_a_run_of_an_earlier_server_is_post_processed_by_a_workflow(tmp_path: Pa
     assert recorded[-1]["step"] == "report" and recorded[-1]["version"] == 1
     # The first server had done all of it already.
     assert store.read(UUID(source["run_id"])) == before
+
+
+@needs_db
+def test_extracted_lemmas_reach_the_graph_of_the_server_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server has the extraction and finds what it extracted before (F-25.08)."""
+    name = f"lemma_{uuid4().hex}"
+    candidate = LemmaCandidate(name, f"theorem {name} (a : Nat) : a = a", "by rfl")
+    monkeypatch.setattr(
+        workflow_lemmas,
+        "extract_lemmas",
+        lambda *_, **__: ExtractedLemmas((candidate,), (), 0),
+    )
+    database = config(tmp_path).database_url
+    store, graph = PostgresEventStore(database), PostgresKnowledgeStore(database)
+    found: list[Any] = []
+    with TestClient(replaying(tmp_path)) as client:
+        source = client.post(f"{API_PREFIX}/runs", json={"golden_task_id": ODD_SUM}).json()
+        wait_for_event(store.read, source["run_id"], CREATED)
+        for _ in range(2):
+            body = {"workflow": "lemma_extraction", "source_run_id": source["run_id"]}
+            started = client.post(f"{API_PREFIX}/workflow-runs", json=body)
+            assert started.status_code == 202, started.text
+            wait_for_event(store.read, started.json()["run_id"], "run.postprocessed")
+            events = store.read(UUID(started.json()["run_id"]))
+            found += [
+                e.payload["result"]
+                for e in events
+                if e.type == "run.postprocessing.recorded" and "lemmas" in str(e.payload)
+            ]
+    first, second = [f for f in found if f["step"] == "lemmas"]
+    [lemma] = first["lemmas"]
+    [entry] = graph.search(name=name)
+    assert str(entry.object_id) == lemma["lemma_id"]
+    [edge] = graph.edges_from(entry.object_id)
+    assert str(edge.to_object_id) == lemma["origin_entry_id"]
+    assert not second["lemmas"] and [p["reason"] for p in second["passed_over"]] == ["KNOWN"]
 
 
 @needs_db

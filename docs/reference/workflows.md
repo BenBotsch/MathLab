@@ -66,8 +66,9 @@ Die YAML-Dateien unter `src/mathlab/workflows/` bilden ARCH §7 ab; `standard_wo
 | `verification.yaml` | C: Verifikation |
 | `post_processing.yaml` | D: Nachbearbeitung und Lernen |
 | `refutation.yaml` | E: Widerlegungen |
+| `lemma_extraction.yaml` | Lemma-Extraktion aus verifizierten Beweisen (ARCH §19, Phase 6) |
 
-Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle nennen sie nicht, weil diese von der Installation abhängen.
+Alle sechs bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle nennen sie nicht, weil diese von der Installation abhängen.
 
 ## Ausführung
 
@@ -94,12 +95,13 @@ mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
 
 Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
 
-Fünf Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Ein Workflow mit `start.input: FINISHED_RUN` (D) arbeitet einen beendeten Run nach, einer mit `start.input: RAW_PROBLEM` (A) nimmt den Text eines importierten Problems auf. Diese vier nehmen keinen Beweis entgegen. Die Problemaufnahme hat keine Zielaussage und deshalb einen eigenen Start, `POST /api/v1/intake-runs`; `POST /workflow-runs` lehnt sie mit `409` ab:
+Fünf Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Ein Workflow mit `start.input: FINISHED_RUN` (D und die Lemma-Extraktion) arbeitet einen beendeten Run nach, einer mit `start.input: RAW_PROBLEM` (A) nimmt den Text eines importierten Problems auf. Nur die erste Form nimmt einen Beweis entgegen. Die Problemaufnahme hat keine Zielaussage und deshalb einen eigenen Start, `POST /api/v1/intake-runs`; `POST /workflow-runs` lehnt sie mit `409` ab:
 
 ```text
 mathlab workflows start strategic_exploration g08 --watch
 mathlab workflows start refutation --problem <id> --watch
 mathlab workflows start post_processing --run <run-id> --watch
+mathlab workflows start lemma_extraction --run <run-id> --watch
 mathlab workflows intake <problem-id> --watch
 ```
 
@@ -192,6 +194,29 @@ Jeder Schritt schreibt sein Ergebnis als `run.postprocessing.recorded` in den ne
 Der Berichtsschritt fragt höchstens zwei Modellaufrufe je Beweis ab. Reicht das restliche Budget des Workflows dafür nicht, entsteht der Bericht ohne diese Erklärungen. Ein späterer Run mit ausreichendem Budget holt sie nach; die automatische Nachbearbeitung wiederholt sie dagegen nicht. Der Verbrauch steht wie bei dieser im bearbeiteten Run, nicht in den Metriken des neuen, und belastet das Kontingent der Person, die den bearbeiteten Run gestartet hat. Wer die Nachbearbeitung startet, reserviert deren Budget. Ein Stopp wartet nicht auf einen laufenden Bericht; dieser wird im Hintergrund fertiggestellt.
 
 Der Start wird mit `404` abgelehnt, wenn der Run unbekannt ist, und mit `409`, solange er oder seine automatische Nachbearbeitung noch läuft. Die Nachbearbeitung einer Nachbearbeitung wird ebenfalls mit `409` abgelehnt. Der neue Run hat kein eigenes Beweisziel: Er nimmt keine Vorschläge entgegen, wird nicht klassifiziert und lässt sich nicht forken. In der Forschungsübersicht zählt er nicht als Beweisversuch.
+
+### Lemma-Extraktion
+
+Der Workflow `lemma_extraction` zieht allgemeine Hilfssätze aus den angenommenen Beweisen eines beendeten Runs und lässt jeden einzeln prüfen (F-25.08). Er ist eine Nachbearbeitung wie Workflow D, für Start, Ablehnungen und Modus gilt dasselbe. Ein Modell wird nicht gefragt.
+
+| Schritt | Ergebnis |
+| --- | --- |
+| `knowledge` | Wie in Workflow D. Damit steht der Beweis im Graphen, auf den die Hilfssätze verweisen. |
+| `lemmas` | Kandidaten aus dem Beweis des Ziels und den Beweisen der verifizierten Lemmata, je als `lemma.discovered` |
+| `check_lemmas` | Eine eigene Prüfung je Kandidat, ohne Verifikationscache. Ein angenommener erhält `lemma.verified` mit eigenem Prüfergebnis und Archiv. |
+
+Kandidat ist jedes `have` mit angegebenem Typ im Beweis der geprüften Aussage. Weitere Sätze, die der Beweistext deklariert, zählen nicht dazu. Lean arbeitet den archivierten Beweis noch einmal durch (`mathlab.proofs.lemma_extraction`), löst den Teilbeweis heraus und behält als Voraussetzungen nur, was er benutzt. Übergangen werden Kandidaten, die ohne den umgebenden Beweis nicht bestehen, nur feste Werte betreffen, eine Bibliotheksaussage anwenden, die Hauptaussage wiederholen oder im Graphen schon verifiziert stehen. Das Ergebnis des Schritts nennt zu jedem den Grund, ebenso nicht lesbare Beweise.
+
+Beim Ende des Runs nimmt die gewöhnliche Wissensaufnahme die angenommenen Lemmata auf. `content.derived_from` nennt Ausgangsrun, Prüfergebnis und Graphobjekt des Beweises, eine Kante `DERIVED_FROM` führt zu diesem Objekt. Sie ist `OPEN`, denn geprüft sind beide Aussagen, nicht die Herkunft. Abgelehnte Kandidaten kommen nicht in den Graphen. Die Prüfung gilt als `SUCCEEDED`, wenn keiner abgelehnt wurde, als `PARTIAL`, wenn einige, und als `FAILED`, wenn alle abgelehnt wurden. Lässt sich kein einziger Beweis lesen, endet schon `lemmas` mit `FAILED`.
+
+Grenzen:
+
+- `obtain`, `suffices`, `calc`-Zeilen und `have` ohne Typ liefern keine Kandidaten. Die Hauptaussage selbst wird nicht verallgemeinert.
+- Ein Run liest höchstens 10 Beweise und nimmt höchstens 10 neue Lemmata. Eine Wiederholung überspringt die bekannten Lemmata und kommt so an weitere, liest aber dieselben Beweise. Was die Grenzen auslassen, steht im Ergebnis unter `omitted` und `unread`.
+- Dieselbe Aussage unter anderem Namen erkennt der Abgleich nur, soweit der Aussagenindex sie lesen kann. Sonst entsteht ein zweiter Eintrag, auch er mit eigenem Prüfnachweis.
+- Der archivierte Beweis ist fremder Code und kann den Export fälschen. Übernommen wird deshalb nur ein Text, der nichts als die Signatur eines einzelnen Satzes sein kann. Ein gefälschter Export kann noch eine Aussage vorschlagen, die im Beweis nicht vorkommt. Der Prüfer entscheidet auch dann über genau die gezeigte Aussage, die Herkunft bleibt `OPEN`. Die Prüfung des Textes verwirft auch einzelne ehrliche Kandidaten als `NOT_PRINTABLE`, etwa mit `|x|` vor einem `fun`.
+- Das Laufzeitbudget beträgt 3600 Sekunden. Pause und Stopp wirken zwischen zwei Beweisen, ein laufender Lean-Aufruf wird zu Ende geführt. Nach einer Pause beginnt der Schritt `lemmas` von vorn.
+- Eigene Versionen brauchen nach `lemmas` eine Prüfung mit `subject: LEMMAS`, und `lemmas` darf nur einen Besuch haben.
 
 ### Methodenauswahl
 

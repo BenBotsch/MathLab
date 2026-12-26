@@ -150,6 +150,7 @@ from mathlab.storage.migrations import migrate
 from mathlab.storage.profiles import PostgresProfileStore, ProfileStore
 from mathlab.storage.snapshots import PostgresSnapshotStore
 from mathlab.storage.workflows import PostgresWorkflowStore
+from mathlab.workflow_lemmas import LemmaExtractor
 from mathlab.workflow_post_processing import PostProcessor
 from mathlab.workflows import standard_workflows
 
@@ -260,6 +261,7 @@ def build_app(
         checker_versions(),
         reports,
         write_report,
+        lemmas=LemmaExtractor(artifacts, knowledge),
         artifacts=artifacts,
         statements=knowledge,
     )

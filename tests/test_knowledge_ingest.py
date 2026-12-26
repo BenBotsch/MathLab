@@ -600,6 +600,92 @@ def test_search_with_the_domain_finds_the_lemma_after_the_run(tmp_path: Path) ->
     assert ids["helper"] in {o.object_id for o in helpers}
 
 
+# Lemmas taken out of the proof of another run (F-25.08).
+
+
+def extracted(log: Log, lemma_id: UUID, origin: UUID) -> dict[str, str]:
+    """Record that ``lemma_id`` was taken out of the proof of the entry ``origin``."""
+    source, result = uuid4(), uuid4()
+    log.add(
+        "run.postprocessing.recorded",
+        {
+            "source_run_id": str(source),
+            "result": {
+                "step": "lemmas",
+                "proofs": 1,
+                "lemmas": [
+                    {
+                        "lemma_id": str(lemma_id),
+                        "name": "t_h",
+                        "lean_code": "theorem t_h : 0 = 0",
+                        "statement_hash": "hash",
+                        "origin_verification_result_id": str(result),
+                        "origin_entry_id": str(origin),
+                    }
+                ],
+                "passed_over": [],
+                "omitted": 0,
+                "unread": [],
+            },
+        },
+    )
+    return {
+        "source_run_id": str(source),
+        "verification_result_id": str(result),
+        "entry_id": str(origin),
+        "statement_hash": "hash",
+    }
+
+
+def test_an_extracted_lemma_names_and_links_its_origin() -> None:
+    first, second = Log(), Log()
+    origin, taken = lemma(first, "origin"), lemma(second, "t_h")
+    rejected = lemma(second, "t_k", verified=False)
+    derived = extracted(second, taken, origin)
+    extracted(second, rejected, origin)
+    events, knowledge = MemoryEvents(first.events + second.events), MemoryKnowledge()
+    ingest_run(events, knowledge, first.run_id, VERSIONS)
+    report = ingest_run(events, knowledge, second.run_id, VERSIONS)
+
+    assert set(knowledge.objects) == {origin, taken}
+    entry = knowledge.objects[taken]
+    assert entry.content["derived_from"] == derived
+    assert entry.content["verification_result_id"] != derived["verification_result_id"]
+    assert "derived_from" not in knowledge.objects[origin].content
+    [edge] = knowledge.edges.values()
+    assert (edge.relation, edge.from_object_id, edge.to_object_id) == (
+        Relation.DERIVED_FROM,
+        taken,
+        origin,
+    )
+    # No checker looked at the derivation itself.
+    assert edge.verification_status is VerificationStatus.OPEN and edge.proof_artifact_id is None
+    assert report.edge_ids == (edge.edge_id,)
+    assert ingest_run(events, knowledge, second.run_id, VERSIONS) == report
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_an_extracted_lemma_whose_origin_is_missing_is_ingested_without_edge() -> None:
+    assert URL is not None
+    events, knowledge = PostgresEventStore(URL), PostgresKnowledgeStore(URL)
+    events.migrate()
+    knowledge.migrate()
+    first, second = Log(), Log()
+    origin = lemma(first, "origin")
+    known, orphan = lemma(second, "t_h"), lemma(second, "t_k")
+    extracted(second, known, origin)
+    derived = extracted(second, orphan, uuid4())
+    for e in first.events + second.events:
+        events.append(EventDraft(**e.model_dump(exclude={"sequence"})))
+    ingest_run(events, knowledge, first.run_id, VERSIONS)
+    report = ingest_run(events, knowledge, second.run_id, VERSIONS)
+    assert set(report.lemma_ids) == {known, orphan}
+    assert [e.to_object_id for e in knowledge.edges_from(known)] == [origin]
+    assert knowledge.edges_from(orphan) == []
+    stored = knowledge.get(orphan)
+    assert stored is not None and stored.content["derived_from"] == derived
+
+
 # The proven target statement (ARCH §11.1; F-10.28).
 
 OTHER_TARGET = f"theorem other (k : {NAT}) : 0 < k + 2"

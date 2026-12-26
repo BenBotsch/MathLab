@@ -14,9 +14,15 @@ Step            What it does
 ``failures``    its failed attempts, which are negative evidence (F-09.04)
 ``replay``      a replay mark for every finished attempt without one (F-12.08); trains nothing
 ``report``      the next version of the proof report, if it says something new (F-13.04)
+``lemmas``      general lemmas out of its verified proofs, each new one checked (F-25.08)
 ==============  =====================================================================
 
-The steps share no state, so a workflow version may leave some out or order them differently.
+``lemmas`` belongs to a workflow of its own, ``lemma_extraction``. Its candidates are goals of the
+new run, and the check step has the verification backend check each one without the cache. The
+check ends as ``SUCCEEDED`` if none was rejected, as ``PARTIAL`` if some were and as ``FAILED`` if
+all were. The accepted lemmas reach the knowledge graph when the new run ends, as in every run.
+
+The other steps share no state, so a workflow version may leave some out or order them differently.
 Each one records its result as ``run.postprocessing.recorded`` in the new run. The source gets
 only the events its own post-processing writes as well (``knowledge.updated``,
 ``run.knowledge.ingested``, ``replay.data.marked``, ``explanation.created``, ``report.created``
@@ -29,16 +35,19 @@ A step that raises is ``FAILED`` and leaves no result; the workflow decides how 
 import asyncio
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from uuid import UUID
 
+from mathlab.agents.verification_agent import VerificationInput
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus
 from mathlab.core.event import EventEnvelope
+from mathlab.core.event_types import LemmaDiscovered, ProofGoalCreated
 from mathlab.core.payloads.run import (
     ComparisonResult,
     FailuresResult,
     KnowledgeResult,
+    LemmasResult,
     MetricsResult,
     PostprocessingResult,
     ReplayResult,
@@ -46,7 +55,9 @@ from mathlab.core.payloads.run import (
     RunPostprocessingRecorded,
 )
 from mathlab.core.provenance import VersionContext
+from mathlab.core.target import ConfirmedStatement
 from mathlab.core.workflow import AgentStep, CheckStep, StepResult
+from mathlab.engines.obligations import ObligationKind
 from mathlab.knowledge.knowledge_ingest import KnowledgeSink, RunEvents, StatementSink
 from mathlab.knowledge.negative_evidence import rebuild_negative_evidence
 from mathlab.orchestrator import AgentContext, AgentTask, AssignmentFailedError, Orchestrator
@@ -56,8 +67,15 @@ from mathlab.proof_report import ProofReport, ReportWriter, created_reports
 from mathlab.replay_marks import MARKED
 from mathlab.report_explainer import ModelCalls
 from mathlab.storage.artifacts import ArtifactStore
-from mathlab.workflow_binding import POST_PROCESSING_STEPS, UnboundStepError, no_approval
+from mathlab.workflow_binding import (
+    LEMMAS_STEP,
+    POST_PROCESSING_STEPS,
+    VERIFY_AGENT,
+    no_approval,
+    verified,
+)
 from mathlab.workflow_execution import StepContext, StepHandlers, StepReport
+from mathlab.workflow_lemmas import FoundLemmas, LemmaExtractor, LemmaWork
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +90,7 @@ class PostProcessor:
     """The steps of Workflow D on the event log of an ended run; one object per server.
 
     ``reports`` is the writer the end-of-run hook uses, so reports are still made one at a time
-    and a shutdown does not wait for Lean.
+    and a shutdown does not wait for Lean. The extraction of lemmas waits its turn there too.
     """
 
     def __init__(
@@ -83,6 +101,7 @@ class PostProcessor:
         reports: ReportWriter,
         write_report: WriteReport,
         *,
+        lemmas: LemmaExtractor | None = None,
         artifacts: ArtifactStore | None = None,
         statements: StatementSink | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -92,6 +111,7 @@ class PostProcessor:
         self._versions = version_context
         self._reports = reports
         self._write_report = write_report
+        self._lemmas = lemmas
         self._artifacts = artifacts
         self._statements = statements
         self._clock = clock
@@ -101,6 +121,28 @@ class PostProcessor:
     def history(self, source: UUID) -> list[EventEnvelope]:
         """The stored events of ``source``; empty for an unknown run."""
         return self._events.read(source)
+
+    @property
+    def extracts_lemmas(self) -> bool:
+        """Whether the step ``lemmas`` can run."""
+        return self._lemmas is not None
+
+    async def extract(self, source: UUID, checkpoint: Callable[[], Awaitable[None]]) -> FoundLemmas:
+        """The new lemma candidates of ``source`` (F-25.08); it writes nothing.
+
+        Each proof is a job of its own, so reports of other runs pass in between, and
+        ``checkpoint`` can pause or stop the extraction there.
+        """
+        lemmas = self._lemmas
+        if lemmas is None:
+            raise RuntimeError("lemma extraction not configured")
+        history = await asyncio.to_thread(self.history, source)
+        extraction = lemmas.extract(history)
+        while True:
+            found = await asyncio.wrap_future(self._reports.run(lambda: next(extraction)))
+            if found is not None:
+                return found
+            await checkpoint()
 
     async def perform(self, step: str, source: UUID, calls: ModelCalls) -> PostprocessingResult:
         """Carry out ``step`` on ``source``; only the report uses ``calls``."""
@@ -176,6 +218,8 @@ class PostProcessingAgent:
         self._source = source
         self.calls = ModelCalls(0)
         self.result: PostprocessingResult | None = None
+        self.found: tuple[LemmaWork, ...] = ()
+        """The lemmas the step ``lemmas`` found, for their check."""
 
     async def run(self, task: AgentTask, ctx: AgentContext) -> AgentResultMessage:
         self.result = None
@@ -184,7 +228,10 @@ class PostProcessingAgent:
             # The calls are made and recorded for the source, see ``mathlab.report_explainer``.
             ctx.authorize(Tool.MODEL_COMPLETE)
         try:
-            self.result = await self._processor.perform(self._step, self._source, self.calls)
+            if self._step == LEMMAS_STEP:
+                self.result = await self._extract(ctx)
+            else:
+                self.result = await self._processor.perform(self._step, self._source, self.calls)
         except Exception:  # as in the end-of-run hook, the other steps are still worth running
             log.exception(
                 "post-processing step %s failed", self._step, extra={"run_id": str(self._source)}
@@ -196,10 +243,24 @@ class PostProcessingAgent:
             method=f"post-processing: {self._step}",
             verification={},
             evidence_ids=(),
-            generated_lemmas=(),
-            remaining_goals=0,
+            generated_lemmas=tuple(lemma.name for lemma in self.found),
+            remaining_goals=len(self.found),
             recommended_next_action=None,
         )
+
+    async def _extract(self, ctx: AgentContext) -> LemmasResult:
+        found = await self._processor.extract(self._source, ctx.checkpoint)
+        for lemma in found.work:
+            node = lemma.lemma_id  # as for the lemmas of a search, the goal node is the lemma
+            goal = ProofGoalCreated(proof_node_id=node, goal=lemma.lean_statement)
+            ctx.emit("proof.goal.created", goal, proof_node_id=node)
+            ctx.emit(
+                "lemma.discovered",
+                LemmaDiscovered(lemma_id=node, name=lemma.name),
+                proof_node_id=node,
+            )
+        self.found = found.work
+        return found.result
 
 
 def post_processing_agents(
@@ -213,7 +274,7 @@ class PostProcessingBinding:
     """The step handlers of one run that post-processes ``source``.
 
     ``agents`` are those of the run. ``record`` writes the results, so no agent role needs the
-    right to write them.
+    right to write them. ``confirm`` gives the checker the target of an extracted lemma.
     """
 
     def __init__(
@@ -222,11 +283,14 @@ class PostProcessingBinding:
         agents: dict[str, PostProcessingAgent],
         source: UUID,
         record: Callable[[str, RunPostprocessingRecorded], None],
+        confirm: Callable[[LemmaWork], ConfirmedStatement],
     ) -> None:
         self._orchestrator = orchestrator
         self._agents = agents
         self._source = source
         self._record = record
+        self._confirm = confirm
+        self._accepted: set[UUID] = set()
 
     def handlers(self) -> StepHandlers:
         """The handlers the ``WorkflowExecutor`` of this run calls."""
@@ -252,10 +316,45 @@ class PostProcessingBinding:
         self._record(
             RECORDED, RunPostprocessingRecorded(source_run_id=self._source, result=agent.result)
         )
-        return StepReport(result=StepResult.SUCCEEDED, model_calls=calls.used)
+        result = agent.result
+        nothing_read = isinstance(result, LemmasResult) and 0 < result.proofs == len(result.unread)
+        return StepReport(
+            result=StepResult.FAILED if nothing_read else StepResult.SUCCEEDED,
+            model_calls=calls.used,
+        )
 
     async def _check(self, context: StepContext[CheckStep]) -> StepReport:
-        raise UnboundStepError(f"step {context.step.id!r} cannot be executed yet")
+        await self._orchestrator.hold()
+        extraction = self._agents[LEMMAS_STEP]
+        if extraction.result is None:
+            return StepReport(result=StepResult.FAILED)
+        for number, lemma in enumerate(extraction.found, 1):
+            if lemma.lemma_id in self._accepted:
+                continue
+            await self._orchestrator.hold()
+            if await self._verify(lemma, f"{context.step.id}-{context.visit}-{number}"):
+                self._accepted.add(lemma.lemma_id)
+        if len(self._accepted) == len(extraction.found):
+            return StepReport(result=StepResult.SUCCEEDED)
+        return StepReport(result=StepResult.PARTIAL if self._accepted else StepResult.FAILED)
+
+    async def _verify(self, lemma: LemmaWork, task_id: str) -> bool:
+        target = self._confirm(lemma)
+        data = VerificationInput(
+            statement_id=target.id,
+            statement_hash=target.statement_hash,
+            lean_statement=target.lean_code,
+            proof_code=lemma.proof,
+            step_id=lemma.lemma_id,
+            kind=ObligationKind.LEMMA,
+            proof_node_id=lemma.lemma_id,
+        )
+        task = AgentTask(task_id=task_id, agent_id=VERIFY_AGENT, input=data.model_dump(mode="json"))
+        try:
+            return verified(await self._orchestrator.assign(task))
+        except AssignmentFailedError:  # its check broke off; the other lemmas still count
+            log.warning("lemma not checked", extra={"lemma_id": str(lemma.lemma_id)})
+            return False
 
 
 __all__ = [

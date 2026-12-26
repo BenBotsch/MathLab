@@ -1,7 +1,7 @@
-"""The standard workflows A to E of ARCH §7 in the schema of ``mathlab.core.workflow`` (F-22.01).
+"""The standard workflows in the schema of ``mathlab.core.workflow`` (F-22.01).
 
-The fixed workflows run in code (E03, E04, E05, E07, E09). These definitions express them, so
-that a builder can start from them; nothing executes them yet (F-22.04).
+They are workflows A to E of ARCH §7 and the lemma extraction of ARCH §19 phase 6 (F-25.08).
+``mathlab.workflow_binding`` names the shapes a server can execute.
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ def load_workflow(path: Path) -> Workflow:
 
 
 def standard_workflows() -> dict[str, Workflow]:
-    """Workflows A to E by name."""
+    """The standard workflows by name."""
     return {path.stem: load_workflow(path) for path in sorted(DIRECTORY.glob("*.yaml"))}
 
 

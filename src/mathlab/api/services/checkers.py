@@ -37,3 +37,5 @@ class RunCheckers:
         self.lemma_checker = cached(self.lemmas.get)
         # A recheck must not be answered from the cache (F-22.09).
         self.uncached = checker(self.targets.get)
+        # An extracted lemma gets evidence of its own, not that of an earlier check (F-25.08).
+        self.uncached_lemmas = checker(self.lemmas.get)

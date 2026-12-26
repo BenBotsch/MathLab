@@ -40,13 +40,14 @@ def small(**changes: Any) -> dict[str, Any]:
     return content | changes
 
 
-def test_the_standard_workflows_are_a_to_e_of_the_architecture() -> None:
+def test_the_standard_workflows_are_a_to_e_of_the_architecture_and_the_lemmas() -> None:
     assert {name: (w.title[:10], w.start.input) for name, w in STANDARD.items()} == {
         "problem_intake": ("Workflow A", StartInput.RAW_PROBLEM),
         "strategic_exploration": ("Workflow B", StartInput.CONFIRMED_STATEMENT),
         "verification": ("Workflow C", StartInput.CONFIRMED_STATEMENT),
         "post_processing": ("Workflow D", StartInput.FINISHED_RUN),
         "refutation": ("Workflow E", StartInput.CONJECTURE),
+        "lemma_extraction": ("Lemma-Extr", StartInput.FINISHED_RUN),
     }
 
 
@@ -65,6 +66,7 @@ def test_the_standard_workflows_are_a_to_e_of_the_architecture() -> None:
             },
         ),
         ("post_processing", set()),
+        ("lemma_extraction", {CheckKind.KERNEL_VERIFICATION, CheckKind.FORBIDDEN_CONSTRUCTS}),
         ("refutation", {CheckKind.COUNTEREXAMPLE}),
     ],
 )

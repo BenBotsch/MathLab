@@ -30,6 +30,7 @@ from mathlab.run_metrics import rebuild_run_metrics
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.workflows import InMemoryWorkflowStore
 from mathlab.workflow_binding import Binding, UnboundStepError, require_bound
+from mathlab.workflow_lemmas import LemmaExtractor
 from mathlab.workflow_post_processing import RECORDED, PostProcessor
 from mathlab.workflows import standard_workflows
 from test_api_runs import ODD_SUM, VERSIONS, Gated, MemoryKnowledge, StoreWithRunIds, system
@@ -52,6 +53,7 @@ class Setup:
         knowledge: MemoryKnowledge | None = None,
         replies: list[str] | None = None,
         write: Callable[[UUID, ModelCalls], ProofReport | None] | None = None,
+        lemmas: LemmaExtractor | None = None,
         **options: Any,
     ) -> None:
         self.store: StoreWithRunIds = options.pop("store", None) or StoreWithRunIds()
@@ -78,6 +80,7 @@ class Setup:
             VERSIONS,
             ReportWriter(lambda _: None),
             write or write_report,
+            lemmas=lemmas,
             artifacts=artifacts,
             clock=lambda: NOW,
         )

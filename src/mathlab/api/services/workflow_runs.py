@@ -71,6 +71,7 @@ from mathlab.workflow_binding import (
     ProofCheckBinding,
     SearchBinding,
     UnboundStepError,
+    checks_lemmas,
     require_bound,
 )
 from mathlab.workflow_execution import StepHandlers, WorkflowExecutor
@@ -408,16 +409,29 @@ class WorkflowLauncher:
         seed: int,
     ) -> WorkflowLaunch:
         workers = post_processing_agents(processor, source)
+        agents: dict[str, Agent] = dict(workers)
+        environment = environment_hash(current_environment())
+        lemmas = self._checkers.lemmas
+        if checks_lemmas(stored.workflow):
+            # It knows lemma targets only, so this run can never check the target of its source.
+            agents[VERIFY_AGENT] = self._verification_agent(
+                self._checkers.uncached_lemmas, environment
+            )
 
         async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
             record = self._recorder(run, orchestrator, sink)
-            binding = PostProcessingBinding(orchestrator, workers, source, record)
-            environment = environment_hash(current_environment())
+            binding = PostProcessingBinding(
+                orchestrator,
+                workers,
+                source,
+                record,
+                lambda lemma: lemmas.confirm(lemma.lean_statement, lemma.imports, self._clock()),
+            )
             await self._execute(
                 stored, binding.handlers(), orchestrator, sink, run, seed, environment
             )
 
-        return WorkflowLaunch(dict(workers), drive, None)
+        return WorkflowLaunch(agents, drive, None)
 
     def intake_launch(
         self,
@@ -717,12 +731,15 @@ class WorkflowRunService:
         """Start a post-processing workflow on the ended run ``source_id`` (F-22.11).
 
         The new run takes problem, statement and mode from the source and has no target of its
-        own, because it checks no proof.
+        own, because it checks no proof of it; extracted lemmas are statements of their own
+        (F-25.08).
         """
         if request.proof is not None:
             raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r} takes no proof")
         if self._post_processor is None:
             raise ApiError(ErrorType.UNAVAILABLE, "post-processing not configured")
+        if checks_lemmas(stored.workflow) and not self._post_processor.extracts_lemmas:
+            raise ApiError(ErrorType.UNAVAILABLE, "lemma extraction not configured")
         history = self._post_processor.history(source_id)
         source = self._ledger.run_created(source_id)
         if source is None:
