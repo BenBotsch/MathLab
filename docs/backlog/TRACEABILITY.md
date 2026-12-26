@@ -40,7 +40,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §7.3 | Workflow C – Verifikation | F-04.01, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.13, F-04.14, F-07.09 |  |
 | §7.4 | Workflow D – Nachbearbeitung und Lernen | F-08.10, F-09.04, F-09.06, F-10.03, F-10.28, F-10.29, F-11.14, F-12.08, F-13.04, F-13.13 |  |
 | §7.5 | Workflow E – Widerlegungen | F-05.03, F-05.06, F-05.07, F-07.13, F-07.22 |  |
-| §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02, F-08.21 |  |
+| §8 | Proof Search und Suchsteuerung | F-08.01, F-08.02, F-08.21, F-08.22 |  |
 | §8.1 | Algorithmischer Vergleich | F-08.02, F-08.03, F-08.08, F-08.09, F-08.11, F-08.12, F-08.18 |  |
 | §8.2 | Search Budget Controller | F-08.04, F-08.05, F-08.08, F-22.06 |  |
 | §9 | Trial-and-Error, Experimentdaten und Feedback | keine | Oberabschnitt, siehe Unterabschnitte |

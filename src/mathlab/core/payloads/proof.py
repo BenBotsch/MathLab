@@ -306,7 +306,9 @@ class ProofExpansionCreated(Payload):
 
     The subgoals are ``proof.goal.created`` events whose ``parent_node_id`` is ``expansion_id``.
     ``step_id`` names the checked step of the action, if any; an expansion without subgoals is
-    closed only by ``proof.step.verified`` for that step.
+    closed only by ``proof.step.verified`` for that step. Proven subgoals close the expansion only
+    if ``action_kind`` is a tactic the checker applied; a proposed split such as ``PLAN`` also
+    needs a verified step (F-08.21).
     """
 
     expansion_id: UUID

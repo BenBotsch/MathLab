@@ -97,10 +97,11 @@ class _Frozen(BaseModel):
 class Outcome(_Frozen):
     """One alternative for a goal.
 
-    With ``subgoals`` the alternative is an AND node to be expanded further. Without, it is a
-    leaf the checker has already decided: ``verification_result_id`` for a verified step (no
-    ``VERIFIED`` without a check result), ``rejection`` for a rejected one, neither for a step
-    still waiting.
+    With ``subgoals`` the alternative is an AND node to be expanded further. For the kinds in
+    ``proof_graph.TACTIC_KINDS`` they must be the goals the checker returned, because proving them
+    closes the goal. Without ``subgoals`` it is a leaf the checker has already decided:
+    ``verification_result_id`` for a verified step (no ``VERIFIED`` without a check result),
+    ``rejection`` for a rejected one, neither for a step still waiting.
     """
 
     action_kind: ActionKind

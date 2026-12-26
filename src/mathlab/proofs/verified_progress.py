@@ -21,8 +21,8 @@ What confirms a goal is a verdict on that goal itself:
 
 Confirmed subgoals never confirm the goal above them, however many there are: a plan is a proposal
 of a model, and only a check of the composed proof shows that the parts make up the whole. The
-graph status of :mod:`mathlab.proofs.proof_graph` is propagated from the leaves and can therefore
-be ``VERIFIED`` earlier.
+graph status of :mod:`mathlab.proofs.proof_graph` waits for that check as well, except for splits by
+a tactic: there proven subgoals make the goal ``VERIFIED``, while this metric still waits.
 
 A goal or expansion with an open ``DEPENDS_ON`` target is not confirmed; a cycle confirms nothing.
 Goals without a parent that were announced as a lemma, or checked only as one, are not the target

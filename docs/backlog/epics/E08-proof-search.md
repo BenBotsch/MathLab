@@ -14,7 +14,7 @@ Gelernte Policy- und Value-Modelle liegen in E12. Die Darstellung des Graphen li
 
 ## Invarianten
 
-Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein OR-Knoten gilt als gelöst, wenn eine Alternative verifiziert ist. Jede Expansion verbraucht Budget und wird protokolliert.
+Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind und die Zerlegung selbst eine Taktik oder geprüft ist. Ein OR-Knoten gilt als gelöst, wenn eine Alternative verifiziert ist. Jede Expansion verbraucht Budget und wird protokolliert.
 
 ## Übersicht
 
@@ -40,7 +40,8 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind. Ein 
 | F-08.18 | Taktikweise Suche mit Teilzielen aus Lean | `todo` | P2 | M6 |
 | F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `done` | P1 | M2 |
 | F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `done` | P2 | M2 |
-| F-08.21 | Graphstatus über ungeprüften Zerlegungen | `todo` | P2 | M4 |
+| F-08.21 | Graphstatus über ungeprüften Zerlegungen | `done` | P2 | M4 |
+| F-08.22 | Prüfnachweis für Zerlegungen der Suche | `ready` | P2 | M4 |
 
 ## Features
 
@@ -305,12 +306,30 @@ Nachweise (2026-12-26): `tests/test_verification_node_goal.py` (Schritt und Lemm
 
 ### F-08.21 Graphstatus über ungeprüften Zerlegungen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Status: `done` · Priorität: P2 · Meilenstein: M4
 - Abhängigkeiten: F-08.02, F-07.06
 - Quelle: Review zu F-09.07 am 2026-12-26; ARCH §8, WORKFLOW-Invariante „Kein `VERIFIED` ohne Prüfnachweis“
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: siehe unten
 
 Nachgestellt am 2026-12-26: Zerlegt ein Plan (`action_kind` `PLAN`) ein Ziel und sind alle Teilziele verifiziert, meldet `ProofHypergraph.status` auch das Ziel darüber als `VERIFIED`. Geprüft hat das niemand, denn der Plan ist ein Vorschlag des Modells. Ein Ablauf, der die Teilziele eines Plans heute beweist, wurde nicht gefunden. `verified_progress` ist nicht betroffen.
 
-- [ ] Ein Test zeigt, dass ein Ziel über einem Plan ohne Prüfung des zusammengesetzten Beweises nicht `VERIFIED` ist.
-- [ ] Zerlegungen durch eine geprüfte Taktik behalten ihr Verhalten (Test).
+- [x] Ein Test zeigt, dass ein Ziel über einem Plan ohne Prüfung des zusammengesetzten Beweises nicht `VERIFIED` ist.
+- [x] Zerlegungen durch eine geprüfte Taktik behalten ihr Verhalten (Test).
+
+Umsetzung: Bewiesene Teilziele schließen eine Expansion nur noch, wenn `action_kind` in `TACTIC_KINDS` steht (`TACTIC`, `REWRITE`, `CASE_SPLIT`) oder der eigene Schritt der Expansion verifiziert ist. Alle anderen Arten, auch unbekannte, bleiben `WAITING`. Betroffen sind damit neben `PLAN` auch `METHOD`, `NEW_LEMMA`, `SOLVER_CALL` und `STRATEGY_SWITCH`. Die Projektion der API und der Webclient leiten keinen Status aus Teilzielen ab und blieben unverändert.
+
+Grenze: Der Graph übernimmt `action_kind` aus dem Event. Ob der Prüfer die Taktik wirklich angewendet hat, belegt das Event nicht (F-08.22).
+
+Nachweise (2026-12-26): `tests/test_proof_graph.py`; die sieben Fälle zu ungeprüften Zerlegungen schlugen vor der Korrektur fehl. Gesamte Suite ohne Lean-Image: 4010 bestanden, 115 übersprungen. In diesem Lauf schlug zuerst `test_checked_in_event_schemas_match_payloads` fehl, weil das Event-Schema nicht neu erzeugt war; danach bestand der betroffene Teil (264 Tests). `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 Verträge) und das Provenance-Gate ohne Befund. Web-Tests liefen nicht, weil `web/` unverändert ist. Review durch einen Agenten: kein schwerer Befund, ein Docstring präzisiert, ein Punkt als F-08.22 erfasst.
+
+### F-08.22 Prüfnachweis für Zerlegungen der Suche
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-08.21
+- Quelle: Umsetzung und Review von F-08.21 am 2026-12-26; WORKFLOW-Invariante „Kein `VERIFIED` ohne Prüfnachweis“
+- Bearbeiter: offen · Nachweise: offen
+
+Ausgangslage laut Codeanalyse: Ein `Outcome` mit Teilzielen trägt kein Prüfergebnis, und `SearchSession` schreibt seine Expansion ohne `step_id`. Der Graph verlässt sich bei Taktiken auf `action_kind`. Die Baumsuche (`tree_search.py`, `_edge_solved`) wertet jede Kante mit gelösten Teilzielen als gelöst, auch bei Arten, die der Graph seit F-08.21 offen lässt, und würde dort zu früh aufhören. Im Produktivcode erzeugt derzeit nur der Benchmark Zerlegungen, und zwar mit `TACTIC`.
+
+- [ ] Eine Zerlegung der Suche verweist auf das Prüfergebnis, das ihre Teilziele geliefert hat, und der Graph schließt sie nur mit diesem Nachweis (Test).
+- [ ] Baumsuche und Graph beurteilen dieselbe Zerlegung gleich (Test).

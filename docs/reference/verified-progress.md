@@ -15,7 +15,7 @@ Der Wert ist keine Wahrscheinlichkeit und keine Schätzung der Restarbeit. Ob ei
 
 Ein offenes Teilziel trägt den Faktor 1 bei. Die Zahl offener Teilziele geht deshalb nicht ein, und eine feinere Zerlegung senkt den Wert nicht. Ein bestätigtes Teilziel ergibt 0,5, zwei ergeben 0,75, eines auf der zweiten Ebene 0,25. Ohne Beweis bleibt der Wert unter 1. Die Oberfläche rundet ab, damit 1,00 nur bei einem Beweis erscheint.
 
-Bestätigt ist ein Ziel nur durch ein Urteil über dieses Ziel: durch einen verifizierten Schritt oder als eigenes Lemma. Bewiesene Teilziele bestätigen das Ziel darüber nicht, auch wenn keines mehr offen ist. Ein Plan ist ein Vorschlag eines Modells, und erst die Prüfung des zusammengesetzten Beweises zeigt, dass die Teile genügen. Der Status im Beweisgraphen wird dagegen aus den Teilzielen abgeleitet und kann früher `VERIFIED` sein (F-08.21).
+Bestätigt ist ein Ziel nur durch ein Urteil über dieses Ziel: durch einen verifizierten Schritt oder als eigenes Lemma. Bewiesene Teilziele bestätigen das Ziel darüber nicht, auch wenn keines mehr offen ist. Ein Plan ist ein Vorschlag eines Modells, und erst die Prüfung des zusammengesetzten Beweises zeigt, dass die Teile genügen. Der Status im Beweisgraphen verlangt diese Prüfung ebenfalls. Eine Ausnahme sind Zerlegungen durch eine Taktik (`TACTIC`, `REWRITE`, `CASE_SPLIT`): Dort wird das Ziel `VERIFIED`, sobald alle Teilziele es sind, während diese Metrik weiter auf das Urteil wartet.
 
 Ein Ziel mit offener Abhängigkeit (`DEPENDS_ON`) ist nicht bestätigt. Freie Hilfslemmata ohne Platz im Beweisbaum zählen nicht, sie stehen unter `verified_lemmas`.
 

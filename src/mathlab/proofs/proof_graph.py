@@ -21,8 +21,13 @@ The graph is a projection of the event log and holds no state of its own:
 Status flows from the leaves upwards and is derived on every query, never stored:
 
 * An expansion is ``FAILED`` if its step was rejected or a subgoal is ``FAILED`` or
-  ``REFUTED``. It is ``VERIFIED`` only if all its subgoals are ``VERIFIED``, or, without
-  subgoals, if its step was verified by the checker. Otherwise it is ``WAITING``.
+  ``REFUTED``. Without subgoals it is ``VERIFIED`` if its step was verified by the checker.
+  With subgoals all of them must be ``VERIFIED``, and the split itself must be sound: either it
+  is a tactic (``TACTIC_KINDS``), or its own step was verified. A split of any other kind, such
+  as a model's ``PLAN``, is a proposal, and proven subgoals do not show that they make up the
+  goal. Otherwise the expansion is ``WAITING``. A verified composed proof closes the goal if its
+  step belongs to an expansion of the goal; a step without an expansion is not in the graph
+  (F-08.21).
 * A node of either kind that ``DEPENDS_ON`` a goal stays ``WAITING`` instead of ``VERIFIED``
   until that goal is ``VERIFIED``.
 * An abandoned goal is ``ABANDONED`` unless it is already ``VERIFIED`` or ``REFUTED``. An
@@ -34,10 +39,11 @@ Status flows from the leaves upwards and is derived on every query, never stored
   ``VERIFIED``; ``FAILED`` if it has
   expansions and all of them failed; otherwise ``WAITING``.
 
-``VERIFIED`` therefore always traces back to ``proof.step.verified`` events, whose payloads
-require a ``verification_result_id`` (WORKFLOW invariant "no VERIFIED without proof"). Events
-that refer to unknown nodes are ignored, like in the other projections; a cycle of
-``DEPENDS_ON`` edges never counts as proven.
+The graph takes ``action_kind`` from the event: whoever records a tactic split states that the
+checker applied the tactic and returned these subgoals. ``VERIFIED`` always traces back to
+``proof.step.verified`` events, whose payloads require a ``verification_result_id`` (WORKFLOW
+invariant "no VERIFIED without proof"). Events that refer to unknown nodes are ignored, like in the
+other projections; a cycle of ``DEPENDS_ON`` edges never counts as proven.
 """
 
 from collections.abc import Iterable
@@ -58,6 +64,13 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.status import ProofNodeStatus
+
+TACTIC_KINDS = frozenset({"TACTIC", "REWRITE", "CASE_SPLIT"})
+"""``action_kind`` values of splits the checker makes itself; proven subgoals close them.
+
+Named here because ``proofs`` must not import ``search.ActionKind``. Every other kind, also an
+unknown one, needs a verified step of its own.
+"""
 
 
 class NodeKind(StrEnum):
@@ -235,10 +248,12 @@ class ProofHypergraph:
             return ProofNodeStatus.FAILED
         if ProofNodeStatus.ABANDONED in children:
             return ProofNodeStatus.ABANDONED
+        checked = self.step_verified(expansion.id)
         if children:
-            done = all(s is ProofNodeStatus.VERIFIED for s in children)
+            sound = checked or expansion.action_kind in TACTIC_KINDS
+            done = sound and all(s is ProofNodeStatus.VERIFIED for s in children)
         else:
-            done = expansion.step_id is not None and expansion.step_id in self._verified_steps
+            done = checked
         return ProofNodeStatus.VERIFIED if done else ProofNodeStatus.WAITING
 
     def _goal_status(self, goal_id: UUID, visiting: frozenset[UUID]) -> ProofNodeStatus:
@@ -267,6 +282,7 @@ def rebuild_hypergraph(events: Iterable[EventEnvelope]) -> ProofHypergraph:
 
 
 __all__ = [
+    "TACTIC_KINDS",
     "Edge",
     "ExpansionNode",
     "GoalNode",

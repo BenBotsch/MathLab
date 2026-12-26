@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).\n\nThe subgoals are ``proof.goal.created`` events whose ``parent_node_id`` is ``expansion_id``.\n``step_id`` names the checked step of the action, if any; an expansion without subgoals is\nclosed only by ``proof.step.verified`` for that step.",
+  "description": "An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02).\n\nThe subgoals are ``proof.goal.created`` events whose ``parent_node_id`` is ``expansion_id``.\n``step_id`` names the checked step of the action, if any; an expansion without subgoals is\nclosed only by ``proof.step.verified`` for that step. Proven subgoals close the expansion only\nif ``action_kind`` is a tactic the checker applied; a proposed split such as ``PLAN`` also\nneeds a verified step (F-08.21).",
   "properties": {
     "action": {
       "minLength": 1,

@@ -6,9 +6,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from mathlab.agents.strategy_agents import ACTION_KIND as METHOD_KIND
 from mathlab.core.event import EventEnvelope
 from mathlab.core.status import ProofNodeStatus
 from mathlab.proofs.proof_graph import NodeKind, ProofHypergraph, Relation, rebuild_hypergraph
+from mathlab.search.proof_planner import ACTION_KIND as PLAN_KIND
 
 RUN = uuid4()
 NOW = datetime(2026, 11, 26, tzinfo=UTC)
@@ -50,13 +52,15 @@ class Log:
         extra = {} if parent is None else {"parent_node_id": n(parent)}
         return self.add("proof.goal.created", proof_node_id=n(node), goal=f"g{node}", **extra)
 
-    def expand(self, expansion: int, goal: int, step: int | None = None) -> "Log":
+    def expand(
+        self, expansion: int, goal: int, step: int | None = None, kind: str = "TACTIC"
+    ) -> "Log":
         extra = {} if step is None else {"step_id": n(step)}
         return self.add(
             "proof.expansion.created",
             expansion_id=n(expansion),
             goal_node_id=n(goal),
-            action_kind="TACTIC",
+            action_kind=kind,
             action=f"t{expansion}",
             **extra,
         )
@@ -95,12 +99,12 @@ class Log:
         return rebuild_hypergraph(self.events)
 
 
-def split() -> Log:
+def split(kind: str = "TACTIC", step: int | None = None) -> Log:
     """Goal 1 split by expansion 10 into subgoals 2 and 3, closed by steps 20 and 30."""
     return (
         Log()
         .goal(1)
-        .expand(10, 1)
+        .expand(10, 1, step=step, kind=kind)
         .goal(2, parent=10)
         .goal(3, parent=10)
         .expand(11, 2, step=20)
@@ -115,6 +119,45 @@ def test_and_node_needs_all_children_verified() -> None:
     assert g.status(n(10)) is W and g.status(n(1)) is W
     g = log.verify(30).graph()
     assert g.status(n(10)) is V and g.status(n(1)) is V
+
+
+@pytest.mark.parametrize("kind", ["TACTIC", "REWRITE", "CASE_SPLIT"])
+def test_split_by_a_tactic_is_closed_by_its_subgoals(kind: str) -> None:
+    g = split(kind).verify(20).verify(30).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (V, V)
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [PLAN_KIND, METHOD_KIND, "NEW_LEMMA", "SOLVER_CALL", "STRATEGY_SWITCH", "SOMETHING_NEW"],
+)
+def test_unchecked_split_is_not_closed_by_its_subgoals(kind: str) -> None:
+    log = split(kind).verify(20).verify(30)
+    g = log.graph()
+    assert (g.status(n(2)), g.status(n(3))) == (V, V)
+    assert (g.status(n(10)), g.status(n(1))) == (W, W)
+    # The checked composed proof is an alternative of its own and closes the goal.
+    g = log.expand(13, 1, step=40).verify(40).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (W, V)
+
+
+def test_unchecked_split_is_closed_by_its_own_verified_step() -> None:
+    log = split(PLAN_KIND, step=40).verify(20).verify(40)
+    g = log.graph()
+    assert (g.status(n(10)), g.status(n(1))) == (W, W)  # subgoal 3 is still open
+    g = log.verify(30).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (V, V)
+
+
+def test_goal_above_a_goal_with_an_unchecked_split_waits() -> None:
+    log = Log().goal(1).expand(10, 1).goal(2, parent=10).expand(11, 2, kind=PLAN_KIND)
+    g = log.goal(3, parent=11).expand(12, 3, step=30).verify(30).graph()
+    assert (g.status(n(3)), g.status(n(2)), g.status(n(1))) == (V, W, W)
+
+
+def test_unchecked_split_still_fails_with_a_subgoal() -> None:
+    g = split(PLAN_KIND).verify(20).reject(30).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (F, F)
 
 
 def test_or_node_needs_one_alternative() -> None:
