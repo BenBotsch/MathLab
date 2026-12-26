@@ -20,7 +20,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
-| F-25.01 | Neuheitsprüfung und Literaturpflege | `ready` | P1 | M6 |
+| F-25.01 | Neuheitsprüfung und Literaturpflege | `done` | P1 | M6 |
 | F-25.02 | Beitrag A Learning from Failed Proofs | `ready` | P1 | M6 |
 | F-25.03 | Beitrag B Cross-Domain Mathematical Transfer | `todo` | P2 | M6 |
 | F-25.04 | Beitrag C Adaptive Hybrid Proof Systems | `todo` | P1 | M6 |
@@ -29,26 +29,26 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.07 | Workflows für Vermutungsforschung und Exploration | `done` | P1 | M6 |
 | F-25.08 | Automatische Lemma-Extraktion | `done` | P1 | M6 |
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
-| F-25.10 | Publikationsfragen aus Ablationen | `todo` | P2 | M6 |
+| F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
 
 ## Features
 
 ### F-25.01 Neuheitsprüfung und Literaturpflege
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-07.12
 - Quelle: ARCH §2, §20 (letzter Absatz), §23
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `docs(research): review the novelty of contributions A to E (F-25.01)` auf `develop`. Neu sind die [Literaturliste](../../reference/literature.md) mit Lesetiefe je Arbeit und Pflegeregel sowie die [Neuheitsprüfung](../../reference/novelty-review.md) mit Verfahren, Urteil je Beitrag, Gegenbelegen, offenem Vergleich und Suchprotokoll. Ergebnis vom 2026-12-26: A, B, D und E sind teilweise, C ist weitgehend abgedeckt. `tests/test_novelty_review.py` verlangt je Beitrag Datum, Urteil, Quellen und die im Verfahren genannte Mindestzahl an Suchanfragen und prüft, dass jede Quelle in der Literaturliste steht. Am 2026-12-26 gelaufen: 48 von 50 Adressen aus ARCH §2 und §23 erreichbar, die beiden übrigen über Crossref bestätigt; `ruff format --check`, `ruff check`, `mypy` für die Testdatei und `git diff --check` ohne Befund; `pytest tests/test_novelty_review.py` 11 passed. Die volle Testsuite lief nicht, weil sich nur Dokumentation und dieser Test geändert haben. Ein Review-Agent mit frischem Kontext fand eine falsche Aussage zu CoCo-Prover und mehrere Zahlen ohne nötige Einschränkung, sie sind korrigiert. Die danach nachgeholte Suche nach Gegenbelegen hat er nicht geprüft. Offen ist das Gegenlesen durch einen fachkundigen Menschen, das das Verfahren vor einer Veröffentlichung verlangt.
 
 Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentiertes Verfahren für die Neuheitsprüfung jedes Beitrags vor Veröffentlichung.
 
-- [ ] Für jeden Beitrag A bis E liegt eine Neuheitsprüfung mit Datum und Quellen vor.
+- [x] Für jeden Beitrag A bis E liegt eine Neuheitsprüfung mit Datum und Quellen vor.
 
 ### F-25.02 Beitrag A Learning from Failed Proofs
 
 - Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-10.08, F-11.10, F-11.12
-- Quelle: ARCH §20 A
+- Quelle: ARCH §20 A, [Neuheitsprüfung](../../reference/novelty-review.md#a-learning-from-failed-proofs) vom 2026-12-26
 - Bearbeiter: offen · Nachweise: offen
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
@@ -59,7 +59,7 @@ Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Reche
 
 - Status: `todo` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-10.12, F-11.08
-- Quelle: ARCH §20 B
+- Quelle: ARCH §20 B, [Neuheitsprüfung](../../reference/novelty-review.md#b-cross-domain-mathematical-transfer) vom 2026-12-26
 - Bearbeiter: offen · Nachweise: offen
 
 Hypothese: strukturbasierter Graph-Retrieval-Transfer ermöglicht Erfolg auf unbekannten Problemfamilien. Training auf einem oder mehreren Bereichen, Evaluation auf einem zurückgehaltenen Fachgebiet. Metriken OOD Success, Premise Recall, Transfer Rate und negative Transferfälle.
@@ -70,7 +70,7 @@ Hypothese: strukturbasierter Graph-Retrieval-Transfer ermöglicht Erfolg auf unb
 
 - Status: `todo` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-12.12, F-11.10
-- Quelle: ARCH §20 C
+- Quelle: ARCH §20 C, [Neuheitsprüfung](../../reference/novelty-review.md#c-adaptive-hybrid-proof-systems) vom 2026-12-26
 - Bearbeiter: offen · Nachweise: offen
 
 Hypothese: ein Meta Controller, der LLM, CAS, SMT und numerische Exploration auswählt, braucht weniger Budget als statische Pipelines. Vergleich von Einzelsystemen und fester Orchestrierung mit adaptiver Budgetzuteilung. Metriken Pass@Budget, Time-to-Proof, Solver-Kosten und Ressourcenverteilung.
@@ -81,7 +81,7 @@ Hypothese: ein Meta Controller, der LLM, CAS, SMT und numerische Exploration aus
 
 - Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-08.10, F-11.14
-- Quelle: ARCH §20 D
+- Quelle: ARCH §20 D, [Neuheitsprüfung](../../reference/novelty-review.md#d-proof-diversity-optimization) vom 2026-12-26
 - Bearbeiter: offen · Nachweise: offen
 
 Hypothese: explizite Methodenvielfalt erhöht die Zahl wiederverwendbarer allgemeiner Hilfssätze. Vergleich von Standard-Pass@k mit diversitätsgesteuerter Suche. Metriken verschiedene dependency-strukturelle Beweise, Lemma-Reuse und Verständlichkeit.
@@ -92,7 +92,7 @@ Hypothese: explizite Methodenvielfalt erhöht die Zahl wiederverwendbarer allgem
 
 - Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-12.11, F-10.09
-- Quelle: ARCH §20 E
+- Quelle: ARCH §20 E, [Neuheitsprüfung](../../reference/novelty-review.md#e-continual-mathematical-knowledge-acquisition) vom 2026-12-26
 - Bearbeiter: offen · Nachweise: offen
 
 Hypothese: externe verifizierte Wissensstrukturen und kontrolliertes Continual Training verbessern die Leistung langfristig ohne starke Regression. Vergleich kontinuierlicher Problemsequenzen mit isolierten Episoden sowie Memory-only mit Fine-Tuning. Metriken Retention, Forward Transfer, Backward Transfer und Compute-Effizienz.
@@ -134,7 +134,7 @@ Verfahren, mit dem Fachleute Formalisierungen, Vermutungen und Erklärungen bewe
 
 ### F-25.10 Publikationsfragen aus Ablationen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Status: `ready` · Priorität: P2 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, F-25.01
 - Quelle: ARCH §19 (Phase 6)
 - Bearbeiter: offen · Nachweise: offen
