@@ -142,6 +142,21 @@ export function downloadReport(
   );
 }
 
+/** A counterexample with the conditions needed to reproduce it, as a file (F-21.10). */
+export function downloadCounterexample(
+  runId: string,
+  counterexampleId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Blob> {
+  return request(
+    fetchFn,
+    `/runs/${encodeURIComponent(runId)}/counterexamples/${encodeURIComponent(counterexampleId)}/export`,
+    { method: "GET" },
+    WRITE_TIMEOUT_MS,
+    (response) => response.blob(),
+  );
+}
+
 /** Page size of `GET /runs/{run_id}/events`; the server caps `limit` at this value. */
 export const EVENTS_PAGE = 1000;
 

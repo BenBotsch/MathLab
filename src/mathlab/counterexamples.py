@@ -15,9 +15,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from mathlab.core.entities import Counterexample
+from mathlab.core.entities import ArtifactRef, Counterexample
 from mathlab.core.event import EventEnvelope
-from mathlab.core.event_types import CounterexampleChecked, CounterexampleFound, validate_payload
+from mathlab.core.event_types import (
+    CounterexampleChecked,
+    CounterexampleConditions,
+    CounterexampleFound,
+    validate_payload,
+)
 from mathlab.core.status import VerificationStatus
 
 
@@ -26,8 +31,11 @@ class CounterexampleView(BaseModel):
 
     counterexample: Counterexample
     run_id: UUID
+    conditions: CounterexampleConditions | None = None
+    """What the assignment violates; ``None`` for an event written before F-21.10."""
     verification_status: VerificationStatus = VerificationStatus.OPEN
     verification_result_id: UUID | None = None
+    verification_artifact: ArtifactRef | None = None
 
 
 class CounterexampleProjection:
@@ -51,7 +59,9 @@ class CounterexampleProjection:
                 source=payload.source,
                 artifact=payload.artifact,
             )
-            self._views[entity.id] = CounterexampleView(counterexample=entity, run_id=event.run_id)
+            self._views[entity.id] = CounterexampleView(
+                counterexample=entity, run_id=event.run_id, conditions=payload.conditions
+            )
         elif isinstance(payload, CounterexampleChecked):
             view = self._views.get(payload.counterexample_id)
             if view is not None:
@@ -59,6 +69,7 @@ class CounterexampleProjection:
                     update={
                         "verification_status": VerificationStatus(payload.verification_status),
                         "verification_result_id": payload.verification_result_id,
+                        "verification_artifact": payload.artifact,
                     }
                 )
 

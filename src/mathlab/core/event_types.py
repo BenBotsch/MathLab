@@ -131,6 +131,7 @@ from mathlab.core.payloads.proof import (
 )
 from mathlab.core.payloads.research import (
     CounterexampleChecked,
+    CounterexampleConditions,
     CounterexampleFound,
     DiagramEdge,
     DiagramNode,
@@ -147,6 +148,7 @@ from mathlab.core.payloads.research import (
     SymbolicCalculationCompleted,
     SymbolicReconstructionCompleted,
     SymbolicStep,
+    VariableDomain,
     VisualizationPublished,
 )
 from mathlab.core.payloads.run import (
@@ -369,6 +371,7 @@ __all__ = [
     "CommandRejected",
     "ConfigurationChanged",
     "CounterexampleChecked",
+    "CounterexampleConditions",
     "CounterexampleFound",
     "CritiqueFinding",
     "DiagramEdge",
@@ -452,6 +455,7 @@ __all__ = [
     "ToolGrantRecord",
     "UnknownEventTypeError",
     "UsageRecorded",
+    "VariableDomain",
     "VisualizationPublished",
     "render_reference",
     "validate_payload",

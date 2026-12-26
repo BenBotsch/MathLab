@@ -37,7 +37,13 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from mathlab.core.contracts import RequestContext, SimulationEngine, VerifyRequest
 from mathlab.core.entities import Counterexample, SimulationRun
 from mathlab.core.epistemic import transition
-from mathlab.core.event_types import CounterexampleChecked, CounterexampleFound, HypothesisCreated
+from mathlab.core.event_types import (
+    CounterexampleChecked,
+    CounterexampleConditions,
+    CounterexampleFound,
+    HypothesisCreated,
+    VariableDomain,
+)
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
@@ -328,6 +334,65 @@ def relation_names(relation: _Relation) -> set[str]:
     return _names(relation.left) | _names(relation.right)
 
 
+def _weight(node: Any) -> int:
+    match node:
+        case ("num", value):
+            return len(str(value))
+        case ("var", _):
+            return 1
+        case ("neg", inner):
+            return 1 + _weight(inner)
+        case ("**", base, exponent):
+            return _weight(base) * max(1, int(exponent))
+        case (_, left, right):
+            return 1 + _weight(left) + _weight(right)
+    raise ValueError(f"bad node {node!r}")
+
+
+def relation_weight(relation: _Relation) -> int:
+    """The size of ``relation`` with every power multiplied out; bounds the cost of a check."""
+    return _weight(relation.left) + _weight(relation.right)
+
+
+class RelationValue(BaseModel):
+    """A relation with the exact values of both sides at one assignment."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    relation: str
+    left: str | None
+    right: str | None
+    """``None`` for a side that divides by zero."""
+    holds: bool | None
+    """``None`` if a side is undefined."""
+
+
+def evaluate(formal: _Formal, env: Assignment) -> tuple[tuple[RelationValue, ...], RelationValue]:
+    """The hypotheses and the claim with the exact values of both sides at ``env``."""
+
+    def side(node: Any) -> str | None:
+        try:
+            value = _exact(node, env)
+        except ZeroDivisionError:
+            return None
+        try:
+            return str(value)
+        except ValueError:  # Python refuses to print integers with thousands of digits
+            return "too long to print"
+
+    def row(relation: _Relation) -> RelationValue:
+        left, right = side(relation.left), side(relation.right)
+        defined = left is not None and right is not None
+        return RelationValue(
+            relation=relation.text,
+            left=left,
+            right=right,
+            holds=relation.holds(env) if defined else None,
+        )
+
+    return tuple(map(row, formal.hypotheses)), row(formal.claim)
+
+
 def check_domains(conjecture: Conjecture) -> _Formal:
     """Step 1: parse and check the conjecture.
 
@@ -544,6 +609,14 @@ def counterexample_found(conjecture: Conjecture, candidate: Candidate) -> Counte
         assignment=candidate.json(),
         description=f"{candidate.step} case violating {conjecture.text}",
         source=candidate.source,
+        conditions=CounterexampleConditions(
+            variables=tuple(
+                VariableDomain.model_validate({"symbol": name, "domain": domain})
+                for name, domain in conjecture.variables.items()
+            ),
+            hypotheses=conjecture.hypotheses,
+            claim=conjecture.claim,
+        ),
     )
 
 
@@ -876,15 +949,18 @@ __all__ = [
     "Conjecture",
     "Refutation",
     "RefutationError",
+    "RelationValue",
     "check_domains",
     "confirm_candidates",
     "confirming_special_points",
     "conjecture_target",
     "counterexample_found",
+    "evaluate",
     "ordered_candidates",
     "random_cases",
     "refutation_target",
     "refute",
+    "relation_weight",
     "restricted_conjecture",
     "smt_cases",
     "smt_script",

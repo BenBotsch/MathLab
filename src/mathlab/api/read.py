@@ -73,6 +73,12 @@ from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
 from mathlab.core.run import RunStatus
+from mathlab.counterexample_export import (
+    CounterexampleExport,
+    NotReproducibleError,
+    UnknownCounterexampleError,
+    export_counterexample,
+)
 from mathlab.knowledge.knowledge_reuse import ReusingProblem, reusing_problems
 from mathlab.knowledge.knowledge_search import KnowledgeSearchResult, search_knowledge
 from mathlab.knowledge.method_experience import MethodStats, rebuild_experience
@@ -530,6 +536,23 @@ def get_report(read: Backend, run_id: UUID, version: int) -> ProofReport:
         raise ApiError(ErrorType.NOT_FOUND, f"artifact {created.artifact} not found") from None
     except ArtifactIntegrityError:
         raise ApiError(ErrorType.INTERNAL_ERROR, "artifact failed its integrity check") from None
+
+
+@router.get("/runs/{run_id}/counterexamples/{counterexample_id}/export")
+def get_counterexample_export(
+    read: Backend, run_id: UUID, counterexample_id: UUID, response: Response
+) -> CounterexampleExport:
+    """A counterexample with its conditions as a file; ``409`` if they were not recorded."""
+    _replay(read, run_id)  # answers NOT_FOUND for an unknown run
+    try:
+        export = export_counterexample(read.events.read(run_id), counterexample_id)
+    except UnknownCounterexampleError as error:
+        raise ApiError(ErrorType.NOT_FOUND, str(error)) from None
+    except NotReproducibleError as error:
+        raise ApiError(ErrorType.CONFLICT, str(error)) from None
+    name = f"counterexample-{counterexample_id}.json"
+    response.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return export
 
 
 @router.get("/overview")

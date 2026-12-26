@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-483 Features in 27 Epics. Erledigt sind 420 von 483.
+483 Features in 27 Epics. Erledigt sind 421 von 483.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 24 |
-| `ready` | 38 |
+| `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 420 |
+| `done` | 421 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 19/23 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 20/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 9 | `in-progress` | 9/18 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
@@ -69,7 +69,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
 | [F-11.17](epics/E11-benchmarks-evaluation.md#f-1117-ablationen-ohne-critic-memory-und-rl) | Ablationen ohne Critic, Memory und RL | P2 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
-| [F-21.10](epics/E21-labs-ui.md#f-2110-parameterstudien-und-gegenbeispiele) | Parameterstudien und Gegenbeispiele | P1 | M5 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |
 | [F-05.08](epics/E05-symbolik-smt-numerik.md#f-0508-sagemath-adapter) | SageMath-Adapter | P2 | M5 |
 | [F-13.07](epics/E13-explanation-reports.md#f-1307-illustrationen-diagramme-und-animationen) | Illustrationen, Diagramme und Animationen | P2 | M5 |

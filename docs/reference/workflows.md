@@ -162,6 +162,18 @@ Ob eine eingeschränkte Vermutung entsteht, ändert am Ergebnis `REFUTED` nichts
 
 Lean prüft die Existenzaussage, die `mathlab.refutation` aus der gelesenen Vermutung bildet. Dass sie die Negation der Zielaussage ist, folgt aus der Übersetzung in `mathlab.problems.target_conjecture` und nicht aus einem Lean-Beweis. Die Übersetzung lehnt deshalb alles ab, was Lean anders lesen könnte.
 
+### Export eines Gegenbeispiels
+
+`GET /api/v1/runs/{run_id}/counterexamples/{counterexample_id}/export` und `mathlab counterexamples export` liefern ein Gegenbeispiel als JSON-Datei im Format `mathlab.counterexample/1` (F-21.10). Sie enthält Variablen mit Definitionsbereich, Voraussetzungen und Behauptung, die exakte Belegung, die Hypothese, das Werkzeug der Suche, bei einer Stichprobe deren Seed und Parameter, den Prüfstatus des Runs und die vollständige Lean-Quelle der Existenzaussage. Ein Gegenbeispiel ohne aufgezeichnete Bedingungen, also aus einem Run vor F-21.10, beantwortet der Server mit `409`.
+
+```text
+mathlab counterexamples reproduce counterexample.json
+```
+
+Der Befehl braucht keinen Server. Er setzt die Belegung mit exakten Brüchen in jede Voraussetzung und in die Behauptung ein und nennt beide Seiten jeder Relation. Exit-Code 0 bedeutet, dass die Belegung alle Voraussetzungen erfüllt und die Behauptung verletzt, 1, dass sie das nicht tut, 2, dass die Datei nicht lesbar oder zu groß zum Rechnen ist. Er verwendet aus der Datei nur Bedingungen und Belegung und glaubt weder ihrem Prüfstatus noch ihrer Beschreibung.
+
+Die Nachrechnung ist kein Beweis und setzt keinen Status. Formal bestätigt das Gegenbeispiel erst ein Lauf der Lean-Quelle mit der in der Datei genannten Toolchain.
+
 ### Schritte der Nachbearbeitung
 
 Der Server arbeitet jeden Run nach dessen Ende automatisch nach (`mathlab.post_run`, F-09.06). Workflow D führt dieselben Schritte auf Anforderung als eigenen Run aus, etwa nach einer gescheiterten Wissensaufnahme oder einem später angenommenen Beweis (F-22.11). Der neue Run nennt den bearbeiteten in `run.created` unter `post_processes` und übernimmt Problem, Aussage, Modus und, wenn der Start keines nennt, das Projekt. Die Bearbeiter stehen in `mathlab.workflow_post_processing` und sind über die ID des Schritts gebunden.

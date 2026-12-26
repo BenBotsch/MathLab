@@ -1,14 +1,20 @@
 import { LAB_TABS, type LabTab } from "../labTabs";
+import { CounterexampleLaboratory } from "./CounterexampleLaboratory";
 import { ExperimentExplorer } from "./ExperimentExplorer";
 import { SymbolicWorkspace } from "./SymbolicWorkspace";
 import { TabList } from "./TabList";
 
-const VIEWS = { attempts: ExperimentExplorer, symbolic: SymbolicWorkspace };
+const VIEWS = {
+  attempts: ExperimentExplorer,
+  symbolic: SymbolicWorkspace,
+  counterexamples: CounterexampleLaboratory,
+};
 
 /**
- * Page "Experiments": proof attempts (F-19.10) and symbolic calculations (F-21.03) as tabs. UI
- * §2.1 puts both into the Experiment Laboratory, and UI §2.2 has no own navigation entry for
- * symbolic work. The selected tab belongs to the shell, which puts it into the URL (F-15.34).
+ * Page "Experiments": proof attempts (F-19.10), symbolic calculations (F-21.03) and parameter
+ * studies with counterexamples (F-21.10) as tabs. UI §2.1 puts them into the Experiment
+ * Laboratory, and UI §2.2 has no own navigation entries for them. The selected tab belongs to
+ * the shell, which puts it into the URL (F-15.34).
  */
 export function ExperimentLaboratory({
   tab,

@@ -183,7 +183,7 @@ describe("formalized hypotheses (F-17.14)", () => {
 
   it("shows a counterexample of the formal statement at its hypothesis only", () => {
     const [h] = hypothesesOf(formalizedEvents());
-    expect(h?.counterexamples).toEqual([
+    expect(h?.counterexamples).toMatchObject([
       { id: "c1", description: "n = 0", check: "VERIFIED" },
     ]);
   });
@@ -233,16 +233,26 @@ describe("formalized hypotheses (F-17.14)", () => {
     ).toEqual([]);
   });
 
-  it("shows no counterexamples or theorems without a formalisation", () => {
+  it("shows only counterexamples that name the hypothesis without a formalisation", () => {
     seq = 0;
-    const [h] = hypothesesOf([
+    const list = [
       ev("hypothesis.created", { hypothesis_id: "h1", statement: "A" }),
       ev("counterexample.found", {
         counterexample_id: "c1",
         formal_statement_id: "h1",
+        description: "x = 0",
       }),
-    ]);
+      ev("counterexample.found", {
+        counterexample_id: "c2",
+        formal_statement_id: "other",
+      }),
+    ];
+    const [h] = hypothesesOf(list);
     expect(h?.formal).toBeNull();
-    expect(h?.counterexamples).toEqual([]);
+    expect(h?.counterexamples.map((c) => c.id)).toEqual(["c1"]);
+    render(<HypothesisInspectorView events={list} />);
+    expect(
+      screen.getByRole("list", { name: "Gegenbeispiele" }).textContent,
+    ).toBe("x = 0: ungeprüft");
   });
 });

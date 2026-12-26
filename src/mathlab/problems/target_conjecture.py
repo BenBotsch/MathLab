@@ -16,12 +16,11 @@ Every run on a translatable target starts the agents, so statements too large fo
 on the server are refused as well.
 """
 
-from typing import Any
 from uuid import UUID
 
 from mathlab.core.canonical import Quantifier, parse_lean
 from mathlab.core.target import ConfirmedStatement
-from mathlab.refutation import Conjecture, check_domains, relation_names
+from mathlab.refutation import Conjecture, check_domains, relation_names, relation_weight
 
 MAX_CHARACTERS = 1000
 MAX_VARIABLES = 4
@@ -40,21 +39,6 @@ def _relation(lean: str) -> str:
     for source, target in _NOTATION:
         text = text.replace(source, target)
     return text
-
-
-def _weight(node: Any) -> int:
-    match node:
-        case ("num", value):
-            return len(str(value))
-        case ("var", _):
-            return 1
-        case ("neg", inner):
-            return 1 + _weight(inner)
-        case ("**", base, exponent):
-            return _weight(base) * max(1, int(exponent))
-        case (_, left, right):
-            return 1 + _weight(left) + _weight(right)
-    raise ValueError(f"bad node {node!r}")
 
 
 def conjecture_from_target(target: ConfirmedStatement) -> Conjecture | None:
@@ -92,7 +76,7 @@ def conjecture_from_lean(code: str, statement_id: UUID) -> Conjecture | None:
         relations = (*formal.hypotheses, formal.claim)
         if any(not relation_names(r) for r in relations):
             return None
-        if sum(_weight(r.left) + _weight(r.right) for r in relations) > MAX_WEIGHT:
+        if sum(relation_weight(r) for r in relations) > MAX_WEIGHT:
             return None
     except (ValueError, RecursionError):  # RefutationError is a ValueError
         return None

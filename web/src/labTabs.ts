@@ -3,6 +3,7 @@
 export const LAB_TABS = [
   { id: "attempts", label: "Versuche" },
   { id: "symbolic", label: "Symbolik" },
+  { id: "counterexamples", label: "Studien und Gegenbeispiele" },
 ] as const;
 
 export type LabTab = (typeof LAB_TABS)[number]["id"];

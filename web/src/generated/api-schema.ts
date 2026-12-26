@@ -408,6 +408,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/counterexamples/{counterexample_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Counterexample Export
+         * @description A counterexample with its conditions as a file; ``409`` if they were not recorded.
+         */
+        get: operations["get_counterexample_export_api_v1_runs__run_id__counterexamples__counterexample_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/events": {
         parameters: {
             query?: never;
@@ -1260,6 +1280,68 @@ export interface components {
             key: string;
         };
         /**
+         * CounterexampleConditions
+         * @description The statement an assignment violates: it meets every hypothesis and falsifies the claim.
+         *
+         *     Relations are written in the conjecture language of ``mathlab.refutation``, e.g. ``x > 0``.
+         *     The variables are a list, because their order is the one of the quantifiers.
+         */
+        CounterexampleConditions: {
+            /** Claim */
+            claim: string;
+            /**
+             * Hypotheses
+             * @default []
+             */
+            hypotheses: string[];
+            /** Variables */
+            variables: components["schemas"]["VariableDomain"][];
+        };
+        /** CounterexampleExport */
+        CounterexampleExport: {
+            /** Assignment */
+            assignment: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            check: components["schemas"]["RecordedCheck"];
+            conditions: components["schemas"]["CounterexampleConditions"];
+            /**
+             * Counterexample Id
+             * Format: uuid
+             */
+            counterexample_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Formal Statement Id
+             * Format: uuid
+             */
+            formal_statement_id: string;
+            /**
+             * Format
+             * @default mathlab.counterexample/1
+             * @constant
+             */
+            format: "mathlab.counterexample/1";
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /** Hypothesis Id */
+            hypothesis_id: string | null;
+            lean: components["schemas"]["LeanWitness"];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            simulation: components["schemas"]["SimulationRunCompleted"] | null;
+            source: components["schemas"]["SourceRef"] | null;
+            /** Statement */
+            statement: string;
+        };
+        /**
          * DependencyStatus
          * @enum {string}
          */
@@ -1905,6 +1987,16 @@ export interface components {
             report: components["schemas"]["ComparisonReport"];
             /** Significant */
             significant: boolean;
+        };
+        /**
+         * LeanWitness
+         * @description The existence statement with the assignment as witness, as a complete Lean file.
+         */
+        LeanWitness: {
+            /** Source */
+            source: string;
+            /** Toolchain */
+            toolchain: string;
         };
         /** LemmaSection */
         LemmaSection: {
@@ -2606,6 +2698,17 @@ export interface components {
             kind: "RULE";
             /** Reason */
             reason: string;
+        };
+        /**
+         * RecordedCheck
+         * @description What the run recorded about the formal check; ``OPEN`` means that there was none.
+         */
+        RecordedCheck: {
+            /** Artifact */
+            artifact?: string | null;
+            status: components["schemas"]["VerificationStatus"];
+            /** Verification Result Id */
+            verification_result_id?: string | null;
         };
         /**
          * Reference
@@ -3853,6 +3956,19 @@ export interface components {
             scope: string[];
         };
         /**
+         * VariableDomain
+         * @description One universally quantified variable and the domain it ranges over.
+         */
+        VariableDomain: {
+            /**
+             * Domain
+             * @enum {string}
+             */
+            domain: "real" | "rational" | "integer";
+            /** Symbol */
+            symbol: string;
+        };
+        /**
          * VerificationSection
          * @description The archived check of one proof.
          */
@@ -4877,6 +4993,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandAck"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_counterexample_export_api_v1_runs__run_id__counterexamples__counterexample_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                counterexample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterexampleExport"];
                 };
             };
             /** @description Client error */

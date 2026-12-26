@@ -29,7 +29,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `done` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
-| F-21.10 | Parameterstudien und Gegenbeispiele | `ready` | P1 | M5 |
+| F-21.10 | Parameterstudien und Gegenbeispiele | `done` | P1 | M5 |
 | F-21.11 | Seiten Theorems & Lemmas und Methods | `done` | P1 | M3 |
 | F-21.12 | Web-Vertrag des Wissensobjekts nachziehen | `done` | P1 | M2 |
 | F-21.13 | Live-Visualisierung laufender Analysen | `done` | P1 | M3 |
@@ -152,14 +152,14 @@ Liste und Detail aller Probleme mit Originaltext, formaler Zielaussage, Hash, Kl
 
 ### F-21.10 Parameterstudien und Gegenbeispiele
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M5
+- Status: `done` · Priorität: P1 · Meilenstein: M5
 - Abhängigkeiten: F-21.04, F-05.05, F-05.07
 - Quelle: UI §2.1 (Experiment Laboratory), §11.2; ARCH §19 (Phase 5)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/counterexample_export.py` (Export und Nachrechnung), `CounterexampleFound.conditions`, `GET /runs/{run_id}/counterexamples/{counterexample_id}/export`, `mathlab counterexamples export|reproduce`, im Web der Tab „Studien und Gegenbeispiele“ (`CounterexampleLaboratory.tsx`). `tests/test_counterexample_export.py` (31 Tests) exportiert ein Gegenbeispiel, rechnet Voraussetzungen und Behauptung exakt nach und weist geänderte Belegungen und übergroße Dateien ab. Lean 4 nimmt die exportierte Quelle im Image `mathlab-lean` an und lehnt eine falsche Belegung ab. „Markierung“ ist als sichtbare Kennzeichnung geprüfter Gegenbeispiele und verletzender Studien umgesetzt. Ruff, mypy, 15 Importverträge und Schemaprüfung ohne Fehler. Die pytest-Suite mit PostgreSQL lief in zwei Teilen, weil der erste Lauf auf dem ausgelasteten Rechner in `test_stage_comparison.py` abgebrochen wurde: bis dorthin kein Fehlschlag, ab dieser Datei 639 bestanden und 31 übersprungen. Die 81 berührten Testdateien liefen am Endstand erneut (ohne PostgreSQL, 1471 bestanden, 53 übersprungen). Web: `typecheck`, `lint`, `format:check`, `api:check`, `build` ohne Fehler, 981 Tests bestanden. Ein Review durch einen Agenten mit frischem Kontext fand zwei Punkte (Größengrenzen vor dem Einlesen, gerundete Anzeige großer Zahlen), beide behoben und getestet (2026-12-26). Nicht in einem Browser geprüft. Ein Gegenbeispiel aus einem Run vor F-21.10 hat keine Bedingungen und lässt sich nicht exportieren (`409`).
 
 Übersicht von Parameterstudien und gefundenen Gegenbeispielen mit Markierung, Export und Link zur widerlegten Hypothese.
 
-- [ ] Ein Gegenbeispiel lässt sich exportieren und mit seinen Bedingungen reproduzieren.
+- [x] Ein Gegenbeispiel lässt sich exportieren und mit seinen Bedingungen reproduzieren.
 
 ### F-21.11 Seiten Theorems & Lemmas und Methods
 

@@ -4,7 +4,9 @@ The CLI is a client of the same API as the UI and holds no state of its own: eve
 request to ``/api/v1``, and the server decides. It starts runs, follows their live stream,
 pauses, resumes and stops them, proposes proofs (F-07.16), imports problems (F-07.18), imports
 papers, datasets and simulation models as sources and problems from the sections of a paper
-(F-14.28), shows the result and downloads artifacts, and runs the golden suite. ``runs start`` can
+(F-14.28), shows the result and downloads artifacts, exports counterexamples, and runs the golden
+suite. ``counterexamples reproduce`` is the one command without a request: it evaluates an exported
+file on this machine (F-21.10). ``runs start`` can
 ask the run for parameter studies and calculations with ``--study`` (F-07.25) and names its
 research project with ``--project`` (ADR-0014). ``--json`` prints
 the server's answers unchanged for scripts. Titles, origins and headings come from imported
@@ -13,7 +15,8 @@ documents; the server reduces each to one plain line, and the CLI prints them as
 The server address comes from ``--url``, else ``MATHLAB_API_URL``, else ``http://127.0.0.1:8000``.
 ``runs stop`` ends a run for good and therefore needs ``--yes`` (UI §10.3).
 
-Exit codes: 0 success, 1 the server refused or failed the request, 2 usage error or the server
+Exit codes: 0 success, 1 the server refused or failed the request or a counterexample was not
+reproduced, 2 usage error or the server
 cannot be reached, 3 the server took the request but did not answer in time (F-14.25). After 3 the
 request may still take effect.
 """
@@ -28,6 +31,8 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 from uuid import uuid4
+
+from pydantic import ValidationError
 
 from mathlab.core import settings
 
@@ -257,6 +262,47 @@ def _study(text: str) -> dict[str, Any]:
     return study
 
 
+def _reproduce(args: argparse.Namespace, emit: Callable[[Any, str], None]) -> int:
+    """Evaluate an exported counterexample on this machine; it stays a computation, no proof."""
+    # Imported here: only this command needs the engines behind it.
+    from mathlab.counterexample_export import (
+        MAX_FILE_BYTES,
+        CounterexampleExport,
+        NotReproducibleError,
+        reproduce,
+    )
+
+    try:
+        with sys.stdin.buffer if str(args.file) == "-" else args.file.open("rb") as file:
+            raw = file.read(MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            raise NotReproducibleError(f"the file has more than {MAX_FILE_BYTES} bytes")
+        export = CounterexampleExport.model_validate_json(raw)
+        found = reproduce(export)
+    except (OSError, ValidationError, NotReproducibleError) as error:
+        sys.stderr.write(f"error: no reproducible counterexample: {error}\n")
+        return 2
+    verdict = {True: "holds", False: "violated", None: "undefined, divides by zero"}
+    # ASCII only, unlike ``found.statement``: a Windows console may not print the quantifiers.
+    lines = [
+        f"{v.symbol} = {found.assignment[v.symbol]} ({v.domain})"
+        for v in export.conditions.variables
+    ]
+    for label, row in (*(("hypothesis", h) for h in found.hypotheses), ("claim", found.claim)):
+        sides = f"left {row.left}, right {row.right}"
+        lines.append(f"{label} {row.relation}: {verdict[row.holds]} ({sides})")
+    lines.append(
+        "reproduced: the assignment meets every hypothesis and violates the claim"
+        if found.reproduced
+        else "not reproduced: the assignment does not violate the statement"
+    )
+    lines.append(
+        f"formal check recorded in the file: {export.check.status.value}; not repeated here"
+    )
+    emit(found.model_dump(mode="json"), "\n".join(lines))
+    return 0 if found.reproduced else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mathlab", description=__doc__.split("\n")[0])
     parser.add_argument("--url", help=f"API base URL (default: ${API_URL_ENV} or {DEFAULT_URL})")
@@ -365,6 +411,17 @@ def build_parser() -> argparse.ArgumentParser:
     get.add_argument("ref")
     get.add_argument("-o", "--output", type=Path, help="file to write (default: stdout)")
 
+    examples = groups.add_parser("counterexamples", help="export and reproduce counterexamples")
+    example = examples.add_subparsers(dest="action", required=True)
+    export = example.add_parser("export", help="download a counterexample with its conditions")
+    export.add_argument("run_id")
+    export.add_argument("counterexample_id")
+    export.add_argument("-o", "--output", type=Path, help="file to write (default: stdout)")
+    again = example.add_parser(
+        "reproduce", help="evaluate an exported counterexample exactly, without a server"
+    )
+    again.add_argument("file", type=Path, help="the exported file; '-' reads stdin")
+
     suite = groups.add_parser("golden-suite", help="run the golden suite and print its report")
     suite.add_argument("--task", action="append", dest="tasks", help="task id; repeatable")
     suite.add_argument("--samples", type=int, default=1)
@@ -378,8 +435,14 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
     def emit(value: Any, text: str) -> None:
         out.write((json.dumps(value, indent=2) if args.json else text) + "\n")
 
-    if args.group == "artifacts":
-        data = client.download(f"/artifacts/{args.ref}")
+    if args.group == "counterexamples" and args.action == "reproduce":
+        return _reproduce(args, emit)
+    if args.group in ("artifacts", "counterexamples"):
+        data = client.download(
+            f"/artifacts/{args.ref}"
+            if args.group == "artifacts"
+            else f"/runs/{args.run_id}/counterexamples/{args.counterexample_id}/export"
+        )
         if args.output is None:
             sys.stdout.buffer.write(data)
         else:

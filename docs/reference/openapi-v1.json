@@ -1380,6 +1380,143 @@
         "title": "Count",
         "type": "object"
       },
+      "CounterexampleConditions": {
+        "additionalProperties": false,
+        "description": "The statement an assignment violates: it meets every hypothesis and falsifies the claim.\n\nRelations are written in the conjecture language of ``mathlab.refutation``, e.g. ``x > 0``.\nThe variables are a list, because their order is the one of the quantifiers.",
+        "properties": {
+          "claim": {
+            "minLength": 1,
+            "title": "Claim",
+            "type": "string"
+          },
+          "hypotheses": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableDomain"
+            },
+            "minItems": 1,
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variables",
+          "claim"
+        ],
+        "title": "CounterexampleConditions",
+        "type": "object"
+      },
+      "CounterexampleExport": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Assignment",
+            "type": "object"
+          },
+          "check": {
+            "$ref": "#/components/schemas/RecordedCheck"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/CounterexampleConditions"
+          },
+          "counterexample_id": {
+            "format": "uuid",
+            "title": "Counterexample Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "formal_statement_id": {
+            "format": "uuid",
+            "title": "Formal Statement Id",
+            "type": "string"
+          },
+          "format": {
+            "const": "mathlab.counterexample/1",
+            "default": "mathlab.counterexample/1",
+            "title": "Format",
+            "type": "string"
+          },
+          "found_at": {
+            "format": "date-time",
+            "title": "Found At",
+            "type": "string"
+          },
+          "hypothesis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hypothesis Id"
+          },
+          "lean": {
+            "$ref": "#/components/schemas/LeanWitness"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "simulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationRunCompleted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "counterexample_id",
+          "found_at",
+          "formal_statement_id",
+          "hypothesis_id",
+          "statement",
+          "conditions",
+          "assignment",
+          "description",
+          "source",
+          "simulation",
+          "check",
+          "lean"
+        ],
+        "title": "CounterexampleExport",
+        "type": "object"
+      },
       "DependencyStatus": {
         "enum": [
           "VERIFIED",
@@ -2763,6 +2900,26 @@
           "significant"
         ],
         "title": "LaboratoryComparison",
+        "type": "object"
+      },
+      "LeanWitness": {
+        "additionalProperties": false,
+        "description": "The existence statement with the assignment as witness, as a complete Lean file.",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "toolchain": {
+            "title": "Toolchain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "toolchain",
+          "source"
+        ],
+        "title": "LeanWitness",
         "type": "object"
       },
       "LemmaSection": {
@@ -4450,6 +4607,43 @@
           "reason"
         ],
         "title": "Recommendation",
+        "type": "object"
+      },
+      "RecordedCheck": {
+        "additionalProperties": false,
+        "description": "What the run recorded about the formal check; ``OPEN`` means that there was none.",
+        "properties": {
+          "artifact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "verification_result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Result Id"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RecordedCheck",
         "type": "object"
       },
       "Reference": {
@@ -7595,6 +7789,32 @@
         "title": "ValidityScope",
         "type": "object"
       },
+      "VariableDomain": {
+        "additionalProperties": false,
+        "description": "One universally quantified variable and the domain it ranges over.",
+        "properties": {
+          "domain": {
+            "enum": [
+              "real",
+              "rational",
+              "integer"
+            ],
+            "title": "Domain",
+            "type": "string"
+          },
+          "symbol": {
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "domain"
+        ],
+        "title": "VariableDomain",
+        "type": "object"
+      },
       "VerificationSection": {
         "additionalProperties": false,
         "description": "The archived check of one proof.",
@@ -9192,6 +9412,70 @@
         "summary": "Post Command",
         "tags": [
           "control"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/counterexamples/{counterexample_id}/export": {
+      "get": {
+        "description": "A counterexample with its conditions as a file; ``409`` if they were not recorded.",
+        "operationId": "get_counterexample_export_api_v1_runs__run_id__counterexamples__counterexample_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "counterexample_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Counterexample Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterexampleExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Counterexample Export",
+        "tags": [
+          "read"
         ]
       }
     },

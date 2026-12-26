@@ -1,5 +1,38 @@
 {
   "$defs": {
+    "CounterexampleConditions": {
+      "additionalProperties": false,
+      "description": "The statement an assignment violates: it meets every hypothesis and falsifies the claim.\n\nRelations are written in the conjecture language of ``mathlab.refutation``, e.g. ``x > 0``.\nThe variables are a list, because their order is the one of the quantifiers.",
+      "properties": {
+        "claim": {
+          "minLength": 1,
+          "title": "Claim",
+          "type": "string"
+        },
+        "hypotheses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Hypotheses",
+          "type": "array"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/VariableDomain"
+          },
+          "minItems": 1,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "variables",
+        "claim"
+      ],
+      "title": "CounterexampleConditions",
+      "type": "object"
+    },
     "JsonValue": {},
     "SourceKind": {
       "description": "Where a claim comes from.",
@@ -35,10 +68,36 @@
       ],
       "title": "SourceRef",
       "type": "object"
+    },
+    "VariableDomain": {
+      "additionalProperties": false,
+      "description": "One universally quantified variable and the domain it ranges over.",
+      "properties": {
+        "domain": {
+          "enum": [
+            "real",
+            "rational",
+            "integer"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "symbol": {
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "domain"
+      ],
+      "title": "VariableDomain",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07).\n\nF-05.07 adds assignment, description, source and artifact with defaults, so earlier payloads\nstay valid.",
+  "description": "A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07).\n\nF-05.07 adds assignment, description, source and artifact, F-21.10 the conditions needed to\nreproduce it. All have defaults, so earlier payloads stay valid.",
   "properties": {
     "artifact": {
       "anyOf": [
@@ -60,6 +119,17 @@
       "default": {},
       "title": "Assignment",
       "type": "object"
+    },
+    "conditions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CounterexampleConditions"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "counterexample_id": {
       "format": "uuid",

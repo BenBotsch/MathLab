@@ -75,10 +75,11 @@ export function HypothesisCard({
             ))}
           </dl>
         )}
-        {h.formal === null ? (
-          <p>Gefundene Gegenbeispiele: {NOT_RECORDED}</p>
-        ) : h.counterexamples.length === 0 ? (
-          <p>Gefundene Gegenbeispiele: keine</p>
+        {h.counterexamples.length === 0 ? (
+          <p>
+            Gefundene Gegenbeispiele:{" "}
+            {h.formal === null ? NOT_RECORDED : "keine"}
+          </p>
         ) : (
           <ul aria-label="Gegenbeispiele">
             {h.counterexamples.map((c) => (

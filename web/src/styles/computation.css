@@ -29,6 +29,24 @@
   overflow-wrap: anywhere;
 }
 
+/* Counterexamples (F-21.10): the border is solid only after the formal check. */
+.counterexample {
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-left: 4px dashed var(--color-discovery);
+  border-radius: var(--size-radius);
+  padding: var(--space-3);
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.counterexample[data-check="VERIFIED"] {
+  border-left: 4px solid var(--color-success);
+}
+
+.counterexample[data-check="REJECTED"] {
+  border-left: 4px dotted var(--color-danger);
+}
+
 /* Simulation workspace (F-21.04): findings differ by shape and dashes, not only by colour. */
 .simulation-controls,
 .simulation-legend {

@@ -6,6 +6,7 @@ import {
   type ExportFormat,
 } from "../api";
 import { errorText } from "../errorText";
+import { saveFile } from "../saveFile";
 import { useLoad } from "../useLoad";
 import { Button } from "./ui/Button";
 import { ErrorState } from "./ui/ErrorState";
@@ -24,16 +25,6 @@ export const NO_LEAN_SOURCE =
 
 export const NO_REPORT =
   "Kein Export: Für diesen Run gibt es noch keinen Bericht. Er entsteht nach einem geprüften Beweis und braucht danach etwas Zeit.";
-
-function save(file: Blob, name: string) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  // The browser has read the address by the next task.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 /**
  * Download one report version in each format (UI §13.4; F-21.08, F-15.37). A refused download
@@ -55,7 +46,7 @@ export function ReportExport({
     setFailure(null);
     try {
       const file = await downloadReport(runId, version, format, fetchFn);
-      save(file, `report-${runId}-v${version}.${suffix}`);
+      saveFile(file, `report-${runId}-v${version}.${suffix}`);
     } catch (error) {
       const missing =
         format === "lean" &&

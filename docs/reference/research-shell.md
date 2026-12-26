@@ -37,6 +37,10 @@ Die globale Navigation links gliedert die Seiten in feste Gruppen. Umgesetzt ist
 
 Seitenpanels und Timeline lassen sich ein- und ausklappen und in der Größe ziehen. Die Aufteilung speichert der Browser unter `mathlab.layout`, das Farbschema (hell, dunkel oder System) unter `mathlab.theme`. Ist das Fenster so schmal, dass dem Canvas weniger als 480 Pixel bleiben, klappt die Shell zuerst den Inspector und dann den Agent Explorer ein.
 
+## Studien und Gegenbeispiele
+
+Die Seite „Experiments“ hat neben „Versuche“ und „Symbolik“ den Tab „Studien und Gegenbeispiele“ (F-21.10). Er liest die Ereignisse aller Runs. Jedes Gegenbeispiel zeigt Belegung, Bedingungen, Herkunft und Prüfstatus und verlinkt die Hypothese, die es trifft. Der Link führt zur Run-Übersicht mit dem Hypothesen-Inspector. „Mit Bedingungen exportieren“ lädt die Datei des Servers, siehe [Export eines Gegenbeispiels](workflows.md#export-eines-gegenbeispiels). Darunter stehen die Parameterstudien mit ihren Auffälligkeiten. Studien, deren Punkte die geprüfte Behauptung verletzen, sind markiert, mit der Zahl der daraus aufgezeichneten Gegenbeispiele.
+
 ## UI-Bausteine
 
 Die Ansichten bauen Buttons, Felder, Panels, Tabellen sowie Leer- und Fehlerzustände aus `web/src/components/ui/`: `Button`, `Field`, `Panel`, `DataTable`, `EmptyState` und `ErrorState`. Ein `Button` sendet ein Formular nur mit `type="submit"`. `web/src/uiBuildingBlocks.test.ts` schlägt bei den üblichen Formen fehl, in denen eine Ansicht einen dieser Bausteine von Hand baut. Bei Leerzuständen erkennt er Sätze wie „Keine …“ oder „… ist leer“, andere Formulierungen nicht.

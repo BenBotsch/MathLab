@@ -37,16 +37,22 @@ const expectSelected = (to: string, other: string, prefix: string) => {
   expect(panel?.getAttribute("aria-labelledby")).toBe(tab(to).id);
   expect(panel?.hidden).toBe(false);
 };
-const walk = (first: string, second: string, prefix: string) => {
-  for (const [from, key, to, other] of [
-    [first, "ArrowRight", second, first],
-    [second, "ArrowRight", first, second],
-    [first, "ArrowLeft", second, first],
-    [second, "Home", first, second],
-    [first, "End", second, first],
-  ] as const) {
+/** Every key from every end of the strip; `names` in the order of the tabs. */
+const walk = (names: readonly string[], prefix: string) => {
+  const first = names[0]!;
+  const last = names.at(-1)!;
+  const steps: [string, string, string][] = [
+    ...names
+      .slice(1)
+      .map((to, i): [string, string, string] => [names[i]!, "ArrowRight", to]),
+    [last, "ArrowRight", first],
+    [first, "ArrowLeft", last],
+    [last, "Home", first],
+    [first, "End", last],
+  ];
+  for (const [from, key, to] of steps) {
     press(from, key);
-    expectSelected(to, other, prefix);
+    expectSelected(to, from, prefix);
   }
 };
 
@@ -70,13 +76,13 @@ afterEach(cleanup);
 describe("other tab strips (F-15.34)", () => {
   it("moves through the laboratory tabs by keyboard", () => {
     open("#/experiments");
-    walk("Versuche", "Symbolik", "laboratory");
+    walk(["Versuche", "Symbolik", "Studien und Gegenbeispiele"], "laboratory");
   });
 
   it("moves through the lower zone by keyboard", async () => {
     render(<Timeline runId="run-1" fetchFn={backend} retryMs={60_000} />);
     await screen.findByRole("tabpanel");
-    walk("Timeline", "Console", "timeline");
+    walk(["Timeline", "Console"], "timeline");
   });
 
   it("points each lower-zone tab at a panel while the run loads", () => {

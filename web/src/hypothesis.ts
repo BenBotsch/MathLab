@@ -4,11 +4,13 @@
 // that motivated it and their findings. `simulation.sample.received` adds the sampled cases of
 // those runs. All of this is empirical evidence and stays at its level (CONJECTURED or
 // NUMERICALLY_SUPPORTED); nothing here makes it a proof. `hypothesis.formalized` (F-17.14) links a
-// hypothesis to its formal statement, domains and related theorems; counterexamples belong to it
-// through `formal_statement_id` of `counterexample.found`. Without such an event the parts stay
-// "not recorded" instead of being guessed from other objects of the run.
+// hypothesis to its formal statement, domains and related theorems. Counterexamples belong to it
+// through `formal_statement_id` of `counterexample.found`, which names the formal statement or the
+// hypothesis itself. Without such an event the parts stay "not recorded" instead of being guessed
+// from other objects of the run.
 
 import type { EventEnvelope } from "./api";
+import { counterexamplesOf, type CounterexampleInfo } from "./counterexamples";
 
 export type HypothesisLevel = "CONJECTURED" | "NUMERICALLY_SUPPORTED";
 
@@ -29,13 +31,6 @@ export interface FormalStatementInfo {
   /** Variable domains as `symbol: domain`. */
   readonly domains: readonly string[];
   readonly preconditions: readonly string[];
-}
-
-export interface CounterexampleInfo {
-  readonly id: string;
-  readonly description: string;
-  /** From `counterexample.checked`; absent while the exact check is outstanding. */
-  readonly check: "VERIFIED" | "REJECTED" | null;
 }
 
 export interface RelatedTheoremInfo {
@@ -148,8 +143,7 @@ export function hypothesesOf(
     }
   const formal = new Map<string, Record<string, unknown>>();
   const verified = new Set<string>();
-  const checks = new Map<string, "VERIFIED" | "REJECTED">();
-  const counterexamples = new Map<string, CounterexampleInfo[]>();
+  const counterexamples = counterexamplesOf(events);
   for (const e of events) {
     const p = e.payload;
     if (e.type === "hypothesis.formalized") {
@@ -164,27 +158,6 @@ export function hypothesesOf(
         typeof p["verification_result_id"] === "string"
       )
         verified.add(id);
-    } else if (e.type === "counterexample.checked") {
-      const id = p["counterexample_id"];
-      const status = p["verification_status"];
-      if (
-        typeof id === "string" &&
-        (status === "VERIFIED" || status === "REJECTED")
-      )
-        checks.set(id, status);
-    } else if (e.type === "counterexample.found") {
-      const id = p["counterexample_id"];
-      const statement = p["formal_statement_id"];
-      if (typeof id !== "string" || typeof statement !== "string") continue;
-      const list = counterexamples.get(statement) ?? [];
-      if (!list.some((c) => c.id === id))
-        list.push({
-          id,
-          description:
-            typeof p["description"] === "string" ? p["description"] : "",
-          check: null,
-        });
-      counterexamples.set(statement, list);
     }
   }
   const seen = new Set<string>();
@@ -228,12 +201,11 @@ export function hypothesesOf(
       findings,
       obligations: open,
       formal: statementInfo,
-      counterexamples: statementInfo
-        ? (counterexamples.get(statementInfo.statementId) ?? []).map((c) => ({
-            ...c,
-            check: checks.get(c.id) ?? null,
-          }))
-        : [],
+      // A hypothesis that a run tests without formalizing it names the statement by its own ID.
+      counterexamples: counterexamples.filter(
+        (c) =>
+          c.statementId === statementInfo?.statementId || c.statementId === id,
+      ),
       theorems: formalPayload ? theoremsOf(formalPayload) : [],
     });
   }

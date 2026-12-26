@@ -79,11 +79,30 @@ class HypothesisLevelChanged(Payload):
         return self
 
 
+class VariableDomain(Payload):
+    """One universally quantified variable and the domain it ranges over."""
+
+    symbol: str = Field(min_length=1)
+    domain: Literal["real", "rational", "integer"]
+
+
+class CounterexampleConditions(Payload):
+    """The statement an assignment violates: it meets every hypothesis and falsifies the claim.
+
+    Relations are written in the conjecture language of ``mathlab.refutation``, e.g. ``x > 0``.
+    The variables are a list, because their order is the one of the quantifiers.
+    """
+
+    variables: tuple[VariableDomain, ...] = Field(min_length=1)
+    hypotheses: tuple[str, ...] = ()
+    claim: str = Field(min_length=1)
+
+
 class CounterexampleFound(Payload):
     """A counterexample to a formal statement was found; unchecked until ``.checked`` (F-05.07).
 
-    F-05.07 adds assignment, description, source and artifact with defaults, so earlier payloads
-    stay valid.
+    F-05.07 adds assignment, description, source and artifact, F-21.10 the conditions needed to
+    reproduce it. All have defaults, so earlier payloads stay valid.
     """
 
     counterexample_id: UUID
@@ -92,6 +111,7 @@ class CounterexampleFound(Payload):
     description: str = ""
     source: SourceRef | None = None
     artifact: ArtifactRef | None = Field(default=None, min_length=1)
+    conditions: CounterexampleConditions | None = None
 
 
 class CounterexampleChecked(Payload):
