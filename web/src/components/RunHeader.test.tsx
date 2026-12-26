@@ -213,6 +213,24 @@ describe("RunHeader", () => {
     expect(screen.getByText("Läuft")).toBeTruthy();
   });
 
+  it("shows no formalisation for a problem intake (F-22.10)", async () => {
+    const run = detail();
+    const intake = {
+      ...run.created!,
+      statement_id: null,
+      statement_hash: null,
+      lean_code: null,
+    };
+    render(
+      <RunHeader
+        runId="r1"
+        fetchFn={async () => ok({ ...run, created: null, intake })}
+      />,
+    );
+    expect(await screen.findByText("Infinitude of primes")).toBeTruthy();
+    expect(screen.queryByText("Formalisierung")).toBeNull();
+  });
+
   it("handles a run without header data", async () => {
     render(
       <RunHeader

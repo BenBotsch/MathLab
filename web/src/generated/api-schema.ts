@@ -55,6 +55,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intake-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Intake Run
+         * @description Start a run that turns an imported text into a formal candidate (F-22.10).
+         *
+         *     It waits for a person wherever the text has several readings.
+         */
+        post: operations["start_intake_run_api_v1_intake_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge-graph": {
         parameters: {
             query?: never;
@@ -2839,7 +2861,9 @@ export interface components {
          * @description First event of a run: what it works on and under which limits (F-14.18).
          *
          *     ``title`` names the problem for people, e.g. the golden task id. The statement fields are
-         *     those of the confirmed formal target, so the run header needs no other source.
+         *     those of the confirmed formal target, so the run header needs no other source. They are
+         *     ``None`` together for a run that takes a problem in (Workflow A, F-22.10): it looks for the
+         *     formal statement, so there is no confirmed one yet.
          */
         RunCreated: {
             agent_quota?: components["schemas"]["AgentQuota"] | null;
@@ -2847,7 +2871,7 @@ export interface components {
             /** Latex */
             latex?: string | null;
             /** Lean Code */
-            lean_code: string;
+            lean_code?: string | null;
             /** Max Cost */
             max_cost?: number | null;
             /** Max Cpu Seconds */
@@ -2876,19 +2900,18 @@ export interface components {
             /** Started By */
             started_by?: string | null;
             /** Statement Hash */
-            statement_hash: string;
-            /**
-             * Statement Id
-             * Format: uuid
-             */
-            statement_id: string;
+            statement_hash?: string | null;
+            /** Statement Id */
+            statement_id?: string | null;
             /** Title */
             title: string;
         };
         /** RunDetail */
         RunDetail: {
-            /** @description Problem, mode, limits and target; null for older runs. */
-            created?: components["schemas"]["RunCreated"] | null;
+            /** @description Problem, mode, limits and target; null for older runs and problem intakes. */
+            created?: components["schemas"]["TargetedRunCreated"] | null;
+            /** @description Problem, mode and limits of a problem intake, which has no target (F-22.10); null for every other run. */
+            intake?: components["schemas"]["RunCreated"] | null;
             /** Last Sequence */
             last_sequence: number;
             /** @description Current limits after budget changes; null for older runs. */
@@ -3252,6 +3275,39 @@ export interface components {
          */
         Stage: "EXACT" | "SEMANTIC" | "GRAPH" | "RERANK" | "VALIDATE";
         /**
+         * StartIntakeRunRequest
+         * @description Body of ``POST /intake-runs``: which imported text a problem intake reads (F-22.10).
+         */
+        StartIntakeRunRequest: {
+            /**
+             * Problem Id
+             * Format: uuid
+             * @description Problem imported as text or LaTeX.
+             */
+            problem_id: string;
+            /**
+             * Project
+             * @description Research project the run belongs to (ADR-0014); names are compared exactly.
+             */
+            project?: string | null;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Version
+             * @description Empty means the standard, or the latest if none is set.
+             */
+            version?: number | null;
+            /**
+             * Workflow
+             * @description Name of a stored workflow that takes a problem in.
+             * @default problem_intake
+             */
+            workflow: string;
+        };
+        /**
          * StartRunRequest
          * @description Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``.
          */
@@ -3358,6 +3414,23 @@ export interface components {
              * @description Name of a stored workflow.
              */
             workflow: string;
+        };
+        /**
+         * StartedIntakeRun
+         * @description A started problem intake. It has no statement: finding a candidate is its purpose.
+         */
+        StartedIntakeRun: {
+            /**
+             * Problem Id
+             * Format: uuid
+             */
+            problem_id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            workflow: components["schemas"]["WorkflowRef"];
         };
         /** StartedRun */
         StartedRun: {
@@ -3646,6 +3719,54 @@ export interface components {
              * Format: uuid
              */
             statement_id: string;
+        };
+        /**
+         * TargetedRunCreated
+         * @description ``run.created`` of a run with a confirmed target. API v1 promises the three fields.
+         */
+        TargetedRunCreated: {
+            agent_quota?: components["schemas"]["AgentQuota"] | null;
+            forked_from?: components["schemas"]["RunFork"] | null;
+            /** Latex */
+            latex?: string | null;
+            /** Lean Code */
+            lean_code: string;
+            /** Max Cost */
+            max_cost?: number | null;
+            /** Max Cpu Seconds */
+            max_cpu_seconds?: number | null;
+            /** Max Gpu Seconds */
+            max_gpu_seconds?: number | null;
+            /** Max Model Calls */
+            max_model_calls: number;
+            /** Max Runtime Seconds */
+            max_runtime_seconds: number;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            mode: components["schemas"]["OperatingMode"];
+            /** Natural Statement */
+            natural_statement?: string | null;
+            /** Post Processes */
+            post_processes?: string | null;
+            /**
+             * Problem Id
+             * Format: uuid
+             */
+            problem_id: string;
+            profile?: components["schemas"]["ProfileRef"] | null;
+            /** Project */
+            project?: string | null;
+            /** Started By */
+            started_by?: string | null;
+            /** Statement Hash */
+            statement_hash: string;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+            /** Title */
+            title: string;
         };
         /** TraceView */
         TraceView: {
@@ -3937,6 +4058,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_intake_run_api_v1_intake_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartIntakeRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedIntakeRun"];
                 };
             };
             /** @description Client error */

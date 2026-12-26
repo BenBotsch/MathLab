@@ -85,7 +85,7 @@ export function StatusCards({
   if (error !== undefined) return <ErrorState>{error}</ErrorState>;
   if (run === undefined) return <p>Lade Kennzahlen …</p>;
   const m = run.run_metrics;
-  const created = run.created ?? null;
+  const created = run.created ?? run.intake ?? null;
   const limit = (used: string, max: string | null) =>
     max === null ? used : `${used} von ${max}`;
   const cards: [string, string][] = [

@@ -161,6 +161,35 @@ class StartedWorkflowRun(StartedRun):
     """The version the run executes."""
 
 
+class StartIntakeRunRequest(Body):
+    """Body of ``POST /intake-runs``: which imported text a problem intake reads (F-22.10)."""
+
+    problem_id: UUID = Field(description="Problem imported as text or LaTeX.")
+    workflow: str = Field(
+        default="problem_intake",
+        min_length=1,
+        max_length=200,
+        description="Name of a stored workflow that takes a problem in.",
+    )
+    version: int | None = Field(
+        default=None, ge=1, description="Empty means the standard, or the latest if none is set."
+    )
+    seed: int = Field(default=0, ge=0, le=2**32 - 1)
+    project: ProjectName | None = Field(
+        default=None,
+        description="Research project the run belongs to (ADR-0014); names are compared exactly.",
+    )
+
+
+class StartedIntakeRun(Body):
+    """A started problem intake. It has no statement: finding a candidate is its purpose."""
+
+    run_id: UUID
+    problem_id: UUID
+    workflow: WorkflowRef
+    """The version the run executes."""
+
+
 class PromoteWorkflowRequest(Body):
     """Body of ``POST /workflow-standards``."""
 

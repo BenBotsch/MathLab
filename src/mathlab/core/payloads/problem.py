@@ -114,6 +114,21 @@ class ProblemAmbiguityResolved(Payload):
     notes: str | None = None
 
 
+class ProblemCandidateChecked(Payload):
+    """A formal candidate was compared with the canonical form of its problem (F-22.10).
+
+    ``lean_code`` elaborated in Lean, which says nothing about its meaning. ``status`` is the
+    result of the automatic comparison (F-03.11). ``MATCH`` is no approval: only a person confirms
+    a statement as target, with ``statement.fidelity.reviewed``. ``findings`` name the deviations.
+    """
+
+    problem_id: UUID
+    canonical_form_id: UUID
+    lean_code: str = Field(min_length=1)
+    status: Literal["MATCH", "SEMANTIC_MISMATCH", "UNKNOWN"]
+    findings: tuple[str, ...] = ()
+
+
 class StatementFidelityReviewed(Payload):
     """A person approved or rejected a formal statement against the original (F-03.12).
 

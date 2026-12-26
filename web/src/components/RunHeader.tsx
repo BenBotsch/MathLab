@@ -93,7 +93,7 @@ export function RunHeader({
   if (loaded === undefined) return <p>Lade Run …</p>;
   // A narrowed `const`, so the command handlers below see a loaded run.
   const run: RunDetail = loaded;
-  const created = run.created ?? null;
+  const created = run.created ?? run.intake ?? null;
   const remaining = run.remaining ?? null;
   const limits = run.limits ?? null;
 
@@ -209,8 +209,9 @@ export function RunHeader({
       <p className="run-statement">
         {created?.natural_statement ?? "Keine natürliche Zielaussage."}
       </p>
-      {created && (
-        // Inspect opens the formalisation; the user can still toggle it (F-15.08).
+      {created?.lean_code && (
+        // A problem intake has no confirmed statement (F-22.10). Inspect opens the formalisation;
+        // the user can still toggle it (F-15.08).
         <details
           className="run-formal"
           key={level === "inspect" ? "inspect" : "other"}

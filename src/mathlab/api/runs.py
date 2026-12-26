@@ -23,6 +23,8 @@
   ``503`` before any event. A fork does not repeat them.
 * ``POST /workflow-runs`` starts a run that executes a stored workflow version instead of the
   proof search (F-22.09); so far the verification of a given proof.
+* ``POST /intake-runs`` starts a problem intake on the text of an imported problem (F-22.10). It
+  has no target statement, so it has a request and an answer of its own.
 * ``POST /runs/{id}/proposals`` takes a proof proposal from an outside agent such as Claude
   Code (ADR-0003, F-07.16). The body holds the proof text only. The server writes
   ``proof.step.proposed`` with the caller's provenance, checks the proof against the run's own
@@ -86,8 +88,10 @@ from mathlab.api.run_models import (
     ReviewedStatement,
     SectionInfo,
     SourceDetail,
+    StartedIntakeRun,
     StartedRun,
     StartedWorkflowRun,
+    StartIntakeRunRequest,
     StartRunRequest,
     StartWorkflowRunRequest,
     WorkflowPromotion,
@@ -144,6 +148,18 @@ async def start_workflow_run(
     """Start a run that executes a stored workflow version (F-22.09)."""
     _may_start(principal)
     return await runs.start_workflow(body, principal=principal)
+
+
+@router.post("/intake-runs", status_code=202)
+async def start_intake_run(
+    runs: Launcher, principal: Caller, body: StartIntakeRunRequest
+) -> StartedIntakeRun:
+    """Start a run that turns an imported text into a formal candidate (F-22.10).
+
+    It waits for a person wherever the text has several readings.
+    """
+    _may_start(principal)
+    return await runs.start_intake(body, principal=principal)
 
 
 @router.post("/runs/{run_id}/fork", status_code=202)
@@ -303,8 +319,10 @@ __all__ = [
     "SavedProfile",
     "SectionInfo",
     "SourceDetail",
+    "StartIntakeRunRequest",
     "StartRunRequest",
     "StartWorkflowRunRequest",
+    "StartedIntakeRun",
     "StartedRun",
     "StartedWorkflowRun",
     "requested_model_calls",

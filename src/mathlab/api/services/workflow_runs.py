@@ -10,19 +10,31 @@ from mathlab.agents.critic_agent import CriticAgent
 from mathlab.agents.tactic_generator import VERIFICATION_AGENT, fingerprint
 from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.api.errors import ApiError, ErrorType
-from mathlab.api.run_models import StartedWorkflowRun, StartWorkflowRunRequest
+from mathlab.api.run_models import (
+    StartedIntakeRun,
+    StartedWorkflowRun,
+    StartIntakeRunRequest,
+    StartWorkflowRunRequest,
+)
 from mathlab.api.services.checkers import RunCheckers
 from mathlab.api.services.computations import COMPUTATION_TIMEOUT_SECONDS
 from mathlab.api.services.execution import RunDriver, RunExecutor
 from mathlab.api.services.ledger import RunLedger
 from mathlab.api.services.profiles import ProfileService
 from mathlab.api.services.proposals import PROPOSAL_AGENT
+from mathlab.api.services.register import ProblemRegister
 from mathlab.api.services.start import RunStarter
 from mathlab.attempt_recording import AttemptSpec, current_environment
 from mathlab.computing_agents import Engines
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.environment import fingerprint as environment_hash
-from mathlab.core.event_types import Payload, ProofStepProposed, RunCreated
+from mathlab.core.event_types import (
+    Payload,
+    ProblemCreated,
+    ProofStepProposed,
+    RunCreated,
+    validate_payload,
+)
 from mathlab.core.event_versions import current_version
 from mathlab.core.run import OperatingMode, Run, RunBudget
 from mathlab.core.target import ConfirmedStatement
@@ -37,7 +49,9 @@ from mathlab.methods.registry import CATALOGUE, MethodRegistry
 from mathlab.model_adapter import ModelAdapter
 from mathlab.orchestrator import Agent, EventSink, Orchestrator
 from mathlab.permissions import AgentRole, tool_rights
+from mathlab.problems.autoformalization import StatementChecker
 from mathlab.problems.golden import GoldenTask
+from mathlab.problems.problem_import import EVENT_TYPE, InputFormat
 from mathlab.search.parallel_candidates import ParallelConfig
 from mathlab.search.search_agent import SearchAgent, SearchTarget
 from mathlab.search_budget import SearchBudgetController, SearchLimits
@@ -60,6 +74,19 @@ from mathlab.workflow_binding import (
     require_bound,
 )
 from mathlab.workflow_execution import StepHandlers, WorkflowExecutor
+from mathlab.workflow_intake import (
+    CLARIFY_AGENT,
+    CLASSIFY_AGENT,
+    EXTRACT_AGENT,
+    MAX_PROBLEM_CHARS,
+    ClarifyAgent,
+    ClassifyAgent,
+    ExtractAgent,
+    IntakeBinding,
+    IntakeState,
+)
+from mathlab.workflow_intake import FORMALIZE_AGENT as FORMALIZE_CANDIDATE_AGENT
+from mathlab.workflow_intake import FormalizeAgent as FormalizeCandidateAgent
 from mathlab.workflow_post_processing import (
     PostProcessingBinding,
     PostProcessor,
@@ -79,6 +106,9 @@ from mathlab.workflow_refutation import (
     RestrictAgent,
     SolverAgent,
 )
+
+INTAKE_TIMEOUT_SECONDS = 120.0
+"""Deadline of one model call and of one elaboration in Lean during a problem intake."""
 
 
 class WorkflowLaunch(NamedTuple):
@@ -389,6 +419,42 @@ class WorkflowLauncher:
 
         return WorkflowLaunch(dict(workers), drive, None)
 
+    def intake_launch(
+        self,
+        run: Run,
+        text: str,
+        stored: WorkflowVersion,
+        checker: StatementChecker,
+        seed: int,
+    ) -> WorkflowLaunch:
+        state = IntakeState(run.problem_id, text)
+        model, name = self._inputs.model(None)
+        timeout = min(INTAKE_TIMEOUT_SECONDS, run.budget.max_runtime_seconds / 2)
+        clock = self._clock
+        agents: dict[str, Agent] = {
+            EXTRACT_AGENT: ExtractAgent(
+                state, model, model_name=name, timeout_seconds=timeout, clock=clock
+            ),
+            CLARIFY_AGENT: ClarifyAgent(state, clock),
+            FORMALIZE_CANDIDATE_AGENT: FormalizeCandidateAgent(
+                state, model, checker, model_name=name, timeout_seconds=timeout, clock=clock
+            ),
+            CLASSIFY_AGENT: ClassifyAgent(state, clock),
+        }
+        visits = next(
+            (s.max_visits for s in stored.workflow.steps if s.id == FORMALIZE_CANDIDATE_AGENT), None
+        )
+
+        async def drive(orchestrator: Orchestrator, sink: EventSink) -> None:
+            record = self._recorder(run, orchestrator, sink)
+            binding = IntakeBinding(orchestrator, state, record, visits=visits)
+            environment = environment_hash(current_environment())
+            await self._execute(
+                stored, binding.handlers(), orchestrator, sink, run, seed, environment
+            )
+
+        return WorkflowLaunch(agents, drive, None)
+
 
 class WorkflowRunService:
     """Builds a run from a workflow version and hands it to the executor."""
@@ -404,9 +470,14 @@ class WorkflowRunService:
         starter: RunStarter,
         profiles: ProfileService,
         engines: Engines,
+        register: ProblemRegister,
         post_processor: PostProcessor | None = None,
+        statement_checker: StatementChecker | None = None,
     ) -> None:
         self._workflows = workflows
+        self._artifacts = artifacts
+        self._register = register
+        self._statement_checker = statement_checker
         self._clock = clock
         self._ledger = ledger
         self._executor = executor
@@ -437,17 +508,20 @@ class WorkflowRunService:
 
         Raises:
             ApiError: ``NOT_FOUND`` for an unknown workflow, task, problem or source run,
-                ``CONFLICT`` for a workflow this server cannot execute, an unconfirmed statement
-                or a source run that has not ended, ``FORBIDDEN`` over the user quota,
+                ``CONFLICT`` for a workflow this server cannot execute, a problem intake, an
+                unconfirmed statement or a source run that has not ended,
+                ``FORBIDDEN`` over the user quota,
                 ``UNAVAILABLE`` if ``run.created`` cannot be stored, a refutation has no engine
                 for its search or the server has no post-processing.
         """
         stored = self._version(request.workflow, request.version)
         workflow, mode = stored.workflow, OperatingMode.BLIND_REDISCOVERY
-        try:
-            binding = require_bound(workflow)
-        except UnboundStepError as error:
-            raise ApiError(ErrorType.CONFLICT, f"workflow {request.workflow!r}: {error}") from None
+        binding = self._binding(stored)
+        if binding is Binding.INTAKE:
+            raise ApiError(
+                ErrorType.CONFLICT,
+                f"workflow {request.workflow!r} takes a problem in; start it as an intake run",
+            )
         if (binding is Binding.POST_PROCESSING) != (request.source_run_id is not None):
             raise ApiError(
                 ErrorType.CONFLICT,
@@ -536,6 +610,88 @@ class WorkflowRunService:
             workflow=stored.ref,
         )
 
+    @staticmethod
+    def _binding(stored: WorkflowVersion) -> Binding:
+        try:
+            return require_bound(stored.workflow)
+        except UnboundStepError as error:
+            raise ApiError(ErrorType.CONFLICT, f"workflow {stored.ref.name!r}: {error}") from None
+
+    async def start_intake(
+        self, request: StartIntakeRunRequest, *, principal: Principal | None = None
+    ) -> StartedIntakeRun:
+        """Start a problem intake on the text of an imported problem (F-22.10).
+
+        The run has no statement: its candidate is a proposal until a person confirms one. It
+        waits for the answer of a person wherever the text has several readings.
+
+        Raises:
+            ApiError: ``NOT_FOUND`` for an unknown workflow or problem, ``CONFLICT`` for a
+                workflow that takes no problem in and for a problem that is no text or too long,
+                ``FORBIDDEN`` over the user quota, ``UNAVAILABLE`` if ``run.created`` cannot be
+                stored or the server has no Lean to elaborate a candidate.
+        """
+        name, mode = request.workflow, OperatingMode.BLIND_REDISCOVERY
+        stored = self._version(name, request.version)
+        if self._binding(stored) is not Binding.INTAKE:
+            raise ApiError(ErrorType.CONFLICT, f"workflow {name!r} takes no problem in")
+        if stored.workflow.start.modes and mode not in stored.workflow.start.modes:
+            raise ApiError(ErrorType.CONFLICT, f"workflow {name!r} may not start in mode {mode}")
+        if self._statement_checker is None:
+            raise ApiError(ErrorType.UNAVAILABLE, "a problem intake needs the Lean sandbox")
+        problem, text = self._problem_text(request.problem_id)
+        run = self._run(stored, problem.problem_id, mode)
+        created = RunCreated(
+            problem_id=problem.problem_id,
+            title=problem.title,
+            mode=run.mode,
+            max_model_calls=run.budget.max_model_calls,
+            max_tokens=None,
+            max_runtime_seconds=run.budget.max_runtime_seconds,
+            natural_statement=text,
+            profile=self._profiles.current_profile(),
+            started_by=None if principal is None else principal.name,
+            project=request.project,
+        )
+        launch = self._launcher.intake_launch(
+            run, text, stored, self._statement_checker, request.seed
+        )
+        # No await lies between the check and the ledger entry, see ``RunStarter.start``.
+        self._ledger.check_quota(principal, created)
+        await self._executor.launch(
+            run,
+            created,
+            None,
+            uuid4(),
+            agents=launch.agents,
+            computing={},
+            tasks=[],
+            search=None,
+            waiter=None,
+            driver=launch.driver,
+        )
+        return StartedIntakeRun(run_id=run.id, problem_id=problem.problem_id, workflow=stored.ref)
+
+    def _problem_text(self, problem_id: UUID) -> tuple[ProblemCreated, str]:
+        """The registered problem and its archived original, if an intake can read it."""
+        for event in self._register.events():
+            if event.type != EVENT_TYPE or event.problem_id != problem_id:
+                continue
+            problem = validate_payload(event)
+            assert isinstance(problem, ProblemCreated)
+            if problem.input_format == InputFormat.LEAN.value or problem.original is None:
+                raise ApiError(
+                    ErrorType.CONFLICT, f"problem {problem_id} is no text; it needs no intake"
+                )
+            text = self._artifacts.get(problem.original).decode("utf-8")
+            if len(text) > MAX_PROBLEM_CHARS:
+                raise ApiError(
+                    ErrorType.CONFLICT,
+                    f"the text has {len(text)} characters, an intake reads {MAX_PROBLEM_CHARS}",
+                )
+            return problem, text
+        raise ApiError(ErrorType.NOT_FOUND, f"unknown problem {problem_id}")
+
     def _run(self, stored: WorkflowVersion, problem_id: UUID, mode: OperatingMode) -> Run:
         budget = stored.workflow.budget
         assert budget is not None  # stored workflows are valid (F-22.03)
@@ -574,6 +730,10 @@ class WorkflowRunService:
         if source.post_processes is not None:
             raise ApiError(
                 ErrorType.CONFLICT, f"run {source_id} is a post-processing itself and has no result"
+            )
+        if source.statement_id is None:
+            raise ApiError(
+                ErrorType.CONFLICT, f"run {source_id} took a problem in and proved nothing"
             )
         # An executing run is in ``tasks`` until its own post-processing has finished.
         if source_id in self._executor.tasks or all(e.type != "run.completed" for e in history):

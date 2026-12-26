@@ -172,8 +172,8 @@ class _Run:
     insight: Insight | None
     stop_reason: StopReason | None
     counterexamples: int
-    post_processing: bool
-    """The run repeats the post-processing of another run and tries no proof (F-22.11)."""
+    tries_proof: bool
+    """False for a run that post-processes another one (F-22.11) or takes a problem in (F-22.10)."""
 
 
 def build_overview(
@@ -196,7 +196,7 @@ def build_overview(
         if isinstance(payload, ProblemCreated):
             titles.setdefault(payload.problem_id, (payload.title, event.timestamp))
     by_problem: dict[UUID, list[_Run]] = {}
-    research = [r for r in folded if not r.post_processing]
+    research = [r for r in folded if r.tries_proof]
     for run in research:
         by_problem.setdefault(run.problem_id, []).append(run)
     for problem_id in titles:
@@ -294,7 +294,8 @@ def _fold(run: RunInput) -> _Run | None:
         insight=insight,
         stop_reason=stop_reason,
         counterexamples=counterexamples,
-        post_processing=created is not None and created.post_processes is not None,
+        tries_proof=created is None
+        or (created.post_processes is None and created.statement_id is not None),
     )
 
 

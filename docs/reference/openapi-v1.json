@@ -5084,7 +5084,7 @@
       },
       "RunCreated": {
         "additionalProperties": false,
-        "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+        "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source. They are\n``None`` together for a run that takes a problem in (Workflow A, F-22.10): it looks for the\nformal statement, so there is no confirmed one yet.",
         "properties": {
           "agent_quota": {
             "anyOf": [
@@ -5119,9 +5119,16 @@
             "title": "Latex"
           },
           "lean_code": {
-            "minLength": 1,
-            "title": "Lean Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean Code"
           },
           "max_cost": {
             "anyOf": [
@@ -5247,14 +5254,28 @@
             "title": "Started By"
           },
           "statement_hash": {
-            "minLength": 1,
-            "title": "Statement Hash",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Hash"
           },
           "statement_id": {
-            "format": "uuid",
-            "title": "Statement Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Id"
           },
           "title": {
             "minLength": 1,
@@ -5267,10 +5288,7 @@
           "title",
           "mode",
           "max_model_calls",
-          "max_runtime_seconds",
-          "statement_id",
-          "statement_hash",
-          "lean_code"
+          "max_runtime_seconds"
         ],
         "title": "RunCreated",
         "type": "object"
@@ -5281,13 +5299,24 @@
           "created": {
             "anyOf": [
               {
+                "$ref": "#/components/schemas/TargetedRunCreated"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Problem, mode, limits and target; null for older runs and problem intakes."
+          },
+          "intake": {
+            "anyOf": [
+              {
                 "$ref": "#/components/schemas/RunCreated"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Problem, mode, limits and target; null for older runs."
+            "description": "Problem, mode and limits of a problem intake, which has no target (F-22.10); null for every other run."
           },
           "last_sequence": {
             "title": "Last Sequence",
@@ -6128,6 +6157,66 @@
         "title": "Stage",
         "type": "string"
       },
+      "StartIntakeRunRequest": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /intake-runs``: which imported text a problem intake reads (F-22.10).",
+        "properties": {
+          "problem_id": {
+            "description": "Problem imported as text or LaTeX.",
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Research project the run belongs to (ADR-0014); names are compared exactly.",
+            "title": "Project"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty means the standard, or the latest if none is set.",
+            "title": "Version"
+          },
+          "workflow": {
+            "default": "problem_intake",
+            "description": "Name of a stored workflow that takes a problem in.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id"
+        ],
+        "title": "StartIntakeRunRequest",
+        "type": "object"
+      },
       "StartRunRequest": {
         "additionalProperties": false,
         "description": "Body of ``POST /runs``: exactly one of ``golden_task_id`` and ``problem_id``.",
@@ -6390,6 +6479,32 @@
           "workflow"
         ],
         "title": "StartWorkflowRunRequest",
+        "type": "object"
+      },
+      "StartedIntakeRun": {
+        "additionalProperties": false,
+        "description": "A started problem intake. It has no statement: finding a candidate is its purpose.",
+        "properties": {
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowRef"
+          }
+        },
+        "required": [
+          "run_id",
+          "problem_id",
+          "workflow"
+        ],
+        "title": "StartedIntakeRun",
         "type": "object"
       },
       "StartedRun": {
@@ -7113,6 +7228,199 @@
         "title": "TargetSection",
         "type": "object"
       },
+      "TargetedRunCreated": {
+        "additionalProperties": false,
+        "description": "``run.created`` of a run with a confirmed target. API v1 promises the three fields.",
+        "properties": {
+          "agent_quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forked_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunFork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latex": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latex"
+          },
+          "lean_code": {
+            "minLength": 1,
+            "title": "Lean Code",
+            "type": "string"
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_cpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cpu Seconds"
+          },
+          "max_gpu_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gpu Seconds"
+          },
+          "max_model_calls": {
+            "minimum": 0.0,
+            "title": "Max Model Calls",
+            "type": "integer"
+          },
+          "max_runtime_seconds": {
+            "minimum": 1.0,
+            "title": "Max Runtime Seconds",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/OperatingMode"
+          },
+          "natural_statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natural Statement"
+          },
+          "post_processes": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Processes"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          },
+          "statement_hash": {
+            "minLength": 1,
+            "title": "Statement Hash",
+            "type": "string"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "problem_id",
+          "title",
+          "mode",
+          "max_model_calls",
+          "max_runtime_seconds",
+          "statement_id",
+          "statement_hash",
+          "lean_code"
+        ],
+        "title": "TargetedRunCreated",
+        "type": "object"
+      },
       "TraceView": {
         "additionalProperties": false,
         "properties": {
@@ -7732,6 +8040,58 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/intake-runs": {
+      "post": {
+        "description": "Start a run that turns an imported text into a formal candidate (F-22.10).\n\nIt waits for a person wherever the text has several readings.",
+        "operationId": "start_intake_run_api_v1_intake_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartIntakeRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedIntakeRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Start Intake Run",
+        "tags": [
+          "runs"
         ]
       }
     },

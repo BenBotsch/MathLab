@@ -1,6 +1,6 @@
 # Workflows
 
-Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für die [Workflows B, C, D und E](#start-eines-workflow-runs) angebunden.
+Ein Workflow beschreibt deklarativ, welche Schritte ein Lauf in welcher Reihenfolge geht (F-22.01, UI §13.5). Seine Kanten sind Aufgabensteuerung und keine mathematischen Implikationen. Ein Workflow setzt keinen Verifikationsstatus: Ein Prüfschritt fordert eine Prüfung an, das Urteil vergibt allein das Verifikations-Backend. Die [Ausführung](#ausführung) ist für alle [Standardworkflows](#start-eines-workflow-runs) angebunden.
 
 ## Schema
 
@@ -80,7 +80,7 @@ Alle fünf bestehen die Validierung. Ihre Budgets sind Ausgangswerte. Modelle ne
 | `workflow.step.finished` | Ergebnis, Fehlercode, nächster Schritt, Modellaufrufe |
 | `workflow.run.finished` | Grund (`END_REACHED`, `NO_TRANSITION`, `VISIT_LIMIT`, `BUDGET_EXHAUSTED`, `ABORTED`) und, nur am Endschritt, das Ergebnis |
 
-Von den passenden Kanten gilt die mit dem Fehlercode vor der für das Ergebnis, diese vor der Kante ohne `when`. Vom Budget setzt der Executor `max_model_calls` und `max_runtime_seconds` durch, beides zwischen den Schritten. `max_tokens`, `max_cost`, CPU-, GPU- und Agentenquoten sowie `parallel` sind Sache der Bearbeiter.
+Von den passenden Kanten gilt die mit dem Fehlercode vor der für das Ergebnis, diese vor der Kante ohne `when`. Vom Budget setzt der Executor `max_model_calls` und `max_runtime_seconds` durch, beides zwischen den Schritten. Die Dauer eines Freigabeschritts zählt nicht zur Laufzeit. `max_tokens`, `max_cost`, CPU-, GPU- und Agentenquoten sowie `parallel` sind Sache der Bearbeiter.
 
 `repeat` führt Version, Seed und Betriebsmodus eines aufgezeichneten Runs als neuen Run aus. Es lehnt einen anderen Environment-Fingerprint und den Run des Originals als Ziel ab. Die Entscheidungsfolge ist gleich, soweit die Bearbeiter ihre Zufälligkeit aus dem Seed des Schritts ziehen und die Modelle deterministisch konfiguriert sind. Die Laufzeitgrenze hängt von der Uhr ab und kann eine Wiederholung früher beenden.
 
@@ -94,19 +94,42 @@ mathlab workflows start verification g08 --proof "<Lean-Beweis>" --watch
 
 Ein Workflow-Run ist ein gewöhnlicher Run: Stream, Pause, Stopp, Nutzerquote und Budget gelten wie sonst. Das Budget stammt aus der Workflow-Version. Die Schrittbearbeiter (`mathlab.workflow_binding`) geben Aufgaben an den Orchestrator und warten auf das Ergebnis.
 
-Vier Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Ein Workflow mit `start.input: FINISHED_RUN` (D) arbeitet einen beendeten Run nach. Diese drei nehmen keinen Beweis entgegen:
+Fünf Formen sind ausführbar. Ein Workflow, der nur das Ziel prüft (C), erhält den Beweis beim Start. Ein Workflow mit `TACTIC_GENERATOR`-Schritt (B) sucht ihn selbst, und ein Workflow mit `COUNTEREXAMPLE`-Prüfung (E) sucht ein Gegenbeispiel zur Aussage. Ein Workflow mit `start.input: FINISHED_RUN` (D) arbeitet einen beendeten Run nach, einer mit `start.input: RAW_PROBLEM` (A) nimmt den Text eines importierten Problems auf. Diese vier nehmen keinen Beweis entgegen. Die Problemaufnahme hat keine Zielaussage und deshalb einen eigenen Start, `POST /api/v1/intake-runs`; `POST /workflow-runs` lehnt sie mit `409` ab:
 
 ```text
 mathlab workflows start strategic_exploration g08 --watch
 mathlab workflows start refutation --problem <id> --watch
 mathlab workflows start post_processing --run <run-id> --watch
+mathlab workflows intake <problem-id> --watch
 ```
 
-Freigabeschritte, andere Agentenrollen und Prüfschritte, die nicht zur Form gehören, werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
+Freigabeschritte außerhalb der Problemaufnahme, andere Agentenrollen und Prüfschritte, die nicht zur Form gehören, werden mit `409` abgelehnt, bevor ein Event entsteht; dasselbe gilt für einen fehlenden oder überzähligen Beweis. Ein Prüfschritt gelingt nur mit einem Ergebnis des Verifikations-Backends. Ein abgelehnter Beweis beendet den Workflow mit `FAILURE`, der Run selbst endet `COMPLETED`.
 
 In Workflow C läuft die zweite Prüfung ohne Verifikationscache, und erst sie schreibt `proof.completed`. Eine eigene Version ohne zweite Prüfung schreibt es nach der ersten.
 
 Schrittangaben, die noch niemand umsetzt (`model`, `quota`, `methods`, unterschiedliche `parallel` mehrerer Suchschritte), führen ebenfalls zu `409`. Maßgeblich ist das Budget der Workflow-Version: Ein während des Runs erhöhtes Run-Budget verlängert den Workflow nicht.
+
+### Schritte der Problemaufnahme
+
+Workflow A macht aus dem Text eines importierten Problems (`TEXT` oder `LATEX`, höchstens 8000 Zeichen) einen formalen Kandidaten (F-22.10). Die Bearbeiter stehen in `mathlab.workflow_intake` und sind über die ID des Schritts gebunden. Der Run hat noch keine formale Aussage; `statement_id`, `statement_hash` und `lean_code` bleiben in `run.created` leer. `GET /runs/{run_id}` zeigt den Kopf des Runs unter `intake`, `created` ist `null`: Dort sagt die API eine Zielaussage zu.
+
+| Schritt | Umsetzung |
+| --- | --- |
+| `extract` | Ein Modell liest Variablen, Voraussetzungen und Behauptung als kanonische Form und nennt Textstellen mit mehreren Lesarten. Ist eine davon für die formale Aussage relevant, gilt der Schritt als `PARTIAL`. |
+| `clarify` | Stellt einer Person eine Frage nach der anderen und wartet auf die Antwort. Nimmt sie einen Kandidaten an, gilt der Schritt als `PARTIAL`, und `fidelity` übernimmt die Antwort. |
+| `formalize` | Liest nach einer Antwort den Text unter der gewählten Lesart neu. Danach schreibt das Modell eine Lean-Aussage, die Lean ohne Beweis akzeptieren muss. |
+| `fidelity` | Vergleicht den Kandidaten mit der kanonischen Form und schreibt `problem.candidate.checked`. Bei einer Abweichung geht er mit den Befunden zurück an `formalize`, bei einem offenen Vergleich an eine Person. |
+| `classify` | Regelbasierte Klassifikation ohne Modell |
+
+Jede Frage ist eine Eskalation des Runs und erscheint in der Research Shell unter „Offene Eskalationen“. Beantwortet wird sie dort oder mit `escalation.resolve`. Zu einer Mehrdeutigkeit gehört das Kürzel einer Lesart, zu einem unentschiedenen Kandidaten `JA`, `NEIN` oder `NEIN: Grund`. Groß- und Kleinschreibung zählt nicht. Auf eine andere Antwort folgt dieselbe Frage noch einmal.
+
+Es gibt höchstens drei Kandidaten. Weicht auch der dritte ab, endet der Workflow mit `VISIT_LIMIT`; lehnt eine Person ihn ab, endet er mit `FAILURE`. In beiden Fällen ist das Problem nicht aufgenommen. Folgeaufträge an die Agenten der Aufnahme (`agent.follow_up`) enden ohne Wirkung, weil sie zu keinem Schritt gehören.
+
+Während der Run nur auf eine Person wartet, rechnet er nicht, und seine Laufzeit steht still. Pause und Stopp wirken trotzdem; eine Antwort während der Pause gilt ab der Fortsetzung. Endet der Server, während ein Run wartet, schließt ihn der nächste Start wie jeden anderen laufenden Run mit `FAILED` und `BACKEND_RESTART`; die Aufnahme beginnt dann mit einem neuen Run.
+
+Der angenommene Kandidat ist ein Vorschlag. Dasselbe Modell hat den Text gelesen und den Kandidaten geschrieben, daher belegt der Vergleich nicht, dass es den Text verstanden hat. Ein Beweis-Run braucht weiterhin eine von einer Person bestätigte Aussage (F-03.05).
+
+Der Start wird mit `404` abgelehnt, wenn das Problem unbekannt ist, mit `409` bei Lean-Eingaben, zu langem Text oder einem Workflow, der kein Problem aufnimmt, und mit `503`, wenn der Server keine Kandidaten in Lean prüfen kann. Der Run lässt sich weder forken noch nachbearbeiten und zählt in der Forschungsübersicht nicht als Beweisversuch.
 
 ### Schritte der Beweissuche
 
@@ -185,7 +208,7 @@ Ein falscher Beweis zählt nur als bestanden, wenn die Lean-Prüfung ihn abgeleh
 
 Ohne aufgezeichneten Vergleich lässt der Workflow-Speicher keinen Standard zu. `workflow_comparisons` und `workflow_standards` sind per Trigger append-only und Teil der Datenbanksicherung.
 
-Ein nachbearbeitender Workflow lässt sich nicht zum Standard machen (`409`), weil er keine Aussage beweist. Dasselbe gilt für einen widerlegenden, weil die Golden-Aufgaben Beweise und keine falschen Vermutungen enthalten (F-22.17).
+Ein nachbearbeitender Workflow lässt sich nicht zum Standard machen (`409`), weil er keine Aussage beweist. Dasselbe gilt für einen widerlegenden, weil die Golden-Aufgaben Beweise und keine falschen Vermutungen enthalten (F-22.17), und für die Problemaufnahme.
 
 ## Versionen
 

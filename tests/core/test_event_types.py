@@ -186,6 +186,13 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "content_hash": "sha256:" + "0" * 64,
         "form": {"goal": "n + 0 = n"},
     },
+    "problem.candidate.checked": {
+        "problem_id": U + "01",
+        "canonical_form_id": U + "03",
+        "lean_code": "theorem t (n : Nat) : n + 0 = n",
+        "status": "SEMANTIC_MISMATCH",
+        "findings": ["GOAL: goal uses < where the original states ≤"],
+    },
     "problem.formalized": {
         "problem_id": U + "01",
         "formal_statement_id": U + "02",
@@ -601,6 +608,7 @@ EXTENSIONS = [
     "statement.fidelity.reviewed",  # F-03.12, fidelity approval or rejection
     "problem.ambiguity.recorded",  # F-03.13, ambiguity with its readings
     "problem.ambiguity.resolved",  # F-03.13, a person's choice of a reading
+    "problem.candidate.checked",  # F-22.10, formal candidate compared with its original
     "problem.classified",  # F-03.06, result of the Problem Classifier
     "problem.variant.created",  # F-03.08, variant with origin and kind of change
     "source.imported",  # F-03.09, archived paper, dataset or simulation model

@@ -24,9 +24,10 @@ reconstruction (F-04.10) of a symbolic result is on record, and ``workflow.run.s
 ``workflow.step.started``, ``workflow.step.finished`` and ``workflow.run.finished``, which
 F-22.04 adds so a workflow execution can be repeated and its decisions compared, and
 ``run.postprocessing.recorded``, which F-22.11 adds for the results of a post-processing
-workflow. Neither source defines payloads, so the schemas are minimal: they carry the IDs
-that link an event to entities of the domain model plus the few values the UI needs.
-Large content stays in entities or artifacts.
+workflow, and ``problem.candidate.checked``, which F-22.10 adds because no other event holds the
+text of a formal candidate and its comparison with the original. Neither source defines payloads,
+so the schemas are minimal: they carry the IDs that link an event to entities of the domain model
+plus the few values the UI needs. Large content stays in entities or artifacts.
 
 ``proof.step.verified``, ``proof.expansion.checked`` (F-08.22), ``lemma.verified`` and
 ``proof.completed`` require a ``verification_result_id``: an event can only claim verification by
@@ -88,6 +89,7 @@ from mathlab.core.payloads.problem import (
     AmbiguityReadingRecord,
     ProblemAmbiguityRecorded,
     ProblemAmbiguityResolved,
+    ProblemCandidateChecked,
     ProblemCanonicalized,
     ProblemClassified,
     ProblemCreated,
@@ -181,6 +183,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "problem.canonicalized": ProblemCanonicalized,
     "problem.ambiguity.recorded": ProblemAmbiguityRecorded,
     "problem.ambiguity.resolved": ProblemAmbiguityResolved,
+    "problem.candidate.checked": ProblemCandidateChecked,
     "statement.fidelity.reviewed": StatementFidelityReviewed,
     "problem.classified": ProblemClassified,
     "problem.variant.created": ProblemVariantCreated,
@@ -395,6 +398,7 @@ __all__ = [
     "PlotSeries",
     "ProblemAmbiguityRecorded",
     "ProblemAmbiguityResolved",
+    "ProblemCandidateChecked",
     "ProblemCanonicalized",
     "ProblemClassified",
     "ProblemCreated",

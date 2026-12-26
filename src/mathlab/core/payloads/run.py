@@ -4,7 +4,7 @@ configuration changes."""
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from mathlab.core.payloads.base import Payload
 from mathlab.core.primitives import ArtifactRef, JsonObject
@@ -62,7 +62,9 @@ class RunCreated(Payload):
     """First event of a run: what it works on and under which limits (F-14.18).
 
     ``title`` names the problem for people, e.g. the golden task id. The statement fields are
-    those of the confirmed formal target, so the run header needs no other source.
+    those of the confirmed formal target, so the run header needs no other source. They are
+    ``None`` together for a run that takes a problem in (Workflow A, F-22.10): it looks for the
+    formal statement, so there is no confirmed one yet.
     """
 
     problem_id: UUID
@@ -72,9 +74,9 @@ class RunCreated(Payload):
     max_tokens: int | None = Field(default=None, ge=0)
     max_runtime_seconds: int = Field(ge=1)
     natural_statement: str | None = None
-    statement_id: UUID
-    statement_hash: str = Field(min_length=1)
-    lean_code: str = Field(min_length=1)
+    statement_id: UUID | None = None
+    statement_hash: str | None = Field(default=None, min_length=1)
+    lean_code: str | None = Field(default=None, min_length=1)
     latex: str | None = Field(default=None, min_length=1)
     """Optional LaTeX rendering of the target statement (ADR-0008); not part of the hash."""
     profile: ProfileRef | None = None
@@ -92,6 +94,13 @@ class RunCreated(Payload):
     """Name of the research project the run belongs to (ADR-0014); ``None`` if not given."""
     post_processes: UUID | None = None
     """Ended run this run post-processes (Workflow D, F-22.11); the statement is that run's."""
+
+    @model_validator(mode="after")
+    def _whole_statement(self) -> "RunCreated":
+        given = {v is not None for v in (self.statement_id, self.statement_hash, self.lean_code)}
+        if len(given) != 1:
+            raise ValueError("statement_id, statement_hash and lean_code belong together")
+        return self
 
 
 class RunStartRejected(Payload):

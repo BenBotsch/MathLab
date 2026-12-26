@@ -214,7 +214,7 @@ export function ProofGraphView({
     () =>
       waitingNodes(
         model,
-        openEscalations(events).map((e) => e.nodeId),
+        openEscalations(events).flatMap((e) => e.nodeId ?? []),
       ),
     [model, events],
   );

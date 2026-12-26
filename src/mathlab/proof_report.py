@@ -410,7 +410,12 @@ def build_content(
         if isinstance(p, ProofStepVerified) and p.artifact is not None
     }
     target = None
-    if created is not None:
+    if (
+        created is not None
+        and created.statement_id is not None
+        and created.statement_hash is not None
+        and created.lean_code is not None
+    ):
         target = TargetSection(
             statement_id=created.statement_id,
             statement_hash=created.statement_hash,

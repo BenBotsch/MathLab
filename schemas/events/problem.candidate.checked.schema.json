@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "description": "A formal candidate was compared with the canonical form of its problem (F-22.10).\n\n``lean_code`` elaborated in Lean, which says nothing about its meaning. ``status`` is the\nresult of the automatic comparison (F-03.11). ``MATCH`` is no approval: only a person confirms\na statement as target, with ``statement.fidelity.reviewed``. ``findings`` name the deviations.",
+  "properties": {
+    "canonical_form_id": {
+      "format": "uuid",
+      "title": "Canonical Form Id",
+      "type": "string"
+    },
+    "findings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "lean_code": {
+      "minLength": 1,
+      "title": "Lean Code",
+      "type": "string"
+    },
+    "problem_id": {
+      "format": "uuid",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "MATCH",
+        "SEMANTIC_MISMATCH",
+        "UNKNOWN"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "canonical_form_id",
+    "lean_code",
+    "status"
+  ],
+  "title": "ProblemCandidateChecked",
+  "type": "object",
+  "x-schema-version": 1
+}

@@ -318,7 +318,12 @@ def _examples(
     excluded: set[UUID] = set()
     for attempt_id, mark in marks.items():
         attempt = attempts.get(attempt_id)
-        if attempt is None or target is None or target.statement_id != mark.formal_statement_id:
+        if (
+            attempt is None
+            or target is None
+            or target.lean_code is None
+            or target.statement_id != mark.formal_statement_id
+        ):
             excluded.add(attempt_id)
             continue
         found.append(_example(mark, attempt, target, text(target.lean_code), steps))

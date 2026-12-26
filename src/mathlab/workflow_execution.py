@@ -199,6 +199,7 @@ class WorkflowExecutor:
         steps = {step.id: step for step in workflow.steps}
         visits: Counter[str] = Counter()
         started = self._clock()
+        waited = 0.0  # for a person; an answer may take longer than the workflow may compute
         calls = 0
         current = workflow.entry
 
@@ -219,7 +220,7 @@ class WorkflowExecutor:
                 return finish(StopReason.END_REACHED)
             if step.max_visits is not None and visits[current] >= step.max_visits:
                 return finish(StopReason.VISIT_LIMIT)
-            elapsed = (self._clock() - started).total_seconds()
+            elapsed = (self._clock() - started).total_seconds() - waited
             needs_model = isinstance(step, AgentStep) and "model.complete" in step.tools
             if elapsed >= budget.max_runtime_seconds or (
                 needs_model and calls >= budget.max_model_calls
@@ -240,9 +241,11 @@ class WorkflowExecutor:
                             StepContext(run_id, step, visit, own, remaining)
                         )
                     case ApprovalStep():
+                        asked = self._clock()
                         report = await self._handlers.approval(
                             StepContext(run_id, step, visit, own, remaining)
                         )
+                        waited += (self._clock() - asked).total_seconds()
             except BaseException:
                 finish(StopReason.ABORTED)
                 raise

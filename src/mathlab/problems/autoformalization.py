@@ -65,7 +65,10 @@ class _Frozen(BaseModel):
 
 
 class StatementChecker(Protocol):
-    """Elaborates a statement with ``sorry``; ``LeanReplEngine`` implements it (F-04.02)."""
+    """Elaborates a statement with ``sorry``.
+
+    ``LeanReplEngine`` (F-04.02) and ``StatementElaborator`` (F-22.10) implement it.
+    """
 
     async def open_goal(self, statement: str, ctx: RequestContext) -> object: ...
 
@@ -133,17 +136,21 @@ class Autoformalizer:
         content: CanonicalContent,
         ctx: RequestContext,
         readings: Sequence[Reading] = (),
+        feedback: str | None = None,
     ) -> FormalizationOutcome:
         """Candidates until one elaborates in Lean or ``max_attempts`` is reached.
 
         ``readings`` are the readings a person chose for ambiguities; the model must follow them.
+        ``feedback`` says why an earlier statement that did elaborate was not accepted; it is
+        shown as data.
         """
         candidates: list[Candidate] = []
         calls: list[ModelCall] = []
         for _ in range(self._max_attempts):
             call = await self._model.complete(
                 ModelRequest(
-                    prompt=self._prompt(content, readings, candidates), config=self._config
+                    prompt=self._prompt(content, readings, candidates, feedback),
+                    config=self._config,
                 ),
                 ctx,
             )
@@ -164,13 +171,20 @@ class Autoformalizer:
         return FormalizationOutcome(candidates=tuple(candidates), calls=tuple(calls))
 
     def _prompt(
-        self, content: CanonicalContent, readings: Sequence[Reading], earlier: Sequence[Candidate]
+        self,
+        content: CanonicalContent,
+        readings: Sequence[Reading],
+        earlier: Sequence[Candidate],
+        feedback: str | None,
     ) -> str:
         # The statement comes from an imported problem or paper, so it is marked as data. The
         # readings are what a person chose, so they stay outside the block as instructions.
         statement = as_data(describe(content), ExternalKind.PROBLEM_TEXT)
         prompt = f"Statement:\n{statement}"
         prompt += "".join(f"\nConfirmed reading: {r.interpretation}" for r in readings)
+        if feedback is not None:
+            report = as_data(feedback, ExternalKind.TOOL_OUTPUT, source="fidelity")
+            prompt += f"\n\nAn earlier statement was not accepted:\n{report}"
         if earlier:
             last = earlier[-1]
             error = as_data(last.error or "", ExternalKind.TOOL_OUTPUT, source="lean")

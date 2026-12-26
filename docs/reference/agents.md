@@ -53,6 +53,8 @@ Jede Aufgabe hat ein Zeitlimit von höchstens 120 Sekunden und höchstens der ha
 
 Der Conjecture Generator fragt außer bei `proposals_only` einmal das Modell, über einen eigenen Adapter, damit er die Antworten der Suche nicht verbraucht. Der Aufruf zählt zum Limit des Runs und erhöht es um einen Aufruf. Fällt er aus, bleiben die Regelvermutungen erhalten, und das Ergebnis ist `PARTIAL_SUCCESS` mit dem Namen der Fehlerklasse (F-07.24).
 
+Die Problemaufnahme (Workflow A) läuft mit eigenen Agenten der Rolle `GENERAL`: `extract`, `clarify`, `formalize` und `classify`. `clarify` rechnet nicht, sondern stellt einer Person eine Frage und wartet, siehe [Schritte der Problemaufnahme](workflows.md#schritte-der-problemaufnahme).
+
 ## Studien
 
 Ein Client kann einem Run bis zu acht Studien mitgeben. Sie laufen als eigene Aufgaben neben der Suche, über `POST /runs` mit dem Feld `studies`, über `mathlab runs start --study` und über das MCP-Werkzeug `start_run` (F-07.21, F-07.25).

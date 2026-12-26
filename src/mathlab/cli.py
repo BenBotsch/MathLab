@@ -188,7 +188,7 @@ def result(client: Client, run_id: str) -> dict[str, Any]:
         "run_id": run_id,
         "status": detail["status"],
         "stop_reason": completed[-1].get("stop_reason") if completed else None,
-        "title": (detail.get("created") or {}).get("title"),
+        "title": (detail.get("created") or detail.get("intake") or {}).get("title"),
         "verified_steps": verified,
     }
 
@@ -321,6 +321,13 @@ def build_parser() -> argparse.ArgumentParser:
     begin.add_argument("--seed", type=int, default=0)
     begin.add_argument("--project", help="name of the research project the run belongs to")
     begin.add_argument("--watch", action="store_true", help="follow the run until it ends")
+    intake = flow.add_parser("intake", help="turn an imported text into a formal candidate")
+    intake.add_argument("problem", help="id of a problem imported as text or LaTeX")
+    intake.add_argument("--workflow", default="problem_intake", help="default: %(default)s")
+    intake.add_argument("--version", type=int, help="default is the standard, else the latest")
+    intake.add_argument("--seed", type=int, default=0)
+    intake.add_argument("--project", help="name of the research project the run belongs to")
+    intake.add_argument("--watch", action="store_true", help="follow the run until it ends")
     promote = flow.add_parser(
         "promote", help="compare a version on the golden cases and set it as standard"
     )
@@ -419,18 +426,22 @@ def run(args: argparse.Namespace, client: Client, out: TextIO) -> int:
         return 0 if promotion["promoted"] else 1
     if args.group == "workflows":
         launch: dict[str, Any] = {"workflow": args.workflow, "seed": args.seed}
-        if args.proof is not None:
-            launch["proof"] = args.proof
         for key, value in (("version", args.version), ("project", args.project)):
             if value is not None:
                 launch[key] = value
-        if args.problem is not None:
+        path = "/workflow-runs"
+        if args.action == "intake":
+            path = "/intake-runs"
+            launch["problem_id"] = args.problem
+        elif args.problem is not None:
             launch["problem_id"] = args.problem
         elif args.source_run is not None:
             launch["source_run_id"] = args.source_run
         else:
             launch["golden_task_id"] = args.task
-        started = client.post("/workflow-runs", launch)
+        if args.action == "start" and args.proof is not None:
+            launch["proof"] = args.proof
+        started = client.post(path, launch)
         version = started["workflow"]["version"]
         emit(started, f"started run {started['run_id']}: {args.workflow} v{version}")
         if args.watch:

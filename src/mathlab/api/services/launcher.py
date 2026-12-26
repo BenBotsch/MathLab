@@ -11,8 +11,10 @@ from mathlab.api.run_models import (
     GoldenSuiteRequest,
     ProposalRequest,
     ProposalResult,
+    StartedIntakeRun,
     StartedRun,
     StartedWorkflowRun,
+    StartIntakeRunRequest,
     StartRunRequest,
     StartWorkflowRunRequest,
 )
@@ -50,6 +52,7 @@ from mathlab.knowledge.retrieval import KnowledgeSource, SemanticSearch
 from mathlab.model_adapter import ModelAdapter
 from mathlab.ops.user_quota import UserQuota
 from mathlab.permissions import tool_rights
+from mathlab.problems.autoformalization import StatementChecker
 from mathlab.problems.golden import GoldenList, GoldenTask, load_golden
 from mathlab.search.parallel_candidates import ParallelConfig
 from mathlab.search.run_fork import ForkState
@@ -110,6 +113,8 @@ class RunLauncher:
             standard workflows in memory.
         post_processor: Steps of a workflow that post-processes an ended run (F-22.11);
             ``None`` answers such a start with ``UNAVAILABLE``.
+        statement_checker: Elaborates the candidates of a problem intake in Lean (F-22.10);
+            ``None`` answers such a start with ``UNAVAILABLE``.
     """
 
     def __init__(
@@ -141,6 +146,7 @@ class RunLauncher:
         premises: PremiseSource | None = None,
         workflows: WorkflowStore | None = None,
         post_processor: PostProcessor | None = None,
+        statement_checker: StatementChecker | None = None,
     ) -> None:
         golden = golden or load_golden()
         checkers = RunCheckers(checker, artifacts, cache, clock)
@@ -193,7 +199,9 @@ class RunLauncher:
             self.starter,
             self.profile_service,
             Engines(symbolic, numeric),
+            register,
             post_processor,
+            statement_checker,
         )
         self.workflow_standards = WorkflowStandardService(
             workflows, model, model_name, checker, artifacts, clock, golden
@@ -240,6 +248,12 @@ class RunLauncher:
     ) -> StartedWorkflowRun:
         """See ``WorkflowRunService.start``."""
         return await self.workflows.start(request, principal=principal)
+
+    async def start_intake(
+        self, request: StartIntakeRunRequest, *, principal: Principal | None = None
+    ) -> StartedIntakeRun:
+        """See ``WorkflowRunService.start_intake``."""
+        return await self.workflows.start_intake(request, principal=principal)
 
     async def propose(self, run_id: UUID, request: ProposalRequest) -> ProposalResult:
         """See ``ProposalService.propose``."""

@@ -5,7 +5,7 @@ work as for every run. A step hands a task to that orchestrator and waits for it
 ``CHECK`` step succeeds only if the Verification Agent reports a result of the verification
 backend; no binding sets a verification status.
 
-Four shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
+Five shapes of workflow are bound. ``require_bound`` tells which one a workflow has:
 
 ``PROOF``
     Only checks of the target, over a proof given at the start (workflow C).
@@ -19,8 +19,11 @@ Four shapes of workflow are bound. ``require_bound`` tells which one a workflow 
 ``POST_PROCESSING``
     The post-processing of an ended run (workflow D), bound in
     ``mathlab.workflow_post_processing``.
+``INTAKE``
+    Taking a problem in (workflow A), bound in ``mathlab.workflow_intake``. Only this shape has
+    ``APPROVAL`` steps: the run waits there for the answer of a person.
 
-Approvals (F-22.10) and every other step are refused before the run starts.
+Every other step is refused before the run starts.
 """
 
 from collections.abc import MutableSequence
@@ -89,6 +92,7 @@ class Binding(StrEnum):
     SEARCH = "SEARCH"
     REFUTATION = "REFUTATION"
     POST_PROCESSING = "POST_PROCESSING"
+    INTAKE = "INTAKE"
 
 
 REFUTATION_TOOLS: dict[str, frozenset[str]] = {
@@ -111,6 +115,14 @@ POST_PROCESSING_STEPS: dict[str, tuple[str, frozenset[str]]] = {
 """Role and tools of each step of a post-processing workflow; it is bound by its id."""
 
 
+INTAKE_STEPS: dict[str, frozenset[str]] = {
+    "extract": frozenset({"model.complete"}),
+    "formalize": frozenset({"model.complete", "lean.verify"}),
+    "classify": frozenset(),
+}
+"""Tools of each agent step of an intake workflow; it is bound by its id, role ``GENERAL``."""
+
+
 def _refuses_options(step: AgentStep) -> None:
     if step.model is not None or step.quota is not None or step.methods:
         raise UnboundStepError(
@@ -131,6 +143,35 @@ def _require_post_processing(workflow: Workflow) -> None:
         if step.parallel != 1:
             raise UnboundStepError(f"step {step.id!r} cannot run in parallel yet")
         if set(step.tools) != tools:
+            raise UnboundStepError(f"step {step.id!r} declares other tools than it uses")
+
+
+def _require_intake(workflow: Workflow) -> None:
+    for step in workflow.steps:
+        if isinstance(step, EndStep):
+            continue
+        if isinstance(step, ApprovalStep):
+            if not any(
+                t.source == step.id and t.when is StepResult.PARTIAL for t in workflow.transitions
+            ):
+                raise UnboundStepError(
+                    f"step {step.id!r} needs a PARTIAL transition for an accepted candidate"
+                )
+            continue
+        if (
+            isinstance(step, CheckStep)
+            and set(step.checks) == {CheckKind.SEMANTIC_FIDELITY}
+            and step.subject is CheckSubject.TARGET
+        ):
+            continue
+        if not isinstance(step, AgentStep) or step.id not in INTAKE_STEPS:
+            raise UnboundStepError(f"step {step.id!r} cannot be executed yet")
+        if step.role != AgentRole.GENERAL.value:
+            raise UnboundStepError(f"step {step.id!r} needs the role {AgentRole.GENERAL.value}")
+        _refuses_options(step)
+        if step.parallel != 1:
+            raise UnboundStepError(f"step {step.id!r} cannot run in parallel yet")
+        if set(step.tools) != INTAKE_STEPS[step.id]:
             raise UnboundStepError(f"step {step.id!r} declares other tools than it uses")
 
 
@@ -167,6 +208,9 @@ def require_bound(workflow: Workflow) -> Binding:
     if workflow.start.input is StartInput.FINISHED_RUN:
         _require_post_processing(workflow)
         return Binding.POST_PROCESSING
+    if workflow.start.input is StartInput.RAW_PROBLEM:
+        _require_intake(workflow)
+        return Binding.INTAKE
     if any(
         isinstance(step, CheckStep) and CheckKind.COUNTEREXAMPLE in step.checks
         for step in workflow.steps
@@ -444,13 +488,14 @@ class SearchBinding:
 
 
 async def no_approval(context: StepContext[ApprovalStep]) -> StepReport:
-    """The approval handler of a binding without approvals (F-22.10)."""
+    """The approval handler of a binding without approvals."""
     raise UnboundStepError(f"step {context.step.id!r} cannot be executed yet")
 
 
 __all__ = [
     "BOUND_CHECKS",
     "CRITIC_STEP_AGENT",
+    "INTAKE_STEPS",
     "LEMMA_LOOKUP_AGENT",
     "METHOD_SELECTION_AGENT",
     "POST_PROCESSING_STEPS",

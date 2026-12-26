@@ -120,6 +120,24 @@ describe("escalation tasks (F-20.16)", () => {
     ).toBeNull();
   });
 
+  it("offers no proof node for a question of a problem intake (F-22.10)", () => {
+    sequence = 0;
+    const form = envelope("problem.canonicalized", {
+      problem_id: "p1",
+      canonical_form_id: "c1",
+    });
+    render(
+      <EscalationTasksView
+        runId="run-1"
+        events={[form, requested("e1", "c1")]}
+      />,
+    );
+    const tasks = screen.getByRole("region", { name: "Offene Eskalationen" });
+    expect(tasks.textContent).toContain("Run wartet auf Antwort");
+    expect(within(tasks).queryByRole("button", { name: /Knoten/ })).toBeNull();
+    expect(within(tasks).getByLabelText("Antwort")).toBeTruthy();
+  });
+
   it("shows a backend rejection", async () => {
     sequence = 0;
     const { fetchFn } = server(true);

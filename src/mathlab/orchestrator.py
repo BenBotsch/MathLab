@@ -140,6 +140,7 @@ ORCHESTRATOR_EVENTS = frozenset(
         "branch.prioritized",
         "symbolic.reconstruction.completed",
         "hypothesis.level.changed",
+        "problem.candidate.checked",
         "run.created",
         "run.paused",
         "run.resumed",
@@ -383,10 +384,15 @@ class AgentContext:
     async def wait_for_resolution(self) -> None:
         """Block until an escalation of the run is resolved or the run ends (F-20.11).
 
+        While every active execution waits here, the run spends no runtime budget (F-22.10): a
+        person may take longer to answer than the run may compute. The agent counts as held at a
+        checkpoint, so a pause does not cancel it, and an answer given while the run is paused
+        takes effect when it resumes.
+
         Raises:
             AgentStoppedError: If the run is stopping.
         """
-        await self._orchestrator._wait_for_resolution()
+        await self._orchestrator._wait_for_resolution(self.execution_id)
 
     def hand_back(self, task: AgentTask) -> None:
         """Queue a follow-up task for the orchestrator to assign (ARCH §6.4)."""
@@ -600,6 +606,11 @@ class Orchestrator:
         self._model_calls = 0
         self._tokens: int | None = None
         self._started = 0.0
+        self._asking: set[UUID] = set()
+        """Executions waiting for the answer of a person (F-22.10)."""
+        self._idle_since: float | None = None
+        """Since when the run only waits for a person; its runtime does not count then."""
+        self._idle_seconds = 0.0
         # ``None`` until a call reports the value: not measured is not 0 (ADR-0003).
         self._cost: float | None = None
         self._cpu: float | None = None
@@ -694,10 +705,11 @@ class Orchestrator:
                 self._runtime = runtime
                 await self._loop()
         except TimeoutError:
-            budget = self.run.budget
-            used = max(0.0, self._monotonic() - self._started)
             self._quota_reached(
-                StopReason.RUNTIME_BUDGET, "runtime_seconds", budget.max_runtime_seconds, used
+                StopReason.RUNTIME_BUDGET,
+                "runtime_seconds",
+                self.run.budget.max_runtime_seconds,
+                self._elapsed(),
             )
         except asyncio.CancelledError:
             # The server stops. The agents write their CANCELLED before the run's task ends, so
@@ -706,6 +718,8 @@ class Orchestrator:
             for record in list(self._task_traces.values()):
                 self._close_task(record, "not_started")
             raise
+        finally:
+            self._runtime = None  # it cannot be moved any more
         await self._shutdown()
         for record in list(self._task_traces.values()):  # queued, never started
             self._close_task(record, "not_started")
@@ -724,23 +738,27 @@ class Orchestrator:
         self._emit("run.paused", RunPaused(reason=reason))
         try:
             async with asyncio.timeout(self.control_timeout):
-                while not set(self._active) <= self._waiting:
+                while not set(self._active) <= self._held():
                     self._changed.clear()
                     await self._changed.wait()
         except TimeoutError:
-            laggards = [self._active[i] for i in set(self._active) - self._waiting]
+            laggards = [self._active[i] for i in set(self._active) - self._held()]
             for execution in laggards:
                 execution.requeue = True
                 execution.handle.cancel()
             await asyncio.gather(*(e.handle for e in laggards), return_exceptions=True)
-        for execution_id in sorted(self._waiting & set(self._active)):
+        for execution_id in sorted(self._held() & set(self._active)):
             self._status(execution_id, AgentStatus.PAUSED, reason)
+
+    def _held(self) -> set[UUID]:
+        """Executions that do nothing: at a checkpoint or waiting for a person."""
+        return self._waiting | self._asking
 
     async def _resume(self) -> None:
         """Open the gate and write ``run.resumed``; the run must be paused."""
         self.run = self.run.transition(RunStatus.RUNNING)
         self._emit("run.resumed", RunResumed())
-        for execution_id in sorted(self._waiting & set(self._active)):
+        for execution_id in sorted(self._held() & set(self._active)):
             self._status(execution_id, AgentStatus.RUNNING)
         self._resumed.set()
         self._wakeup.set()
@@ -758,9 +776,8 @@ class Orchestrator:
     ) -> None:
         """Take the checked ``budget``, move the deadline and write ``budget.updated``."""
         self.run = self.run.model_copy(update={"budget": budget})
-        if "max_runtime_seconds" in changed and self._runtime is not None:
-            loop = asyncio.get_running_loop()
-            self._runtime.reschedule(loop.time() + budget.max_runtime_seconds - runtime_used)
+        if "max_runtime_seconds" in changed and self._idle_since is None:
+            self._move_deadline(runtime_used)
         self._emit(
             "budget.updated",
             BudgetUpdated(
@@ -811,21 +828,55 @@ class Orchestrator:
         self._escalated[escalation_id] = proof_node_id
         return escalation_id
 
-    async def _wait_for_resolution(self) -> None:
+    async def _wait_for_resolution(self, execution_id: UUID) -> None:
         if self._final is not None:
             raise AgentStoppedError
         self._resolved.clear()
-        await self._resolved.wait()
-        if self._final is not None:
-            raise AgentStoppedError
+        self._asking.add(execution_id)
+        self._changed.set()
+        self._update_idle()
+        try:
+            await self._resolved.wait()
+            await self._checkpoint(execution_id)  # an answer during a pause waits for its end
+        finally:
+            self._asking.discard(execution_id)
+            self._update_idle()
+
+    def _update_idle(self) -> None:
+        """Stop the runtime while the run only waits for a person, and go on afterwards."""
+        idle = (
+            self._final is None
+            and bool(self._active)
+            and set(self._active) <= self._asking
+            and not self._reconstructions
+        )
+        if idle and self._idle_since is None:
+            self._idle_since = self._monotonic()
+            if self._runtime is not None and not self._runtime.expired():
+                self._runtime.reschedule(None)
+        elif not idle and self._idle_since is not None:
+            self._idle_seconds += max(0.0, self._monotonic() - self._idle_since)
+            self._idle_since = None
+            self._move_deadline(self._elapsed())
+
+    def _move_deadline(self, runtime_used: float) -> None:
+        if self._runtime is not None and not self._runtime.expired():
+            left = self.run.budget.max_runtime_seconds - runtime_used
+            self._runtime.reschedule(asyncio.get_running_loop().time() + left)
+
+    def _elapsed(self) -> float:
+        """Runtime charged so far, without the time the run only waited for a person."""
+        if not self._started:
+            return 0.0
+        now = self._monotonic() if self._idle_since is None else self._idle_since
+        return max(0.0, now - self._started - self._idle_seconds)
 
     def _used(self) -> dict[str, float | None]:
         """Consumption so far per changeable limit; ``None`` when not measured."""
-        runtime = max(0.0, self._monotonic() - self._started) if self._started else 0.0
         return {
             "max_model_calls": self._model_calls,
             "max_tokens": self._tokens,
-            "max_runtime_seconds": runtime,
+            "max_runtime_seconds": self._elapsed(),
             "max_cpu_seconds": self._cpu,
             "max_gpu_seconds": self._gpu,
         }
@@ -981,6 +1032,7 @@ class Orchestrator:
             task, task.agent_id, handle, self._begin_attempt(task, execution_id)
         )
         self._launched[execution_id] = task
+        self._update_idle()
         handle.add_done_callback(lambda _: self._end_unstarted(execution_id))
 
     async def _execute_agent(self, agent: Agent, task: AgentTask, execution_id: UUID) -> None:
@@ -1054,6 +1106,7 @@ class Orchestrator:
         self._end_attempt(execution, outcome, error)
         self._active.pop(execution_id, None)
         self._waiting.discard(execution_id)
+        self._update_idle()
         self._changed.set()
         self._wakeup.set()
 
@@ -1092,9 +1145,11 @@ class Orchestrator:
             self._run_reconstruction(self._reconstruct, calculation, proof_node_id)
         )
         self._reconstructions.add(handle)
+        self._update_idle()
 
         def done(task: asyncio.Task[None]) -> None:
             self._reconstructions.discard(task)
+            self._update_idle()
             self._wakeup.set()
 
         handle.add_done_callback(done)
@@ -1181,7 +1236,7 @@ class Orchestrator:
             BudgetUpdated(
                 model_calls_used=self._model_calls,
                 tokens_used=self._tokens,
-                runtime_seconds_used=max(0.0, self._monotonic() - self._started),
+                runtime_seconds_used=self._elapsed(),
             ),
         )
         budget = self.run.budget

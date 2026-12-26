@@ -182,10 +182,24 @@ class RunLimits(_Body):
     runtime_seconds: int = Field(ge=1)
 
 
+class TargetedRunCreated(RunCreated):
+    """``run.created`` of a run with a confirmed target. API v1 promises the three fields."""
+
+    statement_id: UUID
+    statement_hash: str = Field(min_length=1)
+    lean_code: str = Field(min_length=1)
+
+
 class RunDetail(RunSummary):
     metrics: MetricsView
-    created: RunCreated | None = Field(
-        default=None, description="Problem, mode, limits and target; null for older runs."
+    created: TargetedRunCreated | None = Field(
+        default=None,
+        description="Problem, mode, limits and target; null for older runs and problem intakes.",
+    )
+    intake: RunCreated | None = Field(
+        default=None,
+        description="Problem, mode and limits of a problem intake, which has no target (F-22.10); "
+        "null for every other run.",
     )
     limits: RunLimits | None = Field(
         default=None, description="Current limits after budget changes; null for older runs."
@@ -343,7 +357,10 @@ def get_run(read: Backend, run_id: UUID) -> RunDetail:
     return RunDetail(
         **_summary(run_id, replayed).model_dump(),
         metrics=metrics,
-        created=created,
+        created=None
+        if created is None or created.statement_id is None
+        else TargetedRunCreated(**dict(created)),
+        intake=created if created is not None and created.statement_id is None else None,
         state_version=state.runs[run_id].state_version,
         run_metrics=_run_metrics(read, run_id, state.runs[run_id].last_sequence),
         limits=None

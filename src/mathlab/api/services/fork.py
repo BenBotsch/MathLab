@@ -89,6 +89,10 @@ class ForkService:
                 ErrorType.CONFLICT,
                 f"run {source_id} post-processes run {source.post_processes} and has no search",
             )
+        if source.statement_id is None:
+            raise ApiError(
+                ErrorType.CONFLICT, f"run {source_id} takes a problem in and has no search"
+            )
         state = None
         if request.sequence is not None:
             started = next((e for e in events if e.type == "proof.attempt.started"), None)

@@ -8,8 +8,8 @@ steps:
   - {kind: AGENT, id: extract, title: "Variablen, Quantoren, Typen und Voraussetzungen extrahieren", role: GENERAL, tools: [model.complete]}
   - {kind: APPROVAL, id: clarify, title: "Mehrdeutigkeit dokumentieren", question: "Welche Lesart der Aussage ist gemeint?"}
   - {kind: AGENT, id: formalize, title: "Formale Kandidatenaussage erstellen", role: GENERAL, tools: [model.complete, lean.verify], max_visits: 3}
-  - {kind: CHECK, id: fidelity, title: "Semantische Abweichung prüfen und Original archivieren", checks: [SEMANTIC_FIDELITY]}
-  - {kind: AGENT, id: classify, title: "Klassifizieren und Komplexität notieren", role: GENERAL, tools: [model.complete]}
+  - {kind: CHECK, id: fidelity, title: "Semantische Abweichung prüfen und Original archivieren", checks: [SEMANTIC_FIDELITY], max_visits: 6}
+  - {kind: AGENT, id: classify, title: "Klassifizieren und Komplexität notieren", role: GENERAL}
   - {kind: END, id: admitted, title: "Problem aufgenommen", outcome: COMPLETED}
   - {kind: END, id: rejected, title: "Nicht aufgenommen", outcome: FAILURE}
 transitions:
@@ -17,8 +17,10 @@ transitions:
   - {source: extract, target: clarify, when: PARTIAL}
   - {source: extract, target: rejected, when: FAILED}
   - {source: clarify, target: formalize, when: SUCCEEDED}
+  - {source: clarify, target: fidelity, when: PARTIAL}
   - {source: clarify, target: rejected}
   - {source: formalize, target: fidelity, when: SUCCEEDED}
+  - {source: formalize, target: clarify, when: PARTIAL}
   - {source: formalize, target: rejected}
   - {source: fidelity, target: classify, when: SUCCEEDED}
   - {source: fidelity, target: clarify, when: PARTIAL}

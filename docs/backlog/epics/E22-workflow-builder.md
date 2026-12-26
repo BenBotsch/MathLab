@@ -29,7 +29,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.07 | Nachvollziehbare Budget- und Strategieentscheidungen | `todo` | P1 | M6 |
 | F-22.08 | Benchmarkautomatisierung | `ready` | P2 | M6 |
 | F-22.09 | Anbindung der Schrittbearbeiter und Start von Workflows | `done` | P1 | M6 |
-| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `ready` | P1 | M6 |
+| F-22.10 | Workflow A: Problemaufnahme mit Freigabe ausführen | `done` | P1 | M6 |
 | F-22.11 | Workflow D: Nachbearbeitung ausführen | `done` | P1 | M6 |
 | F-22.12 | Workflow E: Widerlegungen ausführen | `done` | P1 | M6 |
 | F-22.13 | Methodenauswahl in Workflow B | `done` | P2 | M6 |
@@ -37,6 +37,7 @@ Workflow-Kanten beschreiben Aufgabensteuerung und keine mathematischen Implikati
 | F-22.15 | Golden-Vergleich für Agentenprofile | `todo` | P2 | M6 |
 | F-22.16 | Gelernte Methodenauswahl außerhalb von `BLIND_REDISCOVERY` | `todo` | P2 | M6 |
 | F-22.17 | Golden-Vergleich für Widerlegungen | `todo` | P2 | M6 |
+| F-22.18 | Wartezeit auf Personen in Agentenschritten nicht anrechnen | `todo` | P2 | M6 |
 
 ## Features
 
@@ -142,14 +143,14 @@ Die Bearbeiter des Executors (F-22.04) rufen die Agentenrollen und den Verificat
 
 ### F-22.10 Workflow A: Problemaufnahme mit Freigabe ausführen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-22.09
 - Quelle: ARCH §7, UI §20 (Stufe 3, Kriterium 1)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `POST /api/v1/intake-runs` und `mathlab workflows intake` starten die Aufnahme eines importierten Textes; `src/mathlab/workflow_intake.py` bindet die Schritte an ihre Agenten. Hat der Text mehrere Lesarten oder bleibt der Vergleich eines Kandidaten offen, wartet der Run auf eine Antwort. Wartet der Run nur auf eine Person, steht seine Laufzeit still. `problem.candidate.checked` hält jeden Kandidaten mit Lean-Code und Befunden fest. `tests/test_workflow_intake.py` prüft den Ablauf mit Halt und Antwort, abgelehnte Kandidaten, die Entscheidung über den letzten Kandidaten, Folgeaufträge und abgelehnte Starts, `tests/test_lean_check.py` die Elaboration mit dem Lean-Image. Beschreibung in [workflows.md](../../reference/workflows.md). Formatter, Linter, mypy, Importregeln und Schemavergleich ohne Befund, vollständige Suite mit PostgreSQL 4225 bestanden, 119 übersprungen, Web 967 bestanden (2026-12-26). Ein Review fand, dass ein Folgeauftrag den Run abbrechen ließ und ein unklarer dritter Kandidat keine Person erreichte; beides ist behoben und durch Tests abgedeckt. Grenzen: Der Kandidat ist ein Vorschlag und wird nicht zur bestätigten Zielaussage; nur Text und LaTeX bis 8000 Zeichen; höchstens drei Kandidaten; endet der Server während des Wartens, schließt der nächste Start den Run als gescheitert
 
 Bearbeiter für die Problemaufnahme einschließlich der menschlichen Freigabe: Ein Run wartet auf die Antwort und setzt danach fort.
 
-- [ ] Workflow A läuft als Run; eine Mehrdeutigkeit hält ihn an, bis eine Person antwortet.
+- [x] Workflow A läuft als Run; eine Mehrdeutigkeit hält ihn an, bis eine Person antwortet.
 
 ### F-22.11 Workflow D: Nachbearbeitung ausführen
 
@@ -229,3 +230,14 @@ Jeder Run startet fest in `BLIND_REDISCOVERY`, die Startanfrage kennt keinen Mod
 Ein widerlegender Workflow lässt sich nicht zum Standard machen, weil `benchmarks/workflows/suite.json` nur Suchaufgaben und Beweise enthält. Es fehlen falsche Aussagen, die widerlegt werden müssen, und wahre, die offen bleiben müssen.
 
 - [ ] Die Suite enthält falsche und wahre Vermutungen, und eine Version von Workflow E wird nur ohne Rückschritt zum Standard.
+
+### F-22.18 Wartezeit auf Personen in Agentenschritten nicht anrechnen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: F-22.10
+- Quelle: UI §20 (Stufe 3). Angelegt am 2026-12-26 bei der Umsetzung von F-22.10.
+- Bearbeiter: offen · Nachweise: offen
+
+`workflow_execution.py` zieht vom Laufzeitlimit des Workflows nur die Dauer der Freigabeschritte ab. Wartet ein Agentenschritt auf eine Person, etwa die Suche in Workflow B, oder ist er pausiert, zählt diese Zeit weiter. Der Workflow kann dadurch an seinem Limit enden, obwohl niemand gerechnet hat.
+
+- [ ] Zeit, in der ein Agentenschritt auf eine Person wartet oder pausiert ist, zählt nicht auf das Laufzeitlimit des Workflows.

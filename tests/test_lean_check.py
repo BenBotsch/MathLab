@@ -15,12 +15,14 @@ import pytest
 from mathlab.core.contracts import (
     EngineFailureError,
     EngineTimeoutError,
+    EngineUnavailableError,
     FailureCode,
     RequestContext,
     VerificationEngine,
     VerifyRequest,
     VerifyResponse,
 )
+from mathlab.core.failures import FailureClass
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import (
     DEFAULT_LIMITS,
@@ -29,6 +31,7 @@ from mathlab.engines.lean_check import (
     AxiomReport,
     EquivalentForm,
     LeanChecker,
+    StatementElaborator,
     classify_axioms,
     equivalence_source,
     equivalent_form,
@@ -41,6 +44,7 @@ from mathlab.engines.lean_check import (
     theorem_name,
 )
 from mathlab.engines.sandbox import SandboxResult, docker_command
+from mathlab.problems.autoformalization import STRICT
 
 IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 needs_image = pytest.mark.skipif(IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
@@ -413,3 +417,50 @@ def test_container_rejects_one_sided_implication() -> None:
     outcome = asyncio.run(form_checker(one_way).check_outcome(req, ctx(300)))
     assert outcome.response.valid_steps == 0
     assert not any(m.startswith("equivalence:") for m in outcome.response.messages)
+
+
+@pytest.mark.parametrize(
+    ("result", "error"),
+    [
+        (run("T.lean:3:8: warning: declaration uses 'sorry'\n"), None),
+        (run("T.lean:3:20: error: unknown identifier 'm'\n", 1), EngineFailureError),
+        (run(""), EngineFailureError),
+        (run("", 125), EngineUnavailableError),
+        (
+            run("").model_copy(update={"failure_class": FailureClass.RESOURCE_EXHAUSTION}),
+            EngineTimeoutError,
+        ),
+        (FileNotFoundError("docker"), EngineUnavailableError),
+    ],
+    ids=["elaborates", "error", "no statement", "sandbox failed", "limits", "no docker"],
+)
+def test_elaborator_tells_a_bad_statement_from_a_broken_sandbox(
+    monkeypatch: pytest.MonkeyPatch,
+    result: SandboxResult | Exception,
+    error: type[Exception] | None,
+) -> None:
+    sources: list[str] = []
+
+    def fake(image: str, source: str, limits: object) -> SandboxResult:
+        sources.append(source)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr("mathlab.engines.lean_check.run_check", fake)
+    asked = StatementElaborator("image").open_goal(STATEMENT, ctx())
+    if error is None:
+        asyncio.run(asked)
+    else:
+        with pytest.raises(error):
+            asyncio.run(asked)
+    assert sources == [f"import Mathlib\n\n{STATEMENT} := by sorry\n"]
+
+
+@needs_image
+def test_container_elaborates_statements() -> None:
+    elaborator = StatementElaborator(IMAGE or "unused")
+    asyncio.run(elaborator.open_goal(STRICT + STATEMENT, ctx()))
+    # Without ``STRICT`` Lean would bind the unknown ``m`` itself.
+    with pytest.raises(EngineFailureError, match="m"):
+        asyncio.run(elaborator.open_goal(STRICT + "theorem t (n : Nat) : m = n", ctx()))

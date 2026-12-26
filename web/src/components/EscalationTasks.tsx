@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { getRun, sendCommand, type EventEnvelope } from "../api";
-import {
-  openEscalations,
-  REASON_LABEL,
-  type OpenEscalation,
-} from "../escalations";
+import { openEscalations, REASON_LABEL } from "../escalations";
 import { useRunEvents } from "../useRunEvents";
 import { errorText } from "../errorText";
 import { Button } from "./ui/Button";
@@ -15,11 +11,11 @@ import { Panel } from "./ui/Panel";
 /** Answer form of one escalation; the task disappears only with the resolution event. */
 function EscalationAnswer({
   runId,
-  escalation,
+  escalationId,
   fetchFn,
 }: {
   runId: string;
-  escalation: OpenEscalation;
+  escalationId: string;
   fetchFn: typeof fetch;
 }) {
   const [text, setText] = useState("");
@@ -34,7 +30,7 @@ function EscalationAnswer({
         runId,
         "escalation.resolve",
         state_version,
-        { escalation_id: escalation.escalationId, resolution: text.trim() },
+        { escalation_id: escalationId, resolution: text.trim() },
         fetchFn,
       );
       setState({ kind: "sent" });
@@ -90,15 +86,25 @@ export function EscalationTasksView({
       level={2}
     >
       <ul>
-        {open.map((e) => (
+        {open.map(({ nodeId, ...e }) => (
           <li key={e.escalationId}>
             <strong>{REASON_LABEL[e.reasonCode] ?? e.reasonCode}</strong>:{" "}
             {e.reason}{" "}
-            <Button onClick={() => onSelectNode?.(e.nodeId)}>
-              Knoten <code>{e.nodeId}</code> zeigen
-            </Button>
-            <span> Zweig wartet auf Antwort.</span>
-            <EscalationAnswer runId={runId} escalation={e} fetchFn={fetchFn} />
+            {nodeId === null ? (
+              <span> Run wartet auf Antwort.</span>
+            ) : (
+              <>
+                <Button onClick={() => onSelectNode?.(nodeId)}>
+                  Knoten <code>{nodeId}</code> zeigen
+                </Button>
+                <span> Zweig wartet auf Antwort.</span>
+              </>
+            )}
+            <EscalationAnswer
+              runId={runId}
+              escalationId={e.escalationId}
+              fetchFn={fetchFn}
+            />
           </li>
         ))}
       </ul>

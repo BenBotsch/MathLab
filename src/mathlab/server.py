@@ -98,7 +98,7 @@ from mathlab.core.tracing import (
     add_span_exporter,
     span_exporter,
 )
-from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, TargetLookup
+from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, StatementElaborator, TargetLookup
 from mathlab.engines.revalidation import RevalidationReport, revalidate
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.sympy_engine import SymPyEngine
@@ -307,6 +307,7 @@ def build_app(
         premises=premises,
         workflows=workflows,
         post_processor=post_processor,
+        statement_checker=StatementElaborator(config.lean_image),
     )
     commands = CommandService(events, runs.controllers, bus=bus, artifacts=artifacts)
     read = ReadBackend(events, snapshots, artifacts, knowledge, premises, semantic)

@@ -531,6 +531,55 @@ def with_recheck(response: VerifyResponse, recheck: RecheckReport) -> VerifyResp
     )
 
 
+class StatementElaborator:
+    """Elaborates a statement without proof in a fresh sandbox per call (F-22.10).
+
+    It answers whether Lean accepts the statement as one, never whether it is true or means what
+    was asked. ``mathlab.problems.autoformalization`` asks it before anyone reads a candidate.
+    Unlike the REPL (F-04.02) no process lives between two calls.
+    """
+
+    def __init__(self, image: str = IMAGE, limits: SandboxLimits | None = None) -> None:
+        self._image = image
+        self._limits = limits or DEFAULT_LIMITS
+
+    async def open_goal(self, statement: str, ctx: RequestContext) -> None:
+        """Return if ``statement := by sorry`` elaborates with Mathlib imported.
+
+        Raises:
+            EngineFailureError: ``SYNTAX_ERROR`` with Lean's message if it does not elaborate.
+            EngineTimeoutError: If Lean exceeded its limits.
+            EngineUnavailableError: If the sandbox cannot be started.
+        """
+        await call_engine(asyncio.to_thread(self._run, statement, ctx), ctx)
+
+    def _run(self, statement: str, ctx: RequestContext) -> None:
+        limits = self._limits.model_copy(update={"timeout_seconds": ctx.timeout_seconds})
+        try:
+            result = run_check(self._image, f"import Mathlib\n\n{statement} := by sorry\n", limits)
+        except FileNotFoundError as error:
+            raise EngineUnavailableError(
+                f"sandbox unavailable: {error}", trace_id=ctx.trace_id
+            ) from error
+        if result.failure_class is FailureClass.RESOURCE_EXHAUSTION:
+            raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
+        found = _diagnostics(result.stdout + result.stderr)
+        errors = [text for severity, text in found if severity == "error"]
+        if not errors and result.exit_code != 0:
+            # Lean said nothing about the statement, so the sandbox failed, not the candidate.
+            raise EngineUnavailableError(
+                f"lean exited with {result.exit_code}: {result.stderr[-500:]}".strip(),
+                trace_id=ctx.trace_id,
+            )
+        sorries = sum(severity == "warning" and bool(_SORRY.search(t)) for severity, t in found)
+        if not errors and sorries != 1:
+            errors = ["the text is not exactly one theorem statement"]
+        if errors:
+            raise EngineFailureError(
+                "\n".join(errors), FailureCode.SYNTAX_ERROR, trace_id=ctx.trace_id
+            )
+
+
 def _diagnostics(output: str) -> list[tuple[str, str]]:
     """Split Lean output into ``(severity, text)`` per diagnostic."""
     starts = list(_DIAGNOSTIC.finditer(output))
@@ -837,6 +886,7 @@ __all__ = [
     "LeanChecker",
     "ProtectionLevel",
     "RecheckReport",
+    "StatementElaborator",
     "TargetLookup",
     "classify_axioms",
     "equivalence_source",

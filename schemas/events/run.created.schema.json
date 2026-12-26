@@ -118,7 +118,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source.",
+  "description": "First event of a run: what it works on and under which limits (F-14.18).\n\n``title`` names the problem for people, e.g. the golden task id. The statement fields are\nthose of the confirmed formal target, so the run header needs no other source. They are\n``None`` together for a run that takes a problem in (Workflow A, F-22.10): it looks for the\nformal statement, so there is no confirmed one yet.",
   "properties": {
     "agent_quota": {
       "anyOf": [
@@ -156,9 +156,17 @@
       "title": "Latex"
     },
     "lean_code": {
-      "minLength": 1,
-      "title": "Lean Code",
-      "type": "string"
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lean Code"
     },
     "max_cost": {
       "anyOf": [
@@ -293,14 +301,30 @@
       "title": "Started By"
     },
     "statement_hash": {
-      "minLength": 1,
-      "title": "Statement Hash",
-      "type": "string"
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Statement Hash"
     },
     "statement_id": {
-      "format": "uuid",
-      "title": "Statement Id",
-      "type": "string"
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Statement Id"
     },
     "title": {
       "minLength": 1,
@@ -313,10 +337,7 @@
     "title",
     "mode",
     "max_model_calls",
-    "max_runtime_seconds",
-    "statement_id",
-    "statement_hash",
-    "lean_code"
+    "max_runtime_seconds"
   ],
   "title": "RunCreated",
   "type": "object",

@@ -216,7 +216,7 @@ def ingest_run(
     theorem: KnowledgeObject | None = None
     proof = _proven_target(history)
     if proof is not None:
-        run, event, step = proof
+        lean_code, event, step = proof
         theorem_id = uuid5(_NAMESPACE, f"theorem:{run_id}")
         if step.artifact is None:
             skipped.append(theorem_id)
@@ -225,7 +225,7 @@ def ingest_run(
                 KnowledgeObject(
                     object_id=theorem_id,
                     object_class=ObjectClass.THEOREM,
-                    name=_name(run.lean_code, theorem_id),
+                    name=_name(lean_code, theorem_id),
                     content={"verification_result_id": str(step.verification_result_id)},
                     source_id=run_id,
                     proof_artifact_id=step.artifact,
@@ -288,8 +288,8 @@ def ingest_run(
 
 def _proven_target(
     history: Sequence[EventEnvelope],
-) -> tuple[RunCreated, EventEnvelope, ProofStepVerified] | None:
-    """The target of the run and the checked step that proves it, ``None`` without such a proof.
+) -> tuple[str, EventEnvelope, ProofStepVerified] | None:
+    """The Lean target of the run and the checked step that proves it; ``None`` without one.
 
     The first ``proof.completed`` counts, so a later proof does not change what a re-ingestion
     writes.
@@ -305,9 +305,11 @@ def _proven_target(
             checked.setdefault(payload.verification_result_id, (event, payload))
         elif isinstance(payload, ProofCompleted):
             completed = completed or payload.verification_result_id
-    if target is None or completed is None or completed not in checked:
+    if target is None or target.lean_code is None:
+        return None  # an intake run has no target (F-22.10)
+    if completed is None or completed not in checked:
         return None
-    return (target, *checked[completed])
+    return (target.lean_code, *checked[completed])
 
 
 def _name(lean_code: str, object_id: UUID) -> str:
@@ -328,6 +330,8 @@ def _validity(events: RunEvents, history: Sequence[EventEnvelope], lean_code: st
         return UNRESTRICTED
     run = validate_payload(created)
     assert isinstance(run, RunCreated)
+    if run.lean_code is None:
+        return UNRESTRICTED
     try:
         states_target = structure_of(lean_code) == structure_of(run.lean_code)
     except ValueError:
