@@ -11,6 +11,7 @@ import pytest
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     Payload,
+    ProofExpansionChecked,
     ProofExpansionCreated,
     ProofNodeAssessed,
     validate_payload,
@@ -31,6 +32,7 @@ from mathlab.search_budget import SearchBudgetController, SearchLimits, Signals,
 RUN = uuid4()
 NOW = datetime(2026, 11, 26, tzinfo=UTC)
 LIMITS = SearchLimits(max_iterations=1000)
+SPLIT_CHECK = UUID(int=2, version=4)
 
 
 class Log:
@@ -70,7 +72,13 @@ def expander(goal: str, rng: random.Random) -> Sequence[Outcome]:
         if depth < 3 and roll < 0.5:
             parts = tuple(f"{goal}.{i}{c}" for c in "ab"[: rng.randint(1, 2)])
             outcomes.append(
-                Outcome(action_kind=ActionKind.CASE_SPLIT, action=f"split{i}", subgoals=parts)
+                Outcome(
+                    action_kind=ActionKind.CASE_SPLIT,
+                    action=f"split{i}",
+                    subgoals=parts,
+                    # Every other split is a proposal without a check.
+                    verification_result_id=SPLIT_CHECK if i % 2 == 0 else None,
+                )
             )
         elif roll < 0.8:
             outcomes.append(
@@ -188,8 +196,18 @@ def test_resume_keeps_the_strategy_and_its_order(strategy: Strategy) -> None:
 PLAN = {
     # Two ways to prove the root: a split into A and B, or a split into C.
     "root": [
-        Outcome(action_kind=ActionKind.CASE_SPLIT, action="split-ab", subgoals=("A", "B")),
-        Outcome(action_kind=ActionKind.CASE_SPLIT, action="split-c", subgoals=("C",)),
+        Outcome(
+            action_kind=ActionKind.CASE_SPLIT,
+            action="split-ab",
+            subgoals=("A", "B"),
+            verification_result_id=SPLIT_CHECK,
+        ),
+        Outcome(
+            action_kind=ActionKind.CASE_SPLIT,
+            action="split-c",
+            subgoals=("C",),
+            verification_result_id=SPLIT_CHECK,
+        ),
     ],
     # A cannot be proven; its only alternative is rejected by the checker.
     "A": [Outcome(action_kind=ActionKind.TACTIC, action="bad", rejection="linarith failed")],
@@ -239,6 +257,43 @@ def test_a_failed_branch_is_abandoned_and_the_alternative_is_pursued() -> None:
     # Failed and abandoned nodes stay visible.
     assert graph.status(node(log, "B")) is ProofNodeStatus.ABANDONED
     assert not any(g.goal == "B1" for g in graph.goals.values())
+
+
+def test_a_checked_split_names_its_subgoals_and_the_check() -> None:
+    """The graph closes a split only with this evidence (F-08.22)."""
+    session, log = backtracking_search()
+    session.run(10)
+    checks = {
+        p.expansion_id: p
+        for e in log.events
+        if isinstance(p := validate_payload(e), ProofExpansionChecked)
+    }
+    graph = log.graph()
+    split_ab, split_c = graph.expansions_of(session.root_id)
+    assert set(checks) == {split_ab.id, split_c.id}
+    for split in (split_ab, split_c):
+        children = tuple(g.id for g in graph.subgoals_of(split.id))
+        assert checks[split.id].subgoal_node_ids == children
+        assert checks[split.id].verification_result_id == SPLIT_CHECK
+    assert graph.status(session.root_id) is ProofNodeStatus.VERIFIED
+    without = [e for e in log.events if e.type != "proof.expansion.checked"]
+    assert rebuild_hypergraph(without).status(session.root_id) is ProofNodeStatus.WAITING
+
+
+def test_a_proposed_split_writes_no_check_and_never_closes_the_goal() -> None:
+    log = Log()
+    plan = {
+        "root": [Outcome(action_kind=ActionKind.CASE_SPLIT, action="s", subgoals=("C",))],
+        "C": PLAN["C"],
+    }
+    session = SearchSession.start(
+        "root", seed=1, limits=LIMITS, expander=lambda g, _: plan[g], emit=log
+    )
+    session.run(5)
+    assert session.done
+    assert not [e for e in log.events if e.type == "proof.expansion.checked"]
+    assert log.graph().status(node(log, "C")) is ProofNodeStatus.VERIFIED
+    assert log.graph().status(session.root_id) is ProofNodeStatus.WAITING
 
 
 def test_without_alternatives_the_failure_reaches_the_root() -> None:

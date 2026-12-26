@@ -51,6 +51,15 @@ class Search(Log):
             self.goal(subgoal, expansion)
         return self
 
+    def check_split(self, expansion: int, *subgoals: int) -> "Search":
+        payload = {
+            "expansion_id": str(n(expansion)),
+            "subgoal_node_ids": [str(n(s)) for s in subgoals],
+            "verification_result_id": str(uuid4()),
+        }
+        self.add("proof.expansion.checked", payload)
+        return self
+
     def propose(self, step: int, goal: int) -> "Search":
         self.add("proof.step.proposed", step_proposed(n(step), n(900)), proof_node_id=n(goal))
         return self
@@ -160,10 +169,13 @@ def test_a_finer_decomposition_is_not_worse_when_a_subgoal_fails() -> None:
     assert coarse.value == fine.value == 0.5
 
 
-@pytest.mark.parametrize("kind", ["PLAN", "TACTIC"])
-def test_proven_subgoals_are_no_proof_of_the_goal_above(kind: str) -> None:
-    """A plan is a proposal; nothing has checked that its parts make up the proof."""
-    search = Search().goal(1).split(10, 1, 2, 3, kind=kind).solve(2).solve(3)
+@pytest.mark.parametrize("checked", [False, True])
+def test_proven_subgoals_are_no_proof_of_the_goal_above(checked: bool) -> None:
+    """The metric waits for a verdict on the goal itself, even above a checked split."""
+    search = Search().goal(1).split(10, 1, 2, 3).solve(2)
+    if checked:
+        search.check_split(10, 2, 3)
+    search.solve(3)
     assert search.value == 0.75
     assert search.complete().value == 1.0
 

@@ -14,9 +14,10 @@ Copied are ``proof.goal.created``, ``proof.expansion.created``, ``proof.goal.aba
 ``proof.node.assessed``, ``proof.relation.added``, ``proof.step.proposed`` and
 ``proof.step.rejected``, the graph events a search agent may write itself. A copied proposal keeps
 the source's ``attempt_id``, so it stays attributed to the attempt that made it.
-``proof.step.verified`` is never copied: only the verification backend sets ``VERIFIED``
-(WORKFLOW invariant "no VERIFIED without proof"). A source with a verified step up to the fork
-point is refused with ``VerifiedPrefixError``; its search has ended with an accepted proof.
+``proof.step.verified`` and ``proof.expansion.checked`` are never copied: only the verification
+backend sets ``VERIFIED`` (WORKFLOW invariant "no VERIFIED without proof"). A source with one of
+them up to the fork point is refused with ``VerifiedPrefixError``: after a verified step its search
+has ended with an accepted proof, and a split without its check could no longer close its goal.
 Checked counterexamples are verification events as well and are not copied.
 
 The frontier follows the search agent: a goal stays open until an expansion gives it subgoals or
@@ -54,7 +55,7 @@ COPIED = frozenset(
 
 
 class VerifiedPrefixError(ValueError):
-    """The source has a verified step up to the fork point."""
+    """The source has a verified step or a checked split up to the fork point."""
 
 
 class CopiedEvent(BaseModel):
@@ -95,11 +96,18 @@ def fork_state(source: list[EventEnvelope], sequence: int, attempt_id: UUID | No
     proposals.
 
     Raises:
-        VerifiedPrefixError: If a step was verified up to ``sequence``.
+        VerifiedPrefixError: If a step was verified or a split checked up to ``sequence``.
     """
     prefix = sorted((e for e in source if e.sequence <= sequence), key=lambda e: e.sequence)
     if any(e.type == "proof.step.verified" for e in prefix):
-        raise VerifiedPrefixError(f"a step was verified up to sequence {sequence}")
+        raise VerifiedPrefixError(
+            f"has a verified step up to sequence {sequence}; "
+            "its search ended with an accepted proof"
+        )
+    if any(e.type == "proof.expansion.checked" for e in prefix):
+        raise VerifiedPrefixError(
+            f"has a checked split up to sequence {sequence}, which a fork cannot take over"
+        )
     run_ids = {e.run_id for e in source}
     if len(run_ids) != 1:
         raise ValueError(f"events of {len(run_ids)} runs, expected one")

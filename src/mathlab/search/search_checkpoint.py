@@ -2,8 +2,9 @@
 
 ``SearchSession`` drives a seeded search over the AND-OR hypergraph of F-08.02. Each step takes
 one open goal from the frontier, asks the ``Expander`` for its alternatives and writes them as
-events: ``proof.expansion.created`` per alternative, ``proof.goal.created`` per subgoal and
-``proof.step.verified`` or ``proof.step.rejected`` for leaves. The graph itself is never part of
+events: ``proof.expansion.created`` per alternative, ``proof.goal.created`` per subgoal,
+``proof.expansion.checked`` for a split the checker made, and ``proof.step.verified`` or
+``proof.step.rejected`` for leaves. The graph itself is never part of
 the checkpoint; it is a projection of these events and is rebuilt from the log.
 
 A ``SearchCheckpoint`` holds everything else a search needs to go on:
@@ -69,6 +70,7 @@ from mathlab.core.event_types import (
     BranchPrioritized,
     BudgetUpdated,
     Payload,
+    ProofExpansionChecked,
     ProofExpansionCreated,
     ProofGoalAbandoned,
     ProofGoalCreated,
@@ -97,11 +99,12 @@ class _Frozen(BaseModel):
 class Outcome(_Frozen):
     """One alternative for a goal.
 
-    With ``subgoals`` the alternative is an AND node to be expanded further. For the kinds in
-    ``proof_graph.TACTIC_KINDS`` they must be the goals the checker returned, because proving them
-    closes the goal. Without ``subgoals`` it is a leaf the checker has already decided:
-    ``verification_result_id`` for a verified step (no ``VERIFIED`` without a check result),
-    ``rejection`` for a rejected one, neither for a step still waiting.
+    With ``subgoals`` the alternative is an AND node to be expanded further. If the checker
+    returned exactly these subgoals, ``verification_result_id`` is that check, and proving them
+    closes the goal. Without it the split is a proposal and never closes the goal (F-08.22).
+    Without ``subgoals`` it is a leaf the checker has already decided: ``verification_result_id``
+    for a verified step (no ``VERIFIED`` without a check result), ``rejection`` for a rejected
+    one, neither for a step still waiting.
     """
 
     action_kind: ActionKind
@@ -199,7 +202,8 @@ class SearchCheckpoint(_Frozen):
     tree: SearchTree = Field(default_factory=SearchTree)
     """Goals, expansions and failures written so far (F-08.06)."""
     tree_search: TreeSearchState | None = None
-    """Statistics of the tree search, if the session has a selector (F-08.09)."""
+    """Statistics of the tree search, if the session has a selector (F-08.09). Checkpoints written
+    before F-08.22 hold no check for their splits, so these splits stay unsolved."""
 
 
 class CheckpointVersionError(ValueError):
@@ -495,9 +499,18 @@ class SearchSession:
             expansion_id=expansion_id,
             action=outcome.action,
             subgoals=tuple(children),
-            verified=step_id is not None and outcome.verification_result_id is not None,
+            verified=outcome.verification_result_id is not None,
         )
         if step_id is None:
+            if outcome.verification_result_id is not None:
+                self._emit(
+                    "proof.expansion.checked",
+                    ProofExpansionChecked(
+                        expansion_id=expansion_id,
+                        subgoal_node_ids=tuple(child_id for child_id, _ in children),
+                        verification_result_id=outcome.verification_result_id,
+                    ),
+                )
             return alternative
         if outcome.verification_result_id is not None:
             self._emit(

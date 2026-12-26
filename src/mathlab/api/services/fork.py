@@ -91,10 +91,7 @@ class ForkService:
             try:
                 state = fork_state(events, request.sequence, attempt)
             except VerifiedPrefixError as error:
-                raise ApiError(
-                    ErrorType.VALIDATION_ERROR,
-                    f"run {source_id} {error}; its search ended with an accepted proof",
-                ) from error
+                raise ApiError(ErrorType.VALIDATION_ERROR, f"run {source_id} {error}") from error
         imported = is_registered(self._register.events(), source.problem_id)
         return await self._starter.start(
             StartRunRequest(

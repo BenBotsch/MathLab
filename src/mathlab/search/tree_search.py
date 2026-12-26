@@ -11,13 +11,15 @@ selection is a partial proof tree whose open leaves are expanded one after the o
 value is the product over its leaves. ``MCTS`` follows a single path, into the subgoal with the
 lowest value (the one most likely to sink the alternative).
 
-A goal is solved when one alternative has a verified leaf or only solved subgoals. This is
-bookkeeping of the search and sets no verification status. Value and priors are estimates and no
-evidence either.
+A goal is solved when one alternative was verified by the checker and has only solved subgoals or
+none. ``ProofHypergraph`` asks for the same evidence of an expansion (F-08.22); it also honours
+``DEPENDS_ON`` and ``REFUTES`` edges, which a session does not write. This is bookkeeping of the
+search and sets no verification status. Value and priors are estimates and no evidence either.
 
 An alternative is only selected while all its subgoals can still be solved: a subgoal that was
 expanded without giving an open alternative and is not in the frontier ends it. A blocked goal is
-in the frontier, so it only waits.
+in the frontier, so it only waits. A split the checker did not make cannot solve its goal, so its
+subgoals are not selected.
 """
 
 import math
@@ -54,6 +56,7 @@ class Alternative(_Frozen):
     action: str
     subgoals: tuple[tuple[UUID, str], ...] = ()
     verified: bool = False
+    """The checker verified the step, or returned exactly these subgoals for the action."""
 
 
 class GoalStats(_Frozen):
@@ -220,9 +223,7 @@ class TreeSearch:
 
     def _edge_solved(self, expansion_id: UUID) -> bool:
         edge = self._edges[expansion_id]
-        if edge.verified:
-            return True
-        return bool(edge.subgoals) and all(self.solved(g) for g in edge.subgoals)
+        return edge.verified and all(self.solved(g) for g in edge.subgoals)
 
     def _goal_value(self, node_id: UUID) -> float:
         if self.solved(node_id):
@@ -240,8 +241,8 @@ class TreeSearch:
         if expansion_id in self._failed:
             return 0.0
         edge = self._edges[expansion_id]
-        if not edge.subgoals:
-            # A step still waiting for the checker says nothing new about its goal.
+        if not edge.verified:
+            # A step or split without a check says nothing new about its goal.
             return self._goals[node_id].value
         return math.prod(self._goal_value(g) for g in edge.subgoals)
 
@@ -257,9 +258,10 @@ class TreeSearch:
     def _edge_reachable(self, expansion_id: UUID, free: Collection[UUID]) -> bool:
         if expansion_id in self._failed or self._edge_solved(expansion_id):
             return False
-        if not all(self._completable(g) for g in self._edges[expansion_id].subgoals):
+        edge = self._edges[expansion_id]
+        if not edge.verified or not all(self._completable(g) for g in edge.subgoals):
             return False
-        return any(self._reachable(g, free) for g in self._edges[expansion_id].subgoals)
+        return any(self._reachable(g, free) for g in edge.subgoals)
 
     def _completable(self, node_id: UUID) -> bool:
         """The goal is solved or can still become so."""
@@ -272,7 +274,7 @@ class TreeSearch:
             return True
         return any(
             e not in self._failed
-            and bool(self._edges[e].subgoals)
+            and self._edges[e].verified
             and all(self._completable(g) for g in self._edges[e].subgoals)
             for e in stats.expansions
         )

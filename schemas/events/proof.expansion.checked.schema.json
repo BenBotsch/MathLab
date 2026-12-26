@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "description": "The checker applied the action of an expansion and returned these subgoals (F-08.22).\n\nIt proves that the goal follows from the subgoals, not that the subgoals hold.\n``subgoal_node_ids`` are the nodes of exactly the goals in ``verification_result_id``.",
+  "properties": {
+    "expansion_id": {
+      "format": "uuid",
+      "title": "Expansion Id",
+      "type": "string"
+    },
+    "subgoal_node_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Subgoal Node Ids",
+      "type": "array"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "expansion_id",
+    "subgoal_node_ids",
+    "verification_result_id"
+  ],
+  "title": "ProofExpansionChecked",
+  "type": "object",
+  "x-schema-version": 1
+}

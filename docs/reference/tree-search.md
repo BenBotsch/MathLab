@@ -21,9 +21,9 @@ session = SearchSession.start(
 | `HTPS` | verfolgt alle ungelösten Teilziele und expandiert die Blätter nacheinander |
 | `exploration` | Konstante der PUCT-Formel, Vorgabe 1,0 |
 
-Eine Alternative wird nur gewählt, solange alle ihre Teilziele noch lösbar sind. Ein blockiertes Ziel wartet nur. Eine Session mit `selector` nimmt keine `SearchPolicy` (`take_ranked`) an.
+Eine Alternative wird nur gewählt, solange alle ihre Teilziele noch lösbar sind. Eine Zerlegung ohne Prüfergebnis (`Outcome.verification_result_id`) kann ihr Ziel nicht lösen und wird nicht verfolgt. Ein blockiertes Ziel wartet nur. Eine Session mit `selector` nimmt keine `SearchPolicy` (`take_ranked`) an.
 
-Die Statistik gehört zum `SearchCheckpoint`. `SearchSession.resume` braucht dafür wieder einen Selector desselben Verfahrens. Ist das Wurzelziel gelöst oder unerreichbar, liefert `take` nichts mehr. „Gelöst“ ist eine Buchführung der Suche und setzt keinen Verifikationsstatus.
+Die Statistik gehört zum `SearchCheckpoint`. `SearchSession.resume` braucht dafür wieder einen Selector desselben Verfahrens. Ist das Wurzelziel gelöst oder unerreichbar, liefert `take` nichts mehr. Gelöst ist ein Ziel, wenn eine Alternative geprüft ist und alle ihre Teilziele gelöst sind. Der Beweisgraph verlangt denselben Nachweis und berücksichtigt zusätzlich `DEPENDS_ON` und `REFUTES`, die eine `SearchSession` nicht schreibt. „Gelöst“ ist eine Buchführung der Suche und setzt keinen Verifikationsstatus.
 
 Die gelernten Modelle in `mathlab.learned_search` lassen sich in `BLIND_REDISCOVERY` nicht laden, weil sie aus aufgezeichneten Lösungen stammen. Sie wurden auf Zielaussagen trainiert, nicht auf Teilzielen.
 

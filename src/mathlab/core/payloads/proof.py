@@ -307,8 +307,7 @@ class ProofExpansionCreated(Payload):
     The subgoals are ``proof.goal.created`` events whose ``parent_node_id`` is ``expansion_id``.
     ``step_id`` names the checked step of the action, if any; an expansion without subgoals is
     closed only by ``proof.step.verified`` for that step. Proven subgoals close the expansion only
-    if ``action_kind`` is a tactic the checker applied; a proposed split such as ``PLAN`` also
-    needs a verified step (F-08.21).
+    if ``proof.expansion.checked`` names them as the checker's result (F-08.22).
     """
 
     expansion_id: UUID
@@ -316,6 +315,18 @@ class ProofExpansionCreated(Payload):
     action_kind: str = Field(min_length=1)
     action: str = Field(min_length=1)
     step_id: UUID | None = None
+
+
+class ProofExpansionChecked(Payload):
+    """The checker applied the action of an expansion and returned these subgoals (F-08.22).
+
+    It proves that the goal follows from the subgoals, not that the subgoals hold.
+    ``subgoal_node_ids`` are the nodes of exactly the goals in ``verification_result_id``.
+    """
+
+    expansion_id: UUID
+    subgoal_node_ids: tuple[UUID, ...] = Field(min_length=1)
+    verification_result_id: UUID
 
 
 class ProofRelationAdded(Payload):

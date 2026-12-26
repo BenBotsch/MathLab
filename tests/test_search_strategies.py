@@ -33,25 +33,34 @@ def checked(i: int) -> UUID:
     return UUID(int=i)
 
 
+def checked_split(action: str, subgoals: tuple[str, ...]) -> Outcome:
+    return Outcome(
+        action_kind=ActionKind.CASE_SPLIT,
+        action=action,
+        subgoals=subgoals,
+        verification_result_id=checked(4),
+    )
+
+
 def odd_sum(goal: str, rng: random.Random) -> Sequence[Outcome]:
     """Scripted alternatives for ARCH §15 with a failing shortcut and a strong-induction dead end.
 
     The verified leaves mirror the induction proof of ``test_reference_odd_sum`` (F-11.04); the
     dead end grows its goal for six levels and is then rejected.
     """
-    split, tactic = ActionKind.CASE_SPLIT, ActionKind.TACTIC
+    tactic = ActionKind.TACTIC
     if goal == REFERENCE_EXAMPLE:
         return [
             Outcome(action_kind=tactic, action="simp", rejection="unsolved goals"),
-            Outcome(action_kind=split, action="induction n", subgoals=(ZERO, SUCC)),
-            Outcome(action_kind=split, action="strong induction", subgoals=(STRONG,)),
+            checked_split("induction n", (ZERO, SUCC)),
+            checked_split("strong induction", (STRONG,)),
         ]
     if goal == ZERO:
         return [Outcome(action_kind=tactic, action="omega", verification_result_id=checked(1))]
     if goal == SUCC:
         return [
             Outcome(action_kind=tactic, action="ring", rejection="ring failed"),
-            Outcome(action_kind=split, action="rcases m", subgoals=(SUCC_ZERO, SUCC_POS)),
+            checked_split("rcases m", (SUCC_ZERO, SUCC_POS)),
         ]
     if goal == SUCC_ZERO:
         return [Outcome(action_kind=tactic, action="simp", verification_result_id=checked(2))]
@@ -64,7 +73,7 @@ def odd_sum(goal: str, rng: random.Random) -> Sequence[Outcome]:
             )
         ]
     if goal.startswith(STRONG) and goal.count("'") < 6:
-        return [Outcome(action_kind=split, action="unfold", subgoals=(goal + "'",))]
+        return [checked_split("unfold", (goal + "'",))]
     return [Outcome(action_kind=tactic, action="omega", rejection="omega failed")]
 
 

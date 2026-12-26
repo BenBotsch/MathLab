@@ -192,7 +192,8 @@ def solve(
                 action_kind=ActionKind.TACTIC,
                 action=action,
                 subgoals=subgoals,
-                verification_result_id=_VERIFIED if verified else None,
+                # The generator plays the checker for steps and splits alike.
+                verification_result_id=_VERIFIED if verified or subgoals else None,
                 rejection=None if subgoals or verified else "generated dead end",
             )
             for action, subgoals, verified in problem.alternatives(goal)

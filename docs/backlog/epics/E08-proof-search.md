@@ -14,7 +14,7 @@ Gelernte Policy- und Value-Modelle liegen in E12. Die Darstellung des Graphen li
 
 ## Invarianten
 
-Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind und die Zerlegung selbst eine Taktik oder geprüft ist. Ein OR-Knoten gilt als gelöst, wenn eine Alternative verifiziert ist. Jede Expansion verbraucht Budget und wird protokolliert.
+Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind und die Zerlegung selbst geprüft ist. Ein OR-Knoten gilt als gelöst, wenn eine Alternative verifiziert ist. Jede Expansion verbraucht Budget und wird protokolliert.
 
 ## Übersicht
 
@@ -41,7 +41,7 @@ Ein AND-Knoten gilt erst als gelöst, wenn alle Teilziele verifiziert sind und d
 | F-08.19 | Suche auf Teilzielen prüft die Aussage des Teilziels | `done` | P1 | M2 |
 | F-08.20 | Verifikation lehnt einen Knoten mit abweichender Aussage ab | `done` | P2 | M2 |
 | F-08.21 | Graphstatus über ungeprüften Zerlegungen | `done` | P2 | M4 |
-| F-08.22 | Prüfnachweis für Zerlegungen der Suche | `ready` | P2 | M4 |
+| F-08.22 | Prüfnachweis für Zerlegungen der Suche | `done` | P2 | M4 |
 
 ## Features
 
@@ -265,6 +265,8 @@ F-16.10 hat das Event `proof.node.assessed` (Knoten, Schätzwert 0..1, Schätzer
 
 Ein Expander führt einzelne Taktiken in der Lean-REPL aus und liefert die entstehenden Ziele als Teilziele. Erst damit wirkt die Baumsuche in Beweisläufen und lässt sich an echten Aufgaben mit den gelernten Modellen messen.
 
+Hinweis aus F-08.22: Der Expander muss für jede Zerlegung ein Prüfergebnis liefern, sonst bleibt sie offen. Mit ihm entsteht `proof.expansion.checked` erstmals in echten Läufen. Dann ist zu entscheiden, ob `run_metrics` das Event als Prüfung zählt, und `web/src/timeline.ts` braucht eine Beschriftung dafür.
+
 - [ ] Ein Expander erzeugt aus einem Lean-Ziel Alternativen mit Teilzielen, und eine Baumsuche beweist damit eine Golden-Aufgabe.
 - [ ] Der Vergleich mit Best-First bei gleichem Budget ist an Golden-Aufgaben dokumentiert.
 
@@ -324,12 +326,18 @@ Nachweise (2026-12-26): `tests/test_proof_graph.py`; die sieben Fälle zu ungepr
 
 ### F-08.22 Prüfnachweis für Zerlegungen der Suche
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M4
+- Status: `done` · Priorität: P2 · Meilenstein: M4
 - Abhängigkeiten: F-08.21
 - Quelle: Umsetzung und Review von F-08.21 am 2026-12-26; WORKFLOW-Invariante „Kein `VERIFIED` ohne Prüfnachweis“
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: siehe unten
 
 Ausgangslage laut Codeanalyse: Ein `Outcome` mit Teilzielen trägt kein Prüfergebnis, und `SearchSession` schreibt seine Expansion ohne `step_id`. Der Graph verlässt sich bei Taktiken auf `action_kind`. Die Baumsuche (`tree_search.py`, `_edge_solved`) wertet jede Kante mit gelösten Teilzielen als gelöst, auch bei Arten, die der Graph seit F-08.21 offen lässt, und würde dort zu früh aufhören. Im Produktivcode erzeugt derzeit nur der Benchmark Zerlegungen, und zwar mit `TACTIC`.
 
-- [ ] Eine Zerlegung der Suche verweist auf das Prüfergebnis, das ihre Teilziele geliefert hat, und der Graph schließt sie nur mit diesem Nachweis (Test).
-- [ ] Baumsuche und Graph beurteilen dieselbe Zerlegung gleich (Test).
+- [x] Eine Zerlegung der Suche verweist auf das Prüfergebnis, das ihre Teilziele geliefert hat, und der Graph schließt sie nur mit diesem Nachweis (Test).
+- [x] Baumsuche und Graph beurteilen dieselbe Zerlegung gleich (Test).
+
+Umsetzung: Das neue Event `proof.expansion.checked` verweist mit `verification_result_id` auf das Prüfergebnis und nennt die Teilziele, für die es gilt. Schreiben darf es nur, wer Verifikationsergebnisse schreiben darf. `ProofHypergraph` schließt eine Expansion mit Teilzielen nur noch mit diesem Nachweis; `action_kind` und der eigene Schritt der Expansion genügen nicht mehr. `SearchSession` schreibt das Event, wenn das `Outcome` ein Prüfergebnis trägt, und die Baumsuche verfolgt eine Zerlegung ohne Prüfergebnis nicht weiter. Ein Fork, dessen übernommener Teil eine geprüfte Zerlegung enthält, wird abgelehnt.
+
+Grenze: Im Produktivcode erzeugt noch kein Expander Zerlegungen, der erste entsteht mit F-08.18. Zerlegungen aus der Zeit vor dieser Änderung haben keinen Nachweis und gelten als offen; das betrifft auch ältere Checkpoints der Baumsuche. Der Graph berücksichtigt zusätzlich `DEPENDS_ON` und `REFUTES`, die eine `SearchSession` nicht schreibt.
+
+Nachweise (2026-12-26): `tests/test_proof_graph.py`, `tests/test_search_checkpoint.py`, `tests/test_tree_search.py` (darunter `test_graph_and_tree_search_judge_a_split_alike` und `test_graph_and_tree_search_agree_on_every_goal`; der zweite schlägt fehl, sobald der Graph den Nachweis nicht verlangt), `tests/test_run_fork.py`. Gesamte Suite ohne Lean-Image: 4039 bestanden, 115 übersprungen. Nach dem Review änderten sich nur Docstrings, Dokumentation und ein Test; danach liefen die betroffenen Tests erneut (83 bestanden). `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 Verträge), Provenance-Gate und Schemavergleich ohne Befund. 300 Suchläufe des Benchmarks lieferten vor und nach der Änderung dieselben Ergebnisse und bis auf das neue Event dieselben Ereignisse. Web-Tests liefen nicht, weil `web/` unverändert ist. Review durch einen Agenten: kein Korrektheitsfehler, vier kleine Befunde; drei behoben, der vierte steht bei F-08.18.

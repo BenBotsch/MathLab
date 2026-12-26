@@ -27,10 +27,10 @@ defines payloads, so the schemas are minimal: they carry the IDs
 that link an event to entities of the domain model plus the few values the UI needs.
 Large content stays in entities or artifacts.
 
-``proof.step.verified``, ``lemma.verified`` and ``proof.completed`` require a
-``verification_result_id``: an event can only claim verification by pointing at a checker result
-(WORKFLOW invariant "no VERIFIED without proof evidence"). Budgets follow ADR-0003 (calls, tokens,
-runtime; no currency).
+``proof.step.verified``, ``proof.expansion.checked`` (F-08.22), ``lemma.verified`` and
+``proof.completed`` require a ``verification_result_id``: an event can only claim verification by
+pointing at a checker result (WORKFLOW invariant "no VERIFIED without proof evidence"). Budgets
+follow ADR-0003 (calls, tokens, runtime; no currency).
 
 ``proof.step.accepted`` (ARCH §9.4) and ``proof.step.verified`` (UI §8.1) differ: *accepted* means
 the search kept the step in its attempt, which is an agent decision and says nothing about
@@ -109,6 +109,7 @@ from mathlab.core.payloads.proof import (
     ProofBranchCreated,
     ProofCompleted,
     ProofCritiqueReported,
+    ProofExpansionChecked,
     ProofExpansionCreated,
     ProofGoalAbandoned,
     ProofGoalCreated,
@@ -193,6 +194,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "research.plan.created": ResearchPlanCreated,
     "knowledge.retrieved": KnowledgeRetrieved,
     "proof.expansion.created": ProofExpansionCreated,
+    "proof.expansion.checked": ProofExpansionChecked,
     "proof.relation.added": ProofRelationAdded,
     "proof.step.proposed": ProofStepProposed,
     "proof.step.accepted": ProofStepAccepted,
@@ -400,6 +402,7 @@ __all__ = [
     "ProofBranchCreated",
     "ProofCompleted",
     "ProofCritiqueReported",
+    "ProofExpansionChecked",
     "ProofExpansionCreated",
     "ProofGoalAbandoned",
     "ProofGoalCreated",

@@ -2,10 +2,12 @@
 
 Erzeugt mit `python -m mathlab.benchmarks.verified_progress_validation --recorded <events.jsonl> --out benchmarks/reports/verified-progress-m4`. `report.json` enthält die Zahlen, `table.md` die Tabelle. Die Metrik beschreibt [docs/reference/verified-progress.md](../../../docs/reference/verified-progress.md).
 
+Die erzeugten Suchen liefen nach F-08.22 erneut, weil die Suche seitdem jede geprüfte Zerlegung mit einem eigenen Ereignis belegt. Geändert hat sich nur die Zahl der Ereignisse. Die Zahlen der aufgezeichneten Runs stammen aus dem ersten Lauf.
+
 ## Aufbau
 
 - **Aufgezeichnete Runs:** alle Runs mit Beweisgraph aus den beiden lokalen Datenbanken des Projekts (Stand 8. und 10. Dezember 2026). Das sind 2 Runs mit 54 Ereignissen. Beide bestehen aus einem Ziel, das sofort bewiesen wurde. Die Ereignisse selbst liegen nicht im Repository.
-- **Erzeugte Suchen:** die 200 AND-OR-Aufgaben aus dem [Vergleich der Baumsuchen](../tree-search-m4/README.md), je 4 Bedingungen und 3 Verfahren mit einem Budget von 30 Expansionen. Das sind 2.400 Suchverläufe mit 447.058 Ereignissen der echten `SearchSession`. Ihre Lösung ist bekannt, kein Prüfer läuft.
+- **Erzeugte Suchen:** die 200 AND-OR-Aufgaben aus dem [Vergleich der Baumsuchen](../tree-search-m4/README.md), je 4 Bedingungen und 3 Verfahren mit einem Budget von 30 Expansionen. Das sind 2.400 Suchverläufe mit 553.643 Ereignissen der echten `SearchSession`. Ihre Lösung ist bekannt, kein Prüfer läuft.
 - **Zusagen:** Gemessen wird unmittelbar vor und nach jedem Urteil des Prüfers. Ein Anstieg, der vor dem nächsten Urteil wieder verschwindet, fiele nicht auf. Das prüfen die Tests nach jedem einzelnen Ereignis.
 - **Aussagekraft:** Unter den Suchen, die nach 10 Expansionen noch offen sind: Wie oft hat eine später gelöste einen höheren Wert als eine ungelöste (AUC, 0,5 ist Zufall)? Zum Vergleich stehen die verifizierten Schritte je Ziel (`verified per goal`) und die Zahl der Ziele, die weder bearbeitet noch aufgegeben sind (`fewer open goals`, weniger ist besser).
 

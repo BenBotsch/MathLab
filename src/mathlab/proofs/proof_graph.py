@@ -11,6 +11,7 @@ The graph is a projection of the event log and holds no state of its own:
 ========================  ==================================================================
 ``proof.goal.created``    OR node; ``parent_node_id`` is the expansion it is a subgoal of
 ``proof.expansion.created``  AND node below ``goal_node_id``
+``proof.expansion.checked``  the checker returned these subgoals for an expansion
 ``proof.goal.abandoned``  the goal is no longer pursued (backtracking, F-08.06)
 ``proof.relation.added``  cross edge
 ``proof.step.verified``   closes an expansion whose ``step_id`` it names
@@ -22,12 +23,12 @@ Status flows from the leaves upwards and is derived on every query, never stored
 
 * An expansion is ``FAILED`` if its step was rejected or a subgoal is ``FAILED`` or
   ``REFUTED``. Without subgoals it is ``VERIFIED`` if its step was verified by the checker.
-  With subgoals all of them must be ``VERIFIED``, and the split itself must be sound: either it
-  is a tactic (``TACTIC_KINDS``), or its own step was verified. A split of any other kind, such
-  as a model's ``PLAN``, is a proposal, and proven subgoals do not show that they make up the
-  goal. Otherwise the expansion is ``WAITING``. A verified composed proof closes the goal if its
-  step belongs to an expansion of the goal; a step without an expansion is not in the graph
-  (F-08.21).
+  With subgoals all of them must be ``VERIFIED``, and a ``proof.expansion.checked`` must show that
+  the checker returned them for this expansion. Without it the split is a proposal, whatever its
+  ``action_kind``, and proven subgoals do not show that they make up the goal. A check that names
+  a subgoal the graph does not have closes nothing. Otherwise the expansion is ``WAITING``. A
+  verified composed proof closes the goal if its step belongs to an expansion of the goal without
+  subgoals; a step without an expansion is not in the graph (F-08.21, F-08.22).
 * A node of either kind that ``DEPENDS_ON`` a goal stays ``WAITING`` instead of ``VERIFIED``
   until that goal is ``VERIFIED``.
 * An abandoned goal is ``ABANDONED`` unless it is already ``VERIFIED`` or ``REFUTED``. An
@@ -39,9 +40,8 @@ Status flows from the leaves upwards and is derived on every query, never stored
   ``VERIFIED``; ``FAILED`` if it has
   expansions and all of them failed; otherwise ``WAITING``.
 
-The graph takes ``action_kind`` from the event: whoever records a tactic split states that the
-checker applied the tactic and returned these subgoals. ``VERIFIED`` always traces back to
-``proof.step.verified`` events, whose payloads require a ``verification_result_id`` (WORKFLOW
+``VERIFIED`` always traces back to ``proof.step.verified`` and ``proof.expansion.checked``
+events, whose payloads require a ``verification_result_id`` (WORKFLOW
 invariant "no VERIFIED without proof"). Events that refer to unknown nodes are ignored, like in the
 other projections; a cycle of ``DEPENDS_ON`` edges never counts as proven.
 """
@@ -55,6 +55,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
     CounterexampleChecked,
+    ProofExpansionChecked,
     ProofExpansionCreated,
     ProofGoalAbandoned,
     ProofGoalCreated,
@@ -64,13 +65,6 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.status import ProofNodeStatus
-
-TACTIC_KINDS = frozenset({"TACTIC", "REWRITE", "CASE_SPLIT"})
-"""``action_kind`` values of splits the checker makes itself; proven subgoals close them.
-
-Named here because ``proofs`` must not import ``search.ActionKind``. Every other kind, also an
-unknown one, needs a verified step of its own.
-"""
 
 
 class NodeKind(StrEnum):
@@ -119,6 +113,8 @@ class ProofHypergraph:
         self.edges: list[Edge] = []
         self._verified_steps: set[UUID] = set()
         self._rejected_steps: set[UUID] = set()
+        self._checked_splits: dict[UUID, list[frozenset[UUID]]] = {}
+        """Subgoals the checker returned per expansion, one entry per check."""
         self._abandoned: set[UUID] = set()
         self._refuting: set[UUID] = set()
         """Counterexamples whose exact re-check confirmed them."""
@@ -147,6 +143,10 @@ class ProofHypergraph:
                         step_id=payload.step_id,
                     ),
                 )
+        elif isinstance(payload, ProofExpansionChecked):
+            self._checked_splits.setdefault(payload.expansion_id, []).append(
+                frozenset(payload.subgoal_node_ids)
+            )
         elif isinstance(payload, ProofRelationAdded):
             relation = Relation(payload.relation)
             known_source = relation is Relation.REFUTES or self._known(payload.source_id)
@@ -194,6 +194,11 @@ class ProofHypergraph:
     def step_verified(self, expansion_id: UUID) -> bool:
         """The checker verified the step of this expansion."""
         return self.expansions[expansion_id].step_id in self._verified_steps
+
+    def split_checked(self, expansion_id: UUID) -> bool:
+        """The checker returned subgoals for this expansion, and the graph has all of them."""
+        present = {g.id for g in self.subgoals_of(expansion_id)}
+        return any(named <= present for named in self._checked_splits.get(expansion_id, ()))
 
     def step_rejected(self, expansion_id: UUID) -> bool:
         """The checker rejected the step of this expansion."""
@@ -248,12 +253,12 @@ class ProofHypergraph:
             return ProofNodeStatus.FAILED
         if ProofNodeStatus.ABANDONED in children:
             return ProofNodeStatus.ABANDONED
-        checked = self.step_verified(expansion.id)
         if children:
-            sound = checked or expansion.action_kind in TACTIC_KINDS
-            done = sound and all(s is ProofNodeStatus.VERIFIED for s in children)
+            done = all(s is ProofNodeStatus.VERIFIED for s in children) and self.split_checked(
+                expansion.id
+            )
         else:
-            done = checked
+            done = self.step_verified(expansion.id)
         return ProofNodeStatus.VERIFIED if done else ProofNodeStatus.WAITING
 
     def _goal_status(self, goal_id: UUID, visiting: frozenset[UUID]) -> ProofNodeStatus:
@@ -282,7 +287,6 @@ def rebuild_hypergraph(events: Iterable[EventEnvelope]) -> ProofHypergraph:
 
 
 __all__ = [
-    "TACTIC_KINDS",
     "Edge",
     "ExpansionNode",
     "GoalNode",

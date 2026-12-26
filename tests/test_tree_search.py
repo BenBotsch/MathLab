@@ -12,6 +12,7 @@ import pytest
 
 from mathlab.benchmarks import tree_search_comparison as comparison
 from mathlab.core.run import OperatingMode
+from mathlab.core.status import ProofNodeStatus
 from mathlab.learned_search import LearnedPolicy, LearnedValue
 from mathlab.search.proof_state import ActionKind
 from mathlab.search.search_checkpoint import (
@@ -30,6 +31,7 @@ from mathlab.search.tree_search import (
 from mathlab.search_budget import SearchLimits
 from mathlab.training import FEATURE_DIM, TACTIC_HEAD, Head, Model
 from mathlab.value_model import ValueModel
+from test_search_checkpoint import Log
 
 REPORT = Path(__file__).parents[1] / "benchmarks" / "reports" / "tree-search-m4"
 CHECK = UUID(int=7, version=4)
@@ -58,7 +60,7 @@ def _expander(graph: Graph, expanded: list[str]) -> Expander:
                 action_kind=ActionKind.TACTIC,
                 action=action,
                 subgoals=subgoals,
-                verification_result_id=CHECK if verified else None,
+                verification_result_id=CHECK if verified or subgoals else None,
                 rejection=None if subgoals or verified else "no",
             )
             for action, subgoals, verified in graph[goal]
@@ -137,6 +139,124 @@ def test_no_proof_ends_with_an_empty_selection() -> None:
     assert not selector.solved(session.root_id)
 
 
+UNCHECKED = Outcome(action_kind=ActionKind.TACTIC, action="plan", subgoals=("easy",))
+CHECKED = UNCHECKED.model_copy(update={"action": "split", "verification_result_id": CHECK})
+CLOSED = Outcome(action_kind=ActionKind.TACTIC, action="close", verification_result_id=CHECK)
+
+
+@pytest.mark.parametrize("method", list(TreeMethod))
+@pytest.mark.parametrize("split", [CHECKED, UNCHECKED])
+def test_graph_and_tree_search_judge_a_split_alike(method: TreeMethod, split: Outcome) -> None:
+    """The subgoals are proven either way; only the check closes the goal (F-08.22)."""
+    log = Log()
+    selector = TreeSearch(method, value=_values({}))
+    session = SearchSession.start(
+        "root",
+        seed=1,
+        limits=SearchLimits(max_iterations=20),
+        expander=lambda goal, rng: [],
+        emit=log,
+        selector=selector,
+    )
+    root = session.take()
+    assert root is not None
+    session.apply(root, [split])
+    (easy,) = session.frontier
+    session.frontier.remove(easy)
+    session.apply(easy, [CLOSED])
+
+    graph = log.graph()
+    assert graph.status(easy.node_id) is ProofNodeStatus.VERIFIED
+    assert selector.solved(easy.node_id)
+    assert selector.solved(session.root_id) is (split is CHECKED)
+    assert (graph.status(session.root_id) is ProofNodeStatus.VERIFIED) is (split is CHECKED)
+
+
+@pytest.mark.parametrize("method", list(TreeMethod))
+def test_graph_and_tree_search_agree_on_every_goal(method: TreeMethod) -> None:
+    proven_proposals = 0
+    for seed in comparison.problem_seeds(6):
+        problem = comparison.Problem(seed)
+        rng = random.Random(seed)
+        log = Log()
+        selector = TreeSearch(method, value=lambda goal: random.Random(goal).random())
+        session = SearchSession.start(
+            "g",
+            seed=seed,
+            limits=SearchLimits(max_iterations=200),
+            expander=lambda goal, _: [],
+            emit=log,
+            selector=selector,
+        )
+        for step in range(60):
+            # The selector never expands below an unchecked split, so every other goal is random.
+            goal = session.take() if step % 2 else None
+            if goal is None:
+                if not session.frontier:
+                    break
+                goal = session.frontier.pop(rng.randrange(len(session.frontier)))
+            outcomes = [
+                Outcome(
+                    action_kind=ActionKind.TACTIC,
+                    action=action,
+                    subgoals=subgoals,
+                    verification_result_id=CHECK
+                    if verified or (subgoals and rng.random() < 0.6)
+                    else None,
+                    rejection=None if subgoals or verified else "no",
+                )
+                for action, subgoals, verified in problem.alternatives(goal.goal)
+            ]
+            session.apply(goal, outcomes)
+
+        graph = log.graph()
+        solved = {g for g in graph.goals if graph.status(g) is ProofNodeStatus.VERIFIED}
+        assert solved == {g for g in graph.goals if selector.solved(g)}
+        proven_proposals += sum(
+            bool(children) and children <= solved and not graph.split_checked(e)
+            for e in graph.expansions
+            for children in [{g.id for g in graph.subgoals_of(e)}]
+        )
+    assert proven_proposals  # the case the two could judge differently did occur
+
+
+@pytest.mark.parametrize("method", list(TreeMethod))
+def test_a_split_without_a_check_is_not_pursued(method: TreeMethod) -> None:
+    plan = {"root": [UNCHECKED, CHECKED], "easy": [CLOSED]}
+    expanded: list[str] = []
+
+    def expand(goal: str, rng: random.Random) -> list[Outcome]:
+        expanded.append(goal)
+        return plan[goal]
+
+    def start(outcomes: list[Outcome]) -> tuple[SearchSession, TreeSearch]:
+        plan["root"] = outcomes
+        expanded.clear()
+        # The prior favours the proposal, so only the missing check can rule it out.
+        selector = TreeSearch(
+            method,
+            value=_values({}),
+            policy=lambda goal, actions: [9.0 if a == "plan" else 1.0 for a in actions],
+        )
+        session = SearchSession.start(
+            "root",
+            seed=1,
+            limits=SearchLimits(max_iterations=20),
+            expander=expand,
+            emit=lambda _type, _payload: None,
+            selector=selector,
+        )
+        session.run(20)
+        return session, selector
+
+    session, selector = start([UNCHECKED, CHECKED])
+    assert expanded == ["root", "easy"]
+    assert selector.solved(session.root_id)
+    session, selector = start([UNCHECKED])
+    assert expanded == ["root"]
+    assert not selector.solved(session.root_id) and session.take() is None
+
+
 def test_blocked_goals_are_not_selected() -> None:
     selector = TreeSearch(TreeMethod.HTPS, value=_values({}))
     session = _start(AND_GRAPH, selector, [])
@@ -171,7 +291,7 @@ def test_resume_continues_like_an_uninterrupted_search(method: TreeMethod) -> No
                 action_kind=ActionKind.TACTIC,
                 action=action,
                 subgoals=subgoals,
-                verification_result_id=CHECK if verified else None,
+                verification_result_id=CHECK if verified or subgoals else None,
                 rejection=None if subgoals or verified else "no",
             )
             for action, subgoals, verified in problem.alternatives(goal)

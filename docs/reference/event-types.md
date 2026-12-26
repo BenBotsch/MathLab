@@ -39,6 +39,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `research.plan.created` | 1 | `ResearchPlanCreated` | `plan_id`, `statement_id`, `mode`, `goal`, `hypotheses`, `questions`, `risks`, `budget`, `model_version`? | The Research Agent defined a research plan (ARCH §6.2; F-07.12). |
 | `knowledge.retrieved` | 1 | `KnowledgeRetrieved` | `goal`, `stages`, `data_version`, `premises`, `related`?, `warnings`? | The Knowledge Agent looked up premises, methods and negative results (F-07.11). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
+| `proof.expansion.checked` | 1 | `ProofExpansionChecked` | `expansion_id`, `subgoal_node_ids`, `verification_result_id` | The checker applied the action of an expansion and returned these subgoals (F-08.22). |
 | `proof.relation.added` | 1 | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |
 | `proof.step.proposed` | 1 | `ProofStepProposed` | `step_id`, `attempt_id`, `tactic`, `state_before_fingerprint`, `raw_response`, `sources`, `library_references`, `state_before`? | A tactic or tool call was proposed. Not yet checked. |
 | `proof.step.accepted` | 1 | `ProofStepAccepted` | `step_id` | Search accepted a proposed step into the attempt; no formal check implied (ARCH §9.4). |

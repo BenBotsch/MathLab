@@ -1,4 +1,4 @@
-"""AND-OR hypergraph of the proof search (F-08.02)."""
+"""AND-OR hypergraph of the proof search (F-08.02, F-08.22)."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -73,6 +73,14 @@ class Log:
             state_after_fingerprint=None,
         )
 
+    def check_split(self, expansion: int, *subgoals: int) -> "Log":
+        return self.add(
+            "proof.expansion.checked",
+            expansion_id=n(expansion),
+            subgoal_node_ids=[str(n(s)) for s in subgoals],
+            verification_result_id=uuid4(),
+        )
+
     def reject(self, step: int) -> "Log":
         return self.add(
             "proof.step.rejected",
@@ -113,7 +121,7 @@ def split(kind: str = "TACTIC", step: int | None = None) -> Log:
 
 
 def test_and_node_needs_all_children_verified() -> None:
-    log = split().verify(20)
+    log = split().check_split(10, 2, 3).verify(20)
     g = log.graph()
     assert (g.status(n(2)), g.status(n(3))) == (V, W)
     assert g.status(n(10)) is W and g.status(n(1)) is W
@@ -121,42 +129,70 @@ def test_and_node_needs_all_children_verified() -> None:
     assert g.status(n(10)) is V and g.status(n(1)) is V
 
 
-@pytest.mark.parametrize("kind", ["TACTIC", "REWRITE", "CASE_SPLIT"])
-def test_split_by_a_tactic_is_closed_by_its_subgoals(kind: str) -> None:
-    g = split(kind).verify(20).verify(30).graph()
-    assert (g.status(n(10)), g.status(n(1))) == (V, V)
+KINDS = [
+    "TACTIC",
+    "REWRITE",
+    "CASE_SPLIT",
+    PLAN_KIND,
+    METHOD_KIND,
+    "NEW_LEMMA",
+    "SOLVER_CALL",
+    "STRATEGY_SWITCH",
+    "SOMETHING_NEW",
+]
 
 
-@pytest.mark.parametrize(
-    "kind",
-    [PLAN_KIND, METHOD_KIND, "NEW_LEMMA", "SOLVER_CALL", "STRATEGY_SWITCH", "SOMETHING_NEW"],
-)
-def test_unchecked_split_is_not_closed_by_its_subgoals(kind: str) -> None:
+@pytest.mark.parametrize("kind", KINDS)
+def test_only_a_check_of_the_split_closes_it(kind: str) -> None:
+    """The kind is what the writer says about the split and proves nothing (F-08.22)."""
     log = split(kind).verify(20).verify(30)
     g = log.graph()
     assert (g.status(n(2)), g.status(n(3))) == (V, V)
     assert (g.status(n(10)), g.status(n(1))) == (W, W)
     # The checked composed proof is an alternative of its own and closes the goal.
-    g = log.expand(13, 1, step=40).verify(40).graph()
+    composed = Log()
+    composed.events = list(log.events)
+    g = composed.expand(13, 1, step=40).verify(40).graph()
     assert (g.status(n(10)), g.status(n(1))) == (W, V)
-
-
-def test_unchecked_split_is_closed_by_its_own_verified_step() -> None:
-    log = split(PLAN_KIND, step=40).verify(20).verify(40)
-    g = log.graph()
-    assert (g.status(n(10)), g.status(n(1))) == (W, W)  # subgoal 3 is still open
-    g = log.verify(30).graph()
+    g = log.check_split(10, 2, 3).graph()
     assert (g.status(n(10)), g.status(n(1))) == (V, V)
 
 
+def test_a_verified_step_does_not_replace_the_check_of_a_split() -> None:
+    g = split(step=40).verify(20).verify(30).verify(40).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (W, W)
+
+
+def test_a_check_naming_a_subgoal_the_graph_lacks_closes_nothing() -> None:
+    log = split().verify(20).verify(30).check_split(10, 2, 3, 4)
+    g = log.graph()
+    assert (g.status(n(10)), g.status(n(1))) == (W, W)
+    # Nor does the check of another expansion.
+    assert log.check_split(11, 2, 3).graph().status(n(10)) is W
+
+
+def test_a_subgoal_the_check_does_not_name_still_has_to_be_proven() -> None:
+    log = split().check_split(10, 2).verify(20)
+    assert log.graph().status(n(10)) is W
+    assert log.verify(30).graph().status(n(10)) is V
+
+
+def test_a_check_without_subgoals_in_the_graph_does_not_close_a_leaf() -> None:
+    g = Log().goal(1).expand(10, 1).check_split(10, 2).graph()
+    assert (g.status(n(10)), g.status(n(1))) == (W, W)
+
+
 def test_goal_above_a_goal_with_an_unchecked_split_waits() -> None:
-    log = Log().goal(1).expand(10, 1).goal(2, parent=10).expand(11, 2, kind=PLAN_KIND)
+    log = Log().goal(1).expand(10, 1).goal(2, parent=10).check_split(10, 2)
+    log.expand(11, 2, kind=PLAN_KIND)
     g = log.goal(3, parent=11).expand(12, 3, step=30).verify(30).graph()
     assert (g.status(n(3)), g.status(n(2)), g.status(n(1))) == (V, W, W)
 
 
-def test_unchecked_split_still_fails_with_a_subgoal() -> None:
-    g = split(PLAN_KIND).verify(20).reject(30).graph()
+@pytest.mark.parametrize("checked", [True, False])
+def test_a_split_fails_with_a_subgoal(checked: bool) -> None:
+    log = split(PLAN_KIND).verify(20).reject(30)
+    g = (log.check_split(10, 2, 3) if checked else log).graph()
     assert (g.status(n(10)), g.status(n(1))) == (F, F)
 
 

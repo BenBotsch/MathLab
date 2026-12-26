@@ -71,6 +71,15 @@ def test_a_verified_step_is_never_copied_and_refuses_the_fork() -> None:
     assert "proof.step.verified" not in {e.type for e in state.events}
 
 
+def test_a_checked_split_is_never_copied_and_refuses_the_fork() -> None:
+    """Without its check the split could not close its goal in the fork (F-08.22)."""
+    log = Log().goal(1).expand(10, 1).goal(2, parent=10).check_split(10, 2)
+    with pytest.raises(VerifiedPrefixError, match="checked split"):
+        fork_state(log.events, sequence=len(log.events), attempt_id=None)
+    state = fork_state(log.events, sequence=len(log.events) - 1, attempt_id=None)
+    assert [e.type for e in state.events] == [e.type for e in log.events[:-1]]
+
+
 def test_proposals_of_the_source_attempt_count() -> None:
     attempt = n(99)
     log = Log().goal(1)
@@ -167,6 +176,7 @@ def test_fork_after_a_verified_step_is_refused(tmp_path: Path) -> None:
         last = len(events_of(client, source))
         refused = client.post(f"{API_PREFIX}/runs/{source}/fork", json={"sequence": last})
         assert refused.status_code == 422
+        assert f"run {source} has a verified step up to sequence {last}" in refused.text
         assert "accepted proof" in refused.text
         assert len(store.run_ids()) == 1
 

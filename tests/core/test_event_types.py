@@ -323,6 +323,11 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     "proof.step.accepted": {"step_id": U + "06"},
     "proof.step.verified": step_verified(UUID(U + "06"), UUID(U + "07")),
     "proof.step.rejected": step_rejected(UUID(U + "06"), failure_code="TYPE_ERROR"),
+    "proof.expansion.checked": {
+        "expansion_id": U + "20",
+        "subgoal_node_ids": [U + "05"],
+        "verification_result_id": U + "07",
+    },
     "lemma.discovered": {"lemma_id": U + "08", "name": "aux"},
     "lemma.verified": {"lemma_id": U + "08", "verification_result_id": U + "07"},
     "hypothesis.created": {"hypothesis_id": U + "09", "statement": "n^2 is a sum of odds"},
@@ -563,6 +568,7 @@ EXTENSIONS = [
     "agent.status.changed",  # F-07.03, orchestrator state changes
     "run.resumed",  # F-07.03, a paused run continues
     "proof.expansion.created",  # F-08.02, AND node of the proof hypergraph
+    "proof.expansion.checked",  # F-08.22, the checker returned the subgoals of a split
     "branch.investigation.requested",  # F-20.04, UI §10.3 new linked attempt
     "hint.added",  # F-20.05, UI §5.3/§10.1 mathematical hint as versioned artifact
     "agent.follow_up.requested",  # F-20.06, UI §5.3/§10.1 follow-up task and alternative model
@@ -638,6 +644,7 @@ def test_empty_payload_is_rejected_when_fields_are_required(event_type: str) -> 
     "event_type",
     [
         "proof.step.verified",
+        "proof.expansion.checked",
         "lemma.verified",
         "proof.completed",
         "counterexample.checked",

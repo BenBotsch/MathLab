@@ -317,7 +317,7 @@
       "paths": [
         "src/mathlab/benchmarks/tree_search_comparison.py"
       ],
-      "sha256": "0e3357c58b42918cd549c5546e9eda983949a1b0e227adff07af507192dd84da"
+      "sha256": "b7eec08fa188e6beab79383a1a163d07a2f8cbccfeaef91896ea3cda9aa22b2a"
     },
     {
       "id": "tree-search-m4",
@@ -475,7 +475,7 @@
       "paths": [
         "benchmarks/reports/verified-progress-m4"
       ],
-      "sha256": "4b44d072186977b7514b6cc6e55dc617e41bec2d2a927e251bd32f3ae4f7cee5",
+      "sha256": "4bcb23bbd981189cb49b74c63f4d2a2b2f50a87e04a041bd7b828287a02f173e",
       "inputs": [
         "tree-search-problems"
       ]
