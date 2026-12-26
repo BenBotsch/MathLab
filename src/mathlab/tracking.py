@@ -9,8 +9,9 @@ lies below ``<data dir>/tracking`` and nothing is sent to another machine:
   version, ``<name>/v<version>.dvc`` its pointer. The pointer names content and split hash.
 
 ``track_dataset`` puts an export under DVC, ``checkout_dataset`` brings it back from the DVC cache
-and compares it with the pointer. ``track_run`` records a run of ``mathlab-train`` whose dataset
-version is under DVC, on request with its entry in the model registry.
+and compares it with the pointer. ``track_run`` records a run of ``mathlab-train`` or
+``mathlab-cycle`` whose dataset version is under DVC, on request with its entry in the model
+registry.
 
 The datasets hold solutions of every privacy level. They must not go to a remote outside this
 machine, and no agent may read them in ``BLIND_REDISCOVERY``.
@@ -284,7 +285,7 @@ def _check_entry(report: TrainingReport, entry: RegisteredModel) -> None:
 
 
 def track_run(root: Path, output: Path, entry: RegisteredModel | None = None) -> str:
-    """Record a folder of ``mathlab-train run`` in MLflow and return the MLflow run ID.
+    """Record a folder of ``mathlab-train run`` or ``mathlab-cycle`` and return the MLflow run ID.
 
     The same report is recorded once. Tracking it again with ``entry`` adds the link to the
     registry. The times in MLflow are those of the recording, a report has none.
@@ -386,7 +387,7 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     checkout = sub.add_parser("checkout", help="restore a dataset version from the DVC cache")
     checkout.add_argument("version", type=int)
     checkout.add_argument("--name", default="replay")
-    run = sub.add_parser("run", help="record a folder of mathlab-train run in MLflow")
+    run = sub.add_parser("run", help="record a folder of mathlab-train or mathlab-cycle in MLflow")
     run.add_argument("output", type=Path)
     run.add_argument("--model-id", type=UUID, help="entry of the model registry to link")
     args = parser.parse_args(argv)

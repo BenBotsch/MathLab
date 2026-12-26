@@ -484,6 +484,17 @@ def _canonical(model: BaseModel) -> bytes:
     return f"{text}\n".encode()
 
 
+def write_run(output: Path, trained: Trained) -> None:
+    """Write ``model.json`` and ``report.json`` to the new folder ``output``.
+
+    Raises:
+        FileExistsError: ``output`` exists.
+    """
+    output.mkdir(parents=True)
+    (output / "model.json").write_bytes(trained.model)
+    (output / "report.json").write_bytes(_canonical(trained.report))
+
+
 def load_export(folder: Path) -> tuple[DatasetManifest, bytes]:
     """The manifest and content of a folder written by ``mathlab-replay export``.
 
@@ -537,9 +548,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     epochs=args.epochs, learning_rate=args.learning_rate, l2=args.l2
                 ),
             )
-            args.output.mkdir(parents=True)
-            (args.output / "model.json").write_bytes(trained.model)
-            (args.output / "report.json").write_bytes(_canonical(trained.report))
+            write_run(args.output, trained)
             print(_line(trained.report))
         else:
             written = (args.output / "report.json").read_bytes()

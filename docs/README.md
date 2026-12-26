@@ -182,7 +182,7 @@ Schritt 3 legt die Tabelle `dataset_versions` für den Replay Buffer an (F-12.07
 
 #### Replay Buffer
 
-`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md). Aus einem exportierten Datenstand trainiert `mathlab-train` kleine Modelle, siehe [training.md](reference/training.md). `mathlab-track` hält Läufe und Datenstände in MLflow und DVC fest, siehe [tracking.md](reference/tracking.md).
+`mathlab-replay` baut aus den markierten Versuchen (F-12.08) versionierte Trainingsdatensätze und startet kein Training. Befehle, Dateiformat, Aufteilung und Grenzen beschreibt [replay-buffer.md](reference/replay-buffer.md). Aus einem exportierten Datenstand trainiert `mathlab-train` kleine Modelle, siehe [training.md](reference/training.md). `mathlab-cycle` rechnet einen Trainingszyklus und trägt den Kandidaten in die Modellregistry ein, siehe [training-cycles.md](reference/training-cycles.md). `mathlab-track` hält Läufe und Datenstände in MLflow und DVC fest, siehe [tracking.md](reference/tracking.md).
 
 #### Reservierte Ports unter Windows
 

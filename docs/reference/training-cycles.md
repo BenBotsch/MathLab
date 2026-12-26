@@ -16,9 +16,38 @@ decision = registry.adopt(
 
 Ein Zyklus trainiert je Seed einmal. Kandidat ist das Modell des ersten Seeds, die übrigen zeigen, wie stark das Training streut. Nötig sind mindestens zwei verschiedene Seeds.
 
-`active` ist `None` oder ein `ActiveModel` aus Registereintrag und Modelldokument. Passt der Hash des Dokuments nicht zum Eintrag, bricht der Zyklus ab. Das Modelldokument (`cycle.trained.model`) und die `EvaluationRun`-Einträge speichert der Aufrufer.
+`active` ist `None` oder ein `ActiveModel` aus Registereintrag und Modelldokument. Passt der Hash des Dokuments nicht zum Eintrag, bricht der Zyklus ab. Das Modelldokument (`cycle.trained.model`) und die `EvaluationRun`-Einträge speichert der Aufrufer, `mathlab-cycle` legt sie im Ausgabeordner ab.
 
 Gemessen wird nur der erste Vorschlag je Aufgabe (`CHECKS = 1`, [ADR-0019](../decisions/adr-0019-messung-taktik-ranker.md)).
+
+## Ein Zyklus per Befehl
+
+`mathlab-cycle` rechnet einen Zyklus aus einem exportierten Datensatz und trägt den Kandidaten in die Modellregistry ein (F-12.20). Der Befehl braucht `MATHLAB_DATABASE_URL` und bringt wie `mathlab-replay` das Datenbankschema auf den neuesten Stand.
+
+```text
+uv run --env-file .env mathlab-replay export .tmp/dataset
+uv run --env-file .env mathlab-cycle .tmp/dataset .tmp/cycle-1 --code-commit <40 Zeichen>
+```
+
+Die letzte Zeile der Ausgabe lautet `model_id: <ID>`. Mit dieser ID verknüpft [`mathlab-track run`](tracking.md) den Lauf in MLflow.
+
+| Option | Bedeutung |
+| --- | --- |
+| `--seed` | Seed des Trainings, mehrfach angeben. Der erste ergibt den Kandidaten, Vorgabe sind 0 bis 4. |
+| `--checks` | Taktiken je Aufgabe, Vorgabe 1 |
+| `--registry` | Name des Registers, Vorgabe `tactic-ranker-top<checks>` |
+| `--active` | Ordner mit der `model.json` des aktiven Modells. Nötig, sobald das Register eines hat, denn es speichert nur dessen Hash. |
+
+Der Ausgabeordner darf noch nicht existieren:
+
+| Datei | Inhalt |
+| --- | --- |
+| `model.json`, `report.json` | Modell und Trainingsbericht des ersten Seeds wie bei [`mathlab-train`](training.md), auch für `mathlab-train verify` |
+| `cycle.json` | Registry-Eintrag, alle `EvaluationRun`-Einträge, Neumessung des aktiven Modells, Transferwerte und Untergrenze |
+
+**Der Befehl übernimmt kein Modell** und ruft das Gate nicht auf. Für die Übernahme braucht `PostgresModelRegistry.adopt` `floor` und `active_evaluation` aus `cycle.json` und als `leaks` das Ergebnis von `mathlab.problems.leakage.find_leaks` für den Split. Diese Leckprüfung führt `mathlab-cycle` nicht aus. Ein leeres `leaks` ohne Prüfung schaltet die Regel zum unberührten Testteil ab.
+
+Die Dateien entstehen vor dem Eintrag. Scheitert erst das Eintragen, endet der Befehl mit Code 1 und der Ordner bleibt liegen. Ein neuer Aufruf braucht dann einen anderen Zielordner. Jeder erfolgreiche Aufruf legt einen neuen Eintrag an, auch mit denselben Daten. In MLflow lässt sich je Trainingsbericht nur ein Eintrag verknüpfen ([Grenzen](tracking.md#grenzen)).
 
 ## Untergrenze
 
@@ -105,6 +134,6 @@ Eine neue Datensatzversion ändert den Testteil. Deshalb nimmt `adopt` die Neume
 - Gemessen wird mit aufgezeichneten Urteilen des Prüfers, Lean läuft nicht. Eine nie versuchte Taktik zählt als nicht lösend.
 - Nur die Taktikrangfolge der Stufe 1 durchläuft Zyklen. Methodenrangfolge, Stufe 2 und das [Wertmodell](value-model.md) haben keinen Vergessenstest.
 - Vergessensregel und Aufgabenvergleich prüfen nur das Modell des ersten Seeds, die übrigen Seeds liefern Quoten.
-- Der Registereintrag verweist nur auf den Evaluationslauf des ersten Seeds. Die Läufe der übrigen Seeds stehen in `cycle.evaluation_runs`, der Aufrufer muss sie selbst speichern.
+- Der Registereintrag verweist nur auf den Evaluationslauf des ersten Seeds. Die Läufe der übrigen Seeds stehen in `cycle.evaluation_runs`, `mathlab-cycle` schreibt sie in `cycle.json`.
 - Kein Dienst startet Zyklen von selbst.
 - Die Modelle stammen aus Lösungen und sind in `BLIND_REDISCOVERY` gesperrt.

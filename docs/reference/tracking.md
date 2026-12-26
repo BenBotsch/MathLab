@@ -26,11 +26,16 @@ uv run --env-file .env mathlab-track checkout 1
 | --- | --- |
 | `dataset` | Stellt einen exportierten Ordner unter DVC. Vorher prüft der Befehl, dass die Dateien zum Manifest passen und jede Aufgabe auf ihrer Seite des Splits liegt. Derselbe Export ändert beim zweiten Mal nichts, es sei denn, im DVC-Cache fehlen Dateien oder sind beschädigt. Dann werden sie ersetzt. Andere Dateien unter derselben Version werden abgelehnt. |
 | `checkout` | Stellt eine Version aus dem DVC-Cache wieder her, vergleicht jede Datei per SHA-256 mit dem Zeiger und nennt den Ordner. Lokale Änderungen darin werden überschrieben. `--name` wählt den Datensatz, Vorgabe ist `replay`. |
-| `run` | Trägt einen Ausgabeordner von `mathlab-train` ein. Der Datensatzstand muss vorher unter DVC stehen. |
+| `run` | Trägt einen Ausgabeordner von `mathlab-train` oder `mathlab-cycle` ein. Der Datensatzstand muss vorher unter DVC stehen. |
 
 Ein Trainingslauf wird nur einmal eingetragen, erkannt am Hash seines Berichts. `--model-id` ist optional und lässt sich mit demselben Befehl nachholen. Der Registry-Eintrag muss Modell, Trainingslauf, Code-Commit und Split des Berichts nennen, so wie ihn `run_cycle` aus einem [Trainingszyklus](training-cycles.md) liefert. Dafür braucht der Befehl `MATHLAB_DATABASE_URL`.
 
-Bisher legt kein Befehl einen solchen Eintrag an. Das geht nur aus Python mit `PostgresModelRegistry.register`. Einen Befehl dafür beschreibt F-12.20.
+Einen solchen Eintrag legt `mathlab-cycle` an ([Trainingszyklen](training-cycles.md#ein-zyklus-per-befehl)). Sein Ausgabeordner hat dieselben Dateien wie der von `mathlab-train`, und er gibt die `model_id` aus:
+
+```text
+uv run --env-file .env mathlab-cycle .tmp/dataset .tmp/cycle-1 --code-commit <40 Zeichen>
+uv run --env-file .env mathlab-track run .tmp/cycle-1 --model-id <ausgegebene ID>
+```
 
 Bei einem Fehler enden die Befehle mit Code 1.
 
@@ -75,4 +80,5 @@ uvx mlflow==3.19.0 ui --host 127.0.0.1 --backend-store-uri sqlite:///D:/MathLabD
 - Ist der DVC-Cache beschädigt, meldet `checkout` das, repariert ihn aber nicht. Dann die Version mit `mathlab-replay export` neu exportieren und mit `dataset` erneut eintragen.
 - Die Zeiten in MLflow sind die des Eintragens, denn der Trainingsbericht enthält keine.
 - Die Entscheidung des Gates steht nicht in MLflow. Sie kann sich später ändern und wird in der Registry nachgesehen.
+- Je Trainingsbericht lässt sich nur ein Registry-Eintrag verknüpfen. Ein zweiter Zyklus mit denselben Daten, demselben Commit und demselben ersten Seed ergibt denselben Bericht, auch bei anderem `--checks` oder `--registry`. `run --model-id` lehnt seinen Eintrag ab, wenn schon einer verknüpft ist (F-12.22).
 - Zwei gleichzeitige Aufrufe für denselben Bericht können zwei Läufe anlegen.

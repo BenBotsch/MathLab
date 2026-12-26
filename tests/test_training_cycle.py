@@ -1,19 +1,31 @@
-"""Training cycles, transfer measures and forgetting (F-12.11)."""
+"""Training cycles, transfer measures and forgetting (F-12.11).
 
+The tests of ``mathlab-cycle`` (F-12.20) need PostgreSQL and run when
+``MATHLAB_TEST_DATABASE_URL`` is set.
+"""
+
+import os
 import re
 from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import UUID, uuid5
+from uuid import UUID, uuid4, uuid5
 
+import psycopg
 import pytest
 
 from mathlab.benchmarks.external_benchmarks import load_external
 from mathlab.benchmarks.policy_baseline import REPORT_DIR as POLICY_DIR
 from mathlab.core.status import VerificationStatus
+from mathlab.datasets import export_version
 from mathlab.knowledge.knowledge_ingest import structure_of
-from mathlab.model_registry import GateDecision, adoption_gate
+from mathlab.model_registry import (
+    GateDecision,
+    PostgresModelRegistry,
+    RegisteredModel,
+    adoption_gate,
+)
 from mathlab.problems.golden import REPO_ROOT
 from mathlab.replay_buffer import Dataset, Recipe, build_dataset, parse_examples
 from mathlab.replay_marks import MARKED, replay_marks
@@ -26,13 +38,16 @@ from mathlab.testing.events import (
     step_verified,
 )
 from mathlab.training import NoTrainingDataError, Stage, load_export, train
+from mathlab.training import main as train_main
 from mathlab.training_cycle import (
     ActiveModel,
     Cycle,
+    CycleReport,
     SequenceReport,
     blocks_of,
     evaluate,
     main,
+    register_main,
     run_cycle,
     run_sequence,
     transfer,
@@ -41,6 +56,8 @@ from mathlab.training_cycle import (
 
 NOW = datetime(2026, 12, 24, tzinfo=UTC)
 COMMIT = "0" * 40
+URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
+needs_db = pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
 POLICY_DATA = POLICY_DIR / "dataset"
 REPORTS = REPO_ROOT / "benchmarks" / "reports" / "forgetting-m4"
 HELD_OUT = REPO_ROOT / "benchmarks" / "reports" / "gate-testset-m4"
@@ -403,3 +420,107 @@ def test_cli_writes_a_report_once_and_names_errors(
     written = SequenceReport.model_validate_json(out.read_bytes())
     assert (written.checks, written.seeds) == (1, (3, 4))
     assert main([*command, *blocks]) == 1  # never overwrites
+
+
+def register(data: Path, out: Path, *options: str) -> int:
+    command = [str(data), str(out), "--code-commit", COMMIT, "--seed", "1", "--seed", "2"]
+    return register_main([*command, *options], {"MATHLAB_DATABASE_URL": URL or ""})
+
+
+def printed_id(capsys: pytest.CaptureFixture[str]) -> UUID:
+    return UUID(capsys.readouterr().out.splitlines()[-1].removeprefix("model_id: "))
+
+
+def export(tmp_path: Path, name: str, data: Dataset) -> Path:
+    store = FileSystemArtifactStore(tmp_path / "artifacts")
+    store.put(data.content, "application/jsonl")
+    export_version(data.manifest, store, tmp_path / name)
+    return tmp_path / name
+
+
+@needs_db
+def test_the_command_registers_the_candidate_and_adopts_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert URL is not None
+    registry, name, out = PostgresModelRegistry(URL), f"cycle-{uuid4()}", tmp_path / "run"
+    data = export(tmp_path, "export", version(tmp_path, OLD))
+
+    assert register(data, out, "--registry", name) == 0
+
+    entry = registry.get(printed_id(capsys))
+    written = CycleReport.model_validate_json((out / "cycle.json").read_bytes())
+    assert written.candidate == entry
+    assert (entry.registry, entry.parameters["seeds"]) == (name, [1, 2])
+    assert written.evaluation_runs[0].id == entry.evaluation.evaluation_run_id
+    assert (written.active_evaluation, written.transfer) == (None, None)
+    assert train_main(["verify", str(out), str(data)]) == 0  # the folder is one of mathlab-train
+    assert registry.active(name) is None
+    assert registry.decisions(name) == []
+
+
+@needs_db
+def test_the_command_measures_the_active_model_for_the_gate(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert URL is not None
+    registry, name = PostgresModelRegistry(URL), f"cycle-{uuid4()}"
+    old = version(tmp_path, OLD)
+    first, second = tmp_path / "first", tmp_path / "second"
+    data = export(tmp_path, "old", old)
+    assert register(data, first, "--registry", name, "--active", str(first)) == 1
+    assert "no active model" in capsys.readouterr().err
+    assert register(data, first, "--registry", name) == 0
+    active = printed_id(capsys)
+    floor = CycleReport.model_validate_json((first / "cycle.json").read_bytes()).floor
+    assert registry.adopt(active, floor, (), NOW).passed
+
+    new = export(tmp_path, "new", version(tmp_path, OLD | NEW, old))
+    assert register(new, second, "--registry", name) == 1
+    assert f"model {active} is active in {name}" in capsys.readouterr().err
+    assert not second.exists()
+    assert register(new, second, "--registry", name, "--active", str(first)) == 0
+    candidate = printed_id(capsys)
+    written = CycleReport.model_validate_json((second / "cycle.json").read_bytes())
+    assert written.active_evaluation is not None and written.active_evaluation.model_id == active
+    assert written.transfer is not None and written.transfer.old_tasks == 1
+
+    current = registry.active(name)
+    assert current is not None and current.model_id == active  # still the old one
+    decision = registry.adopt(
+        candidate, written.floor, (), NOW, active_evaluation=written.active_evaluation
+    )
+    assert len(decision.reasons) == 1 and "no longer solved" in decision.reasons[0]
+
+
+@needs_db
+def test_the_command_never_overwrites_a_folder(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = export(tmp_path, "export", version(tmp_path, OLD))
+    before = sorted(path.name for path in data.iterdir())
+    assert register(data, data) == 1
+    assert "exists already" in capsys.readouterr().err
+    assert sorted(path.name for path in data.iterdir()) == before
+
+
+@needs_db
+def test_a_failed_registration_leaves_the_files_and_no_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: PostgresModelRegistry, model: RegisteredModel) -> RegisteredModel:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(PostgresModelRegistry, "register", refuse)
+    data, out = export(tmp_path, "export", version(tmp_path, OLD)), tmp_path / "run"
+    assert register(data, out, "--registry", f"cycle-{uuid4()}") == 1
+    printed = capsys.readouterr()
+    assert (printed.out, printed.err) == ("", "error: connection lost\n")
+    assert {path.name for path in out.iterdir()} == {"cycle.json", "model.json", "report.json"}
+
+
+def test_the_command_needs_the_database(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "run"
+    assert register_main([str(POLICY_DATA), str(out), "--code-commit", COMMIT], {}) == 1
+    assert "MATHLAB_DATABASE_URL is not set" in capsys.readouterr().err
+    assert not out.exists()

@@ -33,7 +33,7 @@ from mathlab.tracking import (
 )
 from mathlab.training import TrainingReport
 from mathlab.training import main as train_main
-from mathlab.training_cycle import run_cycle
+from mathlab.training_cycle import register_main, run_cycle
 from test_training import COMMIT, NOW, dataset, logs, uid
 
 URL = os.environ.get("MATHLAB_TEST_DATABASE_URL")
@@ -346,3 +346,17 @@ def test_the_command_links_the_entry_of_the_registry(
     assert main([*command, str(entry.model_id)], env) == 0
     (tracked,) = _runs(work)
     assert tracked.data.tags["mathlab.registry.model_id"] == str(entry.model_id)
+
+
+@pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")
+def test_the_model_id_of_a_training_cycle_can_be_linked_as_printed(
+    work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert URL is not None
+    env = _env(work) | {"MATHLAB_DATABASE_URL": URL}
+    command = [str(work / "export"), str(work / "cycle"), "--code-commit", COMMIT]
+    assert register_main([*command, "--registry", f"cycle-{uuid4()}"], env) == 0
+    model_id = capsys.readouterr().out.splitlines()[-1].removeprefix("model_id: ")
+    assert main(["run", str(work / "cycle"), "--model-id", model_id], env) == 0
+    (tracked,) = _runs(work)
+    assert tracked.data.tags["mathlab.registry.model_id"] == model_id

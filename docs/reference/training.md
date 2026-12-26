@@ -66,7 +66,7 @@ Die Fallzahlen zählen Übergänge, die Messwerte zählen Zustände. Für eine P
 
 ## Grenzen
 
-- Kein Beweislauf verwendet die Modelle, und `mathlab-train` trägt nichts in die Modellregistry ein. Eine Übernahme braucht weiterhin das Gate (F-12.13).
+- Kein Beweislauf verwendet die Modelle, und `mathlab-train` trägt nichts in die Modellregistry ein. Das macht `mathlab-cycle` für einen [Trainingszyklus](training-cycles.md#ein-zyklus-per-befehl). Eine Übernahme braucht weiterhin das Gate (F-12.13).
 - Die Reward-Konfiguration wird immer festgehalten, aber nur Stufe 3 rechnet damit.
 - Stufe 3 lernt nur aus aufgezeichneten Schritten und probiert nichts Neues. Eine Taktik, die nie vorkam, kann sie nicht vorschlagen, und eine, die immer scheiterte, bleibt mit kleinem Gewicht in der Rangfolge.
 - Gemessen mit echtem Lean ist Stufe 3 nicht besser als Stufe 1 ([Bericht](../../benchmarks/reports/stage-comparison-m4/README.md), F-12.21): auf 92 Testaufgaben mit einem Skript 78 gegen 78, mit drei Skripten 82 bis 83 gegen 83. Der Datenstand dort ist der einzige versionierte mit Taktik-Feedback.

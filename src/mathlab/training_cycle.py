@@ -30,6 +30,9 @@ of the first seed is the candidate, the others show how much the training varies
 is one fixed document that ranks deterministically, so its rate is the same for every seed. The gate
 also compares both task by task (F-12.17), so a small test split adopts only a large lead.
 
+``mathlab-cycle`` runs one cycle on an exported dataset, writes the candidate to a folder and enters
+it in the registry (F-12.20). It does not call the gate.
+
 ``python -m mathlab.training_cycle`` splits one exported dataset into blocks of tasks, feeds them
 to a chain of cycles and does the same without replay, where a cycle only sees its own block.
 
@@ -46,6 +49,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 
+import psycopg
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.benchmarks.benchmark_metrics import (
@@ -60,15 +64,18 @@ from mathlab.benchmarks.comparison import ComparisonReport, SeededReport, TaskCo
 from mathlab.benchmarks.golden_suite import Baseline
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.entities import EvaluationRun
+from mathlab.core.settings import database_url, process_environment
 from mathlab.model_registry import (
     ActiveEvaluation,
     ModelEvaluation,
+    PostgresModelRegistry,
     RegisteredModel,
     adoption_gate,
 )
 from mathlab.problems.leakage import DatasetSplit
 from mathlab.replay_buffer import Dataset, DatasetManifest, parse_examples
 from mathlab.storage.artifacts import artifact_ref
+from mathlab.storage.migrations import SchemaVersionError
 from mathlab.training import (
     TACTIC_HEAD,
     Hyperparameters,
@@ -79,6 +86,7 @@ from mathlab.training import (
     load_export,
     supervised_cases,
     train,
+    write_run,
 )
 
 CHECKS = 1
@@ -580,6 +588,99 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(
                 f"{name}, {record.block or 'rest'}: {'adopted' if record.adopted else 'rejected'}"
             )
+    return 0
+
+
+# --- one cycle into the registry ----------------------------------------------------------------
+
+
+class CycleReport(_Frozen):
+    """``cycle.json``: the registry entry and what the gate and the caller need beside it."""
+
+    candidate: RegisteredModel
+    evaluation_runs: tuple[EvaluationRun, ...]
+    active_evaluation: ActiveEvaluation | None
+    transfer: Transfer | None
+    floor: Baseline
+
+
+def _active_model(entry: RegisteredModel | None, folder: Path | None) -> ActiveModel | None:
+    """The active entry with its document, which the registry does not hold."""
+    if entry is None:
+        if folder is not None:
+            raise ValueError("the registry has no active model, leave out --active")
+        return None
+    if folder is None:
+        raise ValueError(
+            f"model {entry.model_id} is active in {entry.registry},"
+            " name the folder with its model.json with --active"
+        )
+    return ActiveModel(entry, (folder / "model.json").read_bytes())
+
+
+def register_main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
+    """Entry point of ``mathlab-cycle``; returns the exit code (1 on an error).
+
+    The files are written before the entry, so no entry lacks its model document.
+    """
+    env = process_environment() if env is None else env
+    parser = argparse.ArgumentParser(
+        prog="mathlab-cycle",
+        description="Run one training cycle and enter its candidate in the model registry.",
+    )
+    parser.add_argument("dataset", type=Path, help="folder of mathlab-replay export")
+    parser.add_argument("output", type=Path, help="folder that does not exist yet")
+    parser.add_argument("--code-commit", required=True)
+    parser.add_argument(
+        "--seed",
+        type=int,
+        action="append",
+        help=f"training seed, repeated; the first makes the candidate (default: {SEEDS})",
+    )
+    parser.add_argument("--checks", type=int, default=CHECKS)
+    parser.add_argument("--registry", help="default: tactic-ranker-top<checks>")
+    parser.add_argument("--active", type=Path, help="folder with model.json of the active model")
+    args = parser.parse_args(argv)
+    try:
+        registry = PostgresModelRegistry(database_url(env))
+        if args.output.exists():
+            raise FileExistsError(f"{args.output} exists already")
+        dataset = Dataset(*load_export(args.dataset))
+        registry.migrate()
+        name = args.registry or registry_of(args.checks)
+        cycle = run_cycle(
+            dataset,
+            _active_model(registry.active(name), args.active),
+            code_commit=args.code_commit,
+            seeds=args.seed or SEEDS,
+            now=datetime.now(UTC),
+            registry=name,
+            checks=args.checks,
+        )
+        written = CycleReport(
+            candidate=cycle.candidate,
+            evaluation_runs=cycle.evaluation_runs,
+            active_evaluation=cycle.active_evaluation,
+            transfer=cycle.transfer,
+            floor=cycle.floor,
+        )
+        write_run(args.output, cycle.trained)
+        (args.output / "cycle.json").write_text(
+            json.dumps(written.model_dump(mode="json"), indent=1) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        registry.register(cycle.candidate)
+    except (OSError, SchemaVersionError, ValueError, psycopg.Error) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    measured = cycle.candidate.evaluation.report
+    print(
+        f"registered in {name}, not adopted: solves {measured.solved_problems} of"
+        f" {measured.problems} test tasks, {FIXED_CHOICE!r} alone"
+        f" {round(cycle.floor.success_rate * measured.problems)}"
+    )
+    print(f"model_id: {cycle.candidate.model_id}")
     return 0
 
 

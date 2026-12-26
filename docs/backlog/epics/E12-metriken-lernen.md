@@ -39,8 +39,9 @@ Ungeprüfte neue Erkenntnisse verändern nie direkt Modellgewichte (ARCH §10.4)
 | F-12.17 | Unsicherheit über Testaufgaben im Übernahmegate | `done` | P1 | M4 |
 | F-12.18 | Größerer Testteil für das Übernahmegate | `done` | P1 | M4 |
 | F-12.19 | Reward-Vorgabe ohne bezahlte Füllschritte | `done` | P1 | M4 |
-| F-12.20 | Trainingszyklus per Befehl in die Modellregistry eintragen | `ready` | P1 | M4 |
+| F-12.20 | Trainingszyklus per Befehl in die Modellregistry eintragen | `done` | P1 | M4 |
 | F-12.21 | Stufe 3 mit aufgezeichnetem Taktik-Feedback messen | `done` | P1 | M4 |
+| F-12.22 | Mehrere Registry-Einträge je Trainingsbericht verknüpfen | `todo` | P2 | M4 |
 
 ## Features
 
@@ -284,16 +285,16 @@ Unter `reward-1` bringt ein trivialer, geprüfter Hilfssatz mehr, als er kostet.
 
 ### F-12.20 Trainingszyklus per Befehl in die Modellregistry eintragen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-12.11, F-12.14
 - Quelle: ARCH §10.4 und §17.1. Angelegt am 2026-12-24 bei F-12.14.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(training): enter a training cycle in the model registry (F-12.20)` auf `develop`. `mathlab-cycle` (`register_main` in `src/mathlab/training_cycle.py`), [Referenz](../../reference/training-cycles.md#ein-zyklus-per-befehl). Kriterium 1: `test_the_command_registers_the_candidate_and_adopts_nothing`. Kriterium 2: `test_the_model_id_of_a_training_cycle_can_be_linked_as_printed` (`tests/test_tracking.py`). Kriterium 3: derselbe Test wie bei 1 und `test_the_command_measures_the_active_model_for_the_gate`, nach dem Befehl gibt es weder Entscheidung noch Übernahme. Probe am Datensatz aus `gate-testset-m4`: ein Eintrag, 79 von 92 Testaufgaben gelöst, `grind` allein 78, danach mit `mathlab-track run` verknüpft. Am 2026-12-26: volle Suite mit PostgreSQL 3913 bestanden und 115 übersprungen (Images und Claude-CLI nicht gesetzt), nach dem Review die drei betroffenen Testdateien erneut bestanden. `ruff`, `mypy`, `lint-imports`, OpenAPI-, Beweis-, Herkunfts- und Sicherheitsgate ohne Befund. Ein Review-Agent mit frischem Kontext fand fünf Punkte: Leckprüfung in der Anleitung, Test für einen gescheiterten Eintrag, Hilfetext und Backlog sind behoben. Grenze: Je Trainingsbericht lässt sich nur ein Eintrag verknüpfen (F-12.22)
 
 `run_cycle` liefert einen Kandidaten für die Modellregistry, aber kein Befehl trägt ihn dort ein. `python -m mathlab.training_cycle` rechnet nur eine Folge von Zyklen für einen Bericht. Damit lässt sich `mathlab-track run --model-id` bisher nur nutzen, wenn der Eintrag aus Python angelegt wurde.
 
-- [ ] Ein Befehl rechnet aus einem exportierten Datensatz einen Zyklus, legt Bericht und Modell ab und trägt den Kandidaten in die Registry ein. Er gibt dessen `model_id` aus.
-- [ ] Der Eintrag lässt sich ohne weiteren Code mit `mathlab-track run --model-id` verknüpfen.
-- [ ] Der Befehl übernimmt kein Modell. Darüber entscheidet weiter das Gate.
+- [x] Ein Befehl rechnet aus einem exportierten Datensatz einen Zyklus, legt Bericht und Modell ab und trägt den Kandidaten in die Registry ein. Er gibt dessen `model_id` aus.
+- [x] Der Eintrag lässt sich ohne weiteren Code mit `mathlab-track run --model-id` verknüpfen.
+- [x] Der Befehl übernimmt kein Modell. Darüber entscheidet weiter das Gate.
 
 ### F-12.21 Stufe 3 mit aufgezeichnetem Taktik-Feedback messen
 
@@ -308,3 +309,15 @@ Stufe 3 war lauffähig, ihr Nutzen aber nicht gemessen. Die damaligen Datenstän
 - [x] Stufe 3 ist auf dem Testteil mit mehreren Seeds gegen Stufe 1 und gegen die Häufigkeit der Taktiken gemessen. Ein Bericht nennt das Ergebnis, auch wenn Stufe 3 nicht besser ist.
 
 **Ergebnis:** Stufe 3 ist nicht besser als Stufe 1. Auf 92 Testaufgaben lösen beide mit einem Skript 78, mit drei Skripten löst Stufe 3 je nach Seed 82 bis 83 und Stufe 1 83. `grind` allein löst 78, der Versuch kann kleine Unterschiede deshalb nicht erkennen.
+
+### F-12.22 Mehrere Registry-Einträge je Trainingsbericht verknüpfen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-12.14, F-12.20
+- Quelle: ARCH §17.1. Angelegt am 2026-12-26 beim Review von F-12.20.
+- Bearbeiter: offen · Nachweise: offen
+
+`mathlab-track` erkennt einen Lauf am Hash seines Trainingsberichts und verknüpft ihn mit höchstens einem Registry-Eintrag. `mathlab-cycle` kann zum selben Bericht mehrere Einträge anlegen, zum Beispiel mit anderem `--checks` oder `--registry`. Ab dem zweiten lehnt `run --model-id` die Verknüpfung ab.
+
+- [ ] Zwei Einträge mit demselben Trainingsbericht lassen sich beide verknüpfen, und keiner überschreibt Kennzahlen oder Tags des anderen (Test).
+- [ ] Ein Eintrag eines anderen Trainingslaufs wird weiter abgelehnt (Test).
