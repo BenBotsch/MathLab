@@ -375,6 +375,23 @@ class PostgresModelRegistry:
             raise UnknownModelError(f"model {model_id} is not registered")
         return RegisteredModel.model_validate(row[0])
 
+    def models(self) -> list[RegisteredModel]:
+        """Every registered model of all registries, oldest first."""
+        with connect(self._conninfo) as conn:
+            rows = conn.execute(
+                "SELECT entry FROM model_registry_models ORDER BY registered_at, model_id"
+            ).fetchall()
+        return [RegisteredModel.model_validate(row[0]) for row in rows]
+
+    def active_ids(self) -> set[UUID]:
+        """The active model of every registry that has one."""
+        with connect(self._conninfo) as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT ON (registry) model_id FROM model_adoptions"
+                " ORDER BY registry, adoption_seq DESC"
+            ).fetchall()
+        return {row[0] for row in rows}
+
     def active(self, registry: str) -> RegisteredModel | None:
         """The model of the latest adoption in ``registry``; ``None`` before the first one."""
         with connect(self._conninfo) as conn:

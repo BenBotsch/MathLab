@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-479 Features in 27 Epics. Erledigt sind 414 von 479.
+480 Features in 27 Epics. Erledigt sind 415 von 480.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 20 |
-| `ready` | 44 |
+| `todo` | 21 |
+| `ready` | 43 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 414 |
+| `done` | 415 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -33,7 +33,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 12 | 5 | `in-progress` | 20/22 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2, M4 und M6 | 4 | 4 | 2 | `in-progress` | 9/10 |
 | E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
-| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 4 | `in-progress` | 14/18 |
+| E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 5 | `in-progress` | 14/19 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 2 | `in-progress` | 20/22 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 10/14 |
 | E14 | [Backend API, Live Stream und Control API](epics/E14-backend-api.md) | M1, Ausbau M2, M3 und M6 | 13 | 10 | 9 | `in-progress` | 28/32 |
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 18/23 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 19/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 10 | 5 | `in-progress` | 5/15 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
@@ -68,7 +68,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
 | [F-06.07](epics/E06-strategy-engine.md#f-0607-gelernte-strategy-policy-gegen-regelvariante) | Gelernte Strategy Policy gegen Regelvariante | P1 | M4 |
-| [F-21.06](epics/E21-labs-ui.md#f-2106-model-and-benchmark-laboratory) | Model and Benchmark Laboratory | P1 | M4 |
 | [F-11.17](epics/E11-benchmarks-evaluation.md#f-1117-ablationen-ohne-critic-memory-und-rl) | Ablationen ohne Critic, Memory und RL | P2 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
 | [F-21.10](epics/E21-labs-ui.md#f-2110-parameterstudien-und-gegenbeispiele) | Parameterstudien und Gegenbeispiele | P1 | M5 |

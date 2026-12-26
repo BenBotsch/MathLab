@@ -25,7 +25,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.03 | Symbolic Workspace | `done` | P1 | M2 |
 | F-21.04 | Simulation Workspace | `done` | P1 | M2 |
 | F-21.05 | Proof Explorer | `done` | P0 | M2 |
-| F-21.06 | Model and Benchmark Laboratory | `ready` | P1 | M4 |
+| F-21.06 | Model and Benchmark Laboratory | `done` | P1 | M4 |
 | F-21.07 | Metrik-Dashboards | `done` | P1 | M2 |
 | F-21.08 | Seite Research Reports | `done` | P1 | M5 |
 | F-21.09 | Problem Explorer | `done` | P1 | M2 |
@@ -105,14 +105,14 @@ Fertige und partielle Beweise mit Varianten und Prüfstatus. Vergleich formal ge
 
 ### F-21.06 Model and Benchmark Laboratory
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-11.03, F-11.11, F-12.13
 - Quelle: UI §2.1, §13.3; ARCH §14.1 (Model Lab)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `src/mathlab/laboratory.py`: `Laboratory` liest gespeicherte Messungen und startet keine. Quellen sind die Modellregistry (`PostgresModelRegistry.models` und `active_ids`), die Ablationen aus F-11.11, die Strategieläufe aus F-11.10 und die Belohnungsvarianten aus F-12.05 und F-12.19. `compare` rechnet mit F-11.12 und lehnt Messungen ab, denen Wiederholungen mit mindestens zwei Seeds, dieselben Aufgaben oder dasselbe Budget fehlen. Modellversionen mit verschiedenen Trainingsaufgaben sind vergleichbar, wenn ihre Testaufgaben gleich sind. API: `GET /api/v1/laboratory/configurations` und `/comparison`. `web/src/components/BenchmarkLaboratory.tsx`: Die Seite „Models & Benchmarks“ zeigt je Vergleich Budget, Seeds, Konfidenzintervalle, Ressourcen und abweichende Einstellungen. Messungen an aufgezeichneten Lean-Urteilen sind als solche benannt. Tests: `tests/test_laboratory.py` (20 Tests, die Vergleiche stimmen mit den veröffentlichten Berichten überein), `tests/storage/test_model_registry.py`, `web/src/benchmarkLaboratory.test.tsx` (9 Tests). Python gesamt: 4049 passed, 115 skipped (Engine-Images nicht gesetzt), vor den Korrekturen aus dem Review. Danach liefen `tests/test_laboratory.py` und alle Webtests erneut (965 passed). ruff, mypy, import-linter, OpenAPI-Abgleich, prettier, eslint, tsc und Build grün. Sichtprüfung im Browser bei 1440 und 420 px mit den echten Berichten, nach den Korrekturen wiederholt. Das Review fand vier Fehler, alle behoben. Grenze: Die Strategien wurden je einmal gemessen und Prompt-Varianten gar nicht. Die Seite zeigt die Strategien ohne Intervall, ein A/B-Vergleich folgt mit F-11.19.
 
 Vergleich von Modellversionen, Prompt- und Strategievarianten, Golden Tasks, Ablationen, Trainingsläufen und Ressourcen mit reproduzierbaren A/B-Experimenten. Eine einfache Ergebnistabelle der Golden Suite reicht ab M1 über die CLI (F-14.09).
 
-- [ ] A/B-Vergleiche zeigen Budget, Seeds und Konfidenzintervalle aus F-11.12.
+- [x] A/B-Vergleiche zeigen Budget, Seeds und Konfidenzintervalle aus F-11.12.
 
 ### F-21.07 Metrik-Dashboards
 

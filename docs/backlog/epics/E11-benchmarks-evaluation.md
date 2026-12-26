@@ -38,6 +38,7 @@ Vergleiche laufen immer mit denselben Ressourcenbudgets, Toolchains und Solverli
 | F-11.16 | Referenzbeispiel: Systemworkflow vollständig | `todo` | P2 | M5 |
 | F-11.17 | Ablationen ohne Critic, Memory und RL | `ready` | P2 | M4 |
 | F-11.18 | Ablationsstudien auf unterscheidungsfähigen Aufgaben | `todo` | P2 | M4 |
+| F-11.19 | Strategien und Prompt-Varianten mit mehreren Seeds messen | `todo` | P2 | M4 |
 
 ## Features
 
@@ -284,3 +285,15 @@ Der Critic läuft bisher nur in Tests, die Memory-Module steuern keine Beweislä
 In der Auswertung von F-11.11 löst `full` alle 24 Stichproben, meist mit dem ersten Modellvorschlag. Ohne Graph, nur LLM und die andere Strategiezuteilung sind damit nicht zu unterscheiden. Die Strategien nach der ersten liefen nie, die Zuteilung ist also noch ungeprüft.
 
 - [ ] Die Ablationen sind auf Aufgaben ausgewertet, die `full` nur zum Teil löst.
+
+### F-11.19 Strategien und Prompt-Varianten mit mehreren Seeds messen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M4
+- Abhängigkeiten: F-11.12, F-11.18, F-21.06
+- Quelle: ARCH §16.4; UI §13.3
+- Bearbeiter: offen · Nachweise: offen
+
+Die drei Strategieläufe aus F-11.10 wurden je einmal ohne Seed gemessen, Prompt-Varianten noch gar nicht. Das Vergleichslabor aus F-21.06 kann beide deshalb nicht mit Konfidenzintervall gegenüberstellen.
+
+- [ ] Mindestens zwei Strategien und zwei Prompt-Varianten sind auf denselben Aufgaben und unter demselben Budget mit mindestens zwei Seeds gemessen.
+- [ ] Das Vergleichslabor zeigt beide Vergleiche mit Konfidenzintervall.

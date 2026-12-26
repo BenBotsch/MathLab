@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ActiveRuns } from "./components/ActiveRuns";
 import { AgentsPage } from "./components/AgentsPage";
+import { BenchmarkLaboratory } from "./components/BenchmarkLaboratory";
 import { ExperimentLaboratory } from "./components/ExperimentLaboratory";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { KnowledgeLists } from "./components/KnowledgeLists";
@@ -87,6 +88,7 @@ export const PAGES: Readonly<
       replayAt={state.replay.atSequence}
     />
   ),
+  benchmarks: ({ fetchFn }) => <BenchmarkLaboratory fetchFn={fetchFn} />,
   agents: ({ fetchFn }) => <AgentsPage fetchFn={fetchFn} />,
   settings: ({ fetchFn }) => <SystemConfiguration fetchFn={fetchFn} />,
 };

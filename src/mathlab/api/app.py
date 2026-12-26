@@ -15,6 +15,8 @@ answer ``UNAVAILABLE`` until ``create_app`` receives a ``ReadBackend``. Catch-up
 stream are in ``mathlab.api.stream`` (F-14.03) and also need the ``ResearchEventBus``.
 The Control API is in ``mathlab.api.control`` (F-14.04) and needs a ``CommandService``. Starting
 runs and the golden suite is in ``mathlab.api.runs`` (F-14.12) and needs a ``RunLauncher``.
+The Model and Benchmark Laboratory is in ``mathlab.api.laboratory`` (F-21.06) and needs a
+``Laboratory``.
 """
 
 import contextlib
@@ -41,6 +43,7 @@ from mathlab.api.errors import (
     from_http_status,
 )
 from mathlab.api.hosts import LOOPBACK_HOSTS, SECURITY_HEADERS, host_allowed, normalize_host
+from mathlab.api.laboratory import router as laboratory_router
 from mathlab.api.read import ReadBackend
 from mathlab.api.read import router as read_router
 from mathlab.api.runs import RunLauncher
@@ -51,6 +54,7 @@ from mathlab.api.traces import router as traces_router
 from mathlab.bus import ResearchEventBus
 from mathlab.core.contracts import EngineError, FailureCode
 from mathlab.core.tracing import bound_trace, span
+from mathlab.laboratory import Laboratory
 from mathlab.ops.span_archive import SpanArchive
 
 API_VERSION = "1"
@@ -122,6 +126,7 @@ def create_app(
     keepalive_seconds: float = DEFAULT_KEEPALIVE_SECONDS,
     principal: Principal = LOCAL_PROFILE,
     span_archive: SpanArchive | None = None,
+    laboratory: Laboratory | None = None,
     allowed_hosts: Sequence[str] | None = None,
 ) -> FastAPI:
     hosts = frozenset(
@@ -209,11 +214,13 @@ def create_app(
     app.state.keepalive_seconds = keepalive_seconds
     app.state.principal = principal
     app.state.span_archive = span_archive
+    app.state.laboratory = laboratory
     app.include_router(read_router, prefix=API_PREFIX)
     app.include_router(stream_router, prefix=API_PREFIX)
     app.include_router(control_router, prefix=API_PREFIX)
     app.include_router(runs_router, prefix=API_PREFIX)
     app.include_router(traces_router, prefix=API_PREFIX)
+    app.include_router(laboratory_router, prefix=API_PREFIX)
     return app
 
 

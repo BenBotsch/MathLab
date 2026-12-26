@@ -116,7 +116,9 @@ from mathlab.knowledge.premise_index import (
     export_premises,
     pinned_version,
 )
+from mathlab.laboratory import Laboratory
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
+from mathlab.model_registry import PostgresModelRegistry
 from mathlab.ops.langfuse import LangfuseAdapter, LangfuseClient
 from mathlab.ops.span_archive import SpanArchive
 from mathlab.ops.user_quota import UserQuota, owner_usage, quota_used_up
@@ -152,6 +154,7 @@ from mathlab.workflows import standard_workflows
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 LAKE_MANIFEST = REPO_ROOT / "lean" / "lake-manifest.json"
+REPORTS = REPO_ROOT / "benchmarks" / "reports"
 WEB_DIST = REPO_ROOT / "web" / "dist"
 REVALIDATION_TIMEOUT_SECONDS = 300.0
 """Time limit of each recheck at start, as for a proposal."""
@@ -315,6 +318,7 @@ def build_app(
         commands,
         runs,
         span_archive=archive,
+        laboratory=Laboratory(REPORTS, PostgresModelRegistry(config.database_url)),
         allowed_hosts=(*api_app.DEFAULT_ALLOWED_HOSTS, *config.allowed_hosts),
     )
     mount_ui(app, web_dist)

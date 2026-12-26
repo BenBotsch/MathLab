@@ -22,6 +22,11 @@ RUN uv sync --frozen --no-dev
 # Read at runtime: golden tasks for POST /runs, Lake manifest as the verification cache key.
 COPY benchmarks/golden benchmarks/golden
 COPY benchmarks/workflows benchmarks/workflows
+# Measurements the Model and Benchmark Laboratory compares (F-21.06).
+COPY benchmarks/reports/ablations-m4 benchmarks/reports/ablations-m4
+COPY benchmarks/reports/strategy-comparison-m2 benchmarks/reports/strategy-comparison-m2
+COPY benchmarks/reports/reward-ablations-m4 benchmarks/reports/reward-ablations-m4
+COPY benchmarks/reports/reward-default-m4 benchmarks/reports/reward-default-m4
 COPY lean/lake-manifest.json lean/lake-manifest.json
 COPY --from=claude /claude-cli /usr/local/bin/claude
 # /data: artifacts and cache. /claude: subscription login of the CLI. /sandbox: working

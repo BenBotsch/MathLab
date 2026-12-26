@@ -123,6 +123,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/laboratory/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Comparison
+         * @description ``a`` against ``b``; ``409`` if the two were not measured under equal conditions.
+         */
+        get: operations["get_comparison_api_v1_laboratory_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laboratory/configurations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Configurations
+         * @description Every measured configuration, also those without repeated seeds.
+         */
+        get: operations["list_configurations_api_v1_laboratory_configurations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/methods/experience": {
         parameters: {
             query?: never;
@@ -1098,6 +1138,24 @@ export interface components {
             /** Type */
             type: string;
         };
+        /**
+         * ComparisonReport
+         * @description Configuration ``a`` against ``b`` on one metric, with seeds and intervals.
+         */
+        ComparisonReport: {
+            a: components["schemas"]["MetricSummary"];
+            b: components["schemas"]["MetricSummary"];
+            /** Confidence */
+            confidence: number;
+            /** Difference Ci High */
+            difference_ci_high: number;
+            /** Difference Ci Low */
+            difference_ci_low: number;
+            /** Difference Mean */
+            difference_mean: number;
+            /** Metric */
+            metric: string;
+        };
         /** Concept */
         Concept: {
             /** Doc */
@@ -1111,6 +1169,51 @@ export interface components {
             object_class: components["schemas"]["ObjectClass"];
             /** Type */
             type: string;
+        };
+        /**
+         * Configuration
+         * @description One measured configuration.
+         */
+        Configuration: {
+            /**
+             * Active
+             * @default false
+             */
+            active: boolean;
+            /** Benchmark */
+            benchmark: string;
+            budget: components["schemas"]["AttemptBudget"];
+            /** Code Commit */
+            code_commit: string | null;
+            cost_per_run: components["schemas"]["Cost"] | null;
+            /** Description */
+            description: string | null;
+            /** Group */
+            group: string | null;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["ConfigurationKind"];
+            /** Name */
+            name: string;
+            /** Runs */
+            runs: components["schemas"]["MeasuredRun"][];
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Source */
+            source: string;
+            spread: components["schemas"]["MetricSummary"] | null;
+        };
+        /**
+         * ConfigurationKind
+         * @enum {string}
+         */
+        ConfigurationKind: "MODEL" | "STRATEGY" | "ABLATION" | "TRAINING";
+        /** ConfigurationList */
+        ConfigurationList: {
+            /** Configurations */
+            configurations: components["schemas"]["Configuration"][];
         };
         /**
          * Cost
@@ -1769,6 +1872,18 @@ export interface components {
              */
             usable: components["schemas"]["KnowledgeHit"][];
         };
+        /**
+         * LaboratoryComparison
+         * @description Configuration ``a`` against ``b``.
+         */
+        LaboratoryComparison: {
+            a: components["schemas"]["Configuration"];
+            b: components["schemas"]["Configuration"];
+            budget: components["schemas"]["AttemptBudget"];
+            report: components["schemas"]["ComparisonReport"];
+            /** Significant */
+            significant: boolean;
+        };
         /** LemmaSection */
         LemmaSection: {
             /** Archive */
@@ -1808,6 +1923,20 @@ export interface components {
              * @description fully qualified name, e.g. Nat.add_comm
              */
             name: string;
+        };
+        /**
+         * MeasuredRun
+         * @description One repetition.
+         */
+        MeasuredRun: {
+            /** Problems */
+            problems: number;
+            /** Seed */
+            seed: number | null;
+            /** Solved */
+            solved: number;
+            /** Success Rate */
+            success_rate: number;
         };
         /**
          * MethodExperienceList
@@ -1865,6 +1994,22 @@ export interface components {
             success_rate: number | null;
             /** Verified */
             verified: number;
+        };
+        /**
+         * MetricSummary
+         * @description Spread and confidence interval of one metric over ``seeds`` repetitions.
+         */
+        MetricSummary: {
+            /** Ci High */
+            ci_high: number;
+            /** Ci Low */
+            ci_low: number;
+            /** Mean */
+            mean: number;
+            /** Seeds */
+            seeds: number;
+            /** Std */
+            std: number;
         };
         /** MetricsView */
         MetricsView: {
@@ -3949,6 +4094,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeSearchResult"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_comparison_api_v1_laboratory_comparison_get: {
+        parameters: {
+            query: {
+                a: string;
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaboratoryComparison"];
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_configurations_api_v1_laboratory_configurations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationList"];
                 };
             };
             /** @description Client error */

@@ -495,3 +495,21 @@ def test_a_decision_is_stored_with_seed_counts_and_interval(
     assert tasks is not None and stored[active.model_id].task_comparison is None
     assert (tasks.method, tasks.tasks, tasks.only_a, tasks.only_b) == ("exact_mcnemar", 12, 6, 0)
     assert tasks.p_value == 2 / 2**6
+
+
+@needs_db
+def test_lists_all_models_and_the_active_one_per_registry(registry: PostgresModelRegistry) -> None:
+    name = f"list-{uuid4()}"
+    first, second = _model(1, registry=name), _model(2, registry=name)
+    foreign = _model(1, registry=f"other-{uuid4()}")
+    for model in (first, second, foreign):
+        registry.register(model)
+    assert {first.model_id, second.model_id, foreign.model_id} <= {
+        m.model_id for m in registry.models()
+    }
+    assert not registry.active_ids() & {first.model_id, second.model_id, foreign.model_id}
+    assert registry.adopt(first.model_id, BASELINE, [], NOW).passed
+    assert first.model_id in registry.active_ids()
+    assert registry.adopt(second.model_id, BASELINE, [], NOW).passed
+    active = registry.active_ids()
+    assert second.model_id in active and first.model_id not in active

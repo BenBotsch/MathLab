@@ -86,6 +86,8 @@ Unter Windows sperrt ein laufender Befehl seine Datei in `.venv`. `uv sync` sche
 
 Ein eingecheckter Stand wird nicht geändert, Korrekturen erhalten eine neue Version. Referenzlösungen und Antworten liegen getrennt von den Aufgaben, Agenten im Modus `BLIND_REDISCOVERY` dürfen sie nicht lesen.
 
+Die Seite „Models & Benchmarks“ der Research Shell stellt gespeicherte Messungen gegenüber: die Modelle der Registry sowie die Ablationen, Strategieläufe und Belohnungsvarianten aus `benchmarks/reports/`. Ein A/B-Vergleich zeigt Budget, Seeds und Konfidenzintervalle. Er ist nur zwischen Messungen möglich, die mit mindestens zwei Seeds, auf denselben Aufgaben und unter demselben Budget liefen. Die Seite startet keine Messung. Neue Berichtsordner werden in `src/mathlab/laboratory.py` und `docker/backend.Dockerfile` eingetragen.
+
 ### Container
 
 Voraussetzung ist Docker Engine 26 oder neuer (unter Windows Docker Desktop). Datenbank, Backend und Prüfdienst startet ein Befehl:

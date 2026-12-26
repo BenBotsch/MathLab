@@ -1085,6 +1085,52 @@
         "title": "CommandRequest",
         "type": "object"
       },
+      "ComparisonReport": {
+        "additionalProperties": false,
+        "description": "Configuration ``a`` against ``b`` on one metric, with seeds and intervals.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/MetricSummary"
+          },
+          "b": {
+            "$ref": "#/components/schemas/MetricSummary"
+          },
+          "confidence": {
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "difference_ci_high": {
+            "title": "Difference Ci High",
+            "type": "number"
+          },
+          "difference_ci_low": {
+            "title": "Difference Ci Low",
+            "type": "number"
+          },
+          "difference_mean": {
+            "title": "Difference Mean",
+            "type": "number"
+          },
+          "metric": {
+            "minLength": 1,
+            "title": "Metric",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "confidence",
+          "a",
+          "b",
+          "difference_mean",
+          "difference_ci_low",
+          "difference_ci_high"
+        ],
+        "title": "ComparisonReport",
+        "type": "object"
+      },
       "Concept": {
         "additionalProperties": false,
         "properties": {
@@ -1135,6 +1181,151 @@
           "in_statement"
         ],
         "title": "Concept",
+        "type": "object"
+      },
+      "Configuration": {
+        "additionalProperties": false,
+        "description": "One measured configuration.",
+        "properties": {
+          "active": {
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "benchmark": {
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/AttemptBudget"
+          },
+          "code_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Commit"
+          },
+          "cost_per_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConfigurationKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/MeasuredRun"
+            },
+            "minItems": 1,
+            "title": "Runs",
+            "type": "array"
+          },
+          "settings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "description",
+          "source",
+          "benchmark",
+          "budget",
+          "runs",
+          "spread",
+          "cost_per_run",
+          "code_commit",
+          "settings",
+          "group"
+        ],
+        "title": "Configuration",
+        "type": "object"
+      },
+      "ConfigurationKind": {
+        "enum": [
+          "MODEL",
+          "STRATEGY",
+          "ABLATION",
+          "TRAINING"
+        ],
+        "title": "ConfigurationKind",
+        "type": "string"
+      },
+      "ConfigurationList": {
+        "additionalProperties": false,
+        "properties": {
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/Configuration"
+            },
+            "title": "Configurations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configurations"
+        ],
+        "title": "ConfigurationList",
         "type": "object"
       },
       "Cost": {
@@ -2543,6 +2734,37 @@
         "title": "KnowledgeSearchResult",
         "type": "object"
       },
+      "LaboratoryComparison": {
+        "additionalProperties": false,
+        "description": "Configuration ``a`` against ``b``.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/Configuration"
+          },
+          "b": {
+            "$ref": "#/components/schemas/Configuration"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/AttemptBudget"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ComparisonReport"
+          },
+          "significant": {
+            "title": "Significant",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "budget",
+          "report",
+          "significant"
+        ],
+        "title": "LaboratoryComparison",
+        "type": "object"
+      },
       "LemmaSection": {
         "additionalProperties": false,
         "properties": {
@@ -2641,6 +2863,43 @@
           "name"
         ],
         "title": "LibraryReference",
+        "type": "object"
+      },
+      "MeasuredRun": {
+        "additionalProperties": false,
+        "description": "One repetition.",
+        "properties": {
+          "problems": {
+            "title": "Problems",
+            "type": "integer"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "integer"
+          },
+          "success_rate": {
+            "title": "Success Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seed",
+          "problems",
+          "solved",
+          "success_rate"
+        ],
+        "title": "MeasuredRun",
         "type": "object"
       },
       "MethodExperienceList": {
@@ -2812,6 +3071,43 @@
           "preferred_models"
         ],
         "title": "MethodStats",
+        "type": "object"
+      },
+      "MetricSummary": {
+        "additionalProperties": false,
+        "description": "Spread and confidence interval of one metric over ``seeds`` repetitions.",
+        "properties": {
+          "ci_high": {
+            "title": "Ci High",
+            "type": "number"
+          },
+          "ci_low": {
+            "title": "Ci Low",
+            "type": "number"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "seeds": {
+            "minimum": 2.0,
+            "title": "Seeds",
+            "type": "integer"
+          },
+          "std": {
+            "minimum": 0.0,
+            "title": "Std",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seeds",
+          "mean",
+          "std",
+          "ci_low",
+          "ci_high"
+        ],
+        "title": "MetricSummary",
         "type": "object"
       },
       "MetricsView": {
@@ -7676,6 +7972,114 @@
         "summary": "Search",
         "tags": [
           "read"
+        ]
+      }
+    },
+    "/api/v1/laboratory/comparison": {
+      "get": {
+        "description": "``a`` against ``b``; ``409`` if the two were not measured under equal conditions.",
+        "operationId": "get_comparison_api_v1_laboratory_comparison_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "maxLength": 300,
+              "minLength": 1,
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "maxLength": 300,
+              "minLength": 1,
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaboratoryComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Get Comparison",
+        "tags": [
+          "laboratory"
+        ]
+      }
+    },
+    "/api/v1/laboratory/configurations": {
+      "get": {
+        "description": "Every measured configuration, also those without repeated seeds.",
+        "operationId": "list_configurations_api_v1_laboratory_configurations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "List Configurations",
+        "tags": [
+          "laboratory"
         ]
       }
     },

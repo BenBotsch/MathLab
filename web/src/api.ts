@@ -69,6 +69,10 @@ export type AgentProfile = Schemas["AgentProfile"];
 export type ProfileVersion = Schemas["ProfileVersion"];
 export type ProfileSummary = Schemas["ProfileSummary"];
 export type SavedProfile = Schemas["SavedProfile"];
+export type LabConfiguration = Schemas["Configuration"];
+export type LabConfigurationKind = Schemas["ConfigurationKind"];
+export type LabConfigurationList = Schemas["ConfigurationList"];
+export type LabComparison = Schemas["LaboratoryComparison"];
 
 export const API_PREFIX = "/api/v1";
 
@@ -592,6 +596,22 @@ export function getMethodExperience(
       ? ""
       : `?problem_class=${encodeURIComponent(problemClass)}`;
   return call(fetchFn, `/methods/experience${query}`);
+}
+
+export function getLabConfigurations(
+  fetchFn: typeof fetch = fetch,
+): Promise<LabConfigurationList> {
+  return call(fetchFn, "/laboratory/configurations");
+}
+
+/** Configuration `a` against `b` over their seeds (F-21.06). */
+export function getLabComparison(
+  a: string,
+  b: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<LabComparison> {
+  const query = new URLSearchParams({ a, b }).toString();
+  return call(fetchFn, `/laboratory/comparison?${query}`);
 }
 
 export function getOverview(

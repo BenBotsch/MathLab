@@ -75,7 +75,7 @@ export const NAVIGATION: readonly NavGroup[] = [
         id: "benchmarks",
         icon: "≡",
         label: "Models & Benchmarks",
-        implemented: false,
+        implemented: true,
       },
     ],
   },
