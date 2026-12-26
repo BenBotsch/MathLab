@@ -307,6 +307,7 @@ Vermerke:
 | Policy Training Data | v1 | Apache-2.0 | Test | `benchmarks/reports/policy-baseline-m4/dataset/`, Aussagen aus miniF2F, Taktiken eigene Prüfläufe, F-12.02 |
 | Policy Held-out Data | v1 | Apache-2.0 | Test | `benchmarks/reports/gate-testset-m4/dataset/`, Aussagen aus miniF2F (`valid` und `test`), Taktiken eigene Prüfläufe, F-12.18 |
 | Stage Comparison Data | v1 | Apache-2.0 | Test | `benchmarks/reports/stage-comparison-m4/dataset/`, Aussagen aus miniF2F, Taktiken und Feedback eigene Prüfläufe, F-12.21 |
+| Strategy Policy Outcomes | v1 | own-work | Test | `benchmarks/reports/strategy-policy-m4/`, eigene Prüfläufe, enthält nur Aufgaben-IDs aus miniF2F, Urteile und Gewichte, F-06.07 |
 | miniF2F, Lean-4-Port | v1, Commit `f0a20e14` | Apache-2.0 | Test | `benchmarks/minif2f/v1/`, https://github.com/google-deepmind/miniF2F |
 | ProofNet-Verified | v1, Commit `57c4e005` | Apache-2.0 | Test | `benchmarks/proofnet/v1/`, https://github.com/marcusm117/ProofNet-Verified |
 | PutnamBench, Lean-Teil | v1, Commit `5fb50bbc` | Apache-2.0 | Test | `benchmarks/putnambench/v1/`, https://github.com/trishullab/PutnamBench |

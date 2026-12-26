@@ -364,6 +364,21 @@
       ]
     },
     {
+      "id": "strategy-policy-m4",
+      "kind": "experiment",
+      "version": "2026-12-26",
+      "source": "mathlab.benchmarks.strategy_policy collect und evaluate, Lean 4.36.0, ohne Sprachmodell",
+      "license": "own-work",
+      "origin": "F-06.07",
+      "paths": [
+        "benchmarks/reports/strategy-policy-m4"
+      ],
+      "sha256": "afd898b77a17f1bc1b5327f395ddf5f39b3cdfa0b5e45ebac12ba58fa6afcf9a",
+      "inputs": [
+        "minif2f-v1"
+      ]
+    },
+    {
       "id": "forgetting-m4",
       "kind": "experiment",
       "version": "2026-12-24",

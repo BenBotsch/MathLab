@@ -282,6 +282,8 @@ ignore_imports = [
     "mathlab.benchmarks.** -> mathlab.engines.**",
     "mathlab.benchmarks.** -> mathlab.knowledge.**",
     "mathlab.benchmarks.** -> mathlab.learned_search",
+    "mathlab.benchmarks.** -> mathlab.learned_strategy",
+    "mathlab.benchmarks.** -> mathlab.method_policy",
     "mathlab.benchmarks.** -> mathlab.methods.**",
     "mathlab.benchmarks.** -> mathlab.model_adapter",
     "mathlab.benchmarks.** -> mathlab.orchestrator",

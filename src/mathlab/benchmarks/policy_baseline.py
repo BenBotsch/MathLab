@@ -130,11 +130,19 @@ def random_success(solving: int, actions: int, checks: int) -> float:
 
 def screen_source(task: ExternalTask, actions: Sequence[str] = ACTIONS) -> tuple[str, list[int]]:
     """A Lean file that tries every action, and the first line (from 1) of each trial."""
-    lines = ["import Mathlib", f"set_option maxHeartbeats {SCREEN_HEARTBEATS}"]
+    return trial_file(
+        [join_source(task.context, f"{task.lean_statement} := {action}") for action in actions]
+    )
+
+
+def trial_file(
+    sources: Sequence[str], heartbeats: int = SCREEN_HEARTBEATS
+) -> tuple[str, list[int]]:
+    """A Lean file with every source in a namespace of its own, and the first line of each."""
+    lines = ["import Mathlib", f"set_option maxHeartbeats {heartbeats}"]
     starts = []
-    for index, action in enumerate(actions):
+    for index, source in enumerate(sources):
         starts.append(len(lines) + 1)
-        source = join_source(task.context, f"{task.lean_statement} := {action}")
         lines += [f"namespace Trial{index}", *source.split("\n"), f"end Trial{index}"]
     return "\n".join(lines) + "\n", starts
 
@@ -168,11 +176,17 @@ def screen(
     limits: SandboxLimits = SCREEN_LIMITS,
 ) -> tuple[str, ...] | None:
     """Actions that may close ``task``. An unchecked hint, never a verification result."""
-    source, starts = screen_source(task, actions)
+    return run_trials(*screen_source(task, actions), actions, image, limits)
+
+
+def run_trials(
+    source: str, starts: Sequence[int], labels: Sequence[str], image: str, limits: SandboxLimits
+) -> tuple[str, ...] | None:
+    """The labels of the trials in ``source`` that Lean accepts, see ``screened``."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         (Path(folder) / SOURCE_NAME).write_text(source, encoding="utf-8", newline="\n")
         command = [LEAN_CHECK, "-j1", "--json", SOURCE_NAME]
-        return screened(run_sandboxed(image, command, Path(folder), limits), starts, actions)
+        return screened(run_sandboxed(image, command, Path(folder), limits), starts, labels)
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -182,7 +196,12 @@ def _write_json(path: Path, value: object) -> None:
     os.replace(partial, path)
 
 
-def bind_work(work: Path, image_id: str | None, actions: Sequence[str] = ACTIONS) -> None:
+def bind_work(
+    work: Path,
+    image_id: str | None,
+    actions: Sequence[str] = ACTIONS,
+    heartbeats: int = SCREEN_HEARTBEATS,
+) -> None:
     """Tie the work folder to the image and the settings its cached results depend on.
 
     Raises:
@@ -193,7 +212,7 @@ def bind_work(work: Path, image_id: str | None, actions: Sequence[str] = ACTIONS
     setup = {
         "image_id": image_id,
         "actions": list(actions),
-        "screen_heartbeats": SCREEN_HEARTBEATS,
+        "screen_heartbeats": heartbeats,
     }
     path = work / "setup.json"
     if not path.exists():
@@ -259,20 +278,20 @@ def held_out_recipe(
         ValueError: If no task of the test subset has a target.
     """
     solved = [task for task in tasks if task.id in targets]
-    held_out = {_likeness(task) for task in solved if task.subset == "test"}
+    held_out = {likeness(task) for task in solved if task.subset == "test"}
     if not held_out:
         raise ValueError("no task of the test subset can be held out")
-    named = sorted(targets[task.id].problem_id for task in solved if _likeness(task) in held_out)
+    named = sorted(targets[task.id].problem_id for task in solved if likeness(task) in held_out)
     return Recipe(test_share=0, test_problems=tuple(named))
 
 
-def _likeness(task: ExternalTask) -> str:
+def likeness(task: ExternalTask) -> str:
     """Equal for statements that differ only in names; see ``held_out_recipe`` for the limits."""
     text = " ".join(task.lean_statement.replace(task.id, "", 1).split())
     return _structure(task.lean_statement) or text
 
 
-def _check_alive(events: Sequence[EventEnvelope]) -> None:
+def check_alive(events: Sequence[EventEnvelope]) -> None:
     for event in events:
         if (
             event.type == "agent.status.changed"
@@ -306,7 +325,7 @@ def training_stream(
         _generator(checker, spec), target, verifier, RUN_BUDGET, title, uuid4(), clock,
         time.monotonic, mode=MODE, inputs={"candidates": [action]},
     )  # fmt: skip
-    _check_alive(events)
+    check_alive(events)
     run_id = events[0].run_id
     sink = EventList()
 
@@ -455,7 +474,7 @@ def measure(
                 attempts[-1], clock, time.monotonic, mode=MODE,
                 inputs={"candidates": list(ranked[:checks])},
             )  # fmt: skip
-            _check_alive(events)
+            check_alive(events)
             samples.append(sample)
             if sample.outcome is SampleOutcome.SOLVED:
                 solved.append(task)
@@ -654,19 +673,23 @@ __all__ = [
     "Measurement",
     "PolicyResult",
     "bind_work",
+    "check_alive",
     "disjoint_from",
     "frequency_order",
     "held_out_recipe",
     "learned_order",
+    "likeness",
     "main",
     "markdown",
     "measure",
     "outcomes",
     "random_success",
+    "run_trials",
     "screen_all",
     "screen_source",
     "screened",
     "training_stream",
+    "trial_file",
 ]
 
 if __name__ == "__main__":  # pragma: no cover

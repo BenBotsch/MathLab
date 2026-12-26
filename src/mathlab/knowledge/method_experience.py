@@ -157,6 +157,10 @@ class MethodExperience:
             preferred_models=self._models(chosen),
         )
 
+    def success_rate(self, method: str, problem_class: str) -> float | None:
+        """``SuccessRates`` of the method selection; ``None`` without a finished attempt."""
+        return self.stats(method, problem_class).success_rate
+
     def _all(self) -> list[ProofAttemptRecord]:
         return list(self.attempts.state().values())
 

@@ -1,6 +1,6 @@
 # E06 Strategy Engine und Beweismethodenkatalog
 
-- Status: `in-progress` · Meilenstein: M2, Ausbau M3 und M4
+- Status: `done` · Meilenstein: M2, Ausbau M3 und M4
 - Quellen: ARCH §4.1, §5, §6.1, §7.2, §19 (Phase 2), §22
 - Abhängige Epics: E01, E03, E09
 
@@ -26,7 +26,7 @@ Eine Methode wird nur angewendet, wenn ihre Voraussetzungen geprüft sind. Stati
 | F-06.04 | Vollständiger Methodenkatalog | `done` | P1 | M3 |
 | F-06.05 | Erfahrungsstatistik pro Methode | `done` | P1 | M2 |
 | F-06.06 | Methodenauswahl und Strategy Policy | `done` | P1 | M2 |
-| F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `ready` | P1 | M4 |
+| F-06.07 | Gelernte Strategy Policy gegen Regelvariante | `done` | P1 | M4 |
 | F-06.08 | Klassifikationshinweis für algebraische Umformung zuordnen | `done` | P2 | M3 |
 
 ## Features
@@ -146,14 +146,14 @@ In M2 regelbasiert nach Klassifikation, Voraussetzungen und Statistik. Die geler
 
 ### F-06.07 Gelernte Strategy Policy gegen Regelvariante
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-06.06, F-12.03
 - Quelle: ARCH §6.1 (Strategy Policy als Contextual Bandit oder RL)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: `BanditPolicy` in `src/mathlab/learned_strategy.py` (Contextual Bandit, eine Ridge-Regression je Methode) erfüllt dieselbe Schnittstelle `StrategyPolicy` wie `RulePolicy`; `selected_payload` speichert ihre Wahl als `strategy.selected`, `policy_version` ist der Hash der Gewichte. In `BLIND_REDISCOVERY` ist sie gesperrt. `mathlab.benchmarks.strategy_policy` vergleicht beide auf dem miniF2F-Teil `test` (242 Aufgaben, eine Methode mit höchstens fünf Lean-Prüfungen je Aufgabe, trainiert auf `valid`): gelernt 55, Regeln 20, beste feste Methode 27, Obergrenze 66 gelöste Aufgaben, exakter McNemar-Test p < 0,0001. Nach der vor der Messung festgelegten Regel ist die gelernte Variante übernommen. Eine Rangfolge nach Erfolgsquote ohne die Aussage löst 44, siehe [Bericht](../../../benchmarks/reports/strategy-policy-m4/README.md). Alle 254 gelösten Paare hat der Verification Agent bestätigt, zwei Aufgaben blieben wegen Zeitüberschreitung ohne Urteil. Die Einbindung in Runs ist F-22.13. Tests `tests/test_learned_strategy.py` und `tests/test_strategy_policy_benchmark.py`. `ruff format`, `ruff check`, `mypy src`, `lint-imports`, `openapi --check`, Provenienz-Gate und `pytest` mit PostgreSQL (4072 bestanden, 115 übersprungen) grün.
 
 Aus F-06.06 ausgelagert. Eine gelernte Policy (Contextual Bandit oder RL) ersetzt `RulePolicy` hinter derselben Auswahlschnittstelle und speichert ihre Auswahl ebenfalls als `strategy.selected`.
 
-- [ ] Die gelernte Variante schlägt die Regelvariante auf einem festen Satz bei gleichem Budget oder wird verworfen.
+- [x] Die gelernte Variante schlägt die Regelvariante auf einem festen Satz bei gleichem Budget oder wird verworfen.
 
 ### F-06.08 Klassifikationshinweis für algebraische Umformung zuordnen
 

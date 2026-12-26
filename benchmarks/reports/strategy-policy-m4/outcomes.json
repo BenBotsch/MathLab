@@ -1,0 +1,911 @@
+{
+ "created_at": "2026-12-26T12:53:28.780317Z",
+ "toolchain": "leanprover/lean4:v4.36.0",
+ "image_id": "sha256:42d8a98cb828e033dabd27ff63f3086b68ec0ee051fd4bcadba776096b06aad7",
+ "portfolio_hash": "sha256:5f64f28a42ec9c0f0cb2774d79f6951302d78cfafe2af04c62ac85008f38d48d",
+ "portfolio_checks": {
+  "proof.induction.natural_numbers": 5,
+  "proof.algebra.manipulation": 4,
+  "proof.contradiction": 2,
+  "proof.direct": 2,
+  "proof.contraposition": 1,
+  "proof.induction.structural": 2,
+  "proof.case_analysis": 1,
+  "proof.existence.constructive": 1,
+  "proof.uniqueness": 1,
+  "proof.pigeonhole": 1,
+  "proof.inequality": 4,
+  "proof.exhaustive_search": 1
+ },
+ "left_out": [],
+ "unresolved": [
+  "mathd_numbertheory_543",
+  "amc12a_2008_p15"
+ ],
+ "unconfirmed": [],
+ "solved": {
+  "mathd_algebra_478": {
+   "proof.inequality": 2
+  },
+  "numbertheory_4x3m7y3neq2003": {},
+  "aime_1983_p1": {},
+  "amc12_2001_p5": {},
+  "mathd_algebra_141": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_3": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "imo_1969_p2": {},
+  "mathd_algebra_209": {},
+  "mathd_numbertheory_1124": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "imo_1983_p6": {},
+  "mathd_numbertheory_237": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_33": {},
+  "amc12b_2021_p3": {},
+  "mathd_numbertheory_299": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12b_2020_p2": {
+   "proof.algebra.manipulation": 1
+  },
+  "algebra_sqineq_unitcircatbpabsamblt1": {},
+  "imo_1977_p6": {},
+  "mathd_algebra_419": {
+   "proof.inequality": 2
+  },
+  "amc12a_2020_p10": {},
+  "imo_1960_p2": {},
+  "mathd_numbertheory_427": {},
+  "numbertheory_x5neqy2p4": {},
+  "mathd_algebra_398": {
+   "proof.inequality": 2
+  },
+  "imo_1963_p5": {},
+  "mathd_numbertheory_430": {},
+  "mathd_algebra_459": {},
+  "induction_12dvd4expnp1p20": {},
+  "mathd_algebra_320": {},
+  "mathd_algebra_137": {},
+  "imo_1997_p5": {},
+  "mathd_numbertheory_277": {},
+  "mathd_numbertheory_559": {},
+  "mathd_algebra_160": {
+   "proof.inequality": 2
+  },
+  "mathd_algebra_24": {
+   "proof.inequality": 2
+  },
+  "mathd_algebra_176": {
+   "proof.algebra.manipulation": 1,
+   "proof.inequality": 2
+  },
+  "induction_nfactltnexpnm1ngt3": {},
+  "mathd_algebra_208": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_numbertheory_353": {},
+  "numbertheory_notequiv2i2jasqbsqdiv8": {},
+  "mathd_algebra_156": {},
+  "mathd_numbertheory_12": {
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_345": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_447": {
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_328": {
+   "proof.direct": 1
+  },
+  "mathd_numbertheory_451": {},
+  "aime_1997_p9": {},
+  "algebra_sqineq_at2malt1": {
+   "proof.inequality": 2
+  },
+  "algebra_apbmpcneq0_aeq0anbeq0anceq0": {},
+  "mathd_algebra_171": {},
+  "mathd_numbertheory_227": {},
+  "mathd_algebra_188": {
+   "proof.contradiction": 2
+  },
+  "mathd_numbertheory_765": {},
+  "imo_1959_p1": {},
+  "mathd_numbertheory_175": {
+   "proof.direct": 1
+  },
+  "induction_sumkexp3eqsumksq": {},
+  "numbertheory_fxeq4powxp6powxp9powx_f2powmdvdf2pown": {},
+  "imo_1992_p1": {},
+  "imo_1982_p1": {},
+  "aime_1987_p5": {},
+  "mathd_algebra_346": {},
+  "mathd_algebra_487": {},
+  "mathd_numbertheory_728": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_184": {},
+  "mathd_numbertheory_552": {},
+  "amc12b_2021_p9": {},
+  "aime_1994_p3": {},
+  "mathd_algebra_44": {},
+  "mathd_algebra_215": {},
+  "mathd_numbertheory_293": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_numbertheory_769": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_452": {},
+  "mathd_numbertheory_5": {},
+  "mathd_numbertheory_207": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_342": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_483": {
+   "proof.contradiction": 2
+  },
+  "amc12b_2020_p21": {},
+  "amc12a_2003_p5": {},
+  "mathd_numbertheory_495": {},
+  "mathd_algebra_296": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 2,
+   "proof.exhaustive_search": 1
+  },
+  "algebra_abpbcpcageq3_sumaonsqrtapbgeq3onsqrt2": {},
+  "algebra_2varlineareq_fp3zeq11_3tfm1m5zeqn68_feqn10_zeq7": {},
+  "mathd_numbertheory_247": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "induction_pord1p1on2powklt5on2": {},
+  "mathd_algebra_107": {
+   "proof.inequality": 2
+  },
+  "numbertheory_2pownm1prime_nprime": {},
+  "mathd_algebra_412": {
+   "proof.inequality": 2
+  },
+  "amc12a_2013_p4": {
+   "proof.algebra.manipulation": 3
+  },
+  "mathd_algebra_392": {},
+  "mathd_numbertheory_314": {},
+  "induction_prod1p1onk3le3m1onn": {},
+  "mathd_numbertheory_343": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_756": {},
+  "amc12b_2002_p7": {},
+  "mathd_algebra_80": {},
+  "mathd_numbertheory_457": {
+   "proof.exhaustive_search": 1
+  },
+  "amc12_2000_p12": {},
+  "mathd_numbertheory_135": {},
+  "mathd_algebra_275": {},
+  "mathd_algebra_388": {
+   "proof.inequality": 2
+  },
+  "amc12a_2020_p7": {},
+  "imo_1981_p6": {},
+  "mathd_algebra_263": {},
+  "mathd_numbertheory_34": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_numbertheory_764": {},
+  "amc12b_2021_p4": {},
+  "imo_1962_p2": {},
+  "mathd_algebra_170": {},
+  "mathd_algebra_432": {
+   "proof.algebra.manipulation": 1,
+   "proof.inequality": 2
+  },
+  "mathd_algebra_598": {},
+  "algebra_bleqa_apbon2msqrtableqambsqon8b": {},
+  "mathd_algebra_276": {},
+  "amc12a_2021_p14": {},
+  "mathd_numbertheory_618": {},
+  "amc12a_2020_p4": {},
+  "amc12b_2020_p6": {},
+  "mathd_numbertheory_435": {},
+  "algebra_others_exirrpowirrrat": {},
+  "mathd_algebra_427": {
+   "proof.inequality": 2
+  },
+  "mathd_algebra_76": {},
+  "mathd_numbertheory_99": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "algebra_9onxpypzleqsum2onxpy": {},
+  "mathd_numbertheory_233": {},
+  "algebra_absapbon1pabsapbleqsumabsaon1pabsa": {},
+  "imo_1984_p6": {},
+  "imo_2001_p6": {},
+  "mathd_numbertheory_321": {},
+  "mathd_algebra_17": {},
+  "mathd_algebra_153": {},
+  "algebra_sqineq_unitcircatbpamblt1": {
+   "proof.inequality": 3
+  },
+  "amc12a_2021_p18": {},
+  "mathd_algebra_329": {
+   "proof.inequality": 2
+  },
+  "induction_pprime_pdvdapowpma": {},
+  "amc12a_2021_p9": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "aime_1984_p1": {},
+  "amc12a_2021_p22": {},
+  "mathd_numbertheory_229": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_100": {},
+  "mathd_algebra_313": {},
+  "amc12b_2002_p4": {},
+  "amc12a_2002_p6": {},
+  "amc12a_2003_p23": {},
+  "mathd_algebra_129": {},
+  "amc12b_2021_p18": {},
+  "mathd_algebra_484": {},
+  "mathd_numbertheory_551": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_304": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2021_p8": {},
+  "algebra_ineq_nto1onlt2m1on": {},
+  "amc12b_2002_p19": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_341": {},
+  "mathd_numbertheory_711": {},
+  "amc12b_2020_p22": {},
+  "mathd_algebra_113": {},
+  "amc12a_2020_p9": {},
+  "amc12_2000_p1": {},
+  "amc12a_2021_p19": {},
+  "algebra_amgm_sumasqdivbgeqsuma": {},
+  "mathd_numbertheory_212": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_320": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_algebra_125": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "induction_1pxpownlt1pnx": {},
+  "mathd_algebra_148": {},
+  "amc12a_2019_p12": {},
+  "induction_11div10tonmn1ton": {},
+  "algebra_amgm_sum1toneqn_prod1tonleq1": {},
+  "imo_1985_p6": {},
+  "amc12a_2020_p15": {},
+  "mathd_algebra_332": {},
+  "algebra_cubrtrp1oncubrtreq3_rcubp1onrcubeq5778": {},
+  "mathd_algebra_293": {},
+  "mathd_algebra_440": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_254": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12_2000_p6": {},
+  "aime_1988_p8": {},
+  "mathd_algebra_114": {},
+  "imo_2019_p1": {},
+  "mathd_algebra_513": {},
+  "mathd_algebra_143": {},
+  "mathd_algebra_354": {
+   "proof.inequality": 2
+  },
+  "aime_1984_p7": {},
+  "mathd_algebra_246": {},
+  "aime_1983_p3": {},
+  "numbertheory_3pow2pownm1mod2pownp3eq2pownp2": {},
+  "mathd_numbertheory_85": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12_2001_p21": {},
+  "mathd_numbertheory_239": {
+   "proof.exhaustive_search": 1
+  },
+  "amc12b_2002_p2": {
+   "proof.contradiction": 2
+  },
+  "mathd_algebra_196": {},
+  "mathd_algebra_342": {},
+  "mathd_numbertheory_517": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2009_p7": {},
+  "mathd_algebra_270": {},
+  "amc12a_2021_p12": {},
+  "mathd_algebra_362": {},
+  "mathd_numbertheory_521": {},
+  "amc12a_2002_p13": {},
+  "imo_1964_p2": {},
+  "mathd_algebra_289": {},
+  "amc12a_2021_p3": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "amc12a_2008_p25": {},
+  "algebra_apbpceq2_abpbcpcaeq1_aleq1on3anbleq1ancleq4on3": {},
+  "mathd_numbertheory_66": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12b_2021_p1": {},
+  "algebra_apbon2pownleqapownpbpowon2": {},
+  "imo_1968_p5_1": {},
+  "aime_1990_p15": {},
+  "mathd_numbertheory_235": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12b_2020_p13": {},
+  "amc12b_2021_p13": {},
+  "mathd_numbertheory_234": {},
+  "numbertheory_aoddbdiv4asqpbsqmod8eq1": {},
+  "mathd_numbertheory_222": {},
+  "aime_1999_p11": {},
+  "mathd_algebra_359": {
+   "proof.inequality": 2
+  },
+  "imo_1965_p2": {},
+  "mathd_algebra_288": {},
+  "mathd_numbertheory_127": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "imo_1974_p3": {},
+  "aime_1991_p9": {},
+  "amc12a_2009_p6": {},
+  "mathd_algebra_158": {},
+  "algebra_absxm1pabsxpabsxp1eqxp2_0leqxleq1": {},
+  "aime_1990_p4": {},
+  "mathd_numbertheory_541": {},
+  "mathd_algebra_314": {},
+  "amc12_2000_p20": {},
+  "mathd_algebra_302": {},
+  "aime_1983_p2": {},
+  "mathd_algebra_139": {},
+  "amc12a_2021_p25": {},
+  "amc12a_2020_p25": {},
+  "mathd_numbertheory_150": {},
+  "aime_1989_p8": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_296": {},
+  "mathd_algebra_142": {
+   "proof.inequality": 2
+  },
+  "numbertheory_exk2powkeqapb2mulbpa2_aeq1": {},
+  "mathd_algebra_400": {
+   "proof.inequality": 2
+  },
+  "aime_1995_p7": {},
+  "mathd_numbertheory_185": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_algebra_441": {
+   "proof.algebra.manipulation": 3
+  },
+  "mathd_numbertheory_582": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_algebra_338": {},
+  "amc12a_2019_p21": {},
+  "amc12a_2015_p10": {},
+  "amc12a_2008_p8": {},
+  "mathd_algebra_182": {
+   "proof.algebra.manipulation": 1
+  },
+  "aime_1984_p5": {},
+  "mathd_numbertheory_780": {},
+  "mathd_algebra_116": {},
+  "mathd_numbertheory_13": {},
+  "mathd_numbertheory_169": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2009_p9": {},
+  "amc12a_2019_p9": {},
+  "mathd_algebra_13": {},
+  "induction_sum2kp1npqsqm1": {},
+  "aime_1991_p6": {},
+  "mathd_numbertheory_149": {
+   "proof.exhaustive_search": 1
+  },
+  "imo_1984_p2": {},
+  "amc12a_2008_p4": {},
+  "imo_2006_p3": {},
+  "mathd_algebra_462": {
+   "proof.algebra.manipulation": 1
+  },
+  "imo_1964_p1_2": {},
+  "mathd_numbertheory_221": {},
+  "mathd_numbertheory_64": {
+   "proof.exhaustive_search": 1
+  },
+  "imo_1987_p4": {},
+  "mathd_numbertheory_33": {},
+  "mathd_numbertheory_33.variants.num_eq": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_numbertheory_33.variants.answer_tag": {
+   "proof.direct": 2,
+   "proof.exhaustive_search": 1
+  },
+  "amc12_2001_p9": {},
+  "imo_1965_p1": {},
+  "mathd_numbertheory_48": {},
+  "mathd_numbertheory_48.variants.digits": {},
+  "numbertheory_sqmod4in01d": {},
+  "mathd_numbertheory_466": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_48": {},
+  "amc12_2000_p15": {},
+  "amc12_2000_p15.variants.Polynomial": {},
+  "mathd_numbertheory_132": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2009_p5": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_188": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 2,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_224": {},
+  "induction_divisibility_3divnto3m2n": {},
+  "induction_sum_1oktkp1": {},
+  "mathd_numbertheory_32": {},
+  "mathd_algebra_422": {},
+  "amc12b_2002_p11": {},
+  "mathd_algebra_73": {},
+  "mathd_numbertheory_109": {},
+  "algebra_xmysqpymzsqpzmxsqeqxyz_xpypzp6dvdx3y3z3": {},
+  "imo_1962_p4": {},
+  "mathd_numbertheory_236": {
+   "proof.direct": 1
+  },
+  "mathd_numbertheory_24": {
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_24.variants.digits": {
+   "proof.exhaustive_search": 1
+  },
+  "algebra_amgm_prod1toneq1_sum1tongeqn": {},
+  "mathd_algebra_101": {},
+  "mathd_numbertheory_257": {},
+  "amc12_2000_p5": {},
+  "mathd_algebra_547": {},
+  "mathd_numbertheory_200": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_510": {},
+  "mathd_algebra_140": {},
+  "mathd_algebra_455": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_45": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 2,
+   "proof.exhaustive_search": 1
+  },
+  "aime_1994_p4": {},
+  "mathd_numbertheory_739": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_245": {
+   "proof.algebra.manipulation": 3
+  },
+  "algebra_apb4leq8ta4pb4": {},
+  "mathd_algebra_28": {},
+  "mathd_numbertheory_543.variants.Finset.card": {},
+  "mathd_algebra_480": {},
+  "mathd_algebra_69": {},
+  "mathd_algebra_433": {},
+  "mathd_algebra_126": {},
+  "mathd_algebra_126.variants.lineMap": {},
+  "aimeII_2020_p6": {},
+  "amc12a_2008_p2": {
+   "proof.inequality": 2
+  },
+  "mathd_algebra_35": {},
+  "algebra_amgm_faxinrrp2msqrt2geq2mxm1div2x": {},
+  "mathd_numbertheory_335": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_numbertheory_35": {},
+  "amc12a_2021_p7": {},
+  "mathd_algebra_327": {},
+  "aime_1984_p15": {},
+  "algebra_amgm_sqrtxymulxmyeqxpy_xpygeq4": {},
+  "amc12a_2002_p21": {},
+  "mathd_algebra_192": {},
+  "amc12b_2002_p6": {},
+  "mathd_numbertheory_102": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2010_p22": {},
+  "mathd_numbertheory_81": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_155": {
+   "proof.exhaustive_search": 1
+  },
+  "imo_1978_p5": {},
+  "amc12a_2017_p7": {},
+  "mathd_numbertheory_42": {},
+  "mathd_numbertheory_42.variants.Nat.nth": {},
+  "mathd_algebra_110": {},
+  "amc12b_2021_p21": {},
+  "amc12b_2021_p21.variants.tsum": {},
+  "mathd_algebra_405": {},
+  "numbertheory_sumkmulnckeqnmul2pownm1": {},
+  "mathd_algebra_393": {},
+  "amc12b_2004_p3": {},
+  "mathd_numbertheory_303": {},
+  "mathd_algebra_151": {},
+  "amc12a_2011_p18": {},
+  "mathd_algebra_15": {
+   "proof.contradiction": 2
+  },
+  "mathd_numbertheory_211": {
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_640": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12b_2003_p6": {},
+  "algebra_2rootsintpoly_am10tap11eqasqpam110": {
+   "proof.algebra.manipulation": 1
+  },
+  "aime_1991_p1": {},
+  "mathd_algebra_43": {},
+  "imo_1988_p6": {},
+  "aime_1996_p5": {},
+  "mathd_algebra_55": {},
+  "algebra_sqineq_2at2pclta2c2p41pc": {},
+  "mathd_numbertheory_43": {},
+  "mathd_algebra_214": {},
+  "mathd_algebra_96": {
+   "proof.inequality": 2
+  },
+  "amc12_2001_p2": {
+   "proof.inequality": 3
+  },
+  "amc12_2001_p2.variants.digits": {},
+  "mathd_algebra_185": {},
+  "algebra_binomnegdiscrineq_10alt28asqp1": {},
+  "mathd_numbertheory_284": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "amc12a_2009_p2": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_numbertheory_709": {},
+  "amc12a_2013_p8": {},
+  "mathd_numbertheory_461": {},
+  "mathd_algebra_59": {},
+  "mathd_algebra_234": {
+   "proof.inequality": 2
+  },
+  "imo_1973_p3": {},
+  "amc12b_2020_p5": {},
+  "numbertheory_sqmod3in01d": {},
+  "mathd_algebra_131": {},
+  "amc12b_2003_p17": {},
+  "mathd_algebra_536": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_algebra_22": {},
+  "numbertheory_xsqpysqintdenomeq": {},
+  "aimeII_2001_p3": {},
+  "mathd_numbertheory_22": {},
+  "aime_1987_p8": {},
+  "mathd_numbertheory_136": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "amc12_2000_p11": {},
+  "amc12b_2003_p9": {},
+  "algebra_2complexrootspoly_xsqp49eqxp7itxpn7i": {},
+  "mathd_numbertheory_198": {
+   "proof.direct": 1
+  },
+  "mathd_algebra_149": {},
+  "mathd_algebra_132": {},
+  "mathd_numbertheory_37": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "aime_1983_p9": {},
+  "mathd_algebra_37": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_458": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_numbertheory_301": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "amc12a_2009_p15": {},
+  "algebra_sqineq_36azm9asqle36zsq": {},
+  "amc12a_2013_p7": {},
+  "mathd_algebra_104": {
+   "proof.inequality": 2
+  },
+  "mathd_numbertheory_252": {
+   "proof.algebra.manipulation": 1,
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2020_p21": {},
+  "mathd_algebra_493": {},
+  "numbertheory_nckeqnm1ckpnm1ckm1": {},
+  "algebra_3rootspoly_amdtamctambeqnasqmbpctapcbtdpasqmbpctapcbta": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_numbertheory_403": {
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_190": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_numbertheory_269": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "aime_1990_p2": {},
+  "mathd_numbertheory_101": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "algebra_sqineq_4bap1lt4bsqpap1sq": {},
+  "mathd_numbertheory_156": {},
+  "mathd_algebra_451": {},
+  "mathd_algebra_144": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1,
+   "proof.inequality": 3
+  },
+  "mathd_algebra_410": {},
+  "mathd_numbertheory_232": {},
+  "mathd_algebra_77": {},
+  "imo_1974_p5": {},
+  "aime_1988_p3": {},
+  "mathd_numbertheory_530": {},
+  "mathd_algebra_109": {
+   "proof.inequality": 2
+  },
+  "imo_1967_p3": {},
+  "mathd_algebra_11": {},
+  "amc12a_2003_p1": {},
+  "numbertheory_aneqprodakp4_anmsqrtanp1eq2": {},
+  "algebra_2rootspoly_apatapbeq2asqp2ab": {
+   "proof.algebra.manipulation": 1
+  },
+  "induction_sum_odd": {},
+  "mathd_algebra_568": {
+   "proof.algebra.manipulation": 1,
+   "proof.inequality": 2
+  },
+  "mathd_algebra_616": {
+   "proof.contradiction": 2
+  },
+  "mathd_numbertheory_690": {},
+  "amc12a_2016_p2": {},
+  "mathd_numbertheory_405": {},
+  "mathd_numbertheory_110": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "amc12a_2003_p25": {},
+  "amc12a_2010_p10": {},
+  "mathd_algebra_509": {},
+  "mathd_algebra_159": {},
+  "aime_1997_p11": {},
+  "aimeI_2000_p7": {},
+  "aime_1988_p4": {},
+  "induction_divisibility_9div10tonm1": {},
+  "mathd_numbertheory_126": {},
+  "mathd_algebra_323": {},
+  "mathd_algebra_421": {},
+  "imo_1987_p6": {},
+  "amc12a_2009_p25": {},
+  "imo_1961_p1": {},
+  "mathd_algebra_31": {},
+  "algebra_manipexpr_apbeq2cceqiacpbceqm2": {},
+  "mathd_numbertheory_370": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_algebra_437": {},
+  "imo_1966_p5": {},
+  "mathd_algebra_89": {
+   "proof.algebra.manipulation": 3
+  },
+  "imo_1966_p4": {},
+  "mathd_algebra_67": {},
+  "mathd_numbertheory_326": {},
+  "induction_divisibility_3div2tooddnp1": {},
+  "mathd_algebra_123": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "algebra_2varlineareq_xpeeq7_2xpeeq3_eeq11_xeqn4": {},
+  "imo_1993_p5": {},
+  "numbertheory_prmdvsneqnsqmodpeq0": {},
+  "imo_1964_p1_1": {},
+  "imo_1990_p3": {},
+  "induction_ineq_nsqlefactn": {},
+  "mathd_numbertheory_30": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_algebra_267": {},
+  "mathd_numbertheory_961": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "induction_seq_mul2pnp1": {},
+  "amc12a_2002_p12": {},
+  "algebra_manipexpr_2erprsqpesqeqnrpnesq": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_algebra_119": {
+   "proof.inequality": 2
+  },
+  "amc12a_2020_p13": {},
+  "imo_1977_p5": {},
+  "numbertheory_2dvd4expn": {},
+  "amc12a_2010_p11": {},
+  "amc12a_2003_p24": {},
+  "amc12a_2002_p1": {},
+  "amc12a_2002_p1.variants.Polynomial": {},
+  "mathd_algebra_206": {},
+  "mathd_numbertheory_92": {
+   "proof.direct": 1,
+   "proof.case_analysis": 1
+  },
+  "mathd_algebra_482": {},
+  "amc12b_2002_p3": {},
+  "mathd_numbertheory_668": {},
+  "mathd_algebra_251": {},
+  "mathd_numbertheory_84": {
+   "proof.algebra.manipulation": 1
+  },
+  "mathd_numbertheory_412": {},
+  "mathd_algebra_181": {},
+  "amc12a_2016_p3": {},
+  "mathd_algebra_247": {},
+  "algebra_sqineq_2unitcircatblt1": {
+   "proof.inequality": 3
+  },
+  "mathd_numbertheory_629": {
+   "proof.exhaustive_search": 1
+  },
+  "amc12a_2017_p2": {},
+  "algebra_amgm_sumasqdivbsqgeqsumbdiva": {},
+  "mathd_numbertheory_202": {
+   "proof.algebra.manipulation": 1,
+   "proof.contradiction": 2,
+   "proof.direct": 1,
+   "proof.exhaustive_search": 1
+  },
+  "mathd_numbertheory_202.variants.digits": {
+   "proof.exhaustive_search": 1
+  },
+  "imo_1979_p1": {},
+  "mathd_algebra_51": {
+   "proof.inequality": 2
+  },
+  "mathd_algebra_10": {
+   "proof.algebra.manipulation": 1
+  }
+ }
+}

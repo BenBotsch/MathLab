@@ -27,7 +27,7 @@ Der Bericht enthält je Teil mit Versuchen und je Budget (1, 2, 4, …, Horizont
 
 ## Grenzen
 
-- Kein Beweislauf und keine Oberfläche liest das Modell. F-06.07, F-08.09 und F-12.12 binden es an.
+- Kein Beweislauf und keine Oberfläche liest das Modell. F-08.09 und F-12.12 binden es an.
 - Trainiert wird auf Zielaussagen. Zwischenziele eines Beweisbaums haben keine eigenen Verlaufsdaten.
 - Das Budget zählt Modellaufrufe, nicht Zeit oder Tokens. Mehr als 64 Aufrufe werden nicht modelliert.
 - Jenseits des Horizonts gibt `estimate` dessen Wert aus und setzt `extrapolated`.

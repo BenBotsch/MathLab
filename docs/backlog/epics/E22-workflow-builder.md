@@ -178,7 +178,7 @@ Bearbeiter für Formalisierung, Testfälle, Gegenbeispielsuche, exakte Nachprüf
 - Quelle: ARCH §7.2
 - Bearbeiter: offen · Nachweise: offen
 
-`fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch die `RulePolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage.
+`fetch_methods` gibt alle ausführbaren Methoden an die Suche weiter. Für eine Auswahl durch eine `StrategyPolicy` müssen die Vorbedingungen der Methoden beim Start festgestellt werden, etwa durch eine Klassifikation der Zielaussage. F-06.07 hat die gelernte `BanditPolicy` gegenüber der `RulePolicy` übernommen ([Bericht](../../../benchmarks/reports/strategy-policy-m4/README.md)). In `BLIND_REDISCOVERY` ist sie gesperrt, dort bleibt die `RulePolicy`.
 
 - [ ] `fetch_methods` wählt Methoden mit festgestellten Vorbedingungen und schreibt `strategy.selected` mit Begründung.
 

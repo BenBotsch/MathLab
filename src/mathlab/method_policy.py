@@ -14,19 +14,21 @@ Workflow B step 1 (ARCH §7.2) fetches the methods suitable for a problem from t
    with data. Remaining ties go by method id, so the result is deterministic.
 
 The choice is stored as ``strategy.selected`` with the method version, the reason and every
-alternative with its reason (``selected_payload``). A learned policy (Contextual Bandit or RL,
-ARCH §6.1) replaces this in M4 and has to beat it on a fixed set at equal budget.
+alternative with its reason (``selected_payload``). The learned policy (``learned_strategy``,
+F-06.07) uses the same interface, ``StrategyPolicy``.
 
 ``POLICY_VERSION`` changes with the selection rules, so a stored choice names the rules that
 made it. Version 2 selects executable methods only (F-06.04) and maps the algebra hint
 (F-06.08).
 """
 
+from collections.abc import Sequence
+from typing import Protocol
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event_types import StrategyAlternative, StrategySelected
 from mathlab.core.primitives import JsonObject
-from mathlab.knowledge.method_experience import MethodExperience
 from mathlab.methods.registry import MethodRegistry
 from mathlab.methods.schema import MethodDefinition
 
@@ -51,6 +53,8 @@ class ProblemContext(BaseModel):
     """The classifier's methods, most suitable first."""
     facts: frozenset[str] = frozenset()
     """Established preconditions, e.g. ``induction_variable_identified``."""
+    lean_statement: str | None = None
+    """The target statement. Only the learned policy reads it; the rules use the classification."""
 
 
 class Selection(BaseModel):
@@ -69,13 +73,68 @@ class NoEligibleMethodError(LookupError):
         self.alternatives = alternatives
 
 
+class SuccessRates(Protocol):
+    """Verified share of the finished attempts of a method in a class, e.g. MethodExperience."""
+
+    def success_rate(self, method: str, problem_class: str) -> float | None: ...
+
+
+class StrategyPolicy(Protocol):
+    """The selection interface that ``RulePolicy`` and the learned policy share."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def version(self) -> str: ...
+
+    def select(self, context: ProblemContext) -> Selection: ...
+
+
+def eligible_methods(
+    registry: MethodRegistry, context: ProblemContext
+) -> tuple[list[MethodDefinition], tuple[StrategyAlternative, ...]]:
+    """The executable methods whose preconditions are met, and why the others are not eligible.
+
+    Every policy filters with this, so none can choose a method with an open precondition.
+
+    Raises:
+        NoEligibleMethodError: No executable method has all its preconditions met.
+    """
+    eligible: list[MethodDefinition] = []
+    ineligible: list[StrategyAlternative] = []
+    for method in registry.latest():
+        if method.execution != "executable":
+            reason = "method is not executable"
+        elif missing := sorted(set(method.preconditions) - context.facts):
+            reason = f"preconditions not met: {', '.join(missing)}"
+        else:
+            eligible.append(method)
+            continue
+        ineligible.append(StrategyAlternative(method=method.id, reason=reason))
+    if not eligible:
+        raise NoEligibleMethodError(tuple(ineligible))
+    return eligible, tuple(ineligible)
+
+
+def ranked_selection(
+    ranked: Sequence[tuple[MethodDefinition, str]], ineligible: tuple[StrategyAlternative, ...]
+) -> Selection:
+    """The first of ``ranked`` (method, reason) as choice, all others as alternatives."""
+    (chosen, reason), *rest = ranked
+    lower = tuple(
+        StrategyAlternative(method=m.id, reason=f"ranked lower: {why}") for m, why in rest
+    )
+    return Selection(method=chosen, reason=reason, alternatives=lower + ineligible)
+
+
 class RulePolicy:
     """Deterministic M2 policy over the registry, the classification and the statistics."""
 
     name = POLICY
     version = POLICY_VERSION
 
-    def __init__(self, registry: MethodRegistry, experience: MethodExperience) -> None:
+    def __init__(self, registry: MethodRegistry, experience: SuccessRates) -> None:
         self._registry = registry
         self._experience = experience
 
@@ -86,40 +145,20 @@ class RulePolicy:
             NoEligibleMethodError: No executable method has all its preconditions met.
         """
         categories = [CATEGORY_OF_HINT.get(hint, hint) for hint in context.suggested]
-        eligible: list[tuple[tuple[int, int, float, str], MethodDefinition, str]] = []
-        ineligible: list[StrategyAlternative] = []
-        for method in self._registry.latest():
-            if method.execution != "executable":
-                ineligible.append(
-                    StrategyAlternative(method=method.id, reason="method is not executable")
-                )
-                continue
-            missing = sorted(set(method.preconditions) - context.facts)
-            if missing:
-                ineligible.append(
-                    StrategyAlternative(
-                        method=method.id,
-                        reason=f"preconditions not met: {', '.join(missing)}",
-                    )
-                )
-                continue
+        methods, ineligible = eligible_methods(self._registry, context)
+        ranked: list[tuple[tuple[int, int, float, str], MethodDefinition, str]] = []
+        for method in methods:
             rank = categories.index(method.category) if method.category in categories else None
-            rate = self._experience.stats(method.id, context.problem_class).success_rate
+            rate = self._experience.success_rate(method.id, context.problem_class)
             key = (
                 len(categories) if rank is None else rank,
                 1 if rate is None else 0,
                 -(rate or 0.0),
                 method.id,
             )
-            eligible.append((key, method, self._why(method, rank, rate, context)))
-        if not eligible:
-            raise NoEligibleMethodError(tuple(ineligible))
-        eligible.sort(key=lambda item: item[0])
-        (_, chosen, reason), *rest = eligible
-        ranked = tuple(
-            StrategyAlternative(method=m.id, reason=f"ranked lower: {why}") for _, m, why in rest
-        )
-        return Selection(method=chosen, reason=reason, alternatives=ranked + tuple(ineligible))
+            ranked.append((key, method, self._why(method, rank, rate, context)))
+        ranked.sort(key=lambda item: item[0])
+        return ranked_selection([(method, why) for _, method, why in ranked], ineligible)
 
     @staticmethod
     def _why(
@@ -138,7 +177,7 @@ class RulePolicy:
         return f"preconditions met; {suggestion}; {experience}"
 
 
-def selected_payload(selection: Selection, policy: RulePolicy, **ids: object) -> JsonObject:
+def selected_payload(selection: Selection, policy: StrategyPolicy, **ids: object) -> JsonObject:
     """Payload of ``strategy.selected``; ``ids`` may give ``problem_id`` and ``attempt_id``."""
     return StrategySelected.model_validate(
         {
@@ -160,5 +199,9 @@ __all__ = [
     "ProblemContext",
     "RulePolicy",
     "Selection",
+    "StrategyPolicy",
+    "SuccessRates",
+    "eligible_methods",
+    "ranked_selection",
     "selected_payload",
 ]
