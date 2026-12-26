@@ -50,7 +50,7 @@ Ergänzung des Backlogs aus F-09.08. Die CPU-Zeit der Lean-Prüfung wird gemesse
 | F-09.04 | Kontextuelle negative Evidenz | `done` | P1 | M2 |
 | F-09.05 | Run-Metriken | `done` | P0 | M1 |
 | F-09.06 | Workflow D Nachbearbeitung und Lernen | `done` | P1 | M2 |
-| F-09.07 | Metrik für verifizierten Fortschritt | `review` | P1 | M4 |
+| F-09.07 | Metrik für verifizierten Fortschritt | `done` | P1 | M4 |
 | F-09.08 | CPU- und GPU-Verbrauch erfassen | `done` | P1 | M2 |
 | F-09.09 | GPU-Zeit lokaler Modelle messen | `done` | P2 | M2 |
 | F-09.10 | Fortschrittsmetrik an echten Suchen mit Teilzielen prüfen | `todo` | P2 | M6 |
@@ -201,7 +201,7 @@ Die sechs Schritte aus ARCH §7.4 laufen nach jedem Run.
 
 ### F-09.07 Metrik für verifizierten Fortschritt
 
-- Status: `review` · Priorität: P1 · Meilenstein: M4
+- Status: `done` · Priorität: P1 · Meilenstein: M4
 - Abhängigkeiten: F-09.05, F-12.01
 - Quelle: ARCH §9.1 (Hinweis), §10.1 (Warnung)
 - Bearbeiter: Claude (Agent) · Nachweise: siehe unten
@@ -210,9 +210,9 @@ Die sechs Schritte aus ARCH §7.4 laufen nach jedem Run.
 
 - [x] Die Metrik steigt nur bei verifizierten Teilzielen (Test mit nicht verifizierten Vorschlägen).
 - [x] Eine Zerlegung mit mehr offenen Teilzielen senkt die Metrik nicht automatisch (Test).
-- [ ] Die Validierung gegen historische Suchverläufe ist dokumentiert.
+- [x] Die Validierung gegen historische Suchverläufe ist dokumentiert.
 
-Das dritte Kriterium ist teilweise erfüllt. Die Validierung ist [dokumentiert](../../../benchmarks/reports/verified-progress-m4/README.md), die beiden lokalen Datenbanken enthalten aber nur 2 Runs mit Beweisgraph, beide ohne Teilziele. Sie belegen nur den Sprung von 0 auf 1. Alles andere stützt sich auf 2.400 erzeugte Suchverläufe. Offen ist, ob das für die Abnahme genügt. Die Wiederholung an echten Zerlegungen ist F-09.10.
+Zum dritten Kriterium: Die Validierung ist [dokumentiert](../../../benchmarks/reports/verified-progress-m4/README.md), die beiden lokalen Datenbanken enthalten aber nur 2 Runs mit Beweisgraph, beide ohne Teilziele. Sie belegen nur den Sprung von 0 auf 1. Alles andere stützt sich auf 2.400 erzeugte Suchverläufe. Der Benutzer hat das am 2026-12-26 als ausreichend abgenommen. Die Wiederholung an echten Zerlegungen ist F-09.10.
 
 Umsetzung: `src/mathlab/proofs/verified_progress.py` berechnet den Wert aus dem Beweisgraphen, `RunMetrics.verified_progress` trägt ihn, das Metrik-Panel zeigt ihn als „Geprüfter Fortschritt“. Modell und Grenzen stehen in [verified-progress.md](../../reference/verified-progress.md). Das Gewicht `progress` im Reward bleibt 0.
 
