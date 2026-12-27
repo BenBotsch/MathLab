@@ -7,9 +7,10 @@ statements are compared as trees and not as strings. ``normalize`` makes the tre
   (``∀ x, x = x`` and ``∀ y, y = y``).
 * Conjunction and disjunction are flattened and sorted (rules ``and_ac``, ``or_ac``), valid for any
   proposition.
-* ``+`` and ``*`` are flattened and sorted (rules ``add_ac``, ``mul_ac``) only when the operand
-  type is a known commutative structure (``COMMUTATIVE_TYPES``). Without a known type, e.g. for
-  matrices or a type Lean infers, the order stays as written.
+* ``+`` and ``*`` are flattened and sorted (rules ``add_ac``, ``mul_ac``) only when every operand
+  is a numeral or has the same evident type, and that type is a known commutative structure
+  (``COMMUTATIVE_TYPES``). Otherwise the order stays as written, e.g. for matrices, a type Lean
+  infers, a free name or a function application.
 
 No other rewriting happens, in particular no symbolic simplification; ``a - b`` and ``b - a``
 stay different. ``fingerprint`` hashes the normalized tree (structure fingerprint) and the sorted
@@ -41,9 +42,9 @@ from mathlab.core.canonical import CanonicalContent, Quantifier
 FINGERPRINT_SCHEME_VERSION = 1
 """Part of every hash. Raising it changes all fingerprints, also those recorded in events."""
 
-NORMALIZATION_REVISION = 2
+NORMALIZATION_REVISION = 3
 """Raised when the tree of some statements changes; stored indexes of older ones are recomputed
-from their statement text. Other statements keep their fingerprints (F-03.16)."""
+from their statement text. Other statements keep their fingerprints (F-03.16, F-03.18)."""
 
 MAX_TERM_DEPTH = 200
 """Deepest tree of a statement. A chain of ``∀`` exhausts Python's recursion limit of 1000 at
@@ -72,6 +73,7 @@ COMMUTATIVE_TYPES = frozenset(
 
 _PROP_AC = {"∧": "and_ac", _OR: "or_ac"}
 _TYPED_AC = {"+": "add_ac", "*": "mul_ac"}
+_ARITHMETIC = {*_TYPED_AC, "-", "/", "%", "^", "neg"}
 _RELATIONS = {"=", "≠", "<", "≤", ">", "≥", _DVD, "∈", "∉"}
 
 
@@ -115,8 +117,8 @@ def _key(term: Term) -> Any:
 HOLE = Term(kind=TermKind.HOLE)
 
 _DEPENDENT = Term(kind=TermKind.HOLE, name="dependent")
-"""The type of a variable whose type mentions a bound variable, e.g. ``Matrix (Fin n) (Fin n) R``.
-It is relative to its binder and never known to commute, so it blocks reordering."""
+"""Lenient typing only: the type of a variable whose type mentions a bound variable, e.g.
+``Matrix (Fin n) (Fin n) R``. It is never known to commute and blocks reordering for search."""
 
 # --- parser -------------------------------------------------------------------------------
 
@@ -397,70 +399,87 @@ def _normalize(
 
 
 def _chain(name: str, args: Sequence[Term]) -> Iterator[Term]:
-    """The operands of a reorderable chain of ``name`` with ``args``.
-
-    An operand that is itself a ``name`` node is taken apart. Below that level only bare numerals
-    are: they were grouped because they have no type of their own, while other operands may be
-    grouped because they do not commute.
-    """
+    """``args`` with every nested application of the operator ``name`` taken apart."""
     for arg in args:
-        if not _is_node(arg, name):
+        if arg.kind is TermKind.OP and arg.name == name:
+            yield from _chain(name, arg.args)
+        else:
             yield arg
-            continue
-        for inner in arg.args:
-            if _is_node(inner, name) and _only_numerals(name, inner):
-                yield from _chain(name, inner.args)
-            else:
-                yield inner
 
 
-def _is_node(term: Term, name: str) -> bool:
-    return term.kind is TermKind.OP and term.name == name
-
-
-def _only_numerals(name: str, term: Term) -> bool:
-    if term.kind is TermKind.NUM:
-        return True
-    return _is_node(term, name) and all(_only_numerals(name, a) for a in term.args)
-
-
-def ac_rule(name: str, args: Sequence[Term], scope: list[tuple[str, Term]]) -> str | None:
+def ac_rule(
+    name: str, args: Sequence[Term], scope: list[tuple[str, Term]], *, lenient: bool = False
+) -> str | None:
     """The rule by which the operands of ``name`` may be reordered and regrouped, if any.
 
     ``args`` are normalized operands and ``scope`` holds the name and type of every binder
-    around them, innermost last. The type of a binder over a set is ``HOLE``.
+    around them, innermost last. The type of a binder over a set is ``HOLE``. With ``lenient``,
+    operands of unknown type are passed over; that is for search, which claims no equivalence.
     """
     if name in _PROP_AC:
         return _PROP_AC[name]
-    if name in _TYPED_AC and _commutative(args, scope):
+    if name in _TYPED_AC and _commutative(name, args, scope, lenient):
         return _TYPED_AC[name]
     return None
 
 
-def _commutative(args: Sequence[Term], scope: list[tuple[str, Term]]) -> bool:
-    types = {t.key() for a in args if (t := _type_of(a, scope)) is not None}
-    if len(types) != 1:
+def _commutative(
+    name: str, args: Sequence[Term], scope: list[tuple[str, Term]], lenient: bool
+) -> bool:
+    """Whether the operands of the chain that are no numerals have one commutative type.
+
+    An operand of unknown type counts against it unless ``lenient``.
+    """
+    operands = args if lenient else [a for a in _chain(name, args) if not _is_numeral(a)]
+    types = [_type_of(a, scope, lenient) for a in operands]
+    keys = {None if t is None else t.key() for t in types}
+    if lenient:
+        keys.discard(None)
+    if len(keys) != 1:
         return False
-    (only,) = types
+    (only,) = keys
     return only in {Term(kind=TermKind.CONST, name=n).key() for n in COMMUTATIVE_TYPES}
 
 
-def _type_of(term: Term, scope: list[tuple[str, Term]]) -> Term | None:
+def _is_numeral(term: Term) -> bool:
+    """Whether ``term`` consists of numerals only, so it takes the type of its surroundings."""
+    if term.kind is TermKind.NUM:
+        return True
+    return (
+        term.kind is TermKind.OP
+        and term.name in _ARITHMETIC
+        and all(_is_numeral(a) for a in term.args)
+    )
+
+
+def _type_of(term: Term, scope: list[tuple[str, Term]], lenient: bool) -> Term | None:
     """The type of a normalized term if it is evident; ``None`` for numerals and unknowns."""
     if term.kind is TermKind.VAR:
         type_ = scope[-1 - int(term.name)][1]
         if type_.kind is TermKind.HOLE:
             return None
-        return _DEPENDENT if _mentions_bound(type_) else type_
+        if not _mentions_bound(type_):
+            return type_
+        # Relative to its own binder, so unknown. Search passes over unknowns, not over this.
+        return _DEPENDENT if lenient else None
     if term.kind is TermKind.ASCRIBE:
         return term.args[1]
-    if term.kind is TermKind.OP and term.name in {*_TYPED_AC, "-", "/", "%", "neg"}:
-        types = {t.key(): t for a in term.args if (t := _type_of(a, scope)) is not None}
-        if _DEPENDENT.key() in types:
-            return _DEPENDENT
-        return next(iter(types.values())) if len(types) == 1 else None
     if term.kind is TermKind.OP and term.name == "^":
-        return _type_of(term.args[0], scope)
+        return _type_of(term.args[0], scope, lenient)
+    if term.kind is TermKind.OP and term.name in _ARITHMETIC:
+        # One operand of unknown or another type leaves the type of the whole unknown.
+        # A numeral has no type, so only operands without one need the (recursive) numeral check.
+        types = [
+            t
+            for a in term.args
+            if (t := _type_of(a, scope, lenient)) is not None or not _is_numeral(a)
+        ]
+        found = {None if t is None else t.key(): t for t in types}
+        if lenient:
+            found.pop(None, None)
+            if _DEPENDENT.key() in found:
+                return _DEPENDENT
+        return next(iter(found.values())) if len(found) == 1 else None
     return None
 
 

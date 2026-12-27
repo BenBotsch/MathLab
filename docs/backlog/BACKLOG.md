@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-487 Features in 27 Epics. Erledigt sind 426 von 487.
+487 Features in 27 Epics. Erledigt sind 427 von 487.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 25 |
+| `todo` | 24 |
 | `ready` | 35 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 426 |
+| `done` | 427 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -25,7 +25,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 14 | 0 | `done` | 19/19 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
-| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 13 | 2 | `in-progress` | 15/18 |
+| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 13 | 2 | `in-progress` | 16/18 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 2 | `done` | 24/24 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `done` | 8/8 |

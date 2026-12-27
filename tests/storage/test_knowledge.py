@@ -14,6 +14,7 @@ import psycopg
 import pytest
 from pydantic import ValidationError
 
+from mathlab.core.fingerprint import NORMALIZATION_REVISION
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
 from mathlab.core.status import VerificationStatus
@@ -529,8 +530,9 @@ def test_empty_restriction_is_rejected() -> None:
 
 
 @needs_db
+@pytest.mark.parametrize("revision", range(1, NORMALIZATION_REVISION))
 def test_reindex_recomputes_outdated_indexes_from_the_statement(
-    store: PostgresKnowledgeStore,
+    store: PostgresKnowledgeStore, revision: int
 ) -> None:
     entry = store.add(obj())
     constant = _unique()
@@ -539,8 +541,8 @@ def test_reindex_recomputes_outdated_indexes_from_the_statement(
     assert URL is not None
     with psycopg.connect(URL) as conn:
         conn.execute(
-            "UPDATE knowledge_statements SET scheme = 1, structure = 'old' WHERE object_id = %s",
-            (entry.object_id,),
+            "UPDATE knowledge_statements SET scheme = %s, structure = 'old' WHERE object_id = %s",
+            (revision, entry.object_id),
         )
     assert store.search(statement=statement) == []
 

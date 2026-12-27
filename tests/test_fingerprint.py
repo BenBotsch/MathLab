@@ -268,3 +268,34 @@ def test_operands_of_a_dependent_type_are_not_reordered(template: str) -> None:
 
 def test_binder_type_may_bind_a_name_of_its_group_itself() -> None:
     parse_term("∀ a b : (∀ a, a = a), a = b")
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        f"∀ (k : {NAT}), {{}} = 0",
+        f"∀ (k : {NAT}), ∀ A B, {{}} = 0",
+        f"∀ (k : {NAT}), ∀ A ∈ s, ∀ B ∈ s, {{}} = 0",
+    ],
+)
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        ("A * B * k", "B * A * k"),
+        ("A + B + k", "B + A + k"),
+        ("f A * f B * k", "f B * f A * k"),
+        ("(A * k) * (B * k) * k", "(B * k) * (A * k) * k"),
+        ("(A - 1) * (B - 1) * k", "(B - 1) * (A - 1) * k"),
+        ("2 ^ A * 2 ^ B * k", "2 ^ B * 2 ^ A * k"),
+    ],
+)
+def test_operands_of_unknown_type_keep_their_order(template: str, left: str, right: str) -> None:
+    a, b = (fingerprint(parse_term(template.format(p))) for p in (left, right))
+    assert a.structure != b.structure
+
+
+def test_operands_of_evident_type_are_still_reordered() -> None:
+    template = f"∀ (x y : {REAL}), {{}} = 0"
+    left = parse_term(template.format("x ^ 2 * y + 2 * 3 + (x - 1) / 2"))
+    right = parse_term(template.format("(x - 1) / 2 + y * x ^ 2 + 2 * 3"))
+    assert fingerprint(left).structure == fingerprint(right).structure

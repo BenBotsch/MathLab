@@ -9,8 +9,9 @@ statement is an instance of it:
 * Bound variables of the pattern match by their binder, not by their name. A free name of the
   pattern is a constant and matches only that constant, never a bound variable.
 * A binder of the pattern without a type matches any type.
-* Where ``normalize`` may reorder and regroup operands (conjunctions, disjunctions, and ``+``,
-  ``*`` on a commutative type), the pattern matches in any order and grouping. A placeholder
+* Conjunctions, disjunctions, and ``+``, ``*`` with an operand of a commutative type and none of
+  another known type match in any order and grouping. This is more generous than ``normalize``:
+  an occurrence claims no equivalence. A placeholder
   there takes one or more operands, and the pattern may match a part of a longer sum or
   conjunction. Everywhere else order and grouping count as written.
 
@@ -132,10 +133,10 @@ def _annotate(
     args = tuple(_annotate(a, scope, binders, numbers) for a in term.args)
     # Only regrouping yields more than two operands.
     ac = term.kind is TermKind.OP and (
-        len(args) > 2 or ac_rule(term.name, term.args, scope) is not None
+        len(args) > 2 or ac_rule(term.name, term.args, scope, lenient=True) is not None
     )
     if ac:
-        # ``normalize`` leaves a sum of bare numerals inside a longer sum grouped.
+        # ``normalize`` leaves chains grouped that it may not reorder for a fingerprint.
         args = tuple(_flatten(args, term.name))
     return _Node(term.kind, term.name, args, ac=ac)
 

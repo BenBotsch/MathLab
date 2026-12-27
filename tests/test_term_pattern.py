@@ -60,6 +60,12 @@ NOT_FOUND = [
     # no AC without a commutative type
     ("b + c", "a + b + c = d"),
     ("b + a", "a + b + c = d"),
+    # an operand with a dependent type blocks reordering, also inside a mixed subterm
+    (
+        "(c : \N{DOUBLE-STRUCK CAPITAL R}) * ?a = 0",
+        f"∀ (n : {NAT}) (A : Matrix (Fin n) (Fin n) R) (x : \N{DOUBLE-STRUCK CAPITAL R}), "
+        "(A * x) * (c : \N{DOUBLE-STRUCK CAPITAL R}) = 0",
+    ),
     # the binder's type and whole body have to match
     (f"∀ k : {NAT}, ?p", f"∀ n : {INT}, n = n"),
     ("∃ k, ?p", f"∀ n : {NAT}, n = n"),

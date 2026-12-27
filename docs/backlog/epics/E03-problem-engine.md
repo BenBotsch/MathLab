@@ -37,7 +37,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
 | F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `done` | P1 | M3 |
 | F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `todo` | P1 | M3 |
-| F-03.18 | Operanden unbekannten Typs nicht umsortieren | `todo` | P1 | M3 |
+| F-03.18 | Operanden unbekannten Typs nicht umsortieren | `done` | P1 | M3 |
 
 ## Features
 
@@ -247,12 +247,12 @@ F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein 
 
 ### F-03.18 Operanden unbekannten Typs nicht umsortieren
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-03.16
 - Quelle: ARCH §11.4. Befund aus dem Review von F-03.16 am 2026-12-27.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(core): keep the order of operands of unknown type (F-03.18)` auf `develop`. `core/fingerprint.py`: `+` und `*` werden nur umsortiert, wenn jeder Operand der Kette ein Zahlenausdruck ist oder denselben erkennbaren kommutativen Typ hat. `NORMALIZATION_REVISION` ist 3, `reindex` berechnet ältere Indizes neu. Die Mustersuche (`core/term_pattern.py`, F-10.18) behält die großzügige Regel, weil ein Treffer keine Gleichwertigkeit behauptet. Folge der strengeren Regel: Blind-Rediscovery-Ausschluss und Leakage-Erkennung, die den Fingerprint vergleichen, erkennen eine umgestellte Aussage wie `f x + y` gegenüber `y + f x` nicht mehr als dieselbe. Von 415 lesbaren Benchmark-Aussagen ändern 18 ihren Struktur-Fingerprint. Tests: `tests/test_fingerprint.py`, `tests/test_term_pattern.py`, `tests/storage/test_knowledge.py`. Am 2026-12-27: `ruff format`, `ruff check` und `mypy` ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 4366 bestanden, 127 übersprungen (u. a. Werkzeug-Images nicht gesetzt), 18 fehlgeschlagen in `tests/test_import_contracts.py` wegen `PYTHONIOENCODING=utf-8` im Aufruf; ohne die Variable bestehen alle 18. Ein Review-Agent mit frischem Kontext fand keine neuen Kollisionen, aber eine geänderte Mustersuche bei abhängigen Typen und ein langsameres `normalize` bei tiefen Ausdrücken; beides ist behoben. Die Korrekturen hat er nicht erneut geprüft.
 
 `core/fingerprint.py` übergeht beim Umsortieren Operanden, deren Typ nicht erkennbar ist, etwa freie Namen, Funktionsanwendungen und Variablen ohne Typangabe. Ein einziger Operand eines kommutativen Typs genügt dann: `∀ (k : ℕ), A * B * k = 0` und `∀ (k : ℕ), B * A * k = 0` erhalten denselben Fingerprint, obwohl `A` und `B` nicht vertauschen müssen. Die Modulbeschreibung verspricht, dass ohne bekannten Typ die Reihenfolge bleibt. Eine strengere Regel trennt auch Aussagen, die heute zu Recht als gleich gelten, etwa `f x + y` und `y + f x`.
 
-- [ ] Zwei Produkte, die sich nur in der Reihenfolge zweier Operanden unbekannten Typs unterscheiden, haben verschiedene Fingerprints (Test).
-- [ ] Gespeicherte Indizes werden nach der Änderung neu berechnet (Test).
+- [x] Zwei Produkte, die sich nur in der Reihenfolge zweier Operanden unbekannten Typs unterscheiden, haben verschiedene Fingerprints (Test).
+- [x] Gespeicherte Indizes werden nach der Änderung neu berechnet (Test).
