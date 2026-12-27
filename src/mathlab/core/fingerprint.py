@@ -29,7 +29,7 @@ other syntax raises ``ValueError``. So does a statement whose tree is deeper tha
 import hashlib
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -39,6 +39,11 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.core.canonical import CanonicalContent, Quantifier
 
 FINGERPRINT_SCHEME_VERSION = 1
+"""Part of every hash. Raising it changes all fingerprints, also those recorded in events."""
+
+NORMALIZATION_REVISION = 2
+"""Raised when the tree of some statements changes; stored indexes of older ones are recomputed
+from their statement text. Other statements keep their fingerprints (F-03.16)."""
 
 MAX_TERM_DEPTH = 200
 """Deepest tree of a statement. A chain of ``∀`` exhausts Python's recursion limit of 1000 at
@@ -108,6 +113,10 @@ def _key(term: Term) -> Any:
 
 
 HOLE = Term(kind=TermKind.HOLE)
+
+_DEPENDENT = Term(kind=TermKind.HOLE, name="dependent")
+"""The type of a variable whose type mentions a bound variable, e.g. ``Matrix (Fin n) (Fin n) R``.
+It is relative to its binder and never known to commute, so it blocks reordering."""
 
 # --- parser -------------------------------------------------------------------------------
 
@@ -237,7 +246,9 @@ class _Parser:
                 self._next()
                 names = self._names()
                 self._expect(":")
-                groups.append((names, self._expr(0, scope)))
+                # A later group sees the names of the earlier ones, as in Lean.
+                seen = scope + tuple(n for earlier, _ in groups for n in earlier)
+                groups.append((names, self._expr(0, seen)))
                 self._expect(")")
         else:
             names = self._names()
@@ -247,6 +258,10 @@ class _Parser:
                     quantifier += _MEMBER
                 type_ = self._expr(_INFIX[_MEMBER][0] + 1, scope)
             groups.append((names, type_))
+        for names, type_ in groups:
+            # One BIND per name would bind the earlier names inside the type of the later ones.
+            if _mentions_name(type_, frozenset(names[:-1])):
+                raise ValueError("a binder type uses a name of its own group")
         self._expect("=>" if quantifier == "fun" and self._peek() == "=>" else ",")
         inner = scope + tuple(n for names, _ in groups for n in names)
         body = self._expr(67 if quantifier[0] in _BIG_OPERATORS else 0, inner)
@@ -264,6 +279,15 @@ class _Parser:
         if not names:
             raise ValueError("binder without a name")
         return names
+
+
+def _mentions_name(term: Term, names: frozenset[str]) -> bool:
+    if term.kind in (TermKind.CONST, TermKind.VAR) and term.name in names:
+        return True
+    if term.kind is TermKind.BIND:
+        type_, body = term.args
+        return _mentions_name(type_, names) or _mentions_name(body, names - {term.binder})
+    return any(_mentions_name(a, names) for a in term.args)
 
 
 def parse_term(text: str) -> Term:
@@ -365,15 +389,39 @@ def _normalize(
     if reorder and term.kind is TermKind.OP:
         rule = ac_rule(term.name, args, scope)
         if rule is not None:
-            flat: list[Term] = []
-            for arg in args:
-                same = arg.kind is TermKind.OP and arg.name == term.name
-                flat.extend(arg.args if same else (arg,))
-            ordered = sorted(flat, key=Term.key)
+            ordered = sorted(_chain(term.name, args), key=Term.key)
             if ordered != list(args):
                 rules.add(rule)
             args = tuple(ordered)
     return Term(kind=term.kind, name=term.name, args=args)
+
+
+def _chain(name: str, args: Sequence[Term]) -> Iterator[Term]:
+    """The operands of a reorderable chain of ``name`` with ``args``.
+
+    An operand that is itself a ``name`` node is taken apart. Below that level only bare numerals
+    are: they were grouped because they have no type of their own, while other operands may be
+    grouped because they do not commute.
+    """
+    for arg in args:
+        if not _is_node(arg, name):
+            yield arg
+            continue
+        for inner in arg.args:
+            if _is_node(inner, name) and _only_numerals(name, inner):
+                yield from _chain(name, inner.args)
+            else:
+                yield inner
+
+
+def _is_node(term: Term, name: str) -> bool:
+    return term.kind is TermKind.OP and term.name == name
+
+
+def _only_numerals(name: str, term: Term) -> bool:
+    if term.kind is TermKind.NUM:
+        return True
+    return _is_node(term, name) and all(_only_numerals(name, a) for a in term.args)
 
 
 def ac_rule(name: str, args: Sequence[Term], scope: list[tuple[str, Term]]) -> str | None:
@@ -400,13 +448,16 @@ def _commutative(args: Sequence[Term], scope: list[tuple[str, Term]]) -> bool:
 def _type_of(term: Term, scope: list[tuple[str, Term]]) -> Term | None:
     """The type of a normalized term if it is evident; ``None`` for numerals and unknowns."""
     if term.kind is TermKind.VAR:
-        # A type that mentions a bound variable is relative to its own binder; leave it unknown.
         type_ = scope[-1 - int(term.name)][1]
-        return None if type_.kind is TermKind.HOLE or _mentions_bound(type_) else type_
+        if type_.kind is TermKind.HOLE:
+            return None
+        return _DEPENDENT if _mentions_bound(type_) else type_
     if term.kind is TermKind.ASCRIBE:
         return term.args[1]
     if term.kind is TermKind.OP and term.name in {*_TYPED_AC, "-", "/", "%", "neg"}:
         types = {t.key(): t for a in term.args if (t := _type_of(a, scope)) is not None}
+        if _DEPENDENT.key() in types:
+            return _DEPENDENT
         return next(iter(types.values())) if len(types) == 1 else None
     if term.kind is TermKind.OP and term.name == "^":
         return _type_of(term.args[0], scope)
@@ -511,6 +562,7 @@ __all__ = [
     "FINGERPRINT_SCHEME_VERSION",
     "HOLE",
     "MAX_TERM_DEPTH",
+    "NORMALIZATION_REVISION",
     "Equivalence",
     "EquivalenceStatus",
     "Fingerprint",

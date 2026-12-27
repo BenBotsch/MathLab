@@ -195,6 +195,7 @@ def build_app(
     events = PostgresEventStore(config.database_url)
     snapshots = PostgresSnapshotStore(config.database_url)
     knowledge = PostgresKnowledgeStore(config.database_url)
+    knowledge.reindex()
     profiles = PostgresProfileStore(config.database_url)
     workflows = PostgresWorkflowStore(config.database_url, tool_rights())
     for name, workflow in standard_workflows().items():

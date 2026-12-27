@@ -35,8 +35,9 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.13 | Ereignisse für Mehrdeutigkeiten | `done` | P1 | M1 |
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
 | F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
-| F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `todo` | P1 | M3 |
+| F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `done` | P1 | M3 |
 | F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `todo` | P1 | M3 |
+| F-03.18 | Operanden unbekannten Typs nicht umsortieren | `todo` | P1 | M3 |
 
 ## Features
 
@@ -219,18 +220,18 @@ F-03.09 liest nur Papers als Text oder LaTeX. Die meisten Papers liegen als PDF 
 
 ### F-03.16 Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-03.07
 - Quelle: ARCH §11.4. Befund aus F-10.18 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(core): scope later binder groups and flatten numeral chains (F-03.16)` auf `develop`. `core/fingerprint.py`: Spätere Bindergruppen sehen die Namen der früheren; ein Typ, der einen Namen der eigenen Gruppe verwendet, wird abgelehnt. In kommutativen Ketten werden auch tiefer geklammerte reine Zahlenketten aufgelöst. Variablen mit abhängigem Typ sperren das Umsortieren. Vorhandene Einträge: `NORMALIZATION_REVISION` steht in der Spalte `scheme`, `PostgresKnowledgeStore.reindex` berechnet ältere Indizes beim Serverstart aus dem gespeicherten Aussagetext neu; Objekte, Aussagen und Geltungsbereiche bleiben unverändert. Der Fingerprint nicht betroffener Aussagen bleibt gleich. In Events gespeicherte Fingerprints von Problemvarianten haben keine Aussage und werden nicht neu berechnet; ein Aufrufer, der Varianten aufzeichnet, wurde in `src` nicht gefunden. Tests: `tests/test_fingerprint.py`, `tests/storage/test_knowledge.py`. Am 2026-12-27: `ruff format --check`, `ruff check` und `mypy` ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 4363 bestanden, 127 übersprungen (u. a. Werkzeug-Images nicht gesetzt). Ein Review-Agent mit frischem Kontext fand neue Fingerprint-Kollisionen bei abhängigen Typen und eine zu strenge Ablehnung; beides ist mit Tests behoben. Die Korrekturen hat er nicht erneut geprüft. Die verbleibende Lücke ist F-03.18.
 
 Die Normalisierung aus F-03.07 (`core/fingerprint.py`) hat zwei Lücken. In einem Binder mit mehreren Gruppen, etwa `∀ (n : ℕ) (h : 0 < n), …`, liest der Parser die Typen späterer Gruppen im äußeren Geltungsbereich. `n` im Typ von `h` wird deshalb zur Konstanten statt zur gebundenen Variablen. Das kann Muster-Treffer verhindern und in konstruierten Fällen zwei verschiedene Aussagen als gleich ausweisen. Außerdem werden assoziative und kommutative Ketten nur eine Ebene tief geglättet: `2 + 2 + 1 + z` erhält einen anderen Fingerprint als `z + 1 + 2 + 2`. Aus Läufen aufgenommene Lemmata sind von der ersten Lücke nicht betroffen, weil `statement_text` jeder Gruppe ein eigenes `∀` gibt.
 
 Eine Korrektur ändert gespeicherte Fingerprints und Bäume. Zu klären ist, wie vorhandene Einträge neu berechnet werden, ohne die Historie zu ändern.
 
-- [ ] `∀ (n : ℕ) (h : 0 < n), P n` und dieselbe Aussage mit einem `∀` je Gruppe haben denselben Fingerprint, und `n` im Typ von `h` ist gebunden (Test).
-- [ ] Summen und Produkte mit Zahlen in beliebiger Klammerung und Reihenfolge haben denselben Fingerprint (Test).
-- [ ] Vor der Änderung gespeicherte Aussagen werden nach der Umstellung weiterhin als gleich oder verschieden erkannt wie neu aufgenommene (Test).
+- [x] `∀ (n : ℕ) (h : 0 < n), P n` und dieselbe Aussage mit einem `∀` je Gruppe haben denselben Fingerprint, und `n` im Typ von `h` ist gebunden (Test).
+- [x] Summen und Produkte mit Zahlen in beliebiger Klammerung und Reihenfolge haben denselben Fingerprint (Test).
+- [x] Vor der Änderung gespeicherte Aussagen werden nach der Umstellung weiterhin als gleich oder verschieden erkannt wie neu aufgenommene (Test).
 
 ### F-03.17 Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern
 
@@ -243,3 +244,15 @@ F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein 
 
 - [ ] Ein Problem, das über den Ablauf angelegt und bestätigt wird, hat eine gespeicherte `CanonicalForm` (Test).
 - [ ] Erfasste Scope-Einschränkungen und Ausnahmen stehen in dieser Form (Test).
+
+### F-03.18 Operanden unbekannten Typs nicht umsortieren
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-03.16
+- Quelle: ARCH §11.4. Befund aus dem Review von F-03.16 am 2026-12-27.
+- Bearbeiter: offen · Nachweise: offen
+
+`core/fingerprint.py` übergeht beim Umsortieren Operanden, deren Typ nicht erkennbar ist, etwa freie Namen, Funktionsanwendungen und Variablen ohne Typangabe. Ein einziger Operand eines kommutativen Typs genügt dann: `∀ (k : ℕ), A * B * k = 0` und `∀ (k : ℕ), B * A * k = 0` erhalten denselben Fingerprint, obwohl `A` und `B` nicht vertauschen müssen. Die Modulbeschreibung verspricht, dass ohne bekannten Typ die Reihenfolge bleibt. Eine strengere Regel trennt auch Aussagen, die heute zu Recht als gleich gelten, etwa `f x + y` und `y + f x`.
+
+- [ ] Zwei Produkte, die sich nur in der Reihenfolge zweier Operanden unbekannten Typs unterscheiden, haben verschiedene Fingerprints (Test).
+- [ ] Gespeicherte Indizes werden nach der Änderung neu berechnet (Test).

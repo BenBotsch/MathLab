@@ -211,3 +211,60 @@ def test_canonical_form_beyond_the_depth_limit_is_unreadable(content: CanonicalC
     for step in (statement_term, fingerprint):
         with pytest.raises(ValueError, match="nested too deeply"):
             step(content)
+
+
+@pytest.mark.parametrize(
+    ("grouped", "nested"),
+    [
+        (f"∀ (n : {NAT}) (h : 0 < n), P n", f"∀ (n : {NAT}), ∀ (h : 0 < n), P n"),
+        (f"∀ (n : {NAT}) (a b : Fin n), a = b", f"∀ (n : {NAT}), ∀ (a b : Fin n), a = b"),
+        (f"∃ (n : {NAT}) (h : 0 < n), P n h", f"∃ (n : {NAT}), ∃ (h : 0 < n), P n h"),
+    ],
+)
+def test_later_binder_groups_see_earlier_names(grouped: str, nested: str) -> None:
+    assert fingerprint(parse_term(grouped)) == fingerprint(parse_term(nested))
+    assert "n" not in fingerprint(parse_term(grouped)).constants
+
+
+def test_a_type_bound_by_an_earlier_group_is_not_a_free_constant() -> None:
+    bound = fingerprint(parse_term(f"∀ (n : {NAT}) (h : 0 < n), True"))
+    free = fingerprint(parse_term(f"∀ (m : {NAT}) (h : 0 < n), True"))
+    assert bound.structure != free.structure
+
+
+def test_binder_type_using_a_name_of_its_own_group_is_rejected() -> None:
+    with pytest.raises(ValueError, match="own group"):
+        parse_term(f"∀ (n : {NAT}), ∀ (n m : Fin n), m = m")
+
+
+@pytest.mark.parametrize("op", ["+", "*"])
+def test_chains_with_numerals_ignore_grouping_and_order(op: str) -> None:
+    chains = [
+        "2 . 2 . 1 . z",
+        "z . 1 . 2 . 2",
+        "2 . (1 . (z . 2))",
+        "(2 . 2) . (1 . z)",
+        "((2 . 1) . 2) . z",
+    ]
+    prints = {
+        fingerprint(parse_term(f"∀ (z : {REAL}), {chain.replace('.', op)} = z")).structure
+        for chain in chains
+    }
+    assert len(prints) == 1
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        f"∀ (n : {NAT}) (A B : Matrix (Fin n) (Fin n) {REAL}) (k : {NAT}), {{}} = 0",
+        f"∀ (n : {NAT}), ∀ (A : Matrix (Fin n) (Fin n) {REAL}), "
+        f"∀ (B : Matrix (Fin n) (Fin n) {REAL}), ∀ (k : {NAT}), {{}} = 0",
+    ],
+)
+def test_operands_of_a_dependent_type_are_not_reordered(template: str) -> None:
+    left, right = (parse_term(template.format(p)) for p in ("A * B * k", "B * A * k"))
+    assert fingerprint(left).structure != fingerprint(right).structure
+
+
+def test_binder_type_may_bind_a_name_of_its_group_itself() -> None:
+    parse_term("∀ a b : (∀ a, a = a), a = b")

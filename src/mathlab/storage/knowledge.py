@@ -35,8 +35,10 @@ A stored object can get a formal statement (``add_statement``, F-10.05) together
 domain it holds on (``ValidityScope``: scope restrictions and exceptions, as in a
 ``CanonicalForm``; F-10.18). The store parses the statement
 (``mathlab.core.fingerprint``), normalizes it and keeps its structure fingerprint, dependency
-fingerprint and the symbols of the normalized tree in ``knowledge_statements``. ``search`` finds
-objects exactly, by
+fingerprint and the symbols of the normalized tree in ``knowledge_statements``. These values are
+derived from the statement text: ``reindex`` recomputes those of an older
+``NORMALIZATION_REVISION`` (column ``scheme``) and leaves objects, statements and domains as they
+are. ``search`` finds objects exactly, by
 
 * theorem name, also without its namespace (``odd_add_odd`` finds ``Nat.odd_add_odd``),
 * statement: the same structure fingerprint, so an alpha-equivalent renaming or an AC reordering
@@ -57,6 +59,7 @@ content under an existing ID raises ``KnowledgeObjectConflictError`` or
 ``KnowledgeEdgeConflictError``. A changed entry is a new entry.
 """
 
+import logging
 from enum import Enum
 from itertools import islice
 from uuid import UUID
@@ -74,7 +77,7 @@ from pydantic import (
 )
 
 from mathlab.core.fingerprint import (
-    FINGERPRINT_SCHEME_VERSION,
+    NORMALIZATION_REVISION,
     Term,
     TermKind,
     fingerprint,
@@ -87,6 +90,8 @@ from mathlab.core.status import VerificationStatus
 from mathlab.core.term_pattern import TermPattern, parse_pattern
 from mathlab.storage.connection import connect
 from mathlab.storage.migrations import migrate
+
+log = logging.getLogger(__name__)
 
 
 class ObjectClass(Enum):
@@ -209,7 +214,7 @@ def index_statement(statement: str) -> StatementIndex:
     term = parse_term(statement)
     found = fingerprint(term)
     return StatementIndex(
-        scheme=FINGERPRINT_SCHEME_VERSION,
+        scheme=NORMALIZATION_REVISION,
         structure=found.structure,
         dependencies=found.dependencies,
         symbols=tuple(sorted(_symbols(normalize(term)[0]))),
@@ -334,6 +339,38 @@ class PostgresKnowledgeStore:
     def migrate(self) -> None:
         """Bring the whole database to the latest schema version; safe to run repeatedly."""
         migrate(self._conninfo)
+
+    def reindex(self) -> int:
+        """Recompute the indexes of an older normalization; returns how many.
+
+        A statement the parser no longer reads keeps its index and is not found by statement.
+        """
+        updated = 0
+        with connect(self._conninfo) as conn:
+            rows = conn.execute(
+                "SELECT object_id, statement FROM knowledge_statements WHERE scheme < %s",
+                (NORMALIZATION_REVISION,),
+            ).fetchall()
+            for object_id, statement in rows:
+                try:
+                    index = index_statement(statement)
+                except ValueError as error:
+                    log.warning("statement of %s not reindexed: %s", object_id, error)
+                    continue
+                conn.execute(
+                    "UPDATE knowledge_statements"
+                    " SET scheme = %s, structure = %s, dependencies = %s, symbols = %s"
+                    " WHERE object_id = %s",
+                    (
+                        index.scheme,
+                        index.structure,
+                        index.dependencies,
+                        list(index.symbols),
+                        object_id,
+                    ),
+                )
+                updated += 1
+        return updated
 
     def add(self, obj: KnowledgeObject) -> KnowledgeObject:
         """Store ``obj``; returns the stored object.

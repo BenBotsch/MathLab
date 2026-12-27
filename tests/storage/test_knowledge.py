@@ -526,3 +526,27 @@ def test_empty_restriction_is_rejected() -> None:
         ValidityScope(scope=(" ",))
     with pytest.raises(ValidationError):
         ValidityScope(exceptions=("",))
+
+
+@needs_db
+def test_reindex_recomputes_outdated_indexes_from_the_statement(
+    store: PostgresKnowledgeStore,
+) -> None:
+    entry = store.add(obj())
+    constant = _unique()
+    statement = f"∀ (n : Nat) (h : 0 < n), {constant} n"
+    index = store.add_statement(entry.object_id, statement)
+    assert URL is not None
+    with psycopg.connect(URL) as conn:
+        conn.execute(
+            "UPDATE knowledge_statements SET scheme = 1, structure = 'old' WHERE object_id = %s",
+            (entry.object_id,),
+        )
+    assert store.search(statement=statement) == []
+
+    assert store.reindex() >= 1
+
+    assert store.search(statement=statement) == [entry]
+    assert store.statement(entry.object_id) == statement
+    assert store.add_statement(entry.object_id, statement) == index
+    assert store.reindex() == 0
