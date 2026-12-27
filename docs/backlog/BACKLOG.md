@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-489 Features in 27 Epics. Erledigt sind 428 von 489.
+490 Features in 27 Epics. Erledigt sind 429 von 490.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 428 |
+| `done` | 429 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -25,7 +25,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E00 | [Projektfundament](epics/E00-projektfundament.md) | M1, Ausbau M2 | 5 | 14 | 0 | `done` | 19/19 |
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
-| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 13 | 4 | `in-progress` | 17/20 |
+| E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 13 | 5 | `in-progress` | 18/21 |
 | E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 2 | `done` | 24/24 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `done` | 8/8 |
@@ -68,7 +68,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
 | [F-03.19](epics/E03-problem-engine.md#f-0319-scope-und-ausnahmen-im-freigabeformular-erfassen) | Scope und Ausnahmen im Freigabeformular erfassen | P2 | M3 |
-| [F-03.20](epics/E03-problem-engine.md#f-0320-kommentare-und-satzname-in-parse_lean-behandeln) | Kommentare und Satzname in `parse_lean` behandeln | P2 | M3 |
+| [F-03.21](epics/E03-problem-engine.md#f-0321-kommentare-in-signature_prop-behandeln) | Kommentare in `signature_prop` behandeln | P2 | M3 |
 | [F-11.17](epics/E11-benchmarks-evaluation.md#f-1117-ablationen-ohne-critic-memory-und-rl) | Ablationen ohne Critic, Memory und RL | P2 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |

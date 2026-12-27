@@ -29,7 +29,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from mathlab.core.entities import Entity
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCanonicalized, validate_payload
-from mathlab.core.lean_context import split_context
+from mathlab.core.lean_context import split_context, strip_comments
 from mathlab.core.primitives import JsonObject
 
 HASH_SCHEME_VERSION = 1
@@ -152,7 +152,9 @@ class CanonicalForm(Entity):
         )
 
 
-_HEAD = re.compile(r"^\s*theorem\s+\S+\s*")
+# The name ends before a binder, ``:`` or space, unless these stand inside ``«…»``; a universe list
+# ``.{u}`` belongs to it.
+_HEAD = re.compile(r"^\s*theorem\s+(?:«[^»]*»|[^\s({\[⦃:.«]|\.(?!\{))+(?:\.\{[^}]*\})?\s*")
 _IDENTIFIER = re.compile(r"[^\W\d][\w'!?]*")
 _LEADING = re.compile(r"^(∀|∃)\s+([^,:]+?)\s*(?::\s*([^,]+?))?\s*,\s*")
 
@@ -204,14 +206,15 @@ def signature_prop(statement: str) -> str:
 def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalContent:
     """Derive the canonical content from a Lean theorem signature without proof.
 
-    A statement with Lean context before the theorem (F-04.20) is outside the subset, because
-    definitions and ``open`` can change what the signature means. So is a binder that uses a name
-    bound only after it: Lean takes that name for another, automatically bound variable, while the
-    result here has no order between hypotheses and variables.
+    Comments are ignored. A statement with Lean context before the theorem (F-04.20) is outside the
+    subset, because definitions and ``open`` can change what the signature means. So is a binder
+    that uses a name bound only after it: Lean takes that name for another, automatically bound
+    variable, while the result here has no order between hypotheses and variables.
 
     Raises:
         ValueError: If the signature is outside the supported subset.
     """
+    statement = strip_comments(statement)
     head = _HEAD.match(statement)
     if head is None:
         raise ValueError("statement must start with 'theorem <name>'")

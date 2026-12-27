@@ -47,7 +47,54 @@ def test_parse_leading_quantifiers_leaves_inferred_type_open() -> None:
 
 
 @pytest.mark.parametrize(
-    "bad", ["lemma x : True", "theorem t (a : Nat : a = a", "theorem t (a) : True"]
+    "written",
+    [
+        "theorem foo(n : Nat) : n + 0 = n",
+        "-- the right unit\ntheorem foo (n : Nat) : n + 0 = n",
+        "/- outer /- nested -/ -/\ntheorem foo (n : Nat) : n + 0 = n",
+        "theorem foo (n : Nat) : n + 0 = n -- the right unit",
+        "theorem foo (n : Nat) : n + 0 = n /- the\nright unit -/",
+        "theorem foo (n : Nat /- a (number -/) : n + 0 = n",
+        "theorem foo (n : Nat -- a) number\n) : n + 0 = n",
+        "theorem foo/- name -/(n : Nat) : n + 0 = n",
+        "theorem foo (n : /- c -/ Nat) : n + /- c -/ 0 = n",
+        "theorem foo (n : Nat) : n + /- a -/ /- b -/ 0 = n",
+        "theorem foo (n : Nat) : n +/- c -/0 = n",
+    ],
+)
+def test_parse_ignores_comments_and_ends_the_name_before_a_binder(written: str) -> None:
+    assert parse_lean(written) == parse_lean("theorem foo (n : Nat) : n + 0 = n")
+
+
+def test_parse_leaves_no_gap_for_a_comment_inside_a_type() -> None:
+    plain = parse_lean("theorem t (f : Nat → Nat) : True")
+    assert parse_lean("theorem t (f : Nat /- c -/ → Nat) : True") == plain
+    broken = parse_lean("theorem t (f : Nat\n → Nat) : True")
+    assert parse_lean("theorem t (f : Nat -- c\n → Nat) : True") == broken
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "theorem Nat.foo ",
+        "theorem foo.{u} ",
+        "theorem foo' ",
+        "theorem foo",
+        "theorem «a:b» ",
+        "theorem N.«f(x)» ",
+    ],
+)
+def test_parse_reads_the_whole_theorem_name(head: str) -> None:
+    assert parse_lean(f"{head}: True").goal == "True"
+
+
+def test_parse_keeps_comment_marks_inside_a_string() -> None:
+    assert parse_lean('theorem t : "a -- b /- c" ≠ ""').goal == '"a -- b /- c" ≠ ""'
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["lemma x : True", "theorem t (a : Nat : a = a", "theorem t (a) : True", "theorem t : /- a"],
 )
 def test_parse_rejects_unsupported_signatures(bad: str) -> None:
     with pytest.raises(ValueError):

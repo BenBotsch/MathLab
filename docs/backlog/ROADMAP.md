@@ -147,7 +147,7 @@ Exit-Kriterium aus ARCH §19, Phase 3:
 
 | Epic | P0 | P1 | P2 |
 | --- | --- | --- | --- |
-| [E03](epics/E03-problem-engine.md) | keine | F-03.16, F-03.17, F-03.18 | F-03.19, F-03.20 |
+| [E03](epics/E03-problem-engine.md) | keine | F-03.16, F-03.17, F-03.18 | F-03.19, F-03.20, F-03.21 |
 | [E06](epics/E06-strategy-engine.md) | keine | F-06.04 | F-06.08 |
 | [E07](epics/E07-agent-orchestrator.md) | keine | F-07.11, F-07.27 | F-07.26, F-07.28 |
 | [E10](epics/E10-wissensgraph.md) | F-10.04, F-10.05, F-10.06, F-10.09, F-10.21, F-10.22 | F-10.07, F-10.08, F-10.10, F-10.11, F-10.16, F-10.17, F-10.18, F-10.19, F-10.23, F-10.24, F-10.26, F-10.27, F-10.28 | F-10.25, F-10.29, F-10.30, F-10.31, F-10.32, F-10.33 |

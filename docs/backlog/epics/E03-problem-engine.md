@@ -39,7 +39,8 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `done` | P1 | M3 |
 | F-03.18 | Operanden unbekannten Typs nicht umsortieren | `done` | P1 | M3 |
 | F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
-| F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `ready` | P2 | M3 |
+| F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
+| F-03.21 | Kommentare in `signature_prop` behandeln | `ready` | P2 | M3 |
 
 ## Features
 
@@ -273,11 +274,22 @@ F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an.
 
 ### F-03.20 Kommentare und Satzname in `parse_lean` behandeln
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.17
 - Quelle: ARCH §7.1 (Schritt 2). Befund aus dem Review von F-03.17 am 2026-12-27.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(core): ignore comments and end the theorem name in parse_lean (F-03.20)` auf `develop`. `parse_lean` entfernt Kommentare und lässt Zeichenketten stehen; der Satzname endet vor dem ersten Binder, `:` oder Leerraum, außer innerhalb von `«…»`. Steht vor dem Satz nur ein Kommentar, speichert die Freigabe keinen Kontext. `split_context` ist unverändert. Bei einer Aussage mit echtem Kontext bleibt das Ziel die Signatur ohne Kommentare. Bereits gespeicherte Formen ändern sich erst mit einer neuen Freigabe. Tests: `tests/test_canonical.py`, `tests/test_problem_runs.py`. Am 2026-12-27: `ruff format --check`, `ruff check` und `mypy` ohne Befund, `lint-imports` 15 eingehalten; `pytest` mit PostgreSQL 17 und pgvector 4419 bestanden, 127 übersprungen (u. a. Werkzeug-Images nicht gesetzt). Ein Review-Agent mit frischem Kontext fand doppelte Leerzeichen bei Kommentaren mitten in Typ oder Ziel und einen Rückschritt bei Namen in `«…»`; beides ist mit Tests behoben, die Korrektur hat er nicht erneut geprüft. Sein weiterer Befund ist F-03.21.
 
 `parse_lean` und `split_context` behandeln Kommentare nicht. `theorem foo(n : Nat) : n + 0 = n` ergibt das Ziel `Nat) : n + 0 = n` ohne Variablen. Ein Kommentar vor dem Satz gilt als Kontext, ein Kommentar am Ende oder in einem Binder landet im Ziel oder im Typ. Seit F-03.17 werden diese Werte bei der Freigabe gespeichert. Scope und Ausnahmen sind nicht betroffen.
 
-- [ ] Die genannten vier Schreibweisen ergeben dieselben Variablen und dasselbe Ziel wie die Aussage ohne Kommentar (Test).
+- [x] Die genannten vier Schreibweisen ergeben dieselben Variablen und dasselbe Ziel wie die Aussage ohne Kommentar (Test).
+
+### F-03.21 Kommentare in `signature_prop` behandeln
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-03.20
+- Quelle: ARCH §16.1. Befund aus dem Review von F-03.20 am 2026-12-27.
+- Bearbeiter: offen · Nachweise: offen
+
+`signature_prop` entfernt keine Kommentare. Eine `)` in einem Kommentar innerhalb eines Binders, etwa `theorem foo (n : Nat /- ) -/) : n = n`, führt zu einem Fehler, und ein Zeilenkommentar am Ende bleibt in der Aussage stehen. Die Funktion erzeugt die Aussagen für die Äquivalenzprüfung in `lean_check.py`.
+
+- [ ] Aussagen mit Kommentar ergeben dieselbe Proposition wie ohne Kommentar (Test).

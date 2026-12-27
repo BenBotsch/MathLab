@@ -40,7 +40,7 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.fidelity import FidelityError, FidelityItem, FidelityReview
 from mathlab.core.fidelity_events import FIDELITY_REVIEWED, reviewed_payload
-from mathlab.core.lean_context import split_context
+from mathlab.core.lean_context import split_context, strip_comments
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, theorem_parts
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID, InputFormat
@@ -202,6 +202,9 @@ def _new_form(
     current = forms.current(problem_id)
 
     context, signature = split_context(statement.draft.lean_code)
+    if not strip_comments(context):
+        context = ""  # only comments stand before the theorem
+    signature = strip_comments(signature)
     content = CanonicalContent(goal=signature, context=(context,) if context else ())
     if not context:
         # Outside the subset the signature stays the goal as a whole.

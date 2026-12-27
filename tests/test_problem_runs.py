@@ -148,6 +148,17 @@ def test_approval_records_the_canonical_form_with_its_domain(
     assert [(e.run_id, str(e.problem_id)) for e in events] == [(PROBLEM_STREAM_ID, problem_id)]
 
 
+def test_comments_of_the_statement_do_not_reach_the_recorded_form(
+    api: Api, store: StoreWithRunIds
+) -> None:
+    lean_code = "-- the right unit\ntheorem own(n : Nat /- any -/) : n + 0 = n -- done"
+    problem_id = api.imported(content=lean_code)
+    api.review(problem_id, APPROVAL)
+    content = recorded_form(store, problem_id).content
+    assert (content.goal, content.context) == ("n + 0 = n", ())
+    assert [(v.name, v.type) for v in content.variables] == [("n", "Nat")]
+
+
 def test_later_approval_keeps_or_replaces_the_domain(api: Api, store: StoreWithRunIds) -> None:
     problem_id = api.imported()
     api.review(problem_id, {**APPROVAL, "scope": ["n is odd"], "exceptions": ["n = 3"]})

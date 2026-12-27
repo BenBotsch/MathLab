@@ -24,6 +24,7 @@ definitions, notation and ``open`` can change what the signature means.
 """
 
 import re
+from collections.abc import Callable
 
 _TOKEN = re.compile(r"/-|--[^\n]*|'\"'|\"(?:\\.|[^\"\\])*\"", re.DOTALL)
 _COMMENT_EDGE = re.compile(r"/-|-/")
@@ -31,10 +32,35 @@ _THEOREM = re.compile(r"^[ \t]*theorem\s", re.MULTILINE)
 _FORBIDDEN = re.compile(r"(?<![\w.'])(theorem|lemma|axiom|sorry|import|namespace)(?![\w'])")
 _COMMAND = re.compile(r"^(?=\S)", re.MULTILINE)
 _SCOPED = re.compile(r"\sin\s*\Z")
+_GAP = re.compile(r"[ \t]*(?:\0[ \t]*)+")  # removed comments, marked with NUL
 
 
 def mask_comments(text: str) -> str:
     """``text`` with comments and string literals blanked; positions and lines stay."""
+    return _replace_tokens(text, lambda token: re.sub(r"[^\n]", " ", token))
+
+
+def strip_comments(text: str) -> str:
+    """``text`` without comments and without surrounding space; string literals stay.
+
+    A comment and the blanks around it become one space, so it still separates the tokens around
+    it, and nothing at the end of a line.
+
+    Raises:
+        ValueError: If a block comment is not terminated.
+    """
+    marked = _replace_tokens(
+        text.replace("\0", " "), lambda token: "\0" if token.startswith(("--", "/-")) else token
+    )
+
+    def gap(found: re.Match[str]) -> str:
+        return "" if marked[found.end() : found.end() + 1] in ("", "\r", "\n") else " "
+
+    return _GAP.sub(gap, marked).strip()
+
+
+def _replace_tokens(text: str, replacement: Callable[[str], str]) -> str:
+    """``text`` with every comment and string literal replaced by ``replacement`` of it."""
     out: list[str] = []
     position = 0
     while (token := _TOKEN.search(text, position)) is not None:
@@ -48,7 +74,7 @@ def mask_comments(text: str) -> str:
                 depth += 1 if edge[0] == "/-" else -1
                 end = edge.end()
         out.append(text[position : token.start()])
-        out.append(re.sub(r"[^\n]", " ", text[token.start() : end]))
+        out.append(replacement(text[token.start() : end]))
         position = end
     out.append(text[position:])
     return "".join(out)
@@ -91,4 +117,4 @@ def split_scoped(context: str) -> tuple[str, str]:
     return context[:cut].strip(), context[cut:].strip()
 
 
-__all__ = ["join_source", "mask_comments", "split_context", "split_scoped"]
+__all__ = ["join_source", "mask_comments", "split_context", "split_scoped", "strip_comments"]
