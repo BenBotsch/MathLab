@@ -14,6 +14,7 @@ from mathlab.api.read import ReadBackend
 from mathlab.core.canonical import CanonicalContent, CanonicalForm, canonicalized_payload
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import validate_payload
+from mathlab.core.fidelity import FidelityItem
 from mathlab.core.provenance import VersionContext
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
@@ -25,7 +26,13 @@ from mathlab.knowledge.knowledge_reuse import blind_reuse, find_reusable
 from mathlab.permissions import AgentRole, PermissionDeniedError, check_emit
 from mathlab.post_run import post_process
 from mathlab.problems.problem_classifier import Classification, RuleClassifier, classified_payload
-from mathlab.problems.problem_import import PROBLEM_STREAM_ID
+from mathlab.problems.problem_import import (
+    PROBLEM_STREAM_ID,
+    InputFormat,
+    ProblemInput,
+    import_problem,
+)
+from mathlab.problems.problem_targets import registered_statement, review_statement
 from mathlab.storage.artifacts import FileSystemArtifactStore
 from mathlab.storage.events import EventDraft, PostgresEventStore
 from mathlab.storage.knowledge import (
@@ -465,9 +472,9 @@ LATER = ValidityScope(scope=("n is even",))
 BEFORE, AFTER = T0 - timedelta(minutes=1), T0 + timedelta(minutes=1)
 
 
-def started(target: str = TARGET) -> tuple[Log, UUID]:
+def started(target: str = TARGET, problem_id: UUID | None = None) -> tuple[Log, UUID]:
     """The log of a run on ``target`` and its problem."""
-    log, problem_id = Log(), uuid4()
+    log, problem_id = Log(), problem_id or uuid4()
     log.add(
         "run.created",
         {
@@ -485,10 +492,10 @@ def started(target: str = TARGET) -> tuple[Log, UUID]:
 
 
 def run_on(
-    store: FileSystemArtifactStore, target: str = TARGET
+    store: FileSystemArtifactStore, target: str = TARGET, problem_id: UUID | None = None
 ) -> tuple[Log, UUID, dict[str, UUID]]:
     """A run on ``target`` that verified a lemma stating it and an auxiliary lemma."""
-    log, problem_id = started(target)
+    log, problem_id = started(target, problem_id)
     ids = {
         "target": lemma(log, "found", manifest=stored_manifest(store, RENAMED_TARGET)),
         "helper": lemma(log, "helper", manifest=stored_manifest(store, HELPER)),
@@ -576,6 +583,42 @@ def test_target_lemma_is_not_indexed_when_its_domain_cannot_be_read(tmp_path: Pa
 
     assert unindexed == (ids["target"],)
     assert knowledge.domains == {ids["helper"]: UNRESTRICTED}
+
+
+def test_domain_given_with_the_approval_reaches_the_lemma(tmp_path: Path) -> None:
+    store = FileSystemArtifactStore(tmp_path)
+    imported = import_problem(
+        ProblemInput(
+            format=InputFormat.LEAN,
+            content=TARGET,
+            title="positive successor",
+            informal_statement="Every successor is positive.",
+        ),
+        store,
+        run_id=PROBLEM_STREAM_ID,
+        trace_id=uuid4(),
+        now=BEFORE,
+    )
+    register = Log(PROBLEM_STREAM_ID)
+    register.add("problem.created", imported.draft.payload, timestamp=BEFORE)
+    created = register.events[0].model_copy(update={"problem_id": imported.problem.id})
+    _, drafts = review_statement(
+        [created],
+        registered_statement([created], imported.problem.id, store),
+        reviewer="ada",
+        checklist=dict.fromkeys(FidelityItem, True),
+        notes=None,
+        now=BEFORE,
+        scope=DOMAIN.scope,
+        exceptions=DOMAIN.exceptions,
+    )
+    problems = [EventEnvelope(**d.model_dump(), sequence=i) for i, d in enumerate(drafts, 2)]
+    log, _, ids = run_on(store, problem_id=imported.problem.id)
+
+    knowledge, unindexed = indexed(log, problems, store)
+
+    assert unindexed == ()
+    assert knowledge.domains == {ids["target"]: DOMAIN, ids["helper"]: UNRESTRICTED}
 
 
 @pytest.mark.skipif(URL is None, reason="MATHLAB_TEST_DATABASE_URL not set")

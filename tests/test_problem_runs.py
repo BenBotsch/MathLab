@@ -16,11 +16,13 @@ from fastapi.testclient import TestClient
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX, create_app
 from mathlab.benchmarks.external_benchmarks import load_external
+from mathlab.core.canonical import CanonicalForm, CanonicalFormProjection
 from mathlab.core.contracts import EngineUnavailableError
 from mathlab.core.fidelity import FidelityItem
 from mathlab.core.status import VerificationStatus
 from mathlab.model_adapter import FakeModelAdapter
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
+from mathlab.storage.artifacts import enforce_inline_limit
 from mathlab.storage.projections import ProofGraphProjection
 from test_api_runs import LEAN_IMAGE, ODD_SUM, StoreWithRunIds, system
 from test_cli import call, serve
@@ -113,12 +115,110 @@ def test_review_is_stored_with_the_archived_statement(api: Api, store: StoreWith
         "problem.created",
         "problem.formalized",
         "statement.fidelity.reviewed",
+        "problem.canonicalized",
         "statement.fidelity.reviewed",
     ]
     assert {str(e.problem_id) for e in events} == {problem_id}
     review = events[2].payload
     assert review["statement_hash"] == reviewed["statement_hash"]
     assert review["reviewer"] and review["checklist"] == CHECKLIST
+
+
+def recorded_form(store: StoreWithRunIds, problem_id: str) -> CanonicalForm:
+    forms = CanonicalFormProjection()
+    for event in store.events:
+        forms.apply(event)
+    form = forms.current(UUID(problem_id))
+    assert form is not None
+    return form
+
+
+def test_approval_records_the_canonical_form_with_its_domain(
+    api: Api, store: StoreWithRunIds
+) -> None:
+    problem_id = api.imported()
+    api.review(problem_id, {**APPROVAL, "scope": [" n is odd "], "exceptions": ["n = 3"]})
+    form = recorded_form(store, problem_id)
+    assert form.version == 1
+    assert form.content.scope == ("n is odd",)
+    assert form.content.exceptions == ("n = 3",)
+    assert form.content.goal == "n + 0 = n"
+    assert [(v.name, v.type) for v in form.content.variables] == [("n", "Nat")]
+    events = [e for e in store.events if e.type == "problem.canonicalized"]
+    assert [(e.run_id, str(e.problem_id)) for e in events] == [(PROBLEM_STREAM_ID, problem_id)]
+
+
+def test_later_approval_keeps_or_replaces_the_domain(api: Api, store: StoreWithRunIds) -> None:
+    problem_id = api.imported()
+    api.review(problem_id, {**APPROVAL, "scope": ["n is odd"], "exceptions": ["n = 3"]})
+    api.review(problem_id, APPROVAL)
+    assert recorded_form(store, problem_id).version == 1
+    api.review(problem_id, {**APPROVAL, "exceptions": []})
+    form = recorded_form(store, problem_id)
+    assert (form.version, form.content.scope, form.content.exceptions) == (2, ("n is odd",), ())
+
+
+@pytest.mark.parametrize(
+    "lean_code",
+    [
+        "def twice (n : Nat) := n + n\n\ntheorem own (n : Nat) : twice n = n + n",
+        "theorem own [Inhabited Nat] : (0 : Nat) = 0",
+    ],
+    ids=["context", "outside the subset"],
+)
+def test_statement_the_parser_cannot_read_keeps_its_signature_as_goal(
+    api: Api, store: StoreWithRunIds, lean_code: str
+) -> None:
+    problem_id = api.imported(content=lean_code)
+    api.review(problem_id, {**APPROVAL, "scope": ["n is odd"]})
+    form = recorded_form(store, problem_id)
+    assert form.content.goal.startswith("theorem own")
+    assert form.content.scope == ("n is odd",)
+
+
+@pytest.mark.parametrize(
+    "lean_code",
+    [
+        LEAN_CODE,
+        "def big := 0 -- " + "x" * 20_000 + "\n\ntheorem own (n : Nat) : n + 0 = n",
+        "theorem own (n : Nat) : " + "n + " * 4_000 + "0 = 0",
+    ],
+    ids=["small statement", "large context", "large goal"],
+)
+def test_recorded_form_fits_into_an_event(api: Api, store: StoreWithRunIds, lean_code: str) -> None:
+    problem_id = api.imported(content=lean_code)
+    api.review(problem_id, {**APPROVAL, "scope": ["s" * 2_000] * 3, "exceptions": ["e" * 1_900]})
+    for event in store.events:
+        if event.type == "problem.canonicalized":
+            enforce_inline_limit(event.payload)
+    goal = recorded_form(store, problem_id).content.goal
+    assert goal.startswith("sha256:") == (len(lean_code) > 1_000)
+
+
+def test_domain_above_the_limit_records_nothing(api: Api, store: StoreWithRunIds) -> None:
+    problem_id = api.imported()
+    api.review(problem_id, {**APPROVAL, "scope": ["s" * 2_000] * 3})
+    before = store.types()
+    api.review(problem_id, {**APPROVAL, "exceptions": ["e" * 2_000]}, 422)  # with the kept scope
+    assert store.types() == before
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {**REJECTION, "scope": ["n is odd"]},
+        {**REJECTION, "exceptions": []},
+        {**APPROVAL, "scope": ["  "]},
+        {**APPROVAL, "exceptions": ["x"] * 51},
+        {**APPROVAL, "scope": ["\u00fc" * 2_000] * 3},
+    ],
+)
+def test_review_with_an_invalid_domain_records_nothing(
+    api: Api, store: StoreWithRunIds, body: dict[str, Any]
+) -> None:
+    problem_id = api.imported()
+    assert api.review(problem_id, body, 422)["error"] == "VALIDATION_ERROR"
+    assert store.types() == ["problem.created"]
 
 
 def test_run_needs_a_valid_confirmation(api: Api, store: StoreWithRunIds) -> None:

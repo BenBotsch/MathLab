@@ -42,10 +42,10 @@
   origin and headings are reduced to one plain line, and nothing in a document is read as an
   instruction. A PDF is not read (F-03.15).
 * ``POST /problems/{id}/fidelity-reviews`` records a person's fidelity check of an imported Lean
-  problem (F-03.05, F-14.27). An approval confirms the archived statement as target. The body
-  holds checklist and notes only; the reviewer is the caller's principal. The API has no
-  authentication yet, so it cannot tell a person from a program here; the MCP server offers no
-  tool for it.
+  problem (F-03.05, F-14.27). An approval confirms the archived statement as target and records
+  the canonical form with the scope and exceptions given (F-03.17). The body holds no statement;
+  the reviewer is the caller's principal. The API has no authentication yet, so it cannot tell a
+  person from a program here; the MCP server offers no tool for it.
 * ``POST /workflow-standards`` compares a workflow version with the standard on fixed golden
   cases and sets it as standard only if that comparison allows it (F-22.05); it needs the right
   to configure the system.

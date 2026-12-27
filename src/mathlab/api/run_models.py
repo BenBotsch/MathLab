@@ -308,6 +308,11 @@ class ImportedSection(ImportedProblem):
     """Reference to the document and the character range of the section."""
 
 
+_DomainTerm = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2_000)
+]
+
+
 class FidelityReviewRequest(Body):
     """Body of ``POST /problems/{id}/fidelity-reviews``: a person's answers, never a statement."""
 
@@ -316,6 +321,15 @@ class FidelityReviewRequest(Body):
     )
     notes: str | None = Field(
         default=None, min_length=1, max_length=10_000, description="Required for a rejection."
+    )
+    scope: list[_DomainTerm] | None = Field(
+        default=None,
+        max_length=50,
+        description="Restrictions of the domain beyond the statement; only with an approval. "
+        "Omitted keeps the recorded ones, [] removes them.",
+    )
+    exceptions: list[_DomainTerm] | None = Field(
+        default=None, max_length=50, description="Excluded cases; same rules as scope."
     )
 
 

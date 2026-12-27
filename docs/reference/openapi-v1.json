@@ -2004,6 +2004,24 @@
             "title": "Checklist",
             "type": "object"
           },
+          "exceptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Excluded cases; same rules as scope.",
+            "title": "Exceptions"
+          },
           "notes": {
             "anyOf": [
               {
@@ -2017,6 +2035,24 @@
             ],
             "description": "Required for a rejection.",
             "title": "Notes"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Restrictions of the domain beyond the statement; only with an approval. Omitted keeps the recorded ones, [] removes them.",
+            "title": "Scope"
           }
         },
         "required": [

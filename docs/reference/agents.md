@@ -95,7 +95,7 @@ Papers, Datensätze und Simulationsmodelle kommen von außen und gelten als nich
 
 Abschnitte eines Papers erkennt der Import an `\section` und seinen Varianten in LaTeX und an `#`-Überschriften in Text. Ein Dokument ohne Überschriften ist ein Abschnitt. Das Problem behält den Abschnittstext unverändert als Original und verweist auf Dokument und Zeichenbereich. PDF wird nicht gelesen (F-03.15). Titel, Herkunft und Überschriften werden auf eine einfache Zeile reduziert.
 
-Ein importiertes Problem hat weder eine formale Aussage noch ein bestätigtes Ziel. Vor einem Run bestätigt eine Person die Übersetzung über `POST /problems/{id}/fidelity-reviews` (F-03.05). Der MCP-Server bietet dafür kein Werkzeug an. Die API hat noch keine Authentifizierung und kann an dieser Stelle Person und Programm nicht unterscheiden.
+Ein importiertes Problem hat weder eine formale Aussage noch ein bestätigtes Ziel. Vor einem Run bestätigt eine Person die Übersetzung über `POST /problems/{id}/fidelity-reviews` (F-03.05). Mit der Freigabe kann sie `scope` und `exceptions` angeben, also Einschränkungen, die über die Aussage hinausgehen; sie stehen als `problem.canonicalized` im Problemregister (F-03.17). Ohne Angabe bleibt der frühere Stand, eine leere Liste entfernt ihn. Beide zusammen dürfen 8000 Byte nicht überschreiten. Der MCP-Server bietet dafür kein Werkzeug an. Die API hat noch keine Authentifizierung und kann an dieser Stelle Person und Programm nicht unterscheiden.
 
 ## Externe Daten sind Daten
 

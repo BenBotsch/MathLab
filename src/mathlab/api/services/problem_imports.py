@@ -86,7 +86,8 @@ class ProblemImportService:
 
         Raises:
             ApiError: ``NOT_FOUND`` for an unknown problem, ``VALIDATION_ERROR`` if its original
-                is no Lean theorem signature or the review is incomplete.
+                is no Lean theorem signature, the review is incomplete or a rejection states a
+                scope or exceptions.
         """
         register = self._register.events()
         statement = self._register.statement(register, problem_id)
@@ -98,6 +99,8 @@ class ProblemImportService:
                 checklist=request.checklist,
                 notes=request.notes,
                 now=self._clock(),
+                scope=request.scope,
+                exceptions=request.exceptions,
             )
         except ValueError as error:
             raise ApiError(ErrorType.VALIDATION_ERROR, str(error)) from None

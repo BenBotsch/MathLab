@@ -1560,10 +1560,20 @@ export interface components {
                 [key: string]: boolean;
             };
             /**
+             * Exceptions
+             * @description Excluded cases; same rules as scope.
+             */
+            exceptions?: string[] | null;
+            /**
              * Notes
              * @description Required for a rejection.
              */
             notes?: string | null;
+            /**
+             * Scope
+             * @description Restrictions of the domain beyond the statement; only with an approval. Omitted keeps the recorded ones, [] removes them.
+             */
+            scope?: string[] | null;
         };
         /**
          * ForkRunRequest

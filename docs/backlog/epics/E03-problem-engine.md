@@ -36,8 +36,10 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.14 | Autoformalisierung im Run mit Mehrdeutigkeits-Tor und Eskalation | `done` | P1 | M2 |
 | F-03.15 | PDF-Import von Papers | `todo` | P2 | M5 |
 | F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `done` | P1 | M3 |
-| F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `todo` | P1 | M3 |
+| F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `done` | P1 | M3 |
 | F-03.18 | Operanden unbekannten Typs nicht umsortieren | `done` | P1 | M3 |
+| F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
+| F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `ready` | P2 | M3 |
 
 ## Features
 
@@ -235,15 +237,15 @@ Eine Korrektur ändert gespeicherte Fingerprints und Bäume. Zu klären ist, wie
 
 ### F-03.17 Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-03.10, F-03.14
 - Quelle: ARCH §7.1 (Schritt 2). Befund aus F-10.27 am 2026-12-21.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(api): record the canonical form with the domain given at the fidelity review (F-03.17)` auf `develop`. Der Benutzer hat am 2026-12-27 entschieden, dass die prüfende Person Scope und Ausnahmen beim Fidelity-Review angibt. `POST /problems/{id}/fidelity-reviews` nimmt `scope` und `exceptions` an; eine Freigabe schreibt `problem.canonicalized` ins Problemregister. Ohne Angabe bleibt der Stand, eine leere Liste entfernt ihn. Beides zusammen ist auf 8000 Byte begrenzt; eine zu große Aussage steht in der Form als Verweis auf das archivierte Original, damit das Ereignis unter 16 KiB bleibt. Die Textaufnahme (F-22.10) schreibt ihre Form weiter nur in den Aufnahmelauf. Probleme, die vorher freigegeben wurden, bekommen erst mit einer neuen Freigabe eine Form. Tests: `tests/test_problem_runs.py`, `tests/test_knowledge_ingest.py`. Am 2026-12-27: `ruff format --check`, `ruff check`, `mypy`, `lint-imports`, `openapi --check`, `schema_compat` (0 inkompatibel) und Typecheck des Web-Clients ohne Befund; `pytest` mit PostgreSQL 17 und pgvector 4398 bestanden, 127 übersprungen (u. a. Werkzeug-Images nicht gesetzt). Ein Review-Agent mit frischem Kontext fand, dass eine große Form die Freigabe halb geschrieben zurückließ; das ist mit Tests behoben, die Korrektur hat er nicht erneut geprüft. Seine weiteren Befunde sind F-03.19 und F-03.20.
 
 F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein Ablauf schreibt es. Damit hat im laufenden System kein Problem eine gespeicherte `CanonicalForm`, und Scope und Ausnahmen gehen verloren. Der Geltungsbereich aufgenommener Lemmata (F-10.27) und die Suche danach (F-10.18) bleiben deshalb ohne Wirkung. Zu klären ist, wer Scope und Ausnahmen erfasst, weil `parse_lean` sie aus einer Lean-Signatur nicht ableitet.
 
-- [ ] Ein Problem, das über den Ablauf angelegt und bestätigt wird, hat eine gespeicherte `CanonicalForm` (Test).
-- [ ] Erfasste Scope-Einschränkungen und Ausnahmen stehen in dieser Form (Test).
+- [x] Ein Problem, das über den Ablauf angelegt und bestätigt wird, hat eine gespeicherte `CanonicalForm` (Test).
+- [x] Erfasste Scope-Einschränkungen und Ausnahmen stehen in dieser Form (Test).
 
 ### F-03.18 Operanden unbekannten Typs nicht umsortieren
 
@@ -256,3 +258,26 @@ F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein 
 
 - [x] Zwei Produkte, die sich nur in der Reihenfolge zweier Operanden unbekannten Typs unterscheiden, haben verschiedene Fingerprints (Test).
 - [x] Gespeicherte Indizes werden nach der Änderung neu berechnet (Test).
+
+### F-03.19 Scope und Ausnahmen im Freigabeformular erfassen
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-03.17
+- Quelle: ARCH §7.1 (Schritt 2). Befund aus dem Review von F-03.17 am 2026-12-27.
+- Bearbeiter: offen · Nachweise: offen
+
+F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an. Das Formular der Weboberfläche (`web/src/components/ProblemRunStart.tsx`) sendet nur Checkliste und Anmerkungen. Wer dort freigibt, kann keinen Geltungsbereich angeben.
+
+- [ ] Das Formular sendet eingegebene Einschränkungen und Ausnahmen mit der Freigabe (Test).
+- [ ] Ohne Eingabe bleibt der gespeicherte Stand erhalten (Test).
+
+### F-03.20 Kommentare und Satzname in `parse_lean` behandeln
+
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-03.17
+- Quelle: ARCH §7.1 (Schritt 2). Befund aus dem Review von F-03.17 am 2026-12-27.
+- Bearbeiter: offen · Nachweise: offen
+
+`parse_lean` und `split_context` behandeln Kommentare nicht. `theorem foo(n : Nat) : n + 0 = n` ergibt das Ziel `Nat) : n + 0 = n` ohne Variablen. Ein Kommentar vor dem Satz gilt als Kontext, ein Kommentar am Ende oder in einem Binder landet im Ziel oder im Typ. Seit F-03.17 werden diese Werte bei der Freigabe gespeichert. Scope und Ausnahmen sind nicht betroffen.
+
+- [ ] Die genannten vier Schreibweisen ergeben dieselben Variablen und dasselbe Ziel wie die Aussage ohne Kommentar (Test).
