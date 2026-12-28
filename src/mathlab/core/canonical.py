@@ -152,6 +152,9 @@ class CanonicalForm(Entity):
         )
 
 
+# Lean forms whose content ``strip_comments`` would read as comment markers: «names»,
+# interpolated and raw strings and escaped characters.
+_UNREAD_BY_STRIPPING = re.compile(r"""«|!\s*"|(?<![\w'])r#*"|'\\""")
 # The name ends before a binder, ``:`` or space, unless these stand inside ``«…»``; a universe list
 # ``.{u}`` belongs to it.
 _HEAD = re.compile(r"^\s*theorem\s+(?:«[^»]*»|[^\s({\[⦃:.«]|\.(?!\{))+(?:\.\{[^}]*\})?\s*")
@@ -186,12 +189,17 @@ def _split_binders(text: str) -> tuple[list[str], str]:
 def signature_prop(statement: str) -> str:
     """The proposition a theorem signature states: ``∀ (a : T) (h : P), goal`` or ``goal``.
 
-    It holds in the context of ``statement`` (F-04.20), which is not part of the result.
+    It holds in the context of ``statement`` (F-04.20), which is not part of the result. Comments
+    are ignored (F-03.21), except in a signature with a form that ``strip_comments`` does not read:
+    a raw or interpolated string, an escaped character or a ``«name»``. What looks like a comment
+    may be text there, so such a signature is taken as it is.
 
     Raises:
         ValueError: If the signature is outside the supported subset.
     """
     _, signature = split_context(statement)
+    if not _UNREAD_BY_STRIPPING.search(signature):
+        signature = strip_comments(signature)
     head = _HEAD.match(signature)
     if head is None:
         raise ValueError("statement must declare 'theorem <name>'")
@@ -200,7 +208,7 @@ def signature_prop(statement: str) -> str:
         raise ValueError("empty goal")
     if not groups:
         return goal
-    return "∀ " + " ".join(f"({group})" for group in groups) + f", {goal}"
+    return "∀ " + " ".join(f"({group.strip()})" for group in groups) + f", {goal}"
 
 
 def parse_lean(statement: str, *, context: tuple[str, ...] = ()) -> CanonicalContent:

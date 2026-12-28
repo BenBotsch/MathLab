@@ -174,6 +174,43 @@ def test_canonical_file_lives_outside_the_frozen_list() -> None:
     assert Path(CANONICAL_M1).is_file()
 
 
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "theorem t (n : Nat /- ) -/) (h : 0 < n) : n ≠ 0",
+        "theorem t (n : Nat) /- : -/ (h : 0 < n) : n ≠ 0",
+        "theorem t /- ( -/ (n : Nat) (h : 0 < n) : n ≠ 0",
+        "theorem /- c -/ t (n : Nat) (h : 0 < n) : n ≠ 0",
+        "theorem t (n : Nat) -- )\n    (h : 0 < n) : n ≠ 0",
+        "theorem t (n : Nat) (h : 0 < n) : /- outer /- nested -/ -/ n ≠ 0",
+        "theorem t (n : Nat) (h : 0 < n) : n ≠ 0 -- trailing",
+        "theorem t (n : Nat) (h : 0 < n) : n ≠ 0 /- trailing -/",
+    ],
+)
+def test_signature_prop_ignores_comments(statement: str) -> None:
+    plain = "theorem t (n : Nat) (h : 0 < n) : n ≠ 0"
+
+    assert signature_prop(statement) == signature_prop(plain)
+
+
+def test_signature_prop_keeps_a_comment_marker_inside_a_string() -> None:
+    assert signature_prop('theorem t : "a -- b" = "a -- b"') == '"a -- b" = "a -- b"'
+
+
+@pytest.mark.parametrize(
+    "proposition",
+    [
+        r"""(r"\" ++ "/- a -/").length = 8""",
+        r"""(r#"a"/- b -/"#).length = 8""",
+        """(s!"{"/- a -/"}").length = 7""",
+        r"""'\"' ≠ 'a' ∧ "/- x -/".length = 7""",
+        "«a/-1-/» = 0",
+    ],
+)
+def test_signature_prop_keeps_text_that_only_looks_like_a_comment(proposition: str) -> None:
+    assert signature_prop(f"theorem t : {proposition}") == proposition
+
+
 def test_signature_prop_closes_the_binders() -> None:
     assert (
         signature_prop("theorem t (n : Nat) (h : 0 < n) : n ≠ 0")

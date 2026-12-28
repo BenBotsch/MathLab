@@ -40,7 +40,9 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.18 | Operanden unbekannten Typs nicht umsortieren | `done` | P1 | M3 |
 | F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
 | F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
-| F-03.21 | Kommentare in `signature_prop` behandeln | `ready` | P2 | M3 |
+| F-03.21 | Kommentare in `signature_prop` behandeln | `done` | P2 | M3 |
+| F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `todo` | P2 | M3 |
+| F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `todo` | P2 | M3 |
 
 ## Features
 
@@ -285,11 +287,34 @@ F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an.
 
 ### F-03.21 Kommentare in `signature_prop` behandeln
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.20
 - Quelle: ARCH §16.1. Befund aus dem Review von F-03.20 am 2026-12-27.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(core): ignore comments in signature_prop (F-03.21)` auf `develop`. `signature_prop` entfernt Kommentare, außer die Signatur enthält eine Form, die `strip_comments` nicht liest (Raw-String, interpolierter String, maskiertes Zeichen, `«Name»`); dann bleibt sie unverändert (F-03.23). Belege: `test_signature_prop_ignores_comments`, `test_signature_prop_keeps_text_that_only_looks_like_a_comment` und mit echtem Lean `test_container_accepts_equivalent_form_of_statements_with_comments`. Am 2026-12-28: `tests/test_lean_check.py` mit `mathlab-lean:latest` 40 passed, 5 mit Zeitüberschreitung nach 120 s (ohne Äquivalenzform, Rechner langsam); diese fünf bestanden in Wiederholungen, vier gemeinsam, einer allein in 38 s; `pytest` mit PostgreSQL 4494 passed, 163 skipped (ohne Engine-Images); `ruff`, `mypy`, `lint-imports` ohne Befund. Ein Review mit frischem Kontext fand, dass Text in diesen Literalen als Kommentar entfernt worden wäre; behoben, die Korrektur wurde nicht erneut geprüft. Zusatzfunde: F-03.22, F-03.23.
 
 `signature_prop` entfernt keine Kommentare. Eine `)` in einem Kommentar innerhalb eines Binders, etwa `theorem foo (n : Nat /- ) -/) : n = n`, führt zu einem Fehler, und ein Zeilenkommentar am Ende bleibt in der Aussage stehen. Die Funktion erzeugt die Aussagen für die Äquivalenzprüfung in `lean_check.py`.
 
-- [ ] Aussagen mit Kommentar ergeben dieselbe Proposition wie ohne Kommentar (Test).
+- [x] Aussagen mit Kommentar ergeben dieselbe Proposition wie ohne Kommentar (Test).
+
+### F-03.22 Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-03.21
+- Quelle: ARCH §16.1. Befund beim Umsetzen von F-03.21 am 2026-12-28.
+- Bearbeiter: offen · Nachweise: offen
+
+`lean_source`, `equivalence_source` und `statement_source` in `engines/lean_check.py` hängen `:= <Beweis>` in derselben Zeile an die Aussage an. Endet die Aussage mit einem Zeilenkommentar, etwa `theorem t : True -- Ziel`, steht der Beweis im Kommentar, und Lean kann ihn nicht prüfen. Aus dem Code abgeleitet, nicht mit Lean ausgeführt. Weitere Stellen setzen Quelltext ebenso zusammen und sind mitzuprüfen.
+
+- [ ] Ein gültiger Beweis einer Aussage mit Zeilenkommentar am Ende wird angenommen (Test mit Lean).
+
+### F-03.23 Weitere Lean-Literale beim Erkennen von Kommentaren
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-03.21
+- Quelle: ARCH §16.1. Befund aus dem Review von F-03.21 am 2026-12-28.
+- Bearbeiter: offen · Nachweise: offen
+
+`strip_comments` und `mask_comments` in `core/lean_context.py` lesen weder Raw-Strings, interpolierte Strings, maskierte Zeichen wie `'\"'` noch `«Namen»`. Sie halten `/-` oder `--` darin für einen Kommentar. `parse_lean` und `split_context` sind betroffen. `signature_prop` lässt eine Signatur mit diesen Formen unverändert, ein Kommentar darin bleibt dort also stehen.
+
+- [ ] Kommentarzeichen in diesen Literalen bleiben erhalten (Test).
+- [ ] `signature_prop` entfernt Kommentare auch aus Signaturen mit diesen Formen (Test).

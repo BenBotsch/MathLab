@@ -448,6 +448,18 @@ def test_container_accepts_equivalent_form_and_names_the_equivalence() -> None:
 
 
 @needs_image
+def test_container_accepts_equivalent_form_of_statements_with_comments() -> None:
+    """A ``)`` or a line comment in a signature does not break the propositions (F-03.21)."""
+    target = confirmed("theorem t (n : Nat /- ) -/) : n + 0 = n -- target")
+    commented = "theorem f (n : Nat) -- )\n    : n = n + 0"
+    form = equivalent_form(target, commented, IFF_PROOF, id=uuid4())
+    req = request("by simp", statement=commented, target=target)
+    outcome = asyncio.run(form_checker(form).check_outcome(req, ctx(300)))
+    assert outcome.response.valid_steps == 1
+    assert f"equivalence: {form.id}" in outcome.response.messages
+
+
+@needs_image
 def test_container_rejects_one_sided_implication() -> None:
     target = confirmed(STATEMENT)
     # The form implies the target, but only one direction is proven.
