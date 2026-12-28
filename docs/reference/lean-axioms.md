@@ -35,7 +35,7 @@ Nach dem Beweis hängt der Prüfer zwei Befehle an:
 #print axioms _root_.<theorem>
 ```
 
-Gewertet wird nur die Ausgabe nach dem letzten Vorkommen der zufälligen Markierung. Ein Beweis kann deshalb keinen gefälschten Report ausgeben. `_root_` verhindert, dass ein im Beweis geöffneter `namespace` den Namen auf ein anderes Theorem umlenkt. Der gemeldete Name muss dem Theorem aus `lean_code` entsprechen. Fehlt der Report oder passt der Name nicht, gilt der Beweis als abgelehnt („axiom report missing“).
+Gewertet wird nur die Ausgabe nach dem letzten Vorkommen der zufälligen Markierung. Bloße Textausgaben eines Beweises stehen deshalb nicht im Report. Gegen ausgeführten Code schützt die Markierung nicht: Ein Metaprogramm kann sie aus der geprüften Datei lesen, einen eigenen Report ausgeben und Lean mit Exit-Code 0 beenden (F-04.25). Diese erste Prüfung kann daher ablehnen, aber allein nichts bestätigen. `_root_` verhindert, dass ein im Beweis geöffneter `namespace` den Namen auf ein anderes Theorem umlenkt. Der gemeldete Name muss dem Theorem aus `lean_code` entsprechen. Fehlt der Report oder passt der Name nicht, gilt der Beweis als abgelehnt („axiom report missing“).
 
 `lean_code` muss genau eine Signatur `theorem <name>` enthalten, vor der ein Kontext stehen darf. Sonst endet die Prüfung mit `SYNTAX_ERROR`.
 
@@ -49,7 +49,15 @@ Außerhalb von Kommentaren und Zeichenketten sind im Kontext `theorem`, `lemma`,
 
 Der Axiomreport sieht nur, wovon das Theorem laut Umgebung abhängt. Ein Beweis kann die Umgebung aber am Kern vorbei verändern, etwa mit `set_option debug.skipKernelTC true` und `Lean.addDecl`. Dann besteht ein Beweis von `False` die erste Prüfung mit Exit-Code 0 und ohne Axiome. Deshalb wird jede Prüfung, die sonst vollständig wäre, in einer zweiten, frischen Sandbox wiederholt (F-04.06).
 
-Werkzeug ist `leanchecker`, der in die Toolchain übernommene Nachfolger von `lean4checker` (Lean-Referenz „Validating a Lean Proof“). Das Skript `/home/lean/bin/lean-recheck` kompiliert dieselbe Quelle zu `Proof.olean` und spielt jede Deklaration des Moduls erneut durch den Kern. Scheitert der Replay oder überschreitet er die Grenzen, gilt der Beweis als abgelehnt („leanchecker recheck failed“). Der `RecheckReport` steht im Archiv der Prüfung.
+Auch die erste Prüfung und ihr Exit-Code sind nicht vertrauenswürdig, weil der Beweis beim Übersetzen Code ausführt. Die Nachprüfung übernimmt aus einem solchen Lauf deshalb nur die `.olean`-Datei (`src/mathlab/engines/lean_module.py`, F-04.25):
+
+1. Eine Sandbox übersetzt die geprüfte Datei, eine zweite nur die Zielaussage ohne Beweis. Beide Module heißen `Proof`, weil von Lean erzeugte Namen, etwa für unbenannte Instanzen und `private`-Deklarationen, den Modulnamen enthalten.
+2. Eine dritte Sandbox enthält nur die beiden Module und das Prüfskript. Dort läuft kein Code des Beweises, denn das Importieren eines Moduls führt nichts aus.
+3. Dort muss das Modul so aufgebaut sein, wie Lean es schreibt: Jeder Name steht genau einmal darin, ein importierter Name darf nur ein Theorem durch ein Theorem verdoppeln, induktive Typen nennen nur ihren eigenen Block und ihre eigenen Konstruktoren, und eine Quotientendeklaration kommt nicht vor. Sonst prüft der Kern etwas anderes, als verglichen wird. Danach müssen der Typ des Satzes, die Importe des Moduls und jede lokale Deklaration, die der Typ nennt, der Zielaussage gleichen, und zwar mit Art, Typ, Wert und Konstruktoren. Jedes Axiom, von dem der Satz abhängt, muss in der `AxiomPolicy` stehen. `leanchecker`, der in die Toolchain übernommene Nachfolger von `lean4checker`, spielt die Deklarationen des Moduls erneut durch den Kern (Lean-Referenz „Validating a Lean Proof“).
+
+Scheitert ein Schritt oder überschreitet er die Grenzen, gilt der Beweis als abgelehnt („leanchecker recheck failed“). Der `RecheckReport` steht im Archiv der Prüfung.
+
+Eine bestandene Nachprüfung belegt, dass es einen Beweis genau der Zielaussage gibt. Sie belegt nicht, dass der eingereichte Text dieser Beweis ist. Der Axiomreport im Archiv stammt aus der ersten Prüfung und kann gefälscht sein; durchgesetzt wird die Policy in der Nachprüfung. Nicht abgedeckt ist eine `.olean`-Datei, die den lesenden Prozess gezielt beschädigt: Der Beweis kann ihre Bytes bestimmen, und Lean prüft das Format beim Laden nicht.
 
 Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-Dateien des Images geladen und nicht erneut geprüft. Mit `LeanChecker(..., fresh_recheck=True)` läuft `leanchecker --fresh` und spielt auch alle Importe durch den Kern. Das dauerte im Versuch mit Mathlib länger als sechs Minuten pro Beweis und braucht entsprechend höhere Grenzen. Es ist für hohen Schutzbedarf gedacht.
 
@@ -57,7 +65,7 @@ Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-D
 
 Nach der Aufnahme eines verifizierten Lemmas in den Wissensgraphen liest `src/mathlab/engines/lean_constants.py` aus dem geprüften Beweis, welche importierten Sätze er verwendet. Jeder Satz wird je Mathlib-Stand ein Objekt der Klasse `Theorem` ohne `VERIFIED`. Die Kante `USES_THEOREM` vom Lemma ist `VERIFIED` und nennt das Prüfergebnis. Retrieval, Suche und die Liste „Theorems & Lemmas“ blenden diese Bibliotheksobjekte aus.
 
-Der Beweis ist nicht vertrauenswürdig, weil ein Metaprogramm darin die `.olean`-Datei selbst schreiben kann. Deshalb übersetzt eine Sandbox den Beweis, eine zweite nur die Zielaussage, und eine dritte liest beide Module: `leanchecker` spielt den Beweis erneut durch den Kern, der bewiesene Satz muss samt den lokalen Deklarationen seines Typs der Zielaussage gleichen, und es sind nur die Axiome der Policy erlaubt. Scheitert das, entsteht keine Kante.
+Gelesen wird wie bei der Nachprüfung: Der Beweis wird in einer Sandbox übersetzt, die Zielaussage in einer zweiten, und erst wenn die dritte beides verglichen und `leanchecker` den Beweis angenommen hat, werden die Sätze gelistet. Scheitert das, entsteht keine Kante.
 
 Grenzen:
 
@@ -69,6 +77,6 @@ Grenzen:
 
 Bei hohem Schutzbedarf prüft zusätzlich ein Kern, der nicht aus dem Lean-Code stammt (F-04.13, [ADR-0010](../decisions/adr-0010-unabhaengiger-kernel-checker.md)). Eingeschaltet wird er mit `LeanChecker(..., protection=ProtectionLevel.HIGH)`. Der Schutzbedarf gilt für den ganzen Checker, nicht für einzelne Anfragen, und ist Teil des Cache-Schlüssels.
 
-Das Skript `/home/lean/bin/lean-independent` kompiliert die Quelle, exportiert den geprüften Satz mit allen Abhängigkeiten per `leanexport` und lässt den Export von `nanoda_bin` prüfen. Beide Werkzeuge gehören zur Toolchain v4.36.0. Die Konfiguration `nanoda.json` erlaubt nur die Axiome der `AxiomPolicy`; ein anderes Axiom, etwa `sorryAx`, ist ein harter Fehler. Bei einer äquivalenten Form wird der Satz `_mathlab_goal` geprüft.
+Die Sandboxen laufen wie bei der Nachprüfung. In der dritten wird die Aussage verglichen, der Satz mit allen Abhängigkeiten per `leanexport` exportiert und der Export von `nanoda_bin` geprüft; `leanchecker` läuft dabei nicht. Beide Werkzeuge gehören zur Toolchain v4.36.0. Die Konfiguration `nanoda.json` erlaubt nur die Axiome der `AxiomPolicy`; ein anderes Axiom, etwa `sorryAx`, ist ein harter Fehler. Bei einer äquivalenten Form wird der Satz `_mathlab_goal` geprüft.
 
-Der Checker läuft nur, wenn Axiomprüfung und Nachprüfung den Beweis bereits akzeptiert haben, und in einer eigenen Sandbox ohne Netz. Lehnt nanoda ab oder überschreitet es die Grenzen, gilt der Beweis als abgelehnt („nanoda independent check failed“) und ist nicht `VERIFIED`. Der `IndependentCheckReport` steht im Archiv der Prüfung als Artefakt `independent_check`.
+Der Checker läuft nur, wenn Axiomprüfung und Nachprüfung den Beweis bereits akzeptiert haben, und in eigenen Sandboxen ohne Netz. Lehnt nanoda ab oder überschreitet es die Grenzen, gilt der Beweis als abgelehnt („nanoda independent check failed“) und ist nicht `VERIFIED`. Der `IndependentCheckReport` steht im Archiv der Prüfung als Artefakt `independent_check`.

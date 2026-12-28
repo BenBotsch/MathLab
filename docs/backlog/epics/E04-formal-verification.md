@@ -44,7 +44,10 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
 | F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
 | F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `done` | P2 | M2 |
-| F-04.25 | Nachprüfung gegen ein gefälschtes Modul absichern | `ready` | P1 | M2 |
+| F-04.25 | Nachprüfung gegen ein gefälschtes Modul absichern | `done` | P1 | M2 |
+| F-04.26 | Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen | `ready` | P1 | M2 |
+| F-04.27 | Archivierte Prüfung einer äquivalenten Form reproduzieren | `todo` | P2 | M2 |
+| F-04.28 | Laufzeit der Nachprüfung gegen die Zeitgrenzen messen und senken | `todo` | P2 | M2 |
 
 ## Features
 
@@ -344,12 +347,47 @@ Der Lean-Prüfer lehnte einen gültigen Beweis ab, wenn der Satzname einen Apost
 
 ### F-04.25 Nachprüfung gegen ein gefälschtes Modul absichern
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.06, F-04.13
 - Quelle: Zusatzfund beim Review von F-10.26 am 2026-12-27
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(engines): verify only the module of an untrusted proof run (F-04.25)` auf `develop`. Befund vor der Korrektur mit echtem Lean: Ein Beweis von `theorem target : False` galt bei hohem Schutzbedarf als geprüft (`leanchecker` und nanoda bestanden). `src/mathlab/engines/lean_module.py` übernimmt aus dem nicht vertrauenswürdigen Lauf nur die `.olean`-Datei und prüft sie in eigener Sandbox gegen die getrennt übersetzte Zielaussage. `CACHE_SCHEME_VERSION` ist 5. Belege in `tests/test_lean_forgery.py`: `test_a_forged_run_is_not_verified`, `test_neither_kernel_accepts_a_forged_module`, `test_no_edited_module_is_accepted` und `test_a_valid_context_passes`. Das Review durch einen Agenten mit frischem Kontext fand drei Wege zu einem falschen Ergebnis (doppelter Name im Modul, Konstruktoren, Art der Deklaration) und zwei falsche Ablehnungen (unbenannte Instanz, `private`-Deklaration); alle fünf sind behoben. Gelaufen am 2026-12-28: `ruff format --check`, `ruff check`, `mypy` und `git diff --check` ohne Befund; `pytest` ohne Images 4305 passed, 288 skipped; alle 928 Tests der Dateien mit Lean-Image 911 passed, 10 skipped (andere Images oder Datenbank fehlen), 7 failed mit Zeitlimit und Prozessstartfehlern, dieselben 7 in der Wiederholung bestanden. Nicht abgedeckt ist eine `.olean`-Datei, die den lesenden Prozess gezielt beschädigt.
 
 Zu prüfen: Die unabhängige Nachprüfung (`lean-recheck`) und der unabhängige Kernel-Checker (`lean-independent`) übersetzen die nicht vertrauenswürdige Quelle und prüfen die dabei entstandene `.olean`-Datei, ohne sie mit der Zielaussage zu vergleichen. Ein Metaprogramm im Beweis kann beim Übersetzen eine andere `.olean`-Datei an diese Stelle schreiben. Für das Lesen der verwendeten Theoreme ließ sich das im Review von F-10.26 ausnutzen. Ob sich Nachprüfung und Kernel-Checker so täuschen lassen und ob das zusammen mit der ersten Prüfung zu einem falschen `VERIFIED` führt, ist nicht untersucht. `lean_constants.py` zeigt eine mögliche Absicherung.
 
-- [ ] Ein Test mit echtem Lean versucht, Nachprüfung und Kernel-Checker mit einem selbst geschriebenen Modul zu täuschen, und hält das Ergebnis fest.
-- [ ] Ein Beweis, dessen geprüftes Modul eine andere Aussage enthält als die Zielaussage, wird nicht `VERIFIED`.
+- [x] Ein Test mit echtem Lean versucht, Nachprüfung und Kernel-Checker mit einem selbst geschriebenen Modul zu täuschen, und hält das Ergebnis fest.
+- [x] Ein Beweis, dessen geprüftes Modul eine andere Aussage enthält als die Zielaussage, wird nicht `VERIFIED`.
+
+### F-04.26 Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.25
+- Quelle: Zusatzfund bei F-04.25 am 2026-12-28
+- Bearbeiter: offen · Nachweise: offen
+
+Prüfergebnisse, die vor F-04.25 entstanden sind, können auf einem gefälschten Lauf beruhen. Der Verifikations-Cache liefert sie seit F-04.25 nicht mehr aus, im Ereignisprotokoll, im Archiv und im Wissensgraphen stehen sie weiter als `VERIFIED`.
+
+- [ ] Ein Lauf prüft die archivierten Quellen der gespeicherten `VERIFIED`-Ergebnisse mit der heutigen Nachprüfung erneut und nennt jedes, das scheitert (Test).
+- [ ] Ein gescheitertes Ergebnis wird durch ein neues Ereignis zurückgenommen; vorhandene Ereignisse bleiben unverändert (Test).
+
+### F-04.27 Archivierte Prüfung einer äquivalenten Form reproduzieren
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-04.12, F-04.14
+- Quelle: Zusatzfund bei F-04.25 am 2026-12-28
+- Bearbeiter: offen · Nachweise: offen
+
+Zu prüfen: `reproduce` in `verification_archive.py` sucht im Axiombericht den Satznamen der Zielaussage. Bei einer äquivalenten Form heißt der geprüfte Satz `_mathlab_goal`, die Reproduktion meldet dann vermutlich „axiom report missing“.
+
+- [ ] Die Reproduktion einer archivierten Prüfung einer äquivalenten Form ergibt dasselbe Urteil wie die Prüfung (Test).
+
+### F-04.28 Laufzeit der Nachprüfung gegen die Zeitgrenzen messen und senken
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-04.25
+- Quelle: Zusatzfund bei F-04.25 am 2026-12-28
+- Bearbeiter: offen · Nachweise: offen
+
+Seit F-04.25 starten Nachprüfung und Kernel-Checker je drei Sandboxen und übersetzen dieselben beiden Module zweimal. Im Testlauf dauerte eine Nachprüfung mit Mathlib rund 50 Sekunden. Ein Containertest überschritt einmal seine Zeitgrenze von 120 Sekunden und bestand in der Wiederholung.
+
+- [ ] Die Dauer einer Prüfung mit hohem Schutzbedarf ist gemessen und liegt mit dokumentiertem Abstand unter den Zeitgrenzen der Aufrufer (Prüfung).
+- [ ] Nachprüfung und Kernel-Checker übersetzen jedes Modul nur einmal (Test).

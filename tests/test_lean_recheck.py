@@ -23,6 +23,7 @@ from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines import lean_check
 from mathlab.engines.lean_check import (
     TOOLCHAIN,
+    AxiomPolicy,
     CheckOutcome,
     LeanChecker,
     RecheckReport,
@@ -134,7 +135,16 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
         axiom = "sorryAx" if "sorry" in source else "propext"
         return fake_lean(f"{marker}\n't' depends on axioms: [{axiom}]\n")
 
-    def recheck(image: str, source: str, limits: SandboxLimits, *, fresh: bool) -> RecheckReport:
+    def recheck(
+        image: str,
+        source: str,
+        statement: str,
+        theorem: str,
+        policy: AxiomPolicy,
+        limits: SandboxLimits,
+        *,
+        fresh: bool,
+    ) -> RecheckReport:
         fresh_flags.append(fresh)
         # The whole proof text: the random hex marker in the source can contain "bad".
         return report("by exact bad" not in source, output="leanchecker found a problem")

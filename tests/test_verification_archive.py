@@ -25,6 +25,7 @@ from mathlab.engines.lean_check import (
     classify_axioms,
     lean_source,
     response_from,
+    statement_source,
     with_recheck,
 )
 from mathlab.engines.sandbox import SandboxLimits, SandboxResult
@@ -218,14 +219,26 @@ def test_reproduction_repeats_the_recheck_in_the_same_mode(
     store: FileSystemArtifactStore, fresh: bool
 ) -> None:
     checked, result = archived_with_recheck(store, fresh)
-    calls: list[tuple[str, str, SandboxLimits, bool]] = []
+    calls: list[tuple[object, ...]] = []
 
-    def rechecker(image: str, source: str, limits: SandboxLimits, mode: bool) -> RecheckReport:
-        calls.append((image, source, limits, mode))
+    def rechecker(
+        image: str,
+        source: str,
+        statement: str,
+        theorem: str,
+        policy: AxiomPolicy,
+        limits: SandboxLimits,
+        mode: bool,
+    ) -> RecheckReport:
+        calls.append((image, source, statement, theorem, policy, limits, mode))
         return recheck_report(fresh=mode)
 
     repro = reproduce_check(store, result, runner=lambda *_: lean_output(), rechecker=rechecker)
-    assert calls == [("mathlab-lean:latest", checked.source, DEFAULT_LIMITS, fresh)]
+    assert checked.axioms is not None
+    theorem = checked.axioms.theorem
+    statement = statement_source(checked.target, theorem)
+    image, source, policy = "mathlab-lean:latest", checked.source, checked.policy
+    assert calls == [(image, source, statement, theorem, policy, DEFAULT_LIMITS, fresh)]
     assert repro.archived_recheck == checked.recheck
     assert repro.recheck is not None and repro.recheck.passed and repro.recheck.fresh is fresh
     assert repro.recheck_matches

@@ -16,7 +16,7 @@ import pytest
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import statement_hash
-from mathlab.engines import lean_constants
+from mathlab.engines import lean_module
 from mathlab.engines.lean_check import (
     GOAL_NAME,
     STANDARD_AXIOMS,
@@ -282,7 +282,13 @@ class Sandbox:
         self.files: list[set[str]] = []
 
     def __call__(
-        self, image: str, command: Sequence[str], workdir: Path, limits: SandboxLimits
+        self,
+        image: str,
+        command: Sequence[str],
+        workdir: Path,
+        limits: SandboxLimits,
+        *,
+        measure_cpu: bool = False,
     ) -> SandboxResult:
         self.files.append({p.name for p in workdir.iterdir()})
         if "-o" in command:
@@ -308,18 +314,18 @@ class Sandbox:
 def test_the_reading_sandbox_holds_no_source_of_the_proof(monkeypatch: pytest.MonkeyPatch) -> None:
     lines = [json.dumps({"name": name, "module": MODULE}) for name in ("b", "a")]
     sandbox = Sandbox(*lines)
-    monkeypatch.setattr(lean_constants, "run_sandboxed", sandbox)
+    monkeypatch.setattr(lean_module, "run_sandboxed", sandbox)
 
     found = used_theorems("image", PROOF, STATEMENT, "target", ())
 
     assert [used.name for used in found] == ["a", "b"]
     assert sandbox.files == [
         {"Proof.lean"},
-        {"Statement.lean"},
+        {"Proof.lean"},
         {
-            lean_constants.OLEAN_NAME,
-            lean_constants.STATEMENT_OLEAN,
-            lean_constants.SCRIPT_NAME,
+            lean_module.OLEAN_NAME,
+            lean_module.STATEMENT_DIR,
+            lean_module.SCRIPT_NAME,
         },
     ]
 
@@ -328,7 +334,7 @@ def test_the_reading_sandbox_holds_no_source_of_the_proof(monkeypatch: pytest.Mo
 def test_a_source_that_gives_no_module_is_an_error(
     monkeypatch: pytest.MonkeyPatch, sandbox: Sandbox
 ) -> None:
-    monkeypatch.setattr(lean_constants, "run_sandboxed", sandbox)
+    monkeypatch.setattr(lean_module, "run_sandboxed", sandbox)
 
     with pytest.raises(UsedTheoremsError):
         used_theorems("image", PROOF, STATEMENT, "target", ())

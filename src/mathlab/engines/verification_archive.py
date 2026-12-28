@@ -52,6 +52,7 @@ from mathlab.engines.lean_check import (
     response_from,
     run_check,
     run_recheck,
+    statement_source,
     theorem_name,
     with_independent_check,
     with_recheck,
@@ -66,12 +67,21 @@ JSON_MEDIA_TYPE = "application/json"
 CheckRunner = Callable[[str, str, SandboxLimits], SandboxResult]
 """``(image, source, limits) -> SandboxResult``; the default is ``run_check``."""
 
-RecheckRunner = Callable[[str, str, SandboxLimits, bool], RecheckReport]
-"""``(image, source, limits, fresh) -> RecheckReport``; the default calls ``run_recheck``."""
+RecheckRunner = Callable[[str, str, str, str, AxiomPolicy, SandboxLimits, bool], RecheckReport]
+"""``(image, source, statement, theorem, policy, limits, fresh) -> RecheckReport``; the default
+calls ``run_recheck``."""
 
 
-def _run_recheck(image: str, source: str, limits: SandboxLimits, fresh: bool) -> RecheckReport:
-    return run_recheck(image, source, limits, fresh=fresh)
+def _run_recheck(
+    image: str,
+    source: str,
+    statement: str,
+    theorem: str,
+    policy: AxiomPolicy,
+    limits: SandboxLimits,
+    fresh: bool,
+) -> RecheckReport:
+    return run_recheck(image, source, statement, theorem, policy, limits, fresh=fresh)
 
 
 class ArchiveError(ValueError):
@@ -342,7 +352,19 @@ def reproduce_check(
     recheck = None
     if archived is not None:
         source = store.get(manifest.source).decode("utf-8")
-        recheck = rechecker(image or manifest.image, source, manifest.limits, archived.fresh)
+        # A recheck only follows an accepted axiom report, which names the checked theorem.
+        if manifest.axiom_report is None:
+            raise ArchiveError("archived recheck without an axiom report")
+        theorem = AxiomReport.model_validate_json(store.get(manifest.axiom_report)).theorem
+        recheck = rechecker(
+            image or manifest.image,
+            source,
+            statement_source(manifest.target, theorem),
+            theorem,
+            manifest.policy,
+            manifest.limits,
+            archived.fresh,
+        )
         response = with_recheck(response, recheck)
     return Reproduction(
         response=response, axioms=axioms, archived_recheck=archived, recheck=recheck

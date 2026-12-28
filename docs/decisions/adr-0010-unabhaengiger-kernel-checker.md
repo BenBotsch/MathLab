@@ -26,3 +26,5 @@ Festgelegt bei F-04.13: Option A. Bei Schutzbedarf `HIGH` exportiert `lean-indep
 ## Folgen
 
 Das Image braucht kein neues Paket. Ein Toolchain-Wechsel ändert auch die Version von `nanoda`; das Lizenzinventar nennt sie. Ein weiterer unabhängiger Kernel (`lean4lean`, `con-leche`, `con-ron`) lässt sich später nach demselben Muster ergänzen. Ein von `nanoda` abgelehnter Beweis ist nie `VERIFIED`.
+
+Nachtrag aus F-04.25: Das Skript `lean-independent` ist entfallen. Export und Prüfung laufen in einer Sandbox, die nur die übersetzten Module enthält, und die Aussage wird dort vorher mit der getrennt übersetzten Zielaussage verglichen und der Aufbau des Moduls geprüft (`src/mathlab/engines/lean_module.py`).

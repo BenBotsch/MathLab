@@ -29,6 +29,7 @@ from mathlab.engines.lean_check import (
     lean_source,
     nanoda_config,
     run_independent_check,
+    statement_source,
 )
 from mathlab.engines.sandbox import SandboxLimits, SandboxResult
 from mathlab.engines.verification_archive import archive_check, load_manifest
@@ -107,7 +108,16 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             cpu_seconds=1.0,
         )
 
-    def recheck(image: str, source: str, limits: SandboxLimits, *, fresh: bool) -> RecheckReport:
+    def recheck(
+        image: str,
+        source: str,
+        statement: str,
+        theorem: str,
+        policy: AxiomPolicy,
+        limits: SandboxLimits,
+        *,
+        fresh: bool,
+    ) -> RecheckReport:
         passed = "recheck-fails" not in source
         cpu = None if "unmeasured" in source else 0.5
         return RecheckReport(
@@ -115,7 +125,12 @@ def no_docker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         )
 
     def independent(
-        image: str, source: str, limits: SandboxLimits, theorem: str, policy: AxiomPolicy
+        image: str,
+        source: str,
+        statement: str,
+        theorem: str,
+        policy: AxiomPolicy,
+        limits: SandboxLimits,
     ) -> IndependentCheckReport:
         theorems.append(theorem)
         # The whole proof text: the random hex marker in the source can contain "bad".
@@ -258,7 +273,8 @@ def test_container_nanoda_rejects_kernel_bypass_and_sorry() -> None:
     target = confirmed(FALSE)
     for proof, text in [(KERNEL_BYPASS, ""), ("by sorry", "sorryAx")]:
         source = lean_source(request(target, proof), target.imports, None)
-        report = run_independent_check(IMAGE, source, DEFAULT_LIMITS, "t", AxiomPolicy())
+        statement = statement_source(target, "t")
+        report = run_independent_check(IMAGE, source, statement, "t", AxiomPolicy(), DEFAULT_LIMITS)
         assert not report.passed and report.exit_code not in (0, None), report.output
         assert text in report.output
 

@@ -66,25 +66,30 @@ states. An accepted response names the equivalence proof (``equivalence: <id>``)
 ``CheckOutcome`` carries the ``EquivalentForm`` for the archive. Without a matching form the
 request is rejected with ``SEMANTIC_MISMATCH`` as before.
 
+Untrusted run: the proof can run code while Lean elaborates it, so the output, the axiom report
+and the exit code of the check above can all be forged. They can reject a proof but never decide
+alone that it holds; the recheck below does that (F-04.25).
+
 Independent recheck (F-04.06, ARCH §7.3 step 4, §13.2): a check that would be complete is
-repeated in a second, fresh sandbox by ``leanchecker``, the kernel replay of the toolchain
-(formerly ``lean4checker``, Lean reference "Validating a Lean Proof"). It compiles the same source
-to an ``.olean`` and replays every declaration of the proof module through the kernel, which
-catches environment manipulation that bypasses the kernel, e.g. ``debug.skipKernelTC``. With
-``fresh_recheck`` it also replays all imports, Mathlib included; that takes far longer than the
-default limits and is meant for high protection needs. A failed or aborted recheck turns the
-response into a rejection, and the ``RecheckReport`` is part of the ``CheckOutcome`` and the
-archive (F-04.07).
+repeated by ``leanchecker``, the kernel replay of the toolchain (formerly ``lean4checker``, Lean
+reference "Validating a Lean Proof"). :mod:`mathlab.engines.lean_module` compiles the same source
+to an ``.olean`` and checks it where no code of the proof runs: every declaration of the module is
+replayed through the kernel, which catches environment manipulation that bypasses the kernel,
+e.g. ``debug.skipKernelTC``, the theorem has to state what the target states and only the axioms
+of the ``AxiomPolicy`` are accepted. With ``fresh_recheck`` all imports are replayed too, Mathlib
+included; that takes far longer than the default limits and is meant for high protection needs. A
+failed or aborted recheck turns the response into a rejection, and the ``RecheckReport`` is part
+of the ``CheckOutcome`` and the archive (F-04.07).
 
 Independent kernel (F-04.13, ARCH §7.3 step 4, §13.2, ADR-0010): with
 ``protection=ProtectionLevel.HIGH`` a check that passed the recheck is also checked by ``nanoda``,
 an external type checker written in Rust independently of the Lean kernel, as the Lean reference
-"Validating a Lean Proof" recommends for high-risk cases. A third sandbox compiles the same source,
-exports the checked theorem with all its dependencies via ``leanexport`` (the exporter shipped
-with the toolchain) and lets ``nanoda_bin`` check the export, permitting only the axioms of the
-``AxiomPolicy``. Both tools ship with the pinned toolchain, so the image needs no extra download.
-If nanoda rejects or exceeds its limits, the response is a rejection, so the proof is never
-``VERIFIED``; the ``IndependentCheckReport`` is part of the ``CheckOutcome`` and the archive.
+"Validating a Lean Proof" recommends for high-risk cases. It gets the same module under the same
+conditions, exported with all dependencies of the theorem via ``leanexport`` (the exporter
+shipped with the toolchain). Both tools ship with the pinned toolchain, so the image needs no
+extra download. If nanoda rejects or exceeds its limits, the response is a rejection, so the
+proof is never ``VERIFIED``; the ``IndependentCheckReport`` is part of the ``CheckOutcome`` and
+the archive.
 
 The sandbox time limit equals
 ``ctx.timeout_seconds``. Cancellation through ``ctx`` returns at once; the container then ends
@@ -119,6 +124,12 @@ from mathlab.core.lean_context import split_context, split_scoped
 from mathlab.core.settings import DEFAULT_LEAN_IMAGE
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
 from mathlab.core.tracing import span
+from mathlab.engines.lean_module import (
+    LEAN_CHECK,
+    MODULE_NAME,
+    NANODA_CONFIG,
+    check_module,
+)
 from mathlab.engines.sandbox import WORKDIR, SandboxLimits, SandboxResult, run_sandboxed
 
 IMAGE = DEFAULT_LEAN_IMAGE
@@ -126,13 +137,8 @@ LEAN_VERSION = "v4.36.0"
 """Pinned in ``lean/lean-toolchain``."""
 TOOLCHAIN = f"leanprover/lean4:{LEAN_VERSION}"
 """Content of ``lean/lean-toolchain``; a confirmed target must name exactly this toolchain."""
-LEAN_CHECK = "/home/lean/bin/lean-check"
-LEAN_RECHECK = "/home/lean/bin/lean-recheck"
 RECHECK_TOOL = "leanchecker"
-LEAN_INDEPENDENT = "/home/lean/bin/lean-independent"
 INDEPENDENT_TOOL = "nanoda"
-NANODA_CONFIG = "nanoda.json"
-MODULE_NAME = "Proof"
 SOURCE_NAME = f"{MODULE_NAME}.lean"
 LEAN_USER = "1000:1000"
 DEFAULT_LIMITS = SandboxLimits(
@@ -462,20 +468,35 @@ def run_check(image: str, source: str, limits: SandboxLimits) -> SandboxResult:
 
 
 def run_recheck(
-    image: str, source: str, limits: SandboxLimits, *, fresh: bool = False
+    image: str,
+    source: str,
+    statement: str,
+    theorem: str,
+    policy: AxiomPolicy,
+    limits: SandboxLimits,
+    *,
+    fresh: bool = False,
 ) -> RecheckReport:
-    """Recheck ``source`` with ``leanchecker`` in a fresh sandbox, independent of ``run_check``."""
-    with tempfile.TemporaryDirectory(prefix="mathlab-recheck-") as tmp:
-        work = Path(tmp)
-        (work / SOURCE_NAME).write_text(source, encoding="utf-8")
-        command = [LEAN_RECHECK, WORKDIR, MODULE_NAME, *(["--fresh"] if fresh else [])]
-        result = run_sandboxed(image, command, work, limits, measure_cpu=True)
-    timed_out = result.timed_out or result.failure_class is FailureClass.RESOURCE_EXHAUSTION
+    """Recheck the module of ``source`` with ``leanchecker``, independent of ``run_check``.
+
+    The module has to prove ``theorem`` as ``statement`` states it, see
+    :mod:`mathlab.engines.lean_module`.
+    """
+    result = check_module(
+        image,
+        source,
+        statement,
+        theorem,
+        policy.allowed,
+        limits,
+        mode="check-fresh" if fresh else "check",
+        measure_cpu=True,
+    )
     return RecheckReport(
         fresh=fresh,
-        passed=result.exit_code == 0 and not timed_out,
+        passed=result.passed,
         exit_code=result.exit_code,
-        timed_out=timed_out,
+        timed_out=result.timed_out,
         output=(result.stdout + result.stderr)[-MAX_RECHECK_OUTPUT:],
         cpu_seconds=result.cpu_seconds,
     )
@@ -497,21 +518,33 @@ def nanoda_config(policy: AxiomPolicy) -> str:
 
 
 def run_independent_check(
-    image: str, source: str, limits: SandboxLimits, theorem: str, policy: AxiomPolicy
+    image: str,
+    source: str,
+    statement: str,
+    theorem: str,
+    policy: AxiomPolicy,
+    limits: SandboxLimits,
 ) -> IndependentCheckReport:
-    """Check ``theorem`` of ``source`` with nanoda in a fresh sandbox (F-04.13)."""
-    with tempfile.TemporaryDirectory(prefix="mathlab-independent-") as tmp:
-        work = Path(tmp)
-        (work / SOURCE_NAME).write_text(source, encoding="utf-8")
-        (work / NANODA_CONFIG).write_text(nanoda_config(policy), encoding="utf-8")
-        command = [LEAN_INDEPENDENT, WORKDIR, MODULE_NAME, theorem]
-        result = run_sandboxed(image, command, work, limits, measure_cpu=True)
-    timed_out = result.timed_out or result.failure_class is FailureClass.RESOURCE_EXHAUSTION
+    """Check ``theorem`` of the module of ``source`` with nanoda (F-04.13).
+
+    As ``run_recheck``, the module has to prove ``theorem`` as ``statement`` states it.
+    """
+    result = check_module(
+        image,
+        source,
+        statement,
+        theorem,
+        policy.allowed,
+        limits,
+        mode="nanoda",
+        files={NANODA_CONFIG: nanoda_config(policy)},
+        measure_cpu=True,
+    )
     return IndependentCheckReport(
         theorem=theorem,
-        passed=result.exit_code == 0 and not timed_out,
+        passed=result.passed,
         exit_code=result.exit_code,
-        timed_out=timed_out,
+        timed_out=result.timed_out,
         output=(result.stdout + result.stderr)[-MAX_RECHECK_OUTPUT:],
         cpu_seconds=result.cpu_seconds,
     )
@@ -693,18 +726,28 @@ class LeanChecker:
         response: VerifyResponse,
         source: str,
         limits: SandboxLimits,
+        target: ConfirmedStatement,
         theorem: str,
         ctx: RequestContext,
     ) -> tuple[VerifyResponse, RecheckReport | None, IndependentCheckReport | None]:
         """Recheck and, with protection ``HIGH``, the independent kernel; each only if passed."""
         recheck = independent = None
+        statement = statement_source(target, theorem)
         try:
             if response.valid_steps > 0:
-                recheck = run_recheck(self._image, source, limits, fresh=self._fresh_recheck)
+                recheck = run_recheck(
+                    self._image,
+                    source,
+                    statement,
+                    theorem,
+                    self._policy,
+                    limits,
+                    fresh=self._fresh_recheck,
+                )
                 response = with_recheck(response, recheck)
             if response.valid_steps > 0 and self._protection is ProtectionLevel.HIGH:
                 independent = run_independent_check(
-                    self._image, source, limits, theorem, self._policy
+                    self._image, source, statement, theorem, self._policy, limits
                 )
                 response = with_independent_check(response, independent)
         except FileNotFoundError as error:
@@ -791,7 +834,9 @@ class LeanChecker:
             raise EngineTimeoutError("lean exceeded its sandbox limits", trace_id=ctx.trace_id)
         report = parse_axiom_report(result.stdout, marker, name, self._policy)
         response = response_from(result, self._info, report, require_axioms=True)
-        response, recheck, independent = self._second_checks(response, source, limits, name, ctx)
+        response, recheck, independent = self._second_checks(
+            response, source, limits, target, name, ctx
+        )
         return CheckOutcome(
             target=target,
             request=trusted,
@@ -864,7 +909,7 @@ class LeanChecker:
                 }
             )
         response, recheck, independent = self._second_checks(
-            response, source, limits, GOAL_NAME, ctx
+            response, source, limits, target, GOAL_NAME, ctx
         )
         if response.valid_steps > 0:
             response = response.model_copy(
@@ -892,6 +937,7 @@ __all__ = [
     "EXTRA_TRUST_AXIOMS",
     "IMAGE",
     "INDEPENDENT_TOOL",
+    "LEAN_CHECK",
     "LEAN_VERSION",
     "MAX_RECHECK_OUTPUT",
     "STANDARD_AXIOMS",
