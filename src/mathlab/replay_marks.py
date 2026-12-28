@@ -18,6 +18,7 @@ from collections.abc import Iterable
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ReplayDataMarked
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
@@ -52,7 +53,7 @@ def replay_marks(events: Iterable[EventEnvelope]) -> tuple[ReplayDataMarked, ...
     attempts = ProofAttemptProjection()
     classes = ProblemClassificationProjection()
     marked: set[str] = set()
-    for event in events:
+    for event in effective_events(events):
         attempts.apply(event)
         classes.apply(event)
         if event.type == MARKED:

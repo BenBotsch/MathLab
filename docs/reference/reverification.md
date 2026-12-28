@@ -33,4 +33,15 @@ Hat ein Run ein Ergebnis schon zurückgenommen, wird es nicht erneut geprüft. M
 
 Jeder Run, der das Ergebnis nennt, erhält das Ereignis `proof.verification.revoked` mit dem Archiv, dem neuen Prüfbericht und dem Grund. Vorhandene Ereignisse bleiben unverändert. Objekte und Kanten des Wissensgraphen, die auf dem Archiv beruhen, werden `REJECTED` und damit quarantänisiert. Eine Äquivalenzkante, die nur dieser Beweis trug, wird zu `SIMILAR_TO`. Eine spätere Übernahme des Runs in den Wissensgraphen lässt zurückgenommene Einträge aus, auch wenn eine spätere Prüfung desselben Eintrags bestand, weil dessen ID schon vergeben ist.
 
-Die übrigen Ansichten (Versuche, Übersicht, Beweisgraph, Berichte, Metriken) werten die Rücknahme noch nicht aus, siehe F-04.29.
+## Ansichten nach einer Rücknahme
+
+Keine Ansicht zeigt ein zurückgenommenes Ergebnis noch als geprüft (F-04.29), auch nicht der Stand zu einer früheren Sequenz (`GET /runs/{run_id}/snapshot?at=`). Das Ereignisprotokoll selbst, also `GET /runs/{run_id}/events` und der Stream, liefert die alten Urteile unverändert. Wer es auswertet, liest es über `effective_events` aus `src/mathlab/core/revocation.py`.
+
+| Ansicht | Verhalten |
+| --- | --- |
+| Versuche, Metriken, Übersicht, Gegenbeispiele, Wiederverwendung, Replay-Daten, Erfahrungsspeicher | Die Urteile des Ergebnisses zählen nicht |
+| Beweisgraph und Fortschritt der Runs | Schritte und Versuche werden `OPEN`, solange kein anderes Ergebnis sie prüft (`verified_by`). Ein Ziel ohne anderen geprüften Schritt wird `WAITING` |
+| Agentennachrichten | Ein Teil, der das Ergebnis nennt, gilt als `UNRESOLVED` |
+| Berichte | Die gespeicherte Version bleibt unverändert. Beim Lesen und Exportieren erscheinen Beweis, Lemma und Versuch als `REJECTED` mit Hinweis, ein Lean-Export des Beweises entfällt. Hat der Run weitere Beweise, entsteht beim nächsten Start eine neue Version ohne den zurückgenommenen |
+| Weboberfläche | Die Urteile werden zu `….withdrawn` umbenannt. Die Zeitleiste führt sie als „Zurückgenommen“ |
+| Verifikations-Cache | `--apply` löscht die Einträge des Ergebnisses, die nächste gleiche Anfrage wird neu geprüft |

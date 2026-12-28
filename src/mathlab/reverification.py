@@ -27,19 +27,13 @@ from pydantic import BaseModel, ConfigDict
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import (
-    CounterexampleChecked,
-    HypothesisLevelChanged,
-    LemmaVerified,
-    ProofCompleted,
-    ProofStepVerified,
     ProofVerificationRevoked,
-    SymbolicReconstructionCompleted,
     validate_payload,
 )
 from mathlab.core.event_versions import current_version
-from mathlab.core.levels import EpistemicLevel
 from mathlab.core.primitives import ArtifactRef
-from mathlab.core.settings import process_environment
+from mathlab.core.revocation import claimed_result
+from mathlab.core.settings import data_dir, process_environment
 from mathlab.engines.lean_check import (
     TOOLCHAIN,
     AxiomPolicy,
@@ -56,6 +50,7 @@ from mathlab.engines.verification_archive import (
     RecheckRunner,
     VerificationManifest,
 )
+from mathlab.engines.verification_cache import VerificationCache
 from mathlab.storage.artifacts import ArtifactError, ArtifactStore, FileSystemArtifactStore
 from mathlab.storage.events import (
     EventDraft,
@@ -90,6 +85,10 @@ class EventLog(Protocol):
 
 class Withdrawable(Protocol):
     def withdraw(self, artifact: ArtifactRef) -> int: ...
+
+
+class Discardable(Protocol):
+    def discard(self, result_ids: set[UUID]) -> int: ...
 
 
 class Verdict(Enum):
@@ -131,24 +130,6 @@ class Finding(BaseModel):
     """No sandbox could be started, so nothing was checked."""
 
 
-def _claim(payload: object) -> tuple[UUID, ArtifactRef | None] | None:
-    """Result and archive the payload calls verified; ``None`` if it claims none."""
-    match payload:
-        case ProofStepVerified() | LemmaVerified():
-            return payload.verification_result_id, payload.artifact
-        case CounterexampleChecked(verification_status="VERIFIED"):
-            return payload.verification_result_id, payload.artifact
-        case ProofCompleted():
-            return payload.verification_result_id, None
-        case HypothesisLevelChanged(verification_result_id=UUID() as result_id) if (
-            payload.to_level in (EpistemicLevel.FORMALLY_VERIFIED, EpistemicLevel.PARTIALLY_PROVEN)
-        ):
-            return result_id, None
-        case SymbolicReconstructionCompleted(verification_result_id=UUID() as result_id):
-            return result_id, None
-    return None
-
-
 def stored_results(events: EventLog, run_ids: Sequence[UUID]) -> list[StoredResult]:
     """Every verified result of ``run_ids``, in the order of the log."""
     artifacts: dict[UUID, ArtifactRef | None] = {}
@@ -161,7 +142,7 @@ def stored_results(events: EventLog, run_ids: Sequence[UUID]) -> list[StoredResu
             if isinstance(payload, ProofVerificationRevoked):
                 revoked.setdefault(payload.verification_result_id, set()).add(run_id)
                 revocations[payload.verification_result_id] = payload
-            elif (claim := _claim(payload)) is not None:
+            elif (claim := claimed_result(payload)) is not None:
                 result_id, artifact = claim
                 artifacts[result_id] = artifacts.get(result_id) or artifact
                 causes.setdefault(result_id, {}).setdefault(run_id, event)
@@ -332,6 +313,7 @@ def reverify(
     knowledge: Withdrawable,
     *,
     apply: bool,
+    cache: Discardable | None = None,
     run_ids: Sequence[UUID] | None = None,
     rechecker: RecheckRunner = _run_recheck,
     locate: Callable[[set[UUID]], Mapping[UUID, ArtifactRef]] = lambda _: {},
@@ -344,6 +326,7 @@ def reverify(
 
     ``run_ids`` narrows the runs whose results are rechecked; a rejected result is withdrawn
     from every run that names it. ``locate`` finds the archives of results no event names one of.
+    With ``apply`` a withdrawn result also leaves ``cache``, so it is not served again.
     ``report`` receives each finding as soon as it is decided, so an interrupted run loses none.
     A result some run already withdrew is not rechecked: with ``apply`` the withdrawal is
     completed in the other runs and in the knowledge graph.
@@ -362,6 +345,8 @@ def reverify(
             if apply:
                 _append(events, stored, revocation, trace_id=trace_id, now=clock())
                 knowledge.withdraw(revocation.artifact)  # also after an interrupted run
+                if cache is not None:
+                    cache.discard({stored.verification_result_id})
             if stored.revoked_in.issuperset(runs):
                 continue
             verdict, reason, unchecked = Verdict.REJECTED, revocation.reason, False
@@ -388,6 +373,8 @@ def reverify(
                 )
                 _append(events, stored, payload, trace_id=trace_id, now=clock())
                 knowledge.withdraw(archive)
+                if cache is not None:
+                    cache.discard({stored.verification_result_id})
         finding = Finding(
             verification_result_id=stored.verification_result_id,
             run_ids=runs,
@@ -435,6 +422,7 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
             artifacts,
             PostgresKnowledgeStore(url),
             apply=args.apply,
+            cache=VerificationCache(data_dir(env) / "verification-cache"),
             run_ids=args.run,
             locate=lambda ids: find_archives(artifacts, ids),
             image=args.image,

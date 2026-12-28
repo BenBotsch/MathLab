@@ -23,6 +23,7 @@ from mathlab.core.event_types import (
     LemmaVerified,
     ProofCompleted,
     ProofStepVerified,
+    ProofVerificationRevoked,
     validate_payload,
 )
 from mathlab.core.event_versions import current_version
@@ -36,13 +37,21 @@ class VerificationResults:
 
     def __init__(self) -> None:
         self._ids: set[UUID] = set()
+        self._revoked: set[UUID] = set()
 
     def apply(self, event: EventEnvelope | EventDraft) -> None:
         """Note checker results; a draft counts once its writer has queued it for the store."""
         payload = validate_payload(event)
-        if isinstance(payload, ProofStepVerified | LemmaVerified | ProofCompleted) or (
-            isinstance(payload, CounterexampleChecked) and payload.verification_status == "VERIFIED"
-        ):
+        if isinstance(payload, ProofVerificationRevoked):
+            self._revoked.add(payload.verification_result_id)
+            self._ids.discard(payload.verification_result_id)
+        elif (
+            isinstance(payload, ProofStepVerified | LemmaVerified | ProofCompleted)
+            or (
+                isinstance(payload, CounterexampleChecked)
+                and payload.verification_status == "VERIFIED"
+            )
+        ) and payload.verification_result_id not in self._revoked:
             self._ids.add(payload.verification_result_id)
 
     def __contains__(self, result_id: object) -> bool:

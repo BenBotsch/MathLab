@@ -21,6 +21,7 @@ from mathlab.core.event_types import LemmaVerified, validate_payload
 from mathlab.core.lean_context import split_context
 from mathlab.core.payloads.run import DerivedLemma, LemmasResult, PassedOverHave, UnreadProof
 from mathlab.core.primitives import ArtifactRef
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN
@@ -100,7 +101,7 @@ def _origins(history: Sequence[EventEnvelope]) -> list[_Origin]:
             _Origin(theorem_entry_id(event.run_id), step.verification_result_id, step.artifact)
         )
     seen: set[UUID] = set()
-    for event in history:
+    for event in effective_events(history):
         payload = validate_payload(event)
         if isinstance(payload, LemmaVerified) and payload.lemma_id not in seen:
             seen.add(payload.lemma_id)

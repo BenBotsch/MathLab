@@ -100,6 +100,12 @@ function Explanations({
         return (
           <section key={proof.verification_result_id}>
             <h4>Beweis {index + 1}</h4>
+            {proof.verification?.status === "REJECTED" && (
+              <p data-status="NOT_VERIFIED">
+                Zurückgenommen: Eine spätere Nachprüfung hat diesen Beweis
+                abgelehnt.
+              </p>
+            )}
             {explanation === undefined ? (
               <EmptyState>
                 Diese Version enthält zu diesem Beweis keine Erklärung in dieser

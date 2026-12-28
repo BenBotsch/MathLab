@@ -16,6 +16,7 @@
 // projection is rebuilt from `GET /runs/{id}/events` (`loadProjection`) and the live stream
 // continues after its last sequence.
 
+import { revokedResults, withdraw } from "./revocation";
 import { DEFAULT_LAB_TAB, type LabTab } from "./labTabs";
 import { DEFAULT_RUN_TAB, type RunTab } from "./runTabs";
 import {
@@ -164,6 +165,22 @@ const STEP_STATUS: Readonly<Record<string, VerificationStatus>> = {
   "proof.step.rejected": "REJECTED",
 };
 
+function stepStatus(
+  steps: Readonly<Record<string, VerificationStatus>>,
+  event: EventEnvelope,
+): Readonly<Record<string, VerificationStatus>> {
+  const status = STEP_STATUS[event.type];
+  const stepId = event.payload["step_id"];
+  // A proposal never downgrades a step the checker already decided.
+  if (
+    status === undefined ||
+    typeof stepId !== "string" ||
+    (status === "OPEN" && steps[stepId] !== undefined)
+  )
+    return steps;
+  return { ...steps, [stepId]: status };
+}
+
 /**
  * Apply server envelopes in order. Envelopes of another run and already applied sequences are
  * ignored, so a reconnect that repeats events changes nothing; a skipped sequence stops the
@@ -185,21 +202,21 @@ export function project(
     applied.push(event);
     lastSequence = event.sequence;
     gapAfter = null;
-    const status = STEP_STATUS[event.type];
-    const stepId = event.payload["step_id"];
-    if (status !== undefined && typeof stepId === "string") {
-      // A proposal never downgrades a step the checker already decided.
-      if (status !== "OPEN" || steps[stepId] === undefined) {
-        steps = { ...steps, [stepId]: status };
-      }
-    }
+    steps = stepStatus(steps, event);
   }
   if (applied.length === 0 && gapAfter === projection.gapAfter)
     return projection;
+  let all = [...projection.events, ...applied];
+  // A withdrawal rewrites verdicts that were applied before it arrived (F-04.29).
+  const revoked = revokedResults(all);
+  if (revoked.size > 0) {
+    all = withdraw(all, revoked);
+    steps = all.reduce(stepStatus, {});
+  }
   return {
     runId: projection.runId,
     lastSequence,
-    events: [...projection.events, ...applied],
+    events: all,
     steps,
     gapAfter,
   };

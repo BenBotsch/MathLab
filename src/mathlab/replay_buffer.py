@@ -50,6 +50,7 @@ from mathlab.core.event_types import (
     RunCreated,
     validate_payload,
 )
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 from mathlab.knowledge.knowledge_ingest import structure_of
 from mathlab.problems.leakage import (
@@ -273,7 +274,7 @@ def _examples(
         """``value``, or the artifact the event bus moved it to because of its size."""
         return artifacts.get(value).decode("utf-8") if REF_PATTERN.match(value) else value
 
-    for event in events:
+    for event in effective_events(events):
         attempts.apply(event)
         payload = validate_payload(event)
         if isinstance(payload, RunCreated):

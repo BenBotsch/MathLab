@@ -124,6 +124,7 @@ describe("timeline display", () => {
         ...CASES.map(([type]) => type),
         "agent.tool.called",
         "agent.tool.finished",
+        "proof.verification.revoked",
       ].sort(),
     );
   });

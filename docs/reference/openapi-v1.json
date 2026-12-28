@@ -692,6 +692,15 @@
               }
             ],
             "title": "Verification Result Id"
+          },
+          "verified_by": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Verified By",
+            "type": "array"
           }
         },
         "title": "AttemptView",
@@ -7021,6 +7030,15 @@
               }
             ],
             "title": "Verification Result Id"
+          },
+          "verified_by": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Verified By",
+            "type": "array"
           }
         },
         "required": [

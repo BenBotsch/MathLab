@@ -269,7 +269,8 @@
         "proof_node_id": "2ce41c00-56c8-536e-87e1-e8a7b460bbd3",
         "accepted": true,
         "verification": "VERIFIED",
-        "verification_result_id": "4fe0e358-3616-5cfd-b14a-f6af34d4ea3a"
+        "verification_result_id": "4fe0e358-3616-5cfd-b14a-f6af34d4ea3a",
+        "verified_by": ["4fe0e358-3616-5cfd-b14a-f6af34d4ea3a"]
       },
       "de279907-af79-5103-a821-73b66b9f8c5c": {
         "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
@@ -277,7 +278,8 @@
         "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
         "accepted": false,
         "verification": "REJECTED",
-        "verification_result_id": null
+        "verification_result_id": null,
+        "verified_by": []
       },
       "95499147-5a15-54e3-a5a2-ec7b0ef2feaa": {
         "attempt_id": "0b521901-edd5-5039-8ff6-82514c3334c2",
@@ -285,7 +287,8 @@
         "proof_node_id": "c72a0a32-a290-5298-9079-8fb5707944e7",
         "accepted": false,
         "verification": "OPEN",
-        "verification_result_id": null
+        "verification_result_id": null,
+        "verified_by": []
       }
     }
   }

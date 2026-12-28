@@ -187,6 +187,16 @@ class VerificationCache:
                 marked.append(updated)
         return marked
 
+    def discard(self, result_ids: set[UUID]) -> int:
+        """Delete the entries answering with one of ``result_ids``; return their number.
+
+        For withdrawn results (F-04.29): the next request for such a proof is checked again.
+        """
+        found = [e.key for e in self.entries() if e.result.id in result_ids]
+        for key in found:
+            self._path(key).unlink(missing_ok=True)
+        return len(found)
+
     def revalidation_due(self) -> list[CacheEntry]:
         """Entries marked for revalidation and not yet rechecked, in key order."""
         return [

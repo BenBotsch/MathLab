@@ -23,6 +23,7 @@ from mathlab.core.event_types import (
     CounterexampleFound,
     validate_payload,
 )
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 
 
@@ -90,7 +91,7 @@ class CounterexampleProjection:
 
 def rebuild_counterexamples(events: Iterable[EventEnvelope]) -> CounterexampleProjection:
     projection = CounterexampleProjection()
-    for event in events:
+    for event in effective_events(events):
         projection.apply(event)
     return projection
 

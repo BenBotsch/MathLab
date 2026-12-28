@@ -10,6 +10,7 @@
 // `verification_result_id` is not shown as verified (UI §20, criterion 7). Events that refer to unknown nodes are ignored, as in the
 // server projection; the counterexample of a `REFUTES` edge gets its own node.
 
+import { REVOKED_TYPE } from "./revocation";
 import type { Edge, Node } from "@xyflow/react";
 import { MarkerType } from "@xyflow/react";
 import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
@@ -848,6 +849,7 @@ export function applyGraphDelta(
       accepted: false,
       verification: "OPEN",
       verification_result_id: null,
+      verified_by: [],
     };
   } else if (event.type === "proof.step.accepted" && step && stepId) {
     steps[stepId] = { ...step, accepted: true };
@@ -858,6 +860,7 @@ export function applyGraphDelta(
         ...step,
         verification: "VERIFIED",
         verification_result_id: result,
+        verified_by: [...(step.verified_by ?? []), result],
       };
       const node = step.proof_node_id ? nodes[step.proof_node_id] : undefined;
       if (node && step.proof_node_id)
@@ -865,6 +868,29 @@ export function applyGraphDelta(
     }
   } else if (event.type === "proof.step.rejected" && step && stepId) {
     steps[stepId] = { ...step, verification: "REJECTED" };
+  } else if (event.type === REVOKED_TYPE) {
+    const result = text(payload, "verification_result_id") ?? "";
+    const withdrawn = Object.entries(steps).filter(([, s]) =>
+      s.verified_by?.includes(result),
+    );
+    for (const [id, s] of withdrawn) {
+      const rest = (s.verified_by ?? []).filter((r) => r !== result);
+      steps[id] = { ...s, verified_by: rest };
+      if (s.verification_result_id !== result) continue;
+      steps[id] = {
+        ...steps[id]!,
+        verification: rest.length > 0 ? "VERIFIED" : "OPEN",
+        verification_result_id: rest.at(-1) ?? null,
+      };
+    }
+    for (const [, { proof_node_id: nodeId }] of withdrawn) {
+      const node = nodeId ? nodes[nodeId] : undefined;
+      const proven = Object.values(steps).some(
+        (s) => s.proof_node_id === nodeId && s.verification === "VERIFIED",
+      );
+      if (node && nodeId && !proven)
+        nodes[nodeId] = { ...node, status: "WAITING" };
+    }
   }
   return {
     ...graph,

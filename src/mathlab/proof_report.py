@@ -48,6 +48,7 @@ from mathlab.core.event_types import (
     ProofCompleted,
     ProofStepProposed,
     ProofStepVerified,
+    ProofVerificationRevoked,
     ReportCreated,
     RunCompleted,
     RunCreated,
@@ -60,6 +61,7 @@ from mathlab.core.event_types import (
 from mathlab.core.event_versions import current_version
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import LibraryReference, SourceRef
+from mathlab.core.revocation import REVOKED_TYPE, effective_events, revoked_results
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import AxiomReport, IndependentCheckReport, RecheckReport
 from mathlab.engines.verification_archive import (
@@ -391,6 +393,7 @@ def build_content(
         artifacts: Store with the originals and the verification archive.
         runner: Runs Lean for the derivation.
     """
+    history = effective_events(history)
     payloads = [validate_payload(e) for e in history]
     proofs: dict[UUID, tuple[ProofCompleted, datetime]] = {}
     for event, payload in zip(history, payloads, strict=True):
@@ -572,6 +575,83 @@ def load_report(artifacts: ArtifactStore, created: ReportCreated) -> ProofReport
     return ProofReport.model_validate_json(artifacts.get(created.artifact))
 
 
+def without_withdrawn(report: ProofReport, history: Sequence[EventEnvelope]) -> ProofReport:
+    """``report`` as it reads after later withdrawals (F-04.29).
+
+    The stored version stays as written. A withdrawn proof, lemma or attempt reads as
+    ``REJECTED``, so neither a view nor an export calls it verified, and a note says why.
+
+    Args:
+        report: A stored version.
+        history: All events of its run, the withdrawals included.
+    """
+    reasons = {}
+    for event in history:
+        if event.type == REVOKED_TYPE:
+            payload = validate_payload(event)
+            assert isinstance(payload, ProofVerificationRevoked)
+            reasons[payload.verification_result_id] = payload.reason
+    content = report.content
+    named = {p.verification_result_id for p in content.proofs}
+    named |= {x.verification_result_id for x in content.lemmas if x.verification_result_id}
+    withdrawn = named & reasons.keys()
+    if not withdrawn:
+        return report
+    rejected = VerificationStatus.REJECTED
+    attempts = {p.attempt_id for p in content.proofs if p.verification_result_id in withdrawn}
+    proofs = tuple(
+        p.model_copy(
+            update={
+                "verification": p.verification.model_copy(
+                    update={"status": rejected, "archive_confirms": False}
+                )
+            }
+        )
+        if p.verification_result_id in withdrawn
+        else p
+        for p in content.proofs
+    )
+    attempts -= {p.attempt_id for p in proofs if p.verification.status is not rejected}
+    # The events of this version end with its ``report.created``.
+    cut = next(
+        (e.sequence for e, c in created_reports(history) if c.report_id == report.report_id),
+        report.sequence,
+    )
+    known = [e for e in effective_events(history) if e.sequence <= cut]
+    changed = content.model_copy(
+        update={
+            "proofs": proofs,
+            "lemmas": tuple(
+                lemma.model_copy(update={"status": rejected})
+                if lemma.verification_result_id in withdrawn
+                else lemma
+                for lemma in content.lemmas
+            ),
+            "attempts": tuple(
+                a.model_copy(
+                    update={
+                        "comparison": a.comparison.model_copy(
+                            update={"verification_status": rejected}
+                        )
+                    }
+                )
+                if a.comparison.attempt_id in attempts
+                else a
+                for a in content.attempts
+            ),
+            "metrics": rebuild_run_metrics(known).get(report.run_id) or RunMetrics(),
+            "notes": (
+                *content.notes,
+                *(
+                    f"Verification result {result_id} was withdrawn: {reasons[result_id]}"
+                    for result_id in sorted(withdrawn, key=str)
+                ),
+            ),
+        }
+    )
+    return report.model_copy(update={"content": changed})
+
+
 def create_report(
     events: RunEvents,
     artifacts: ArtifactStore,
@@ -667,15 +747,17 @@ def create_report(
 def runs_to_report(events: EventReader) -> list[UUID]:
     """Ended runs with a checked proof whose report is missing or lacks something.
 
-    A report lacks something without its derivation, or when the run got another accepted proof
-    after it, as a proposal to an ended run does (F-13.13).
+    A report lacks something without its derivation, when it shows a withdrawn result, or when
+    the run got another accepted proof after it, as a proposal to an ended run does (F-13.13).
 
     Missing explanations alone do not make a run due: every start would pay for the same
     failing model call again.
     """
     due = []
     for run_id in events.run_ids():
-        history = events.read(run_id)
+        stored = events.read(run_id)
+        revoked = revoked_results(stored)
+        history = effective_events(stored)
         if not {PROOF_COMPLETED, "run.completed"} <= {e.type for e in history}:
             continue
         reports = created_reports(history)
@@ -685,7 +767,12 @@ def runs_to_report(events: EventReader) -> list[UUID]:
             for e in history
             if e.type == PROOF_COMPLETED
         }
-        if latest is None or not latest.complete or proven - set(latest.verification_result_ids):
+        if (
+            latest is None
+            or not latest.complete
+            or proven - set(latest.verification_result_ids)
+            or revoked & set(latest.verification_result_ids)
+        ):
             due.append(run_id)
     return due
 

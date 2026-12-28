@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.attempt_protocol import AttemptBudget
 from mathlab.core.event import EventEnvelope
+from mathlab.core.revocation import effective_events
 from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
 
@@ -92,7 +93,7 @@ def rebuild_negative_evidence(events: Iterable[EventEnvelope]) -> tuple[Negative
     """Evidence from an event log: attempts (F-09.01) and problem classifications (F-03.06)."""
     attempts = ProofAttemptProjection()
     classes = ProblemClassificationProjection()
-    for event in events:
+    for event in effective_events(events):
         attempts.apply(event)
         classes.apply(event)
     records = attempts.state().values()

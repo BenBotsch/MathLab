@@ -1,4 +1,5 @@
 import type { EventEnvelope } from "./api";
+import { WITHDRAWN_SUFFIX } from "./revocation";
 import { RUN_STATUS_LABEL, labelOf } from "./statusLabels";
 
 /** Severity of a timeline entry; it selects the colour role and a text label. */
@@ -95,6 +96,10 @@ export const EVENT_DISPLAY: Readonly<
     severity: p.final_status === "COMPLETED" ? "success" : "error",
     text: `Run beendet: ${labelOf(RUN_STATUS_LABEL, str(p.final_status))}${paren(p.stop_reason)}`,
   }),
+  "proof.verification.revoked": (p) => ({
+    severity: "warning",
+    text: `Prüfergebnis zurückgenommen: ${str(p.reason)}`,
+  }),
   // Tool calls of the agent card (F-18.02), beyond the fifteen types of UI §8.1.
   "agent.tool.called": (p) => ({
     severity: "info",
@@ -115,6 +120,11 @@ export const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
 
 /** Display of one event; unknown types show their type name. */
 export function describeEvent(event: EventEnvelope): TimelineEntry {
+  if (event.type.endsWith(WITHDRAWN_SUFFIX)) {
+    const type = event.type.slice(0, -WITHDRAWN_SUFFIX.length);
+    const { text } = describeEvent({ ...event, type });
+    return { severity: "warning", text: `Zurückgenommen: ${text}` };
+  }
   const display = EVENT_DISPLAY[event.type];
   return display
     ? display(event.payload)

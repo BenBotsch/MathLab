@@ -1021,6 +1021,11 @@ export interface components {
             verification: components["schemas"]["VerificationStatus"];
             /** Verification Result Id */
             verification_result_id?: string | null;
+            /**
+             * Verified By
+             * @default []
+             */
+            verified_by: string[];
         };
         /**
          * AxiomReport
@@ -3674,6 +3679,11 @@ export interface components {
             verification: components["schemas"]["VerificationStatus"];
             /** Verification Result Id */
             verification_result_id?: string | null;
+            /**
+             * Verified By
+             * @default []
+             */
+            verified_by: string[];
         };
         /**
          * StrategyAlternative

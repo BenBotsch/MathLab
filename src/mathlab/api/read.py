@@ -72,6 +72,7 @@ from mathlab.api.errors import ApiError, ErrorType
 from mathlab.configuration import CONFIGURATION_STREAM_ID
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import BudgetUpdated, ReportCreated, RunCreated, validate_payload
+from mathlab.core.revocation import revoked_results
 from mathlab.core.run import RunStatus
 from mathlab.counterexample_export import (
     CounterexampleExport,
@@ -90,7 +91,7 @@ from mathlab.overview import Overview, RunInput, build_overview
 from mathlab.problems.golden import load_golden
 from mathlab.problems.problem_classifier import latest_domain
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
-from mathlab.proof_report import ProofReport, created_reports, load_report
+from mathlab.proof_report import ProofReport, created_reports, load_report, without_withdrawn
 from mathlab.report_export import (
     MEDIA_TYPES,
     Block,
@@ -108,7 +109,14 @@ from mathlab.storage.artifacts import (
     ArtifactStore,
 )
 from mathlab.storage.knowledge import KnowledgeEdge, KnowledgeObject
-from mathlab.storage.projections import AgentView, MetricsView, NodeView, ProofGraphView, StepView
+from mathlab.storage.projections import (
+    AgentView,
+    MetricsView,
+    NodeView,
+    ProofGraphView,
+    ResearchProjection,
+    StepView,
+)
 from mathlab.storage.snapshots import ReplayedState, SnapshotStore, replay
 
 LATEST = 2**63 - 1
@@ -418,7 +426,17 @@ def get_snapshot(
     run_id: UUID,
     at: Annotated[int | None, Query(ge=1, description="Last event to include.")] = None,
 ) -> ReplayedState:
-    return _replay(read, run_id, LATEST if at is None else at)
+    replayed = _replay(read, run_id, LATEST if at is None else at)
+    if at is None:
+        return replayed
+    later = read.events.read(run_id, after_sequence=replayed.sequence)
+    revoked = revoked_results(later)
+    if not revoked:
+        return replayed
+    projection = ResearchProjection.restore(replayed.state)
+    for result_id in revoked:
+        projection.withdraw(run_id, result_id)
+    return replayed.model_copy(update={"state": projection.state()})
 
 
 @router.get("/runs/{run_id}/proof-graph")
@@ -531,11 +549,12 @@ def get_report(read: Backend, run_id: UUID, version: int) -> ProofReport:
     if created is None:
         raise ApiError(ErrorType.NOT_FOUND, f"run {run_id} has no report version {version}")
     try:
-        return load_report(read.artifacts, created)
+        stored = load_report(read.artifacts, created)
     except ArtifactNotFoundError:
         raise ApiError(ErrorType.NOT_FOUND, f"artifact {created.artifact} not found") from None
     except ArtifactIntegrityError:
         raise ApiError(ErrorType.INTERNAL_ERROR, "artifact failed its integrity check") from None
+    return without_withdrawn(stored, read.events.read(run_id))
 
 
 @router.get("/runs/{run_id}/counterexamples/{counterexample_id}/export")

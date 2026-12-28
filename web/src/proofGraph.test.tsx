@@ -219,6 +219,7 @@ function server(
           `step-${node}`,
           {
             accepted: false,
+            verified_by: [],
             attempt_id: "a",
             tactic: "simp",
             proof_node_id: node,
@@ -855,6 +856,7 @@ describe("graph filter", () => {
         steps: {
           s1: {
             accepted: false,
+            verified_by: [],
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "D",
@@ -862,6 +864,7 @@ describe("graph filter", () => {
           },
           s2: {
             accepted: false,
+            verified_by: [],
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "H",
@@ -870,6 +873,7 @@ describe("graph filter", () => {
           },
           s3: {
             accepted: false,
+            verified_by: [],
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "H",
@@ -905,6 +909,7 @@ describe("graph filter", () => {
         steps: {
           s: {
             accepted: false,
+            verified_by: [],
             attempt_id: "a",
             tactic: "t",
             proof_node_id: "D",

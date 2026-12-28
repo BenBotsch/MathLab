@@ -48,7 +48,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.26 | Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen | `done` | P1 | M2 |
 | F-04.27 | Archivierte Prüfung einer äquivalenten Form reproduzieren | `todo` | P2 | M2 |
 | F-04.28 | Laufzeit der Nachprüfung gegen die Zeitgrenzen messen und senken | `todo` | P2 | M2 |
-| F-04.29 | Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses | `todo` | P1 | M2 |
+| F-04.29 | Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses | `done` | P1 | M2 |
 
 ## Features
 
@@ -395,11 +395,19 @@ Seit F-04.25 starten Nachprüfung und Kernel-Checker je drei Sandboxen und über
 
 ### F-04.29 Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.26
 - Quelle: Zusatzfund bei F-04.26 am 2026-12-28
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten
 
 F-04.26 nimmt ein Ergebnis mit `proof.verification.revoked` zurück. Der Wissensgraph wertet das aus. Versuche, Übersicht, Beweisgraph, Berichte, Metriken und die übrigen Projektionen lesen das Ereignis nicht und zeigen das Ergebnis weiter als geprüft.
 
-- [ ] Keine Ansicht zeigt ein zurückgenommenes Ergebnis als `VERIFIED` oder `FORMALLY_VERIFIED` (Test).
+- [x] Keine Ansicht zeigt ein zurückgenommenes Ergebnis als `VERIFIED` oder `FORMALLY_VERIFIED` (Test).
+
+Nachweise (2026-12-28):
+
+- `tests/test_revocation_views.py`, `web/src/revocation.test.ts`: Versuche, Metriken, Übersicht, Beweisgraph (auch aus Snapshot und zu früherer Sequenz), Berichte mit Vorschau und Export, Agentennachrichten, Gegenbeispiele, Wiederverwendung, Replay-Daten, Verifikations-Cache und Weboberfläche.
+- `uv run pytest` mit PostgreSQL: 4477 bestanden, 162 übersprungen, darunter die Tests mit Lean-Image (`MATHLAB_TEST_LEAN_IMAGE` nicht gesetzt).
+- `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 eingehalten), `mathlab.api.openapi --check`: fehlerfrei.
+- Web: `typecheck`, `lint`, `format:check`, `api:check`, `build`, `vitest` mit 987 Tests: fehlerfrei.
+- Review durch einen Agenten mit frischem Kontext: sechs Befunde, alle behoben.

@@ -54,6 +54,7 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.failures import FailureClass
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import AgentStatus, ProofNodeStatus
 from mathlab.proofs.verified_progress import VerifiedProgress
 from mathlab.storage.projections import AgentStateProjection, ProofGraphProjection
@@ -268,7 +269,7 @@ class RunMetricsProjection:
 def rebuild_run_metrics(events: Iterable[EventEnvelope]) -> RunMetricsProjection:
     """Project ``events`` in order into a fresh projection."""
     projection = RunMetricsProjection()
-    for event in events:
+    for event in effective_events(events):
         projection.apply(event)
     return projection
 

@@ -21,6 +21,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from mathlab.core.status import VerificationStatus
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.proof_report import ProofReport, ProofSection
 from mathlab.proofs.claims import Paragraph, marker
@@ -92,6 +93,8 @@ def _verification(doc: _Document, proof: ProofSection) -> None:
     check = proof.verification
     confirms = {True: "yes", False: "no", None: "unknown"}[check.archive_confirms]
     doc.add("item", f"Status: {check.status.value}")
+    if check.status is VerificationStatus.REJECTED:
+        doc.add("item", "Withdrawn: a later recheck rejected this result.")
     doc.add("item", f"Verification result: {proof.verification_result_id}")
     doc.add("item", f"Archived check confirms the proof: {confirms}")
     if check.checker is not None:
@@ -183,6 +186,8 @@ def document(report: ProofReport) -> list[Block]:
     doc.add("item", f"Created: {report.created_at.isoformat()}")
     doc.add("item", f"Mode: {problem.mode or 'unknown'}")
     doc.add("item", f"Final status: {content.final_status or 'not ended'}")
+    if any(p.verification.status is VerificationStatus.REJECTED for p in content.proofs):
+        doc.add("item", "Warning: a proof of this report was withdrawn.")
 
     doc.add("section", "Problem as submitted")
     original = problem.original_text or problem.informal_statement

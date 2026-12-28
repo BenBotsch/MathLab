@@ -38,6 +38,7 @@ from mathlab.core.event_types import (
     validate_payload,
 )
 from mathlab.core.primitives import JsonObject
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 
 
@@ -268,7 +269,7 @@ def repeat_setup(record: ProofAttemptRecord, current: EnvironmentInfo) -> Attemp
 def rebuild_attempts(events: Iterable[EventEnvelope]) -> ProofAttemptProjection:
     """Project ``events`` in order into a fresh attempt projection."""
     projection = ProofAttemptProjection()
-    for event in events:
+    for event in effective_events(events):
         projection.apply(event)
     return projection
 

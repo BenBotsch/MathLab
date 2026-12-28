@@ -46,6 +46,7 @@ from mathlab.core.event_types import (
     RunCreated,
     validate_payload,
 )
+from mathlab.core.revocation import effective_events
 from mathlab.core.run import RunStatus, StopReason
 from mathlab.run_metrics import RunMetrics, rebuild_run_metrics
 
@@ -247,7 +248,7 @@ def _fold(run: RunInput) -> _Run | None:
     insight: Insight | None = None
     stop_reason: StopReason | None = None
     counterexamples = 0
-    for event in run.events:
+    for event in effective_events(run.events):
         payload = validate_payload(event)
         if isinstance(payload, RunCreated):
             created = created or payload

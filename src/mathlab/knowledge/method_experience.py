@@ -39,6 +39,7 @@ from pydantic import BaseModel, ConfigDict
 from mathlab.attempts import ProofAttemptProjection, ProofAttemptRecord
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProofStepProposed, ProofStepRejected, validate_payload
+from mathlab.core.revocation import effective_events
 from mathlab.problems.problem_classifier import ProblemClassificationProjection
 
 UNCLASSIFIED_PROBLEM = "unclassified"
@@ -196,7 +197,7 @@ class MethodExperience:
 def rebuild_experience(events: Iterable[EventEnvelope]) -> MethodExperience:
     """Experience statistics from a complete log, in log order."""
     experience = MethodExperience()
-    for event in events:
+    for event in effective_events(events):
         experience.apply(event)
     return experience
 

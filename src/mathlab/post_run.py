@@ -39,6 +39,7 @@ from mathlab.core.event_types import (
 )
 from mathlab.core.event_versions import current_version
 from mathlab.core.provenance import VersionContext
+from mathlab.core.revocation import effective_events
 from mathlab.core.run import RunStatus
 from mathlab.knowledge.knowledge_ingest import (
     IngestReport,
@@ -96,7 +97,7 @@ def outcome(history: Sequence[EventEnvelope], run_id: UUID) -> tuple[RunStatus |
 def alternatives(history: Sequence[EventEnvelope], run_id: UUID) -> list[AttemptAlternative]:
     """Every attempt of the run as an alternative (step 2)."""
     attempts = ProofAttemptProjection()
-    for event in history:
+    for event in effective_events(history):
         attempts.apply(event)
     return [alternative(a) for a in attempts.state().values() if a.run_id == run_id]
 

@@ -52,6 +52,7 @@ from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, RunCreated, validate_payload
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
+from mathlab.core.revocation import effective_events
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement
 from mathlab.engines.lean_check import theorem_name, theorem_parts
@@ -298,7 +299,7 @@ def reuse_counts(events: Iterable[EventEnvelope]) -> Counter[UUID]:
     """Verified steps per reused knowledge object; unverified steps count nothing."""
     cited: dict[str, set[UUID]] = {}
     verified: set[str] = set()
-    for event in events:
+    for event in effective_events(events):
         payload = event.payload
         if event.type == "proof.step.proposed":
             sources = payload.get("sources")

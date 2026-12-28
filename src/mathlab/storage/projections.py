@@ -42,12 +42,14 @@ from mathlab.core.event_types import (
     ProofStepRejected,
     ProofStepVerified,
     ProofVerificationFailed,
+    ProofVerificationRevoked,
     RunCompleted,
     RunCreated,
     RunPaused,
     RunResumed,
     validate_payload,
 )
+from mathlab.core.revocation import REVOKED_TYPE
 from mathlab.core.run import RunStatus
 from mathlab.core.status import AgentStatus, ProofNodeStatus, VerificationStatus
 from mathlab.storage.projection import ProjectionRunner
@@ -76,6 +78,8 @@ class StepView(_State):
     accepted: bool = False
     verification: VerificationStatus = VerificationStatus.OPEN
     verification_result_id: UUID | None = None
+    verified_by: tuple[UUID, ...] = ()
+    """Result of every ``proof.step.verified`` of the step that is not withdrawn."""
 
 
 class NodeView(_State):
@@ -88,6 +92,8 @@ class AttemptView(_State):
     verification: VerificationStatus = VerificationStatus.OPEN
     verification_result_id: UUID | None = None
     failure_code: str | None = None
+    verified_by: tuple[UUID, ...] = ()
+    """Result of every ``proof.completed`` of the attempt that is not withdrawn."""
 
 
 class ProofGraphView(_State):
@@ -184,6 +190,38 @@ class RunStateProjection:
         return dict(self._runs)
 
 
+def _without[View: (StepView, AttemptView)](view: View, result_id: UUID) -> View:
+    """``view`` without the support of ``result_id``; open if nothing else verifies it."""
+    rest = tuple(r for r in view.verified_by if r != result_id)
+    update: dict[str, object] = {"verified_by": rest}
+    if view.verification_result_id == result_id:
+        update["verification_result_id"] = rest[-1] if rest else None
+        update["verification"] = VerificationStatus.VERIFIED if rest else VerificationStatus.OPEN
+    return view.model_copy(update=update)
+
+
+def _withdraw(
+    result_id: UUID,
+    nodes: dict[UUID, NodeView],
+    steps: dict[UUID, StepView],
+    attempts: dict[UUID, AttemptView],
+) -> None:
+    """Open everything that only ``result_id`` had verified (F-04.29)."""
+    touched = [k for k, s in steps.items() if result_id in s.verified_by]
+    for step_id in touched:
+        steps[step_id] = _without(steps[step_id], result_id)
+    proven = {
+        s.proof_node_id for s in steps.values() if s.verification is VerificationStatus.VERIFIED
+    }
+    for step_id in touched:
+        node_id = steps[step_id].proof_node_id
+        if node_id in nodes and node_id not in proven:
+            nodes[node_id] = nodes[node_id].model_copy(update={"status": ProofNodeStatus.WAITING})
+    for attempt_id, attempt in attempts.items():
+        if result_id in attempt.verified_by:
+            attempts[attempt_id] = _without(attempt, result_id)
+
+
 class ProofGraphProjection:
     """Goals, steps and attempts per run."""
 
@@ -217,6 +255,10 @@ class ProofGraphProjection:
                 update={
                     "verification": VerificationStatus.VERIFIED,
                     "verification_result_id": payload.verification_result_id,
+                    "verified_by": (
+                        *steps[payload.step_id].verified_by,
+                        payload.verification_result_id,
+                    ),
                 }
             )
             steps[payload.step_id] = step
@@ -229,17 +271,34 @@ class ProofGraphProjection:
                 update={"verification": VerificationStatus.REJECTED}
             )
         elif isinstance(payload, ProofCompleted):
+            before = attempts.get(payload.attempt_id, AttemptView())
             attempts[payload.attempt_id] = AttemptView(
                 verification=VerificationStatus.VERIFIED,
                 verification_result_id=payload.verification_result_id,
+                verified_by=(*before.verified_by, payload.verification_result_id),
             )
         elif isinstance(payload, ProofVerificationFailed):
+            before = attempts.get(payload.attempt_id, AttemptView())
             attempts[payload.attempt_id] = AttemptView(
-                verification=VerificationStatus.REJECTED, failure_code=payload.failure_code.value
+                verification=VerificationStatus.REJECTED,
+                failure_code=payload.failure_code.value,
+                verified_by=before.verified_by,
             )
+        elif isinstance(payload, ProofVerificationRevoked):
+            self.withdraw(event.run_id, payload.verification_result_id)
+            return
         else:
             return
         self._graphs[event.run_id] = ProofGraphView(nodes=nodes, steps=steps, attempts=attempts)
+
+    def withdraw(self, run_id: UUID, result_id: UUID) -> None:
+        """Open what only ``result_id`` had verified in the graph of ``run_id``."""
+        g = self._graphs.get(run_id)
+        if g is None:
+            return
+        nodes, steps, attempts = dict(g.nodes), dict(g.steps), dict(g.attempts)
+        _withdraw(result_id, nodes, steps, attempts)
+        self._graphs[run_id] = ProofGraphView(nodes=nodes, steps=steps, attempts=attempts)
 
     def state(self) -> dict[UUID, ProofGraphView]:
         return dict(self._graphs)
@@ -329,6 +388,13 @@ class MetricsProjection:
         update["failures_by_code"] = dict(sorted(failures.items()))
         self._metrics[event.run_id] = m.model_copy(update=update)
 
+    def uncount_verified(self, run_id: UUID, steps: int) -> None:
+        """Take ``steps`` withdrawn steps out of ``steps_verified``."""
+        m = self._metrics.get(run_id)
+        if m is not None and steps:
+            update = {"steps_verified": max(0, m.steps_verified - steps)}
+            self._metrics[run_id] = m.model_copy(update=update)
+
     def state(self) -> dict[UUID, MetricsView]:
         return dict(self._metrics)
 
@@ -353,8 +419,26 @@ class ResearchProjection:
         return projection
 
     def apply(self, event: EventEnvelope) -> None:
+        if event.type == REVOKED_TYPE:
+            payload = validate_payload(event)
+            assert isinstance(payload, ProofVerificationRevoked)
+            # Needs the graph as it was before the withdrawal.
+            self._uncount(event.run_id, payload.verification_result_id)
         for view in (self.runs, self.proof_graphs, self.agents, self.metrics):
             view.apply(event)
+
+    def withdraw(self, run_id: UUID, result_id: UUID) -> None:
+        """Apply a later withdrawal to this state without consuming its event.
+
+        For a state of an earlier sequence, which must not show a withdrawn result either.
+        """
+        self._uncount(run_id, result_id)
+        self.proof_graphs.withdraw(run_id, result_id)
+
+    def _uncount(self, run_id: UUID, result_id: UUID) -> None:
+        graph = self.proof_graphs._graphs.get(run_id, ProofGraphView())
+        steps = sum(s.verified_by.count(result_id) for s in graph.steps.values())
+        self.metrics.uncount_verified(run_id, steps)
 
     def state(self) -> ResearchState:
         return ResearchState(

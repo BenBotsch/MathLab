@@ -59,7 +59,6 @@ from mathlab.core.event_types import (
     ProofCompleted,
     ProofRelationAdded,
     ProofStepVerified,
-    ProofVerificationRevoked,
     RunCreated,
     validate_payload,
 )
@@ -68,6 +67,7 @@ from mathlab.core.fingerprint import fingerprint, parse_term
 from mathlab.core.levels import EpistemicLevel
 from mathlab.core.payloads.run import DerivedLemma, LemmasResult, RunPostprocessingRecorded
 from mathlab.core.provenance import Provenance, SourceKind, SourceRef, VersionContext
+from mathlab.core.revocation import revoked_results
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.lean_check import theorem_name, theorem_parts
 from mathlab.engines.verification_archive import VerificationManifest
@@ -365,17 +365,6 @@ def _derivation(
         ),
         created_at=event.timestamp,
     )
-
-
-def revoked_results(history: Sequence[EventEnvelope]) -> set[UUID]:
-    """The verification results ``proof.verification.revoked`` withdrew (F-04.26)."""
-    found = set()
-    for event in history:
-        if event.type == "proof.verification.revoked":
-            payload = validate_payload(event)
-            assert isinstance(payload, ProofVerificationRevoked)
-            found.add(payload.verification_result_id)
-    return found
 
 
 def proven_target(
