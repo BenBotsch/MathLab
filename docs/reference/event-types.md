@@ -61,6 +61,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `visualization.published` | 1 | `VisualizationPublished` | `visualization_id`, `kind`, `title`, `explanation`?, `epistemic_level`, `equation`?, `series`?, `nodes`?, `edges`?, `figure`? | An agent published a structured visualization for the live view (F-21.13). |
 | `proof.completed` | 1 | `ProofCompleted` | `attempt_id`, `verification_result_id` | A complete proof was checked. |
 | `proof.verification.failed` | 1 | `ProofVerificationFailed` | `attempt_id`, `failure_code`, `message`? | Checking a proof failed. |
+| `proof.verification.revoked` | 1 | `ProofVerificationRevoked` | `verification_result_id`, `artifact`, `recheck`, `reason` | A later recheck rejected a result that was recorded as verified (F-04.26). |
 | `experiment.completed` | 1 | `ExperimentCompleted` | `experiment_id`, `summary` | An experiment or evaluation run finished. |
 | `knowledge.updated` | 1 | `KnowledgeUpdated` | `entity_id`, `entity_type`, `entity_version` | An entity of the knowledge base was added or changed (as a new version). |
 | `model.trained` | 1 | `ModelTrained` | `model_version_id` | A new model version was trained. |

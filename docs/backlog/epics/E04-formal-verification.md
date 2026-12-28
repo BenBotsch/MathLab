@@ -45,9 +45,10 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
 | F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `done` | P2 | M2 |
 | F-04.25 | Nachprüfung gegen ein gefälschtes Modul absichern | `done` | P1 | M2 |
-| F-04.26 | Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen | `ready` | P1 | M2 |
+| F-04.26 | Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen | `done` | P1 | M2 |
 | F-04.27 | Archivierte Prüfung einer äquivalenten Form reproduzieren | `todo` | P2 | M2 |
 | F-04.28 | Laufzeit der Nachprüfung gegen die Zeitgrenzen messen und senken | `todo` | P2 | M2 |
+| F-04.29 | Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses | `todo` | P1 | M2 |
 
 ## Features
 
@@ -359,15 +360,15 @@ Zu prüfen: Die unabhängige Nachprüfung (`lean-recheck`) und der unabhängige 
 
 ### F-04.26 Vor F-04.25 gespeicherte Prüfergebnisse erneut prüfen
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Status: `done` · Priorität: P1 · Meilenstein: M2
 - Abhängigkeiten: F-04.25
 - Quelle: Zusatzfund bei F-04.25 am 2026-12-28
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(verification): recheck stored results and withdraw rejected ones (F-04.26)` auf `develop`. `mathlab-reverify` (`src/mathlab/reverification.py`, [reverification.md](../../reference/reverification.md)) prüft die archivierten Quellen erneut und schreibt mit `--apply` `proof.verification.revoked`; der Wissensgraph wertet das aus. Belege in `tests/test_reverification.py`, mit echtem Lean werden `sorry`, Kernel-Umgehung und vorzeitiges Prozessende abgelehnt, ein nicht mehr übersetzender Beweis bleibt unentschieden. Das Review durch einen Agenten mit frischem Kontext fand Fehler bei der Einordnung (Umgebungsfehler und Speichermangel als Ablehnung, Ergebnisse ohne genanntes Archiv, fehlendes Image), beim erneuten Ingest und bei unterbrochener Rücknahme sowie schwache Tests; alle sind behoben. Gelaufen am 2026-12-28: `ruff format --check`, `ruff check`, `mypy`, `lint-imports` und `git diff --check` ohne Befund; `tests/test_reverification.py` und `tests/core/test_event_types.py` mit Datenbank und Lean-Image 314 passed; vollständige Suite mit Datenbank ohne Images 4458 passed, 162 skipped, 5 failed. Vier davon waren das fehlende Ereignisbeispiel in `test_event_types.py` (ergänzt), der fünfte ein Zeitlimit in `test_runs_survive_a_server_restart`, der einzeln bestand. Auf echten Daten ist der Lauf nicht ausgeführt.
 
 Prüfergebnisse, die vor F-04.25 entstanden sind, können auf einem gefälschten Lauf beruhen. Der Verifikations-Cache liefert sie seit F-04.25 nicht mehr aus, im Ereignisprotokoll, im Archiv und im Wissensgraphen stehen sie weiter als `VERIFIED`.
 
-- [ ] Ein Lauf prüft die archivierten Quellen der gespeicherten `VERIFIED`-Ergebnisse mit der heutigen Nachprüfung erneut und nennt jedes, das scheitert (Test).
-- [ ] Ein gescheitertes Ergebnis wird durch ein neues Ereignis zurückgenommen; vorhandene Ereignisse bleiben unverändert (Test).
+- [x] Ein Lauf prüft die archivierten Quellen der gespeicherten `VERIFIED`-Ergebnisse mit der heutigen Nachprüfung erneut und nennt jedes, das scheitert (Test).
+- [x] Ein gescheitertes Ergebnis wird durch ein neues Ereignis zurückgenommen; vorhandene Ereignisse bleiben unverändert (Test).
 
 ### F-04.27 Archivierte Prüfung einer äquivalenten Form reproduzieren
 
@@ -391,3 +392,14 @@ Seit F-04.25 starten Nachprüfung und Kernel-Checker je drei Sandboxen und über
 
 - [ ] Die Dauer einer Prüfung mit hohem Schutzbedarf ist gemessen und liegt mit dokumentiertem Abstand unter den Zeitgrenzen der Aufrufer (Prüfung).
 - [ ] Nachprüfung und Kernel-Checker übersetzen jedes Modul nur einmal (Test).
+
+### F-04.29 Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.26
+- Quelle: Zusatzfund bei F-04.26 am 2026-12-28
+- Bearbeiter: offen · Nachweise: offen
+
+F-04.26 nimmt ein Ergebnis mit `proof.verification.revoked` zurück. Der Wissensgraph wertet das aus. Versuche, Übersicht, Beweisgraph, Berichte, Metriken und die übrigen Projektionen lesen das Ereignis nicht und zeigen das Ergebnis weiter als geprüft.
+
+- [ ] Keine Ansicht zeigt ein zurückgenommenes Ergebnis als `VERIFIED` oder `FORMALLY_VERIFIED` (Test).

@@ -31,6 +31,7 @@ mathlab-cycle = "mathlab.training_cycle:register_main"
 mathlab-value = "mathlab.value_model:main"
 mathlab-tactics = "mathlab.tactic_signals:main"
 mathlab-track = "mathlab.tracking:main"
+mathlab-reverify = "mathlab.reverification:main"
 
 [dependency-groups]
 dev = [

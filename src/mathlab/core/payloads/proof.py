@@ -473,6 +473,19 @@ class ProofCompleted(Payload):
     verification_result_id: UUID
 
 
+class ProofVerificationRevoked(Payload):
+    """A later recheck rejected a result that was recorded as verified (F-04.26).
+
+    The verdict events stay as they are; this event withdraws what they claim. ``artifact`` is the
+    archive of the withdrawn result, ``recheck`` the report of the check that rejected it.
+    """
+
+    verification_result_id: UUID
+    artifact: ArtifactRef = Field(min_length=1)
+    recheck: ArtifactRef = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
 class ProofVerificationFailed(Payload):
     """Checking a proof failed."""
 

@@ -399,6 +399,12 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "proof.completed": {"attempt_id": U + "03", "verification_result_id": U + "07"},
     "proof.verification.failed": {"attempt_id": U + "03", "failure_code": "MISSING_LEMMA"},
+    "proof.verification.revoked": {
+        "verification_result_id": U + "07",
+        "artifact": "sha256:" + "a" * 64,
+        "recheck": "sha256:" + "b" * 64,
+        "reason": "the recheck rejects the proof",
+    },
     "experiment.completed": {"experiment_id": U + "12", "summary": {"solved": 1}},
     "knowledge.updated": {"entity_id": U + "08", "entity_type": "Lemma", "entity_version": 2},
     "model.trained": {"model_version_id": U + "13"},
@@ -567,6 +573,7 @@ def envelope(event_type: str, payload: dict[str, Any]) -> EventEnvelope:
 EXTENSIONS = [
     "hypothesis.formalized",  # F-17.14, formal statement, domains and theorems of a hypothesis
     "hypothesis.level.changed",  # F-25.07, path of a conjecture through the epistemic levels
+    "proof.verification.revoked",  # F-04.26, a later recheck rejected a verified result
     "run.postprocessed",  # F-09.06, Workflow D after every run
     "run.postprocessing.recorded",  # F-22.11, step of Workflow D executed as a run
     "run.knowledge.ingested",  # F-10.20, repeated knowledge ingestion

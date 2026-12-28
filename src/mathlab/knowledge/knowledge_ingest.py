@@ -59,6 +59,7 @@ from mathlab.core.event_types import (
     ProofCompleted,
     ProofRelationAdded,
     ProofStepVerified,
+    ProofVerificationRevoked,
     RunCreated,
     validate_payload,
 )
@@ -198,6 +199,7 @@ def ingest_run(
             another run.
     """
     history = events.read(run_id)
+    revoked = revoked_results(history)
     names: dict[UUID, str] = {}
     verified: dict[UUID, tuple[EventEnvelope, LemmaVerified]] = {}
     relations: list[tuple[EventEnvelope, ProofRelationAdded]] = []
@@ -215,6 +217,8 @@ def ingest_run(
         ):
             for found in payload.result.lemmas:
                 derived.setdefault(found.lemma_id, (payload.source_run_id, found))
+    # The first check of a lemma counts, also if withdrawn: its entry ID is taken by it.
+    verified = {k: v for k, v in verified.items() if v[1].verification_result_id not in revoked}
 
     lemmas: dict[UUID, KnowledgeObject] = {}
     announcements: list[tuple[EventEnvelope, UUID, str]] = []
@@ -363,14 +367,26 @@ def _derivation(
     )
 
 
+def revoked_results(history: Sequence[EventEnvelope]) -> set[UUID]:
+    """The verification results ``proof.verification.revoked`` withdrew (F-04.26)."""
+    found = set()
+    for event in history:
+        if event.type == "proof.verification.revoked":
+            payload = validate_payload(event)
+            assert isinstance(payload, ProofVerificationRevoked)
+            found.add(payload.verification_result_id)
+    return found
+
+
 def proven_target(
     history: Sequence[EventEnvelope],
 ) -> tuple[str, EventEnvelope, ProofStepVerified] | None:
     """The Lean target of the run and the checked step that proves it; ``None`` without one.
 
     The first ``proof.completed`` counts, so a later proof does not change what a re-ingestion
-    writes.
+    writes. If its result was withdrawn, there is none: the entry ID is taken by it.
     """
+    revoked = revoked_results(history)
     target: RunCreated | None = None
     completed: UUID | None = None
     checked: dict[UUID, tuple[EventEnvelope, ProofStepVerified]] = {}
@@ -384,7 +400,7 @@ def proven_target(
             completed = completed or payload.verification_result_id
     if target is None or target.lean_code is None:
         return None  # an intake run has no target (F-22.10)
-    if completed is None or completed not in checked:
+    if completed is None or completed in revoked or completed not in checked:
         return None
     return (target.lean_code, *checked[completed])
 

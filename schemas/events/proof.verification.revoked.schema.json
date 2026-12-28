@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "A later recheck rejected a result that was recorded as verified (F-04.26).\n\nThe verdict events stay as they are; this event withdraws what they claim. ``artifact`` is the\narchive of the withdrawn result, ``recheck`` the report of the check that rejected it.",
+  "properties": {
+    "artifact": {
+      "minLength": 1,
+      "title": "Artifact",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "recheck": {
+      "minLength": 1,
+      "title": "Recheck",
+      "type": "string"
+    },
+    "verification_result_id": {
+      "format": "uuid",
+      "title": "Verification Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "verification_result_id",
+    "artifact",
+    "recheck",
+    "reason"
+  ],
+  "title": "ProofVerificationRevoked",
+  "type": "object",
+  "x-schema-version": 1
+}

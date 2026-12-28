@@ -412,6 +412,38 @@ class PostgresKnowledgeStore:
             )
         return obj
 
+    def withdraw(self, artifact: ArtifactRef) -> int:
+        """Quarantine every ``VERIFIED`` entry that rests on ``artifact``; returns how many.
+
+        For a proof a later recheck rejected (F-04.26): objects and edges become ``REJECTED``.
+        An equivalence that only this proof justified becomes ``SIMILAR_TO``, as an unproven
+        ``IS_EQUIVALENT_TO`` edge is not allowed. Calling it again changes nothing.
+        """
+        rejected = VerificationStatus.REJECTED.value
+        verified = VerificationStatus.VERIFIED.value
+        with connect(self._conninfo) as conn, conn.transaction():
+            objects = conn.execute(
+                "UPDATE knowledge_objects SET verification_status = %s"
+                " WHERE proof_artifact_id = %s AND verification_status = %s",
+                (rejected, artifact, verified),
+            ).rowcount
+            edges = conn.execute(
+                "UPDATE knowledge_edges SET verification_status = %s, relation = CASE"
+                " WHEN relation = %s AND NOT EXISTS (SELECT 1 FROM"
+                " jsonb_array_elements_text(provenance -> 'conditions') AS c(value)"
+                " WHERE starts_with(c.value, %s)) THEN %s ELSE relation END"
+                " WHERE proof_artifact_id = %s AND verification_status = %s",
+                (
+                    rejected,
+                    Relation.IS_EQUIVALENT_TO.value,
+                    EQUIVALENCE_RULE,
+                    Relation.SIMILAR_TO.value,
+                    artifact,
+                    verified,
+                ),
+            ).rowcount
+        return objects + edges
+
     def get(self, object_id: UUID) -> KnowledgeObject | None:
         """The stored object with ``object_id``, or ``None``."""
         with connect(self._conninfo) as conn:

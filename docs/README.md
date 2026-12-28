@@ -23,6 +23,7 @@ MathLab ist ein agentisches System für mathematische Forschung und Beweisführu
 | [reference/lean-axioms.md](reference/lean-axioms.md) | Erlaubte und abgelehnte Axiome der Lean-Prüfung, Nachprüfung und unabhängiger Kernel-Checker |
 | [reference/operations.md](reference/operations.md) | Verbrauchserfassung, Quoten, Audit der Steuerbefehle, JSON-Logs und Risikoregister |
 | [reference/tactic-signals.md](reference/tactic-signals.md) | Lean-Feedback je Taktik: Befehl, Ablauf, Grenzen |
+| [reference/reverification.md](reference/reverification.md) | Gespeicherte Prüfergebnisse erneut prüfen und zurücknehmen |
 | [reference/value-model.md](reference/value-model.md) | Schätzung V(s,b): Befehle, Zensierung, Kalibrierung, Grenzen |
 | [reference/verified-progress.md](reference/verified-progress.md) | Geprüfter Fortschritt eines Runs: Berechnung, Validierung, Grenzen |
 | [reference/tree-search.md](reference/tree-search.md) | MCTS und HyperTree Proof Search: Einbindung, Policy und Value, Grenzen |
