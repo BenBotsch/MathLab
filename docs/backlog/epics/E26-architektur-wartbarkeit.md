@@ -48,7 +48,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
-| F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `ready` | P1 | M3 |
+| F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `done` | P1 | M3 |
 
 ## Features
 
@@ -408,12 +408,12 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 
 ### F-26.27 BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-12.21
 - Quelle: abgebrochener `pytest`-Lauf am 2026-12-28 (F-10.26)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: `mathlab` setzt beim Import `OPENBLAS_NUM_THREADS=1` (`limit_blas_threads` in `src/mathlab/core/settings.py`, [Referenz](../../reference/training.md#rechenzeit)), `pyproject.toml` setzt `faulthandler_timeout = 300`. Kriterium 1: `tests/test_blas_threads.py` fragt die Thread-Zahl bei OpenBLAS selbst ab, der Gesamtlauf ohne Thread-Variablen des Aufrufers prüft auch die gespeicherten Berichte. Kriterium 2: `test_a_slow_test_dumps_its_stack`; ein Probetest mit verkürzter Zeit gab seinen Stack aus. Am 2026-12-28: `pytest` mit PostgreSQL 4480 passed, 162 skipped (ohne Engine-Images), 18 Minuten, keine Stack-Ausgabe. `ruff`, `mypy` und `lint-imports` ohne Befund. Ein Review mit frischem Kontext fand keinen Fehler; danach wanderte das Setzen wegen F-26.10 nach `core/settings.py`, diese Verschiebung hat das Review nicht gesehen. Grenze: Accelerate liest die Variable nicht.
 
 Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. OpenBLAS verteilt sie auf mehrere Threads, die überwiegend aufeinander warten. Gemessen auf einem Rechner mit 12 Kernen am Datensatz von `stage-comparison-m4`: ein Lauf der Stufe 1 braucht mit den Standard-Threads 28 s (238 s CPU) und mit `OPENBLAS_NUM_THREADS=1` 1 s. `tests/test_stage_comparison.py::test_the_committed_report_follows_from_its_dataset` braucht mit einem Thread 26 s und war mit den Standard-Threads nach über 8 Minuten nicht fertig. Ein gesamter `pytest`-Lauf stand deshalb scheinbar still.
 
-- [ ] Training und Tests begrenzen die BLAS-Threads ohne Umgebungsvariable des Aufrufers; die gespeicherten Berichte folgen weiter aus ihren Datensätzen.
-- [ ] `pytest` gibt bei einem Test, der länger als eine festgelegte Zeit läuft, den Stand aus (`faulthandler_timeout`).
+- [x] Training und Tests begrenzen die BLAS-Threads ohne Umgebungsvariable des Aufrufers; die gespeicherten Berichte folgen weiter aus ihren Datensätzen.
+- [x] `pytest` gibt bei einem Test, der länger als eine festgelegte Zeit läuft, den Stand aus (`faulthandler_timeout`).

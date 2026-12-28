@@ -89,6 +89,9 @@ follow_imports = "skip"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# A test that runs longer than this dumps the stack of every thread, so a run that hangs shows
+# where (F-26.27). The test itself goes on.
+faulthandler_timeout = 300
 # starlette.testclient uses httpx2 and falls back to httpx with this warning (F-26.04). The
 # error keeps the fallback from coming back unnoticed.
 filterwarnings = ["error::starlette.exceptions.StarletteDeprecationWarning"]

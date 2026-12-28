@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-496 Features in 27 Epics. Erledigt sind 433 von 496.
+496 Features in 27 Epics. Erledigt sind 434 von 496.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 24 |
-| `ready` | 38 |
+| `ready` | 37 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 433 |
+| `done` | 434 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 3/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 11 | 16 | `in-progress` | 18/26 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 11 | 16 | `in-progress` | 19/26 |
 
 ## Now
 
@@ -56,7 +56,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
-| [F-26.27](epics/E26-architektur-wartbarkeit.md#f-2627-blas-threads-beim-training-begrenzen-und-tests-mit-zeitlimit) | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | P1 | M3 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
 | [F-26.17](epics/E26-architektur-wartbarkeit.md#f-2617-react-compiler-regeln-von-eslint-plugin-react-hooks-aktivieren) | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | P2 | M3 |

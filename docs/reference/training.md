@@ -64,6 +64,10 @@ Die Fallzahlen zählen Übergänge, die Messwerte zählen Zustände. Für eine P
 
 `report.json` enthält den `TrainingRun` (Stufe, Datensatzversion, Inhalts- und Split-Hash, Code-Commit, Seed, Hyperparameter, NumPy-Version, Reward-Konfiguration), den Hash des Modells sowie Fallzahlen und Messwerte je Teil. `model.json` enthält die Gewichte. `mathlab-track` trägt den Ordner in MLflow ein, siehe [Experimentverfolgung](tracking.md).
 
+## Rechenzeit
+
+Die Matrizen sind klein, mehrere BLAS-Threads warten dabei vor allem aufeinander. `mathlab` setzt deshalb beim Import `OPENBLAS_NUM_THREADS=1`, das gilt für jeden Prozess, der das Paket vor NumPy lädt, also auch für Server und Tests (F-26.27). Wer die Variable selbst setzt, behält seinen Wert. Andere BLAS-Bibliotheken wie Accelerate lesen sie nicht.
+
 ## Grenzen
 
 - Kein Beweislauf verwendet die Modelle, und `mathlab-train` trägt nichts in die Modellregistry ein. Das macht `mathlab-cycle` für einen [Trainingszyklus](training-cycles.md#ein-zyklus-per-befehl). Eine Übernahme braucht weiterhin das Gate (F-12.13).

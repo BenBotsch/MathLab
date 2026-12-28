@@ -23,6 +23,7 @@ from mathlab.core.secrets import secret_values
 
 ALLOWED_HOSTS_ENV = "MATHLAB_ALLOWED_HOSTS"
 API_URL_ENV = "MATHLAB_API_URL"
+BLAS_THREADS_ENV = "OPENBLAS_NUM_THREADS"
 CLI_VERSION_ENV = "MATHLAB_CLAUDE_CLI_VERSION"
 DATABASE_URL_ENV = "MATHLAB_DATABASE_URL"
 DATA_DIR_ENV = "MATHLAB_DATA_DIR"
@@ -64,6 +65,17 @@ def process_environment() -> Mapping[str, str]:
 def set_process_environment(values: Mapping[str, str]) -> None:
     """Set variables of this process, for libraries that take a switch only from there."""
     os.environ.update(values)
+
+
+def limit_blas_threads() -> None:
+    """Let OpenBLAS use one thread, unless the caller set ``OPENBLAS_NUM_THREADS``.
+
+    Training and ranking compute many small matrix products. OpenBLAS splits each over all cores,
+    where the threads mostly wait for each other: one stage 1 run took 28 s instead of 1 s on
+    twelve cores (F-26.27). OpenBLAS reads the variable when NumPy is first imported, so this has
+    to run before.
+    """
+    os.environ.setdefault(BLAS_THREADS_ENV, "1")
 
 
 def data_dir(env: Mapping[str, str] | None = None) -> Path:
