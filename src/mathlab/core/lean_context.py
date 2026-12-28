@@ -80,6 +80,24 @@ def _replace_tokens(text: str, replacement: Callable[[str], str]) -> str:
     return "".join(out)
 
 
+def close_line_comment(text: str) -> str:
+    """``text``, with a line break if a line comment could swallow what is appended (F-03.22).
+
+    The last line is only searched for ``--``; a false alarm, such as ``--`` in a string,
+    costs a line break.
+    """
+    return f"{text}\n" if "--" in text.rsplit("\n", 1)[-1] else text
+
+
+def with_proof(statement: str, proof: str) -> str:
+    """``statement := proof``, on a new line if a line comment could swallow the proof (F-03.22).
+
+    A line break before ``:=`` never changes the meaning.
+    """
+    separator = " " if close_line_comment(statement) == statement else "\n"
+    return f"{statement}{separator}:= {proof}"
+
+
 def split_context(lean_code: str) -> tuple[str, str]:
     """Context and theorem signature of ``lean_code``; the context is empty if there is none.
 
@@ -117,4 +135,12 @@ def split_scoped(context: str) -> tuple[str, str]:
     return context[:cut].strip(), context[cut:].strip()
 
 
-__all__ = ["join_source", "mask_comments", "split_context", "split_scoped", "strip_comments"]
+__all__ = [
+    "close_line_comment",
+    "join_source",
+    "mask_comments",
+    "split_context",
+    "split_scoped",
+    "strip_comments",
+    "with_proof",
+]

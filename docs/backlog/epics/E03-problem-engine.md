@@ -41,7 +41,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
 | F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
 | F-03.21 | Kommentare in `signature_prop` behandeln | `done` | P2 | M3 |
-| F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `ready` | P2 | M3 |
+| F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `done` | P2 | M3 |
 | F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `ready` | P2 | M3 |
 
 ## Features
@@ -298,14 +298,23 @@ F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an.
 
 ### F-03.22 Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.21
 - Quelle: ARCH §16.1. Befund beim Umsetzen von F-03.21 am 2026-12-28.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten
 
 `lean_source`, `equivalence_source` und `statement_source` in `engines/lean_check.py` hängen `:= <Beweis>` in derselben Zeile an die Aussage an. Endet die Aussage mit einem Zeilenkommentar, etwa `theorem t : True -- Ziel`, steht der Beweis im Kommentar, und Lean kann ihn nicht prüfen. Aus dem Code abgeleitet, nicht mit Lean ausgeführt. Weitere Stellen setzen Quelltext ebenso zusammen und sind mitzuprüfen.
 
-- [ ] Ein gültiger Beweis einer Aussage mit Zeilenkommentar am Ende wird angenommen (Test mit Lean).
+- [x] Ein gültiger Beweis einer Aussage mit Zeilenkommentar am Ende wird angenommen (Test mit Lean).
+
+Nachweise (2026-12-28):
+
+- `tests/test_lean_check.py::test_container_accepts_a_statement_ending_in_a_line_comment` mit Lean-Image: bestanden, samt Nachprüfung.
+- Zwei weitere Stellen mit demselben Fehler aus dem Review: eingesetzte Lemmas (`knowledge_reuse.inline`, Lean-Test `test_lean_accepts_an_inlined_lemma_with_line_comments` bestanden) und Induktionsschritt (`induction_obligations`, Test ohne Lean).
+- `tests/test_lean_check.py` und `tests/test_lean_repl.py` mit Lean-Image: 57 bestanden, 2 an der Grenze von 120 s abgebrochen, auch einzeln. Beide Prüfungen bestehen mit 600 s (153 s und 145 s) bei voll ausgelastetem Rechner.
+- `uv run pytest` mit PostgreSQL: 4502 bestanden, 165 übersprungen, darunter die Tests mit Lean-Image.
+- `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 eingehalten): fehlerfrei.
+- Review durch einen Agenten mit frischem Kontext: kein Fehler bei der Verifikation, zwei weitere Stellen (behoben, nicht erneut begutachtet), ein Hinweis zum Cache (F-04.30).
 
 ### F-03.23 Weitere Lean-Literale beim Erkennen von Kommentaren
 

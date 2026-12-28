@@ -30,6 +30,7 @@ from mathlab.core.event_types import (
     SimulationRunCompleted,
     validate_payload,
 )
+from mathlab.core.lean_context import with_proof
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.status import VerificationStatus
 from mathlab.counterexamples import rebuild_counterexamples
@@ -182,7 +183,7 @@ def export_counterexample(
             artifact=view.verification_artifact,
         ),
         lean=LeanWitness(
-            toolchain=target.toolchain, source=f"{imports}\n{target.lean_code} := {proof}\n"
+            toolchain=target.toolchain, source=f"{imports}\n{with_proof(target.lean_code, proof)}\n"
         ),
     )
 

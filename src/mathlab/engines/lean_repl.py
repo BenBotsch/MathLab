@@ -43,6 +43,7 @@ from mathlab.core.contracts import (
     call_engine,
 )
 from mathlab.core.failures import FailureClass, classify
+from mathlab.core.lean_context import with_proof
 
 IMAGE = "mathlab-lean:latest"
 REPL_BINARY = "/home/lean/tools/repl/.lake/build/bin/repl"
@@ -181,7 +182,7 @@ class LeanReplEngine:
         Raises:
             EngineFailureError: If the statement does not elaborate, classified by F-09.03.
         """
-        reply = await self._send(self._cmd(f"{statement} := by sorry", ctx), ctx)
+        reply = await self._send(self._cmd(with_proof(statement, "by sorry"), ctx), ctx)
         errors = [m.text for m in _messages(reply) if m.severity == "error"]
         sorries = reply.get("sorries", [])
         if errors or len(sorries) != 1:
@@ -206,7 +207,7 @@ class LeanReplEngine:
 
     async def verify(self, request: VerifyRequest, ctx: RequestContext) -> VerifyResponse:
         """Elaborate statement plus proof and report errors, ``sorry`` and open goals."""
-        source = f"{request.lean_code} := {request.proof_code}"
+        source = with_proof(request.lean_code, request.proof_code)
         reply = await self._send(self._cmd(source, ctx), ctx)
         messages = _messages(reply)
         if "message" in reply:

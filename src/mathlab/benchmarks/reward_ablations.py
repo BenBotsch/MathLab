@@ -66,6 +66,7 @@ from mathlab.benchmarks.policy_baseline import (
     screened,
 )
 from mathlab.core.attempt_protocol import AttemptBudget
+from mathlab.core.lean_context import with_proof
 from mathlab.engines.lean_check import LEAN_CHECK, SOURCE_NAME
 from mathlab.engines.sandbox import run_sandboxed
 from mathlab.problems.golden import REPO_ROOT
@@ -531,7 +532,7 @@ def filler_source(trials: Sequence[tuple[str, str]]) -> tuple[str, list[int]]:
     starts = []
     for index, (statement, proof) in enumerate(trials):
         starts.append(len(lines) + 1)
-        source = f"{statement} := {proof}"
+        source = with_proof(statement, proof)
         lines += [f"namespace Trial{index}", *source.split("\n"), f"end Trial{index}"]
     return "\n".join(lines) + "\n", starts
 
@@ -583,7 +584,7 @@ def check_filler(
         proofs=len(proofs),
         proofs_kept=len(kept),
         broken=tuple(
-            f"{statement} := {tactic}"
+            with_proof(statement, tactic)
             for index, (statement, tactic) in enumerate(proofs)
             if index not in kept
         ),

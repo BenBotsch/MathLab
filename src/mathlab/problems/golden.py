@@ -19,6 +19,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mathlab.core.lean_context import with_proof
 from mathlab.core.target import statement_hash
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -114,7 +115,7 @@ def render_lean(golden: GoldenList) -> str:
     lines = [f"import {i}" for i in golden.imports]
     lines += ["", f"namespace Golden.{golden.list.replace('-', '_')}.v{golden.version}", ""]
     for task in golden.tasks:
-        lines += [f"{task.lean_statement} := by", "  sorry", ""]
+        lines += [with_proof(task.lean_statement, "by"), "  sorry", ""]
     lines.append(f"end Golden.{golden.list.replace('-', '_')}.v{golden.version}")
     return "\n".join(lines) + "\n"
 

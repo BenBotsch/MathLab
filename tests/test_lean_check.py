@@ -41,6 +41,7 @@ from mathlab.engines.lean_check import (
     parse_axiom_report,
     response_from,
     run_check,
+    statement_source,
     theorem_name,
 )
 from mathlab.engines.sandbox import SandboxResult, docker_command
@@ -433,6 +434,26 @@ def test_form_without_archived_equivalence_is_rejected_before_lean() -> None:
         with pytest.raises(EngineFailureError) as error:
             asyncio.run(engine.verify(req, ctx()))
         assert error.value.failure_code is FailureCode.SEMANTIC_MISMATCH
+
+
+def test_sources_keep_the_proof_out_of_a_trailing_line_comment() -> None:
+    target = confirmed("theorem t (n : Nat) : n + 0 = n -- target")
+    form = equivalent_form(target, FORM + " -- form", IFF_PROOF, id=uuid4())
+    direct = lean_source(request("by simp", statement=target.lean_code, target=target), IMPORTS)
+    assert "-- target\n:= by simp" in direct
+    assert "-- target\n:= by sorry" in statement_source(target, "t")
+    assert "-- form\n:= by simp" in equivalence_source(target, form, "by simp", "M")
+
+
+@needs_image
+def test_container_accepts_a_statement_ending_in_a_line_comment() -> None:
+    """The proof is not part of the comment (F-03.22)."""
+    target = confirmed("theorem t (n : Nat) : n + 0 = n -- target")
+    checker = LeanChecker(IMAGE or "unused", targets=TARGETS.get)
+    req = request("by simp", statement=target.lean_code, target=target)
+    outcome = asyncio.run(checker.check_outcome(req, ctx(300)))
+    assert outcome.response.valid_steps == 1
+    assert outcome.recheck is not None and outcome.recheck.passed
 
 
 @needs_image

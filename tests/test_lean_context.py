@@ -15,7 +15,13 @@ from mathlab.agents.strategy_agents import UnsupportedStatementError, induction_
 from mathlab.benchmarks.external_benchmarks import load_external
 from mathlab.core.canonical import parse_lean
 from mathlab.core.contracts import EngineFailureError, FailureCode
-from mathlab.core.lean_context import join_source, split_context, split_scoped
+from mathlab.core.lean_context import (
+    join_source,
+    split_context,
+    split_scoped,
+    strip_comments,
+    with_proof,
+)
 from mathlab.core.target import statement_hash
 from mathlab.engines.lean_check import (
     TOOLCHAIN,
@@ -201,3 +207,18 @@ def test_container_steps_of_the_context_are_no_proof_steps(tmp_path: Path) -> No
     assert [s.text for s in found.steps] == ["exact two.2"]
     term = prove(tmp_path, join_source(context, "theorem t : two.1 = 2"), "rfl")
     assert [(s.tactic, s.text, s.line) for s in term.steps] == [("term", "rfl", 5)]
+
+
+@pytest.mark.parametrize(
+    ("statement", "expected"),
+    [
+        ("theorem t : True", "theorem t : True := by trivial"),
+        ("theorem t : True /- c -/", "theorem t : True /- c -/ := by trivial"),
+        ("theorem t : True -- c", "theorem t : True -- c\n:= by trivial"),
+        ("-- c\ntheorem t : True", "-- c\ntheorem t : True := by trivial"),
+        ("theorem t : True -- c\n", "theorem t : True -- c\n := by trivial"),
+    ],
+)
+def test_with_proof_does_not_put_the_proof_into_a_comment(statement: str, expected: str) -> None:
+    assert with_proof(statement, "by trivial") == expected
+    assert strip_comments(with_proof(statement, "by trivial")).endswith(":= by trivial")

@@ -56,6 +56,7 @@ from mathlab.benchmarks.policy_baseline import (
     trial_file,
 )
 from mathlab.benchmarks.strategy_comparison import execute
+from mathlab.core.lean_context import with_proof
 from mathlab.engines.lean_check import DEFAULT_LIMITS, TOOLCHAIN
 from mathlab.engines.verification_archive import docker_image_id
 from mathlab.learned_strategy import BanditModel, BanditPolicy, StrategyAttempt, fit
@@ -122,7 +123,7 @@ def trials(source: str) -> list[Trial]:
             statements = {o.part: o.lean_statement for o in (split.base, split.step)}
         for part, proofs in parts.items():
             for index, proof in enumerate(proofs):
-                found.append(Trial(f"{method}|{part}|{index}", f"{statements[part]} := {proof}"))
+                found.append(Trial(f"{method}|{part}|{index}", with_proof(statements[part], proof)))
     return found
 
 

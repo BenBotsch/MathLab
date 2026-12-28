@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from mathlab.core.contracts import RequestContext, VerifyRequest
+from mathlab.core.lean_context import strip_comments
 from mathlab.core.status import VerificationStatus
 from mathlab.core.target import ConfirmedStatement, statement_hash
 from mathlab.engines.lean_check import TOOLCHAIN, CheckOutcome, LeanChecker
@@ -299,4 +300,23 @@ def test_lean_accepts_a_proof_that_uses_two_lemmas_of_one_name(tmp_path: Path) -
 
     assert len(cited) == 2
     outcome = check(checker, target, proof)
+    assert outcome.response.valid_steps == 1, outcome.response.messages
+
+
+def test_inline_keeps_the_proof_out_of_line_comments() -> None:
+    have = inline(lemma("theorem aux (n : Nat) : n + 0 = n -- note", "by simp -- done"))
+
+    expected = "have aux := fun (n : Nat) => (show n + 0 = n from by simp )"
+    assert " ".join(strip_comments(have).split()) == expected
+
+
+@needs_image
+def test_lean_accepts_an_inlined_lemma_with_line_comments() -> None:
+    """Neither the statement's comment nor the proof's hides the rest of the line (F-03.22)."""
+    target = confirmed("theorem uses_aux (n : Nat) : n + 0 = n")
+    checker = LeanChecker(IMAGE or "unused", targets={target.id: target}.get)
+    have = inline(lemma("theorem aux (n : Nat) : n + 0 = n -- note", "by simp -- done"))
+
+    outcome = check(checker, target, f"by\n  {have}\n  exact aux n")
+
     assert outcome.response.valid_steps == 1, outcome.response.messages

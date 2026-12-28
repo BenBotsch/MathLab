@@ -50,6 +50,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCreated, RunCreated, validate_payload
+from mathlab.core.lean_context import close_line_comment
 from mathlab.core.primitives import ArtifactRef
 from mathlab.core.provenance import SourceKind, SourceRef
 from mathlab.core.revocation import effective_events
@@ -126,8 +127,9 @@ def inline(lemma: ReusableLemma) -> str:
         binders, conclusion = theorem_parts(lemma.statement)
     except ValueError as error:
         raise ReuseError(str(error)) from error
-    body = f"(show {conclusion} from {lemma.proof_code.strip()})"
-    value = f"fun {binders} => {body}" if binders else body
+    proof = close_line_comment(lemma.proof_code.strip())
+    body = f"(show {close_line_comment(conclusion)} from {proof})"
+    value = f"fun {close_line_comment(binders)} => {body}" if binders else body
     return f"have {lemma.name} := {value}"
 
 

@@ -47,7 +47,7 @@ from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyReq
 from mathlab.core.entities import EvaluationRun
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_versions import current_version
-from mathlab.core.lean_context import join_source
+from mathlab.core.lean_context import join_source, with_proof
 from mathlab.core.run import OperatingMode
 from mathlab.core.status import AgentStatus
 from mathlab.core.target import ConfirmedStatement
@@ -131,7 +131,7 @@ def random_success(solving: int, actions: int, checks: int) -> float:
 def screen_source(task: ExternalTask, actions: Sequence[str] = ACTIONS) -> tuple[str, list[int]]:
     """A Lean file that tries every action, and the first line (from 1) of each trial."""
     return trial_file(
-        [join_source(task.context, f"{task.lean_statement} := {action}") for action in actions]
+        [join_source(task.context, with_proof(task.lean_statement, action)) for action in actions]
     )
 
 

@@ -55,7 +55,7 @@ from mathlab.core.event_types import (
     ProofGoalCreated,
     StrategySelected,
 )
-from mathlab.core.lean_context import join_source, split_context
+from mathlab.core.lean_context import close_line_comment, join_source, split_context
 from mathlab.engines.obligations import ObligationKind
 from mathlab.knowledge.knowledge_reuse import TargetLemmas
 from mathlab.methods.registry import MethodRegistry
@@ -212,7 +212,7 @@ def induction_obligations(lean_statement: str) -> InductionObligations:
     """
     signature = theorem_signature(lean_statement)
     context, name = signature.context, signature.name
-    binders, conclusion = signature.binders, signature.conclusion
+    binders, conclusion = signature.binders, close_line_comment(signature.conclusion)
     variable, index = None, -1
     for i, binder in enumerate(binders):
         names, colon, type_ = binder[1:-1].partition(":")

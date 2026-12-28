@@ -37,6 +37,7 @@ from mathlab.agents.strategy_agents import (
 from mathlab.agents.tactic_generator import VERIFICATION_AGENT
 from mathlab.agents.verification_agent import VerificationAgent
 from mathlab.core.contracts import EngineInfo, RequestContext
+from mathlab.core.lean_context import strip_comments
 from mathlab.core.run import OperatingMode, Run, RunBudget, RunStatus
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker
 from mathlab.methods.registry import CATALOGUE, MethodRegistry
@@ -511,3 +512,11 @@ def test_each_strategy_proves_its_test_task_in_lean(tmp_path: Path, method_id: s
         assert sorted(v["lemma_id"] for v in sink.of("lemma.verified")) == sorted(discovered)
     else:
         assert sink.of("proof.step.verified")
+
+
+def test_induction_keeps_a_trailing_line_comment_out_of_the_step() -> None:
+    split = induction_obligations("theorem t (n : ℕ) : n + 0 = n -- note")
+
+    step = strip_comments(split.step.lean_statement)
+    assert "(ih : m + 0 = m" in step
+    assert step.rstrip().endswith("(m + 1) + 0 = (m + 1)")

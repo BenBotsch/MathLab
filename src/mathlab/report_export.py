@@ -21,6 +21,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from mathlab.core.lean_context import with_proof
 from mathlab.core.status import VerificationStatus
 from mathlab.engines.verification_archive import VerificationManifest
 from mathlab.proof_report import ProofReport, ProofSection
@@ -236,7 +237,7 @@ def document(report: ProofReport) -> list[Block]:
     for lemma in content.lemmas:
         doc.add("subsection", f"Lemma {lemma.name}: {lemma.status.value}")
         if lemma.statement is not None:
-            doc.code(f"{lemma.statement} := {lemma.proof_code}")
+            doc.code(with_proof(lemma.statement, str(lemma.proof_code)))
 
     doc.add("section", "Explanations")
     doc.add("text", "The wording of an explanation was not checked and proves nothing.")

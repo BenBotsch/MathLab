@@ -120,7 +120,7 @@ from mathlab.core.contracts import (
     call_engine,
 )
 from mathlab.core.failures import FailureClass
-from mathlab.core.lean_context import split_context, split_scoped
+from mathlab.core.lean_context import split_context, split_scoped, with_proof
 from mathlab.core.settings import DEFAULT_LEAN_IMAGE
 from mathlab.core.target import ConfirmedStatement, normalize_lean, statement_hash
 from mathlab.core.tracing import span
@@ -326,7 +326,7 @@ def equivalence_source(
         f"{header}\n{before}"
         f"{each}def {TARGET_PROP} : Prop := {signature_prop(target.lean_code)}\n"
         f"{each}def {FORM_PROP} : Prop := {signature_prop(form.lean_code)}\n\n"
-        f"{each}{signature} := {proof_code}\n\n"
+        f"{each}{with_proof(signature, proof_code)}\n\n"
         f"{each}theorem {EQUIV_NAME} : {TARGET_PROP} ↔ {FORM_PROP} := {form.equivalence_proof}\n\n"
         f"theorem {GOAL_NAME} : {TARGET_PROP} := {EQUIV_NAME}.mpr _root_.{form_name}\n"
         f'\n#eval IO.println "{marker}"\n'
@@ -343,7 +343,7 @@ def statement_source(target: ConfirmedStatement, theorem: str) -> str:
     """
     header = "".join(f"import {name}\n" for name in target.imports)
     if theorem != GOAL_NAME:
-        return f"{header}\n{target.lean_code} := by sorry\n"
+        return f"{header}\n{with_proof(target.lean_code, 'by sorry')}\n"
     context, scoped = split_scoped(split_context(target.lean_code)[0])
     before = f"{context}\n\n" if context else ""
     each = f"{scoped}\n" if scoped else ""
@@ -450,7 +450,7 @@ def goal_mismatches(
 def lean_source(request: VerifyRequest, imports: Sequence[str], marker: str | None = None) -> str:
     """The complete checked file: imports, statement and proof, then the axiom query."""
     header = "".join(f"import {name}\n" for name in imports)
-    source = f"{header}\n{request.lean_code} := {request.proof_code}\n"
+    source = f"{header}\n{with_proof(request.lean_code, request.proof_code)}\n"
     if marker is None:
         return source
     name = theorem_name(request.lean_code)
@@ -608,7 +608,9 @@ class StatementElaborator:
     def _run(self, statement: str, ctx: RequestContext) -> None:
         limits = self._limits.model_copy(update={"timeout_seconds": ctx.timeout_seconds})
         try:
-            result = run_check(self._image, f"import Mathlib\n\n{statement} := by sorry\n", limits)
+            result = run_check(
+                self._image, f"import Mathlib\n\n{with_proof(statement, 'by sorry')}\n", limits
+            )
         except FileNotFoundError as error:
             raise EngineUnavailableError(
                 f"sandbox unavailable: {error}", trace_id=ctx.trace_id

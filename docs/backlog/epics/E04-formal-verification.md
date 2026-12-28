@@ -49,6 +49,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.27 | Archivierte Prüfung einer äquivalenten Form reproduzieren | `todo` | P2 | M2 |
 | F-04.28 | Laufzeit der Nachprüfung gegen die Zeitgrenzen messen und senken | `todo` | P2 | M2 |
 | F-04.29 | Ansichten berücksichtigen die Rücknahme eines Prüfergebnisses | `done` | P1 | M2 |
+| F-04.30 | Gecachte Ablehnungen nach Änderungen am Prüfquelltext neu prüfen | `todo` | P2 | M2 |
 
 ## Features
 
@@ -411,3 +412,14 @@ Nachweise (2026-12-28):
 - `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 eingehalten), `mathlab.api.openapi --check`: fehlerfrei.
 - Web: `typecheck`, `lint`, `format:check`, `api:check`, `build`, `vitest` mit 987 Tests: fehlerfrei.
 - Review durch einen Agenten mit frischem Kontext: sechs Befunde, alle behoben.
+
+### F-04.30 Gecachte Ablehnungen nach Änderungen am Prüfquelltext neu prüfen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M2
+- Abhängigkeiten: F-04.09
+- Quelle: Hinweis aus dem Review von F-03.22 am 2026-12-28
+- Bearbeiter: offen · Nachweise: offen
+
+Der Cache-Schlüssel enthält Aussage und Beweis, aber nicht die Art, wie `engines/lean_check.py` daraus den Quelltext bildet. Eine Ablehnung, die vor einer Korrektur dieser Zusammensetzung gespeichert wurde, etwa vor F-03.22, wird weiter aus dem Cache beantwortet. Aus dem Code abgeleitet, nicht reproduziert.
+
+- [ ] Nach einer Änderung an der Zusammensetzung wird ein zuvor abgelehnter Beweis neu geprüft (Test).
