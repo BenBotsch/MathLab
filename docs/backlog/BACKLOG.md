@@ -8,8 +8,8 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 26 |
-| `ready` | 36 |
+| `todo` | 24 |
+| `ready` | 38 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 435 |
@@ -68,6 +68,8 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |
 | [F-26.25](epics/E26-architektur-wartbarkeit.md#f-2625-parametrize-mit-iterator-in-den-tests-ersetzen) | `parametrize` mit Iterator in den Tests ersetzen | P2 | M3 |
 | [F-03.19](epics/E03-problem-engine.md#f-0319-scope-und-ausnahmen-im-freigabeformular-erfassen) | Scope und Ausnahmen im Freigabeformular erfassen | P2 | M3 |
+| [F-03.22](epics/E03-problem-engine.md#f-0322-zeilenkommentar-am-ende-der-aussage-beim-anhängen-des-beweises) | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | P2 | M3 |
+| [F-03.23](epics/E03-problem-engine.md#f-0323-weitere-lean-literale-beim-erkennen-von-kommentaren) | Weitere Lean-Literale beim Erkennen von Kommentaren | P2 | M3 |
 | [F-11.17](epics/E11-benchmarks-evaluation.md#f-1117-ablationen-ohne-critic-memory-und-rl) | Ablationen ohne Critic, Memory und RL | P2 | M4 |
 | [F-15.13](epics/E15-research-shell.md#f-1513-desktop-verteilung) | Desktop-Verteilung | P2 | M5 |
 | [F-07.14](epics/E07-agent-orchestrator.md#f-0714-geometry-agent) | Geometry Agent | P2 | M5 |

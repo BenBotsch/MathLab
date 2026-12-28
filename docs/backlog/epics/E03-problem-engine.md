@@ -41,8 +41,8 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
 | F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
 | F-03.21 | Kommentare in `signature_prop` behandeln | `done` | P2 | M3 |
-| F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `todo` | P2 | M3 |
-| F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `todo` | P2 | M3 |
+| F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `ready` | P2 | M3 |
+| F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `ready` | P2 | M3 |
 
 ## Features
 
@@ -298,7 +298,7 @@ F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an.
 
 ### F-03.22 Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.21
 - Quelle: ARCH §16.1. Befund beim Umsetzen von F-03.21 am 2026-12-28.
 - Bearbeiter: offen · Nachweise: offen
@@ -309,7 +309,7 @@ F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an.
 
 ### F-03.23 Weitere Lean-Literale beim Erkennen von Kommentaren
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `ready` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.21
 - Quelle: ARCH §16.1. Befund aus dem Review von F-03.21 am 2026-12-28.
 - Bearbeiter: offen · Nachweise: offen
