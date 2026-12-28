@@ -33,6 +33,7 @@ from mathlab.storage.knowledge import (
     StatementIndex,
     ValidityScope,
     index_statement,
+    is_library_entry,
 )
 
 log = logging.getLogger(__name__)
@@ -183,7 +184,8 @@ class RetrievalPipeline:
         goal = index_statement(state.goal)
         hyps = [i for i in (_index(h) for h in state.hypotheses) if i is not None]
         on = self.config.stages
-        objects = {o.object_id: o for o in self._source.objects()}
+        # Library theorems only record what proofs use; the premise index retrieves them.
+        objects = {o.object_id: o for o in self._source.objects() if not is_library_entry(o)}
         indexes: dict[UUID, StatementIndex | None] = {}
 
         def idx(object_id: UUID) -> StatementIndex | None:

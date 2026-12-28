@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-490 Features in 27 Epics. Erledigt sind 429 von 490.
+492 Features in 27 Epics. Erledigt sind 430 von 492.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 23 |
-| `ready` | 37 |
+| `todo` | 22 |
+| `ready` | 39 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 429 |
+| `done` | 430 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -26,13 +26,13 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E01 | [Core-Domänenmodell und Contracts](epics/E01-core-domaenenmodell.md) | M1 | 7 | 0 | 0 | `done` | 7/7 |
 | E02 | [Event Sourcing und Persistenz](epics/E02-event-sourcing-persistenz.md) | M1 | 8 | 4 | 0 | `done` | 12/12 |
 | E03 | [Problem Engine](epics/E03-problem-engine.md) | M1, Ausbau M2, M3 und M5 | 3 | 13 | 5 | `in-progress` | 18/21 |
-| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 14 | 2 | `done` | 24/24 |
+| E04 | [Formal Verification Engine](epics/E04-formal-verification.md) | M1, Ausbau M2 | 8 | 15 | 2 | `in-progress` | 24/25 |
 | E05 | [Symbolik, SMT, Numerik und Widerlegung](epics/E05-symbolik-smt-numerik.md) | M1, Ausbau M2, M5 und M6 | 3 | 7 | 2 | `in-progress` | 10/12 |
 | E06 | [Strategy Engine und Beweismethodenkatalog](epics/E06-strategy-engine.md) | M2, Ausbau M3 und M4 | 3 | 4 | 1 | `done` | 8/8 |
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 15 | 7 | `in-progress` | 27/28 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 12 | 5 | `in-progress` | 20/22 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2, M4 und M6 | 4 | 4 | 2 | `in-progress` | 9/10 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 28/33 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 29/33 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 6 | `in-progress` | 14/20 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 2 | `in-progress` | 20/22 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 10/14 |
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 6 | 4 | `in-progress` | 3/10 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 10 | 16 | `in-progress` | 18/25 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 11 | 16 | `in-progress` | 18/26 |
 
 ## Now
 
@@ -56,6 +56,8 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 
 | Feature | Titel | Priorität | Meilenstein |
 | --- | --- | --- | --- |
+| [F-04.25](epics/E04-formal-verification.md#f-0425-nachprüfung-gegen-ein-gefälschtes-modul-absichern) | Nachprüfung gegen ein gefälschtes Modul absichern | P1 | M2 |
+| [F-26.27](epics/E26-architektur-wartbarkeit.md#f-2627-blas-threads-beim-training-begrenzen-und-tests-mit-zeitlimit) | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | P1 | M3 |
 | [F-26.23](epics/E26-architektur-wartbarkeit.md#f-2623-code-splitting-im-web-client) | Code Splitting im Web-Client | P2 | M3 |
 | [F-26.14](epics/E26-architektur-wartbarkeit.md#f-2614-feature-ordner-statt-flachem-websrc) | Feature-Ordner statt flachem `web/src` | P2 | M3 |
 | [F-26.17](epics/E26-architektur-wartbarkeit.md#f-2617-react-compiler-regeln-von-eslint-plugin-react-hooks-aktivieren) | React-Compiler-Regeln von eslint-plugin-react-hooks aktivieren | P2 | M3 |

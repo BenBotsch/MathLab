@@ -45,7 +45,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.23 | Stabile Problemidentität für Golden-Aufgaben in `POST /runs` | `done` | P1 | M3 |
 | F-10.24 | Mathlib-Premissen im Prompt der Beweisagenten | `done` | P1 | M3 |
 | F-10.25 | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | `ready` | P2 | M3 |
-| F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `todo` | P1 | M3 |
+| F-10.26 | Verwendete Theoreme verifizierter Lemmata erfassen | `done` | P1 | M3 |
 | F-10.27 | Geltungsbereich aufgenommener Lemmata setzen | `done` | P1 | M3 |
 | F-10.28 | Bewiesene Zielaussage in den Wissensgraphen aufnehmen | `done` | P1 | M3 |
 | F-10.29 | Beweise nach Laufende in den Wissensgraphen aufnehmen | `done` | P2 | M3 |
@@ -373,15 +373,15 @@ Seit F-04.20 darf vor dem `theorem` einer Zielaussage ein Kontext aus `open`-Zei
 
 ### F-10.26 Verwendete Theoreme verifizierter Lemmata erfassen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.03, F-10.17
 - Quelle: ARCH §11; UI §6.3; Befund aus F-21.15 am 2026-12-21
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): record the theorems a verified proof uses (F-10.26)` auf `develop`. `lean_constants.py` liest die importierten Sätze aus dem erneut durch den Kern gespielten Beweis, `used_theorems.py` legt sie als Theorem-Objekte ohne `VERIFIED` und die Kanten `USES_THEOREM` an (Entscheidung des Benutzers: eigene Objekte). Beschrieben in `docs/reference/lean-axioms.md`. Belege in `tests/test_used_theorems.py`: Kante mit Prüfnachweis, ein nur im Kommentar genannter Satz erzeugt keine, ein vom Beweis selbst geschriebenes Modul wird abgelehnt (echtes Lean). Gelaufen am 2026-12-28: gesamte Suite mit PostgreSQL und `mathlab-lean:latest` und `OPENBLAS_NUM_THREADS=1` 4521 passed, 42 skipped (Thread-Grenze siehe F-26.27); Web-Tests 982 passed, Typprüfung, ESLint, Prettier, `ruff`, `mypy`, `lint-imports` ohne Befund. Review durch einen Agenten mit frischem Kontext mit drei Befunden am Code (gefälschtes Modul, verlorene Ereignisse, Bibliotheksobjekte in der Theoremliste), alle behoben; die Korrekturen wurden nicht erneut geprüft. Zusatzfund: F-04.25.
 
-Die Relation `USES_THEOREM` ist im Speicher und im Retrieval vorgesehen, aber kein Ablauf legt eine solche Kante an: Die Aufnahme (`knowledge_ingest.py`) schreibt nur `DEPENDS_ON` zwischen den Lemmata eines Runs. Die Ansicht „Verwendete Theoreme“ (F-21.02) bleibt deshalb bei Objekten aus Runs leer. Die verwendeten Theoreme sollen aus dem geprüften Beweis stammen, nicht aus dem Text eines Modells. Zu klären ist, ob Mathlib-Sätze dafür eigene Wissensobjekte werden.
+Die Relation `USES_THEOREM` ist im Speicher und im Retrieval vorgesehen, aber kein Ablauf legt eine solche Kante an: Die Aufnahme (`knowledge_ingest.py`) schreibt nur `DEPENDS_ON` zwischen den Lemmata eines Runs. Die Ansicht „Verwendete Theoreme“ (F-21.02) bleibt deshalb bei Objekten aus Runs leer. Die verwendeten Theoreme sollen aus dem geprüften Beweis stammen, nicht aus dem Text eines Modells. Mathlib-Sätze werden dafür eigene Wissensobjekte (entschieden am 2026-12-27).
 
-- [ ] Ein aufgenommenes Lemma, dessen geprüfter Beweis einen Satz verwendet, zeigt ihn unter „Verwendete Theoreme“ mit Nachweis der Prüfung.
-- [ ] Ein Name, den nur ein Vorschlag oder ein Kommentar nennt, erzeugt keine Kante.
+- [x] Ein aufgenommenes Lemma, dessen geprüfter Beweis einen Satz verwendet, zeigt ihn unter „Verwendete Theoreme“ mit Nachweis der Prüfung.
+- [x] Ein Name, den nur ein Vorschlag oder ein Kommentar nennt, erzeugt keine Kante.
 
 ### F-10.27 Geltungsbereich aufgenommener Lemmata setzen
 

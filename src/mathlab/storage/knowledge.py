@@ -60,6 +60,7 @@ content under an existing ID raises ``KnowledgeObjectConflictError`` or
 """
 
 import logging
+from collections.abc import Sequence
 from enum import Enum
 from itertools import islice
 from uuid import UUID
@@ -263,6 +264,15 @@ class KnowledgeObject(BaseModel):
         return self.trust_level is not TrustLevel.VERIFIED
 
 
+LIBRARY_KEY = "library"
+"""Content key of a theorem of a Lean library that checked proofs use (F-10.26)."""
+
+
+def is_library_entry(obj: KnowledgeObject) -> bool:
+    """True for a library theorem. It is no statement of this graph: nobody checked it here."""
+    return obj.object_class is ObjectClass.THEOREM and LIBRARY_KEY in obj.content
+
+
 EQUIVALENCE_RULE = "equivalence-rule:"
 """Prefix of a provenance condition naming the rule that makes two statements equivalent."""
 
@@ -439,36 +449,44 @@ class PostgresKnowledgeStore:
             UnknownKnowledgeObjectError: If an end of ``edge`` is not stored.
             KnowledgeEdgeConflictError: If ``edge_id`` is stored with different content.
         """
-        try:
-            with connect(self._conninfo) as conn:
-                inserted = conn.execute(
-                    f"INSERT INTO knowledge_edges ({_EDGE_COLUMNS})"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
-                    " ON CONFLICT (edge_id) DO NOTHING",
-                    (
-                        edge.edge_id,
-                        edge.relation.value,
-                        edge.from_object_id,
-                        edge.to_object_id,
-                        edge.source_id,
-                        edge.proof_artifact_id,
-                        edge.verification_status.value,
-                        Jsonb(edge.provenance.model_dump(mode="json")),
-                        edge.confidence,
-                        edge.created_at,
-                    ),
-                ).rowcount
-        except psycopg.errors.ForeignKeyViolation as error:
-            raise UnknownKnowledgeObjectError(
-                f"edge {edge.edge_id} refers to an object that is not stored"
-            ) from error
-        if inserted:
-            return edge
-        if self.get_edge(edge.edge_id) != edge:
-            raise KnowledgeEdgeConflictError(
-                f"knowledge edge {edge.edge_id} is already stored with different content"
-            )
+        self.add_edges((edge,))
         return edge
+
+    def add_edges(self, edges: Sequence[KnowledgeEdge]) -> None:
+        """Store all ``edges`` in one transaction, so a reader finds all of them or none.
+
+        Raises:
+            UnknownKnowledgeObjectError: If an end of an edge is not stored.
+            KnowledgeEdgeConflictError: If an ``edge_id`` is stored with different content.
+        """
+        with connect(self._conninfo) as conn:
+            for edge in edges:
+                try:
+                    inserted = conn.execute(
+                        f"INSERT INTO knowledge_edges ({_EDGE_COLUMNS})"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                        " ON CONFLICT (edge_id) DO NOTHING",
+                        (
+                            edge.edge_id,
+                            edge.relation.value,
+                            edge.from_object_id,
+                            edge.to_object_id,
+                            edge.source_id,
+                            edge.proof_artifact_id,
+                            edge.verification_status.value,
+                            Jsonb(edge.provenance.model_dump(mode="json")),
+                            edge.confidence,
+                            edge.created_at,
+                        ),
+                    ).rowcount
+                except psycopg.errors.ForeignKeyViolation as error:
+                    raise UnknownKnowledgeObjectError(
+                        f"edge {edge.edge_id} refers to an object that is not stored"
+                    ) from error
+                if not inserted and self.get_edge(edge.edge_id) != edge:
+                    raise KnowledgeEdgeConflictError(
+                        f"knowledge edge {edge.edge_id} is already stored with different content"
+                    )
 
     def get_edge(self, edge_id: UUID) -> KnowledgeEdge | None:
         """The stored edge with ``edge_id``, or ``None``."""

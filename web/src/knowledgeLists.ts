@@ -12,12 +12,22 @@ const CLASSES: Readonly<Record<ListKind, readonly string[]>> = {
   methods: ["ProofMethod"],
 };
 
+/**
+ * A theorem of a Lean library that a checked proof uses (F-10.26). It is no result of this
+ * laboratory, so the lists leave it out; the graph shows it among the used theorems.
+ */
+function isLibraryEntry(object: KnowledgeObject): boolean {
+  return (
+    object.object_class === "Theorem" && "library" in (object.content ?? {})
+  );
+}
+
 export function listObjects(
   graph: KnowledgeGraphResponse,
   kind: ListKind,
 ): KnowledgeObject[] {
   return graph.objects
-    .filter((o) => CLASSES[kind].includes(o.object_class))
+    .filter((o) => CLASSES[kind].includes(o.object_class) && !isLibraryEntry(o))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

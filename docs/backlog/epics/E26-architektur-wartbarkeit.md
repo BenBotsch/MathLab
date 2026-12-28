@@ -48,6 +48,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
+| F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `ready` | P1 | M3 |
 
 ## Features
 
@@ -404,3 +405,15 @@ Die Tests ersetzen `fetch` und laufen in jsdom. Verbindungslimit und Layoutfehle
 `web/src/components/StatusCards.test.tsx`, Test „stops reloading once it is gone, also for a batch still waiting“, wartet mit festen Zeiten. Im Gesamtlauf schlug er in zwei von drei Läufen fehl (`expected 3 to be 2`), im letzten Lauf bestand er.
 
 - [ ] Der Test steuert die Zeit selbst und hängt nicht von der Last des Rechners ab.
+
+### F-26.27 BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: F-12.21
+- Quelle: abgebrochener `pytest`-Lauf am 2026-12-28 (F-10.26)
+- Bearbeiter: offen · Nachweise: offen
+
+Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. OpenBLAS verteilt sie auf mehrere Threads, die überwiegend aufeinander warten. Gemessen auf einem Rechner mit 12 Kernen am Datensatz von `stage-comparison-m4`: ein Lauf der Stufe 1 braucht mit den Standard-Threads 28 s (238 s CPU) und mit `OPENBLAS_NUM_THREADS=1` 1 s. `tests/test_stage_comparison.py::test_the_committed_report_follows_from_its_dataset` braucht mit einem Thread 26 s und war mit den Standard-Threads nach über 8 Minuten nicht fertig. Ein gesamter `pytest`-Lauf stand deshalb scheinbar still.
+
+- [ ] Training und Tests begrenzen die BLAS-Threads ohne Umgebungsvariable des Aufrufers; die gespeicherten Berichte folgen weiter aus ihren Datensätzen.
+- [ ] `pytest` gibt bei einem Test, der länger als eine festgelegte Zeit läuft, den Stand aus (`faulthandler_timeout`).

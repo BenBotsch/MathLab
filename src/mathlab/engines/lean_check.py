@@ -329,6 +329,25 @@ def equivalence_source(
     )
 
 
+def statement_source(target: ConfirmedStatement, theorem: str) -> str:
+    """The statement of ``theorem`` as checked for ``target``, without any text of a proof.
+
+    ``theorem`` is the name in the axiom report: the theorem of the target, or ``GOAL_NAME`` for
+    a proof of an equivalent form.
+    """
+    header = "".join(f"import {name}\n" for name in target.imports)
+    if theorem != GOAL_NAME:
+        return f"{header}\n{target.lean_code} := by sorry\n"
+    context, scoped = split_scoped(split_context(target.lean_code)[0])
+    before = f"{context}\n\n" if context else ""
+    each = f"{scoped}\n" if scoped else ""
+    return (
+        f"{header}\n{before}"
+        f"{each}def {TARGET_PROP} : Prop := {signature_prop(target.lean_code)}\n\n"
+        f"theorem {GOAL_NAME} : {TARGET_PROP} := by sorry\n"
+    )
+
+
 def goal_type_matches(output: str, marker: str) -> bool:
     """Whether the ``#check`` after the last ``marker`` shows the goal with the target's type."""
     _, found, tail = output.rpartition(marker + "\n")

@@ -21,7 +21,8 @@ A lemma extracted from a verified proof (F-25.08) is taken in like every other o
 to the entry of that proof. The edge is ``OPEN``: the checker accepted both statements, but
 nobody checked that one was taken from the other.
 
-This module is the only writer of the knowledge graph. Agents reach it neither through
+Besides ``mathlab.knowledge.used_theorems``, which adds what a checked proof uses (F-10.26), this
+module is the only writer of the knowledge graph. Agents reach it neither through
 ``AgentContext`` nor through events: no agent role may write ``knowledge.updated``
 (``mathlab.permissions``), and the ingestion takes only what a checker result backs
 (``lemma.verified``, ``proof.step.verified``).

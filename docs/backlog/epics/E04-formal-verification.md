@@ -1,6 +1,6 @@
 # E04 Formal Verification Engine
 
-- Status: `done` · Meilenstein: M1, Ausbau M2
+- Status: `in-progress` · Meilenstein: M1, Ausbau M2
 - Quellen: ARCH §4.1, §7.3, §13, §17.1, §18.4, §22 (Schritt 1)
 - Abhängige Epics: E00, E01, E02, E24
 
@@ -44,6 +44,7 @@ Nur diese Engine erzeugt `VerificationResult` mit Status `VERIFIED`. Ist sie nic
 | F-04.22 | Fehlende Sandbox lehnt keinen Beweis ab | `done` | P1 | M2 |
 | F-04.23 | Docker-Daemon-Meldung neuerer Versionen als Ausfall erkennen | `done` | P1 | M2 |
 | F-04.24 | Satznamen mit Apostroph im Axiombericht erkennen | `done` | P2 | M2 |
+| F-04.25 | Nachprüfung gegen ein gefälschtes Modul absichern | `ready` | P1 | M2 |
 
 ## Features
 
@@ -340,3 +341,15 @@ Der Lean-Prüfer lehnte einen gültigen Beweis ab, wenn der Satzname einen Apost
 
 - [x] Ein gültiger Beweis eines Satzes mit Apostroph im Namen wird mit echtem Lean `VERIFIED`.
 - [x] Ein Satz mit Apostroph im Namen, der ein nicht erlaubtes Axiom oder `sorry` verwendet, wird weiter abgelehnt.
+
+### F-04.25 Nachprüfung gegen ein gefälschtes Modul absichern
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-04.06, F-04.13
+- Quelle: Zusatzfund beim Review von F-10.26 am 2026-12-27
+- Bearbeiter: offen · Nachweise: offen
+
+Zu prüfen: Die unabhängige Nachprüfung (`lean-recheck`) und der unabhängige Kernel-Checker (`lean-independent`) übersetzen die nicht vertrauenswürdige Quelle und prüfen die dabei entstandene `.olean`-Datei, ohne sie mit der Zielaussage zu vergleichen. Ein Metaprogramm im Beweis kann beim Übersetzen eine andere `.olean`-Datei an diese Stelle schreiben. Für das Lesen der verwendeten Theoreme ließ sich das im Review von F-10.26 ausnutzen. Ob sich Nachprüfung und Kernel-Checker so täuschen lassen und ob das zusammen mit der ersten Prüfung zu einem falschen `VERIFIED` führt, ist nicht untersucht. `lean_constants.py` zeigt eine mögliche Absicherung.
+
+- [ ] Ein Test mit echtem Lean versucht, Nachprüfung und Kernel-Checker mit einem selbst geschriebenen Modul zu täuschen, und hält das Ergebnis fest.
+- [ ] Ein Beweis, dessen geprüftes Modul eine andere Aussage enthält als die Zielaussage, wird nicht `VERIFIED`.

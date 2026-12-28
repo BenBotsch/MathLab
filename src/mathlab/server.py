@@ -57,6 +57,7 @@ import ipaddress
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -99,6 +100,7 @@ from mathlab.core.tracing import (
     span_exporter,
 )
 from mathlab.engines.lean_check import TOOLCHAIN, LeanChecker, StatementElaborator, TargetLookup
+from mathlab.engines.lean_constants import used_theorems
 from mathlab.engines.revalidation import RevalidationReport, revalidate
 from mathlab.engines.smt_engine import SmtEngine
 from mathlab.engines.sympy_engine import SymPyEngine
@@ -116,6 +118,7 @@ from mathlab.knowledge.premise_index import (
     export_premises,
     pinned_version,
 )
+from mathlab.knowledge.used_theorems import UsedTheoremRecorder
 from mathlab.laboratory import Laboratory
 from mathlab.model_adapter import ClaudeCliAdapter, ModelAdapter
 from mathlab.model_registry import PostgresModelRegistry
@@ -268,6 +271,15 @@ def build_app(
     )
 
     semantic = semantic_index(config, knowledge)
+    theorems = None
+    if checker is None:  # reading a proof term needs the Lean image, as checking does
+        theorems = UsedTheoremRecorder(
+            run_events,
+            knowledge,
+            artifacts,
+            partial(used_theorems, config.lean_image),
+            checker_versions(),
+        )
     ingest_proof = ingest_on_end(
         run_events,
         knowledge,
@@ -276,14 +288,20 @@ def build_app(
         statements=knowledge,
     )
 
+    def record_theorems() -> None:
+        if theorems is not None:
+            theorems.submit()  # in the background: reading a proof term needs Lean for a while
+
     def on_run_end(run_id: UUID) -> None:
         post_process_run(run_id)
+        record_theorems()
         if semantic is not None:
             semantic.refresh_in_background()
         reports.submit(run_id)  # needs Lean for a while, so the run does not wait for it
 
     def on_late_proof(run_id: UUID) -> None:
         ingest_proof(run_id)  # post-processing runs once per run and had no proof (F-10.29)
+        record_theorems()
         if semantic is not None:
             semantic.refresh_in_background()
         reports.submit(run_id)  # the report at the end of the run did not see it (F-13.13)
@@ -325,6 +343,7 @@ def build_app(
     retry_failed_ingestions(read, retry_ingestion)  # first: one attempt per start (F-10.20)
     postprocess_missed_runs(read, post_process_run)  # also the runs closed just now (F-10.14)
     ingest_missed_late_proofs(read, ingest_proof)  # proofs accepted after post-processing
+    record_theorems()  # also what an earlier stop left open (F-10.26)
     if semantic is not None:
         semantic.refresh_in_background()
     for run_id in runs_to_report(events):  # left over from the last shutdown (F-13.04)

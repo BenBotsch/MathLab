@@ -53,6 +53,18 @@ Werkzeug ist `leanchecker`, der in die Toolchain übernommene Nachfolger von `le
 
 Standardmäßig werden die Importe, also Mathlib, aus den vorgebauten `.olean`-Dateien des Images geladen und nicht erneut geprüft. Mit `LeanChecker(..., fresh_recheck=True)` läuft `leanchecker --fresh` und spielt auch alle Importe durch den Kern. Das dauerte im Versuch mit Mathlib länger als sechs Minuten pro Beweis und braucht entsprechend höhere Grenzen. Es ist für hohen Schutzbedarf gedacht.
 
+## Verwendete Theoreme (F-10.26)
+
+Nach der Aufnahme eines verifizierten Lemmas in den Wissensgraphen liest `src/mathlab/engines/lean_constants.py` aus dem geprüften Beweis, welche importierten Sätze er verwendet. Jeder Satz wird je Mathlib-Stand ein Objekt der Klasse `Theorem` ohne `VERIFIED`. Die Kante `USES_THEOREM` vom Lemma ist `VERIFIED` und nennt das Prüfergebnis. Retrieval, Suche und die Liste „Theorems & Lemmas“ blenden diese Bibliotheksobjekte aus.
+
+Der Beweis ist nicht vertrauenswürdig, weil ein Metaprogramm darin die `.olean`-Datei selbst schreiben kann. Deshalb übersetzt eine Sandbox den Beweis, eine zweite nur die Zielaussage, und eine dritte liest beide Module: `leanchecker` spielt den Beweis erneut durch den Kern, der bewiesene Satz muss samt den lokalen Deklarationen seines Typs der Zielaussage gleichen, und es sind nur die Axiome der Policy erlaubt. Scheitert das, entsteht keine Kante.
+
+Grenzen:
+
+- Jeder Name stammt aus einem kerngeprüften Beweis genau der geprüften Aussage. Eine irreführende Quelle kann aber einen anderen solchen Beweis an die Stelle des geprüften setzen.
+- Die Liste enthält auch Hilfssätze, die Taktiken in den Beweisterm einsetzen.
+- Je Lemma laufen drei Sandboxen im Hintergrund. Lemmata aus einer anderen Toolchain werden übersprungen.
+
 ## Unabhängiger Kernel-Checker
 
 Bei hohem Schutzbedarf prüft zusätzlich ein Kern, der nicht aus dem Lean-Code stammt (F-04.13, [ADR-0010](../decisions/adr-0010-unabhaengiger-kernel-checker.md)). Eingeschaltet wird er mit `LeanChecker(..., protection=ProtectionLevel.HIGH)`. Der Schutzbedarf gilt für den ganzen Checker, nicht für einzelne Anfragen, und ist Teil des Cache-Schlüssels.

@@ -45,6 +45,10 @@ const graph: KnowledgeGraphResponse = {
     }),
     object("m1", "ProofMethod", "Induction"),
     object("d1", "Definition", "Even"),
+    object("t2", "Theorem", "Nat.add_zero", {
+      content: { library: "Init" },
+      verification_status: "OPEN",
+    }),
   ],
   edges: [],
   domains: {},
