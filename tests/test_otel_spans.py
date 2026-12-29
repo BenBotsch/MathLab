@@ -20,6 +20,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
+from mathlab.api.ui import mount_ui
 from mathlab.core.contracts import EngineFailureError, RequestContext, VerifyRequest
 from mathlab.core.tracing import (
     add_span_exporter,
@@ -119,6 +120,8 @@ def test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node(
     [
         ("/health", f"{API_PREFIX}/health"),  # registered on the app itself (F-14.32)
         (f"/runs/{UUID(int=1)}", f"{API_PREFIX}/runs/{{run_id}}"),  # from an included router
+        ("/docs", f"{API_PREFIX}/docs"),  # plain Starlette routes (F-14.34)
+        ("/openapi.json", f"{API_PREFIX}/openapi.json"),
         ("/nowhere", "unmatched"),
     ],
 )
@@ -127,6 +130,31 @@ def test_request_span_names_the_route_with_one_prefix(
 ) -> None:
     with TestClient(create_app()) as client:
         client.get(API_PREFIX + path)
+    (request_span,) = named(spans, "http.request")
+    assert dict(request_span.attributes or {})["http.route"] == route
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status", "route"),
+    [
+        ("GET", "/", 200, "/{path}"),
+        ("GET", "/assets/index.js", 200, "/{path}"),
+        ("GET", "/nowhere", 404, "unmatched"),
+        ("POST", "/nowhere", 405, "unmatched"),
+        ("GET", f"{API_PREFIX}/nowhere", 404, "unmatched"),
+        ("GET", f"{API_PREFIX}/health", 200, f"{API_PREFIX}/health"),
+    ],
+)
+def test_request_span_tells_the_web_client_from_an_unknown_path(
+    spans: InMemorySpanExporter, tmp_path: Path, method: str, path: str, status: int, route: str
+) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    (tmp_path / "assets" / "index.js").write_text("export {};", encoding="utf-8")
+    app = create_app()
+    mount_ui(app, tmp_path)
+    with TestClient(app) as client:
+        assert client.request(method, path).status_code == status
     (request_span,) = named(spans, "http.request")
     assert dict(request_span.attributes or {})["http.route"] == route
 

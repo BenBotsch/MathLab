@@ -32,6 +32,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException
+from starlette.routing import Mount, Route
 
 from mathlab.access import LOCAL_PROFILE, Principal
 from mathlab.api.control import CommandService
@@ -89,6 +90,27 @@ def _incoming_trace_id(request: Request) -> UUID:
         except ValueError:
             pass  # an invalid client value is replaced, not echoed
     return uuid4()
+
+
+def _route_template(request: Request, status_code: int) -> str:
+    """Route of ``request`` for its span, or ``unmatched``.
+
+    The template, not the path: ids in paths would split one route into many.
+    """
+    route: str | None = getattr(request.scope.get("route"), "path", None)
+    if route is not None:
+        # A route of an included router lacks API_PREFIX, one of the app itself has it.
+        return API_PREFIX + route.removeprefix(API_PREFIX)
+    # Only FastAPI's own routes set "route". The API documentation and mounted files (the web
+    # client) are plain Starlette routes and leave nothing but their endpoint (F-14.34).
+    endpoint = request.scope.get("endpoint")
+    for plain in request.app.routes:
+        if isinstance(plain, Route) and plain.endpoint is endpoint:
+            return plain.path
+        # A mount matches every path below it, so only an answered one is known.
+        if isinstance(plain, Mount) and plain.app is endpoint and status_code < 400:
+            return f"{plain.path}/{{path}}"
+    return "unmatched"
 
 
 def _error(
@@ -169,13 +191,7 @@ def create_app(
                 else:
                     log.warning("rejected request for host %r", (host or "")[:200])
                     response = _error(request, ErrorType.FORBIDDEN, "host not allowed")
-                # The template, not the path: ids in paths would split one route into many.
-                # A route of an included router lacks API_PREFIX, one of the app itself has it.
-                route = getattr(request.scope.get("route"), "path", None)
-                current.set_attribute(
-                    "http.route",
-                    "unmatched" if route is None else API_PREFIX + route.removeprefix(API_PREFIX),
-                )
+                current.set_attribute("http.route", _route_template(request, response.status_code))
                 current.set_attribute("http.response.status_code", response.status_code)
         except Exception:  # unexpected errors still answer with a typed body
             log.exception("unhandled error, trace_id=%s", request.state.trace_id)

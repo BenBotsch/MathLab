@@ -53,7 +53,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.31 | Oberfläche im Backend-Image ausliefern | `done` | P2 | M5 |
 | F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `done` | P2 | M5 |
 | F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `todo` | P2 | M5 |
-| F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `todo` | P2 | M5 |
+| F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `done` | P2 | M5 |
 
 ## Features
 
@@ -491,11 +491,11 @@ Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbin
 
 ### F-14.34 `http.route` für API-Dokumentation und Oberfläche
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.32
 - Quelle: Angelegt am 2026-12-29 beim Review von F-14.32.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(api): name documentation and web client routes in spans (F-14.34)` auf `develop`. Die Vermutung stimmt: Nur Routen von FastAPI setzen `scope["route"]`. `_route_template` in `src/mathlab/api/app.py` sucht die übrigen über ihren Endpunkt. `http.route` lautet jetzt `/api/v1/docs`, `/api/v1/openapi.json` und für jede ausgelieferte Datei der Oberfläche `/{path}`. Ein Pfad ohne Datei bleibt `unmatched`. Neue Fälle in `tests/test_otel_spans.py`, vier davon scheitern ohne die Korrektur. Betroffene Testdateien (`test_otel_spans`, `test_server_ui`, `test_api*`, `test_security_gate`): 214 bestanden, 3 übersprungen (Lean-Image nicht gesetzt); `ruff`, `mypy` (geänderte Dateien) und `lint-imports` ohne Befund. Ein Review-Agent fand keine Mängel. Nicht geprüft: vollständige Suite, CI.
 
 `/api/v1/docs`, `/api/v1/openapi.json` und die ausgelieferte Oberfläche unter `/` antworten mit 200, ihr Span nennt als `http.route` aber `unmatched`, wie bei einem unbekannten Pfad. Vermutlich setzen diese Routen `scope["route"]` nicht.
 
-- [ ] Der Span einer beantworteten Anfrage an API-Dokumentation oder Oberfläche ist an `http.route` von dem eines unbekannten Pfads zu unterscheiden.
+- [x] Der Span einer beantworteten Anfrage an API-Dokumentation oder Oberfläche ist an `http.route` von dem eines unbekannten Pfads zu unterscheiden.
