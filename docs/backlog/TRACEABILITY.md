@@ -55,7 +55,7 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §10.4 | Vier Lernstufen | F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.15, F-12.16, F-12.17, F-12.18, F-12.21 |  |
 | §11 | Wissensgraph und mathematisches Langzeitgedächtnis | keine | Oberabschnitt, siehe Unterabschnitte |
 | §11.1 | Objektklassen | F-10.01 |  |
-| §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 |  |
+| §11.2 | Typisierte Relationen | F-10.02, F-10.04, F-10.11, F-10.16 | F-10.16 verworfen, siehe ADR-0020 |
 | §11.3 | Hybrides Retrieval | F-10.05, F-10.06, F-10.10, F-10.17, F-10.18, F-10.19, F-10.27, F-10.30, F-10.31, F-10.32 |  |
 | §11.4 | Mathematische Normalisierung und Fingerprints | F-03.07, F-03.16, F-03.18, F-10.05, F-10.11, F-10.17 |  |
 | §11.5 | Positive und negative Memory | F-09.04, F-10.07, F-10.08 |  |

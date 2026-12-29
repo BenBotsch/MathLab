@@ -21,6 +21,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-15 | Beleg für eine Aussage in einer Erklärung | `decided` ([ADR-0017](adr-0017-beleg-in-erklaerungen.md)) | F-13.03 |
 | OD-16 | Werkzeuge und Umfang der ersten Lernstufen | `decided` ([ADR-0018](adr-0018-training-mit-numpy.md)) | F-12.09 |
 | OD-17 | Messung für die Übernahme eines Taktik-Rankers | `decided` ([ADR-0019](adr-0019-messung-taktik-ranker.md)) | F-12.18 |
+| OD-18 | Bestätigung unbewiesener Einträge im Wissensgraphen | `decided` ([ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md)) | F-10.16 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -205,3 +206,7 @@ Optionen:
 - D: Drei Taktiken bleiben, und weitere Aufgaben derselben Art kommen aus einer anderen Quelle, etwa ProofNet oder PutnamBench. Beim heutigen Anteil offener Aufgaben (3 von 92) bräuchte es rund doppelt so viele. Ob dort genug Aufgaben mit den zwölf Taktiken lösbar sind, ist nicht gemessen.
 
 A ist der kleinste Schritt und genügt, um das Gate überhaupt nutzen zu können. Die Entscheidung legt fest, was als besseres Modell gilt, und liegt deshalb beim Benutzer.
+
+## OD-18 Bestätigung unbewiesener Einträge im Wissensgraphen
+
+Erfasst 2026-12-29 bei F-10.16. Entschieden: [ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md) (`accepted`, 2026-12-29), Option A. Zu entscheiden war, wer einen Eintrag ohne Beweis bestätigen darf und ob das die Prämissensuche beeinflusst.

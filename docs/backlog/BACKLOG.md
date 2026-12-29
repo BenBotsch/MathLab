@@ -8,13 +8,13 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 26 |
+| `todo` | 25 |
 | `ready` | 32 |
 | `in-progress` | 0 |
 | `review` | 0 |
 | `done` | 441 |
 | `blocked` | 0 |
-| `dropped` | 1 |
+| `dropped` | 2 |
 
 ## Epics
 
@@ -32,7 +32,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E07 | [Agent Orchestrator und Multiagentensystem](epics/E07-agent-orchestrator.md) | M1, Ausbau M2 bis M6 | 6 | 15 | 7 | `in-progress` | 27/28 |
 | E08 | [Proof Search Engine](epics/E08-proof-search.md) | M1, Ausbau M2, M4 und M6 | 5 | 12 | 5 | `in-progress` | 20/22 |
 | E09 | [Trial-and-Error und Experiment Tracking](epics/E09-trial-and-error-tracking.md) | M1, Ausbau M2, M4 und M6 | 4 | 4 | 2 | `in-progress` | 9/10 |
-| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 29/33 |
+| E10 | [Wissensgraph und mathematisches Langzeitgedächtnis](epics/E10-wissensgraph.md) | M3, Vorstufe M2, Ausbau M6 | 9 | 17 | 7 | `in-progress` | 29/32 |
 | E11 | [Benchmarks, Betriebsmodi und Evaluation](epics/E11-benchmarks-evaluation.md) | M1, Ausbau M2 bis M6 | 7 | 7 | 6 | `in-progress` | 14/20 |
 | E12 | [Metriken, Reward und Lernverfahren](epics/E12-metriken-lernen.md) | M4, Vorstufen M1 und M2, Ausbau M6 | 2 | 18 | 2 | `in-progress` | 20/22 |
 | E13 | [Explanation Engine und Research Reports](epics/E13-explanation-reports.md) | M5, Vorstufe M2 | 1 | 7 | 6 | `in-progress` | 10/14 |

@@ -58,7 +58,7 @@ Quelle: ARCH §3.3.
 
 ## Vertrauensebenen im Wissensgraphen
 
-Quelle: ARCH §11.2. Eine Kante ist entweder formal verifiziert oder abgeleitet, unverifiziert aber plausibel (agentische Hypothese) oder nur statistisch ähnlich. Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz gelesen. Im Code heißen die Ebenen `TrustLevel.VERIFIED`, `PLAUSIBLE` und `SIMILAR` (F-10.04). Jeder Eintrag unterhalb von `VERIFIED` liegt in Quarantäne (`quarantined`).
+Quelle: ARCH §11.2. Eine Kante ist entweder formal verifiziert oder abgeleitet, unverifiziert aber plausibel (agentische Hypothese) oder nur statistisch ähnlich. Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz gelesen. Im Code heißen die Ebenen `TrustLevel.VERIFIED`, `PLAUSIBLE` und `SIMILAR` (F-10.04). Jeder Eintrag unterhalb von `VERIFIED` liegt in Quarantäne (`quarantined`). Nur ein Lean-Beweis hebt sie auf ([ADR-0020](decisions/adr-0020-quarantaene-nur-durch-beweis.md)).
 
 ## Begriffe
 

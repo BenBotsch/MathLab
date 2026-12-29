@@ -28,8 +28,8 @@ without them and no caller can set them:
   equivalence, so such an edge stays ``SIMILAR`` even when its status is ``VERIFIED``.
 
 Every entry below ``VERIFIED`` is quarantined (ARCH §21, "selbstverstärkende falsche Memory").
-Only the verification backend can lift the quarantine, by storing a new ``VERIFIED`` entry; a
-validation workflow that confirms or discards quarantined entries without a proof is F-10.16.
+Only the verification backend can lift the quarantine, by storing a new ``VERIFIED`` entry.
+Neither a person nor an agent can confirm an entry without a proof (ADR-0020).
 
 A stored object can get a formal statement (``add_statement``, F-10.05) together with the
 domain it holds on (``ValidityScope``: scope restrictions and exceptions, as in a

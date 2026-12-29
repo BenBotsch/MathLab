@@ -14,7 +14,7 @@ Die Darstellung liegt in E21 (F-21.01). Der Knowledge Agent liegt in F-07.11. Di
 
 ## Invarianten
 
-Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz interpretiert (ARCH §11.2). Jeder Eintrag trägt `source_id`, `proof_artifact_id` und `verification_status` (ARCH §18.4). Ein Lemma wird nur mit definiertem Geltungsbereich und nachvollziehbarer Evidenz wiederverwendet (ARCH §4.2). Für den MVP genügt PostgreSQL für die Graphkanten (ARCH §17.2).
+Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz interpretiert (ARCH §11.2). Jeder Eintrag trägt `source_id`, `proof_artifact_id` und `verification_status` (ARCH §18.4). Ein Lemma wird nur mit definiertem Geltungsbereich und nachvollziehbarer Evidenz wiederverwendet (ARCH §4.2). Für den MVP genügt PostgreSQL für die Graphkanten (ARCH §17.2). Nur ein Lean-Beweis hebt die Quarantäne eines Eintrags auf ([ADR-0020](../../decisions/adr-0020-quarantaene-nur-durch-beweis.md)).
 
 ## Übersicht
 
@@ -35,7 +35,7 @@ Statistische Ähnlichkeit wird nie automatisch als mathematische Äquivalenz int
 | F-10.13 | Aufnahme am Run-Ende auslösen | `done` | P1 | M2 |
 | F-10.14 | Versäumte Aufnahme nach Neustart nachholen | `done` | P1 | M2 |
 | F-10.15 | Wissensereignisse über den Event Bus schreiben | `done` | P1 | M2 |
-| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `todo` | P1 | M3 |
+| F-10.16 | Validierungsworkflow für Einträge in Quarantäne | `dropped` | P1 | M3 |
 | F-10.17 | Aussagen verifizierter Lemmata bei der Aufnahme indexieren | `done` | P1 | M3 |
 | F-10.18 | AST-Muster mit Platzhaltern und Geltungsbereiche in der Suche | `done` | P1 | M3 |
 | F-10.19 | Semantische Retrieval-Stufe mit Ollama und pgvector | `done` | P1 | M3 |
@@ -97,9 +97,9 @@ Verifizierte Lemmata und Beziehungen aus einem Run werden über eine geprüfte A
 - Status: `done` · Priorität: P0 · Meilenstein: M3
 - Abhängigkeiten: F-10.02
 - Quelle: ARCH §11.2 (drei Vertrauensebenen), §21 (selbstverstärkende falsche Memory); UI §6.2, §6.3
-- Bearbeiter: Claude · Nachweise: `src/mathlab/storage/knowledge.py` führt `TrustLevel` mit `VERIFIED`, `PLAUSIBLE` und `SIMILAR` ein. `KnowledgeObject` und `KnowledgeEdge` leiten `trust_level` und `quarantined` als berechnete Felder aus Verifikationsstatus und Relation ab. Jede Abfrage des Stores (`get`, `by_class`, `objects`, `get_edge`, `edges`, `edges_from`, `edges_to`) und `GET /knowledge-graph` liefern beide Felder deshalb bei jedem Treffer mit; ein Aufrufer kann sie nicht setzen (`extra="forbid"`). `SIMILAR_TO`-Kanten bleiben `SIMILAR`, auch mit Status `VERIFIED` (ARCH §11.2). Jeder Eintrag unterhalb von `VERIFIED` liegt in Quarantäne; aufheben kann sie bisher nur ein neuer `VERIFIED`-Eintrag des Verifikations-Backends. Der Validierungsworkflow, der Einträge ohne Beweis bestätigt oder verwirft, ist als F-10.16 erfasst. Tests: `tests/storage/test_knowledge.py` prüft die Ableitung für jede Kombination aus Relation, Status und Beweisartefakt, dass kein Eintrag in Quarantäne als `VERIFIED` ausgegeben wird, dass ein Aufrufer die Felder nicht vorgeben kann, und mit PostgreSQL die Felder in den Abfrageergebnissen; `tests/test_knowledge_ingest.py` prüft sie in der API-Antwort. `docs/reference/openapi-v1.json` neu erzeugt, Schemavergleich gegen `HEAD` ohne inkompatible Änderung. Gesamt am 2026-12-05: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (207 Dateien), `pytest` mit PostgreSQL 17.6 1552 passed und 44 skipped, `pnpm typecheck` ohne Befund.
+- Bearbeiter: Claude · Nachweise: `src/mathlab/storage/knowledge.py` führt `TrustLevel` mit `VERIFIED`, `PLAUSIBLE` und `SIMILAR` ein. `KnowledgeObject` und `KnowledgeEdge` leiten `trust_level` und `quarantined` als berechnete Felder aus Verifikationsstatus und Relation ab. Jede Abfrage des Stores (`get`, `by_class`, `objects`, `get_edge`, `edges`, `edges_from`, `edges_to`) und `GET /knowledge-graph` liefern beide Felder deshalb bei jedem Treffer mit; ein Aufrufer kann sie nicht setzen (`extra="forbid"`). `SIMILAR_TO`-Kanten bleiben `SIMILAR`, auch mit Status `VERIFIED` (ARCH §11.2). Jeder Eintrag unterhalb von `VERIFIED` liegt in Quarantäne; aufheben kann sie bisher nur ein neuer `VERIFIED`-Eintrag des Verifikations-Backends. Der Validierungsworkflow, der Einträge ohne Beweis bestätigt oder verwirft, war als F-10.16 erfasst und ist verworfen (ADR-0020). Tests: `tests/storage/test_knowledge.py` prüft die Ableitung für jede Kombination aus Relation, Status und Beweisartefakt, dass kein Eintrag in Quarantäne als `VERIFIED` ausgegeben wird, dass ein Aufrufer die Felder nicht vorgeben kann, und mit PostgreSQL die Felder in den Abfrageergebnissen; `tests/test_knowledge_ingest.py` prüft sie in der API-Antwort. `docs/reference/openapi-v1.json` neu erzeugt, Schemavergleich gegen `HEAD` ohne inkompatible Änderung. Gesamt am 2026-12-05: `ruff format --check` und `ruff check` ohne Befund, `mypy` ohne Befund (207 Dateien), `pytest` mit PostgreSQL 17.6 1552 passed und 44 skipped, `pnpm typecheck` ohne Befund.
 
-Drei Ebenen: verifiziert oder abgeleitet, unverifiziert aber plausibel (agentische Hypothese), statistisch ähnlich. Neue unverifizierte Einträge liegen in Quarantäne, bis ein Validierungsworkflow sie bestätigt oder verwirft.
+Drei Ebenen: verifiziert oder abgeleitet, unverifiziert aber plausibel (agentische Hypothese), statistisch ähnlich. Neue unverifizierte Einträge liegen in Quarantäne. Nur ein Lean-Beweis hebt sie auf ([ADR-0020](../../decisions/adr-0020-quarantaene-nur-durch-beweis.md)).
 
 - [x] Abfragen liefern die Vertrauensebene bei jedem Treffer mit.
 - [x] Einträge in Quarantäne werden nie als verifiziert ausgegeben (Test).
@@ -242,10 +242,10 @@ F-10.13 löst die Aufnahme im laufenden Server nach dem Run-Ende aus. Endet der 
 
 ### F-10.16 Validierungsworkflow für Einträge in Quarantäne
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `dropped` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: F-10.04
 - Quelle: ARCH §11.2, §21 (Validierungsworkflow, Quarantäne). Angelegt am 2026-12-05 bei F-10.04.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Verworfen am 2026-12-29 mit [ADR-0020](../../decisions/adr-0020-quarantaene-nur-durch-beweis.md). Nur ein Lean-Beweis hebt die Quarantäne auf, eine Bestätigung ohne Beweis gibt es nicht. Aussagen kommen ohnehin nur geprüft in den Graphen, der Workflow hätte daher fast keinen Anwendungsfall.
 
 F-10.04 hält jeden Eintrag unterhalb von `VERIFIED` in Quarantäne. Ein Validierungsworkflow soll unverifizierte Einträge ohne formalen Beweis bestätigen oder verwerfen, etwa durch Review eines Menschen oder des Critic Agent. Die Entscheidung ist ein neues, append-only festgehaltenes Ereignis und ändert den Eintrag nicht. Eine Bestätigung hebt die Quarantäne auf, macht den Eintrag aber nie `VERIFIED`. Offen ist, wer bestätigen darf und ob eine Bestätigung Retrieval-Ergebnisse beeinflusst; das wird vor `ready` geklärt.
 
