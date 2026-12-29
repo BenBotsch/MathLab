@@ -5,10 +5,11 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ExplanationViewer } from "./components/ExplanationViewer";
 import { MathText } from "./components/MathText";
 import { nodeOfResult, rootGoal } from "./verification";
+import { LOAD_HOOK_MS, loadKatex } from "./testViews";
 
 afterEach(cleanup);
 
@@ -116,6 +117,8 @@ async function show(fetchFn: typeof fetch) {
   await screen.findByText("Eine Vermutung.");
   return screen.getAllByRole("listitem").filter((li) => li.querySelector("p"));
 }
+
+beforeAll(() => loadKatex(), LOAD_HOOK_MS);
 
 describe("ExplanationViewer", () => {
   it("links every paragraph to its node in the proof graph", async () => {

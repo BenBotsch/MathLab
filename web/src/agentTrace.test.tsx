@@ -10,6 +10,7 @@ import { App } from "./App";
 import { executionSpans, executionTraceIds } from "./agentTrace";
 import type { ArchivedSpan, EventEnvelope } from "./api";
 import { AgentTraceSpans } from "./components/AgentTraceSpans";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -59,6 +60,8 @@ const SPANS = [
   span("s2", "s1", { proof_node_id: "P", run_id: "a1" }, "lean.check"),
   span("s3", null, { execution_id: "x2", run_id: "a1" }),
 ];
+
+beforeAll(() => loadViews("#/active-runs?run=a1&tab=graph"), LOAD_HOOK_MS);
 
 describe("executionSpans", () => {
   it("returns the execution's tool spans with the spans below them", () => {

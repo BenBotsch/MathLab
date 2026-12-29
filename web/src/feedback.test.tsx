@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   ApiRequestError,
   listRuns,
@@ -21,6 +21,7 @@ import { MUTE_MS, Notices, SUCCESS_MS } from "./components/Notices";
 import { errorText } from "./errorText";
 import { publishNotice } from "./notices";
 import { subscribeRun } from "./runStream";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(() => {
   cleanup();
@@ -35,6 +36,8 @@ const silent: typeof fetch = () => new Promise<Response>(() => {});
 const profile = {} as Parameters<typeof saveProfile>[1];
 const text = () => document.querySelector(".notices")?.textContent ?? "";
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+beforeAll(() => loadViews("#/active-runs"), LOAD_HOOK_MS);
 
 describe("action feedback (F-15.29)", () => {
   it("announces a successful write and removes the message again", async () => {

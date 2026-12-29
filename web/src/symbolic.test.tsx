@@ -5,11 +5,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
 import { App } from "./App";
 import { SymbolicWorkspace } from "./components/SymbolicWorkspace";
 import { calculationsOf } from "./symbolic";
+import { LOAD_HOOK_MS, loadKatex, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -92,6 +93,11 @@ const trustOf = (list: [string, Payload][]) =>
 
 const SYMBOLIC = "SYMBOLICALLY_DERIVED";
 const FORMAL = "FORMALLY_VERIFIED";
+
+beforeAll(async () => {
+  await loadKatex();
+  await loadViews("#/active-runs", "#/experiments?lab=symbolic");
+}, LOAD_HOOK_MS);
 
 describe("calculationsOf", () => {
   it.each<[string, [string, Payload][], string[][]]>([

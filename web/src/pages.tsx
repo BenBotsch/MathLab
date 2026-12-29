@@ -1,18 +1,47 @@
 import type { ReactNode } from "react";
-import { ActiveRuns } from "./components/ActiveRuns";
-import { AgentsPage } from "./components/AgentsPage";
-import { BenchmarkLaboratory } from "./components/BenchmarkLaboratory";
-import { ExperimentLaboratory } from "./components/ExperimentLaboratory";
-import { KnowledgeGraph } from "./components/KnowledgeGraph";
-import { KnowledgeLists } from "./components/KnowledgeLists";
-import { ProblemExplorer } from "./components/ProblemExplorer";
-import { ProofExplorer } from "./components/ProofExplorer";
-import { ResearchReports } from "./components/ResearchReports";
-import { ResearchOverview } from "./components/ResearchOverview";
-import { SimulationWorkspace } from "./components/SimulationWorkspace";
-import { SystemConfiguration } from "./components/SystemConfiguration";
+import { lazyView } from "./lazyView";
 import { DEFAULT_PAGE } from "./navigation";
 import type { ClientStore } from "./state";
+
+// Each page is a chunk of its own, loaded when it is first opened (F-26.23).
+const ActiveRuns = lazyView(() =>
+  import("./components/ActiveRuns").then((m) => m.ActiveRuns),
+);
+const AgentsPage = lazyView(() =>
+  import("./components/AgentsPage").then((m) => m.AgentsPage),
+);
+const BenchmarkLaboratory = lazyView(() =>
+  import("./components/BenchmarkLaboratory").then((m) => m.BenchmarkLaboratory),
+);
+const ExperimentLaboratory = lazyView(() =>
+  import("./components/ExperimentLaboratory").then(
+    (m) => m.ExperimentLaboratory,
+  ),
+);
+const KnowledgeGraph = lazyView(() =>
+  import("./components/KnowledgeGraph").then((m) => m.KnowledgeGraph),
+);
+const KnowledgeLists = lazyView(() =>
+  import("./components/KnowledgeLists").then((m) => m.KnowledgeLists),
+);
+const ProblemExplorer = lazyView(() =>
+  import("./components/ProblemExplorer").then((m) => m.ProblemExplorer),
+);
+const ProofExplorer = lazyView(() =>
+  import("./components/ProofExplorer").then((m) => m.ProofExplorer),
+);
+const ResearchReports = lazyView(() =>
+  import("./components/ResearchReports").then((m) => m.ResearchReports),
+);
+const ResearchOverview = lazyView(() =>
+  import("./components/ResearchOverview").then((m) => m.ResearchOverview),
+);
+const SimulationWorkspace = lazyView(() =>
+  import("./components/SimulationWorkspace").then((m) => m.SimulationWorkspace),
+);
+const SystemConfiguration = lazyView(() =>
+  import("./components/SystemConfiguration").then((m) => m.SystemConfiguration),
+);
 
 export interface PageContext extends ClientStore {
   readonly fetchFn: typeof fetch;

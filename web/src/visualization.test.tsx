@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { EventEnvelope } from "./api";
 import { pacedStream } from "./apiFixtures";
 import { LiveVisualization } from "./components/LiveVisualization";
@@ -15,6 +15,7 @@ import {
   plotExtent,
   visualizationsOf,
 } from "./visualization";
+import { LOAD_HOOK_MS, loadKatex } from "./testViews";
 
 afterEach(cleanup);
 
@@ -75,6 +76,8 @@ const diagram = (over: Record<string, unknown> = {}) =>
     edges: [{ source: "a", target: "b", label: "impliziert" }],
     ...over,
   });
+
+beforeAll(() => loadKatex(), LOAD_HOOK_MS);
 
 describe("visualization events", () => {
   it("keeps the level of the event and never reads a verified level", () => {

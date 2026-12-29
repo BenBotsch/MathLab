@@ -1,9 +1,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
 import { NodeInspectorView } from "./components/NodeInspector";
 import { nodeDetails, splitGoal, stateDiff } from "./inspector";
 import { eventsUntil } from "./replay";
+import { LOAD_HOOK_MS, loadKatex } from "./testViews";
 
 let sequence = 0;
 
@@ -53,6 +54,8 @@ function graph(): EventEnvelope[] {
 }
 
 afterEach(cleanup);
+
+beforeAll(() => loadKatex(), LOAD_HOOK_MS);
 
 describe("nodeDetails", () => {
   it("takes LaTeX and Lean goal from the same node and the same event", () => {

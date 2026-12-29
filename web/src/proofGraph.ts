@@ -12,8 +12,11 @@
 
 import { REVOKED_TYPE } from "./revocation";
 import type { Edge, Node } from "@xyflow/react";
-import { MarkerType } from "@xyflow/react";
 import type { EventEnvelope, ProofGraphResponse, ProofNodeStatus } from "./api";
+
+// `MarkerType.ArrowClosed`. Importing the enum would load the graph library with this viewmodel,
+// which the timeline and the replay use without a graph (F-26.23).
+const ARROW = "arrowclosed";
 
 export const EDGE_KINDS = [
   "OR",
@@ -749,7 +752,7 @@ export function toFlow(
           strokeDasharray: SUMMARY_STYLE.dash,
         },
         labelStyle: { fill: SUMMARY_STYLE.color },
-        markerEnd: { type: MarkerType.ArrowClosed, color: SUMMARY_STYLE.color },
+        markerEnd: { type: ARROW, color: SUMMARY_STYLE.color },
       });
     return { ...node, parent };
   });
@@ -809,7 +812,7 @@ export function toFlow(
           ...(style.dash ? { strokeDasharray: style.dash } : {}),
         },
         labelStyle: { fill: style.color },
-        markerEnd: { type: MarkerType.ArrowClosed, color: style.color },
+        markerEnd: { type: ARROW, color: style.color },
       };
     });
   return { nodes, edges: [...edges, ...summary] };

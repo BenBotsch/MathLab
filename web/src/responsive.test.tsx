@@ -5,11 +5,12 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { Workspace } from "./components/Workspace";
 import { BREAKPOINTS } from "./theme/tokens";
 import { viewportFor } from "./viewport";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 const noRuns: typeof fetch = async () =>
   new Response(JSON.stringify({ runs: [] }), { status: 200 });
@@ -41,6 +42,8 @@ function renderWorkspace() {
     />,
   );
 }
+
+beforeAll(() => loadViews("#/active-runs?run=a1&tab=graph"), LOAD_HOOK_MS);
 
 describe("breakpoints", () => {
   it("are the tokens 1280, 1024 and 768", () => {

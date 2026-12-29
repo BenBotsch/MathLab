@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope, RunDetail } from "./api";
 import { App } from "./App";
 import { DimensionTable, ProofExplorer } from "./components/ProofExplorer";
@@ -22,6 +22,7 @@ import {
 import { proofRoute } from "./proofComparison";
 import { dimensions, groupByStatement, proofState } from "./proofExplorer";
 import { metricsView, runMetrics } from "./apiFixtures";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -99,6 +100,8 @@ const fetchFn = (async (input: string) => {
     })),
   });
 }) as typeof fetch;
+
+beforeAll(() => loadViews("#/active-runs", "#/proof-explorer"), LOAD_HOOK_MS);
 
 describe("proof explorer model", () => {
   it("groups runs by statement and skips runs without a target", () => {

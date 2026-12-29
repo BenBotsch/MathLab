@@ -44,7 +44,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.20 | Gemeinsame UI-Bausteine | `done` | P2 | M3 |
 | F-26.21 | Stylesheet aufteilen | `done` | P2 | M3 |
 | F-26.22 | Große Komponenten aufteilen | `done` | P2 | M3 |
-| F-26.23 | Code Splitting im Web-Client | `ready` | P2 | M3 |
+| F-26.23 | Code Splitting im Web-Client | `done` | P2 | M3 |
 | F-26.24 | Browsertests für die Oberfläche | `done` | P1 | M3 |
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
@@ -361,15 +361,15 @@ Alle Styles liegen in einer Datei mit über 1600 Zeilen.
 
 ### F-26.23 Code Splitting im Web-Client
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-15.01
 - Quelle: UI-Review vom 2026-12-22
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `perf(web): load pages, graph library and KaTeX on demand (F-26.23)` auf `develop`. Jede Seite, der Beweisgraph und KaTeX sind eigene Chunks (`web/src/lazyView.ts`, `pages.tsx`, `components/KatexFormula.tsx`). Vorher lud der Start eine JavaScript-Datei von 918 kB (gzip 290 kB), jetzt eine von 226 kB (gzip 73 kB) und dazu die geöffnete Seite, etwa 95 kB für die Run-Ansicht. Größter Chunk ist KaTeX mit 262 kB, `vite build` meldet keine Warnung. Fehlt der Code einer Seite oder des Beweisgraphen, etwa nach einem neuen Build, nennt die Oberfläche das und bietet „Seite neu laden“ an; ohne KaTeX bleibt der LaTeX-Quelltext stehen. Belege: `web/src/lazyView.test.tsx` prüft Laden, Ladefehler und dass der Einstieg weder Seiten noch Graphbibliothek oder KaTeX statisch importiert. Am 2026-12-29: `vitest` 1008 bestanden, Playwright (Chromium) 17 bestanden; `tsc`, `eslint`, `prettier --check` und `vite build` ohne Befund. Tests, die die App rendern, laden die Ansichten vorab (`web/src/testViews.tsx`). Ein Review mit frischem Kontext fand zeitabhängige Tests ohne dieses Vorladen und eine fehlende Fehlergrenze um den Beweisgraphen; beides ist behoben, die Korrektur wurde nicht erneut geprüft.
 
-Der Build erzeugt einen JavaScript-Chunk von rund 866 kB.
+Der Build erzeugte einen JavaScript-Chunk von rund 866 kB.
 
-- [ ] Seiten, Graphbibliothek und KaTeX werden bei Bedarf geladen.
-- [ ] `vite build` meldet keine Chunk-Warnung.
+- [x] Seiten, Graphbibliothek und KaTeX werden bei Bedarf geladen.
+- [x] `vite build` meldet keine Chunk-Warnung.
 
 ### F-26.24 Browsertests für die Oberfläche
 

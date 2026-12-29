@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import type {
   KnowledgeGraphResponse,
@@ -13,6 +13,7 @@ import type {
   MethodExperienceResponse,
 } from "./api";
 import { listObjects, searchObjects } from "./knowledgeLists";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -67,6 +68,11 @@ const backend: typeof fetch = async (input) =>
     ),
     { status: 200 },
   );
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1", "#/theorems", "#/methods"),
+  LOAD_HOOK_MS,
+);
 
 describe("lists of theorems, lemmas and methods (F-21.11)", () => {
   it("selects the classes of a list and sorts by name", () => {

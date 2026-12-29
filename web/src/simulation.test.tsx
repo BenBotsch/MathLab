@@ -7,11 +7,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EventEnvelope } from "./api";
 import { App } from "./App";
 import { SimulationWorkspace } from "./components/SimulationWorkspace";
 import { comparisonKey, extent, simulationsOf } from "./simulation";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -136,6 +137,11 @@ const reported = (kind: string, ...ids: string[]): Entry => [
     },
   },
 ];
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1", "#/simulation"),
+  LOAD_HOOK_MS,
+);
 
 describe("simulationsOf", () => {
   it("joins settings, samples and hypotheses of a simulation", () => {

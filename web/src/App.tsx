@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { Breadcrumbs } from "./components/Breadcrumbs";
 import { CommandPalette } from "./components/CommandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -109,7 +109,9 @@ function Shell({ fetchFn: baseFetch }: { fetchFn: typeof fetch }) {
                 <EmptyState>Diese Ansicht ist noch nicht umgesetzt.</EmptyState>
               </>
             ) : (
-              render({ fetchFn, openPage: setPage, state, dispatch })
+              <Suspense fallback={<p role="status">Lade Ansicht …</p>}>
+                {render({ fetchFn, openPage: setPage, state, dispatch })}
+              </Suspense>
             )}
           </ErrorBoundary>
         </main>

@@ -6,10 +6,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import type { OverviewResponse, ProblemRow } from "./api";
 import { COLUMNS, costText, filterRows, groupByProject } from "./overview";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(() => {
   cleanup();
@@ -86,6 +87,11 @@ const overview: OverviewResponse = {
     checked_counterexamples: 0,
   },
 };
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1&tab=graph", "#/overview"),
+  LOAD_HOOK_MS,
+);
 
 describe("overview model", () => {
   it("has a column for every field of UI §13.1", () => {

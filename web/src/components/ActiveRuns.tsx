@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch } from "react";
+import { Suspense, useEffect, type Dispatch } from "react";
 import { listRuns } from "../api";
 import { AgentExplorer } from "./AgentExplorer";
 import { HypothesisInspector } from "./HypothesisInspector";
@@ -6,7 +6,6 @@ import { LiveVisualization } from "./LiveVisualization";
 import { MetricsDashboard } from "./MetricsDashboard";
 import { NodeInspector } from "./NodeInspector";
 import { ProofComparison } from "./ProofComparison";
-import { ProofGraph } from "./ProofGraph";
 import { RunHeader } from "./RunHeader";
 import { RunTable } from "./RunTable";
 import { Tabs } from "./Tabs";
@@ -21,10 +20,16 @@ import { DetailLevelContext } from "../detailLevel";
 import { DETAIL_SECTION } from "../proofGraphMenu";
 import { useClientStore, type ClientAction, type ViewState } from "../state";
 import { errorText } from "../errorText";
+import { lazyView } from "../lazyView";
 import { useLoad } from "../useLoad";
 import { Button } from "./ui/Button";
 import { EmptyState } from "./ui/EmptyState";
 import { ErrorState } from "./ui/ErrorState";
+
+// The graph library is large and only this tab needs it (F-26.23).
+const ProofGraph = lazyView(() =>
+  import("./ProofGraph").then((m) => m.ProofGraph),
+);
 
 /** "Active Runs": the run workspace with its four zones (F-15.03). */
 export function ActiveRuns({
@@ -267,19 +272,24 @@ function RunsPage({
                 </>
               ),
               graph: (
-                <ProofGraph
-                  runId={selected}
-                  fetchFn={fetchFn}
-                  at={at}
-                  selectedNodeId={view.selectedNodeId}
-                  onSelectNode={(nodeId) =>
-                    dispatch({ kind: "view/select-node", nodeId })
-                  }
-                  onOpenDetail={(nodeId, section) => {
-                    dispatch({ kind: "view/select-node", nodeId });
-                    scrollToInspector(DETAIL_SECTION[section].inspector);
-                  }}
-                />
+                // Without its code the header and the other tabs stay usable.
+                <ErrorBoundary label="Der Beweisgraph">
+                  <Suspense fallback={<p role="status">Lade Beweisgraph …</p>}>
+                    <ProofGraph
+                      runId={selected}
+                      fetchFn={fetchFn}
+                      at={at}
+                      selectedNodeId={view.selectedNodeId}
+                      onSelectNode={(nodeId) =>
+                        dispatch({ kind: "view/select-node", nodeId })
+                      }
+                      onOpenDetail={(nodeId, section) => {
+                        dispatch({ kind: "view/select-node", nodeId });
+                        scrollToInspector(DETAIL_SECTION[section].inspector);
+                      }}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
               ),
               metrics: <MetricsDashboard runId={selected} fetchFn={fetchFn} />,
             }}

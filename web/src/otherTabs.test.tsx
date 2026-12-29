@@ -6,9 +6,10 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { Timeline } from "./components/Timeline";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 /** A run without events and a stream that stays open; every other read fails. */
 const backend: typeof fetch = async (input) => {
@@ -72,6 +73,11 @@ const back = () =>
   );
 
 afterEach(cleanup);
+
+beforeAll(
+  () => loadViews("#/experiments", "#/settings", "#/methods"),
+  LOAD_HOOK_MS,
+);
 
 describe("other tab strips (F-15.34)", () => {
   it("moves through the laboratory tabs by keyboard", () => {

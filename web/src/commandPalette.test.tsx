@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { breadcrumbs, filterCommands, paletteCommands } from "./commands";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -52,6 +53,11 @@ const backend: typeof fetch = async (input) => {
 };
 
 const ctrlK = () => fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1&tab=graph", "#/settings", "#/methods"),
+  LOAD_HOOK_MS,
+);
 
 describe("breadcrumbs and command palette (F-15.21)", () => {
   it("builds crumbs for page, run and node", () => {

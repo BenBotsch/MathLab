@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
 import type { EventEnvelope } from "./api";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 const run = (id: string, status: string, last: number) => ({
   run_id: id,
@@ -89,6 +90,8 @@ const backend = backendWith([
   goal(1, "P", "Haupttheorem"),
   goal(2, "Q", "Nebensatz"),
 ]);
+
+beforeAll(() => loadViews("#/active-runs?run=a1&tab=graph"), LOAD_HOOK_MS);
 
 describe("App", () => {
   it("shows the runs from GET /runs", async () => {

@@ -5,7 +5,15 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { EventEnvelope } from "./api";
 import { eventEnvelope } from "./apiFixtures";
 import { App } from "./App";
@@ -14,6 +22,7 @@ import {
   NO_CONDITIONS,
 } from "./components/CounterexampleLaboratory";
 import { counterexamplesOf } from "./counterexamples";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 type Payload = Record<string, unknown>;
 type Entry = [string, Payload];
@@ -119,6 +128,8 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+beforeAll(() => loadViews("#/experiments?lab=counterexamples"), LOAD_HOOK_MS);
 
 describe("counterexamplesOf", () => {
   it("reads assignment, conditions and source, in the order of the variables", () => {

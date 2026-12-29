@@ -14,6 +14,7 @@ import type {
 } from "./api";
 import { edgeLook, toKnowledgeFlow } from "./knowledgeGraph";
 import { NO_DOMAIN } from "./knowledgeExplore";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 afterEach(cleanup);
 
@@ -70,6 +71,11 @@ const knowledge: KnowledgeGraphResponse = {
   edges: [edge()],
   domains: { P: "number_theory" },
 };
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1&tab=graph", "#/knowledge-graph"),
+  LOAD_HOOK_MS,
+);
 
 describe("edge look", () => {
   it("draws verified edges solid and unlabelled by level", () => {

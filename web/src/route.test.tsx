@@ -12,6 +12,7 @@ import { App } from "./App";
 import { NAVIGATION } from "./navigation";
 import { PAGES } from "./pages";
 import { formatRoute, parseRoute } from "./route";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 /** Backend with one run; every other read fails, which the views report on their own. */
 const backend: typeof fetch = async (input) =>
@@ -71,6 +72,11 @@ beforeAll(() => {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 });
+
+beforeAll(
+  () => loadViews("#/active-runs?run=a1", "#/settings", "#/methods"),
+  LOAD_HOOK_MS,
+);
 
 describe("route", () => {
   it("round-trips page, run and node, including reserved characters", () => {

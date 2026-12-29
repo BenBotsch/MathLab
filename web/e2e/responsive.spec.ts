@@ -101,6 +101,8 @@ for (const width of [1024, 768, 375]) {
       await page.goto(`/#/${id}`);
       await page.waitForLoadState("load");
       await expect(page.locator(".workspace")).toBeVisible();
+      // The page is measured, not the notice that its code is loading (F-26.23).
+      await expect(page.getByText("Lade Ansicht …")).toHaveCount(0);
       await page.waitForTimeout(300);
       await expectNoSidewaysScrolling(page);
     }

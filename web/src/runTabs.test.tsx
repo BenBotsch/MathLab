@@ -5,8 +5,9 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { LOAD_HOOK_MS, loadViews } from "./testViews";
 
 /** Backend with one run; every other read fails, which the views report on their own. */
 const backend: typeof fetch = async (input) =>
@@ -41,6 +42,8 @@ const openRun = (hash = "#/active-runs?run=a1") => {
 };
 
 afterEach(cleanup);
+
+beforeAll(() => loadViews("#/active-runs?run=a1&tab=graph"), LOAD_HOOK_MS);
 
 describe("run view tabs (F-15.32)", () => {
   it("starts with the overview and switches by mouse", () => {
