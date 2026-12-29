@@ -114,6 +114,23 @@ def test_lean_call_of_an_odd_sum_run_is_a_span_with_duration_result_and_node(
     assert attributes["http.response.status_code"] == 202
 
 
+@pytest.mark.parametrize(
+    ("path", "route"),
+    [
+        ("/health", f"{API_PREFIX}/health"),  # registered on the app itself (F-14.32)
+        (f"/runs/{UUID(int=1)}", f"{API_PREFIX}/runs/{{run_id}}"),  # from an included router
+        ("/nowhere", "unmatched"),
+    ],
+)
+def test_request_span_names_the_route_with_one_prefix(
+    spans: InMemorySpanExporter, path: str, route: str
+) -> None:
+    with TestClient(create_app()) as client:
+        client.get(API_PREFIX + path)
+    (request_span,) = named(spans, "http.request")
+    assert dict(request_span.attributes or {})["http.route"] == route
+
+
 def test_failed_lean_call_marks_its_span_as_error(spans: InMemorySpanExporter) -> None:
     node = str(uuid4())
     with bound_span_attributes(proof_node_id=node), pytest.raises(EngineFailureError):

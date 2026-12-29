@@ -170,10 +170,11 @@ def create_app(
                     log.warning("rejected request for host %r", (host or "")[:200])
                     response = _error(request, ErrorType.FORBIDDEN, "host not allowed")
                 # The template, not the path: ids in paths would split one route into many.
-                # Included routers keep their own path; all of them sit under API_PREFIX.
+                # A route of an included router lacks API_PREFIX, one of the app itself has it.
                 route = getattr(request.scope.get("route"), "path", None)
                 current.set_attribute(
-                    "http.route", "unmatched" if route is None else API_PREFIX + route
+                    "http.route",
+                    "unmatched" if route is None else API_PREFIX + route.removeprefix(API_PREFIX),
                 )
                 current.set_attribute("http.response.status_code", response.status_code)
         except Exception:  # unexpected errors still answer with a typed body

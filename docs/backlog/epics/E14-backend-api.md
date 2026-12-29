@@ -51,8 +51,9 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.29 | Größenlimit für Request-Bodys | `done` | P2 | M5 |
 | F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
 | F-14.31 | Oberfläche im Backend-Image ausliefern | `ready` | P2 | M5 |
-| F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `ready` | P2 | M5 |
+| F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `done` | P2 | M5 |
 | F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `todo` | P2 | M5 |
+| F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `todo` | P2 | M5 |
 
 ## Features
 
@@ -467,14 +468,14 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 ### F-14.32 Route der Health-Spans ohne doppeltes Präfix
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.01
 - Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(api): name the health route with one prefix in its span (F-14.32)` auf `develop`. Die Middleware ergänzt `/api/v1` nur, wo es fehlt. `tests/test_otel_spans.py::test_request_span_names_the_route_with_one_prefix` prüft `/health`, eine Route aus einem Router und einen unbekannten Pfad; vor der Korrektur schlug der Fall `/health` fehl. Am 2026-12-29: `test_otel_spans.py` mit den API- und Trace-Tests 175 bestanden, 3 übersprungen (kein Lean-Image); `ruff`, `mypy` und `lint-imports` ohne Befund. Die vollständige Suite lief nicht. Ein Review mit frischem Kontext fand keinen Fehler in der Änderung; sein Nebenbefund ist F-14.34.
 
-Die Middleware in `src/mathlab/api/app.py` setzt das Präfix `/api/v1` vor den Pfad jeder Route. `/health` ist ohne Router registriert und enthält es schon, das Span-Attribut `http.route` lautet deshalb `/api/v1/api/v1/health`.
+Die Middleware in `src/mathlab/api/app.py` setzte das Präfix `/api/v1` vor den Pfad jeder Route. `/health` ist ohne Router registriert und enthält es schon, das Span-Attribut `http.route` lautete deshalb `/api/v1/api/v1/health`.
 
-- [ ] Der Span einer Anfrage an `/api/v1/health` nennt `http.route` als `/api/v1/health`.
+- [x] Der Span einer Anfrage an `/api/v1/health` nennt `http.route` als `/api/v1/health`.
 
 ### F-14.33 Ablehnung zu großer Anfragen kommt beim Client an
 
@@ -487,3 +488,14 @@ Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbin
 
 - [ ] `mathlab sources import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
 - [ ] Der Server hält dabei nicht mehr als die Grenze des Endpunkts im Speicher und wartet nicht unbegrenzt auf den Client.
+
+### F-14.34 `http.route` für API-Dokumentation und Oberfläche
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.32
+- Quelle: Angelegt am 2026-12-29 beim Review von F-14.32.
+- Bearbeiter: offen · Nachweise: offen
+
+`/api/v1/docs`, `/api/v1/openapi.json` und die ausgelieferte Oberfläche unter `/` antworten mit 200, ihr Span nennt als `http.route` aber `unmatched`, wie bei einem unbekannten Pfad. Vermutlich setzen diese Routen `scope["route"]` nicht.
+
+- [ ] Der Span einer beantworteten Anfrage an API-Dokumentation oder Oberfläche ist an `http.route` von dem eines unbekannten Pfads zu unterscheiden.
