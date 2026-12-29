@@ -8,6 +8,7 @@ import json
 import socket
 import time
 from collections.abc import Iterator
+from http.client import HTTPConnection
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -83,7 +84,9 @@ class Upload:
         self.headers: dict[str, str] = {}
         self.body = b""
         headers = {"host": "127.0.0.1", **JSON}
-        if length is not None:
+        if length is None:
+            headers["transfer-encoding"] = "chunked"
+        else:
             headers["content-length"] = length
         scope = {
             "type": "http",
@@ -241,15 +244,30 @@ def test_the_real_server_answers_before_the_body_is_sent(
 
 @pytest.mark.parametrize("connection_header", ["close", "keep-alive"])
 @pytest.mark.parametrize("sends_on", [True, False], ids=["trickling", "silent"])
+@pytest.mark.parametrize(
+    ("path", "host", "status"),
+    [
+        ("/sources", None, 413),
+        ("/sources", "evil.example", 403),
+        ("/unknown", None, 404),
+        ("/health", None, 405),
+    ],
+)
 def test_the_real_server_closes_a_refused_connection_in_time(
-    url: str, monkeypatch: pytest.MonkeyPatch, connection_header: str, sends_on: bool
+    url: str,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    host: str | None,
+    status: int,
+    connection_header: str,
+    sends_on: bool,
 ) -> None:
-    # F-14.35: uvicorn alone would keep reading as long as the client does not complete the body.
+    # F-14.35, F-14.36: uvicorn alone would read as long as the client does not complete the body.
     monkeypatch.setattr(body_limits, "DISCARD_SECONDS", 0.5)
     address = urlsplit(url)
     assert address.hostname is not None and address.port is not None
     head = (
-        f"POST {API_PREFIX}/sources HTTP/1.1\r\nHost: {address.netloc}\r\n"
+        f"POST {API_PREFIX}{path} HTTP/1.1\r\nHost: {host or address.netloc}\r\n"
         f"Connection: {connection_header}\r\nContent-Type: application/json\r\n"
         f"Content-Length: {SOURCE_MAX_BODY_BYTES + 1}\r\n\r\n"
     )
@@ -269,7 +287,26 @@ def test_the_real_server_closes_a_refused_connection_in_time(
             except ConnectionError:
                 closed = True
     assert closed
-    assert answer.startswith(b"HTTP/1.1 413") and b"PAYLOAD_TOO_LARGE" in answer
+    assert answer.startswith(b"HTTP/1.1 %d" % status) and b'"trace_id"' in answer
+
+
+def test_a_request_without_unread_body_keeps_its_connection(url: str) -> None:
+    connection = HTTPConnection(urlsplit(url).netloc, timeout=10)
+    used = []
+    for method, path, body, status in [
+        ("GET", "/health", None, 200),
+        ("GET", "/unknown", None, 404),
+        ("POST", "/unknown", b"", 404),
+        ("POST", "/problems", b"{}", 422),
+        ("POST", "/problems", json.dumps(LEAN).encode(), 201),
+    ]:
+        connection.request(method, API_PREFIX + path, body, JSON)
+        used.append(connection.sock)
+        answer = connection.getresponse()
+        answer.read()
+        assert (answer.status, answer.getheader("connection")) == (status, None)
+    connection.close()
+    assert all(sock is used[0] for sock in used)
 
 
 @pytest.mark.parametrize("connection_header", ["close", "keep-alive"])

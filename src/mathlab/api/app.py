@@ -35,7 +35,7 @@ from starlette.exceptions import HTTPException
 from starlette.routing import Mount, Route
 
 from mathlab.access import LOCAL_PROFILE, Principal
-from mathlab.api.body_limits import RefusedBodyMiddleware
+from mathlab.api.body_limits import UnreadBodyMiddleware
 from mathlab.api.control import CommandService
 from mathlab.api.control import router as control_router
 from mathlab.api.errors import (
@@ -202,7 +202,7 @@ def create_app(
         return response
 
     # Added last, so it is the outermost and also sees an answer another middleware replaced.
-    app.add_middleware(RefusedBodyMiddleware)
+    app.add_middleware(UnreadBodyMiddleware)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError) -> JSONResponse:

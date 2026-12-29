@@ -55,7 +55,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `done` | P2 | M5 |
 | F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `done` | P2 | M5 |
 | F-14.35 | Ablehnung zu großer Anfragen für alle Clients | `done` | P2 | M5 |
-| F-14.36 | Offene Verbindungen nach anderen Ablehnungen | `todo` | P2 | M5 |
+| F-14.36 | Offene Verbindungen nach anderen Ablehnungen | `done` | P2 | M5 |
 
 ## Features
 
@@ -516,12 +516,12 @@ F-14.33 prüft die Größe nur in `mathlab sources import`. `mathlab problems im
 
 ### F-14.36 Offene Verbindungen nach anderen Ablehnungen
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.35
 - Quelle: Angelegt am 2026-12-29 beim Review von F-14.35.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(api): close connections with an unread body in time (F-14.36)` auf `develop`. Die Middleware aus F-14.35 heißt jetzt `UnreadBodyMiddleware` und gilt für jede Antwort, die der Server vor dem Ende eines angekündigten Bodys schickt, unabhängig vom Statuscode. Sie liest den Rest höchstens 10 s lang und schließt dann. Anfragen ohne Body und solche, deren Body gelesen ist, behalten ihre Verbindung. Liest ein Endpunkt einen mitgeschickten Body nicht, schließt der Server die Verbindung nach der Antwort auch dann, wenn der Body vollständig angekommen ist. Neue Fälle in `tests/test_api_body_limits.py` für `403`, `404` und `405` und für die Wiederverwendung der Verbindung. Ohne die Erweiterung scheitern die sechs Keep-Alive-Fälle mit `403`, `404` und `405`. Betroffene Testdateien (dieselben wie bei F-14.35): 366 bestanden, 6 übersprungen (Lean-Image nicht gesetzt); `ruff`, `mypy` (geänderte Dateien), `lint-imports` und `openapi --check` ohne Befund. Ein Review-Agent fand keine Mängel. Nicht geprüft: vollständige Suite, CI, Linux.
 
-F-14.35 begrenzt nur die Verbindung nach einer Ablehnung mit `413`. Auch andere Antworten gehen vor dem Ende des Bodys hinaus, etwa `403` bei einem fremden `Host`, `404` und `405`. In einem Versuch mit Keep-Alive blieben alle sechs Verbindungen über die gemessenen 20 s offen, ob der Client weiter sendete oder nach einem Teil des Bodys verstummte. Möglich ist, `RefusedBodyMiddleware` auf jede Antwort mit ungelesenem Body auszudehnen.
+F-14.35 begrenzt nur die Verbindung nach einer Ablehnung mit `413`. Auch andere Antworten gehen vor dem Ende des Bodys hinaus, etwa `403` bei einem fremden `Host`, `404` und `405`. In einem Versuch mit Keep-Alive blieben alle sechs Verbindungen über die gemessenen 20 s offen, ob der Client weiter sendete oder nach einem Teil des Bodys verstummte. Möglich ist, `RefusedBodyMiddleware` (F-14.35) auf jede Antwort mit ungelesenem Body auszudehnen.
 
-- [ ] Der Server beendet die Verbindung nach begrenzter Zeit, wenn er vor dem Ende des Bodys mit `403`, `404` oder `405` antwortet.
-- [ ] Antworten auf vollständig gelesene Anfragen halten die Verbindung weiter offen.
+- [x] Der Server beendet die Verbindung nach begrenzter Zeit, wenn er vor dem Ende des Bodys mit `403`, `404` oder `405` antwortet.
+- [x] Antworten auf vollständig gelesene Anfragen halten die Verbindung weiter offen.
