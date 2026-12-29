@@ -251,7 +251,7 @@ Das Laufzeitpaket `katex` 0.16.47 hat eine Schwachstelle der Stufe `low` (vorhan
 ### F-24.16 Audit-Ausnahme für `pillow` wieder entfernen
 
 - Status: `todo` · Priorität: P1 · Meilenstein: M2
-- Abhängigkeiten: F-24.08. Wartet auf eine `pillow`-Version, die die Schwachstelle behebt.
+- Abhängigkeiten: F-24.08. Wartet auf `pillow` 13.1.0. Stand 2026-12-29: 13.0.0 ist weiter die neueste Version, die [Korrektur](https://github.com/python-pillow/Pillow/pull/10641) ist seit 2026-11-27 übernommen und für 13.1.0 eingeplant, Termin laut Projekt 2027-01-02.
 - Quelle: CI-Lauf 51350412010 am 2026-12-23 (CVE-2026-137940)
 - Bearbeiter: offen · Nachweise: offen
 
