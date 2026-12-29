@@ -65,6 +65,12 @@ def test_context_and_signature_are_separated() -> None:
         "-- theorem, sorry and axiom in a comment",
         'def s : String := "/- \\" sorry"',
         "def c : Char := '\"'",
+        r"""def c : Char := '\"' -- sorry""",
+        r"""def s := r"\" -- sorry""",
+        """def s := r#"a" sorry /-"#""",
+        """def s := s!"sorry /- {"theorem --"} axiom\"""",
+        "def «a/-b» := 0 -- sorry",
+        "def f' := 0 -- sorry '",
         "def noAxiom.sorry' : Nat := 0",
     ],
 )
@@ -82,6 +88,14 @@ def test_comments_strings_and_longer_names_do_not_count(context: str) -> None:
         "import Mathlib",
         "namespace Own",
         "/- never closed",
+        """def s := s!"{(sorry : Nat)}\"""",
+        """def s := s!"{1\"""",
+        """def x : True ×' '"'.isDigit = false := ⟨trivial, rfl⟩\ndef y : Nat := sorry -- \"""",
+        """def x := f ⁻¹' '"' def y := sorry -- \"""",
+        """def x := f '' '"' def y := sorry -- \"""",
+        """def x := a =' '"' def y := sorry -- \"""",
+        """def x := xs[0]'h ++ "a" def y := sorry -- '""",
+        """def s := r"\\" def c := sorry def d := "\"""",
     ],
 )
 def test_context_that_proves_assumes_or_renames_is_refused(context: str) -> None:

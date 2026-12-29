@@ -42,7 +42,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
 | F-03.21 | Kommentare in `signature_prop` behandeln | `done` | P2 | M3 |
 | F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `done` | P2 | M3 |
-| F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `ready` | P2 | M3 |
+| F-03.23 | Weitere Lean-Literale beim Erkennen von Kommentaren | `done` | P2 | M3 |
 
 ## Features
 
@@ -318,12 +318,23 @@ Nachweise (2026-12-28):
 
 ### F-03.23 Weitere Lean-Literale beim Erkennen von Kommentaren
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.21
 - Quelle: ARCH §16.1. Befund aus dem Review von F-03.21 am 2026-12-28.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: unten
 
 `strip_comments` und `mask_comments` in `core/lean_context.py` lesen weder Raw-Strings, interpolierte Strings, maskierte Zeichen wie `'\"'` noch `«Namen»`. Sie halten `/-` oder `--` darin für einen Kommentar. `parse_lean` und `split_context` sind betroffen. `signature_prop` lässt eine Signatur mit diesen Formen unverändert, ein Kommentar darin bleibt dort also stehen.
 
-- [ ] Kommentarzeichen in diesen Literalen bleiben erhalten (Test).
-- [ ] `signature_prop` entfernt Kommentare auch aus Signaturen mit diesen Formen (Test).
+- [x] Kommentarzeichen in diesen Literalen bleiben erhalten (Test).
+- [x] `signature_prop` entfernt Kommentare auch aus Signaturen mit diesen Formen (Test).
+
+Umsetzung: Ein Tokenizer in `core/lean_context.py` liest Raw-Strings, interpolierte Strings, Zeichen, Namen und Operatoren mit `'` am Ende. Code in `{…}` eines interpolierten Strings bleibt Code, ein `sorry` darin wird im Kontext abgelehnt. Grenze: Selbst definierte interpolierende Makros und selbst definierte Operatoren auf `'` ohne Leerzeichen dahinter erkennt er nicht, weil Lean das erst beim Parsen entscheidet. `signature_prop` lässt eine Signatur mit unbekanntem Makro `name!` vor einem String mit `{` deshalb unverändert.
+
+Nachweise (2026-12-29):
+
+- Kriterium 1: `test_text_that_only_looks_like_a_comment_stays`, `test_comments_strings_and_longer_names_do_not_count` und `test_context_that_proves_assumes_or_renames_is_refused`.
+- Kriterium 2: `test_comments_next_to_such_literals_are_removed` und mit Lean-Image `test_container_reads_comment_marks_in_literals_as_text`: bestanden.
+- Container-Tests in `tests/test_lean_check.py` und `tests/test_lean_context.py`: alle 19 bestanden. Vier brachen zuerst nach 120 s ab, der Rechner war voll ausgelastet; drei davon bestanden in der Wiederholung, `test_container_namespace_cannot_redirect_axiom_query` mit einer Grenze von 600 s (174 s). Vier weitere liefen von vornherein mit 600 s.
+- `uv run pytest` mit PostgreSQL in drei parallelen Teilen: 4540 bestanden, 166 übersprungen (Engine-Images nicht gesetzt). Ein Test (`test_a_sweep_has_no_single_setting_to_change`) brach unter der Last an einer Zeitgrenze ab; seine Datei bestand in der Wiederholung ohne Datenbank (18 bestanden).
+- `ruff format`, `ruff check`, `mypy`, `lint-imports` (15 eingehalten): fehlerfrei.
+- Review durch einen Agenten mit frischem Kontext: ein übersehenes `sorry` nach `×'`, abgelehnte Aussagen mit `logInfo "{"`, veränderter Text bei eigenen Makros und quadratische Laufzeit. Alle vier sind mit Tests oder Messung behoben, die Korrektur wurde nicht erneut begutachtet.

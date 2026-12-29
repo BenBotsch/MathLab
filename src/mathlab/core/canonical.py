@@ -29,7 +29,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from mathlab.core.entities import Entity
 from mathlab.core.event import EventEnvelope
 from mathlab.core.event_types import ProblemCanonicalized, validate_payload
-from mathlab.core.lean_context import split_context, strip_comments
+from mathlab.core.lean_context import has_unknown_interpolation, split_context, strip_comments
 from mathlab.core.primitives import JsonObject
 
 HASH_SCHEME_VERSION = 1
@@ -152,9 +152,6 @@ class CanonicalForm(Entity):
         )
 
 
-# Lean forms whose content ``strip_comments`` would read as comment markers: «names»,
-# interpolated and raw strings and escaped characters.
-_UNREAD_BY_STRIPPING = re.compile(r"""«|!\s*"|(?<![\w'])r#*"|'\\""")
 # The name ends before a binder, ``:`` or space, unless these stand inside ``«…»``; a universe list
 # ``.{u}`` belongs to it.
 _HEAD = re.compile(r"^\s*theorem\s+(?:«[^»]*»|[^\s({\[⦃:.«]|\.(?!\{))+(?:\.\{[^}]*\})?\s*")
@@ -190,15 +187,14 @@ def signature_prop(statement: str) -> str:
     """The proposition a theorem signature states: ``∀ (a : T) (h : P), goal`` or ``goal``.
 
     It holds in the context of ``statement`` (F-04.20), which is not part of the result. Comments
-    are ignored (F-03.21), except in a signature with a form that ``strip_comments`` does not read:
-    a raw or interpolated string, an escaped character or a ``«name»``. What looks like a comment
-    may be text there, so such a signature is taken as it is.
+    are ignored (F-03.21), except in a signature where an unknown macro may interpolate a string:
+    what looks like a comment may be text there, so such a signature is taken as it is.
 
     Raises:
         ValueError: If the signature is outside the supported subset.
     """
     _, signature = split_context(statement)
-    if not _UNREAD_BY_STRIPPING.search(signature):
+    if not has_unknown_interpolation(signature):
         signature = strip_comments(signature)
     head = _HEAD.match(signature)
     if head is None:

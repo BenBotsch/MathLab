@@ -24,9 +24,28 @@ definitions, notation and ``open`` can change what the signature means.
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
-_TOKEN = re.compile(r"/-|--[^\n]*|'\"'|\"(?:\\.|[^\"\\])*\"", re.DOTALL)
+_PART = r"(?:«[^»]*»|[^\W\dλΠΣ][\w'!?]*)"
+# Names are tokens of their own, so that the ``r`` or ``'`` at the end of one opens no literal. The
+# same holds for operators that end in ``'``, such as ``f ⁻¹' s``: those of Lean and Mathlib, and
+# any other symbol whose ``'`` is followed by a space.
+_TOKEN = re.compile(
+    rf"""
+    (?P<comment>/-|--[^\n]*)
+    |(?P<operator>''|⁻¹'|[\u00d7∘∑∏Σ⟧\]]'|[^\w\s"'(\[{{}}⟨,;:«]'(?=\s))
+    |(?P<literal>'(?:\\(?:x[0-9a-fA-F]{{2}}|u[0-9a-fA-F]{{4}}|.)|[^\\'])'
+        |r(?P<hashes>\#*)".*?"(?P=hashes))
+    |(?P<string>"(?:\\.|[^"\\])*")
+    |(?P<name>{_PART}(?:\.{_PART})*)
+    |(?P<brace>[{{}}])
+    """,
+    re.DOTALL | re.VERBOSE,
+)
+# The string after one of these is interpolated: ``{…}`` in it holds code. Lean decides this in the
+# parser, so a macro declared elsewhere is not known here and its string is read as a plain one.
+_INTERPOLATING = frozenset(("s!", "m!", "f!", "println!", "dbg_trace", "throwError"))
+_CHUNK = re.compile(r'(?:\\.|[^"\\{])*(["{])', re.DOTALL)  # text up to a hole or the end
 _COMMENT_EDGE = re.compile(r"/-|-/")
 _THEOREM = re.compile(r"^[ \t]*theorem\s", re.MULTILINE)
 _FORBIDDEN = re.compile(r"(?<![\w.'])(theorem|lemma|axiom|sorry|import|namespace)(?![\w'])")
@@ -36,18 +55,24 @@ _GAP = re.compile(r"[ \t]*(?:\0[ \t]*)+")  # removed comments, marked with NUL
 
 
 def mask_comments(text: str) -> str:
-    """``text`` with comments and string literals blanked; positions and lines stay."""
+    """``text`` with comments, strings and characters blanked; positions and lines stay.
+
+    Code in the holes of an interpolated string stays.
+
+    Raises:
+        ValueError: If a block comment or an interpolated string is not terminated.
+    """
     return _replace_tokens(text, lambda token: re.sub(r"[^\n]", " ", token))
 
 
 def strip_comments(text: str) -> str:
-    """``text`` without comments and without surrounding space; string literals stay.
+    """``text`` without comments and without surrounding space; literals stay.
 
     A comment and the blanks around it become one space, so it still separates the tokens around
     it, and nothing at the end of a line.
 
     Raises:
-        ValueError: If a block comment is not terminated.
+        ValueError: If a block comment or an interpolated string is not terminated.
     """
     marked = _replace_tokens(
         text.replace("\0", " "), lambda token: "\0" if token.startswith(("--", "/-")) else token
@@ -59,25 +84,87 @@ def strip_comments(text: str) -> str:
     return _GAP.sub(gap, marked).strip()
 
 
+def has_unknown_interpolation(text: str) -> bool:
+    """Whether a macro not known here, such as ``own!``, may interpolate a string of ``text``.
+
+    ``strip_comments`` could then take text of a string in a hole for a comment. A false alarm is
+    possible, for example for ``xs.get! "{"``.
+
+    Raises:
+        ValueError: If a block comment or an interpolated string is not terminated.
+    """
+    return any(
+        kind == "string" and before.endswith("!") and "{" in text[start:end]
+        for start, end, kind, before in _tokens(text)
+    )
+
+
 def _replace_tokens(text: str, replacement: Callable[[str], str]) -> str:
-    """``text`` with every comment and string literal replaced by ``replacement`` of it."""
+    """``text`` with every comment and literal replaced by ``replacement`` of it.
+
+    Of an interpolated string only the text is replaced; the code in its holes is read like any
+    other code. ``«names»`` stay.
+    """
     out: list[str] = []
     position = 0
-    while (token := _TOKEN.search(text, position)) is not None:
-        end = token.end()
-        if token[0] == "/-":  # block comments nest
-            depth = 1
-            while depth:
-                edge = _COMMENT_EDGE.search(text, end)
-                if edge is None:
-                    raise ValueError("unterminated comment")
-                depth += 1 if edge[0] == "/-" else -1
-                end = edge.end()
-        out.append(text[position : token.start()])
-        out.append(replacement(text[token.start() : end]))
-        position = end
+    for start, end, kind, _ in _tokens(text):
+        if kind in ("comment", "literal", "string", "chunk"):
+            out += text[position:start], replacement(text[start:end])
+            position = end
     out.append(text[position:])
     return "".join(out)
+
+
+def _tokens(text: str) -> Iterator[tuple[int, int, str, str]]:
+    """Start, end and kind of each token of ``_TOKEN``, and the name directly before it.
+
+    Comments do not count as standing between a name and the next token. ``chunk`` is the text of
+    an interpolated string up to a hole, between two holes or after the last one.
+    """
+    position = 0
+    before = ""
+    holes: list[int] = []  # open braces in each hole around ``position``
+    while (token := _TOKEN.search(text, position)) is not None:
+        start, end, kind = token.start(), token.end(), str(token.lastgroup)
+        if text[position:start].strip():
+            before = ""
+        if kind == "string" and before in _INTERPOLATING:
+            kind = "chunk"
+        elif kind == "brace" and holes:
+            if token[0] == "{":
+                holes[-1] += 1
+            elif holes[-1]:
+                holes[-1] -= 1
+            else:  # the hole ends, the text of its string goes on
+                holes.pop()
+                kind = "chunk"
+        if kind == "chunk":
+            edge = _CHUNK.match(text, start + 1)
+            if edge is None:
+                raise ValueError("unterminated interpolated string")
+            end = edge.end()
+            if edge[1] == "{":
+                holes.append(0)
+        elif token[0] == "/-":
+            end = _comment_end(text, end)
+        yield start, end, kind, before
+        if kind != "comment":
+            before = token[0] if kind == "name" else ""
+        position = end
+    if holes:
+        raise ValueError("unterminated interpolated string")
+
+
+def _comment_end(text: str, position: int) -> int:
+    """Where the block comment opened before ``position`` ends; block comments nest."""
+    depth = 1
+    while depth:
+        edge = _COMMENT_EDGE.search(text, position)
+        if edge is None:
+            raise ValueError("unterminated comment")
+        depth += 1 if edge[0] == "/-" else -1
+        position = edge.end()
+    return position
 
 
 def close_line_comment(text: str) -> str:
@@ -137,6 +224,7 @@ def split_scoped(context: str) -> tuple[str, str]:
 
 __all__ = [
     "close_line_comment",
+    "has_unknown_interpolation",
     "join_source",
     "mask_comments",
     "split_context",

@@ -197,17 +197,54 @@ def test_signature_prop_keeps_a_comment_marker_inside_a_string() -> None:
     assert signature_prop('theorem t : "a -- b" = "a -- b"') == '"a -- b" = "a -- b"'
 
 
+LITERALS = [
+    r"""(r"\" ++ "/- a -/").length = 8""",
+    r"""(r#"a"/- b -/"#).length = 9""",
+    """(s!"{"/- a -/"}").length = 7""",
+    """(s!"-- {({n := 1} : Fin' 2).n} /- {s!"{"--"}"}").length = 10""",
+    r"""(s!"\{ -- {1}").length = 6""",
+    r"""'\"' ≠ 'a' ∧ "/- x -/".length = 7""",
+    r"""'\'' ≠ '"' ∧ "--".length = 2""",
+    r"""'\x22' = '"' ∧ '\u0022' = '"' ∧ "--" ≠ \"\"""",
+    """"hi!" ≠ "--" ∧ ({1} : Set Nat) = {1}""",
+    """logInfo "{" = "--\"""",
+    "«a/-1-/» = 0",
+    "N.«a--b».c = 0",
+    """f' "--" = bar"/- a -/" """.strip(),
+]
+
+
+@pytest.mark.parametrize("proposition", LITERALS)
+def test_text_that_only_looks_like_a_comment_stays(proposition: str) -> None:
+    statement = f"theorem t : {proposition}"
+
+    assert signature_prop(statement) == proposition
+    assert parse_lean(statement).goal == proposition
+
+
+@pytest.mark.parametrize("proposition", LITERALS)
+def test_comments_next_to_such_literals_are_removed(proposition: str) -> None:
+    statement = f"theorem t (n : Nat /- ) -/) : /- a \" -/ {proposition} -- it's"
+
+    assert signature_prop(statement) == f"∀ (n : Nat), {proposition}"
+    assert parse_lean(statement).goal == proposition
+
+
+def test_comments_in_the_hole_of_an_interpolated_string_are_removed() -> None:
+    statement = """theorem t : s! /- a -/ "--{1 /- } -/}--" = "" """
+
+    assert signature_prop(statement) == """s! "--{1 }--" = \"\""""
+
+
 @pytest.mark.parametrize(
     "proposition",
     [
-        r"""(r"\" ++ "/- a -/").length = 8""",
-        r"""(r#"a"/- b -/"#).length = 8""",
-        """(s!"{"/- a -/"}").length = 7""",
-        r"""'\"' ≠ 'a' ∧ "/- x -/".length = 7""",
-        "«a/-1-/» = 0",
+        """own! "{"/- a -/"}" = 1 /- b -/""",
+        r"""own! "\"{"/- a -/"}" = 1""",
+        """own! /- c -/ "{"/- a -/"}" = 1""",
     ],
 )
-def test_signature_prop_keeps_text_that_only_looks_like_a_comment(proposition: str) -> None:
+def test_signature_prop_keeps_a_signature_with_an_unknown_string_macro(proposition: str) -> None:
     assert signature_prop(f"theorem t : {proposition}") == proposition
 
 

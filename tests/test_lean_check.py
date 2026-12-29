@@ -481,6 +481,23 @@ def test_container_accepts_equivalent_form_of_statements_with_comments() -> None
 
 
 @needs_image
+def test_container_reads_comment_marks_in_literals_as_text() -> None:
+    """Raw and interpolated strings, characters and names, each next to a comment (F-03.23)."""
+    literals = (
+        r"""(r"\" ++ "/- a -/").length = 8 ∧ (r#"a"/- b -/"#).length = 9 """
+        r"""∧ s!"{"/- a -/"} -- {1 /- } -/}" = "/- a -/ -- 1" ∧ '\"' ≠ 'a' ∧ «a--b» = «a--b»"""
+    )
+    target = confirmed(f"theorem t («a--b» : Nat /- ) -/) : {literals} -- target")
+    commented = f"theorem f («a--b» : Nat) : /- ( -/ {literals}"
+    form = equivalent_form(target, commented, "Iff.rfl", id=uuid4())
+    proof = "by\n  refine ⟨?_, ?_, ?_, ?_, rfl⟩ <;> decide"
+    req = request(proof, statement=commented, target=target)
+    outcome = asyncio.run(form_checker(form).check_outcome(req, ctx(600)))
+    assert outcome.response.valid_steps == 1, outcome.response.messages
+    assert f"equivalence: {form.id}" in outcome.response.messages
+
+
+@needs_image
 def test_container_rejects_one_sided_implication() -> None:
     target = confirmed(STATEMENT)
     # The form implies the target, but only one direction is proven.
