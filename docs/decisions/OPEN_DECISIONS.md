@@ -22,6 +22,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-16 | Werkzeuge und Umfang der ersten Lernstufen | `decided` ([ADR-0018](adr-0018-training-mit-numpy.md)) | F-12.09 |
 | OD-17 | Messung für die Übernahme eines Taktik-Rankers | `decided` ([ADR-0019](adr-0019-messung-taktik-ranker.md)) | F-12.18 |
 | OD-18 | Bestätigung unbewiesener Einträge im Wissensgraphen | `decided` ([ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md)) | F-10.16 |
+| OD-19 | Modell und Budget für das Experiment zu Beitrag A | `open` | F-25.02, F-25.13 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -210,3 +211,18 @@ A ist der kleinste Schritt und genügt, um das Gate überhaupt nutzen zu können
 ## OD-18 Bestätigung unbewiesener Einträge im Wissensgraphen
 
 Erfasst 2026-12-29 bei F-10.16. Entschieden: [ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md) (`accepted`, 2026-12-29), Option A. Zu entscheiden war, wer einen Eintrag ohne Beweis bestätigen darf und ob das die Prämissensuche beeinflusst.
+
+## OD-19 Modell und Budget für das Experiment zu Beitrag A
+
+Erfasst 2026-12-29 bei F-25.02. Der [Versuchsplan](../reference/experiment-failed-proofs.md) steht, ihm fehlen Modell und Budget. Alle Zahlen stammen aus dem Abschnitt [Aufwand](../reference/experiment-failed-proofs.md#aufwand) und beruhen auf Messungen mit `claude-sonnet-5-6`. Die Läufe belasten die Limits der Subscription. Höchstwerte sind Abbruchwerte.
+
+Zu entscheiden ist, welches Modell den Versuch trägt und wie viele Aufrufe freigegeben sind.
+
+Optionen:
+
+- A: Zuerst nur der Pilot mit `claude-sonnet-5-6` und `claude-haiku-5-5`, 240 Aufrufe und rund 3 Stunden. Modell und Umfang des Hauptlaufs folgen aus dem Ergebnis und brauchen eine zweite Freigabe.
+- B: Pilot und voller Hauptlauf, zusammen rund 8.600 und höchstens 10.700 Aufrufe, 100 bis 125 Stunden. Erkennt eine Verbesserung um 10 Punkte in etwa 86 % der Fälle.
+- C: Pilot und kleiner Hauptlauf, zusammen rund 6.300 und höchstens 7.700 Aufrufe, 73 bis 90 Stunden. Erkennt dieselbe Verbesserung nur in etwa 70 % der Fälle.
+- D: Ein lokales Modell. Das schont die Limits, aber `qwen3:8b` und `llama3` lösten auf der Golden List keine von 24 Aufgaben ([Benchmark](../reference/local-model-benchmark.md)). `qwen3.5:4b` ist installiert und nicht gemessen.
+
+Empfohlen ist A. Ob ein Modell genug Aufgaben nur teilweise löst, ist unbekannt, und davon hängt ab, ob der Hauptlauf überhaupt etwas messen kann. Die Entscheidung bindet Limits des Benutzers und liegt deshalb bei ihm.

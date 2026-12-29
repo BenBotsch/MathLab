@@ -97,8 +97,8 @@ Ein Abschnitt ohne Feature trägt einen Vermerk. „Referenz“ bedeutet Literat
 | §19 Phase 4 | ML/RL | F-12.02, F-12.05, F-12.06, F-12.07, F-12.09, F-12.11, F-12.13, F-12.16 |  |
 | §19 Phase 5 | Dashboard, Simulation, Erklärungen | F-13.03, F-13.04, F-13.05, F-13.12, F-21.10 |  |
 | §19 Phase 6 | Eigenständige Forschungsaufgaben | F-07.12, F-10.12, F-11.13, F-25.07, F-25.08, F-25.09, F-25.10 |  |
-| §20 | Mögliche eigenständige Forschungsbeiträge | F-10.12, F-12.11, F-12.12, F-25.01, F-25.02, F-25.03, F-25.04, F-25.05, F-25.06 |  |
-| §20 A | Learning from Failed Proofs | F-25.02 |  |
+| §20 | Mögliche eigenständige Forschungsbeiträge | F-10.12, F-12.11, F-12.12, F-25.01, F-25.02, F-25.03, F-25.04, F-25.05, F-25.06, F-25.11, F-25.12, F-25.13 |  |
+| §20 A | Learning from Failed Proofs | F-25.02, F-25.11, F-25.12, F-25.13 |  |
 | §20 B | Cross-Domain Mathematical Transfer | F-25.03 |  |
 | §20 C | Adaptive Hybrid Proof Systems | F-25.04 |  |
 | §20 D | Proof Diversity Optimization | F-25.05 |  |

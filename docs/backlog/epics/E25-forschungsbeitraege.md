@@ -21,7 +21,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | Feature | Titel | Status | Priorität | Meilenstein |
 | --- | --- | --- | --- | --- |
 | F-25.01 | Neuheitsprüfung und Literaturpflege | `done` | P1 | M6 |
-| F-25.02 | Beitrag A Learning from Failed Proofs | `ready` | P1 | M6 |
+| F-25.02 | Beitrag A Learning from Failed Proofs | `blocked` | P1 | M6 |
 | F-25.03 | Beitrag B Cross-Domain Mathematical Transfer | `todo` | P2 | M6 |
 | F-25.04 | Beitrag C Adaptive Hybrid Proof Systems | `todo` | P1 | M6 |
 | F-25.05 | Beitrag D Proof Diversity Optimization | `ready` | P2 | M6 |
@@ -30,6 +30,9 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.08 | Automatische Lemma-Extraktion | `done` | P1 | M6 |
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
+| F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `ready` | P1 | M6 |
+| F-25.12 | Versuchslauf für Beitrag A | `todo` | P1 | M6 |
+| F-25.13 | Pilot zur Modellwahl für Beitrag A | `todo` | P1 | M6 |
 
 ## Features
 
@@ -46,12 +49,14 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 
 ### F-25.02 Beitrag A Learning from Failed Proofs
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
-- Abhängigkeiten: F-10.08, F-11.10, F-11.12
+- Status: `blocked` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-10.08, F-11.10, F-11.12, F-25.12, OD-19
 - Quelle: ARCH §20 A, [Neuheitsprüfung](../../reference/novelty-review.md#a-learning-from-failed-proofs) vom 2026-12-26
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: [Versuchsplan](../../reference/experiment-failed-proofs.md) vom 2026-12-29, Ergebnisse offen
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
+
+Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die Wahl von Modell und Budget (OD-19) und durch die Vorarbeiten F-25.11 bis F-25.13.
 
 - [ ] Ergebnisse mit Konfidenzintervallen und vollständigem Protokoll liegen vor.
 
@@ -142,3 +147,44 @@ Verfahren, mit dem Fachleute Formalisierungen, Vermutungen und Erklärungen bewe
 Aus quantitativen Ablationen werden neue Forschungsfragen abgeleitet und als Hypothese mit Experimentplan dokumentiert.
 
 - [ ] Jede Frage verweist auf die Ablationsdaten, aus denen sie stammt.
+
+### F-25.11 Erfahrungsspeicher über Aufgaben hinweg
+
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-10.06, F-10.08
+- Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#gedächtnis)
+- Bearbeiter: offen · Nachweise: offen
+
+`negative_memory` findet Fehlversuche nur zur selben Aussage, und kein Beweislauf liest es. Beitrag A braucht Erfolge und Fehlversuche aus anderen Aufgaben im Prompt des Tactic Generators.
+
+- [ ] Aus den Events eines Laufs entstehen ohne Modellaufruf Einträge für Erfolge und Fehlversuche. Ein Fehlversuch nennt Ansatz, Fehlerklasse, Ursache und Bedingung, aber nicht den vollen Beweis.
+- [ ] Der Speicher lässt sich einfrieren und hat einen Hash. Ein Lauf auf dem eingefrorenen Stand ändert ihn nicht.
+- [ ] Die Suche liefert je Aussage höchstens die eingestellte Zahl von Erfolgen und Fehlversuchen, jeden innerhalb der Längengrenze. Einträge zur selben oder einer strukturgleichen Aussage sind ausgeschlossen.
+- [ ] Der Tactic Generator nimmt die Einträge über Konfiguration auf. Ohne sie bleibt der Prompt unverändert. Die gezeigten Einträge stehen im Eventlog.
+
+### F-25.12 Versuchslauf für Beitrag A
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-11.11, F-11.12, F-25.11, F-25.13
+- Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md)
+- Bearbeiter: offen · Nachweise: offen
+
+Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhängiges Neuziehen, und die vorhandenen Vergleiche werten nicht mehrere Versuche je Aufgabe gepaart aus.
+
+- [ ] Die fünf Bedingungen laufen über Konfiguration mit demselben Tokenbudget nach der Zählregel des Plans. Ein Vorschlag über dem Budget zählt nicht.
+- [ ] Rückmeldung innerhalb der Aufgabe und vorzeitiger Abbruch nach Fehlerklasse sind am Tactic Generator abschaltbar. Feste Taktiken, Lemma-Retrieval und Verifikations-Cache sind im Versuch aus.
+- [ ] Vorauswahl, Erfahrungslauf und Hauptlauf sind getrennt startbar, fortsetzbar und in der Zahl der Modellaufrufe begrenzt.
+- [ ] Der Hauptlauf arbeitet in zufällig geordneten Blöcken, die Auswertung nimmt nur vollständige Blöcke.
+- [ ] Der Bericht enthält die fünf Messgrößen des Plans, gepaarte Bootstrap-Intervalle über Aufgaben für jede davon und das vollständige Protokoll. Ein Test mit einem Modell-Double durchläuft alle Phasen.
+
+### F-25.13 Pilot zur Modellwahl für Beitrag A
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Abhängigkeiten: F-11.11, OD-19
+- Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#aufgaben)
+- Bearbeiter: offen · Nachweise: offen
+
+Ob ein Modell genug Aufgaben nur teilweise löst, ist nicht gemessen. Der Pilot stellt jedem Modell aus OD-19 40 zufällige Aufgaben aus miniF2F `valid` mit je drei unabhängigen Vorschlägen.
+
+- [ ] Der Lauf ist fortsetzbar und in der Zahl der Modellaufrufe begrenzt. Die gezogenen Aufgaben sind festgehalten und für den Erfahrungslauf gesperrt.
+- [ ] Der Bericht nennt je Modell Treffer je Aufgabe, Tokens und Laufzeiten und wendet die Auswahlregel des Plans an.
