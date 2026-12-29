@@ -54,7 +54,8 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `done` | P2 | M5 |
 | F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `done` | P2 | M5 |
 | F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `done` | P2 | M5 |
-| F-14.35 | Ablehnung zu großer Anfragen für alle Clients | `todo` | P2 | M5 |
+| F-14.35 | Ablehnung zu großer Anfragen für alle Clients | `done` | P2 | M5 |
+| F-14.36 | Offene Verbindungen nach anderen Ablehnungen | `todo` | P2 | M5 |
 
 ## Features
 
@@ -483,7 +484,7 @@ Die Middleware in `src/mathlab/api/app.py` setzte das Präfix `/api/v1` vor den 
 - Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.29
 - Quelle: Angelegt am 2026-12-26 bei der Arbeit an F-14.29.
-- Bearbeiter: Claude · Nachweise: Commit `fix(cli): name the size of a source document over the limit (F-14.33)` auf `develop`. `mathlab sources import` liest höchstens ein Byte mehr als die Grenze von 32 MiB, aus einer Datei oder von stdin, und lehnt ein größeres Dokument vor dem Senden mit der Grenze als Grund und Exit-Code 2 ab. Vorher meldete die CLI bei 120 MiB einen nicht erreichbaren Server und bei 80 MiB nur `invalid request`. Ursache des Abbruchs: `urllib` sendet `Connection: close`, und der Server schließt nach der Antwort sofort. Damit wartet er nicht auf den Client, das belegt `test_the_real_server_does_not_wait_for_a_client_that_closes`. Mit `Content-Length` über der Grenze liest er nichts vom Body, sonst höchstens die Grenze und einen Chunk (`tests/test_api_body_limits.py`, seit F-14.29). Vier neue Fälle in `tests/test_source_api.py` scheitern ohne die Korrektur. Betroffene Testdateien (`test_source_api`, `test_api_body_limits`, `test_cli`, `test_mcp_server`, `test_source_import`, `test_security_gate`, `test_trace_links`): 183 bestanden; `ruff`, `mypy` (geänderte Dateien) und `lint-imports` ohne Befund. Nicht geprüft: vollständige Suite, CI. Ein Review-Agent fand eine ungenaue Aussage zu Keep-Alive-Verbindungen, sie ist berichtigt. Das zweite Kriterium gilt für den Import über die CLI. Nicht abgedeckt: andere CLI-Befehle und Keep-Alive-Verbindungen, siehe F-14.35.
+- Bearbeiter: Claude · Nachweise: Commit `fix(cli): name the size of a source document over the limit (F-14.33)` auf `develop`. `mathlab sources import` liest höchstens ein Byte mehr als die Grenze von 32 MiB, aus einer Datei oder von stdin, und lehnt ein größeres Dokument vor dem Senden mit der Grenze als Grund und Exit-Code 2 ab. Vorher meldete die CLI bei 120 MiB einen nicht erreichbaren Server und bei 80 MiB nur `invalid request`. Ursache des Abbruchs: `urllib` sendet `Connection: close`, und der Server schließt nach der Antwort sofort. Damit wartet er nicht auf den Client, das belegte `test_the_real_server_does_not_wait_for_a_client_that_closes`, seit F-14.35 ersetzt durch `test_the_real_server_closes_a_refused_connection_in_time`. Mit `Content-Length` über der Grenze liest er nichts vom Body, sonst höchstens die Grenze und einen Chunk (`tests/test_api_body_limits.py`, seit F-14.29). Vier neue Fälle in `tests/test_source_api.py` scheitern ohne die Korrektur. Betroffene Testdateien (`test_source_api`, `test_api_body_limits`, `test_cli`, `test_mcp_server`, `test_source_import`, `test_security_gate`, `test_trace_links`): 183 bestanden; `ruff`, `mypy` (geänderte Dateien) und `lint-imports` ohne Befund. Nicht geprüft: vollständige Suite, CI. Ein Review-Agent fand eine ungenaue Aussage zu Keep-Alive-Verbindungen, sie ist berichtigt. Das zweite Kriterium gilt für den Import über die CLI. Nicht abgedeckt: andere CLI-Befehle und Keep-Alive-Verbindungen, siehe F-14.35.
 
 Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbindung, während der Client noch sendet. Ein Client, der dabei nicht mitliest, sieht statt der Antwort einen Verbindungsabbruch. Mit `urllib`, das die CLI nutzt, trat das in einem Versuch mit 20 MiB in Schritten von 1 MiB jedes Mal auf. Die CLI meldet dann, der Server sei nicht erreichbar. Möglich ist, den Rest nach der Antwort in begrenzter Menge und Zeit zu lesen und zu verwerfen, oder dass die CLI die Größe vor dem Senden prüft.
 
@@ -503,12 +504,24 @@ Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbin
 
 ### F-14.35 Ablehnung zu großer Anfragen für alle Clients
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.33
 - Quelle: Angelegt am 2026-12-29 bei der Arbeit an F-14.33.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(api): let clients finish sending a refused body (F-14.35)` auf `develop`. `RefusedBodyMiddleware` in `src/mathlab/api/body_limits.py` schickt die Ablehnung sofort mit `Connection: close`, liest und verwirft den Rest höchstens 10 s lang und beendet dann die Verbindung. Eine Grenze für die Menge gibt es nicht, der verworfene Rest bleibt nicht im Speicher. Die CLI nennt bei einem Validierungsfehler jetzt Feld und Grund, bei 100.001 Zeichen also die Grenze von 100.000 statt nur `invalid request`. Messung mit `mathlab problems import` und Dateien von 5, 20 und 120 MiB: Ohne die Middleware brachen 37 von 48 Versuchen ab, mit ihr nannten alle 48 die Größe. Neue Tests in `tests/test_api_body_limits.py`, für einen Client, der erst nach dem Senden liest, für Clients, die tröpfeln oder verstummen, und für die CLI. Betroffene Testdateien (`test_api*`, `test_problem_runs`, `test_source_api`, `test_mcp_server`, `test_cli`, `test_server_ui`, `test_otel_spans`, `test_security_gate`, `test_trace_links`): 353 bestanden, 6 übersprungen (Lean-Image nicht gesetzt); `ruff`, `mypy` (geänderte Dateien), `lint-imports` und `openapi --check` ohne Befund. Ein Review-Agent fand zwei Fehler im neuen Fehlertext der CLI (leerer Feldname, Absturz bei fremdem Antwortformat) und einen falschen Kommentar. Alle drei sind behoben, die CLI-Fälle deckt `tests/test_cli.py` ab, `test_cli`, `test_server_ui`, `test_otel_spans`, `test_api_body_limits`, `test_mcp_server` und `test_source_api` liefen danach erneut. Nicht geprüft: vollständige Suite, CI. Andere Ablehnungen vor dem Ende des Bodys behandelt F-14.36.
 
 F-14.33 prüft die Größe nur in `mathlab sources import`. `mathlab problems import` meldet bei einer Datei von 20 MiB weiter `server not reachable`. Grund ist `Connection: close`, das `urllib` immer sendet: Der Server schließt nach der Antwort sofort, während der Client noch sendet. Bei einer Keep-Alive-Verbindung liest und verwirft uvicorn den Rest dagegen ohne Grenze. Das erste Byte nach der Antwort hebt den Keep-Alive-Timeout auf. Im Versuch blieb die Verbindung einer abgelehnten Anfrage danach offen, ob der Client weiter jede Sekunde ein Byte schickte oder verstummte. Möglich ist, den Rest nach der Antwort in beiden Fällen in begrenzter Menge und Zeit zu lesen und zu verwerfen.
 
-- [ ] `mathlab problems import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
-- [ ] Der Server beendet die Verbindung einer abgelehnten Anfrage nach begrenzter Zeit, auch wenn der Client weiter sendet oder nach einem Teil des Bodys verstummt.
+- [x] `mathlab problems import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
+- [x] Der Server beendet die Verbindung einer abgelehnten Anfrage nach begrenzter Zeit, auch wenn der Client weiter sendet oder nach einem Teil des Bodys verstummt.
+
+### F-14.36 Offene Verbindungen nach anderen Ablehnungen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.35
+- Quelle: Angelegt am 2026-12-29 beim Review von F-14.35.
+- Bearbeiter: offen · Nachweise: offen
+
+F-14.35 begrenzt nur die Verbindung nach einer Ablehnung mit `413`. Auch andere Antworten gehen vor dem Ende des Bodys hinaus, etwa `403` bei einem fremden `Host`, `404` und `405`. In einem Versuch mit Keep-Alive blieben alle sechs Verbindungen über die gemessenen 20 s offen, ob der Client weiter sendete oder nach einem Teil des Bodys verstummte. Möglich ist, `RefusedBodyMiddleware` auf jede Antwort mit ungelesenem Body auszudehnen.
+
+- [ ] Der Server beendet die Verbindung nach begrenzter Zeit, wenn er vor dem Ende des Bodys mit `403`, `404` oder `405` antwortet.
+- [ ] Antworten auf vollständig gelesene Anfragen halten die Verbindung weiter offen.

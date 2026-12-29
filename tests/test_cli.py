@@ -188,3 +188,18 @@ def test_start_passes_the_project_name_to_the_run(url: str) -> None:
     assert call(url, "runs", "watch", run_id)[0] == 0
     _, detail = call(url, "--json", "runs", "show", run_id)
     assert json.loads(detail)["created"]["project"] == "Zahlentheorie"
+
+
+@pytest.mark.parametrize(
+    ("details", "text"),
+    [
+        ([{"loc": ["body", "a", 0], "msg": "too long"}], " (a.0: too long)"),
+        ([{"loc": ["body"], "msg": "one of both"}], " (one of both)"),
+        ([{"msg": "no place"}, "other", {"loc": ["body"]}], " (no place)"),
+        ("text", ""),
+        (None, ""),
+    ],
+)
+def test_an_api_error_names_the_details_it_understands(details: object, text: str) -> None:
+    error = cli.ApiError(422, {"error": "E", "message": "invalid", "details": details})
+    assert str(error) == f"E: invalid{text}"

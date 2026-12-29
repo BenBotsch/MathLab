@@ -52,8 +52,26 @@ class ApiError(Exception):
     """The server answered with an error body."""
 
     def __init__(self, status: int, body: Mapping[str, Any]) -> None:
-        super().__init__(f"{body.get('error', status)}: {body.get('message', '')}")
+        # A validation error names field and reason only here, e.g. the limit it exceeds (F-14.35).
+        details = _validation_details(body.get("details"))
+        super().__init__(
+            f"{body.get('error', status)}: {body.get('message', '')}"
+            + (f" ({details})" if details else "")
+        )
         self.status, self.body = status, body
+
+
+def _validation_details(details: object) -> str:
+    """Field and reason of each entry; an entry of another shape is left out."""
+    texts = []
+    for detail in details if isinstance(details, list) else ():
+        if not isinstance(detail, dict) or "msg" not in detail:
+            continue
+        loc = detail.get("loc")
+        # The first part names the source, e.g. ``body``; a rule of the whole body has no field.
+        field = ".".join(str(part) for part in loc[1:]) if isinstance(loc, list) else ""
+        texts.append(f"{field}: {detail['msg']}" if field else str(detail["msg"]))
+    return "; ".join(texts)
 
 
 class UnreachableError(Exception):
@@ -247,8 +265,8 @@ def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str]
         # Bytes, not read_text: the document must reach the server unchanged.
         with sys.stdin.buffer if str(args.file) == "-" else args.file.open("rb") as file:
             raw = file.read(MAX_DOCUMENT_BYTES + 1)
-        # Checked before sending: the server refuses a request far above the limit and closes
-        # while it is still being sent, and urllib only reports the broken connection (F-14.33).
+        # Checked before sending, so that no more than the limit is read into memory. The server
+        # would also close before a very large document is sent completely (F-14.33).
         if len(raw) > MAX_DOCUMENT_BYTES:
             sys.stderr.write(
                 f"error: document too large: {args.file} has more than {MAX_DOCUMENT_BYTES} bytes"

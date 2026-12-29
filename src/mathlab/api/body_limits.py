@@ -10,12 +10,11 @@ header, or longer than it says, is refused with the first chunk that exceeds the
 the check reads the same value, so description and behaviour cannot differ. The limit counts the
 bytes of the JSON text, not the characters of a field. The limits of the models still apply.
 
-The server answers without waiting for the rest. After a request with ``Connection: close``, which
-``urllib`` always sends, it closes at once; a client that is still sending then sees a broken
-connection instead of the answer. ``mathlab sources import`` therefore checks the size before
-sending (F-14.33). On a keep-alive connection uvicorn reads and discards the rest. Its first byte
-cancels the keep-alive timeout, so a client that never completes the body holds the connection
-open, even if it falls silent (F-14.35).
+The server answers without waiting for the rest. Many clients, such as ``urllib``, read the answer
+only after they sent everything, and see a broken connection if the server closes before.
+``RefusedBodyMiddleware`` therefore reads and discards the rest after the answer, for at most
+``DISCARD_SECONDS``, and then closes the connection (F-14.35). ``mathlab sources import`` checks
+the size before sending (F-14.33).
 
 The ``max_body_size`` of FastAPI is not used: for a ``Content-Length`` above the limit it replaces
 the answer by plain text, without type and trace id.
@@ -24,10 +23,11 @@ the answer by plain text, without type and trace id.
 from collections.abc import Callable, Coroutine
 from typing import Any
 
+import anyio
 from fastapi import Request, Response
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException
-from starlette.types import Message
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from mathlab.api.errors import STATUS, ErrorResponse, ErrorType
 from mathlab.problems.source_import import MAX_DOCUMENT_BYTES
@@ -45,6 +45,9 @@ SOURCE_MAX_BODY_BYTES = 3 * MAX_DOCUMENT_BYTES + DEFAULT_MAX_BODY_BYTES
 """For a document and its description. Base64 adds a third. JSON that escapes everything outside
 ASCII writes a character of two or four UTF-8 bytes in three times its size, which is the worst
 case of a text apart from control characters."""
+
+DISCARD_SECONDS = 10.0
+"""How long the rest of a refused body is read and discarded before the connection is closed."""
 
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -87,6 +90,47 @@ class LimitedRoute(APIRoute):
         return limited
 
 
+class RefusedBodyMiddleware:
+    """Lets the client finish sending a refused body, within ``DISCARD_SECONDS``.
+
+    The client gets the complete answer first; only the end of the response waits. The answer says
+    ``Connection: close``, so the server closes afterwards even if the client keeps sending.
+    Without it, uvicorn would read the rest of a keep-alive connection without any limit.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        unread, refused = True, False
+
+        async def tracked_receive() -> Message:
+            nonlocal unread
+            message = await receive()
+            unread = message["type"] == "http.request" and message.get("more_body", False)
+            return message
+
+        async def discarding_send(message: Message) -> None:
+            nonlocal refused
+            if message["type"] == "http.response.start":
+                refused = unread and message["status"] == STATUS[ErrorType.PAYLOAD_TOO_LARGE]
+                if refused:
+                    headers = [*message.get("headers", ()), (b"connection", b"close")]
+                    message = {**message, "headers": headers}
+            elif refused and not message.get("more_body", False):
+                await send({**message, "more_body": True})
+                with anyio.move_on_after(DISCARD_SECONDS):
+                    while unread:
+                        await tracked_receive()
+                message = {"type": "http.response.body", "body": b"", "more_body": False}
+            await send(message)
+
+        await self.app(scope, tracked_receive, discarding_send)
+
+
 def _declared_length(request: Request) -> int:
     """``Content-Length`` of ``request``; 0 if unreadable, the stream is counted anyway."""
     try:
@@ -119,9 +163,11 @@ def _too_large(limit: int) -> HTTPException:
 
 __all__ = [
     "DEFAULT_MAX_BODY_BYTES",
+    "DISCARD_SECONDS",
     "LIMIT_FIELD",
     "SOURCE_MAX_BODY_BYTES",
     "TEXT_MAX_BODY_BYTES",
     "LimitedRoute",
+    "RefusedBodyMiddleware",
     "max_body_bytes",
 ]

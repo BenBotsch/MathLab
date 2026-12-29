@@ -6,6 +6,7 @@ is read completely; one at the limit is accepted. The limit is part of the OpenA
 
 import json
 import socket
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from uuid import UUID, uuid4
 import anyio
 import pytest
 
-from mathlab.api import API_PREFIX, TRACE_HEADER, create_app
+from mathlab.api import API_PREFIX, TRACE_HEADER, body_limits, create_app
 from mathlab.api.body_limits import (
     DEFAULT_MAX_BODY_BYTES,
     LIMIT_FIELD,
@@ -25,7 +26,7 @@ from mathlab.api.body_limits import (
 from mathlab.api.hosts import SECURITY_HEADERS
 from mathlab.problems.source_import import MAX_DOCUMENT_BYTES
 from test_api_runs import StoreWithRunIds
-from test_cli import serve
+from test_cli import call, serve
 from test_problem_runs import LEAN, Api
 
 JSON = {"content-type": "application/json"}
@@ -68,12 +69,16 @@ def padded(body: dict[str, Any], size: int) -> bytes:
 
 
 class Upload:
-    """One request sent chunk by chunk straight to the app; counts the bytes it asked for."""
+    """One request sent chunk by chunk straight to the app.
+
+    ``read`` counts the bytes it asked for before it answered, ``discarded`` those after that.
+    """
 
     def __init__(
         self, app: Any, method: str, path: str, size: int, length: str | None = None
     ) -> None:
         self.read = 0
+        self.discarded = 0
         self.status = 0
         self.headers: dict[str, str] = {}
         self.body = b""
@@ -96,9 +101,13 @@ class Upload:
         }
 
         async def receive() -> dict[str, Any]:
-            chunk = b" " * min(CHUNK, size - self.read)
-            self.read += len(chunk)
-            return {"type": "http.request", "body": chunk, "more_body": self.read < size}
+            sent = self.read + self.discarded
+            chunk = b" " * min(CHUNK, size - sent)
+            if self.status:
+                self.discarded += len(chunk)
+            else:
+                self.read += len(chunk)
+            return {"type": "http.request", "body": chunk, "more_body": sent + len(chunk) < size}
 
         async def send(message: Any) -> None:
             if message["type"] == "http.response.start":
@@ -119,6 +128,7 @@ class Upload:
         assert self.headers[TRACE_HEADER.lower()] == str(UUID(answer["trace_id"]))
         for name, value in SECURITY_HEADERS.items():
             assert self.headers[name.lower()] == value
+        assert self.headers["connection"] == "close"
 
 
 def concrete(path: str) -> str:
@@ -138,6 +148,7 @@ def test_every_endpoint_with_a_body_states_and_applies_its_limit(
     declared = Upload(create_app(), method, concrete(path), 2 * limit, length=str(limit + 1))
     declared.assert_refused(limit)
     assert declared.read == 0
+    assert declared.discarded == 2 * limit
 
     streamed = Upload(create_app(), method, concrete(path), 2 * limit)
     streamed.assert_refused(limit)
@@ -146,6 +157,7 @@ def test_every_endpoint_with_a_body_states_and_applies_its_limit(
     # At the limit the endpoint reads the body and judges its content.
     exact = Upload(create_app(), method, concrete(path), limit, length=str(limit))
     assert exact.read == limit and exact.status == 422, exact.body
+    assert "connection" not in exact.headers
 
 
 def test_the_limits_follow_the_bodies() -> None:
@@ -227,18 +239,81 @@ def test_the_real_server_answers_before_the_body_is_sent(
     assert store.events == []
 
 
-def test_the_real_server_does_not_wait_for_a_client_that_closes(url: str) -> None:
-    # The CLI sends this header with every request, as urllib does (F-14.33).
+@pytest.mark.parametrize("connection_header", ["close", "keep-alive"])
+@pytest.mark.parametrize("sends_on", [True, False], ids=["trickling", "silent"])
+def test_the_real_server_closes_a_refused_connection_in_time(
+    url: str, monkeypatch: pytest.MonkeyPatch, connection_header: str, sends_on: bool
+) -> None:
+    # F-14.35: uvicorn alone would keep reading as long as the client does not complete the body.
+    monkeypatch.setattr(body_limits, "DISCARD_SECONDS", 0.5)
     address = urlsplit(url)
     assert address.hostname is not None and address.port is not None
     head = (
-        f"POST {API_PREFIX}/sources HTTP/1.1\r\nHost: {address.netloc}\r\nConnection: close\r\n"
-        f"Content-Type: application/json\r\nContent-Length: {SOURCE_MAX_BODY_BYTES + 1}\r\n\r\n"
+        f"POST {API_PREFIX}/sources HTTP/1.1\r\nHost: {address.netloc}\r\n"
+        f"Connection: {connection_header}\r\nContent-Type: application/json\r\n"
+        f"Content-Length: {SOURCE_MAX_BODY_BYTES + 1}\r\n\r\n"
     )
-    # Shorter than the keep-alive timeout of the server, which would also end the connection.
-    with socket.create_connection((address.hostname, address.port), timeout=3) as connection:
+    with socket.create_connection((address.hostname, address.port), timeout=0.1) as connection:
+        connection.sendall(head.encode() + b" ")
+        answer, closed = b"", False
+        # Below the keep-alive timeout of the server (5 s), which would also close a silent one.
+        deadline = time.monotonic() + 4
+        while not closed and time.monotonic() < deadline:
+            try:
+                if sends_on:
+                    connection.sendall(b" ")
+                part = connection.recv(CHUNK)
+                answer, closed = answer + part, not part
+            except TimeoutError:
+                continue
+            except ConnectionError:
+                closed = True
+    assert closed
+    assert answer.startswith(b"HTTP/1.1 413") and b"PAYLOAD_TOO_LARGE" in answer
+
+
+@pytest.mark.parametrize("connection_header", ["close", "keep-alive"])
+def test_a_client_that_reads_only_after_sending_gets_the_refusal(
+    url: str, connection_header: str
+) -> None:
+    # As urllib does (F-14.35). The pause makes sure that the server answered before the body.
+    address = urlsplit(url)
+    assert address.hostname is not None and address.port is not None
+    size = 4 * TEXT_MAX_BODY_BYTES
+    head = (
+        f"POST {API_PREFIX}/problems HTTP/1.1\r\nHost: {address.netloc}\r\n"
+        f"Connection: {connection_header}\r\nContent-Type: application/json\r\n"
+        f"Content-Length: {size}\r\n\r\n"
+    )
+    answer = b""
+    with socket.create_connection((address.hostname, address.port), timeout=10) as connection:
         connection.sendall(head.encode())
-        answer = b""
-        while part := connection.recv(CHUNK):  # empty once the server has closed
+        time.sleep(0.5)
+        for _ in range(size // CHUNK):
+            connection.sendall(b" " * CHUNK)
+        while part := connection.recv(CHUNK):
             answer += part
-    assert answer.startswith(b"HTTP/1.1 413")
+    assert answer.startswith(b"HTTP/1.1 413") and b"PAYLOAD_TOO_LARGE" in answer
+
+
+@pytest.mark.parametrize(
+    ("size", "reason"),
+    [
+        (100_001, "content: String should have at most 100000 characters"),
+        (20 * 1024 * 1024, f"request body is larger than {TEXT_MAX_BODY_BYTES} bytes"),
+    ],
+)
+def test_the_cli_names_the_size_of_a_problem_over_the_limit(
+    url: str,
+    store: StoreWithRunIds,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    size: int,
+    reason: str,
+) -> None:
+    file = tmp_path / "big.txt"
+    file.write_bytes(b"a" * size)
+    code, text = call(url, "problems", "import", str(file), "--format", "TEXT", "--title", "Big")
+    assert (code, text) == (1, "")
+    assert reason in capsys.readouterr().err
+    assert store.events == []
