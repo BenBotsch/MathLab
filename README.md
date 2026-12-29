@@ -67,7 +67,7 @@ Every variant with the model solves every sample of the ablation study, so its 1
 
 ## Quick start
 
-You need Git, [uv](https://docs.astral.sh/uv/) (CI uses 0.11.28), Docker Engine 26 or newer and Node.js (22.22.2 or newer in the 22 series, 24.15 or newer in the 24 series, or 26 and newer). uv installs Python 3.12 itself, and `npx` fetches the pinned pnpm version. The commands work on Windows and Linux.
+You need Git, [uv](https://docs.astral.sh/uv/) (CI uses 0.11.28), Docker Engine 26 or newer and, for development, Node.js (22.22.2 or newer in the 22 series, 24.15 or newer in the 24 series, or 26 and newer). uv installs Python 3.12 itself, and `npx` fetches the pinned pnpm version. The commands work on Windows and Linux.
 
 ```text
 git clone https://github.com/BenBotsch/MathLab.git
@@ -86,13 +86,9 @@ On Linux, also set `MATHLAB_DOCKER_GID` there to the group of the Docker socket,
 docker compose --profile engines build lean
 docker compose up -d --build
 docker compose exec backend claude auth login
-
-cd web
-npx pnpm@12.16.1 install --frozen-lockfile
-npx pnpm@12.16.1 run dev
 ```
 
-The first Lean build downloads several GB of Mathlib cache. The API then listens on `http://127.0.0.1:8000/api/v1`, and the last command prints the address of the web client. In the repository root, `uv run mathlab --help` shows the command line.
+The first Lean build downloads several GB of Mathlib cache. The web client is then at `http://127.0.0.1:8000/` and the API at `http://127.0.0.1:8000/api/v1`. In the repository root, `uv run mathlab --help` shows the command line.
 
 MathLab uses the claude.ai login and never an API key. Without a model, the server still checks proofs that you or an MCP client propose. [docs/README.md](docs/README.md#container) describes all variables and [permanent operation on the host](docs/README.md#dauerhafter-betrieb-auf-dem-host).
 

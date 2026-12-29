@@ -1,7 +1,9 @@
 """The server delivers the built web client next to the API (F-14.30)."""
 
+import json
 import logging
 import mimetypes
+import re
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,8 @@ from fastapi.testclient import TestClient
 from mathlab.api.app import API_PREFIX, create_app
 from mathlab.api.hosts import SECURITY_HEADERS
 from mathlab.api.ui import mount_ui
+from mathlab.problems.golden import REPO_ROOT
+from mathlab.server import WEB_DIST
 
 INDEX = "<!doctype html><title>MathLab</title>"
 
@@ -99,3 +103,12 @@ def test_without_a_build_only_a_hint_is_logged(
         assert http.get(f"{API_PREFIX}/health").status_code == 200
     assert "pnpm build" in caplog.text
     assert str(missing) in caplog.text
+
+
+def test_the_backend_image_builds_the_client_where_the_server_looks() -> None:
+    dockerfile = (REPO_ROOT / "docker" / "backend.Dockerfile").read_text(encoding="utf-8")
+    package = json.loads((REPO_ROOT / "web" / "package.json").read_text(encoding="utf-8"))
+    target = WEB_DIST.relative_to(REPO_ROOT).as_posix()
+
+    assert f"COPY --from=web /web/dist {target}\n" in dockerfile
+    assert set(re.findall(r"pnpm@[\d.]+", dockerfile)) == {package["packageManager"]}

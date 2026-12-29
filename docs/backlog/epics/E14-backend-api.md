@@ -50,7 +50,7 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.28 | Endpunkt für den Import von Papers und Datensätzen | `done` | P2 | M5 |
 | F-14.29 | Größenlimit für Request-Bodys | `done` | P2 | M5 |
 | F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
-| F-14.31 | Oberfläche im Backend-Image ausliefern | `ready` | P2 | M5 |
+| F-14.31 | Oberfläche im Backend-Image ausliefern | `done` | P2 | M5 |
 | F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `done` | P2 | M5 |
 | F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `todo` | P2 | M5 |
 | F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `todo` | P2 | M5 |
@@ -457,14 +457,14 @@ FastAPI liest den Body einer Anfrage vollständig in den Speicher, bevor das Mod
 
 ### F-14.31 Oberfläche im Backend-Image ausliefern
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.30
 - Quelle: Angelegt am 2026-12-22 bei der Arbeit an F-14.30.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(docker): serve the web client from the backend image (F-14.31)` auf `develop`. Eine eigene Stufe in `docker/backend.Dockerfile` baut das Bundle mit der gepinnten pnpm-Version, das Laufzeit-Image enthält davon nur `web/dist`. Am 2026-12-29 das Image gebaut und die Dienste `db` und `backend` in einem eigenen Compose-Projekt gestartet: `/` antwortet mit 200 und den Schutzheadern, `/api/v1/health` mit 200, ein unbekannter API-Pfad mit 404. Chromium zeigte die Startseite ohne Konsolenfehler und ohne Antwort ab Status 400. `tests/test_server_ui.py::test_the_backend_image_builds_the_client_where_the_server_looks` prüft Zielpfad und pnpm-Version. Betroffene Testdateien: 274 bestanden, 1 übersprungen; `ruff` und `mypy` (geänderte Testdatei) ohne Befund. Ein Review-Agent fand keine Mängel. Nicht geprüft: Dienst `runner`, CI (baut dieses Image nicht), vollständige Suite.
 
 `docker/backend.Dockerfile` baut die Oberfläche nicht und kopiert keinen Build. Der Compose-Dienst `backend` bedient deshalb nur die API.
 
-- [ ] Der Dienst `backend` aus `compose.yaml` liefert die Oberfläche unter `/` aus.
+- [x] Der Dienst `backend` aus `compose.yaml` liefert die Oberfläche unter `/` aus.
 
 ### F-14.32 Route der Health-Spans ohne doppeltes Präfix
 

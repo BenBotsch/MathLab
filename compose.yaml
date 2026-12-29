@@ -1,10 +1,10 @@
 # Local environment (F-00.04).
-#   docker compose up -d --build            backend, database and sandbox runner
+#   docker compose up -d --build            backend with web client, database and sandbox runner
 #   docker compose --profile engines build  additionally the Lean/Mathlib engine (several GB)
 #
 # The database publishes no port to the host. It therefore runs with trust authentication on the
-# internal network only, and no password lives in the repository. The API is published on
-# 127.0.0.1:8000 of the host only (F-14.21).
+# internal network only, and no password lives in the repository. The API and the
+# web client are published on 127.0.0.1:8000 of the host only (F-14.21, F-14.31).
 name: mathlab
 
 services:
