@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import {
   reviewProblem,
   startRun,
@@ -32,6 +32,23 @@ type Sending =
   | { kind: "idle" | "sending" }
   | { kind: "failed"; message: string };
 
+/** The entries of a field with one entry per line. */
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+
+/**
+ * What to send for a field: `null` if it still says what is recorded, because the server then keeps
+ * the record. An emptied field gives `[]`, which removes it.
+ */
+function changedLines(edited: string | null, recorded: readonly string[]) {
+  if (edited === null) return null;
+  const entries = lines(edited);
+  return entries.join("\n") === recorded.join("\n") ? null : entries;
+}
+
 /** A person compares the Lean statement with the informal text; only all items approve it. */
 function FidelityForm({
   problem,
@@ -45,7 +62,11 @@ function FidelityForm({
   onReviewed: () => void;
 }) {
   const [checked, setChecked] = useState<ReadonlySet<FidelityItem>>(new Set());
+  const domainHint = useId();
   const [notes, setNotes] = useState("");
+  // `null` until edited, so that the fields show the recorded entries.
+  const [scope, setScope] = useState<string | null>(null);
+  const [exceptions, setExceptions] = useState<string | null>(null);
   const [state, setState] = useState<Sending>({ kind: "idle" });
   const complete = checked.size === ITEMS.length;
   const submit = async (e: FormEvent) => {
@@ -66,12 +87,19 @@ function FidelityForm({
             ITEMS.map((item) => [item, checked.has(item)]),
           ) as FidelityReviewRequest["checklist"],
           notes: notes.trim() === "" ? null : notes.trim(),
+          // The server refuses a rejection that states a domain.
+          ...(complete && {
+            scope: changedLines(scope, problem.scope),
+            exceptions: changedLines(exceptions, problem.exceptions),
+          }),
         },
         fetchFn,
       );
       setState({ kind: "idle" });
       setChecked(new Set());
       setNotes("");
+      setScope(null);
+      setExceptions(null);
       onReviewed();
     } catch (err) {
       setState({ kind: "failed", message: errorText(err) });
@@ -109,6 +137,27 @@ function FidelityForm({
           </Field>
         ))}
       </fieldset>
+      <p className="placeholder" id={domainHint}>
+        Einschränkungen und Ausnahmen gelten zusätzlich zur Lean-Aussage, ein
+        Eintrag pro Zeile. Sie gehören zur Bestätigung und lassen sich erst
+        eingeben, wenn alle Punkte der Checkliste erfüllt sind.
+      </p>
+      <Field label="Einschränkungen (optional)">
+        <textarea
+          aria-describedby={domainHint}
+          disabled={!complete}
+          value={scope ?? problem.scope.join("\n")}
+          onChange={(e) => setScope(e.target.value)}
+        />
+      </Field>
+      <Field label="Ausnahmen (optional)">
+        <textarea
+          aria-describedby={domainHint}
+          disabled={!complete}
+          value={exceptions ?? problem.exceptions.join("\n")}
+          onChange={(e) => setExceptions(e.target.value)}
+        />
+      </Field>
       <Field label="Anmerkungen">
         <textarea
           required={!complete}

@@ -50,6 +50,9 @@ export interface Problem {
   readonly informalStatement: string | null;
   /** Latest fidelity review of the last formalized statement; `null` before the first. */
   readonly approved: boolean | null;
+  /** Domain restrictions and excluded cases of the current canonical form (F-03.17). */
+  readonly scope: readonly string[];
+  readonly exceptions: readonly string[];
   /** Distinct formal targets of the problem's runs, first seen first. */
   readonly targets: readonly FormalTarget[];
   readonly classification: Classification | null;
@@ -62,6 +65,18 @@ function str(payload: Record<string, unknown>, key: string): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string")
+    : [];
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 interface Draft {
   problemId: string;
   title: string;
@@ -70,6 +85,8 @@ interface Draft {
   formalizedHashes: string[];
   informalStatement: string | null;
   approved: boolean | null;
+  scope: string[];
+  exceptions: string[];
   targets: FormalTarget[];
   classification: Classification | null;
   variants: Variant[];
@@ -97,6 +114,8 @@ export function foldProblems(
         formalizedHashes: [],
         informalStatement: null,
         approved: null,
+        scope: [],
+        exceptions: [],
         targets: [],
         classification: null,
         variants: [],
@@ -161,6 +180,13 @@ export function foldProblems(
           statements.set(statement, p);
           p.approved = null;
         }
+      } else if (type === "problem.canonicalized") {
+        // The server continues the form of the register, not the one of an ingestion run.
+        const p = problems.get(id);
+        if (!p || runId !== null) continue;
+        const content = record(record(payload.form).content);
+        p.scope = strings(content.scope);
+        p.exceptions = strings(content.exceptions);
       } else if (type === "problem.classified") {
         const p = problems.get(id);
         const domain = str(payload, "domain");

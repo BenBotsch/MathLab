@@ -7,7 +7,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EventEnvelope } from "./api";
+import { ApiRequestError } from "./apiError";
 import { ProblemExplorer } from "./components/ProblemExplorer";
+import { errorText } from "./errorText";
 import { foldProblems, PROBLEM_STREAM_ID } from "./problems";
 
 const LEAN = "theorem t : True";
@@ -17,6 +19,7 @@ function backend(
   format = "LEAN",
   startError: string | null = null,
   refusal: { review?: string; original?: number } = {},
+  recorded: { scope: string[]; exceptions: string[] } | null = null,
 ) {
   const events: EventEnvelope[] = [];
   const append = (type: string, payload: Record<string, unknown>) =>
@@ -37,6 +40,11 @@ function backend(
     original: `sha256:${"a".repeat(64)}`,
     informal_statement: "Wahr ist wahr.",
   });
+  if (recorded !== null)
+    append("problem.canonicalized", {
+      problem_id: "p1",
+      form: { content: { goal: "True", ...recorded } },
+    });
   const posts: { path: string; body: Record<string, unknown> }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status });
@@ -124,6 +132,99 @@ describe("start a run from a problem (F-15.24)", () => {
     expect(await screen.findByText("Zielaussage abgelehnt.")).toBeDefined();
     expect(posts[0]!.body.notes).toBe("Voraussetzung fehlt");
     expect(screen.queryByRole("form", { name: "Run starten" })).toBeNull();
+  });
+
+  /** Tick every item, fill in the given fields, confirm, and return the review sent. */
+  async function confirmWith(
+    { fetchFn, posts }: ReturnType<typeof backend>,
+    fields: Record<string, string>,
+  ) {
+    await open(fetchFn);
+    await screen.findAllByText(LEAN);
+    const form = screen.getByRole("form", { name: "Zielaussage prüfen" });
+    for (const box of within(form).getAllByRole("checkbox"))
+      fireEvent.click(box);
+    for (const [label, value] of Object.entries(fields))
+      fireEvent.change(within(form).getByLabelText(label), {
+        target: { value },
+      });
+    fireEvent.submit(form);
+    await screen.findByRole("form", { name: "Run starten" });
+    return posts[0]!.body;
+  }
+  const RECORDED = { scope: ["n > 0", "n gerade"], exceptions: ["n = 2"] };
+
+  it("sends restrictions and exceptions with an approval", async () => {
+    const body = await confirmWith(backend(), {
+      "Einschränkungen (optional)": " n > 0 \n\nn gerade\n",
+      "Ausnahmen (optional)": "n = 2",
+    });
+    expect(body).toMatchObject(RECORDED);
+  });
+
+  it("keeps the recorded domain without an edit", async () => {
+    const body = await confirmWith(backend("LEAN", null, {}, RECORDED), {});
+    // `null` keeps the record, `[]` would remove it.
+    expect(body).toMatchObject({ scope: null, exceptions: null });
+  });
+
+  it("shows the recorded domain and sends only the edited field", async () => {
+    const body = await confirmWith(backend("LEAN", null, {}, RECORDED), {
+      "Einschränkungen (optional)": "",
+    });
+    expect(body).toMatchObject({ scope: [], exceptions: null });
+    const again = screen.getByLabelText("Einschränkungen (optional)");
+    expect((again as HTMLTextAreaElement).value).toBe("n > 0\nn gerade");
+  });
+
+  it("names a refused domain entry as the form labels it", () => {
+    const refused = new ApiRequestError(
+      422,
+      "VALIDATION_ERROR",
+      "invalid",
+      null,
+      [
+        { loc: ["body", "scope", 0], msg: "too long", type: "string_too_long" },
+        { loc: ["body", "exceptions"], msg: "too long", type: "too_long" },
+      ],
+    );
+    expect(errorText(refused)).toMatch(/Einschränkungen\.0 .*; Ausnahmen /);
+  });
+
+  it("sends no domain with a rejection", async () => {
+    const { fetchFn, posts } = backend();
+    await open(fetchFn);
+    await screen.findAllByText(LEAN);
+    const form = screen.getByRole("form", { name: "Zielaussage prüfen" });
+    const boxes = within(form).getAllByRole("checkbox");
+    for (const box of boxes) fireEvent.click(box);
+    const scope = within(form).getByLabelText("Einschränkungen (optional)");
+    fireEvent.change(scope, { target: { value: "n > 0" } });
+    fireEvent.click(boxes[0]!);
+    expect((scope as HTMLTextAreaElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText("Anmerkungen"), {
+      target: { value: "Typ falsch" },
+    });
+    fireEvent.submit(form);
+    await screen.findByText("Zielaussage abgelehnt.");
+    expect(posts[0]!.body).not.toHaveProperty("scope");
+  });
+
+  it("reads the domain of the register, not of an ingestion run", () => {
+    const form = (scope: string[]) =>
+      ({
+        type: "problem.canonicalized",
+        payload: { problem_id: "p1", form: { content: { scope } } },
+      }) as unknown as EventEnvelope;
+    const created = {
+      type: "problem.created",
+      payload: { problem_id: "p1", title: "T" },
+    } as unknown as EventEnvelope;
+    const [problem] = foldProblems(
+      [created, form(["alt"]), form(["neu"])],
+      [{ runId: "r1", events: [form(["Lauf"])] }],
+    );
+    expect(problem).toMatchObject({ scope: ["neu"], exceptions: [] });
   });
 
   it("sends mode and budget and reports the new run", async () => {

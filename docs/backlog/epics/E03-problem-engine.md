@@ -38,7 +38,7 @@ Die Originalaussage wird unverändert archiviert. Eine Formalisierung gilt erst 
 | F-03.16 | Spätere Bindergruppen und verschachtelte AC-Ketten normalisieren | `done` | P1 | M3 |
 | F-03.17 | Kanonische Darstellung mit Scope und Ausnahmen im Ablauf speichern | `done` | P1 | M3 |
 | F-03.18 | Operanden unbekannten Typs nicht umsortieren | `done` | P1 | M3 |
-| F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `ready` | P2 | M3 |
+| F-03.19 | Scope und Ausnahmen im Freigabeformular erfassen | `done` | P2 | M3 |
 | F-03.20 | Kommentare und Satzname in `parse_lean` behandeln | `done` | P2 | M3 |
 | F-03.21 | Kommentare in `signature_prop` behandeln | `done` | P2 | M3 |
 | F-03.22 | Zeilenkommentar am Ende der Aussage beim Anhängen des Beweises | `done` | P2 | M3 |
@@ -264,15 +264,15 @@ F-03.10 liefert das Ereignis `problem.canonicalized` samt Projektion, aber kein 
 
 ### F-03.19 Scope und Ausnahmen im Freigabeformular erfassen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-03.17
 - Quelle: ARCH §7.1 (Schritt 2). Befund aus dem Review von F-03.17 am 2026-12-27.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(web): enter scope and exceptions with the approval (F-03.19)` auf `develop`. Das Formular hat die Felder „Einschränkungen“ und „Ausnahmen“ mit einem Eintrag pro Zeile. Sie zeigen den gespeicherten Stand und sind erst bei vollständiger Checkliste bedienbar, weil der Server sie nur mit einer Freigabe annimmt. Ein unverändertes Feld sendet `null` und behält den Stand, ein geleertes sendet `[]` und entfernt ihn. Belege in `web/src/problemRunStart.test.tsx`: `sends restrictions and exceptions with an approval`, `keeps the recorded domain without an edit`. Am 2026-12-29: `vitest` 993 passed; `tsc`, `eslint`, `prettier --check` und `vite build` ohne Befund. Ein Review mit frischem Kontext fand fehlende Feldnamen in Fehlermeldungen und einen unklaren Hinweis zu den gesperrten Feldern; behoben, die Korrektur wurde nicht erneut geprüft. Bekannte Grenze: Ein über die API gespeicherter Eintrag mit Zeilenumbruch wird beim Bearbeiten des Feldes in mehrere Einträge geteilt.
 
 F-03.17 nimmt `scope` und `exceptions` mit dem Fidelity-Review über die API an. Das Formular der Weboberfläche (`web/src/components/ProblemRunStart.tsx`) sendet nur Checkliste und Anmerkungen. Wer dort freigibt, kann keinen Geltungsbereich angeben.
 
-- [ ] Das Formular sendet eingegebene Einschränkungen und Ausnahmen mit der Freigabe (Test).
-- [ ] Ohne Eingabe bleibt der gespeicherte Stand erhalten (Test).
+- [x] Das Formular sendet eingegebene Einschränkungen und Ausnahmen mit der Freigabe (Test).
+- [x] Ohne Eingabe bleibt der gespeicherte Stand erhalten (Test).
 
 ### F-03.20 Kommentare und Satzname in `parse_lean` behandeln
 

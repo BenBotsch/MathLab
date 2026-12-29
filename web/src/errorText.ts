@@ -20,6 +20,7 @@ const TITLES: Readonly<Record<string, string>> = {
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   checklist: "Checkliste",
   content: "Aussage",
+  exceptions: "Ausnahmen",
   format: "Format",
   informal_statement: "Informeller Text",
   max_tokens: "Token-Grenze",
@@ -31,6 +32,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   prompt_version: "Promptversion",
   provider: "Provider",
   runtime_seconds: "Laufzeit in Sekunden",
+  scope: "Einschränkungen",
   title: "Titel",
 };
 
