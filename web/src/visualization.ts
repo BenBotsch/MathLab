@@ -38,6 +38,12 @@ export interface DiagramEdge {
   readonly label: string | null;
 }
 
+/** Artifact references of the drawing stored with a plot, one SVG per theme (F-21.18). */
+export interface FigureRefs {
+  readonly light: string;
+  readonly dark: string;
+}
+
 interface Common {
   readonly id: string;
   readonly sequence: number;
@@ -55,6 +61,8 @@ export type Visualization =
       readonly kind: "plot";
       readonly level: VisualizationLevel;
       readonly series: readonly PlotSeries[];
+      /** `null` if none was stored; the figure is an addition to the data. */
+      readonly figure: FigureRefs | null;
     })
   | (Common & {
       readonly kind: "diagram";
@@ -91,6 +99,16 @@ function series(raw: unknown): PlotSeries[] | string {
     out.push({ label: s.label, points });
   }
   return out;
+}
+
+const ARTIFACT_REF = /^sha256:[0-9a-f]{64}$/;
+
+function figure(raw: unknown): FigureRefs | null {
+  const isRef = (v: unknown): v is string =>
+    typeof v === "string" && ARTIFACT_REF.test(v);
+  return isRecord(raw) && isRef(raw.light) && isRef(raw.dark)
+    ? { light: raw.light, dark: raw.dark }
+    : null;
 }
 
 function diagram(
@@ -155,7 +173,13 @@ export function parseVisualization(e: EventEnvelope): Visualization | null {
     const s = series(p.series);
     return typeof s === "string"
       ? invalid(s)
-      : { ...common, kind: "plot", level: lv, series: s };
+      : {
+          ...common,
+          kind: "plot",
+          level: lv,
+          series: s,
+          figure: figure(p.figure),
+        };
   }
   if (p.kind === "diagram") {
     const d = diagram(p.nodes, p.edges);

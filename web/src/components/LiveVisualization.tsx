@@ -6,13 +6,15 @@ import {
 import { eventsUntil } from "../replay";
 import { useRunEvents } from "../useRunEvents";
 import { Latex } from "./Latex";
+import { Disclosure } from "./nodeInspector/WhyValid";
+import { StoredFigure } from "./StoredFigure";
 import { VisualizationDiagram } from "./VisualizationDiagram";
 import { VisualizationPlot } from "./VisualizationPlot";
 import { EmptyState } from "./ui/EmptyState";
 import { ErrorState } from "./ui/ErrorState";
 import { Panel } from "./ui/Panel";
 
-function Card({ v }: { v: Visualization }) {
+function Card({ v, fetchFn }: { v: Visualization; fetchFn: typeof fetch }) {
   if (v.kind === "invalid")
     return (
       <article className="viz-card viz-invalid" aria-label={v.title}>
@@ -32,7 +34,19 @@ function Card({ v }: { v: Visualization }) {
       {v.kind === "equation" ? (
         <Latex source={v.equation} />
       ) : v.kind === "plot" ? (
-        <VisualizationPlot series={v.series} title={v.title} />
+        <>
+          <VisualizationPlot series={v.series} title={v.title} />
+          {v.figure !== null && (
+            <Disclosure summary="Gespeicherte Abbildung">
+              <StoredFigure
+                figure={v.figure}
+                id={v.id}
+                title={v.title}
+                fetchFn={fetchFn}
+              />
+            </Disclosure>
+          )}
+        </>
       ) : (
         <VisualizationDiagram nodes={v.nodes} edges={v.edges} title={v.title} />
       )}
@@ -68,7 +82,7 @@ export function LiveVisualization({
       {items.length === 0 ? (
         <EmptyState>Noch keine Visualisierung veröffentlicht.</EmptyState>
       ) : (
-        items.map((v) => <Card key={v.id} v={v} />)
+        items.map((v) => <Card key={v.id} v={v} fetchFn={fetchFn} />)
       )}
     </Panel>
   );

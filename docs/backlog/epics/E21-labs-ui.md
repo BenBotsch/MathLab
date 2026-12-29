@@ -42,7 +42,7 @@ Formale Beziehungen und semantische Ähnlichkeiten sind getrennt, vermutete Anal
 | F-21.20 | Herleitungsagent veröffentlicht Diagramme seiner Zwischenstände | `done` | P1 | M3 |
 | F-21.21 | Kantenführung im Wissensgraphen | `ready` | P2 | M3 |
 | F-21.22 | Beweismethoden als Wissensobjekte anlegen | `todo` | P2 | M3 |
-| F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `ready` | P2 | M3 |
+| F-21.23 | Statische Abbildung eines Plots in der UI ansehen und herunterladen | `done` | P2 | M3 |
 
 ## Features
 
@@ -298,11 +298,11 @@ Die obere Tabelle der Methods-Seite zeigt Wissensobjekte der Klasse `ProofMethod
 
 ### F-21.23 Statische Abbildung eines Plots in der UI ansehen und herunterladen
 
-- Status: `ready` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-21.18
 - Quelle: UI §11; Befund aus F-21.18
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `feat(web): show and download the stored figure of a plot (F-21.23)` auf `develop`. Die Plot-Karte hat den aufklappbaren Abschnitt „Gespeicherte Abbildung“ (`StoredFigure.tsx`), der die SVG erst beim Öffnen lädt. `useActiveTheme` folgt der gewählten Darstellung, sonst der Systemeinstellung, auch bei einem Wechsel zur Laufzeit. Die SVG erscheint als `<img>`, damit enthaltene Skripte nicht laufen. Belege: `web/src/visualization.test.tsx`, Block `stored figure (F-21.23)`. Am 2026-12-29: `vitest` 999 passed; `tsc`, `eslint`, `prettier --check` und `vite build` ohne Befund. Zwei mit `render_plot` erzeugte Dateien zeigte Edge auf einer Testseite als Data-URL in beiden Themes richtig an; die Karte selbst lief nur in jsdom. Ein Review mit frischem Kontext fand keinen Fehler im Code, aber eine Testlücke beim Wechsel der Systemeinstellung; sie ist geschlossen, die Ergänzung wurde nicht erneut geprüft.
 
 Seit F-21.18 verweist `visualization.published` eines Plots im Feld `figure` auf je eine SVG für helles und dunkles Theme. Die Live-Ansicht zeichnet den Plot aus den Daten und zeigt die gespeicherten Dateien nicht an. `GET /artifacts/{ref}` liefert sie als `application/octet-stream`.
 
-- [ ] Die Plot-Karte zeigt die gespeicherte Abbildung zum aktiven Theme und bietet sie zum Herunterladen an, und ein Test belegt das.
+- [x] Die Plot-Karte zeigt die gespeicherte Abbildung zum aktiven Theme und bietet sie zum Herunterladen an, und ein Test belegt das.

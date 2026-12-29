@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-499 Features in 27 Epics. Erledigt sind 438 von 499.
+499 Features in 27 Epics. Erledigt sind 439 von 499.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 25 |
-| `ready` | 35 |
+| `ready` | 34 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 438 |
+| `done` | 439 |
 | `blocked` | 0 |
 | `dropped` | 1 |
 
@@ -43,7 +43,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E18 | [Agent Explorer und Agent Execution Graph](epics/E18-agent-explorer.md) | M1, Ausbau M2 | 2 | 5 | 1 | `done` | 8/8 |
 | E19 | [Timeline, Console und Replay](epics/E19-timeline-replay.md) | M1, Ausbau M2 | 6 | 7 | 2 | `done` | 15/15 |
 | E20 | [Human-in-the-Loop](epics/E20-human-in-the-loop.md) | M1, Ausbau M2 | 3 | 15 | 0 | `done` | 18/18 |
-| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 20/23 |
+| E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 21/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 9 | `in-progress` | 9/18 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
@@ -62,7 +62,6 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-10.25](epics/E10-wissensgraph.md#f-1025-aussagen-mit-kontext-in-wissensgraph-lemma-wiederverwendung-und-widerlegung) | Aussagen mit Kontext in Wissensgraph, Lemma-Wiederverwendung und Widerlegung | P2 | M3 |
 | [F-16.13](epics/E16-proof-graph-ui.md#f-1613-layout-großer-graphen-im-web-worker) | Layout großer Graphen im Web Worker | P2 | M3 |
 | [F-21.21](epics/E21-labs-ui.md#f-2121-kantenführung-im-wissensgraphen) | Kantenführung im Wissensgraphen | P2 | M3 |
-| [F-21.23](epics/E21-labs-ui.md#f-2123-statische-abbildung-eines-plots-in-der-ui-ansehen-und-herunterladen) | Statische Abbildung eines Plots in der UI ansehen und herunterladen | P2 | M3 |
 | [F-26.15](epics/E26-architektur-wartbarkeit.md#f-2615-abdeckung-der-engine-pfade-mit-images-messen) | Abdeckung der Engine-Pfade mit Images messen | P2 | M3 |
 | [F-26.16](epics/E26-architektur-wartbarkeit.md#f-2616-modulverweise-in-schema-beschreibungen-nachziehen) | Modulverweise in Schema-Beschreibungen nachziehen | P2 | M3 |
 | [F-26.18](epics/E26-architektur-wartbarkeit.md#f-2618-verbleibende-flache-module-prüfen) | Verbleibende flache Module prüfen | P2 | M3 |

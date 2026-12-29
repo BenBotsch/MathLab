@@ -114,6 +114,13 @@
   font-size: var(--font-size-sm);
 }
 
+.viz-stored img {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  margin: var(--space-2) 0;
+}
+
 /* A plot or diagram does not grow with a wide panel; its text would grow with it. */
 .viz-plot svg,
 .viz-diagram {

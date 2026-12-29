@@ -1,5 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EventEnvelope } from "./api";
 import { pacedStream } from "./apiFixtures";
 import { LiveVisualization } from "./components/LiveVisualization";
@@ -215,6 +221,132 @@ describe("LiveVisualization", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("nicht darstellbar");
     expect(screen.getByText("Gaußsche Summe")).toBeTruthy();
+  });
+
+  describe("stored figure (F-21.23)", () => {
+    const LIGHT = `sha256:${"a".repeat(64)}`;
+    const DARK = `sha256:${"b".repeat(64)}`;
+    const FIGURE = { light: LIGHT, dark: DARK, renderer: "figkit 1.7.0" };
+    const FILES: Record<string, string> = {
+      [LIGHT]: "<svg>hell: n²</svg>",
+      [DARK]: "<svg>dunkel: n²</svg>",
+    };
+    const root = document.documentElement;
+
+    afterEach(() => {
+      root.removeAttribute("data-theme");
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    /** Show a plot with a stored figure; `asked` lists the artifacts requested. */
+    async function show(files = FILES) {
+      seq = 0;
+      const asked: string[] = [];
+      const events = serve([plot({ figure: FIGURE })]);
+      const fetchFn: typeof fetch = async (input, init) => {
+        const ref = decodeURIComponent(
+          String(input).split("/artifacts/")[1] ?? "",
+        );
+        if (ref === "") return events(input, init);
+        asked.push(ref);
+        const file = files[ref];
+        return file === undefined
+          ? new Response(
+              JSON.stringify({ error: "NOT_FOUND", message: "gone" }),
+              { status: 404 },
+            )
+          : new Response(file);
+      };
+      render(<LiveVisualization runId={RUN} at={null} fetchFn={fetchFn} />);
+      const summary = await screen.findByText("Gespeicherte Abbildung");
+      return { asked, details: summary.closest("details")! };
+    }
+    const openFigure = (details: HTMLDetailsElement) => {
+      details.open = true;
+      fireEvent(details, new Event("toggle"));
+    };
+    const image = async (content: string) => {
+      const img = await screen.findByRole("img", {
+        name: "Gespeicherte Abbildung: Quadratzahlen",
+      });
+      await vi.waitFor(() =>
+        expect(decodeURIComponent(img.getAttribute("src")!)).toBe(
+          `data:image/svg+xml;charset=utf-8,${content}`,
+        ),
+      );
+    };
+
+    it("loads the figure once opened and follows the active theme", async () => {
+      const { asked, details } = await show();
+      expect(asked).toEqual([]);
+      openFigure(details);
+      await image(FILES[LIGHT]!);
+      expect(asked).toEqual([LIGHT]);
+      await act(async () => root.setAttribute("data-theme", "dark"));
+      await screen.findByRole("img", { name: /^Gespeicherte/ });
+      await image(FILES[DARK]!);
+    });
+
+    it("follows the system setting without a chosen theme", async () => {
+      let dark = true;
+      const listeners = new Set<() => void>();
+      vi.stubGlobal("matchMedia", () => ({
+        matches: dark,
+        addEventListener: (_: string, f: () => void) => listeners.add(f),
+        removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+      }));
+      const { details } = await show();
+      openFigure(details);
+      await image(FILES[DARK]!);
+      dark = false;
+      act(() => listeners.forEach((changed) => changed()));
+      await image(FILES[LIGHT]!);
+      cleanup();
+      expect(listeners.size).toBe(0);
+    });
+
+    it("downloads the figure of the active theme as SVG", async () => {
+      const files: Blob[] = [];
+      URL.createObjectURL = (file) => {
+        files.push(file as Blob);
+        return "blob:figure";
+      };
+      URL.revokeObjectURL = () => undefined;
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+        function (this: HTMLAnchorElement) {
+          names.push(this.download);
+        },
+      );
+      root.setAttribute("data-theme", "dark");
+      const { details } = await show();
+      openFigure(details);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "SVG herunterladen" }),
+      );
+      expect(names).toEqual(["visualization-v-plot-dark.svg"]);
+      expect(files[0]!.type).toBe("image/svg+xml");
+      expect(files[0]!.size).toBe(new Blob([FILES[DARK]!]).size);
+    });
+
+    it("says when the figure cannot be loaded and keeps the plot", async () => {
+      const { details } = await show({});
+      openFigure(details);
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toContain("Abbildung nicht ladbar");
+      expect(
+        screen.getByRole("img", { name: "Plot: Quadratzahlen" }),
+      ).toBeTruthy();
+    });
+
+    it("offers no figure for a plot without a valid one", () => {
+      for (const figure of [undefined, null, { light: LIGHT }, "x"])
+        expect(parseVisualization(plot({ figure }))).toMatchObject({
+          kind: "plot",
+          figure: null,
+        });
+    });
   });
 
   it("follows the replay point", async () => {
