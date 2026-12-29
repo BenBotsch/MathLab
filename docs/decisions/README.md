@@ -32,3 +32,4 @@ Ein ADR wird nicht nachträglich umgeschrieben. Ändert sich eine Entscheidung, 
 | [ADR-0018](adr-0018-training-mit-numpy.md) | Training der ersten Lernstufen mit NumPy | `accepted` |
 | [ADR-0019](adr-0019-messung-taktik-ranker.md) | Messung für die Übernahme eines Taktik-Rankers | `accepted` |
 | [ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md) | Nur ein Lean-Beweis hebt die Quarantäne auf | `accepted` |
+| [ADR-0021](adr-0021-pilot-vor-hauptlauf.md) | Zuerst nur der Pilot zu Beitrag A | `accepted` |

@@ -218,6 +218,21 @@
       ]
     },
     {
+      "id": "failed-proofs-pilot-m6",
+      "kind": "experiment",
+      "version": "2026-12-29",
+      "source": "mathlab.benchmarks.failed_proofs_pilot, Auswahl der Aufgaben, noch ohne Lauf",
+      "license": "own-work",
+      "origin": "F-25.13",
+      "paths": [
+        "benchmarks/reports/failed-proofs-pilot-m6"
+      ],
+      "sha256": "88938d967dadbdae13a0ae843d69dbaa03fed584e5a7c9dbbe0ec4920529a983",
+      "inputs": [
+        "minif2f-v1"
+      ]
+    },
+    {
       "id": "ablations-m4",
       "kind": "experiment",
       "version": "2026-12-23",

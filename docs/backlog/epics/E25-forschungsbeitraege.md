@@ -32,7 +32,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
 | F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `ready` | P1 | M6 |
 | F-25.12 | Versuchslauf für Beitrag A | `todo` | P1 | M6 |
-| F-25.13 | Pilot zur Modellwahl für Beitrag A | `todo` | P1 | M6 |
+| F-25.13 | Pilot zur Modellwahl für Beitrag A | `in-progress` | P1 | M6 |
 
 ## Features
 
@@ -56,7 +56,7 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
 
-Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die Wahl von Modell und Budget (OD-19) und durch die Vorarbeiten F-25.11 bis F-25.13.
+Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die fehlende Freigabe des Hauptlaufs ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)) und durch die Vorarbeiten F-25.11 bis F-25.13.
 
 - [ ] Ergebnisse mit Konfidenzintervallen und vollständigem Protokoll liegen vor.
 
@@ -179,10 +179,10 @@ Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhä
 
 ### F-25.13 Pilot zur Modellwahl für Beitrag A
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `in-progress` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, OD-19
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#aufgaben)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: offen
 
 Ob ein Modell genug Aufgaben nur teilweise löst, ist nicht gemessen. Der Pilot stellt jedem Modell aus OD-19 40 zufällige Aufgaben aus miniF2F `valid` mit je drei unabhängigen Vorschlägen.
 

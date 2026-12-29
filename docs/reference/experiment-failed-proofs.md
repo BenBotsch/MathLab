@@ -1,6 +1,6 @@
 # Versuchsplan zu Beitrag A, Learning from Failed Proofs
 
-Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2026-12-29. Es gibt noch keine Ergebnisse. Modell und Budget sind offen ([OD-19](../decisions/OPEN_DECISIONS.md#od-19-modell-und-budget-für-das-experiment-zu-beitrag-a)). Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
+Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2026-12-29. Es gibt noch keine Ergebnisse. Freigegeben ist nur der Pilot ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)), der Hauptlauf braucht eine zweite Freigabe. Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
 
 ## Frage
 
