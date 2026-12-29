@@ -10,9 +10,12 @@ header, or longer than it says, is refused with the first chunk that exceeds the
 the check reads the same value, so description and behaviour cannot differ. The limit counts the
 bytes of the JSON text, not the characters of a field. The limits of the models still apply.
 
-The server answers and closes without waiting for the rest. A client that keeps sending and does not
-read meanwhile, such as ``urllib``, may therefore see a closed connection instead of the answer
-(F-14.33).
+The server answers without waiting for the rest. After a request with ``Connection: close``, which
+``urllib`` always sends, it closes at once; a client that is still sending then sees a broken
+connection instead of the answer. ``mathlab sources import`` therefore checks the size before
+sending (F-14.33). On a keep-alive connection uvicorn reads and discards the rest. Its first byte
+cancels the keep-alive timeout, so a client that never completes the body holds the connection
+open, even if it falls silent (F-14.35).
 
 The ``max_body_size`` of FastAPI is not used: for a ``Content-Length`` above the limit it replaces
 the answer by plain text, without type and trace id.

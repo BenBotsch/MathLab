@@ -52,8 +52,9 @@ Der Server ist für mathematische und operative Fakten maßgeblich (UI §15.3). 
 | F-14.30 | Oberfläche vom Server ausliefern | `done` | P2 | M3 |
 | F-14.31 | Oberfläche im Backend-Image ausliefern | `done` | P2 | M5 |
 | F-14.32 | Route der Health-Spans ohne doppeltes Präfix | `done` | P2 | M5 |
-| F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `todo` | P2 | M5 |
+| F-14.33 | Ablehnung zu großer Anfragen kommt beim Client an | `done` | P2 | M5 |
 | F-14.34 | `http.route` für API-Dokumentation und Oberfläche | `done` | P2 | M5 |
+| F-14.35 | Ablehnung zu großer Anfragen für alle Clients | `todo` | P2 | M5 |
 
 ## Features
 
@@ -479,15 +480,15 @@ Die Middleware in `src/mathlab/api/app.py` setzte das Präfix `/api/v1` vor den 
 
 ### F-14.33 Ablehnung zu großer Anfragen kommt beim Client an
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Status: `done` · Priorität: P2 · Meilenstein: M5
 - Abhängigkeiten: F-14.29
 - Quelle: Angelegt am 2026-12-26 bei der Arbeit an F-14.29.
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude · Nachweise: Commit `fix(cli): name the size of a source document over the limit (F-14.33)` auf `develop`. `mathlab sources import` liest höchstens ein Byte mehr als die Grenze von 32 MiB, aus einer Datei oder von stdin, und lehnt ein größeres Dokument vor dem Senden mit der Grenze als Grund und Exit-Code 2 ab. Vorher meldete die CLI bei 120 MiB einen nicht erreichbaren Server und bei 80 MiB nur `invalid request`. Ursache des Abbruchs: `urllib` sendet `Connection: close`, und der Server schließt nach der Antwort sofort. Damit wartet er nicht auf den Client, das belegt `test_the_real_server_does_not_wait_for_a_client_that_closes`. Mit `Content-Length` über der Grenze liest er nichts vom Body, sonst höchstens die Grenze und einen Chunk (`tests/test_api_body_limits.py`, seit F-14.29). Vier neue Fälle in `tests/test_source_api.py` scheitern ohne die Korrektur. Betroffene Testdateien (`test_source_api`, `test_api_body_limits`, `test_cli`, `test_mcp_server`, `test_source_import`, `test_security_gate`, `test_trace_links`): 183 bestanden; `ruff`, `mypy` (geänderte Dateien) und `lint-imports` ohne Befund. Nicht geprüft: vollständige Suite, CI. Ein Review-Agent fand eine ungenaue Aussage zu Keep-Alive-Verbindungen, sie ist berichtigt. Das zweite Kriterium gilt für den Import über die CLI. Nicht abgedeckt: andere CLI-Befehle und Keep-Alive-Verbindungen, siehe F-14.35.
 
 Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbindung, während der Client noch sendet. Ein Client, der dabei nicht mitliest, sieht statt der Antwort einen Verbindungsabbruch. Mit `urllib`, das die CLI nutzt, trat das in einem Versuch mit 20 MiB in Schritten von 1 MiB jedes Mal auf. Die CLI meldet dann, der Server sei nicht erreichbar. Möglich ist, den Rest nach der Antwort in begrenzter Menge und Zeit zu lesen und zu verwerfen, oder dass die CLI die Größe vor dem Senden prüft.
 
-- [ ] `mathlab sources import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
-- [ ] Der Server hält dabei nicht mehr als die Grenze des Endpunkts im Speicher und wartet nicht unbegrenzt auf den Client.
+- [x] `mathlab sources import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
+- [x] Der Server hält dabei nicht mehr als die Grenze des Endpunkts im Speicher und wartet nicht unbegrenzt auf den Client.
 
 ### F-14.34 `http.route` für API-Dokumentation und Oberfläche
 
@@ -499,3 +500,15 @@ Der Server beantwortet eine zu große Anfrage mit `413` und schließt die Verbin
 `/api/v1/docs`, `/api/v1/openapi.json` und die ausgelieferte Oberfläche unter `/` antworten mit 200, ihr Span nennt als `http.route` aber `unmatched`, wie bei einem unbekannten Pfad. Vermutlich setzen diese Routen `scope["route"]` nicht.
 
 - [x] Der Span einer beantworteten Anfrage an API-Dokumentation oder Oberfläche ist an `http.route` von dem eines unbekannten Pfads zu unterscheiden.
+
+### F-14.35 Ablehnung zu großer Anfragen für alle Clients
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M5
+- Abhängigkeiten: F-14.33
+- Quelle: Angelegt am 2026-12-29 bei der Arbeit an F-14.33.
+- Bearbeiter: offen · Nachweise: offen
+
+F-14.33 prüft die Größe nur in `mathlab sources import`. `mathlab problems import` meldet bei einer Datei von 20 MiB weiter `server not reachable`. Grund ist `Connection: close`, das `urllib` immer sendet: Der Server schließt nach der Antwort sofort, während der Client noch sendet. Bei einer Keep-Alive-Verbindung liest und verwirft uvicorn den Rest dagegen ohne Grenze. Das erste Byte nach der Antwort hebt den Keep-Alive-Timeout auf. Im Versuch blieb die Verbindung einer abgelehnten Anfrage danach offen, ob der Client weiter jede Sekunde ein Byte schickte oder verstummte. Möglich ist, den Rest nach der Antwort in beiden Fällen in begrenzter Menge und Zeit zu lesen und zu verwerfen.
+
+- [ ] `mathlab problems import` nennt bei einer zu großen Datei die Größe als Grund, nicht einen Verbindungsabbruch.
+- [ ] Der Server beendet die Verbindung einer abgelehnten Anfrage nach begrenzter Zeit, auch wenn der Client weiter sendet oder nach einem Teil des Bodys verstummt.

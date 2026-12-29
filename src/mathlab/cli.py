@@ -241,8 +241,20 @@ def _document_content(raw: bytes) -> dict[str, str]:
 def _sources(args: argparse.Namespace, client: Client, emit: Callable[[Any, str], None]) -> int:
     """The ``sources`` commands: import a document, show it, make a section a problem."""
     if args.action == "import":
+        # Imported here: only this command needs the limit.
+        from mathlab.problems.source_import import MAX_DOCUMENT_BYTES
+
         # Bytes, not read_text: the document must reach the server unchanged.
-        raw = sys.stdin.buffer.read() if str(args.file) == "-" else args.file.read_bytes()
+        with sys.stdin.buffer if str(args.file) == "-" else args.file.open("rb") as file:
+            raw = file.read(MAX_DOCUMENT_BYTES + 1)
+        # Checked before sending: the server refuses a request far above the limit and closes
+        # while it is still being sent, and urllib only reports the broken connection (F-14.33).
+        if len(raw) > MAX_DOCUMENT_BYTES:
+            sys.stderr.write(
+                f"error: document too large: {args.file} has more than {MAX_DOCUMENT_BYTES} bytes"
+                f" ({MAX_DOCUMENT_BYTES // 1024**2} MiB)\n"
+            )
+            return 2
         document: dict[str, Any] = {
             "kind": args.kind,
             "title": args.title,

@@ -225,3 +225,20 @@ def test_the_real_server_answers_before_the_body_is_sent(
             answer += part
     assert answer.startswith(b"HTTP/1.1 413") and b"PAYLOAD_TOO_LARGE" in answer
     assert store.events == []
+
+
+def test_the_real_server_does_not_wait_for_a_client_that_closes(url: str) -> None:
+    # The CLI sends this header with every request, as urllib does (F-14.33).
+    address = urlsplit(url)
+    assert address.hostname is not None and address.port is not None
+    head = (
+        f"POST {API_PREFIX}/sources HTTP/1.1\r\nHost: {address.netloc}\r\nConnection: close\r\n"
+        f"Content-Type: application/json\r\nContent-Length: {SOURCE_MAX_BODY_BYTES + 1}\r\n\r\n"
+    )
+    # Shorter than the keep-alive timeout of the server, which would also end the connection.
+    with socket.create_connection((address.hostname, address.port), timeout=3) as connection:
+        connection.sendall(head.encode())
+        answer = b""
+        while part := connection.recv(CHUNK):  # empty once the server has closed
+            answer += part
+    assert answer.startswith(b"HTTP/1.1 413")

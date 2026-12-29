@@ -5,6 +5,7 @@
 """
 
 import base64
+import io
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 
 from mathlab.access import HumanRole, Principal
 from mathlab.api import API_PREFIX
+from mathlab.api.body_limits import SOURCE_MAX_BODY_BYTES
 from mathlab.problems.problem_import import PROBLEM_STREAM_ID
 from mathlab.problems.source_import import MAX_DOCUMENT_BYTES, MAX_SECTION_CHARS, MAX_SECTIONS
 from test_api_runs import StoreWithRunIds
@@ -378,6 +380,31 @@ def test_the_cli_imports_control_characters_up_to_the_document_limit(
     code, text = call(served, "sources", "import", str(file), *options)
     assert code == 0, text
     assert store.types() == ["source.imported"]
+
+
+@pytest.mark.parametrize("size", [MAX_DOCUMENT_BYTES + 1, SOURCE_MAX_BODY_BYTES + 1])
+@pytest.mark.parametrize("stdin", [False, True], ids=["file", "stdin"])
+def test_the_cli_names_the_size_of_a_document_over_the_limit(
+    served: str,
+    store: StoreWithRunIds,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    size: int,
+    stdin: bool,
+) -> None:
+    file = tmp_path / "big.bin"
+    with file.open("wb") as created:
+        created.truncate(size)
+    options = ("--kind", "DATASET", "--title", "Big", "--media-type", "application/octet-stream")
+    with file.open("rb") as raw, io.TextIOWrapper(raw) as text_stdin:
+        monkeypatch.setattr("sys.stdin", text_stdin)
+        code, text = call(served, "sources", "import", "-" if stdin else str(file), *options)
+    assert (code, text) == (2, "")
+    error = capsys.readouterr().err
+    assert "document too large" in error and f"more than {MAX_DOCUMENT_BYTES} bytes" in error
+    assert "not reachable" not in error
+    assert store.events == []
 
 
 def test_the_cli_sends_binary_files_as_base64_and_shows_no_escape(
