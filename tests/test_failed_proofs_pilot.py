@@ -1,6 +1,8 @@
 """Pilot that chooses the model of the experiment on failed proofs (F-25.13)."""
 
+import asyncio
 import json
+import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +24,7 @@ from mathlab.benchmarks.failed_proofs_pilot import (
     RunRecord,
     Setup,
     choose,
+    control_seconds,
     draw_tasks,
     evaluate,
     experience_candidates,
@@ -47,6 +50,7 @@ from test_ablations import Archiving
 from test_tactic_generator import ScriptedVerifier
 
 NOW = datetime(2026, 12, 29, tzinfo=UTC)
+LEAN_IMAGE = os.environ.get("MATHLAB_TEST_LEAN_IMAGE")
 PILOT = PilotTasks(benchmark="minif2f", version=1, subset="valid", seed=1, tasks=("t1", "t2"))
 TWO = ("model-a", "model-b")
 GOOD = "by good"
@@ -427,3 +431,9 @@ def test_the_tasks_are_drawn_only_once() -> None:
     assert TASKS_FILE.exists()
     with pytest.raises(SystemExit, match="drawn once"):
         main(["draw"])
+
+
+@pytest.mark.skipif(LEAN_IMAGE is None, reason="MATHLAB_TEST_LEAN_IMAGE not set")
+def test_lean_accepts_the_control_check() -> None:
+    assert LEAN_IMAGE is not None
+    assert asyncio.run(control_seconds(LEAN_IMAGE, NOW)) > 0

@@ -298,6 +298,34 @@ async def require_idle(control: Callable[[], Awaitable[float]]) -> None:
         )
 
 
+CONTROL_SOURCE = "theorem mathlab_pilot_control : 1 + 1 = 2"
+"""Trivial theorem of the control check. Its name must be free in Mathlib."""
+
+
+async def control_seconds(image: str, now: datetime) -> float:
+    """Seconds the check of ``CONTROL_SOURCE`` takes, without the cache: a fresh container.
+
+    Raises:
+        OverloadedError: Lean rejects the trivial proof.
+    """
+    from mathlab.engines.lean_check import LeanChecker
+
+    trivial = confirm_source(CONTROL_SOURCE, "pilot", now)
+    began = time.monotonic()
+    response = await LeanChecker(image, targets={trivial.id: trivial}.get).verify(
+        VerifyRequest(
+            statement_id=trivial.id,
+            statement_hash=trivial.statement_hash,
+            lean_code=trivial.lean_code,
+            proof_code="by rfl",
+        ),
+        RequestContext(trace_id=uuid4(), idempotency_key=str(uuid4()), timeout_seconds=300),
+    )
+    if response.valid_steps != 1:
+        raise OverloadedError(f"the control proof failed: {response.messages}")
+    return time.monotonic() - began
+
+
 @dataclass(frozen=True)
 class Setup:
     """Everything a sample needs; the caller decides model, checker and archive."""
@@ -908,23 +936,9 @@ def _run(args: argparse.Namespace) -> int:  # pragma: no cover - needs the Lean 
     targets = {t: confirm_source(sources[t], "minif2f-v1", now) for t in pilot.tasks}
     confirmed = {target.id: target for target in targets.values()}
     store = FileSystemArtifactStore(args.work / "artifacts")
-    trivial = confirm_source("theorem control : 1 + 1 = 2", "pilot", now)
 
     async def control() -> float:
-        # Without the cache, so it always measures a fresh container.
-        began = time.monotonic()
-        response = await LeanChecker(args.image, targets={trivial.id: trivial}.get).verify(
-            VerifyRequest(
-                statement_id=trivial.id,
-                statement_hash=trivial.statement_hash,
-                lean_code=trivial.lean_code,
-                proof_code="by rfl",
-            ),
-            RequestContext(trace_id=uuid4(), idempotency_key=str(uuid4()), timeout_seconds=300),
-        )
-        if response.valid_steps != 1:
-            raise OverloadedError(f"the control proof failed: {response.messages}")
-        return time.monotonic() - began
+        return await control_seconds(args.image, now)
 
     checker = CachedChecker(
         LeanChecker(args.image, targets=confirmed.get),
