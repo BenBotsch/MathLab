@@ -1,6 +1,6 @@
 # Versuchsplan zu Beitrag A, Learning from Failed Proofs
 
-Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2026-12-29. Es gibt noch keine Ergebnisse. Freigegeben ist nur der Pilot ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)), der Hauptlauf braucht eine zweite Freigabe. Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
+Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2026-12-30. Es gibt noch keine Ergebnisse, der [Pilot](#pilot) ist gebaut und wartet auf einen freien Rechner. Freigegeben ist nur der Pilot ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)), der Hauptlauf braucht eine zweite Freigabe. Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
 
 ## Frage
 
@@ -110,6 +110,45 @@ Der Hauptlauf läuft in Blöcken. Ein Block enthält eine Aufgabe mit einer Wied
 - **Während des Hauptlaufs:** Niemand vergleicht die Bedingungen vor dem Ende. Sichtbar sind nur Fortschritt, Verbrauch und technische Fehler.
 - **Technische Fehler:** Ein Ausfall von Modell oder Prüfer ist kein Fehlversuch. Die Zelle wird höchstens zweimal wiederholt, danach entfällt der Block und wird gezählt.
 - **Wechsel der Umgebung:** Ändern sich Modell-ID, CLI-Version oder Lean-Image, bricht der Lauf ab.
+
+## Pilot
+
+Der Pilot (F-25.13) steht in `src/mathlab/benchmarks/failed_proofs_pilot.py`. Die 40 Aufgaben sind einmal gezogen und in [tasks.json](../../benchmarks/reports/failed-proofs-pilot-m6/tasks.json) festgehalten. `experience_candidates` liefert für den Erfahrungslauf die übrigen Aufgaben aus `valid`.
+
+### Regeln des Laufs
+
+- **Aufrufe:** Jeder Modellaufruf wird vor dem Start gezählt, auch wenn er scheitert. Die Grenze von 240 gilt je Arbeitsverzeichnis über alle Starts. Ein neues Verzeichnis zählt wieder ab null, dort ist `--max-model-calls` um die schon verbrauchten Aufrufe zu senken.
+- **Fortsetzen:** Fertige Vorschläge bleiben gespeichert. Die Antwort des Modells wird vor der Lean-Prüfung abgelegt, eine wiederholte Prüfung kostet also keinen zweiten Aufruf.
+- **Zeitlimit:** Eine Lean-Prüfung darf 900 s dauern statt der sonst üblichen 300 s. Ein angenommener Beweis startet vier Container, ein abgelehnter einen. Ein knappes Limit träfe bei hoher Last deshalb vor allem richtige Beweise.
+- **Überlast:** Reißt eine Prüfung ein Limit, folgt eine Kontrollprüfung mit einem trivialen Beweis. Scheitert sie am Limit oder dauert sie länger als 90 s, hält der Lauf an. Sonst läuft die Prüfung ein zweites Mal, danach gilt der Vorschlag als abgelehnt. Dieselbe Kontrolle steht vor jedem Start.
+- **Cache:** Der Pilot nutzt den Verifikations-Cache, anders als der Hauptlauf. Der Bericht lässt Prüfungen aus dem Cache bei den Lean-Zeiten weg.
+- **Unvollständige Aufgaben:** Fehlt einem Modell ein Vorschlag, entfällt die Aufgabe für beide. Der Bericht nennt sie.
+
+### Stand am 2026-12-30
+
+Verbraucht sind 2 von 240 Aufrufen, beide in einer Probe am 2026-12-29 zu `mathd_algebra_67`:
+
+| Modell | Ergebnis |
+| --- | --- |
+| `claude-haiku-5-5` | Gelöst und von Lean bestätigt. Die Prüfung dauerte 588 s bei 200 s CPU-Zeit, einmal griff das damalige Limit von 300 s. |
+| `claude-sonnet-5-6` | Kein Ergebnis, Docker antwortete mit dem Fehler 500. Zählt als technischer Fehler. |
+
+Für die 239 fehlenden Vorschläge bleiben 238 Aufrufe. Mindestens eine Aufgabe wird also unvollständig sein.
+
+Der eigentliche Lauf hat nicht begonnen. Vom 2026-12-29 gegen 16:48 Uhr bis zum 2026-12-30 um 01:57 Uhr wartete mit Unterbrechungen ein Hilfsskript auf fünf Lastmessungen in Folge mit weniger als 50 % CPU und mindestens 10 GB freiem Speicher. Dazu kam es nicht, weil andere Programme den Rechner auslasteten. Dann wurde das Skript beendet. Seitdem wartet nichts mehr, der Lauf muss von Hand gestartet werden.
+
+Nach der Probe wurden Zeitlimit und Laufzeitbudget angehoben. Dafür wurde `settings.json` im Arbeitsverzeichnis von Hand angepasst, damit das Ergebnis und der Zähler weiter gelten. Der gelöste Vorschlag wäre auch unter dem höheren Limit gelöst. Im Laufprotokoll `runs.jsonl` trägt die Probe nachträglich den Vermerk `562bd25-dirty`, weil der Code damals noch nicht committet war. Beides gehört in den Bericht.
+
+### Starten und auswerten
+
+Das Arbeitsverzeichnis `.tmp/f2513-pilot` enthält Zähler, Antworten und Ergebnisse. Es ist nicht versioniert, liegt nur auf dem Rechner der Probe und darf bis zum Bericht nicht gelöscht werden. Die Claude-CLI muss bei Version 2.1.358 und das Lean-Image unverändert bleiben, sonst bricht der Lauf ab.
+
+```bash
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_pilot run --image mathlab-lean:latest --cli-version 2.1.358 --work .tmp/f2513-pilot --workers 2
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_pilot report --work .tmp/f2513-pilot
+```
+
+Derselbe `run`-Befehl setzt einen angehaltenen Lauf fort. `report` schreibt `README.md` und `cells.json` neben die Aufgabenliste. Danach sind der Eintrag in [provenance.json](../provenance.json) samt Hash und die Zeile im [Lizenzinventar](../licenses.md) anzupassen, denn beide beschreiben bisher nur die Aufgabenliste.
 
 ## Protokoll
 

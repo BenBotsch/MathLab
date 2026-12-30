@@ -182,9 +182,9 @@ Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhä
 - Status: `in-progress` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, OD-19
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#aufgaben)
-- Bearbeiter: Claude (Agent) · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `5f18cb3` auf `develop` mit `src/mathlab/benchmarks/failed_proofs_pilot.py`, `tests/test_failed_proofs_pilot.py` und der gezogenen Aufgabenliste. Am 2026-12-29 gelaufen: `pytest tests/test_failed_proofs_pilot.py` 32 passed, `ruff`, `mypy` für beide Dateien und `lint-imports` ohne Befund. Am 2026-12-30 erneut 32 passed, dazu die Tests zu Lizenzinventar, Herkunft, Neuheitsprüfung und Trace-Links mit 210 passed. Die volle Testsuite und die CI liefen nicht. Ein Review-Agent mit frischem Kontext fand acht Punkte. Sieben sind behoben, darunter ein zu knappes Zeitlimit für Lean. Die Korrekturen hat er nicht erneut geprüft. Der achte betrifft Herkunfts- und Lizenzangaben, die mit dem Bericht nachgezogen werden. Offen sind der Lauf (2 von 240 Aufrufen verbraucht) und der Bericht, siehe [Stand des Pilots](../../reference/experiment-failed-proofs.md#stand-am-2026-12-30).
 
 Ob ein Modell genug Aufgaben nur teilweise löst, ist nicht gemessen. Der Pilot stellt jedem Modell aus OD-19 40 zufällige Aufgaben aus miniF2F `valid` mit je drei unabhängigen Vorschlägen.
 
-- [ ] Der Lauf ist fortsetzbar und in der Zahl der Modellaufrufe begrenzt. Die gezogenen Aufgaben sind festgehalten und für den Erfahrungslauf gesperrt.
+- [x] Der Lauf ist fortsetzbar und in der Zahl der Modellaufrufe begrenzt. Die gezogenen Aufgaben sind festgehalten und für den Erfahrungslauf gesperrt.
 - [ ] Der Bericht nennt je Modell Treffer je Aufgabe, Tokens und Laufzeiten und wendet die Auswahlregel des Plans an.
