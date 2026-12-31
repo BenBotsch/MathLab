@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "RecalledExperience": {
+      "additionalProperties": false,
+      "description": "One experience entry as a prompt showed it, with the step it came from (F-25.11).",
+      "properties": {
+        "entry_id": {
+          "minLength": 1,
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "SUCCESS",
+            "FAILURE"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "similarity": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Similarity",
+          "type": "number"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "source_step_id": {
+          "format": "uuid",
+          "title": "Source Step Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "kind",
+        "similarity",
+        "text",
+        "source_run_id",
+        "source_step_id"
+      ],
+      "title": "RecalledExperience",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Experience of earlier attempts was put into an agent's prompts (F-25.11).\n\n``entries`` may be fewer than requested; the places stay empty. An entry is a hint and no\nevidence: it changes no status.",
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "embedder": {
+      "minLength": 1,
+      "title": "Embedder",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/RecalledExperience"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "failures_requested": {
+      "minimum": 0,
+      "title": "Failures Requested",
+      "type": "integer"
+    },
+    "memory_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Memory Hash",
+      "type": "string"
+    },
+    "successes_requested": {
+      "minimum": 0,
+      "title": "Successes Requested",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "memory_hash",
+    "embedder",
+    "successes_requested",
+    "failures_requested",
+    "entries"
+  ],
+  "title": "ExperienceRecalled",
+  "type": "object",
+  "x-schema-version": 1
+}

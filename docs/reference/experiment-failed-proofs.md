@@ -28,7 +28,29 @@ Ein Fehlversuch nennt Ansatz, Fehlerklasse, Ursache aus der Lean-Meldung und die
 
 Alle drei Gedächtnisbedingungen nutzen dieselbe Suche, nämlich Ähnlichkeit der Aussagen mit `qwen3-embedding:0.6b` ([ADR-0012](../decisions/adr-0012-embedding-retrieval.md)). Findet sie zu wenige Einträge, bleibt der Platz leer und wird protokolliert.
 
-Das vorhandene `negative_memory` genügt dafür nicht. Es findet nur Fehlversuche zur selben Aussage und wirkt noch in keinem Beweislauf. Die Erweiterung ist F-25.11.
+Das vorhandene `negative_memory` genügt dafür nicht. Es findet nur Fehlversuche zur selben Aussage und wirkt in keinem Beweislauf. Den Speicher über Aufgaben hinweg liefert `mathlab.knowledge.experience_memory` (F-25.11).
+
+### Regeln der Einträge
+
+- Ein Erfolg entsteht aus `proof.step.verified`, an einem Lemma-Knoten aus `lemma.verified`. Ein zurückgezogenes Ergebnis zählt nicht.
+- Ein Fehlversuch entsteht aus `proof.step.rejected`. Die Ablehnung eines Lemmas zählt gegen den letzten Vorschlag an seinem Knoten. Eine abgelehnte feste Taktik ohne Modellaufruf ergibt keinen Fehlversuch. Ohne aufgezeichneten Vorschlag entsteht gar kein Eintrag.
+- Der Ansatz sind die Namen bekannter Taktiken in ihrer Reihenfolge, ohne direkte Wiederholungen, höchstens zwölf. Terme, Lemmas und Hypothesennamen des Beweises kommen darin nicht vor.
+- Die Ursache ist die erste Zeile der ersten Fehlermeldung, höchstens 200 Zeichen. Sie kann Namen nennen, die Lean dort nennt.
+- Die tragenden Schritte sind der geprüfte Beweis ohne Kommentare, `by` und reine `intro`-Zeilen.
+- Das Budget eines Fehlversuchs stammt aus `proof.attempt.started`. Zeichnet der Lauf keine Versuche auf, übergibt es der Aufrufer.
+- Ein Knoten, dessen Ziel keine `theorem`-Deklaration ist, ergibt keinen Eintrag.
+
+### Einfrieren und Suche
+
+`freeze` bettet die Aussagen ohne Theoremnamen ein, Einträge und Anfrage auf dieselbe Weise. Der Hash deckt Einträge, Vektoren und Einbettungsmodell ab. `FrozenMemory.load` lehnt eine nachträglich geänderte Datei ab, die Suche eine Einbettung mit anderem Modell.
+
+Die Suche schließt Einträge zur selben und zu strukturgleichen Aussagen aus. Verglichen werden der Struktur-Fingerprint der Aussage ohne Lean-Kontext und ihr Text mit nach Position benannten Variablen der führenden Binder. `ℕ` und `Nat` gelten dabei als gleich, ebenso die anderen Zahlentypen. Der Fingerprint liest 424 der 500 miniF2F-Aussagen. Die übrigen 76 trennt nur der Textvergleich, der umgestellte Hypothesen oder Operanden nicht erkennt. Weil der Kontext nicht eingeht, fallen auch Einträge weg, deren Aussage sich erst durch ihren Kontext unterscheidet.
+
+Einträge zum Problem des Ziels und zu dessen Varianten fallen weg, wenn der Aufrufer `ExperienceRecall` Problem-ID und Varianten übergibt ([ADR-0013](../decisions/adr-0013-wiederverwendung-blind-rediscovery.md)).
+
+Die Suche ordnet nach Kosinus-Ähnlichkeit und nimmt zuerst je Aussage einen Eintrag, einen zweiten nur für freie Plätze. Vorgabe sind zwei Erfolge und zwei Fehlversuche mit je höchstens 800 Zeichen. `ExperienceLimits` stellt die Zahlen je Bedingung ein, mindestens 600 Zeichen je Eintrag. Bei einem langen Fehlversuch werden Aussage, Ursache und Taktikliste gekürzt, die Bedingung bleibt stehen.
+
+Der Tactic Generator sucht je Aufgabe einmal, unmittelbar vor dem ersten Modellaufruf, und setzt die Einträge als nicht vertrauenswürdige Daten in jeden Prompt der Aufgabe. `knowledge.experience.recalled` hält den Hash des Speichers und die gezeigten Texte fest, auch wenn nichts gefunden wurde. Scheitert die Suche, scheitert die Aufgabe. Ein Lauf mit Gedächtnisbedingung rechnet so nie still ohne Gedächtnis weiter.
 
 ## Aufgaben
 

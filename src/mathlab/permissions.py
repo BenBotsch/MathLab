@@ -112,6 +112,7 @@ ROLE_PERMISSIONS: Mapping[AgentRole, RolePermissions] = {
                 "proof.goal.created",
                 "proof.step.proposed",
                 "proof.step.rejected",
+                "knowledge.experience.recalled",
             }
         ),
         (

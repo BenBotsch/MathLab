@@ -79,10 +79,12 @@ from mathlab.core.payloads.control import (
     LemmaRecheckRequested,
 )
 from mathlab.core.payloads.knowledge import (
+    ExperienceRecalled,
     KnowledgeRetrieved,
     KnowledgeUpdated,
     KnowledgeWarning,
     ModelTrained,
+    RecalledExperience,
     RetrievedKnowledge,
 )
 from mathlab.core.payloads.problem import (
@@ -201,6 +203,7 @@ EVENT_PAYLOADS: dict[str, type[Payload]] = {
     "proof.critique.reported": ProofCritiqueReported,
     "research.plan.created": ResearchPlanCreated,
     "knowledge.retrieved": KnowledgeRetrieved,
+    "knowledge.experience.recalled": ExperienceRecalled,
     "proof.expansion.created": ProofExpansionCreated,
     "proof.expansion.checked": ProofExpansionChecked,
     "proof.relation.added": ProofRelationAdded,
@@ -379,6 +382,7 @@ __all__ = [
     "DiagramEdge",
     "DiagramNode",
     "EscalationReason",
+    "ExperienceRecalled",
     "ExperimentCompleted",
     "ExperimentVersionRequested",
     "ExplanationCreated",
@@ -428,6 +432,7 @@ __all__ = [
     "ProofVerificationFailed",
     "ProofVerificationRevoked",
     "QuotaExceeded",
+    "RecalledExperience",
     "ReferenceSolutionDenied",
     "RelatedTheorem",
     "ReplayDataMarked",

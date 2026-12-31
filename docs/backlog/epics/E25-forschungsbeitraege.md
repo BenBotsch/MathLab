@@ -30,7 +30,7 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.08 | Automatische Lemma-Extraktion | `done` | P1 | M6 |
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
-| F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `ready` | P1 | M6 |
+| F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `done` | P1 | M6 |
 | F-25.12 | Versuchslauf für Beitrag A | `todo` | P1 | M6 |
 | F-25.13 | Pilot zur Modellwahl für Beitrag A | `in-progress` | P1 | M6 |
 
@@ -150,17 +150,17 @@ Aus quantitativen Ablationen werden neue Forschungsfragen abgeleitet und als Hyp
 
 ### F-25.11 Erfahrungsspeicher über Aufgaben hinweg
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-10.06, F-10.08
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#gedächtnis)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(knowledge): keep experience across tasks for the tactic generator (F-25.11)` auf `develop`. Neues Modul `mathlab.knowledge.experience_memory`, neuer Eventtyp `knowledge.experience.recalled` (Schema und Referenz regeneriert), der Tactic Generator nimmt den Speicher über das Argument `experience` auf. Die Regeln stehen im [Versuchsplan](../../reference/experiment-failed-proofs.md#gedächtnis). `tests/test_experience_memory.py` mit 34 Tests belegt die Kriterien: (1) Einträge aus den Events eines echten Generatorlaufs ohne Modellaufruf, Fehlversuch ohne Beweisterme und Lemmanamen; (2) Hash über Einträge, Vektoren und Einbettungsmodell, geänderte Datei abgelehnt, ein Lauf mit Gedächtnis lässt Datei und Hash gleich; (3) Grenzen je Art und Länge, Ausschluss gleicher und strukturgleicher Aussagen auch bei Kontext, `ℕ` statt `Nat` und umbenannten Variablen; (4) unveränderter Prompt ohne Speicher, Einträge als Daten im Prompt und im Eventlog. Am 2026-12-31 gelaufen: `ruff format --check`, `ruff check`, `mypy` (514 Dateien), `lint-imports` (15 Verträge), OpenAPI-Prüfung und `git diff --check` ohne Befund; `pytest` 4523 passed, 296 skipped (Werkzeug-Images, Datenbank und Claude-CLI nicht gesetzt). Ein Review-Agent mit frischem Kontext fand sechs Punkte. Behoben sind: Aussagen mit Lean-Kontext hatten keinen Fingerprint, `ℕ` und `Nat` galten als verschieden, eine kleine Längengrenze schnitt Aussage und Bedingung ab, abgelehnte Lemmas ergaben keinen Fehlversuch, und zwei Tests verdeckten Lücken. Dass der Aufrufer Problem und Varianten übergeben muss, steht im Versuchsplan. Die Korrekturen hat er nicht erneut geprüft. Grenzen: Getestet ist mit einem Einbettungs-Double, nicht mit `qwen3-embedding:0.6b`, und kein Lauf mit Gedächtnis lief gegen echtes Lean oder ein echtes Modell. Der Fingerprint liest 424 der 500 miniF2F-Aussagen, für die übrigen greift nur der Textvergleich. Die Strategie-Agenten nutzen den Speicher nicht.
 
 `negative_memory` findet Fehlversuche nur zur selben Aussage, und kein Beweislauf liest es. Beitrag A braucht Erfolge und Fehlversuche aus anderen Aufgaben im Prompt des Tactic Generators.
 
-- [ ] Aus den Events eines Laufs entstehen ohne Modellaufruf Einträge für Erfolge und Fehlversuche. Ein Fehlversuch nennt Ansatz, Fehlerklasse, Ursache und Bedingung, aber nicht den vollen Beweis.
-- [ ] Der Speicher lässt sich einfrieren und hat einen Hash. Ein Lauf auf dem eingefrorenen Stand ändert ihn nicht.
-- [ ] Die Suche liefert je Aussage höchstens die eingestellte Zahl von Erfolgen und Fehlversuchen, jeden innerhalb der Längengrenze. Einträge zur selben oder einer strukturgleichen Aussage sind ausgeschlossen.
-- [ ] Der Tactic Generator nimmt die Einträge über Konfiguration auf. Ohne sie bleibt der Prompt unverändert. Die gezeigten Einträge stehen im Eventlog.
+- [x] Aus den Events eines Laufs entstehen ohne Modellaufruf Einträge für Erfolge und Fehlversuche. Ein Fehlversuch nennt Ansatz, Fehlerklasse, Ursache und Bedingung, aber nicht den vollen Beweis.
+- [x] Der Speicher lässt sich einfrieren und hat einen Hash. Ein Lauf auf dem eingefrorenen Stand ändert ihn nicht.
+- [x] Die Suche liefert je Aussage höchstens die eingestellte Zahl von Erfolgen und Fehlversuchen, jeden innerhalb der Längengrenze. Einträge zur selben oder einer strukturgleichen Aussage sind ausgeschlossen.
+- [x] Der Tactic Generator nimmt die Einträge über Konfiguration auf. Ohne sie bleibt der Prompt unverändert. Die gezeigten Einträge stehen im Eventlog.
 
 ### F-25.12 Versuchslauf für Beitrag A
 
@@ -169,7 +169,7 @@ Aus quantitativen Ablationen werden neue Forschungsfragen abgeleitet und als Hyp
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md)
 - Bearbeiter: offen · Nachweise: offen
 
-Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhängiges Neuziehen, und die vorhandenen Vergleiche werten nicht mehrere Versuche je Aufgabe gepaart aus.
+Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhängiges Neuziehen, und die vorhandenen Vergleiche werten nicht mehrere Versuche je Aufgabe gepaart aus. Die Suche im Erfahrungsspeicher schließt Problem und Varianten einer Aufgabe nur aus, wenn der Lauf sie an `ExperienceRecall` übergibt.
 
 - [ ] Die fünf Bedingungen laufen über Konfiguration mit demselben Tokenbudget nach der Zählregel des Plans. Ein Vorschlag über dem Budget zählt nicht.
 - [ ] Rückmeldung innerhalb der Aufgabe und vorzeitiger Abbruch nach Fehlerklasse sind am Tactic Generator abschaltbar. Feste Taktiken, Lemma-Retrieval und Verifikations-Cache sind im Versuch aus.

@@ -35,10 +35,18 @@ The prompt lists them as available; a proposed proof that names one gets the lem
 counts the reuse once the checker verified the step. Lean checks the inlined lemma again inside
 the new proof.
 
+With ``experience`` (``experience_memory.ExperienceRecall``, F-25.11) the generator searches the
+frozen experience of earlier attempts once per task, right before its first model call, and puts
+the found successes and failures into every prompt of the task as untrusted data. What it shows
+is written as ``knowledge.experience.recalled``, also when nothing was found. A search that fails
+ends the task: a run configured with a memory never continues silently without it. Without
+``experience`` the prompt is unchanged.
+
 With ``attempts`` the generator writes ``proof.attempt.started`` before its first proposal and
 ``proof.attempt.finished`` when the task ends, both with the task's ``attempt_id`` (F-07.17).
 """
 
+import asyncio
 import hashlib
 import re
 from dataclasses import dataclass
@@ -50,12 +58,19 @@ from mathlab.agents.repair import Response, decide
 from mathlab.attempt_recording import AttemptLog, AttemptSpec
 from mathlab.core.agent_messages import AgentResultMessage, AgentResultStatus, PartVerification
 from mathlab.core.contracts import RequestContext, VerificationEngine, VerifyRequest, VerifyResponse
-from mathlab.core.event_types import ProofGoalCreated, ProofStepProposed, ProofStepRejected
+from mathlab.core.event_types import (
+    ExperienceRecalled,
+    ProofGoalCreated,
+    ProofStepProposed,
+    ProofStepRejected,
+    RecalledExperience,
+)
 from mathlab.core.failures import classify
 from mathlab.core.run import WorkflowStep
 from mathlab.core.state_snapshot import SnapshotGoal, StateSnapshot
 from mathlab.core.tracing import bound_span_attributes
 from mathlab.engines.obligations import ObligationKind
+from mathlab.knowledge.experience_memory import ExperienceRecall, Recalled
 from mathlab.knowledge.knowledge_reuse import ReusableLemma, TargetLemmas, prompt_hint, with_lemmas
 from mathlab.model_adapter import InferenceConfig, ModelAdapter, ModelRequest
 from mathlab.orchestrator import AgentContext, AgentTask
@@ -135,6 +150,8 @@ class _Progress:
     """The proof node the task works on, once known or written."""
     lemmas: tuple[ReusableLemma, ...] | None = None
     """Verified lemmas found for the target, once looked up."""
+    experience: tuple[Recalled, ...] | None = None
+    """Experience shown in the prompts of the task, once searched."""
 
 
 class TacticGenerator:
@@ -152,6 +169,7 @@ class TacticGenerator:
         system_prompt: str = SYSTEM_PROMPT,
         prompt_version: str = PROMPT_VERSION,
         knowledge: TargetLemmas | None = None,
+        experience: ExperienceRecall | None = None,
     ) -> None:
         if max_proposals < 0:
             raise ValueError("max_proposals must not be negative")
@@ -171,6 +189,7 @@ class TacticGenerator:
         self.timeout_seconds = timeout_seconds
         self._progress: dict[str, _Progress] = {}
         self._knowledge = knowledge
+        self._experience = experience
 
     @property
     def inference(self) -> InferenceConfig:
@@ -244,11 +263,17 @@ class TacticGenerator:
                 progress.pending = (step_id, proof)
             elif progress.pending is None:
                 await ctx.checkpoint()
+                if self._experience is not None and progress.experience is None:
+                    progress.experience = await self._recall(self._experience, data, ctx, node)
                 with ctx.tool(Tool.MODEL_COMPLETE):
                     call = await self._model.complete(
                         ModelRequest(
                             prompt=self._prompt(
-                                data.lean_statement, goal, progress.feedback, lemmas
+                                data.lean_statement,
+                                goal,
+                                progress.feedback,
+                                lemmas,
+                                progress.experience or (),
                             ),
                             config=self._config,
                         ),
@@ -354,6 +379,40 @@ class TacticGenerator:
         self._finish(ctx, data.attempt_id, "proposals_exhausted", 1)
         return self._message(task, AgentResultStatus.FAILURE, 1, "change strategy")
 
+    async def _recall(
+        self,
+        experience: ExperienceRecall,
+        data: TacticInput,
+        ctx: AgentContext,
+        node: UUID,
+    ) -> tuple[Recalled, ...]:
+        """Search the experience memory and record what the prompts will show."""
+        # The embedder is a network call; other agents keep running meanwhile.
+        found = await asyncio.to_thread(experience.find, data.lean_statement)
+        ctx.emit(
+            "knowledge.experience.recalled",
+            ExperienceRecalled(
+                attempt_id=data.attempt_id,
+                memory_hash=experience.memory_hash,
+                embedder=experience.embedder,
+                successes_requested=experience.limits.successes,
+                failures_requested=experience.limits.failures,
+                entries=tuple(
+                    RecalledExperience(
+                        entry_id=entry.entry_id,
+                        kind=entry.kind.value,
+                        similarity=entry.similarity,
+                        text=entry.text,
+                        source_run_id=entry.run_id,
+                        source_step_id=entry.step_id,
+                    )
+                    for entry in found
+                ),
+            ),
+            proof_node_id=node,
+        )
+        return found
+
     def _finish(self, ctx: AgentContext, attempt_id: UUID, reason: str, remaining: int) -> None:
         if self._attempts is not None:
             self._attempts.finish(ctx, attempt_id, reason, remaining)
@@ -364,9 +423,11 @@ class TacticGenerator:
         goal: str,
         feedback: str | None,
         lemmas: tuple[ReusableLemma, ...] = (),
+        experience: tuple[Recalled, ...] = (),
     ) -> str:
         prompt = f"Prove this Lean 4 theorem:\n\n{statement}\n"
         prompt += prompt_hint(lemmas)
+        prompt += _experience_hint(experience)
         if goal != statement:
             prompt += f"\nCurrent goal:\n{goal}\n"
         if feedback:
@@ -398,6 +459,21 @@ class TacticGenerator:
             remaining_goals=remaining,
             recommended_next_action=next_action,
         )
+
+
+def _experience_hint(experience: tuple[Recalled, ...]) -> str:
+    """The prompt part with the recalled entries; empty without entries."""
+    if not experience:
+        return ""
+    blocks = (
+        as_data(e.text, ExternalKind.TOOL_OUTPUT, source=f"experience-{e.kind.value.lower()}")
+        for e in experience
+    )
+    return (
+        "\nExperience from proof attempts at other theorems, as a hint only:\n"
+        + "\n".join(blocks)
+        + "\n"
+    )
 
 
 def _tokens(input_tokens: int | None, output_tokens: int | None) -> int | None:

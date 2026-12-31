@@ -14,7 +14,7 @@ Jede Rolle hat eine feste Liste von Events, die sie schreiben darf, und von Werk
 
 | Rolle | Agent und Modul | Feature | Schreibt | Werkzeuge |
 | --- | --- | --- | --- | --- |
-| `TACTIC_GENERATOR` | Tactic Generator, `tactic_generator.py` | F-07.04 | `proof.attempt.started`, `proof.attempt.finished`, `proof.goal.created`, `proof.step.proposed`, `proof.step.rejected` | `model.complete`, `lean.verify` |
+| `TACTIC_GENERATOR` | Tactic Generator, `tactic_generator.py` | F-07.04 | `proof.attempt.started`, `proof.attempt.finished`, `proof.goal.created`, `proof.step.proposed`, `proof.step.rejected`, `knowledge.experience.recalled` | `model.complete`, `lean.verify` |
 | `VERIFICATION` | Verification Agent, `verification_agent.py` | F-07.09 | `proof.step.verified`, `proof.expansion.checked`, `lemma.verified`, `proof.completed`, `counterexample.checked`, `proof.step.rejected` | `lean.verify` nur mit `kind` `STEP` oder `LEMMA` |
 | `CRITIC` | Critic Agent, `critic_agent.py` | F-07.10 | `proof.critique.reported` | `model.complete` |
 | `KNOWLEDGE` | Knowledge Agent, `knowledge_agent.py`; Methodenauswahl, `method_selection.py` | F-07.11, F-22.13 | `knowledge.retrieved`, `strategy.selected` | keine |

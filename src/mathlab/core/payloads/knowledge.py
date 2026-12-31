@@ -65,6 +65,34 @@ class KnowledgeRetrieved(Payload):
     """Known dead ends for the goal in the requested context (F-10.08)."""
 
 
+class RecalledExperience(BaseModel):
+    """One experience entry as a prompt showed it, with the step it came from (F-25.11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    entry_id: str = Field(min_length=1)
+    kind: Literal["SUCCESS", "FAILURE"]
+    similarity: float = Field(ge=-1, le=1)
+    text: str = Field(min_length=1)
+    source_run_id: UUID
+    source_step_id: UUID
+
+
+class ExperienceRecalled(Payload):
+    """Experience of earlier attempts was put into an agent's prompts (F-25.11).
+
+    ``entries`` may be fewer than requested; the places stay empty. An entry is a hint and no
+    evidence: it changes no status.
+    """
+
+    attempt_id: UUID
+    memory_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    embedder: str = Field(min_length=1)
+    successes_requested: int = Field(ge=0)
+    failures_requested: int = Field(ge=0)
+    entries: tuple[RecalledExperience, ...]
+
+
 class KnowledgeUpdated(Payload):
     """An entity of the knowledge base was added or changed (as a new version)."""
 

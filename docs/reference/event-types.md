@@ -39,6 +39,7 @@ Payload-Schemas nur mit höherer Version zu.
 | `proof.critique.reported` | 1 | `ProofCritiqueReported` | `statement_id`, `step_id`?, `findings`, `model_version`? | An independent critic reviewed a proof (ARCH §6.2, §6.4; F-07.10). |
 | `research.plan.created` | 1 | `ResearchPlanCreated` | `plan_id`, `statement_id`, `mode`, `goal`, `hypotheses`, `questions`, `risks`, `budget`, `model_version`? | The Research Agent defined a research plan (ARCH §6.2; F-07.12). |
 | `knowledge.retrieved` | 1 | `KnowledgeRetrieved` | `goal`, `stages`, `data_version`, `premises`, `related`?, `warnings`? | The Knowledge Agent looked up premises, methods and negative results (F-07.11). |
+| `knowledge.experience.recalled` | 1 | `ExperienceRecalled` | `attempt_id`, `memory_hash`, `embedder`, `successes_requested`, `failures_requested`, `entries` | Experience of earlier attempts was put into an agent's prompts (F-25.11). |
 | `proof.expansion.created` | 1 | `ProofExpansionCreated` | `expansion_id`, `goal_node_id`, `action_kind`, `action`, `step_id`? | An action was applied to a goal; its subgoals must all be proven (AND node, F-08.02). |
 | `proof.expansion.checked` | 1 | `ProofExpansionChecked` | `expansion_id`, `subgoal_node_ids`, `verification_result_id` | The checker applied the action of an expansion and returned these subgoals (F-08.22). |
 | `proof.relation.added` | 1 | `ProofRelationAdded` | `relation`, `source_id`, `target_node_id` | A cross edge of the proof hypergraph (UI §4.1; F-08.02). |

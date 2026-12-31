@@ -325,6 +325,14 @@ EXAMPLES: dict[str, dict[str, Any]] = {
         "data_version": "sha256:" + "0" * 64,
         "premises": [],
     },
+    "knowledge.experience.recalled": {
+        "attempt_id": U + "03",
+        "memory_hash": "sha256:" + "0" * 64,
+        "embedder": "qwen3-embedding:0.6b@0123456789ab",
+        "successes_requested": 2,
+        "failures_requested": 2,
+        "entries": [],
+    },
     "proof.relation.added": {
         "relation": "REFUTES",
         "source_id": U + "07",
@@ -599,6 +607,7 @@ EXTENSIONS = [
     "branch.prioritized",  # F-20.03, UI §10.1 budget redistribution by branch priority
     "proof.goal.abandoned",  # F-08.06, backtracking leaves abandoned goals visible
     "knowledge.retrieved",  # F-07.11, lookup of the Knowledge Agent
+    "knowledge.experience.recalled",  # F-25.11, experience shown to the Tactic Generator
     "proof.critique.reported",  # F-07.10, independent review by the Critic Agent
     "research.plan.created",  # F-07.12, research plan of the Research Agent
     "proof.relation.added",  # F-08.02, DEPENDS_ON, REUSES and REFUTES of UI §4.1
