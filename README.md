@@ -122,16 +122,25 @@ claude mcp add mathlab -- uv run mathlab-mcp
 
 ## Results
 
-The figures come from the linked reports, which also describe setup and limits (in German).
+The numbers come from the linked reports, which also describe setup and limits (in German).
 
 | Question | Measured | Report |
 | --- | --- | --- |
 | Does a model help beyond fixed tactics? | With `claude-sonnet-5-6`, 24 of 24 samples solved (12 elementary problems, two runs each). Fixed proof portfolio without a model: 4 of 24. | [Ablations](benchmarks/reports/ablations-m4/README.md) |
 | Can small local models prove the same kind of problem? | `qwen3:8b` and `llama3` (8B) solve 0 of 24 problems with one attempt each. | [Local models](docs/reference/local-model-benchmark.md) |
 | Does semantic search find more premises? | Recall@10 rises from 41.6 % to 49.0 % on 242 queries against 3,688 theorems. | [Retrieval](docs/reference/retrieval-benchmark.md) |
-| Does learned tactic selection beat tactic frequency? | Not shown. With three scripts per problem, 82 to 83 against 79 of 92 miniF2F problems, p = 0.25. | [Stage comparison](benchmarks/reports/stage-comparison-m4/README.md) |
+| Does learned tactic selection beat tactic frequency? | Not shown. With three scripts per problem, 82 to 83 against 79 of 92 preselected miniF2F problems, p = 0.25. | [Stage comparison](benchmarks/reports/stage-comparison-m4/README.md) |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
+  <img alt="Three bar charts. The full system solves 24 of 24 samples and the proof portfolio without a model 4 of 24. Premise recall at 10 is 41.6 percent without semantic search and between 45.4 and 49.0 percent with five embedding models. Of 92 miniF2F tasks that one of the scripts solves, offline reinforcement learning solves 82 to 83 with three scripts per task, supervised selection 83, tactic frequency 79 and random choice 55.5, and grind alone solves 78." src="docs/readme/results.svg">
+</picture>
+
+The first chart shows the ablation study. The model makes the difference, and leaving out the knowledge graph does not change the count. The run with another strategy allocation does not test the allocation, because its first strategy already solves every sample and the others never ran. The second shows which share of the needed premises is among the first ten search results. The five embedding models are close together and no confidence intervals were computed, so the chart shows no ranking among them. The third compares two learned tactic selectors with three fixed rules, and the faded end of a bar is the range over five seeds. Its 92 tasks are not the whole miniF2F test set, because only tasks that one of the scripts solves were kept. The lead over tactic frequency is small and not significant, and `grind` alone already solves 78 tasks, so the experiment cannot detect small differences.
 
 Every variant with the model solves every sample of the ablation study, so its 12 problems are too easy to compare these variants. The results say nothing about research-level mathematics.
+
+The charts are drawn from the report files with `uv run --no-project --with figurekit==1.7.0 python docs/readme/figures.py`.
 
 ## Limits
 
