@@ -5,12 +5,14 @@
 **Agentic mathematical research in which only the formal checker decides.**
 
 [![CI](https://github.com/BenBotsch/MathLab/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/BenBotsch/MathLab/actions/workflows/ci.yml)
-![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![Lean 4](https://img.shields.io/badge/Lean-4-1baf7a)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![FastAPI API](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![PostgreSQL pgvector](https://img.shields.io/badge/PostgreSQL-pgvector-4169e1?logo=postgresql&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Architecture](#architecture) · [Results](#results) · [Quick start](#quick-start) ·
-[Development](#development) · [Documentation (German)](docs/README.md)
+[Documentation (German)](docs/README.md) · [Backlog](docs/backlog/BACKLOG.md) · [Decisions](docs/decisions/) · [Portfolio](https://portfolio.bennybotsch.workers.dev/en/)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
@@ -21,13 +23,29 @@
 
 MathLab is an agentic system for mathematical research and theorem proving. Language models propose proof steps, strategies and conjectures. Whether a result holds is decided by a formal checker, Lean 4, and never by a model. The repository contains the Python backend, a React web client, the Lean environment and the benchmarks.
 
-## Principles
+## Contents
+
+- [Overview](#overview)
+- [How it works](#how-it-works)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Results](#results)
+- [Limits](#limits)
+- [Project layout](#project-layout)
+- [Development](#development)
+  - [Integration tests](#integration-tests)
+- [Documentation](#documentation)
+- [License](#license)
+
+## Overview
+
+Three principles hold everywhere in the system:
 
 - **No proof without a check.** Only the verification backend sets the status `VERIFIED`. Agents and the user interface cannot.
 - **Evidence is not proof.** Numerical and symbolic results keep their own level of knowledge until they are checked formally.
 - **Nothing is overwritten.** Events are only appended. An intervention creates a new attempt, branch or run.
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart LR
@@ -52,20 +70,7 @@ flowchart LR
 | Observability | OpenTelemetry spans, structured logs, optional export of model calls to Langfuse | [`src/mathlab/core/tracing.py`](src/mathlab/core/tracing.py), [`src/mathlab/ops/langfuse.py`](src/mathlab/ops/langfuse.py) |
 | Web client | React 19, TypeScript, proof graph, timeline and replay | [`web/`](web/) |
 
-## Results
-
-The figures come from the linked reports, which also describe setup and limits (in German).
-
-| Question | Measured | Report |
-| --- | --- | --- |
-| Does a model help beyond fixed tactics? | With `claude-sonnet-5-6`, 24 of 24 samples solved (12 elementary problems, two runs each). Fixed proof portfolio without a model: 4 of 24. | [Ablations](benchmarks/reports/ablations-m4/README.md) |
-| Can small local models prove the same kind of problem? | `qwen3:8b` and `llama3` (8B) solve 0 of 24 problems with one attempt each. | [Local models](docs/reference/local-model-benchmark.md) |
-| Does semantic search find more premises? | Recall@10 rises from 41.6 % to 49.0 % on 242 queries against 3,688 theorems. | [Retrieval](docs/reference/retrieval-benchmark.md) |
-| Does learned tactic selection beat tactic frequency? | Not shown. With three scripts per problem, 82 to 83 against 79 of 92 miniF2F problems, p = 0.25. | [Stage comparison](benchmarks/reports/stage-comparison-m4/README.md) |
-
-Every variant with the model solves every sample of the ablation study, so its 12 problems are too easy to compare these variants. The results say nothing about research-level mathematics.
-
-## Quick start
+## Installation
 
 You need Git, [uv](https://docs.astral.sh/uv/) (CI uses 0.11.28), Docker Engine 26 or newer and, for development, Node.js (22.22.2 or newer in the 22 series, 24.15 or newer in the 24 series, or 26 and newer). uv installs Python 3.12 itself, and `npx` fetches the pinned pnpm version. The commands work on Windows and Linux.
 
@@ -88,14 +93,54 @@ docker compose up -d --build
 docker compose exec backend claude auth login
 ```
 
-The first Lean build downloads several GB of Mathlib cache. The web client is then at `http://127.0.0.1:8000/` and the API at `http://127.0.0.1:8000/api/v1`. In the repository root, `uv run mathlab --help` shows the command line.
+The first Lean build downloads several GB of Mathlib cache. The web client is then at `http://127.0.0.1:8000/` and the API at `http://127.0.0.1:8000/api/v1`.
 
 MathLab uses the claude.ai login and never an API key. Without a model, the server still checks proofs that you or an MCP client propose. [docs/README.md](docs/README.md#container) describes all variables and [permanent operation on the host](docs/README.md#dauerhafter-betrieb-auf-dem-host).
 
-Start the server first, then register the MCP server in Claude Code:
+## Usage
+
+**Web client.** Open `http://127.0.0.1:8000/` in a browser.
+
+**Command line.** This shows all commands, from the repository root:
+
+```text
+uv run mathlab --help
+```
+
+**Claude Code.** Start the server first, then register the MCP server:
 
 ```text
 claude mcp add mathlab -- uv run mathlab-mcp
+```
+
+## Results
+
+The figures come from the linked reports, which also describe setup and limits (in German).
+
+| Question | Measured | Report |
+| --- | --- | --- |
+| Does a model help beyond fixed tactics? | With `claude-sonnet-5-6`, 24 of 24 samples solved (12 elementary problems, two runs each). Fixed proof portfolio without a model: 4 of 24. | [Ablations](benchmarks/reports/ablations-m4/README.md) |
+| Can small local models prove the same kind of problem? | `qwen3:8b` and `llama3` (8B) solve 0 of 24 problems with one attempt each. | [Local models](docs/reference/local-model-benchmark.md) |
+| Does semantic search find more premises? | Recall@10 rises from 41.6 % to 49.0 % on 242 queries against 3,688 theorems. | [Retrieval](docs/reference/retrieval-benchmark.md) |
+| Does learned tactic selection beat tactic frequency? | Not shown. With three scripts per problem, 82 to 83 against 79 of 92 miniF2F problems, p = 0.25. | [Stage comparison](benchmarks/reports/stage-comparison-m4/README.md) |
+
+Every variant with the model solves every sample of the ablation study, so its 12 problems are too easy to compare these variants. The results say nothing about research-level mathematics.
+
+## Limits
+
+MathLab is a personal research project under active development. It is made for local use by one person, and interfaces can change.
+
+## Project layout
+
+```text
+src/mathlab/     API, agents, search, engines, storage, knowledge, MCP server, command line
+web/             web client in React and TypeScript
+lean/            Lean 4 project with Mathlib
+docker/          images of the backend and the sandboxes
+benchmarks/      problem sets and reports
+tests/           tests of the backend
+schemas/         generated schemas
+docs/            documentation, backlog and decisions, in German
 ```
 
 ## Development
@@ -123,7 +168,7 @@ pnpm run test:e2e
 
 `--frozen` and `--frozen-lockfile` install exactly the versions of `uv.lock` and `web/pnpm-lock.yaml`. The group `tracking` (MLflow and DVC) is optional. Without it, the tests that need it are skipped. The coverage threshold assumes this group and a test database (see [Integration tests](#integration-tests)).
 
-pnpm 12.16.1 is pinned in `web/package.json`. Where `pnpm` is not installed, use `npx pnpm@12.16.1` instead. `test:e2e` runs Chromium against the built web client and an API with recorded runs, without a database or Lean. Ports 8765 and 4183 must be free.
+pnpm 12.16.1 is pinned in `web/package.json`. Where `pnpm` is not installed, use `npx pnpm@12.16.1` instead. `pnpm run dev` starts the development server of the web client and prints its address. `test:e2e` runs Chromium against the built web client and an API with recorded runs, without a database or Lean. Ports 8765 and 4183 must be free.
 
 ### Integration tests
 
@@ -139,9 +184,9 @@ Tests that need an external service are skipped, with a reason, unless their var
 | `MATHLAB_TEST_SANDBOX_IMAGE` | `python:3.12-slim` | Sandbox |
 | `MATHLAB_TEST_CLAUDE_CLI` | pinned version of the Claude Code CLI | Real model call, uses quota |
 
-## Status and documentation
+## Documentation
 
-MathLab is a personal research project under active development. It is made for local use by one person, and interfaces can change. The documentation is written in German:
+The documentation is written in German.
 
 - [docs/README.md](docs/README.md): concepts, commands, containers and operation
 - [docs/backlog/BACKLOG.md](docs/backlog/BACKLOG.md): current state of all features
