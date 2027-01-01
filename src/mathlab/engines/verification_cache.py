@@ -30,13 +30,16 @@ holds derived data only: the archived artifacts stay authoritative, and deleting
 nothing but time.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
 import os
 import tempfile
+import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -56,6 +59,8 @@ CACHE_SCHEME_VERSION = 5
 4: earlier entries may reject a valid proof for an apostrophe in the theorem name (F-04.24).
 5: earlier entries may accept a proof that forged the run it was checked in (F-04.25)."""
 _KEY_PREFIX = "sha256:"
+_ACCESS_DELAYS = (0.001, 0.002, 0.005, 0.01, 0.01, 0.02, 0.02, 0.05, 0.05, 0.1, 0.1, 0.2, 0.2, 0.5)
+"""Seconds to wait before each repetition of a refused file access."""
 
 
 class Dependencies(BaseModel):
@@ -133,6 +138,20 @@ class CacheEntry(BaseModel):
     """Key of the entry that rechecked this one under new dependencies (F-04.15)."""
 
 
+def _when_free[T](action: Callable[[], T]) -> T:
+    """Run ``action`` on a cache file, waiting out another thread or process using it.
+
+    Windows refuses to read, replace or delete a file while it is being replaced, and to
+    replace one that is open.
+    """
+    for delay in _ACCESS_DELAYS:
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(delay)
+    return action()
+
+
 class VerificationCache:
     """File-based cache of check results, one JSON file per key."""
 
@@ -163,7 +182,7 @@ class VerificationCache:
                 handle.write(entry.model_dump_json(indent=2))
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(tmp, target)
+            _when_free(partial(os.replace, tmp, target))
         except BaseException:
             tmp.unlink(missing_ok=True)
             raise
@@ -194,7 +213,8 @@ class VerificationCache:
         """
         found = [e.key for e in self.entries() if e.result.id in result_ids]
         for key in found:
-            self._path(key).unlink(missing_ok=True)
+            path = self._path(key)
+            _when_free(partial(path.unlink, missing_ok=True))
         return len(found)
 
     def revalidation_due(self) -> list[CacheEntry]:
@@ -206,7 +226,7 @@ class VerificationCache:
     @staticmethod
     def _read(path: Path) -> CacheEntry | None:
         try:
-            return CacheEntry.model_validate_json(path.read_bytes())
+            return CacheEntry.model_validate_json(_when_free(path.read_bytes))
         except (OSError, ValidationError):
             return None
 
@@ -302,7 +322,7 @@ class CachedChecker:
                 nothing is cached then.
         """
         key = self.key(request)
-        entry = self._cache.get(key)
+        entry = await asyncio.to_thread(self._cache.get, key)
         if (
             entry is not None
             and self._checker.matches_target(request)
@@ -326,9 +346,9 @@ class CachedChecker:
             request=request,
         )
         try:
-            self._cache.put(entry)
+            await asyncio.to_thread(self._cache.put, entry)
         except OSError as error:
-            # E.g. on Windows while another thread reads the same entry.
+            # E.g. on Windows while another process keeps the same entry open.
             logger.warning("verification cache entry %s not written: %s", key, error)
         return CachedCheck(
             result=result, hit=False, key=key, cpu_seconds=outcome.response.cpu_seconds

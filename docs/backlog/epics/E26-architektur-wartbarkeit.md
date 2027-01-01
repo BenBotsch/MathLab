@@ -49,7 +49,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
 | F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `done` | P1 | M3 |
-| F-26.28 | Gleichzeitiges Ablegen von Artefakten unter Windows | `todo` | P1 | M3 |
+| F-26.28 | Gleichzeitiges Ablegen von Artefakten unter Windows | `done` | P1 | M3 |
 
 ## Features
 
@@ -421,12 +421,12 @@ Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. Op
 
 ### F-26.28 Gleichzeitiges Ablegen von Artefakten unter Windows
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Status: `done` · Priorität: P1 · Meilenstein: M3
 - Abhängigkeiten: keine
 - Quelle: `pytest`-Lauf am 2027-01-01 (F-25.13)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(storage): survive concurrent file access on Windows (F-26.28)` auf `develop`. `FileSystemArtifactStore` benennt mit `os.rename` um, das unter Windows nichts überschreibt, und wiederholt abgelehnte Versuche. `VerificationCache` wiederholt abgelehntes Lesen, Ersetzen und Löschen, `CachedChecker` wartet dabei außerhalb des Event-Loops. Kriterium 1: Vor der Korrektur scheiterten 5 der neuen Tests, darunter `test_concurrent_writers_of_the_same_content_all_succeed`; ein Probeskript mit 8 Schreibern meldete 794 `PermissionError` bei 2400 Aufrufen. Danach liefen die Nebenläufigkeitstests 100-mal ohne Fehlschlag. Kriterium 2: Der Pilottest bestand 50 von 50 Einzelläufen. Am 2027-01-01 gelaufen: `ruff format --check`, `ruff check`, `mypy` (514 Dateien), `lint-imports` (15 Verträge) und `git diff --check` ohne Befund; `pytest` ohne Werkzeug-Images 4531 passed, 296 skipped. Die CI lief nicht. Ein Review-Agent mit frischem Kontext fand sechs Punkte: mögliches Überschreiben eines Artefakts, Lesekollisionen im Cache, fehlende Wiederholung im Artefaktspeicher, schwache Tests und Warten im Event-Loop. Sie sind behoben, ohne erneute Prüfung durch ihn. Grenze: Die Wartezeit ist begrenzt (14 Wiederholungen, rund 1,3 s); hält ein Prozess eine Datei länger offen, scheitert der Zugriff weiterhin.
 
 `tests/test_failed_proofs_pilot.py::test_a_run_stops_at_the_call_limit_and_continues` scheiterte am 2027-01-01 unter Windows in 5 von 20 Einzelläufen (`assert 4 == 5`). Im festgehaltenen Fehlerfall lehnte `os.replace` das Umbenennen auf ein Artefakt mit `PermissionError` (WinError 5) ab, und der Lauf zählte einen technischen Fehler. Vermutete Ursache: `FileSystemArtifactStore.put` in `src/mathlab/storage/artifacts.py` prüft, ob das Ziel fehlt, und benennt danach um, sodass zwei gleichzeitige Schreiber desselben Inhalts kollidieren. `src/mathlab/engines/verification_cache.py` schreibt ähnlich und ist mitzuprüfen.
 
-- [ ] Gleichzeitiges Ablegen desselben Inhalts gelingt allen Schreibern, belegt durch einen Test, der ohne die Korrektur scheitert.
-- [ ] Der genannte Pilottest besteht in 50 aufeinanderfolgenden Läufen.
+- [x] Gleichzeitiges Ablegen desselben Inhalts gelingt allen Schreibern, belegt durch einen Test, der ohne die Korrektur scheitert.
+- [x] Der genannte Pilottest besteht in 50 aufeinanderfolgenden Läufen.

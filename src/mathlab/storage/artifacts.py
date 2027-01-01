@@ -15,6 +15,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol, runtime_checkable
@@ -23,6 +24,7 @@ from mathlab.core.primitives import ArtifactRef, JsonObject
 from mathlab.core.settings import DATA_DIR_ENV, DEFAULT_DATA_DIR, data_dir
 
 REF_PATTERN = re.compile(r"^sha256:([0-9a-f]{64})$")
+_RENAME_DELAYS = (0.001, 0.002, 0.005, 0.01, 0.01, 0.02, 0.02, 0.05, 0.05, 0.1, 0.1, 0.2, 0.2, 0.5)
 DEFAULT_MAX_INLINE_BYTES = 16 * 1024
 """Default upper bound for a serialized event payload; larger content must be an artifact."""
 
@@ -66,6 +68,29 @@ class ArtifactStore(Protocol):
     def exists(self, ref: ArtifactRef) -> bool: ...
 
 
+def _publish(source: Path, target: Path) -> None:
+    """Rename ``source`` to ``target``, or drop it if another writer stored the content.
+
+    ``os.rename``, unlike ``os.replace``, never overwrites on Windows. A refused rename is
+    repeated while the target is still missing.
+    """
+    for delay in _RENAME_DELAYS:
+        if target.exists():
+            break
+        try:
+            os.rename(source, target)
+            return
+        except FileExistsError:
+            break
+        except PermissionError:
+            time.sleep(delay)
+    else:
+        if not target.exists():
+            os.rename(source, target)
+            return
+    source.unlink()
+
+
 class FileSystemArtifactStore:
     """``ArtifactStore`` on the local file system below ``root``."""
 
@@ -101,10 +126,7 @@ class FileSystemArtifactStore:
                 handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
-            if target.exists():  # a concurrent writer stored the same content
-                tmp.unlink()
-            else:
-                os.replace(tmp, target)
+            _publish(tmp, target)
         except BaseException:
             tmp.unlink(missing_ok=True)
             raise

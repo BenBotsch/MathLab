@@ -1,6 +1,8 @@
 """Content-addressed artifact store (F-02.07)."""
 
 import hashlib
+import os
+import threading
 from pathlib import Path
 
 import pytest
@@ -70,6 +72,77 @@ def test_existing_artifact_is_not_overwritten(store: FileSystemArtifactStore) ->
 def test_no_temporary_files_remain(store: FileSystemArtifactStore) -> None:
     store.put(LEAN, "text/x-lean")
     assert not [p for p in store.root.rglob(".tmp-*")]
+
+
+def test_concurrent_writers_of_the_same_content_all_succeed(
+    store: FileSystemArtifactStore,
+) -> None:
+    writers, rounds = 8, 50
+    errors: list[Exception] = []
+
+    def put(data: bytes, start: threading.Barrier) -> None:
+        start.wait()
+        try:
+            store.put(data, "text/plain")
+        except Exception as error:
+            errors.append(error)
+
+    for number in range(rounds):
+        start = threading.Barrier(writers)
+        data = f"content {number}".encode()
+        threads = [threading.Thread(target=put, args=(data, start)) for _ in range(writers)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+    assert errors == []
+    assert len(stored_files(store)) == rounds
+
+
+def test_a_refused_rename_succeeds_if_another_writer_stored_the_content(
+    store: FileSystemArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(source: Path, target: Path) -> None:
+        target.write_bytes(LEAN)
+        raise PermissionError("access denied")
+
+    monkeypatch.setattr(os, "rename", refuse)
+
+    ref = store.put(LEAN, "text/x-lean")
+
+    assert stored_files(store) == [store.path_of(ref)]
+
+
+def test_a_rename_refused_for_a_moment_is_repeated(
+    store: FileSystemArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rename, refusals = os.rename, [PermissionError("scanned"), PermissionError("scanned")]
+
+    def refuse_twice(source: Path, target: Path) -> None:
+        if refusals:
+            raise refusals.pop()
+        rename(source, target)
+
+    monkeypatch.setattr(os, "rename", refuse_twice)
+
+    ref = store.put(LEAN, "text/x-lean")
+
+    assert refusals == []
+    assert stored_files(store) == [store.path_of(ref)]
+
+
+def test_a_refused_rename_without_a_stored_artifact_raises(
+    store: FileSystemArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(source: Path, target: Path) -> None:
+        raise PermissionError("access denied")
+
+    monkeypatch.setattr(os, "rename", refuse)
+
+    with pytest.raises(PermissionError):
+        store.put(LEAN, "text/x-lean")
+    assert stored_files(store) == []
 
 
 def test_missing_artifact_raises(store: FileSystemArtifactStore) -> None:

@@ -6,6 +6,7 @@ The container test runs only when ``MATHLAB_TEST_LEAN_IMAGE`` names the Lean ima
 import asyncio
 import json
 import os
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -349,3 +350,98 @@ def test_container_second_identical_check_skips_lean(
     assert is_complete(first.result), first.result.messages
     second = cached(checker, store, cache, request(), deps)
     assert second.hit and second.result == first.result
+
+
+def test_put_repeats_a_refused_rename(
+    store: FileSystemArtifactStore, cache: VerificationCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cached(CountingChecker(), store, cache, request())
+    [entry] = cache.entries()
+    rename, refusals = os.replace, [PermissionError("open"), PermissionError("open")]
+
+    def refuse_twice(source: Path, target: Path) -> None:
+        if refusals:
+            raise refusals.pop()
+        rename(source, target)
+
+    monkeypatch.setattr(os, "replace", refuse_twice)
+
+    cache.put(entry.model_copy(update={"revalidate": True}))
+
+    assert refusals == []
+    [stored] = cache.entries()
+    assert stored.revalidate
+    assert not list(cache.root.rglob(".tmp-*"))
+
+
+def test_put_gives_up_on_a_rename_that_stays_refused(
+    store: FileSystemArtifactStore, cache: VerificationCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cached(CountingChecker(), store, cache, request())
+    [entry] = cache.entries()
+    calls: list[Path] = []
+
+    def refuse(source: Path, target: Path) -> None:
+        calls.append(target)
+        raise PermissionError("access denied")
+
+    monkeypatch.setattr(os, "replace", refuse)
+
+    with pytest.raises(PermissionError):
+        cache.put(entry)
+    assert len(calls) > 1
+    assert not list(cache.root.rglob(".tmp-*"))
+
+
+def test_concurrent_writers_and_readers_of_one_entry_all_succeed(
+    store: FileSystemArtifactStore, cache: VerificationCache
+) -> None:
+    cached(CountingChecker(), store, cache, request())
+    [entry] = cache.entries()
+    errors: list[Exception] = []
+
+    def use() -> None:
+        try:
+            for _ in range(50):
+                cache.put(entry)
+                assert cache.get(entry.key) == entry
+        except Exception as error:
+            errors.append(error)
+
+    threads = [threading.Thread(target=use) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == []
+    assert cache.get(entry.key) == entry
+
+
+def test_a_refused_read_or_delete_is_repeated(
+    store: FileSystemArtifactStore, cache: VerificationCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cached(CountingChecker(), store, cache, request())
+    [entry] = cache.entries()
+    read, unlink = Path.read_bytes, Path.unlink
+    refused: set[str] = set()
+
+    def read_later(path: Path) -> bytes:
+        if "read" not in refused:
+            refused.add("read")
+            raise PermissionError("being replaced")
+        return read(path)
+
+    def unlink_later(path: Path, missing_ok: bool = False) -> None:
+        if "unlink" not in refused:
+            refused.add("unlink")
+            raise PermissionError("open")
+        unlink(path, missing_ok)
+
+    monkeypatch.setattr(Path, "read_bytes", read_later)
+    assert cache.get(entry.key) == entry
+    monkeypatch.setattr(Path, "unlink", unlink_later)
+    assert cache.discard({entry.result.id}) == 1
+
+    assert refused == {"read", "unlink"}
+    assert list(cache.entries()) == []
