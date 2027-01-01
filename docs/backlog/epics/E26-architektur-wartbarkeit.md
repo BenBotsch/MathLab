@@ -49,6 +49,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.25 | `parametrize` mit Iterator in den Tests ersetzen | `ready` | P2 | M3 |
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
 | F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `done` | P1 | M3 |
+| F-26.28 | Gleichzeitiges Ablegen von Artefakten unter Windows | `todo` | P1 | M3 |
 
 ## Features
 
@@ -417,3 +418,15 @@ Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. Op
 
 - [x] Training und Tests begrenzen die BLAS-Threads ohne Umgebungsvariable des Aufrufers; die gespeicherten Berichte folgen weiter aus ihren Datensätzen.
 - [x] `pytest` gibt bei einem Test, der länger als eine festgelegte Zeit läuft, den Stand aus (`faulthandler_timeout`).
+
+### F-26.28 Gleichzeitiges Ablegen von Artefakten unter Windows
+
+- Status: `todo` · Priorität: P1 · Meilenstein: M3
+- Abhängigkeiten: keine
+- Quelle: `pytest`-Lauf am 2027-01-01 (F-25.13)
+- Bearbeiter: offen · Nachweise: offen
+
+`tests/test_failed_proofs_pilot.py::test_a_run_stops_at_the_call_limit_and_continues` scheiterte am 2027-01-01 unter Windows in 5 von 20 Einzelläufen (`assert 4 == 5`). Im festgehaltenen Fehlerfall lehnte `os.replace` das Umbenennen auf ein Artefakt mit `PermissionError` (WinError 5) ab, und der Lauf zählte einen technischen Fehler. Vermutete Ursache: `FileSystemArtifactStore.put` in `src/mathlab/storage/artifacts.py` prüft, ob das Ziel fehlt, und benennt danach um, sodass zwei gleichzeitige Schreiber desselben Inhalts kollidieren. `src/mathlab/engines/verification_cache.py` schreibt ähnlich und ist mitzuprüfen.
+
+- [ ] Gleichzeitiges Ablegen desselben Inhalts gelingt allen Schreibern, belegt durch einen Test, der ohne die Korrektur scheitert.
+- [ ] Der genannte Pilottest besteht in 50 aufeinanderfolgenden Läufen.

@@ -220,14 +220,14 @@
     {
       "id": "failed-proofs-pilot-m6",
       "kind": "experiment",
-      "version": "2026-12-29",
-      "source": "mathlab.benchmarks.failed_proofs_pilot, Auswahl der Aufgaben, noch ohne Lauf",
-      "license": "own-work",
+      "version": "2027-01-01",
+      "source": "mathlab.benchmarks.failed_proofs_pilot, Pilot mit claude-sonnet-5-6 und claude-haiku-5-5 (Claude-CLI 2.1.358), Lean 4.36.0",
+      "license": "Apache-2.0",
       "origin": "F-25.13",
       "paths": [
         "benchmarks/reports/failed-proofs-pilot-m6"
       ],
-      "sha256": "88938d967dadbdae13a0ae843d69dbaa03fed584e5a7c9dbbe0ec4920529a983",
+      "sha256": "d71e6bbc842707d2aed84b4c4ae625151617e7eb6a694a2e7ae6a1368ad7ce49",
       "inputs": [
         "minif2f-v1"
       ]

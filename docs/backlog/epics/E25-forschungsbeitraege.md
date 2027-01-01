@@ -31,8 +31,8 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
 | F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `done` | P1 | M6 |
-| F-25.12 | Versuchslauf für Beitrag A | `todo` | P1 | M6 |
-| F-25.13 | Pilot zur Modellwahl für Beitrag A | `in-progress` | P1 | M6 |
+| F-25.12 | Versuchslauf für Beitrag A | `ready` | P1 | M6 |
+| F-25.13 | Pilot zur Modellwahl für Beitrag A | `done` | P1 | M6 |
 
 ## Features
 
@@ -56,7 +56,7 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
 
-Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die fehlende Freigabe des Hauptlaufs ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)) und durch die Vorarbeiten F-25.11 bis F-25.13.
+Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die fehlende Freigabe des Hauptlaufs ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)) und durch die Vorarbeit F-25.12.
 
 - [ ] Ergebnisse mit Konfidenzintervallen und vollständigem Protokoll liegen vor.
 
@@ -164,7 +164,7 @@ Aus quantitativen Ablationen werden neue Forschungsfragen abgeleitet und als Hyp
 
 ### F-25.12 Versuchslauf für Beitrag A
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M6
+- Status: `ready` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, F-11.12, F-25.11, F-25.13
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md)
 - Bearbeiter: offen · Nachweise: offen
@@ -179,12 +179,12 @@ Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhä
 
 ### F-25.13 Pilot zur Modellwahl für Beitrag A
 
-- Status: `in-progress` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, OD-19
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md#aufgaben)
-- Bearbeiter: Claude (Agent) · Nachweise: Commit `5f18cb3` auf `develop` mit `src/mathlab/benchmarks/failed_proofs_pilot.py`, `tests/test_failed_proofs_pilot.py` und der gezogenen Aufgabenliste. Am 2026-12-29 gelaufen: `pytest tests/test_failed_proofs_pilot.py` 32 passed, `ruff`, `mypy` für beide Dateien und `lint-imports` ohne Befund. Am 2026-12-30 erneut 32 passed, dazu die Tests zu Lizenzinventar, Herkunft, Neuheitsprüfung und Trace-Links mit 210 passed. Die volle Testsuite und die CI liefen nicht. Ein Review-Agent mit frischem Kontext fand acht Punkte. Sieben sind behoben, darunter ein zu knappes Zeitlimit für Lean. Die Korrekturen hat er nicht erneut geprüft. Der achte betrifft Herkunfts- und Lizenzangaben, die mit dem Bericht nachgezogen werden. Offen sind der Lauf (2 von 240 Aufrufen verbraucht) und der Bericht, siehe [Stand des Pilots](../../reference/experiment-failed-proofs.md#stand-am-2026-12-30).
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `5f18cb3` auf `develop` mit `src/mathlab/benchmarks/failed_proofs_pilot.py`, `tests/test_failed_proofs_pilot.py` und der gezogenen Aufgabenliste. Am 2026-12-29 gelaufen: `pytest tests/test_failed_proofs_pilot.py` 32 passed, `ruff`, `mypy` für beide Dateien und `lint-imports` ohne Befund. Am 2026-12-30 erneut 32 passed, dazu die Tests zu Lizenzinventar, Herkunft, Neuheitsprüfung und Trace-Links mit 210 passed. Die volle Testsuite und die CI liefen nicht. Ein Review-Agent mit frischem Kontext fand acht Punkte. Sieben sind behoben, darunter ein zu knappes Zeitlimit für Lean. Die Korrekturen hat er nicht erneut geprüft. Der achte betrifft Herkunfts- und Lizenzangaben, die mit dem Bericht nachgezogen werden. Am 2027-01-01 lief der Pilot mit Commit `0c61967` bis zur Grenze von 240 Aufrufen: 238 Vorschläge, 2 technische Fehler, 38 vollständige Aufgaben. Nach der Regel des Plans trägt `claude-haiku-5-5` den Versuch, siehe [Bericht](../../../benchmarks/reports/failed-proofs-pilot-m6/README.md) und [Ergebnis](../../reference/experiment-failed-proofs.md#ergebnis-vom-2027-01-01). Herkunftsregister und Lizenzinventar sind nachgezogen. Am 2027-01-01 gelaufen: `ruff format --check`, `ruff check`, `mypy` (514 Dateien), `lint-imports` (15 Verträge), Herkunftsprüfung und `git diff --check` ohne Befund; `pytest` ohne Werkzeug-Images 4522 passed, 296 skipped, 1 failed. Der Fehlschlag ist der sporadische Schreibkonflikt aus [F-26.28](E26-architektur-wartbarkeit.md#f-2628-gleichzeitiges-ablegen-von-artefakten-unter-windows), an Code und Tests wurde nichts geändert. Ein zweiter Gesamtlauf nach den letzten Dokumentänderungen ergab 4523 passed, 296 skipped. Die CI lief nicht. Ein Review-Agent mit frischem Kontext fand keinen Fehler in Zahlen, Auswahlregel, Herkunft und Backlog, aber zwei veraltete Aussagen im Versuchsplan und fehlende Nachweise. Alle drei sind behoben, ohne erneute Prüfung durch ihn.
 
 Ob ein Modell genug Aufgaben nur teilweise löst, ist nicht gemessen. Der Pilot stellt jedem Modell aus OD-19 40 zufällige Aufgaben aus miniF2F `valid` mit je drei unabhängigen Vorschlägen.
 
 - [x] Der Lauf ist fortsetzbar und in der Zahl der Modellaufrufe begrenzt. Die gezogenen Aufgaben sind festgehalten und für den Erfahrungslauf gesperrt.
-- [ ] Der Bericht nennt je Modell Treffer je Aufgabe, Tokens und Laufzeiten und wendet die Auswahlregel des Plans an.
+- [x] Der Bericht nennt je Modell Treffer je Aufgabe, Tokens und Laufzeiten und wendet die Auswahlregel des Plans an.

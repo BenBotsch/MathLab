@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-505 Features in 27 Epics. Erledigt sind 447 von 505.
+506 Features in 27 Epics. Erledigt sind 448 von 506.
 
 | Status | Anzahl |
 | --- | --- |
 | `todo` | 24 |
-| `ready` | 30 |
-| `in-progress` | 1 |
+| `ready` | 31 |
+| `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 447 |
+| `done` | 448 |
 | `blocked` | 1 |
 | `dropped` | 2 |
 
@@ -47,8 +47,8 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 9 | `in-progress` | 9/18 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
-| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 9 | 4 | `in-progress` | 4/13 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 11 | 16 | `in-progress` | 20/26 |
+| E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 9 | 4 | `in-progress` | 5/13 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 12 | 16 | `in-progress` | 20/27 |
 
 ## Now
 
@@ -79,6 +79,7 @@ Features mit Status `ready`. Sie haben keine offenen Abhängigkeiten und dürfen
 | [F-22.02](epics/E22-workflow-builder.md#f-2202-visueller-workflow-editor) | Visueller Workflow-Editor | P2 | M6 |
 | [F-22.08](epics/E22-workflow-builder.md#f-2208-benchmarkautomatisierung) | Benchmarkautomatisierung | P2 | M6 |
 | [F-25.09](epics/E25-forschungsbeitraege.md#f-2509-expertenreview) | Expertenreview | P1 | M6 |
+| [F-25.12](epics/E25-forschungsbeitraege.md#f-2512-versuchslauf-für-beitrag-a) | Versuchslauf für Beitrag A | P1 | M6 |
 | [F-05.09](epics/E05-symbolik-smt-numerik.md#f-0509-atp-adapter-für-vampire) | ATP-Adapter für Vampire | P2 | M6 |
 | [F-14.10](epics/E14-backend-api.md#f-1410-websockets-bei-nachgewiesenem-bedarf) | WebSockets bei nachgewiesenem Bedarf | P2 | M6 |
 | [F-25.05](epics/E25-forschungsbeitraege.md#f-2505-beitrag-d-proof-diversity-optimization) | Beitrag D Proof Diversity Optimization | P2 | M6 |
@@ -101,7 +102,7 @@ Alle übrigen Features nach Meilenstein. Die Reihenfolge innerhalb von M1 steht 
 | --- | --- | --- | --- | --- |
 | [M1](ROADMAP.md#m1) | 0 | 0 | 0 | 0 |
 | [M2](ROADMAP.md#m2) | 1 | 0 | 1 | 0 |
-| [M3](ROADMAP.md#m3) | 6 | 0 | 4 | 2 |
+| [M3](ROADMAP.md#m3) | 7 | 0 | 5 | 2 |
 | [M4](ROADMAP.md#m4) | 4 | 0 | 0 | 4 |
 | [M5](ROADMAP.md#m5) | 3 | 0 | 0 | 3 |
-| [M6](ROADMAP.md#m6) | 8 | 0 | 2 | 6 |
+| [M6](ROADMAP.md#m6) | 7 | 0 | 1 | 6 |

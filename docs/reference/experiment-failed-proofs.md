@@ -1,6 +1,6 @@
 # Versuchsplan zu Beitrag A, Learning from Failed Proofs
 
-Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2026-12-30. Es gibt noch keine Ergebnisse, der [Pilot](#pilot) ist gebaut und wartet auf einen freien Rechner. Freigegeben ist nur der Pilot ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)), der Hauptlauf braucht eine zweite Freigabe. Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
+Plan für [F-25.02](../backlog/epics/E25-forschungsbeitraege.md#f-2502-beitrag-a-learning-from-failed-proofs), Stand 2027-01-01. Es gibt noch keine Ergebnisse zur Hypothese. Der [Pilot](#pilot) ist gelaufen, den Versuch trägt `claude-haiku-5-5`. Freigegeben ist nur der Pilot ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)), der Hauptlauf braucht eine zweite Freigabe. Mit dem ersten Aufruf des Hauptlaufs ist der Plan fest. Spätere Abweichungen stehen mit Datum und Grund im Bericht.
 
 ## Frage
 
@@ -97,7 +97,7 @@ Einheit der Auswertung ist die Aufgabe, nicht der Versuch. Je Aufgabe wird die D
 
 ## Umfang
 
-Eine Simulation mit 1.500 Wiederholungen je Zelle schätzt, wie oft der Versuch eine echte Verbesserung erkennt. Sie nimmt 40 % Lösungsquote ohne die Verbesserung an, eine logistisch-normal verteilte Schwierigkeit mit Streuung 2 und eine von Aufgabe zu Aufgabe schwankende Wirkung mit Streuung 0,5. Statt Bootstrap verwendet sie einen gepaarten t-Test. Diese Annahmen sind nicht gemessen und werden nach dem Pilot ersetzt.
+Eine Simulation mit 1.500 Wiederholungen je Zelle schätzt, wie oft der Versuch eine echte Verbesserung erkennt. Sie nimmt 40 % Lösungsquote ohne die Verbesserung an, eine logistisch-normal verteilte Schwierigkeit mit Streuung 2 und eine von Aufgabe zu Aufgabe schwankende Wirkung mit Streuung 0,5. Statt Bootstrap verwendet sie einen gepaarten t-Test. Diese Annahmen sind nicht gemessen. Sie werden vor der Freigabe des Hauptlaufs anhand des [Pilots](#ergebnis-vom-2027-01-01) ersetzt.
 
 | Aufgaben × Wiederholungen | Versuche je Bedingung | +5 Punkte | +10 Punkte | +15 Punkte | halbe Intervallbreite |
 | --- | --- | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ Einen Effekt von 10 Punkten erkennt dieser Umfang meistens, einen von 5 Punkten 
 
 ## Aufwand
 
-Grundlage sind die 84 Modellaufrufe und 111 nicht zwischengespeicherten Lean-Prüfungen aus F-11.11 mit `claude-sonnet-5-6`. Ein Modellaufruf dauerte im Mittel 9,5 s (Median 5,5 s), eine Prüfung 32,4 s (Median 25,6 s). Zusammen sind das rund 42 s und 8.700 Tokens je Aufruf, wenn alles nacheinander läuft. miniF2F ist schwerer als die Golden Suite, Antworten und Prüfungen können länger ausfallen. Für andere Modelle gibt es keine Messung.
+Grundlage sind die 84 Modellaufrufe und 111 nicht zwischengespeicherten Lean-Prüfungen aus F-11.11 mit `claude-sonnet-5-6`. Ein Modellaufruf dauerte im Mittel 9,5 s (Median 5,5 s), eine Prüfung 32,4 s (Median 25,6 s). Zusammen sind das rund 42 s und 8.700 Tokens je Aufruf, wenn alles nacheinander läuft. miniF2F ist schwerer als die Golden Suite, Antworten und Prüfungen können länger ausfallen. Für `claude-haiku-5-5`, das den Versuch trägt, misst erst der [Pilot](#ergebnis-vom-2027-01-01), und die Tabelle berücksichtigt ihn noch nicht.
 
 | Phase | Aufrufe | Dauer | Tokens |
 | --- | --- | --- | --- |
@@ -146,31 +146,33 @@ Der Pilot (F-25.13) steht in `src/mathlab/benchmarks/failed_proofs_pilot.py`. Di
 - **Cache:** Der Pilot nutzt den Verifikations-Cache, anders als der Hauptlauf. Der Bericht lässt Prüfungen aus dem Cache bei den Lean-Zeiten weg.
 - **Unvollständige Aufgaben:** Fehlt einem Modell ein Vorschlag, entfällt die Aufgabe für beide. Der Bericht nennt sie.
 
-### Stand am 2026-12-30
+### Ergebnis vom 2027-01-01
 
-Verbraucht sind 2 von 240 Aufrufen, beide in einer Probe am 2026-12-29 zu `mathd_algebra_67`:
+Nach der Regel unter [Ablauf und Abbruch](#ablauf-und-abbruch) trägt `claude-haiku-5-5` den Versuch. Grundlage sind 38 der 40 Aufgaben. Einzelheiten stehen im [Bericht](../../benchmarks/reports/failed-proofs-pilot-m6/README.md).
 
-| Modell | Ergebnis |
-| --- | --- |
-| `claude-haiku-5-5` | Gelöst und von Lean bestätigt. Die Prüfung dauerte 588 s bei 200 s CPU-Zeit, einmal griff das damalige Limit von 300 s. |
-| `claude-sonnet-5-6` | Kein Ergebnis, Docker antwortete mit dem Fehler 500. Zählt als technischer Fehler. |
+| | `claude-sonnet-5-6` | `claude-haiku-5-5` |
+| --- | --- | --- |
+| Gelöste Vorschläge | 90 % | 84 % |
+| Aufgaben, teilweise gelöst | 3 | 7 |
+| Aufgaben mit mindestens einer Fehlprobe | 5 | 10 |
+| Ausgabetokens | 83.821 | 540.845 |
 
-Für die 239 fehlenden Vorschläge bleiben 238 Aufrufe. Mindestens eine Aufgabe wird also unvollständig sein.
+Drei Punkte betreffen den Hauptlauf und sind vor seiner Freigabe neu zu rechnen:
 
-Der eigentliche Lauf hat nicht begonnen. Vom 2026-12-29 gegen 16:48 Uhr bis zum 2026-12-30 um 01:57 Uhr wartete mit Unterbrechungen ein Hilfsskript auf fünf Lastmessungen in Folge mit weniger als 50 % CPU und mindestens 10 GB freiem Speicher. Dazu kam es nicht, weil andere Programme den Rechner auslasteten. Dann wurde das Skript beendet. Seitdem wartet nichts mehr, der Lauf muss von Hand gestartet werden.
-
-Nach der Probe wurden Zeitlimit und Laufzeitbudget angehoben. Dafür wurde `settings.json` im Arbeitsverzeichnis von Hand angepasst, damit das Ergebnis und der Zähler weiter gelten. Der gelöste Vorschlag wäre auch unter dem höheren Limit gelöst. Im Laufprotokoll `runs.jsonl` trägt die Probe nachträglich den Vermerk `562bd25-dirty`, weil der Code damals noch nicht committet war. Beides gehört in den Bericht.
+- Er verlangt mindestens 60 Aufgaben mit einer Fehlprobe. Bei 10 von 38 wie im Pilot (26 %) wären das aus den rund 240 Aufgaben in `test` nur wenig mehr als 60. Das ist eine Hochrechnung von `valid` auf `test`.
+- Die Schätzungen unter [Aufwand](#aufwand) stammen von `claude-sonnet-5-6`. `claude-haiku-5-5` brauchte im Pilot rund das Sechseinhalbfache an Ausgabetokens, und ein Modellaufruf dauerte im Mittel 20,5 s statt 5,8 s.
+- Die Simulation unter [Umfang](#umfang) nimmt 40 % Lösungsquote an. Im Pilot löste `claude-haiku-5-5` 84 % der Vorschläge, allerdings auf allen Aufgaben und nicht nur auf den vorausgewählten.
 
 ### Starten und auswerten
 
-Das Arbeitsverzeichnis `.tmp/f2513-pilot` enthält Zähler, Antworten und Ergebnisse. Es ist nicht versioniert, liegt nur auf dem Rechner der Probe und darf bis zum Bericht nicht gelöscht werden. Die Claude-CLI muss bei Version 2.1.358 und das Lean-Image unverändert bleiben, sonst bricht der Lauf ab.
+Das Arbeitsverzeichnis `.tmp/f2513-pilot` enthält Zähler, Antworten und Ergebnisse. Es ist nicht versioniert. Die 240 Aufrufe sind verbraucht, ein erneutes `run` macht keinen weiteren. `report` setzt das Verzeichnis voraus.
 
 ```bash
 uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_pilot run --image mathlab-lean:latest --cli-version 2.1.358 --work .tmp/f2513-pilot --workers 2
 uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_pilot report --work .tmp/f2513-pilot
 ```
 
-Derselbe `run`-Befehl setzt einen angehaltenen Lauf fort. `report` schreibt `README.md` und `cells.json` neben die Aufgabenliste. Danach sind der Eintrag in [provenance.json](../provenance.json) samt Hash und die Zeile im [Lizenzinventar](../licenses.md) anzupassen, denn beide beschreiben bisher nur die Aufgabenliste.
+Derselbe `run`-Befehl setzt einen angehaltenen Lauf fort. `report` schreibt `README.md` und `cells.json` neben die Aufgabenliste und entfernt dabei den Nachtrag von Hand. Nach jeder Änderung ist der Hash in [provenance.json](../provenance.json) anzupassen.
 
 ## Protokoll
 
