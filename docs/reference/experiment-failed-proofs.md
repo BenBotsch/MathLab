@@ -197,6 +197,18 @@ uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment m
 uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment report --work .tmp/f2502 --output benchmarks/reports/failed-proofs-m6
 ```
 
+## Probelauf vom 2027-01-02
+
+Freigegeben mit [ADR-0022](../decisions/adr-0022-probelauf-beitrag-a.md). Er prüfte die Technik mit 6 Erfahrungsaufgaben, 12 `test`-Aufgaben und 3 Aufgaben im Hauptlauf. Seine Ergebnisse gehen nicht in den Versuch ein, und die Bedingungen werden nicht verglichen.
+
+- **Aufrufe:** 57 von 114 freigegebenen, 6 im Erfahrungslauf, 36 in der Vorauswahl, 15 im Hauptlauf. Kein dauerhafter technischer Fehler.
+- **Erfahrungslauf:** 6 Einträge, alle Erfolge, Budget 2.078 Tokens bei höchstens 4 Aufrufen.
+- **Fortsetzen:** Eine gelöschte Zelle entstand ohne neuen Modellaufruf mit demselben Beweis neu.
+- **Bericht:** `report` hat ihn geschrieben.
+- **Erster Start:** Unter Last durch fremde Testläufe scheiterte die Kontrollprüfung am Zeitlimit, und der Lauf hielt vor dem ersten Aufruf an.
+- **Befund:** In 14 der 15 Versuche des Hauptlaufs war schon der erste Aufruf größer als das Budget, es wurde nichts geprüft. Siehe [OD-20](../decisions/OPEN_DECISIONS.md#od-20-herleitung-des-tokenbudgets-im-versuch-zu-beitrag-a).
+- **Nicht erprobt:** Fehlversuche im Speicher und eine zweite Runde mit Rückmeldung nach einer Ablehnung durch Lean.
+
 ## Protokoll
 
 Der Bericht unter `benchmarks/reports/` enthält Commit, Modell-ID, CLI-Version, Digest des Lean-Images, Hash der Aufgabenliste und des Speichers, Prompts, Zufallsstartwerte für Auswahl und Reihenfolge, Zählregel, Budget sowie jede Zelle mit Vorschlägen, Lean-Ergebnis, Tokens, Laufzeit und angezeigten Einträgen. Dazu kommen ausgeschlossene Aufgaben und Blöcke mit Grund. Die Claude-CLI bietet keinen Startwert für die Textgenerierung. Wiederholungen sind deshalb unabhängige Ziehungen und lassen sich nicht Wort für Wort nachstellen.

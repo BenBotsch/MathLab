@@ -23,6 +23,7 @@ Die Konzeptdokumente lassen diese Punkte offen oder widersprechen sich. Jeder Ei
 | OD-17 | Messung für die Übernahme eines Taktik-Rankers | `decided` ([ADR-0019](adr-0019-messung-taktik-ranker.md)) | F-12.18 |
 | OD-18 | Bestätigung unbewiesener Einträge im Wissensgraphen | `decided` ([ADR-0020](adr-0020-quarantaene-nur-durch-beweis.md)) | F-10.16 |
 | OD-19 | Modell und Budget für das Experiment zu Beitrag A | `decided` ([ADR-0021](adr-0021-pilot-vor-hauptlauf.md)) | F-25.02, F-25.13 |
+| OD-20 | Herleitung des Tokenbudgets im Versuch zu Beitrag A | `open` | F-25.02 |
 
 ## OD-01 Client-Plattform der Oberfläche
 
@@ -215,3 +216,22 @@ Erfasst 2026-12-29 bei F-10.16. Entschieden: [ADR-0020](adr-0020-quarantaene-nur
 ## OD-19 Modell und Budget für das Experiment zu Beitrag A
 
 Erfasst 2026-12-29 bei F-25.02. Entschieden: [ADR-0021](adr-0021-pilot-vor-hauptlauf.md) (`accepted`, 2026-12-29), Option A. Zu entscheiden war, welches Modell den [Versuch](../reference/experiment-failed-proofs.md) trägt und wie viele Aufrufe freigegeben sind. Freigegeben ist nur der Pilot.
+
+## OD-20 Herleitung des Tokenbudgets im Versuch zu Beitrag A
+
+Erfasst 2027-01-02 beim [Probelauf](../reference/experiment-failed-proofs.md#probelauf-vom-2027-01-02) (F-25.02). Offen ist, woraus der [Versuchsplan](../reference/experiment-failed-proofs.md#budget-je-versuch) das Budget je Versuch bildet. Er nimmt den Median des Verbrauchs im Erfahrungslauf, also überwiegend auf Aufgaben, die das Modell sofort löst. Der Hauptlauf arbeitet auf Aufgaben, die es nicht sicher löst und die je Aufruf mehr verbrauchen.
+
+Rechnung aus den Daten des Pilots mit `claude-haiku-5-5`, je Aufruf gemeldete Ausgabe plus rund 190 Tokens Prompt:
+
+| Aufgaben | Aufrufe | Median | Mittel |
+| --- | --- | --- | --- |
+| immer gelöst | 86 | 1.040 | 3.084 |
+| mit einer Fehlprobe | 32 | 5.162 | 11.678 |
+
+Nach der Regel des Plans läge das Budget bei rund 8.000 Tokens. 31 % der Aufrufe auf Aufgaben mit Fehlprobe wären allein schon größer, im Mittel passten 0,7 Aufrufe hinein. Die Zahlen stammen aus `valid` und sind auf `test` übertragen.
+
+- A: Budget aus den Vorschlägen der Vorauswahl auf den ausgewählten Aufgaben, sechsmal deren Median. Kein zusätzlicher Aufruf, und die Vorschläge zählen in keiner Bedingung. Nach dem Pilot rund 31.000 Tokens. Empfehlung.
+- B: Budget in Aufrufen statt in Tokens. Einfach und unabhängig von der Länge der Antworten, längere Prompts durch das Gedächtnis kosten dann aber nichts.
+- C: Regel beibehalten. Die meisten Versuche endeten nach null bis zwei Vorschlägen, und die Bedingungen ließen sich kaum unterscheiden.
+
+A und B ändern den Plan vor dem ersten Aufruf des Hauptlaufs, was er zulässt.

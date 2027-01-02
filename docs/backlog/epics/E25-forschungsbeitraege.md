@@ -51,13 +51,13 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 ### F-25.02 Beitrag A Learning from Failed Proofs
 
 - Status: `blocked` · Priorität: P1 · Meilenstein: M6
-- Abhängigkeiten: F-10.08, F-11.10, F-11.12, F-25.12, OD-19
+- Abhängigkeiten: F-10.08, F-11.10, F-11.12, F-25.12, OD-19, OD-20
 - Quelle: ARCH §20 A, [Neuheitsprüfung](../../reference/novelty-review.md#a-learning-from-failed-proofs) vom 2026-12-26
 - Bearbeiter: Claude (Agent) · Nachweise: [Versuchsplan](../../reference/experiment-failed-proofs.md) vom 2026-12-29, Ergebnisse offen
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
 
-Der Versuchsplan und der Runner (F-25.12) liegen vor. Blockiert ist die Ausführung durch die fehlende zweite Freigabe für Erfahrungslauf, Vorauswahl und Hauptlauf ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)).
+Der Versuchsplan und der Runner (F-25.12) liegen vor. Blockiert ist die Ausführung durch die offene Entscheidung [OD-20](../../decisions/OPEN_DECISIONS.md#od-20-herleitung-des-tokenbudgets-im-versuch-zu-beitrag-a) zum Tokenbudget und die fehlende zweite Freigabe für Erfahrungslauf, Vorauswahl und Hauptlauf ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)).
 
 - [ ] Ergebnisse mit Konfidenzintervallen und vollständigem Protokoll liegen vor.
 
