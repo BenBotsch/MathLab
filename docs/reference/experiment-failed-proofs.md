@@ -71,9 +71,9 @@ Die gemeldete Eingabe der Claude-CLI taugt dafür nicht. Die CLI stellt jedem Au
 
 Das Budget zählt deshalb den selbst gesendeten Prompt und die gemeldeten Ausgabetokens. Die Promptlänge ermittelt für alle Bedingungen dieselbe feste, lokale Zählregel, die im Protokoll steht. Sie weicht von der Zählung des Anbieters ab, aber überall gleich. Der Bericht nennt zusätzlich den gemeldeten Gesamtverbrauch und die Lösungsquote bei gleicher Zahl von Aufrufen.
 
-Die Höhe ist der Median dessen, was sechs Aufrufe unter `none` im Erfahrungslauf verbrauchen. Versuche mit früherem Erfolg werden dafür mit ihrem Mittel je Aufruf hochgerechnet. Ein Vorschlag zählt nur, wenn der Verbrauch einschließlich seines Aufrufs im Budget liegt. Passt schon der nächste Prompt nicht mehr hinein, endet der Versuch ohne diesen Aufruf.
+Die Höhe ist sechsmal der Median dessen, was ein Vorschlag der Vorauswahl auf den ausgewählten Aufgaben verbraucht ([ADR-0023](../decisions/adr-0023-budget-aus-vorauswahl.md), am 2027-01-02 vor dem Hauptlauf geändert). Vorher galt der Verbrauch im Erfahrungslauf, und der reichte auf den schwereren Aufgaben des Hauptlaufs nicht für einen Aufruf. Die Vorschläge der Vorauswahl zählen in keiner Bedingung. Ein Vorschlag zählt nur, wenn der Verbrauch einschließlich seines Aufrufs im Budget liegt. Passt schon der nächste Prompt nicht mehr hinein, endet der Versuch ohne diesen Aufruf.
 
-Zehn Aufrufe je Versuch sind eine Sicherheitsgrenze. `resample` hat die kürzesten Prompts und erreicht sie am ehesten. Greift sie dort nach dem Erfahrungslauf rechnerisch vor dem Tokenbudget, wird sie vor dem Hauptlauf für alle Bedingungen angehoben. Wie oft sie greift, steht je Bedingung im Bericht.
+Zehn Aufrufe je Versuch sind eine Sicherheitsgrenze. Nach dem Median passen sechs Aufrufe ins Budget, bei kürzeren Antworten mehr. `resample` hat die kürzesten Prompts und erreicht die Grenze am ehesten. Wie oft sie greift, steht je Bedingung im Bericht.
 
 ## Messgrößen
 
@@ -122,7 +122,7 @@ Grundlage sind die 84 Modellaufrufe und 111 nicht zwischengespeicherten Lean-Pr�
 | Hauptlauf, 300 Versuche je Bedingung | rund 6.900, höchstens 9.000 | 81 bis 105 h | 60 bis 78 Mio. |
 | Hauptlauf, 200 Versuche je Bedingung | rund 4.600, höchstens 6.000 | 54 bis 70 h | 40 bis 52 Mio. |
 
-Die erwartete Zahl rechnet mit 4,6 Aufrufen je Versuch. Dabei brauchen erfolglose Versuche sechs und erfolgreiche im Mittel 2,5. Das ist eine grobe Annahme, denn `resample` schafft im selben Tokenbudget mehr Aufrufe und die Gedächtnisbedingungen weniger. Die Obergrenze ist ein Abbruchwert. Rechnerisch ließe die Sicherheitsgrenze 15.000 Aufrufe zu. Nach dem Erfahrungslauf wird der Bedarf neu geschätzt. Liegt er über dem Abbruchwert, sinkt die Zahl der Blöcke vor dem Start, oder der Benutzer gibt mehr frei. Mehrere Lean-Container nebeneinander würden die Dauer senken, das ist nicht gemessen.
+Die erwartete Zahl rechnet mit 4,6 Aufrufen je Versuch. Dabei brauchen erfolglose Versuche sechs und erfolgreiche im Mittel 2,5. Das ist eine grobe Annahme, denn `resample` schafft im selben Tokenbudget mehr Aufrufe und die Gedächtnisbedingungen weniger. Die Obergrenze ist ein Abbruchwert. Rechnerisch ließe die Sicherheitsgrenze 15.000 Aufrufe zu. Nach der Vorauswahl wird der Bedarf neu geschätzt, auch weil das Budget nach ADR-0023 größer ist als hier angenommen. Liegt er über dem Abbruchwert, sinkt die Zahl der Blöcke vor dem Start, oder der Benutzer gibt mehr frei. Mehrere Lean-Container nebeneinander würden die Dauer senken, das ist nicht gemessen.
 
 ## Ablauf und Abbruch
 

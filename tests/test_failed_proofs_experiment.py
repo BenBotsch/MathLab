@@ -4,6 +4,7 @@ import json
 import math
 import re
 import shutil
+import statistics
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -26,11 +27,13 @@ from mathlab.benchmarks.failed_proofs_analysis import (
 from mathlab.benchmarks.failed_proofs_experiment import (
     CONDITION_NAMES,
     DEFAULT_CONDITIONS,
+    Budget,
     CallRecord,
     Cell,
     ExperimentConfig,
     Proposal,
     Setup,
+    budget_from,
     comparable,
     count_tokens,
     load_budget,
@@ -138,19 +141,29 @@ def finished(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Model]:
     return work, model
 
 
-def test_the_experience_run_freezes_memory_and_budget(finished: tuple[Path, Model]) -> None:
+def test_the_experience_run_freezes_the_memory(finished: tuple[Path, Model]) -> None:
     work, _ = finished
     cells = stored(work, "experience")
-    budget, memory = load_budget(work), load_memory(work)
+    memory = load_memory(work)
 
     assert {c.condition for c in cells} == {"none"}
     assert {len(c.calls) for c in cells if not c.solved} == {3}
     assert {e.kind.value for e in memory.entries} == {"SUCCESS", "FAILURE"}
-    assert budget.memory_hash == memory.content_hash
-    # The attempt that succeeded with its first call is extrapolated to three.
-    per_call = sorted(c.tokens / len(c.calls) * 3 for c in cells)
-    assert budget.tokens == round(per_call[1])
-    assert budget.cap >= 4
+
+
+def test_the_budget_comes_from_the_samples_of_the_selected_tasks(
+    finished: tuple[Path, Model],
+) -> None:
+    work, _ = finished
+    selection, budget = load_selection(work), load_budget(work)
+    samples = [c for c in stored(work, "preselect") if c.task in selection.reps]
+
+    assert budget.call_tokens == round(statistics.median(c.tokens for c in samples))
+    assert budget.tokens == 6 * budget.call_tokens
+    # Six calls fit into the budget before the cap of ten would bind.
+    assert budget.cap == 6
+    long = [cell("t", "resample", 1, solved=False, tokens=n) for n in (100, 900, 1000)]
+    assert budget_from(ExperimentConfig(), long) == Budget(tokens=5400, cap=10, call_tokens=900)
 
 
 def test_preselection_excludes_equal_statements_and_certain_tasks(
@@ -222,7 +235,7 @@ def test_the_report_names_measures_intervals_and_protocol(
     text = (tmp_path / "README.md").read_text(encoding="utf-8")
     for measure in MEASURES:
         assert f"| {measure.name} | " in text
-    for stated in ("`both` gegen `successes`", load_budget(work).memory_hash, "Zählregel",
+    for stated in ("`both` gegen `successes`", load_memory(work).content_hash, "Zählregel",
                    "copy_of_add", "Claude-CLI: `1`", "Blöcke: 7 von 7"):  # fmt: skip
         assert stated in text
     rows = json.loads((tmp_path / "cells.json").read_text(encoding="utf-8"))
@@ -249,7 +262,7 @@ def test_each_phase_stops_at_its_call_limit_and_continues(tmp_path: Path) -> Non
 
     assert first.stopped is not None and "limit 2" in first.stopped
     assert used_calls(tmp_path / "experience" / "model_calls.txt") == 2
-    assert not (tmp_path / "budget.json").exists()
+    assert not (tmp_path / "frozen.json").exists()
     with pytest.raises(ValueError, match="finish the experience run"):
         run_preselect(CONFIG, make_setup(tmp_path, model), tmp_path, max_model_calls=50)
 
@@ -327,7 +340,13 @@ class Recheck:
 
 
 def copy_of_the_earlier_phases(work: Path, target: Path) -> None:
-    for name in ("memory.json", "budget.json", "selection.json", "experience/settings.json"):
+    for name in (
+        "memory.json",
+        "frozen.json",
+        "budget.json",
+        "selection.json",
+        "experience/settings.json",
+    ):
         (target / name).parent.mkdir(exist_ok=True)
         (target / name).write_bytes((work / name).read_bytes())
 
@@ -401,6 +420,20 @@ def test_no_report_before_the_end_of_the_main_run(
     text = (tmp_path / "out" / "README.md").read_text(encoding="utf-8")
     assert f"`{task}`, Wiederholung {rep}: nicht gelaufen" in text
     assert "ohne aufgezeichnetes Ende" in text
+
+
+def test_the_main_run_does_not_continue_on_another_memory(
+    finished: tuple[Path, Model], tmp_path: Path
+) -> None:
+    work, _ = finished
+    shutil.copytree(work, tmp_path / "work")
+    copy = tmp_path / "work"
+    memory = load_memory(copy).model_copy(update={"entries": (), "vectors": ()})
+    memory.save(copy / "memory.json")
+    (copy / "frozen.json").write_text(json.dumps({"memory_hash": memory.content_hash}))
+
+    with pytest.raises(ValueError, match="other settings"):
+        run_main(CONFIG, make_setup(copy), copy, max_model_calls=1)
 
 
 def test_blocks_are_in_random_order_with_all_five_conditions() -> None:

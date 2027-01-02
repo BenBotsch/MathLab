@@ -331,6 +331,7 @@ def markdown(
     result: Evaluation,
     budget: Budget,
     selection: Selection,
+    memory_hash: str,
     created: datetime,
 ) -> str:
     """The report (German prose, as all documentation)."""
@@ -436,10 +437,11 @@ def markdown(
         "## Protokoll",
         "",
         f"- Konfiguration: `{json.dumps(settings['config'], sort_keys=True)}`",
-        f"- Budget je Versuch: {budget.tokens} Tokens, höchstens {budget.cap} Aufrufe; erster "
-        f"Aufruf im Erfahrungslauf im Median {budget.first_call_tokens} Tokens.",
+        f"- Budget je Versuch: {budget.tokens} Tokens, höchstens {budget.cap} Aufrufe. Ein "
+        f"Vorschlag der Vorauswahl auf den ausgewählten Aufgaben brauchte im Median "
+        f"{budget.call_tokens} Tokens.",
         f"- Zählregel: `{settings['count_rule']}`, dazu die gemeldeten Ausgabetokens.",
-        f"- Gedächtnis: `{budget.memory_hash}`",
+        f"- Gedächtnis: `{memory_hash}`",
         f"- Prompt: `{settings['prompt'][0]}`, Hash des Systemprompts "
         f"`sha256:{settings['prompt'][1]}`",
         f"- Hash der Liste aller Zellen in ihrer Reihenfolge: `sha256:{settings['jobs']}`",
@@ -484,7 +486,8 @@ def write_report(
             not declared ended: nobody compares the conditions before the end.
     """
     budget, selection = load_budget(work), load_selection(work)
-    memory = frozenset(e.dead_end for e in load_memory(work).entries if e.dead_end is not None)
+    frozen = load_memory(work)
+    memory = frozenset(e.dead_end for e in frozen.entries if e.dead_end is not None)
     cells = complete_blocks(stored(work, "main"))
     done = {(c.task, c.rep) for c in cells}
     open_blocks = [
@@ -498,7 +501,7 @@ def write_report(
             "the run will not be continued"
         )
     result = evaluate(cells, memory, seed=_config_of(work).seed, replicates=replicates)
-    text = markdown(work, cells, result, budget, selection, created)
+    text = markdown(work, cells, result, budget, selection, frozen.content_hash, created)
     output.mkdir(parents=True, exist_ok=True)
     rows = {
         phase: [c.model_dump(mode="json") for c in stored(work, phase)]

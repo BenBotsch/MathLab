@@ -3,10 +3,11 @@
 The plan is ``docs/reference/experiment-failed-proofs.md``. Three phases, each started on its own,
 each resumable and limited in model calls:
 
-1. ``run_experience`` works 120 ``valid`` tasks under ``none``, freezes the experience memory and
-   derives the token budget and call cap of the main run.
-2. ``run_preselect`` samples the ``test`` tasks three times each and selects those the model does
-   not solve for certain.
+1. ``run_experience`` works 120 ``valid`` tasks under ``none`` and freezes the experience
+   memory.
+2. ``run_preselect`` samples the ``test`` tasks three times each, selects those the model does
+   not solve for certain and derives the token budget and call cap of the main run from their
+   samples (ADR-0023).
 3. ``run_main`` runs the five conditions in randomly ordered blocks of one task and repetition.
 
 Every accepted proof is checked a second time by the Verification Agent. A proof that passed
@@ -128,6 +129,8 @@ class ExperimentConfig(_Model):
     conditions: tuple[Condition, ...] = DEFAULT_CONDITIONS
     experience_tasks: int = Field(default=120, ge=1)
     experience_calls: int = Field(default=6, ge=1)
+    budget_calls: int = Field(default=6, ge=1)
+    """The token budget is this many times the median call on the selected tasks."""
     preselect_samples: int = Field(default=3, ge=2)
     test_tasks: int | None = Field(default=None, ge=1)
     """Random ``test`` tasks the preselection is limited to; ``None`` for all, as the plan says."""
@@ -220,8 +223,8 @@ class Budget(_Model):
     tokens: int
     cap: int
     """Model calls per attempt of the main run."""
-    first_call_tokens: int
-    memory_hash: str
+    call_tokens: int
+    """Median consumption of one preselection sample on the selected tasks."""
 
 
 class Selection(_Model):
@@ -611,7 +614,7 @@ def run_experience(
     workers: int = 1,
     progress: Callable[[Cell], None] = lambda cell: None,
 ) -> PhaseRun:
-    """Work the experience tasks under ``none``; once complete, freeze memory and budget.
+    """Work the experience tasks under ``none``; once complete, freeze the memory.
 
     Raises:
         ValueError: ``work`` holds other settings, another run uses it or the memory changed.
@@ -639,39 +642,41 @@ def run_experience(
 
 
 def _freeze(config: ExperimentConfig, setup: Setup, work: Path, cells: Sequence[Cell]) -> None:
-    if (work / "budget.json").exists():
+    if (work / "frozen.json").exists():
         load_memory(work)
         return
     memory = freeze((entry for cell in cells for entry in cell.entries), setup.embedder)
-    attempts = [c for c in cells if c.calls]
-    # An attempt that succeeded early is extrapolated with its mean per call.
-    tokens = round(
-        statistics.median(c.tokens / len(c.calls) * config.experience_calls for c in attempts)
-    )
-    first = round(
-        statistics.median(c.calls[0].counted_prompt + c.calls[0].output_tokens for c in attempts)
-    )
     memory.save(work / "memory.json")
-    budget = Budget(
-        tokens=tokens,
-        # Raised for all conditions if the shortest prompts would hit the cap before the budget.
-        cap=max(config.call_cap, math.ceil(tokens / first)),
-        first_call_tokens=first,
-        memory_hash=memory.content_hash,
-    )
-    write_atomic(work / "budget.json", budget.model_dump_json(indent=1))
+    write_atomic(work / "frozen.json", json.dumps({"memory_hash": memory.content_hash}))
 
 
 def load_budget(work: Path) -> Budget:
-    """Raises ``ValueError`` if the experience run is not complete."""
+    """Raises ``ValueError`` if the preselection selected no tasks or is not complete."""
     path = work / "budget.json"
     if not path.exists():
-        raise ValueError(f"{work} has no budget: finish the experience run first")
+        raise ValueError(f"{work} has no budget: finish the preselection first")
     return Budget.model_validate_json(path.read_bytes())
 
 
 def load_memory(work: Path) -> FrozenMemory:
-    return FrozenMemory.load(work / "memory.json", expected_hash=load_budget(work).memory_hash)
+    """Raises ``ValueError`` if the experience run is not complete or the memory changed."""
+    path = work / "frozen.json"
+    if not path.exists():
+        raise ValueError(f"{work} has no memory: finish the experience run first")
+    frozen = json.loads(path.read_text(encoding="utf-8"))["memory_hash"]
+    return FrozenMemory.load(work / "memory.json", expected_hash=frozen)
+
+
+def budget_from(config: ExperimentConfig, cells: Sequence[Cell]) -> Budget:
+    """The budget of the main run from the preselection samples of the selected tasks.
+
+    The samples count for no condition, and they are on the tasks the budget is for (ADR-0023).
+    """
+    per_call = round(statistics.median(c.tokens for c in cells))
+    tokens = per_call * config.budget_calls
+    # Never below the calls the budget is meant for.
+    cap = max(config.call_cap, config.budget_calls)
+    return Budget(tokens=tokens, cap=cap, call_tokens=per_call)
 
 
 def comparable(
@@ -733,14 +738,15 @@ def run_preselect(
     workers: int = 1,
     progress: Callable[[Cell], None] = lambda cell: None,
 ) -> PhaseRun:
-    """Three independent proposals per test task; once complete, write ``selection.json``.
+    """Three independent proposals per test task; once complete, write ``selection.json`` and,
+    if tasks were selected, ``budget.json``.
 
     The proposals count for no condition.
 
     Raises:
         ValueError: The experience run is not complete, or other settings or another run.
     """
-    load_budget(work)
+    load_memory(work)
     tasks, excluded, by_text = comparable(config, setup)
     condition = config.condition("resample")
     jobs = [
@@ -775,6 +781,9 @@ def run_preselect(
                 excluded=excluded, compared_by_text=by_text, hits=hits, reps=reps, reason=reason
             )
             write_atomic(work / "selection.json", selection.model_dump_json(indent=1))
+            if reps:
+                budget = budget_from(config, [c for c in run.cells if c.task in reps])
+                write_atomic(work / "budget.json", budget.model_dump_json(indent=1))
     return run
 
 
@@ -813,10 +822,10 @@ def run_main(
         ValueError: An earlier phase is incomplete, too few tasks were selected, or other settings
             or another run.
     """
-    budget = load_budget(work)
     selection = load_selection(work)
     if not selection.reps:
         raise ValueError(f"the main run does not take place: {selection.reason}")
+    budget = load_budget(work)
     memory = load_memory(work)
     jobs = [
         _Job(task, config.condition(name), rep, budget.cap, budget.tokens)
@@ -831,7 +840,7 @@ def run_main(
             setup,
             work,
             memory=memory,
-            inputs={"budget": budget.model_dump(mode="json")},
+            inputs={"budget": budget.model_dump(mode="json"), "memory_hash": memory.content_hash},
             max_model_calls=max_model_calls,
             workers=workers,
             progress=progress,
@@ -997,6 +1006,7 @@ __all__ = [
     "Selection",
     "Setup",
     "Shown",
+    "budget_from",
     "comparable",
     "count_tokens",
     "experience_task_ids",
