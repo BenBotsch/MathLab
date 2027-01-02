@@ -305,6 +305,8 @@ ignore_imports = [
     "mathlab.benchmarks.** -> mathlab.storage.**",
     "mathlab.benchmarks.** -> mathlab.tactic_signals",
     "mathlab.benchmarks.** -> mathlab.training",
+    "mathlab.benchmarks.failed_proofs_experiment -> mathlab.permissions",
+    "mathlab.benchmarks.failed_proofs_experiment -> mathlab.semantic",
 ]
 
 [[tool.importlinter.contracts]]

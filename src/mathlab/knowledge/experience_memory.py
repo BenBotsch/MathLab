@@ -236,6 +236,13 @@ class ExperienceEntry(BaseModel):
     def entry_id(self) -> str:
         return _digest(self.model_dump(mode="json"))
 
+    @property
+    def dead_end(self) -> tuple[str, ...] | None:
+        """The signature of the failure, see ``dead_end_signature``; ``None`` for a success."""
+        if self.failure_class is None:
+            return None
+        return _signature(self.failure_class, self.cause or "", self.approach)
+
     def render(self, max_chars: int) -> str:
         """The entry as prompt text of at most ``max_chars`` characters.
 
@@ -548,6 +555,31 @@ class ExperienceRecall:
         return [found for group in rounds for found in group if found is not None][:limit]
 
 
+def comparison_keys(statement: str) -> tuple[str | None, str] | None:
+    """How recall compares statements: structure fingerprint (``None`` if the parser cannot read
+    it) and text with positional names; ``None`` if ``statement`` states no theorem.
+    """
+    proposition = _proposition(statement)
+    if proposition is None:
+        return None
+    return _spelled(proposition), _by_position(proposition)
+
+
+def dead_end_signature(proof: str, message: str) -> tuple[str, ...]:
+    """What makes two rejected proofs the same dead end: failure class, first error line without
+    quoted names and numbers, and the leading tactic.
+    """
+    return _signature(classify(message).failure_class, _cause(message), _approach(proof))
+
+
+_NAMES_AND_NUMBERS = re.compile(r"'[^']*'|`[^`]*`|\d+")
+
+
+def _signature(failure_class: FailureClass, cause: str, approach: Sequence[str]) -> tuple[str, ...]:
+    words = " ".join(_NAMES_AND_NUMBERS.sub("", cause).split())
+    return (failure_class.value, words, *approach[:1])
+
+
 def _proposition(statement: str) -> str | None:
     """The stated proposition with single blanks; ``None`` if ``statement`` states no theorem."""
     try:
@@ -674,6 +706,8 @@ __all__ = [
     "ExperienceRecall",
     "FrozenMemory",
     "Recalled",
+    "comparison_keys",
+    "dead_end_signature",
     "experience_from_events",
     "freeze",
 ]

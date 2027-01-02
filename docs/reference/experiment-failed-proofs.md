@@ -174,6 +174,29 @@ uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_pilot report
 
 Derselbe `run`-Befehl setzt einen angehaltenen Lauf fort. `report` schreibt `README.md` und `cells.json` neben die Aufgabenliste und entfernt dabei den Nachtrag von Hand. Nach jeder Änderung ist der Hash in [provenance.json](../provenance.json) anzupassen.
 
+## Versuchslauf
+
+Der Runner (F-25.12) steht in `src/mathlab/benchmarks/failed_proofs_experiment.py`, die Auswertung in `failed_proofs_analysis.py`. Er ist bisher nur mit einem Modell- und einem Prüfer-Double gelaufen. Die Vorgaben dieses Plans stehen als `ExperimentConfig` im Code und lassen sich mit `--config` ersetzen.
+
+Festlegungen, die der Plan offen lässt:
+
+- **Zählregel:** Bytes des Systemprompts und Prompts in UTF-8, geteilt durch vier und aufgerundet, dazu die gemeldeten Ausgabetokens.
+- **Gleiche Umgebung:** Vorauswahl und Hauptlauf brechen ab, wenn sich Konfiguration, Prompt, Zählregel, Zeitlimit oder Umgebung gegenüber dem Erfahrungslauf geändert haben.
+- **Zweite Prüfung:** Der Verification Agent prüft jeden angenommenen Beweis erneut, ohne Cache. Lehnt er ihn dann ab, gilt das als technischer Fehler. Ist der Rechner überlastet, hält der Lauf an. Die Lean-Zeit enthält beide Prüfungen.
+- **Wiederholung:** Im Hauptlauf wird eine gescheiterte Zelle sofort wiederholt, damit der Block zeitlich zusammenbleibt. Drei technische Fehler in Folge halten den Lauf an, ein neuer Start setzt fort.
+- **Laufzeit:** Bei fortgesetzten Zellen zählt die ursprüngliche Dauer abgelegter Antworten mit.
+- **Aussagen ohne Vergleich:** Eine `test`-Aufgabe, deren Aussage der Speicher nicht vergleichen kann, entfällt mit Begründung.
+- **Bericht:** Solange Blöcke offen sind, verweigert `report` den Vergleich. `--ended-early` gibt ihn frei, wenn der Lauf endgültig beendet ist.
+
+Die Phasen laufen in dieser Reihenfolge, jede mit eigener Aufrufgrenze, die über alle Starts eines Arbeitsverzeichnisses gilt. Erfahrungslauf, Vorauswahl und Hauptlauf brauchen eine zweite Freigabe ([ADR-0021](../decisions/adr-0021-pilot-vor-hauptlauf.md)) und sind noch nicht freigegeben.
+
+```bash
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment experience --image mathlab-lean:latest --cli-version 2.1.358 --work .tmp/f2502 --max-model-calls 720
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment preselect --image mathlab-lean:latest --cli-version 2.1.358 --work .tmp/f2502 --max-model-calls 726
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment main --image mathlab-lean:latest --cli-version 2.1.358 --work .tmp/f2502 --max-model-calls 9000
+uv run --no-sync python -X utf8 -m mathlab.benchmarks.failed_proofs_experiment report --work .tmp/f2502 --output benchmarks/reports/failed-proofs-m6
+```
+
 ## Protokoll
 
 Der Bericht unter `benchmarks/reports/` enthält Commit, Modell-ID, CLI-Version, Digest des Lean-Images, Hash der Aufgabenliste und des Speichers, Prompts, Zufallsstartwerte für Auswahl und Reihenfolge, Zählregel, Budget sowie jede Zelle mit Vorschlägen, Lean-Ergebnis, Tokens, Laufzeit und angezeigten Einträgen. Dazu kommen ausgeschlossene Aufgaben und Blöcke mit Grund. Die Claude-CLI bietet keinen Startwert für die Textgenerierung. Wiederholungen sind deshalb unabhängige Ziehungen und lassen sich nicht Wort für Wort nachstellen.

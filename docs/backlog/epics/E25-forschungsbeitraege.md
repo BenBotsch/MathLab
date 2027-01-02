@@ -31,8 +31,9 @@ Die Beiträge sind Hypothesen und keine nachgewiesenen Innovationen. Vor jeder V
 | F-25.09 | Expertenreview | `ready` | P1 | M6 |
 | F-25.10 | Publikationsfragen aus Ablationen | `ready` | P2 | M6 |
 | F-25.11 | Erfahrungsspeicher über Aufgaben hinweg | `done` | P1 | M6 |
-| F-25.12 | Versuchslauf für Beitrag A | `ready` | P1 | M6 |
+| F-25.12 | Versuchslauf für Beitrag A | `done` | P1 | M6 |
 | F-25.13 | Pilot zur Modellwahl für Beitrag A | `done` | P1 | M6 |
+| F-25.14 | Aussagen mit punktierten Namen und mehrzeiligen Bindern lesen | `todo` | P2 | M6 |
 
 ## Features
 
@@ -56,7 +57,7 @@ Gepflegte Literaturliste zu den Themen aus ARCH §2 und §23 und ein dokumentier
 
 Hypothese: strukturierte negative Erfahrungen verbessern Suchqualität und Recheneffizienz gegenüber rein erfolgsorientierter Speicherung. Experiment mit und ohne Failure Memory bei identischen Modellen, Budgets und Testproblemen. Metriken Pass@k, Compute per Proof, wiederholte Sackgassen und Correct Recovery Rate.
 
-Der Versuchsplan liegt vor. Blockiert ist die Ausführung durch die fehlende Freigabe des Hauptlaufs ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)) und durch die Vorarbeit F-25.12.
+Der Versuchsplan und der Runner (F-25.12) liegen vor. Blockiert ist die Ausführung durch die fehlende zweite Freigabe für Erfahrungslauf, Vorauswahl und Hauptlauf ([ADR-0021](../../decisions/adr-0021-pilot-vor-hauptlauf.md)).
 
 - [ ] Ergebnisse mit Konfidenzintervallen und vollständigem Protokoll liegen vor.
 
@@ -164,18 +165,18 @@ Aus quantitativen Ablationen werden neue Forschungsfragen abgeleitet und als Hyp
 
 ### F-25.12 Versuchslauf für Beitrag A
 
-- Status: `ready` · Priorität: P1 · Meilenstein: M6
+- Status: `done` · Priorität: P1 · Meilenstein: M6
 - Abhängigkeiten: F-11.11, F-11.12, F-25.11, F-25.13
 - Quelle: ARCH §20 A, [Versuchsplan](../../reference/experiment-failed-proofs.md)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `feat(benchmarks): run the experiment on failed proofs (F-25.12)` auf `develop`, Belege in `tests/test_failed_proofs_experiment.py` mit Modell-, Prüfer- und Einbettungs-Double. Es gab keinen Lauf mit echtem Modell oder Lean. Kriterium 1: `test_the_main_run_has_every_condition_in_every_block_under_one_budget`, `test_the_conditions_are_the_five_of_the_plan`. Kriterium 2: `TacticGenerator` hat `feedback`, `stop_by_class` und `budget`; `test_only_resampling_hides_the_rejection`. Taktikportfolio und Lemma-Retrieval übergibt der Runner nicht, und er prüft mit `LeanChecker` ohne Cache. Kriterium 3: `test_each_phase_stops_at_its_call_limit_and_continues`, `test_finished_phases_ask_no_model_again`. Kriterium 4: `test_blocks_are_in_random_order_with_all_five_conditions`, `test_a_cell_lost_in_the_main_run_drops_its_block`. Kriterium 5: `test_the_report_names_measures_intervals_and_protocol`. Am 2027-01-02 gelaufen: `ruff format --check`, `ruff check`, `mypy` (517 Dateien), `lint-imports` (15 Verträge, zwei neue Ausnahmen) und die Provenienzprüfung ohne Befund; `pytest` ohne Werkzeug-Images 4557 passed, 296 skipped; Zeilen- und Zweigabdeckung der beiden neuen Module 96 %. Die CI ist für diesen Stand noch nicht gelaufen. Ein Review-Agent mit frischem Kontext fand acht Punkte: fehlender Überlastschutz der zweiten Prüfung, kein Vergleich der Umgebung zwischen den Phasen, Wiederholungen erst am Laufende, dauerhaft blockierte Zelle bei Antwort ohne Ausgabetokens, zu kleine Laufzeit und Lean-Zeit, unvollständiges Protokoll und Bericht vor Laufende. Sie sind behoben, ohne erneute Prüfung durch ihn. Grenze: Ein einzelner dauerhaft scheiternder Versuch hält den Lauf nach drei Fehlern einmal an.
 
 Der Lauf der Ablationsstudie kennt weder ein Tokenbudget je Versuch noch unabhängiges Neuziehen, und die vorhandenen Vergleiche werten nicht mehrere Versuche je Aufgabe gepaart aus. Die Suche im Erfahrungsspeicher schließt Problem und Varianten einer Aufgabe nur aus, wenn der Lauf sie an `ExperienceRecall` übergibt.
 
-- [ ] Die fünf Bedingungen laufen über Konfiguration mit demselben Tokenbudget nach der Zählregel des Plans. Ein Vorschlag über dem Budget zählt nicht.
-- [ ] Rückmeldung innerhalb der Aufgabe und vorzeitiger Abbruch nach Fehlerklasse sind am Tactic Generator abschaltbar. Feste Taktiken, Lemma-Retrieval und Verifikations-Cache sind im Versuch aus.
-- [ ] Vorauswahl, Erfahrungslauf und Hauptlauf sind getrennt startbar, fortsetzbar und in der Zahl der Modellaufrufe begrenzt.
-- [ ] Der Hauptlauf arbeitet in zufällig geordneten Blöcken, die Auswertung nimmt nur vollständige Blöcke.
-- [ ] Der Bericht enthält die fünf Messgrößen des Plans, gepaarte Bootstrap-Intervalle über Aufgaben für jede davon und das vollständige Protokoll. Ein Test mit einem Modell-Double durchläuft alle Phasen.
+- [x] Die fünf Bedingungen laufen über Konfiguration mit demselben Tokenbudget nach der Zählregel des Plans. Ein Vorschlag über dem Budget zählt nicht.
+- [x] Rückmeldung innerhalb der Aufgabe und vorzeitiger Abbruch nach Fehlerklasse sind am Tactic Generator abschaltbar. Feste Taktiken, Lemma-Retrieval und Verifikations-Cache sind im Versuch aus.
+- [x] Vorauswahl, Erfahrungslauf und Hauptlauf sind getrennt startbar, fortsetzbar und in der Zahl der Modellaufrufe begrenzt.
+- [x] Der Hauptlauf arbeitet in zufällig geordneten Blöcken, die Auswertung nimmt nur vollständige Blöcke.
+- [x] Der Bericht enthält die fünf Messgrößen des Plans, gepaarte Bootstrap-Intervalle über Aufgaben für jede davon und das vollständige Protokoll. Ein Test mit einem Modell-Double durchläuft alle Phasen.
 
 ### F-25.13 Pilot zur Modellwahl für Beitrag A
 
@@ -188,3 +189,15 @@ Ob ein Modell genug Aufgaben nur teilweise löst, ist nicht gemessen. Der Pilot 
 
 - [x] Der Lauf ist fortsetzbar und in der Zahl der Modellaufrufe begrenzt. Die gezogenen Aufgaben sind festgehalten und für den Erfahrungslauf gesperrt.
 - [x] Der Bericht nennt je Modell Treffer je Aufgabe, Tokens und Laufzeiten und wendet die Auswahlregel des Plans an.
+
+### F-25.14 Aussagen mit punktierten Namen und mehrzeiligen Bindern lesen
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M6
+- Abhängigkeiten: keine
+- Quelle: Prüfung der miniF2F-Aussagen am 2027-01-02 (F-25.12)
+- Bearbeiter: offen · Nachweise: offen
+
+`signature_prop` liest die Aussage `amc12_2001_p2.variants.digits` aus miniF2F `valid` nicht und meldet `expected ':' before the goal`. Der Erfahrungsspeicher kann sie deshalb weder aufnehmen noch vergleichen. Vermutet, nicht belegt: Der punktierte Theoremname ist die Ursache.
+
+- [ ] Alle kompilierenden miniF2F-Aussagen haben eine lesbare Proposition, belegt durch einen Test.
+- [ ] Der Struktur-Fingerprint bereits bestätigter Aussagen ändert sich nicht.

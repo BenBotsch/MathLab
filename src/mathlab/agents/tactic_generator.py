@@ -42,6 +42,11 @@ is written as ``knowledge.experience.recalled``, also when nothing was found. A 
 ends the task: a run configured with a memory never continues silently without it. Without
 ``experience`` the prompt is unchanged.
 
+For the ablations of contribution A (F-25.12) ``feedback=False`` starts every proposal anew,
+``stop_by_class=False`` spends all proposals whatever class a failure has, and ``budget`` limits
+the tokens of a task: a call whose prompt no longer fits is not made, and the proof of a call that
+went over the limit is not proposed.
+
 With ``attempts`` the generator writes ``proof.attempt.started`` before its first proposal and
 ``proof.attempt.finished`` when the task ends, both with the task's ``attempt_id`` (F-07.17).
 """
@@ -49,6 +54,7 @@ With ``attempts`` the generator writes ``proof.attempt.started`` before its firs
 import asyncio
 import hashlib
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -134,11 +140,21 @@ def accepted(response: VerifyResponse) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class TokenBudget:
+    """Tokens one task may use: the prompts as ``count`` measures them and the reported output."""
+
+    limit: int
+    count: Callable[[str], int]
+
+
 @dataclass
 class _Progress:
     """Search state of one task, kept across a cancel-and-requeue by a pause."""
 
     proposals: int = 0
+    spent: int = 0
+    """Tokens counted against the ``TokenBudget``."""
     feedback: str | None = None
     pending: tuple[UUID, str] | None = None
     """A proposal already written as ``proof.step.proposed`` but not yet judged."""
@@ -170,6 +186,9 @@ class TacticGenerator:
         prompt_version: str = PROMPT_VERSION,
         knowledge: TargetLemmas | None = None,
         experience: ExperienceRecall | None = None,
+        feedback: bool = True,
+        stop_by_class: bool = True,
+        budget: TokenBudget | None = None,
     ) -> None:
         if max_proposals < 0:
             raise ValueError("max_proposals must not be negative")
@@ -190,6 +209,9 @@ class TacticGenerator:
         self._progress: dict[str, _Progress] = {}
         self._knowledge = knowledge
         self._experience = experience
+        self._feedback = feedback
+        self._stop_by_class = stop_by_class
+        self._budget = budget
 
     @property
     def inference(self) -> InferenceConfig:
@@ -265,18 +287,21 @@ class TacticGenerator:
                 await ctx.checkpoint()
                 if self._experience is not None and progress.experience is None:
                     progress.experience = await self._recall(self._experience, data, ctx, node)
+                prompt = self._prompt(
+                    data.lean_statement,
+                    goal,
+                    progress.feedback if self._feedback else None,
+                    lemmas,
+                    progress.experience or (),
+                )
+                sent = 0
+                if self._budget is not None:
+                    sent = self._budget.count(f"{self._config.system_prompt}\n{prompt}")
+                    if progress.spent + sent > self._budget.limit:
+                        return self._over_budget(task, ctx, data.attempt_id)
                 with ctx.tool(Tool.MODEL_COMPLETE):
                     call = await self._model.complete(
-                        ModelRequest(
-                            prompt=self._prompt(
-                                data.lean_statement,
-                                goal,
-                                progress.feedback,
-                                lemmas,
-                                progress.experience or (),
-                            ),
-                            config=self._config,
-                        ),
+                        ModelRequest(prompt=prompt, config=self._config),
                         self._ctx(ctx, task),
                     )
                     ctx.record_model_call(_tokens(call.input_tokens, call.output_tokens))
@@ -290,6 +315,12 @@ class TacticGenerator:
                         cost=call.cost,
                         gpu_seconds=call.gpu_seconds,
                     )
+                if self._budget is not None:
+                    if call.output_tokens is None:
+                        raise ValueError("a token budget needs the output tokens of every call")
+                    progress.spent += sent + call.output_tokens
+                    if progress.spent > self._budget.limit:
+                        return self._over_budget(task, ctx, data.attempt_id)
                 proof, sources = with_lemmas(extract_proof(call.text), lemmas)
                 step_id = uuid4()
                 ctx.emit(
@@ -364,6 +395,8 @@ class TacticGenerator:
             if progress.candidate:
                 progress.feedback = None
                 continue
+            if not self._stop_by_class:
+                continue
             decision = decide(failure_class, progress.proposals - 1, self.max_proposals - 1)
             if decision.response is not Response.REPAIR:
                 del self._progress[task.task_id]
@@ -412,6 +445,13 @@ class TacticGenerator:
             proof_node_id=node,
         )
         return found
+
+    def _over_budget(
+        self, task: AgentTask, ctx: AgentContext, attempt_id: UUID
+    ) -> AgentResultMessage:
+        del self._progress[task.task_id]
+        self._finish(ctx, attempt_id, "token_budget", 1)
+        return self._message(task, AgentResultStatus.FAILURE, 1, "change strategy")
 
     def _finish(self, ctx: AgentContext, attempt_id: UUID, reason: str, remaining: int) -> None:
         if self._attempts is not None:
@@ -488,5 +528,6 @@ __all__ = [
     "VERIFICATION_AGENT",
     "TacticGenerator",
     "TacticInput",
+    "TokenBudget",
     "extract_proof",
 ]

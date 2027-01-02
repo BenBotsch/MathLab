@@ -36,6 +36,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
+from typing import Protocol as TypingProtocol
 from uuid import uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -178,7 +179,7 @@ STOPPING = (CallLimitError, ModelRateLimitedError, EnvironmentChangedError, Over
 """End the run without counting a failure of the sample."""
 
 
-class _Ledger:
+class Ledger:
     """Counts model calls of all threads and runs in a file, before each call is made."""
 
     def __init__(self, path: Path, limit: int) -> None:
@@ -200,7 +201,7 @@ class _RecordingModel:
     The error is kept because the orchestrator only reports a crash.
     """
 
-    def __init__(self, model: ModelAdapter, ledger: _Ledger, path: Path) -> None:
+    def __init__(self, model: ModelAdapter, ledger: Ledger, path: Path) -> None:
         self._model = model
         self._ledger = ledger
         self._path = path
@@ -225,19 +226,32 @@ class _RecordingModel:
         except Exception as error:
             self.error = error
             raise
-        _write(self._path, call.model_dump_json())
+        write_atomic(self._path, call.model_dump_json())
         self.call = call
         return call
 
 
-class _RecordingChecker:
+class Checking(TypingProtocol):
+    """What ``RecordingChecker`` takes from the setup of a run."""
+
+    @property
+    def checker(self) -> VerificationEngine: ...
+
+    @property
+    def monotonic(self) -> Callable[[], float]: ...
+
+    @property
+    def control(self) -> Callable[[], Awaitable[float]]: ...
+
+
+class RecordingChecker:
     """Measures the checks and turns a proof Lean cannot check into a rejected one.
 
     A busy machine can push a good proof over the time limit. So a trivial check must pass in
     time first, then the proof gets a second try.
     """
 
-    def __init__(self, setup: "Setup") -> None:
+    def __init__(self, setup: Checking) -> None:
         self._checker = setup.checker
         self._monotonic = setup.monotonic
         self._control = setup.control
@@ -345,7 +359,7 @@ class Setup:
 
 
 def run_cell(
-    model_name: str, task: str, sample: int, setup: Setup, ledger: _Ledger, replies: Path
+    model_name: str, task: str, sample: int, setup: Setup, ledger: Ledger, replies: Path
 ) -> Cell:
     """One independent proposal for ``task`` and its check.
 
@@ -360,7 +374,7 @@ def run_cell(
     target = setup.targets[task]
     key = cell_key(model_name, task, sample)
     model = _RecordingModel(setup.model(), ledger, replies / f"{key}.json")
-    checker = _RecordingChecker(setup)
+    checker = RecordingChecker(setup)
     agent = TacticGenerator(model, checker, model_name=model_name, max_proposals=1)
     result, events = execute(
         agent, target, setup.verification(), BUDGET, key, uuid4(), setup.clock, setup.monotonic
@@ -413,7 +427,7 @@ class PilotRun(_Model):
     """Why samples are still missing, ``None`` if the pilot is complete."""
 
 
-def _write(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str) -> None:
     partial = path.with_name(path.name + ".partial")
     partial.write_text(text, encoding="utf-8", newline="\n")
     partial.replace(path)
@@ -437,7 +451,7 @@ def _check_settings(
     )
     path = work / "settings.json"
     if not path.exists():
-        _write(path, current)
+        write_atomic(path, current)
     elif path.read_text(encoding="utf-8") != current:
         used = used_calls(work / "model_calls.txt")
         raise ValueError(
@@ -447,7 +461,7 @@ def _check_settings(
 
 
 @contextmanager
-def _only_run(work: Path) -> Iterator[None]:
+def only_run(work: Path) -> Iterator[None]:
     """Keeps a second process out of ``work``; the system frees the lock if the process dies."""
     lock = sqlite3.connect(work / "lock.sqlite", timeout=0, isolation_level=None)
     try:
@@ -492,8 +506,63 @@ def run_pilot(
         ValueError: ``work`` holds samples of other settings or another run uses it.
     """
     work.mkdir(parents=True, exist_ok=True)
-    with _only_run(work):
+    with only_run(work):
         return _run_missing(models, pilot, setup, work, samples, max_model_calls, workers, progress)
+
+
+def work_off[J, C: BaseModel](
+    todo: list[J],
+    key_of: Callable[[J], str],
+    run_one: Callable[[J], C],
+    cells: Path,
+    failures_file: Path,
+    failures: dict[str, list[str]],
+    workers: int,
+    progress: Callable[[C], None],
+    skip: Callable[[J], bool] = lambda item: False,
+    retry_now: bool = False,
+) -> str | None:
+    """Run ``todo`` in order and store every result; returns why the run stopped, if it did.
+
+    A broken item is repeated at most ``MAX_REPEATS`` times and recorded in ``failures``.
+    ``skip`` is asked right before an item would start.
+    """
+    todo = todo[::-1]  # taken from the end
+    in_a_row = 0
+    stop: str | None = None
+    running: dict[Future[C], J] = {}
+    with ThreadPoolExecutor(workers) as executor:
+        while running or (todo and stop is None):
+            while todo and stop is None and len(running) < workers:
+                item = todo.pop()
+                if not skip(item):
+                    running[executor.submit(run_one, item)] = item
+            if not running:
+                continue
+            for future in wait(running, return_when=FIRST_COMPLETED).done:
+                item = running.pop(future)
+                key = key_of(item)
+                try:
+                    cell = future.result()
+                except STOPPING as error:
+                    stop = f"{type(error).__name__}: {error}"
+                except BrokenRunError as error:
+                    failures.setdefault(key, []).append(str(error))
+                    write_atomic(failures_file, json.dumps(failures, indent=1))
+                    in_a_row += 1
+                    if len(failures[key]) <= MAX_REPEATS:
+                        # At the end of the list means next, at its start means last.
+                        todo.insert(len(todo) if retry_now else 0, item)
+                    if in_a_row >= MAX_FAILURES_IN_A_ROW:
+                        stop = f"{in_a_row} technical failures in a row, last: {error}"
+                except Exception as error:  # the other workers still finish and are stored
+                    traceback.print_exception(error)
+                    stop = f"unexpected {type(error).__name__}: {error}"
+                else:
+                    in_a_row = 0
+                    write_atomic(cells / f"{key}.json", cell.model_dump_json())
+                    progress(cell)
+    return stop
 
 
 def _run_missing(
@@ -511,7 +580,7 @@ def _run_missing(
     for folder in (directory, replies):
         folder.mkdir(parents=True, exist_ok=True)
     _check_settings(work, models, pilot, samples, setup)
-    ledger = _Ledger(work / "model_calls.txt", max_model_calls)
+    ledger = Ledger(work / "model_calls.txt", max_model_calls)
     failures = _failures(work)
     done = {cell.key for cell in stored(work)}
     todo = [
@@ -522,37 +591,16 @@ def _run_missing(
         if cell_key(model, task, sample) not in done
         and len(failures.get(cell_key(model, task, sample), ())) <= MAX_REPEATS
     ]
-    todo.reverse()  # taken from the end
-    in_a_row = 0
-    stop: str | None = None
-    running: dict[Future[Cell], tuple[str, str, int]] = {}
-    with ThreadPoolExecutor(workers) as executor:
-        while running or (todo and stop is None):
-            while todo and stop is None and len(running) < workers:
-                item = todo.pop()
-                running[executor.submit(run_cell, *item, setup, ledger, replies)] = item
-            for future in wait(running, return_when=FIRST_COMPLETED).done:
-                item = running.pop(future)
-                key = cell_key(*item)
-                try:
-                    cell = future.result()
-                except STOPPING as error:
-                    stop = f"{type(error).__name__}: {error}"
-                except BrokenRunError as error:
-                    failures.setdefault(key, []).append(str(error))
-                    _write(work / "failures.json", json.dumps(failures, indent=1))
-                    in_a_row += 1
-                    if len(failures[key]) <= MAX_REPEATS:
-                        todo.insert(0, item)
-                    if in_a_row >= MAX_FAILURES_IN_A_ROW:
-                        stop = f"{in_a_row} technical failures in a row, last: {error}"
-                except Exception as error:  # the other workers still finish and are stored
-                    traceback.print_exception(error)
-                    stop = f"unexpected {type(error).__name__}: {error}"
-                else:
-                    in_a_row = 0
-                    _write(directory / f"{key}.json", cell.model_dump_json())
-                    progress(cell)
+    stop = work_off(
+        todo,
+        lambda item: cell_key(*item),
+        lambda item: run_cell(*item, setup, ledger, replies),
+        directory,
+        work / "failures.json",
+        failures,
+        workers,
+        progress,
+    )
     return PilotRun(
         cells=stored(work),
         dropped=tuple(sorted(k for k, found in failures.items() if len(found) > MAX_REPEATS)),
@@ -858,8 +906,8 @@ def write_report(work: Path, output: Path, protocol: Protocol, created: datetime
     text = markdown(evaluate(cells, protocol.models, protocol.samples), protocol, created)
     output.mkdir(parents=True, exist_ok=True)
     rows = [c.model_dump(mode="json") for c in cells]
-    _write(output / "cells.json", json.dumps(rows, indent=1, ensure_ascii=False) + "\n")
-    _write(output / "README.md", text)
+    write_atomic(output / "cells.json", json.dumps(rows, indent=1, ensure_ascii=False) + "\n")
+    write_atomic(output / "README.md", text)
 
 
 def _runs(work: Path) -> tuple[RunRecord, ...]:
@@ -1013,7 +1061,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit(f"{TASKS_FILE} exists, the tasks are drawn once")
         REPORT_DIR.mkdir(parents=True, exist_ok=True)
         drawn = draw_tasks(load_external(BENCHMARK))
-        _write(TASKS_FILE, drawn.model_dump_json(indent=1) + "\n")
+        write_atomic(TASKS_FILE, drawn.model_dump_json(indent=1) + "\n")
         return 0
     if args.command == "run":  # pragma: no cover - needs the Lean image and the CLI
         return _run(args)
@@ -1024,15 +1072,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 __all__ = [
     "MAX_MODEL_CALLS",
     "MODELS",
+    "STOPPING",
     "TASKS_FILE",
     "Cell",
+    "Checking",
     "Choice",
     "EnvironmentChangedError",
+    "Ledger",
     "ModelResult",
     "OverloadedError",
     "PilotRun",
     "PilotTasks",
     "Protocol",
+    "RecordingChecker",
     "RunRecord",
     "Setup",
     "choose",
@@ -1042,11 +1094,14 @@ __all__ = [
     "load_tasks",
     "main",
     "markdown",
+    "only_run",
     "protocol_of",
     "require_idle",
     "run_cell",
     "run_pilot",
     "stored",
+    "work_off",
+    "write_atomic",
     "write_report",
 ]
 
