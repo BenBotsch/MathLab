@@ -418,6 +418,39 @@ def test_concurrent_writers_and_readers_of_one_entry_all_succeed(
     assert cache.get(entry.key) == entry
 
 
+def test_a_replacement_waits_for_a_read_of_the_same_process(
+    store: FileSystemArtifactStore, cache: VerificationCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cached(CountingChecker(), store, cache, request())
+    [entry] = cache.entries()
+    reading, release, replaced = threading.Event(), threading.Event(), threading.Event()
+    read, replace = Path.read_bytes, os.replace
+
+    def held_read(path: Path) -> bytes:
+        reading.set()
+        assert release.wait(10)
+        return read(path)
+
+    def seen_replace(source: Path, target: Path) -> None:
+        replaced.set()
+        replace(source, target)
+
+    monkeypatch.setattr(Path, "read_bytes", held_read)
+    monkeypatch.setattr(os, "replace", seen_replace)
+    reader = threading.Thread(target=cache.get, args=(entry.key,))
+    writer = threading.Thread(target=cache.put, args=(entry,))
+    reader.start()
+    assert reading.wait(10)
+    writer.start()
+    overlapped = replaced.wait(0.5)
+    release.set()
+    reader.join()
+    writer.join()
+
+    assert not overlapped
+    assert replaced.is_set()
+
+
 def test_a_refused_read_or_delete_is_repeated(
     store: FileSystemArtifactStore, cache: VerificationCache, monkeypatch: pytest.MonkeyPatch
 ) -> None:

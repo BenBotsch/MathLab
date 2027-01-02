@@ -4,15 +4,15 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-507 Features in 27 Epics. Erledigt sind 450 von 507.
+507 Features in 27 Epics. Erledigt sind 451 von 507.
 
 | Status | Anzahl |
 | --- | --- |
-| `todo` | 23 |
+| `todo` | 22 |
 | `ready` | 31 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 450 |
+| `done` | 451 |
 | `blocked` | 1 |
 | `dropped` | 2 |
 
@@ -48,7 +48,7 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
 | E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `done` | 16/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 9 | 4 | `in-progress` | 5/13 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 12 | 17 | `in-progress` | 21/28 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 12 | 17 | `in-progress` | 22/28 |
 
 ## Now
 

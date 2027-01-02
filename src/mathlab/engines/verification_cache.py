@@ -36,6 +36,7 @@ import json
 import logging
 import os
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
@@ -61,6 +62,8 @@ CACHE_SCHEME_VERSION = 5
 _KEY_PREFIX = "sha256:"
 _ACCESS_DELAYS = (0.001, 0.002, 0.005, 0.01, 0.01, 0.02, 0.02, 0.05, 0.05, 0.1, 0.1, 0.2, 0.2, 0.5)
 """Seconds to wait before each repetition of a refused file access."""
+_FILE_ACCESS = threading.Lock()
+"""Serialises the reads, replacements and deletions of cache files within this process."""
 
 
 class Dependencies(BaseModel):
@@ -139,17 +142,23 @@ class CacheEntry(BaseModel):
 
 
 def _when_free[T](action: Callable[[], T]) -> T:
-    """Run ``action`` on a cache file, waiting out another thread or process using it.
+    """Run ``action`` on a cache file, one thread of this process at a time.
 
     Windows refuses to read, replace or delete a file while it is being replaced, and to
-    replace one that is open.
+    replace one that is open. Threads that keep reading an entry can use up every repetition
+    of a replacement, so they take turns; the repetitions wait out other processes.
     """
+
+    def in_turn() -> T:
+        with _FILE_ACCESS:
+            return action()
+
     for delay in _ACCESS_DELAYS:
         try:
-            return action()
+            return in_turn()
         except PermissionError:
             time.sleep(delay)
-    return action()
+    return in_turn()
 
 
 class VerificationCache:

@@ -50,7 +50,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
 | F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `done` | P1 | M3 |
 | F-26.28 | Gleichzeitiges Ablegen von Artefakten unter Windows | `done` | P1 | M3 |
-| F-26.29 | Verweigerte Cache-Zugriffe unter Windows bei voller Testlast | `todo` | P2 | M3 |
+| F-26.29 | Verweigerte Cache-Zugriffe unter Windows bei voller Testlast | `done` | P2 | M3 |
 
 ## Features
 
@@ -434,12 +434,12 @@ Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. Op
 
 ### F-26.29 Verweigerte Cache-Zugriffe unter Windows bei voller Testlast
 
-- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Status: `done` · Priorität: P2 · Meilenstein: M3
 - Abhängigkeiten: F-26.28
 - Quelle: `pytest`-Lauf am 2027-01-02 (F-24.16)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(storage): take turns on verification cache files (F-26.29)` auf `develop`. Kriterium 1: Ein Probeskript mit 4 Threads, die einen Eintrag 20 s lang ablegten und lasen, wurde bei 6737 von 16926 Zugriffen mindestens einmal abgewiesen; 5 Aufrufe von `put` scheiterten nach allen 15 Versuchen an `os.replace` (WinError 5). Ursache: Windows ersetzt keine geöffnete Datei, und dauernd lesende Threads lassen kaum eine Lücke. `_when_free` führt die Dateizugriffe jetzt innerhalb des Prozesses nacheinander aus; danach wies dasselbe Skript in 16 parallelen Prozessen mit je eigenem Cache keinen Zugriff mehr ab. `test_a_replacement_waits_for_a_read_of_the_same_process` scheiterte ohne die Korrektur. Er belegt die Überlappung, nicht den `PermissionError`, und würde ohne die Sperre fälschlich bestehen, falls das Schreiben der temporären Datei länger als 0,5 s dauerte. Kriterium 2: 100 von 100 Einzelläufen bestanden, während durchgehend 12 Lastprozesse liefen. Am 2027-01-02 gelaufen: `ruff format --check`, `ruff check`, `mypy` (514 Dateien), `lint-imports` (15 Verträge) und `git diff --check` ohne Befund; `pytest` ohne Werkzeug-Images 4532 passed, 296 skipped. Die CI ist für diesen Stand noch nicht gelaufen. Ein Review-Agent mit frischem Kontext fand keine Mängel. Grenze: Die Sperre wirkt nicht zwischen Prozessen. Vier Prozesse, die ununterbrochen denselben Eintrag ablegten und lasen, verbrauchten weiterhin bei einzelnen Aufrufen von `put` alle Versuche; `CachedChecker` protokolliert das und behält sein Prüfergebnis.
 
 `tests/test_verification_cache.py::test_concurrent_writers_and_readers_of_one_entry_all_succeed` scheiterte im vollen Testlauf unter Windows mit zwei `PermissionError` (Zugriff verweigert), einzeln lief er fünfmal durch. Vermutet, nicht belegt: Unter Last reicht die begrenzte Wiederholung aus F-26.28 nicht.
 
-- [ ] Die Ursache ist mit einem reproduzierten Fehlerfall belegt.
-- [ ] Der Test besteht in 100 aufeinanderfolgenden Läufen unter paralleler Last.
+- [x] Die Ursache ist mit einem reproduzierten Fehlerfall belegt.
+- [x] Der Test besteht in 100 aufeinanderfolgenden Läufen unter paralleler Last.
