@@ -129,6 +129,8 @@ class ExperimentConfig(_Model):
     experience_tasks: int = Field(default=120, ge=1)
     experience_calls: int = Field(default=6, ge=1)
     preselect_samples: int = Field(default=3, ge=2)
+    test_tasks: int | None = Field(default=None, ge=1)
+    """Random ``test`` tasks the preselection is limited to; ``None`` for all, as the plan says."""
     min_tasks: int = Field(default=60, ge=1)
     max_tasks: int = Field(default=150, ge=1)
     attempts_per_condition: int = Field(default=300, ge=1)
@@ -686,7 +688,10 @@ def comparable(
         mine = comparison_keys(setup.targets[task].lean_code) or ()
         known.update({key: task for key in mine if key is not None})
     kept, excluded, by_text = [], {}, 0
-    for task in sorted(setup.test_pool):
+    pool = sorted(setup.test_pool)
+    if config.test_tasks is not None and config.test_tasks < len(pool):
+        pool = sorted(random.Random(config.seed).sample(pool, config.test_tasks))
+    for task in pool:
         keys = comparison_keys(setup.targets[task].lean_code)
         if keys is None:
             excluded[task] = "the memory cannot compare this statement"

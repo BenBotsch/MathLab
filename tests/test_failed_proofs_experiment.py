@@ -457,6 +457,17 @@ def test_a_statement_the_memory_cannot_compare_leaves_the_test_pool(tmp_path: Pa
     assert excluded["odd_test"] == "the memory cannot compare this statement"
 
 
+def test_a_trial_limits_the_test_tasks_by_the_seed(tmp_path: Path) -> None:
+    setup = make_setup(tmp_path)
+    limited = CONFIG.model_copy(update={"test_tasks": 2})
+
+    kept, excluded, _ = comparable(limited, setup)
+
+    assert len(kept) + len(excluded) == 2
+    assert (kept, excluded) == comparable(limited, setup)[:2]
+    assert ExperimentConfig().test_tasks is None
+
+
 def test_the_conditions_are_the_five_of_the_plan() -> None:
     assert [c.name for c in DEFAULT_CONDITIONS] == list(CONDITION_NAMES)
     assert ExperimentConfig().model == "claude-haiku-5-5"
