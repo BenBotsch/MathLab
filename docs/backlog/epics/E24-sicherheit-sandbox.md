@@ -1,6 +1,6 @@
 # E24 Sicherheit, Sandbox und Risikoregister
 
-- Status: `in-progress` · Meilenstein: M1, Ausbau M2 und M3
+- Status: `done` · Meilenstein: M1, Ausbau M2 und M3
 - Quellen: ARCH §3.2 (Sicherheit), §6.4, §21, §21.1; UI §16.2, §18.3
 - Abhängige Epics: E00, E04, E05, E07, E14
 
@@ -35,7 +35,7 @@ Die UI mutiert die Datenbank nie direkt. Externe Paper- und Tooldaten sind nicht
 | F-24.13 | Host-Prüfung und Schutzheader | `done` | P1 | M2 |
 | F-24.14 | Verwundbares `parse5` der Web-Entwicklungswerkzeuge ersetzen | `done` | P1 | M2 |
 | F-24.15 | `katex` auf eine behobene Version aktualisieren | `done` | P2 | M2 |
-| F-24.16 | Audit-Ausnahme für `pillow` wieder entfernen | `todo` | P1 | M2 |
+| F-24.16 | Audit-Ausnahme für `pillow` wieder entfernen | `done` | P1 | M2 |
 
 ## Features
 
@@ -250,12 +250,12 @@ Das Laufzeitpaket `katex` 0.16.47 hat eine Schwachstelle der Stufe `low` (vorhan
 
 ### F-24.16 Audit-Ausnahme für `pillow` wieder entfernen
 
-- Status: `todo` · Priorität: P1 · Meilenstein: M2
-- Abhängigkeiten: F-24.08. Wartet auf `pillow` 13.1.0. Stand 2026-12-29: 13.0.0 ist weiter die neueste Version, die [Korrektur](https://github.com/python-pillow/Pillow/pull/10641) ist seit 2026-11-27 übernommen und für 13.1.0 eingeplant, Termin laut Projekt 2027-01-02.
+- Status: `done` · Priorität: P1 · Meilenstein: M2
+- Abhängigkeiten: F-24.08, `pillow` 13.1.0 (am 2027-01-02 erschienen)
 - Quelle: CI-Lauf 51350412010 am 2026-12-23 (CVE-2026-137940)
-- Bearbeiter: offen · Nachweise: offen
+- Bearbeiter: Claude (Agent) · Nachweise: Commit `fix(deps): update pillow and drop the audit exception (F-24.16)` auf `develop`. Kriterium 1: `uv.lock` ändert nur `pillow`, von 13.0.0 auf 13.1.0; `_imagingmath.c` im Tag 13.1.0 fängt `INT32_MIN / -1` ab, die [Release Notes](https://pillow.readthedocs.io/en/stable/releasenotes/13.1.0.html) nennen die Korrektur (GHSA-rr9w-vmjp-9cg9). Kriterium 2: `test_the_python_audit_ignores_no_vulnerability` scheiterte vor der Änderung an `ci.yml`; `pip-audit` 2.10.1 lief lokal ohne `--ignore-vuln` ohne Befund. Am 2027-01-02 gelaufen: `ruff format --check`, `ruff check`, `mypy` (514 Dateien) und `lint-imports` (15 Verträge) ohne Befund; `pytest` ohne Werkzeug-Images 4530 passed, 296 skipped, 1 failed (Nebenläufigkeitstest des Verifikations-Cache, einzeln fünfmal bestanden, siehe F-26.29). Die CI ist für diesen Stand noch nicht gelaufen. Ein Review-Agent mit frischem Kontext fand keine Mängel.
 
 `pillow` 13.0.0, am 2026-12-23 die neueste Version, hat in `ImageMath` eine Schwachstelle (Absturz bei der Division `INT32_MIN / -1`). Das Paket kommt über `figurekit` und `matplotlib`; `ImageMath` kommt weder in `src` und `tests` noch in diesen beiden Paketen vor. Der Benutzer hat am 2026-12-23 entschieden, den Befund befristet mit `--ignore-vuln` auszunehmen.
 
-- [ ] `uv.lock` enthält eine `pillow`-Version ohne diese Schwachstelle, das Lizenzinventar nennt sie.
-- [ ] Der CI-Schritt `Dependency audit (Python)` läuft ohne `--ignore-vuln`, und `tests/test_ci_gates.py` verlangt das.
+- [x] `uv.lock` enthält eine `pillow`-Version ohne diese Schwachstelle, das Lizenzinventar nennt sie.
+- [x] Der CI-Schritt `Dependency audit (Python)` läuft ohne `--ignore-vuln`, und `tests/test_ci_gates.py` verlangt das.

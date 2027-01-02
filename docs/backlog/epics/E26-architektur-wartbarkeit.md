@@ -50,6 +50,7 @@ Kein Feature dieses Epics ändert das Verhalten des Systems. Die Antwortschemas 
 | F-26.26 | Zeitabhängigen Test der Statuskarten stabilisieren | `dropped` | P2 | M3 |
 | F-26.27 | BLAS-Threads beim Training begrenzen und Tests mit Zeitlimit | `done` | P1 | M3 |
 | F-26.28 | Gleichzeitiges Ablegen von Artefakten unter Windows | `done` | P1 | M3 |
+| F-26.29 | Verweigerte Cache-Zugriffe unter Windows bei voller Testlast | `todo` | P2 | M3 |
 
 ## Features
 
@@ -430,3 +431,15 @@ Das Training in `mathlab.training` rechnet mit `numpy` viele kleine Matrizen. Op
 
 - [x] Gleichzeitiges Ablegen desselben Inhalts gelingt allen Schreibern, belegt durch einen Test, der ohne die Korrektur scheitert.
 - [x] Der genannte Pilottest besteht in 50 aufeinanderfolgenden Läufen.
+
+### F-26.29 Verweigerte Cache-Zugriffe unter Windows bei voller Testlast
+
+- Status: `todo` · Priorität: P2 · Meilenstein: M3
+- Abhängigkeiten: F-26.28
+- Quelle: `pytest`-Lauf am 2027-01-02 (F-24.16)
+- Bearbeiter: offen · Nachweise: offen
+
+`tests/test_verification_cache.py::test_concurrent_writers_and_readers_of_one_entry_all_succeed` scheiterte im vollen Testlauf unter Windows mit zwei `PermissionError` (Zugriff verweigert), einzeln lief er fünfmal durch. Vermutet, nicht belegt: Unter Last reicht die begrenzte Wiederholung aus F-26.28 nicht.
+
+- [ ] Die Ursache ist mit einem reproduzierten Fehlerfall belegt.
+- [ ] Der Test besteht in 100 aufeinanderfolgenden Läufen unter paralleler Last.

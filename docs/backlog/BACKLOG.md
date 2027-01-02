@@ -4,7 +4,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 
 ## Stand
 
-506 Features in 27 Epics. Erledigt sind 449 von 506.
+507 Features in 27 Epics. Erledigt sind 450 von 507.
 
 | Status | Anzahl |
 | --- | --- |
@@ -12,7 +12,7 @@ Zentrale Statusübersicht aller Epics und Features. Die maßgeblichen Angaben st
 | `ready` | 31 |
 | `in-progress` | 0 |
 | `review` | 0 |
-| `done` | 449 |
+| `done` | 450 |
 | `blocked` | 1 |
 | `dropped` | 2 |
 
@@ -46,9 +46,9 @@ Fortschritt zählt Features mit Status `done` gegen alle nicht verworfenen Featu
 | E21 | [Knowledge and Experiment Laboratory UI](epics/E21-labs-ui.md) | M2, Ausbau M3 bis M5 | 1 | 19 | 3 | `in-progress` | 21/23 |
 | E22 | [Workflow Builder und visuelle Orchestrierung](epics/E22-workflow-builder.md) | M6 | 0 | 9 | 9 | `in-progress` | 9/18 |
 | E23 | [Observability und Tracing](epics/E23-observability.md) | M1, Ausbau M2 | 2 | 3 | 1 | `done` | 6/6 |
-| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `in-progress` | 15/16 |
+| E24 | [Sicherheit, Sandbox und Risikoregister](epics/E24-sicherheit-sandbox.md) | M1, Ausbau M2 und M3 | 7 | 7 | 2 | `done` | 16/16 |
 | E25 | [Eigenständige Forschung und Forschungsbeiträge](epics/E25-forschungsbeitraege.md) | M6 | 0 | 9 | 4 | `in-progress` | 5/13 |
-| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 12 | 16 | `in-progress` | 21/27 |
+| E26 | [Architektur und Wartbarkeit](epics/E26-architektur-wartbarkeit.md) | M2, Ausbau M3 | 0 | 12 | 17 | `in-progress` | 21/28 |
 
 ## Now
 

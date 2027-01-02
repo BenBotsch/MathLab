@@ -1,7 +1,6 @@
 """The CI workflow runs the gates, audits, coverage and web checks (F-00.11, F-24.08, F-26.03)."""
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -35,10 +34,10 @@ def test_the_checks_job_runs_the_gate(step: str, command: str) -> None:
     assert found.get("continue-on-error") is not True
 
 
-def test_the_python_audit_ignores_only_the_documented_vulnerability() -> None:
+def test_the_python_audit_ignores_no_vulnerability() -> None:
     run = str(steps("checks")["Dependency audit (Python)"]["run"])
 
-    assert re.findall(r"--ignore-vuln[ =](\S+)", run) == ["CVE-2026-137940"]
+    assert "--ignore-vuln" not in run
 
 
 @pytest.mark.parametrize(

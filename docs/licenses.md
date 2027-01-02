@@ -113,7 +113,7 @@ Quelle: `uv.lock`, Lizenz aus den Paketmetadaten (`License-Expression` bzw. Clas
 | `opentelemetry-semantic-conventions` | 0.66b2 | Apache-2.0 | Laufzeit | [PyPI](https://pypi.org/project/opentelemetry-semantic-conventions/) |
 | `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause | Entwicklung | [PyPI](https://pypi.org/project/packaging/) |
 | `pathspec` | 1.1.1 | MPL-2.0 | Entwicklung | [PyPI](https://pypi.org/project/pathspec/) |
-| `pillow` | 13.0.0 | MIT-CMU | Laufzeit | [PyPI](https://pypi.org/project/pillow/) |
+| `pillow` | 13.1.0 | MIT-CMU | Laufzeit | [PyPI](https://pypi.org/project/pillow/) |
 | `platformdirs` | 4.16.0 | MIT | Tracking | [PyPI](https://pypi.org/project/platformdirs/) |
 | `pluggy` | 1.7.0 | MIT | Entwicklung | [PyPI](https://pypi.org/project/pluggy/) |
 | `prompt-toolkit` | 3.0.53 | BSD-3-Clause | Tracking | [PyPI](https://pypi.org/project/prompt-toolkit/) |
